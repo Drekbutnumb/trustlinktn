@@ -8,7 +8,7 @@ Consolidated from the brainstorming sessions. This is the source of truth for vi
 
 A cross-platform **scam and abuse reporting platform** for Tunisian online commerce (Facebook Marketplace & Pages, Instagram, TikTok, Tayara, WhatsApp-based selling).
 
-- It is **not a marketplace**. It sits on top of the platforms people already use.
+- It is **not a marketplace**: we never handle payment or delivery. We only connect buyers and stores and sit on top of the platforms people already use.
 - **Main focus: reporting scammers and abusers** through evidence-backed claims and controlled dispute threads.
 - It is **two-sided**: buyers report sellers AND sellers report buyers (refused COD parcels, fake orders, abusive returns — a real problem for Tunisian delivery sellers).
 - It is a **PFE (final-year project)** but must be built for real, at full potential — nothing mocked in the final version.
@@ -404,7 +404,8 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 9. Moderation dashboard, appeals, reporter credibility, corroboration, trust score + tiers
 10. Order book + receipt generator + WhatsApp confirmation, seller cards, share links, store ratings
 11. Delivery-partner tracking verification
-12. Follow-ups: price anomaly, text classifier, lookup agent, extension
+12. Buyer request & suggestions (section 14)
+13. Follow-ups: price anomaly, text classifier, full lookup agent, extension, local business ratings
 
 ### Parallel tracks (start early)
 - Collect real scam patterns from Tunisian FB warning groups (seed data, Derja glossary, eval set)
@@ -461,6 +462,23 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 | **WhatsApp order confirmation** (sellers) | Ready-to-send message (product, size, color, price, address, "reply OK"); optional OTP confirm link | Buyer's "OK" = order confirmation evidence; fewer size disputes and fake orders | 10 |
 
 The order book replaces "transaction links" as the per-order record. The OTP confirm link is optional; nothing depends on buyers using it.
+
+### Buyer request & suggestions (after core)
+Buyer writes what they want, even in Derja ("nheb sabbat Nike 42, budget 150dt, Sfax"). AI parses it into fields (product, size, budget, city, category).
+
+Sources of suggestions:
+1. **Offers from verified stores** (opt-in, matching category): price, real photos from the original photo registry, delivery time.
+2. **Internet search:** search API (e.g. SerpApi / Brave) + browser automation on public pages (Tayara listings, public FB/IG/TikTok store pages).
+
+Every result is **checked against internal data** before showing: tier, claims, "photos found elsewhere online" (pHash + reverse image), store age, name-change history, ownership verified, ratings, price vs usual range.
+
+Rules:
+- Everything is a **suggestion, never an endorsement**. No "safe", "recommended", "trusted" wording; each suggestion shows its facts.
+- Ranking uses facts (evidence state, original photos, verification, price sanity), not payment. No paid placement.
+- Buyer stays anonymous until they contact a store. Order happens off-platform (WhatsApp etc.) and can land in the seller's order book.
+- Buyer requests are never browsable publicly; only matching opted-in verified stores see them.
+
+Tables: `buyer_requests` (user_id, raw_text, parsed json, category, city, budget, status, expires_at), `request_offers` (request_id, seller_profile_id, price, photo_ids, delivery_days, status), `request_suggestions` (request_id, source, url, profile_id, facts json, rank).
 
 ### Later / supporting
 Watch a store, safe-order tips, impersonation alerts, trust card + QR, response center, scam pattern alerts (patterns only, never people), parcel tracker (browser automation on delivery companies' public pages), price check, seller analytics, size charts, "My orders" for buyers, opt-in verified stores directory.
