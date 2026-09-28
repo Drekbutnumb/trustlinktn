@@ -44,4 +44,9 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Commands: see README.md.
 
 ## Current step
-Steps 1-3 done (skeleton, identity core, accounts/claims/evidence/lookup). Next: step 4 — evidence storage pipeline: redaction, EXIF, pHash hooks, outbox dispatcher + arq workers.
+Steps 1-4 done (skeleton, identity core, accounts/claims/evidence/lookup/outcomes, evidence pipeline + worker). Next: step 5 — AI evidence analysis pipeline (provider interface, classification, extraction, Derja/Arabizi normalization, deterministic checks, reasoning, redaction labels on OCR words).
+
+## Final-touches list
+- PaddleOCR engine behind `services/ocr.py` + benchmark on 20-30 real Tunisian screenshots (vs EasyOCR / Tesseract)
+- YuNet face detector (OpenCV 5) instead of Haar cascade
+- Video evidence: metadata (ffprobe), keyframes, face suggestions

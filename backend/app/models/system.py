@@ -69,3 +69,16 @@ class Lookup(UUIDPk, CreatedAt, Base):
     ip_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
     # Set when buyer-side results are shown, to trace leaked screenshots (step 8).
     watermark_code: Mapped[str | None] = mapped_column(String(16))
+
+
+class AuditLog(UUIDPk, CreatedAt, Base):
+    """Append-only record of sensitive actions (raw evidence access, publishing...)."""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (Index("ix_audit_log_target", "target_type", "target_id"),)
+
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+    action: Mapped[str] = mapped_column(String(64))
+    target_type: Mapped[str] = mapped_column(String(32))
+    target_id: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

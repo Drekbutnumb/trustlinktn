@@ -4,7 +4,7 @@
 2. complete: check the object exists, its size matches, the file really is the
    declared type (magic bytes, not the client's word), compute sha256 server-side,
    flag if the same file was already submitted by someone else.
-Redaction, EXIF, pHash, OCR: step 4+.
+3. an outbox job hands it to the worker (metadata, fingerprint, blur suggestions).
 """
 
 import asyncio
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
 from app.models.claims import Evidence, EvidenceKind
+from app.models.system import OutboxJob
 from app.services.settings import get_setting
 
 # mime -> (size setting, magic-bytes check)
@@ -149,6 +150,8 @@ class EvidenceService:
         )
         ev.status = "uploaded"
         ev.uploaded_at = datetime.now(UTC)
+        # Metadata, fingerprint, blur suggestions: in the worker, same transaction.
+        self.s.add(OutboxJob(job_type="evidence.uploaded", payload={"evidence_id": str(ev.id)}))
         await self.s.flush()
         return ev
 

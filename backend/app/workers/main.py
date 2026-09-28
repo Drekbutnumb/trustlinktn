@@ -1,0 +1,74 @@
+"""Background worker. Run with:  uv run arq app.workers.main.WorkerSettings"""
+
+import uuid
+from typing import ClassVar
+
+from arq import cron
+from arq.connections import RedisSettings
+
+from app.core.config import get_settings
+from app.db import SessionLocal, engine
+from app.services import maintenance, outbox
+from app.services.evidence_processing import process_evidence
+from app.storage import create_s3_client
+
+
+async def startup(ctx: dict) -> None:
+    ctx["session_factory"] = SessionLocal
+    ctx["s3"] = create_s3_client()
+    ctx["bucket"] = get_settings().s3_bucket_evidence
+
+
+async def shutdown(ctx: dict) -> None:
+    await engine.dispose()
+
+
+async def process_evidence_job(ctx: dict, evidence_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        result = await process_evidence(session, ctx["s3"], ctx["bucket"], uuid.UUID(evidence_id))
+        await session.commit()
+        return result
+
+
+async def dispatch_outbox(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        sent = await outbox.dispatch(session, ctx["redis"].enqueue_job)
+        await session.commit()
+        return sent
+
+
+async def close_unanswered(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await maintenance.close_unanswered(session)
+        await session.commit()
+        return n
+
+
+async def expire_pending_uploads(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await maintenance.expire_pending_uploads(session, ctx["s3"], ctx["bucket"])
+        await session.commit()
+        return n
+
+
+def _redis_settings() -> RedisSettings:
+    s = get_settings()
+    return RedisSettings(
+        host=s.redis_host,
+        port=s.redis_port,
+        password=s.redis_password.get_secret_value(),
+        database=s.redis_db,
+    )
+
+
+class WorkerSettings:
+    functions: ClassVar = [process_evidence_job]
+    cron_jobs: ClassVar = [
+        cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
+        cron(close_unanswered, minute={0, 15, 30, 45}),
+        cron(expire_pending_uploads, minute={7}),
+    ]
+    on_startup = startup
+    on_shutdown = shutdown
+    redis_settings = _redis_settings()
+    max_tries = 3

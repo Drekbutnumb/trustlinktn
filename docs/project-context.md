@@ -529,6 +529,12 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Respondent view:** sees that a claim exists immediately (self-check), sees its content only after moderation (evidence not redacted before).
 - **Lookup responses never confirm existence:** unknown target = all zeros, same as a target with only private claims.
 - **Thresholds** live in `settings` (defaults in `services/settings.py`).
+- **Background jobs:** arq worker (`uv run arq app.workers.main.WorkerSettings`, compose service `worker`). Outbox dispatcher every 3 s with job id = outbox row id (no duplicates); job types without a handler wait in the table (e.g. `claim.submitted` until step 5). Cron: close unanswered claims (15 min), expire unconfirmed uploads (hourly).
+- **Evidence processing (worker):** images → metadata kept for moderators only (device, edit software, dates, GPS presence), 64-bit pHash (near-duplicates across claims, distance ≤ 6), face boxes as *suggested* redactions. Video/PDF skipped for now (manual review).
+- **Redaction:** sources = face detector / OCR / AI / moderator; suggestions must be confirmed or rejected; moderators can draw boxes. Publishing renders **solid boxes** (blur can be reversed on text) and re-encodes (all metadata dropped); the original is never modified.
+- **Text redaction plan (Derja / Arabizi / French / English mix):** OCR (PaddleOCR, final touches) gives exact word boxes; the AI (step 5, same call as extraction) labels which words are names / phones / addresses and flags anything OCR missed; we redact the exact OCR boxes; moderator confirms. AI boxes alone are too imprecise.
+- **Viewing evidence:** short-lived links. Original: uploader + staff (staff access audited in `audit_log`, append-only). Redacted: parties to the claim, once published.
+- **Face detection:** OpenCV Haar cascade for now (OpenCV 4 pinned); YuNet later.
 
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.

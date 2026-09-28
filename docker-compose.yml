@@ -92,6 +92,29 @@ services:
       timeout: 3s
       retries: 5
 
+  worker:
+    # Background jobs: outbox dispatch, evidence processing, scheduled jobs.
+    profiles: ["app"]
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      S3_ENDPOINT_URL: http://storage:8333
+    command: ["arq", "app.workers.main.WorkerSettings"]
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   redis-data:

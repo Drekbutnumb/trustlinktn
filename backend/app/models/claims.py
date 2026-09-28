@@ -23,6 +23,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     LargeBinary,
     Numeric,
     SmallInteger,
@@ -177,6 +178,10 @@ class Evidence(UUIDPk, CreatedAt, Base):
     __table_args__ = (
         CheckConstraint("status IN ('pending_upload', 'uploaded', 'rejected')", name="status"),
         CheckConstraint("strength_level BETWEEN 1 AND 3", name="strength_level"),
+        CheckConstraint(
+            "processing_status IN ('pending', 'done', 'skipped', 'failed')",
+            name="processing_status",
+        ),
         Index("ix_evidence_sha256", "sha256"),
     )
 
@@ -197,6 +202,15 @@ class Evidence(UUIDPk, CreatedAt, Base):
     ocr_text: Mapped[str | None] = mapped_column(Text)
     extracted_fields: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Background processing (metadata, fingerprint, blur suggestions).
+    processing_status: Mapped[str] = mapped_column(String(16), server_default="pending")
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    # 64-bit perceptual hash (images): near-identical images have a small bit distance.
+    phash: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    redaction_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    redaction_published_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
 class ClaimResolution(UUIDPk, CreatedAt, Base):
@@ -221,3 +235,31 @@ class ClaimResolution(UUIDPk, CreatedAt, Base):
     accepted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Redaction(UUIDPk, CreatedAt, Base):
+    """A box to hide on an evidence image. Suggested by a detector, OCR or AI;
+    only moderator-confirmed boxes are applied to the published copy."""
+
+    __tablename__ = "redactions"
+    __table_args__ = (
+        CheckConstraint("source IN ('face_detector', 'ocr', 'ai', 'moderator')", name="source"),
+        CheckConstraint(
+            "kind IN ('face', 'phone', 'name', 'address', 'rib', 'plate', 'other')", name="kind"
+        ),
+        CheckConstraint("status IN ('suggested', 'confirmed', 'rejected')", name="status"),
+        CheckConstraint("w > 0 AND h > 0 AND x >= 0 AND y >= 0", name="box"),
+    )
+
+    evidence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("evidence.id"), index=True)
+    source: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(16))
+    # Box in original image pixels.
+    x: Mapped[int] = mapped_column(Integer)
+    y: Mapped[int] = mapped_column(Integer)
+    w: Mapped[int] = mapped_column(Integer)
+    h: Mapped[int] = mapped_column(Integer)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(16), server_default="suggested")
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

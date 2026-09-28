@@ -16,7 +16,9 @@ uv run fastapi dev app/main.py
 ```
 Health: http://127.0.0.1:8000/health · API docs: http://127.0.0.1:8000/docs · Storage admin UI: http://127.0.0.1:23646 (user `admin`, `S3_ADMIN_PASSWORD`)
 
-Backend in Docker instead: `docker compose --profile app up -d --build` (run migrations from the host as above).
+Background worker (evidence processing, outbox, scheduled jobs): `uv run arq app.workers.main.WorkerSettings`
+
+Backend + worker in Docker instead: `docker compose --profile app up -d --build` (run migrations from the host as above).
 
 ## Checks
 ```bash

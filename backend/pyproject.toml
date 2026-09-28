@@ -5,11 +5,16 @@ description = "TrustLinkTN API"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.0",
+    "arq>=0.25.0",
     "asyncpg>=0.31.0",
     "boto3>=1.43.103",
     "cryptography>=50.0.1",
     "fastapi[standard]>=0.141.1",
+    "imagehash>=4.3.2",
+    "opencv-python-headless>=4.10,<5",
     "phonenumbers>=9.0.40",
+    "pillow>=12.3.0",
+    "pillow-heif>=1.8.0",
     "pydantic-settings>=2.15.0",
     "pyjwt>=2.15.0",
     "redis>=8.1.0",

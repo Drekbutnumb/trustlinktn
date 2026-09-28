@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
 
+    # Evidence processing
+    ocr_engine: str = "none"  # "paddle" later (final touches)
+    face_detection: bool = True
+
     @property
     def is_prod(self) -> bool:
         return self.app_env == "prod"

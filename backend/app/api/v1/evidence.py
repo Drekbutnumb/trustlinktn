@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import AppSettings, CurrentUser, DbSession, RedisDep
 from app.models.claims import Evidence
 from app.services.evidence import EvidenceService
+from app.services.redaction import VIEW_URL_TTL, RedactionService
 
 router = APIRouter(prefix="/api/v1/evidence", tags=["evidence"])
 
@@ -79,3 +80,25 @@ async def complete_upload(evidence_id: uuid.UUID, user: CurrentUser, svc: Servic
     ev = await svc.complete(user.id, evidence_id)
     await svc.s.commit()
     return EvidenceOut.of(ev)
+
+
+class ViewOut(BaseModel):
+    url: str
+    expires_in: int
+
+
+@router.get("/{evidence_id}/view", response_model=ViewOut)
+async def view_evidence(
+    evidence_id: uuid.UUID,
+    request: Request,
+    session: DbSession,
+    settings: AppSettings,
+    user: CurrentUser,
+    variant: Literal["redacted", "original"] = "redacted",
+) -> ViewOut:
+    """Short-lived link. Original: uploader and staff (audited). Redacted: parties too."""
+    state = request.app.state
+    svc = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
+    url = await svc.view_url(user, evidence_id, variant)
+    await session.commit()
+    return ViewOut(url=url, expires_in=VIEW_URL_TTL)
