@@ -18,6 +18,12 @@ DEFAULTS: dict[str, Any] = {
     "evidence_upload_url_ttl_seconds": 900,
     "phone_lookups_per_user_per_day": 30,
     "store_lookups_per_ip_per_hour": 60,
+    # Store ownership
+    "ownership_challenge_ttl_hours": 48,
+    "ownership_valid_days": 90,  # re-verify after this
+    # A store must be verified this long before it can check buyers (no fresh store
+    # created just to peek at buyers).
+    "buyer_check_min_ownership_days": 7,
 }
 
 

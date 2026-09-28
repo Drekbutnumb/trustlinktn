@@ -24,6 +24,8 @@ ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 # Data tables only; lookup tables keep their migration seed rows.
 DATA_TABLES = [
+    "ownership_periods",
+    "ownership_challenges",
     "audit_log",
     "redactions",
     "claim_resolutions",
@@ -178,10 +180,46 @@ def signup(api, sms):
 
 
 @pytest.fixture
-def verified_stores(monkeypatch):
-    """Set of user ids treated as verified stores (real verification comes in step 8)."""
-    from app.services import permissions
+def verified_stores(session):
+    """await verified_stores.add(user_id): give the user a real verified store
+    (ownership period started 30 days ago, so buyer checks are allowed)."""
+    from datetime import UTC, datetime, timedelta
 
-    ids: set[str] = set()
-    monkeypatch.setattr(permissions, "has_verified_store", lambda user: str(user.id) in ids)
-    return ids
+    from sqlalchemy import select
+
+    from app.core.crypto import get_crypto
+    from app.models.identity import Profile
+    from app.models.ownership import OwnershipChallenge, OwnershipPeriod
+    from app.services.identity.service import IdentityService
+    from app.services.ownership import new_code
+
+    class Stores:
+        async def add(self, user_id, days_ago: int = 30) -> Profile:
+            ident, _ = await IdentityService(session, get_crypto()).add(
+                "profile", f"https://www.instagram.com/store_{str(user_id)[-8:]}/"
+            )
+            profile = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+            now = datetime.now(UTC)
+            challenge = OwnershipChallenge(
+                user_id=user_id,
+                profile_id=profile.id,
+                code=new_code(),
+                status="verified",
+                method="screenshot",
+                expires_at=now,
+            )
+            session.add(challenge)
+            await session.flush()
+            session.add(
+                OwnershipPeriod(
+                    profile_id=profile.id,
+                    user_id=user_id,
+                    challenge_id=challenge.id,
+                    started_at=now - timedelta(days=days_ago),
+                    valid_until=now + timedelta(days=60),
+                )
+            )
+            await session.commit()
+            return profile
+
+    return Stores()

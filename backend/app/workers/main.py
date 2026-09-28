@@ -44,6 +44,13 @@ async def close_unanswered(ctx: dict) -> int:
         return n
 
 
+async def expire_ownership_challenges(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await maintenance.expire_ownership_challenges(session)
+        await session.commit()
+        return n
+
+
 async def expire_pending_uploads(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         n = await maintenance.expire_pending_uploads(session, ctx["s3"], ctx["bucket"])
@@ -67,6 +74,7 @@ class WorkerSettings:
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
         cron(close_unanswered, minute={0, 15, 30, 45}),
         cron(expire_pending_uploads, minute={7}),
+        cron(expire_ownership_challenges, minute={17}),
     ]
     on_startup = startup
     on_shutdown = shutdown

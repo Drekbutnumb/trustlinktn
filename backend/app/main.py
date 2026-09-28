@@ -13,6 +13,7 @@ from app.api.v1 import (
     me,
     moderation_evidence,
     outcomes,
+    stores,
 )
 from app.core.errors import install_error_handlers
 from app.db import engine
@@ -40,4 +41,5 @@ app.include_router(claims.router)
 app.include_router(lookup.router)
 app.include_router(outcomes.router)
 app.include_router(moderation_evidence.router)
+app.include_router(stores.router)
 app.include_router(internal_identity.router)

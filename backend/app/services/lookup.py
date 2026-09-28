@@ -118,7 +118,7 @@ class LookupService:
         buyer_side, buyer_report = None, None
         if is_self or is_staff(user):
             buyer_side = await self._facts(cluster_id, "seller_to_buyer")
-        elif can_check_buyers(user):
+        elif await can_check_buyers(self.s, user):
             buyer_report = await self._buyer_report(cluster_id)
 
         if is_self:

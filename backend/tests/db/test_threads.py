@@ -135,7 +135,7 @@ async def test_closed_claim_takes_no_replies(api, thread, session):
 
 async def test_buyer_reply_shows_in_store_buyer_report(api, signup, session, verified_stores):
     store, store_id = await signup(SELLER)
-    verified_stores.add(store_id)
+    await verified_stores.add(store_id)
     ids = await evidence_ids(api, store, "chat_screenshot", "delivery_slip")
     body = claim_body(
         ids,
@@ -149,7 +149,7 @@ async def test_buyer_reply_shows_in_store_buyer_report(api, signup, session, ver
     assert (await reply(api, buyer, claim_id, "response", kinds=("call_log",))).status_code == 201
 
     checker, checker_id = await signup(CHECKER)
-    verified_stores.add(checker_id)
+    await verified_stores.add(checker_id)
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=checker)
     [item] = r.json()["buyer_report"]["items"]
     assert item["buyer_replied"] is True and item["status"] == "disputed"

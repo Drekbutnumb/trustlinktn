@@ -242,7 +242,7 @@ async def test_only_stores_can_report_buyers(api, signup, verified_stores):
     assert r.status_code == 403
     assert r.json()["error"]["code"] == "store_required"
 
-    verified_stores.add(user_id)
+    await verified_stores.add(user_id)
     r = await api.post("/api/v1/claims", json=body, headers=headers)
     assert r.status_code == 201, r.text
     assert r.json()["direction"] == "seller_to_buyer"

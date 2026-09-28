@@ -106,7 +106,7 @@ async def test_phone_lookup_needs_account(api):
 
 async def store_reports_buyer(api, signup, session, verified_stores) -> str:
     seller, seller_id = await signup(SELLER)
-    verified_stores.add(seller_id)
+    await verified_stores.add(seller_id)
     await age(session, seller_id)
     ids = await evidence_ids(api, seller, "chat_screenshot", "delivery_slip")
     body = claim_body(
@@ -132,7 +132,7 @@ async def test_buyer_side_hidden_from_regular_users(api, signup, session, verifi
 async def test_store_gets_buyer_report(api, signup, session, verified_stores):
     claim_id = await store_reports_buyer(api, signup, session, verified_stores)
     checker, checker_id = await signup(OTHER)
-    verified_stores.add(checker_id)
+    await verified_stores.add(checker_id)
 
     async def check(phone):
         r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=checker)
@@ -173,7 +173,7 @@ async def test_dismissed_claims_never_reach_stores(api, signup, session, verifie
     )
     await session.commit()
     checker, checker_id = await signup(OTHER)
-    verified_stores.add(checker_id)
+    await verified_stores.add(checker_id)
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=checker)
     assert r.json()["buyer_report"]["reported"] is False
     # The buyer still sees it in their self-check.

@@ -21,7 +21,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
@@ -39,7 +39,7 @@ from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService
-from app.services.parties import party_role
+from app.services.parties import owned_profile_identifiers, party_role
 from app.services.permissions import can_report_buyers, is_staff
 from app.services.settings import get_setting
 
@@ -88,7 +88,7 @@ class ClaimsService:
         evidence_ids: list[uuid.UUID],
     ) -> Claim:
         direction = direction or "buyer_to_seller"
-        if direction == "seller_to_buyer" and not can_report_buyers(user):
+        if direction == "seller_to_buyer" and not await can_report_buyers(self.s, user):
             raise ForbiddenError("only verified stores can report buyers", code="store_required")
         ctype = await self._claim_type(type_code, direction) if type_code else None
         if incident_date > datetime.now(UTC).date():
@@ -268,11 +268,16 @@ class ClaimsService:
         )
 
     async def against(self, user: User) -> list[Claim]:
-        """Self-check: every claim filed against the user's own number, dismissed ones included."""
+        """Self-check: claims against the user's own number or stores they own (incl. dismissed)."""
         return list(
             await self.s.scalars(
                 select(Claim)
-                .where(Claim.target_identifier_id == user.phone_identifier_id)
+                .where(
+                    or_(
+                        Claim.target_identifier_id == user.phone_identifier_id,
+                        Claim.target_identifier_id.in_(owned_profile_identifiers(user.id)),
+                    )
+                )
                 .order_by(Claim.created_at.desc())
             )
         )

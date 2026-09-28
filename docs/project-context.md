@@ -537,6 +537,9 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Text redaction plan (Derja / Arabizi / French / English mix):** OCR (PaddleOCR, final touches) gives exact word boxes; the AI (step 5, same call as extraction) labels which words are names / phones / addresses and flags anything OCR missed; we redact the exact OCR boxes; moderator confirms. AI boxes alone are too imprecise.
 - **Viewing evidence:** short-lived links. Original: uploader + staff (staff access audited in `audit_log`, append-only). Redacted: parties to the claim, once published.
 - **Face detection:** OpenCV Haar cascade for now (OpenCV 4 pinned); YuNet later.
+- **Right of reply:** parties only, after moderation. Respondent: response (→ disputed), then rebuttals; claimant: correction anytime, rebuttal once answered; max 3 per side (setting); each entry has its own evidence.
+- **Respondent = owner of the exact target** (own phone, or a store with an active, valid ownership period), never the whole cluster.
+- **Store ownership:** code `TL-XXXXXX` (no confusable characters) bound to user + store, 48 h. Automatic bio check (step 8c) or screenshot (`profile_screenshot`) reviewed by a moderator (not their own store). Grant = ownership period valid 90 days (re-verification extends), owner's phone linked to the store (`owner_linked`), badge "owner verified". A store verified by someone else can't be taken over automatically (moderator dispute). Buyer checks need ≥ 7 days of verified ownership.
 
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.
