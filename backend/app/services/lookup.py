@@ -6,14 +6,17 @@ Access rules (project-context principle 7, 8b):
 - Buyer→seller claims: visible to every allowed viewer.
 - Seller→buyer claims (about private buyers):
   - the number's owner and staff see the facts;
-  - verified stores checking a full number get only "reported" / "not found",
-    and only moderator-reviewed claims count;
+  - verified stores checking a full number get a buyer report: reviewed claims only
+    (dismissed never shown), month (not day), type, status, outcome, whether the
+    buyer replied, how many different stores; never who reported, never evidence.
+    Every report carries a watermark code tied to the checking store;
   - everyone else sees nothing.
 - Never confirms whether an unknown target exists: unknown = all zeros.
 - Only public-facing claims count: pending_public ("under review") or public (reviewed).
   Private claims (new reporters, not yet moderated) are invisible here.
 """
 
+import secrets
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -25,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError
 from app.core.rate_limit import hit
-from app.models.claims import Claim
+from app.models.claims import Claim, ClaimEntry
 from app.models.identity import Identifier, IdentifierLink
 from app.models.system import Lookup
 from app.models.users import User
@@ -47,6 +50,25 @@ class SideFacts:
     reviewed_total: int = 0
     by_type: dict[str, int] = field(default_factory=dict)
     by_status: dict[str, int] = field(default_factory=dict)
+    by_outcome: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class BuyerReportItem:
+    month: str  # YYYY-MM
+    type: str
+    status: str
+    outcome: str | None
+    buyer_replied: bool
+
+
+@dataclass
+class BuyerReport:
+    reported: bool
+    total: int
+    distinct_stores: int
+    items: list[BuyerReportItem]
+    watermark: str
 
 
 @dataclass
@@ -56,8 +78,8 @@ class LookupResult:
     seller_side: SideFacts  # claims filed by buyers (against a seller)
     buyer_side: SideFacts | None  # claims filed by sellers; None = not allowed to see
     is_self: bool = False
-    # Verified stores only: True = reported (reviewed claims exist), False = not found.
-    buyer_reported: bool | None = None
+    # Verified stores checking a buyer. None = not applicable.
+    buyer_report: BuyerReport | None = None
 
 
 class LookupService:
@@ -93,22 +115,22 @@ class LookupService:
 
         cluster_id = await self._cluster_for(value_hmac, "phone")
         seller_side = await self._facts(cluster_id, "buyer_to_seller")
-        buyer_side, buyer_reported = None, None
+        buyer_side, buyer_report = None, None
         if is_self or is_staff(user):
             buyer_side = await self._facts(cluster_id, "seller_to_buyer")
         elif can_check_buyers(user):
-            facts = await self._facts(cluster_id, "seller_to_buyer")
-            buyer_reported = facts.reviewed_total > 0
+            buyer_report = await self._buyer_report(cluster_id)
 
         if is_self:
             purpose = "self_check"
-        elif buyer_side is not None or buyer_reported is not None:
+        elif buyer_side is not None or buyer_report is not None:
             purpose = "buyer_check"
         else:
             purpose = "seller_check"
-        await self._log(user, "phone", value_hmac, cluster_id, purpose, ip)
+        watermark = buyer_report.watermark if buyer_report else None
+        await self._log(user, "phone", value_hmac, cluster_id, purpose, ip, watermark)
         return LookupResult(
-            "phone", mask_phone(phone), seller_side, buyer_side, is_self, buyer_reported
+            "phone", mask_phone(phone), seller_side, buyer_side, is_self, buyer_report
         )
 
     # ---------- internals ----------
@@ -136,7 +158,7 @@ class LookupService:
         if cluster_id is None:
             return facts
         rows = await self.s.execute(
-            select(Claim.claim_type_code, Claim.status, Claim.visibility)
+            select(Claim.claim_type_code, Claim.status, Claim.visibility, Claim.outcome_code)
             .join(
                 IdentifierLink,
                 (IdentifierLink.identifier_id == Claim.target_identifier_id)
@@ -151,15 +173,69 @@ class LookupService:
         )
         by_type: Counter[str] = Counter()
         by_status: Counter[str] = Counter()
-        for type_code, status, visibility in rows:
+        by_outcome: Counter[str] = Counter()
+        for type_code, status, visibility, outcome in rows:
             if visibility == "pending_public" and status == "submitted":
                 facts.under_review += 1
             elif visibility == "public":
                 facts.reviewed_total += 1
-                by_type[type_code] += 1
+                by_type[type_code or "unclassified"] += 1
                 by_status[status] += 1
+                if outcome:
+                    by_outcome[outcome] += 1
         facts.by_type, facts.by_status = dict(by_type), dict(by_status)
+        facts.by_outcome = dict(by_outcome)
         return facts
+
+    async def _buyer_report(self, cluster_id: uuid.UUID | None) -> BuyerReport:
+        watermark = secrets.token_hex(4).upper()
+        if cluster_id is None:
+            return BuyerReport(False, 0, 0, [], watermark)
+        replied = (
+            select(ClaimEntry.id)
+            .where(
+                ClaimEntry.claim_id == Claim.id,
+                ClaimEntry.role == "respondent",
+                ClaimEntry.status == "visible",
+            )
+            .exists()
+        )
+        rows = (
+            await self.s.execute(
+                select(
+                    Claim.incident_date,
+                    Claim.claim_type_code,
+                    Claim.status,
+                    Claim.outcome_code,
+                    Claim.claimant_user_id,
+                    replied,
+                )
+                .join(
+                    IdentifierLink,
+                    (IdentifierLink.identifier_id == Claim.target_identifier_id)
+                    & IdentifierLink.removed_at.is_(None),
+                )
+                .where(
+                    IdentifierLink.cluster_id == cluster_id,
+                    Claim.direction == "seller_to_buyer",
+                    Claim.visibility == "public",
+                    Claim.status != "removed_by_moderation",
+                )
+                .order_by(Claim.incident_date.desc())
+            )
+        ).all()
+        items = [
+            BuyerReportItem(
+                month=incident.strftime("%Y-%m"),
+                type=type_code or "unclassified",
+                status=status,
+                outcome=outcome,
+                buyer_replied=has_reply,
+            )
+            for incident, type_code, status, outcome, _, has_reply in rows
+        ]
+        stores = {row[4] for row in rows}
+        return BuyerReport(bool(items), len(items), len(stores), items, watermark)
 
     async def _log(
         self,
@@ -169,6 +245,7 @@ class LookupService:
         cluster_id: uuid.UUID | None,
         purpose: str,
         ip: str | None,
+        watermark: str | None = None,
     ) -> None:
         self.s.add(
             Lookup(
@@ -178,6 +255,7 @@ class LookupService:
                 result_cluster_id=cluster_id,
                 purpose=purpose,
                 ip_hash=self.crypto.hmac("ip", ip) if ip else None,
+                watermark_code=watermark,
             )
         )
         await self.s.flush()

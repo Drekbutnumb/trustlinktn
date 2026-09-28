@@ -1,0 +1,163 @@
+"""How claims end. Outcomes are facts about what happened, never verdicts.
+
+- Resolved outcomes (refunded, replaced, misunderstanding...): one party proposes,
+  the other must accept. One side alone can never close a claim.
+- Contested / dismissed outcomes: set by a moderator with a written reason
+  (appeals in step 9).
+- Unanswered: set by the system when the response window passes (worker, step 4+).
+"""
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.models.claims import Claim, ClaimOutcome, ClaimResolution
+from app.models.system import OutboxJob
+from app.models.users import User
+from app.services.auth import ForbiddenError
+from app.services.permissions import is_staff
+
+# Only claims a moderator has let through can be closed by the parties.
+OPEN_STATUSES = ("awaiting_response", "disputed")
+MODERATOR_STATUS = {"contested": "closed_by_moderation", "dismissed": "removed_by_moderation"}
+
+
+class ClaimNotOpenError(AppError):
+    status_code = 409
+    code = "claim_not_open"
+
+
+def party_role(user: User, claim: Claim) -> str | None:
+    if claim.claimant_user_id == user.id:
+        return "claimant"
+    # Step 8 adds verified owners of a reported store.
+    if claim.target_identifier_id == user.phone_identifier_id:
+        return "respondent"
+    return None
+
+
+class OutcomeService:
+    def __init__(self, session: AsyncSession):
+        self.s = session
+
+    async def _claim_for_party(self, user: User, claim_id: uuid.UUID) -> tuple[Claim, str]:
+        claim = await self.s.get(Claim, claim_id, with_for_update=True)
+        role = party_role(user, claim) if claim else None
+        if claim is None or role is None:
+            raise NotFoundError("claim not found")
+        return claim, role
+
+    async def _outcome(self, code: str, claim: Claim, set_by: str) -> ClaimOutcome:
+        outcome = await self.s.get(ClaimOutcome, code)
+        if outcome is None or not outcome.active or outcome.set_by != set_by:
+            raise ValidationFailedError(f"outcome not allowed here: {code}", code="invalid_outcome")
+        if outcome.applies_to not in ("either", claim.direction):
+            raise ValidationFailedError(
+                "this outcome doesn't apply to this kind of claim", code="invalid_outcome"
+            )
+        return outcome
+
+    async def _open_resolution(self, claim_id: uuid.UUID) -> ClaimResolution | None:
+        return await self.s.scalar(
+            select(ClaimResolution)
+            .where(
+                ClaimResolution.claim_id == claim_id,
+                ClaimResolution.accepted_at.is_(None),
+                ClaimResolution.cancelled_at.is_(None),
+            )
+            .with_for_update()
+        )
+
+    # ---------- mutual resolution ----------
+
+    async def propose(
+        self, user: User, claim_id: uuid.UUID, outcome_code: str, note: str | None
+    ) -> ClaimResolution:
+        claim, role = await self._claim_for_party(user, claim_id)
+        if claim.status not in OPEN_STATUSES:
+            raise ClaimNotOpenError("this claim can't be resolved right now")
+        await self._outcome(outcome_code, claim, "both_parties")
+
+        existing = await self._open_resolution(claim.id)
+        if existing:
+            if existing.proposed_by != user.id:
+                raise AppError("answer the other party's proposal first", code="resolution_pending")
+            existing.cancelled_at = datetime.now(UTC)  # replacing my own proposal
+            await self.s.flush()
+
+        resolution = ClaimResolution(
+            claim_id=claim.id,
+            outcome_code=outcome_code,
+            proposed_by=user.id,
+            proposed_role=role,
+            note=note,
+        )
+        self.s.add(resolution)
+        await self.s.flush()
+        return resolution
+
+    async def _open_proposal_for_party(
+        self, user: User, claim_id: uuid.UUID, resolution_id: uuid.UUID
+    ) -> tuple[Claim, ClaimResolution]:
+        claim, _ = await self._claim_for_party(user, claim_id)
+        resolution = await self._open_resolution(claim.id)
+        if resolution is None or resolution.id != resolution_id:
+            raise NotFoundError("no open proposal")
+        return claim, resolution
+
+    async def accept(self, user: User, claim_id: uuid.UUID, resolution_id: uuid.UUID) -> Claim:
+        claim, resolution = await self._open_proposal_for_party(user, claim_id, resolution_id)
+        if resolution.proposed_by == user.id:
+            raise ForbiddenError("the other party must accept", code="own_proposal")
+        if claim.status not in OPEN_STATUSES:
+            raise ClaimNotOpenError("this claim can't be resolved right now")
+        now = datetime.now(UTC)
+        resolution.accepted_by = user.id
+        resolution.accepted_at = now
+        claim.status = "resolved_by_agreement"
+        claim.outcome_code = resolution.outcome_code
+        claim.outcome_set_at = now
+        claim.resolved_at = now
+        self.s.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
+        await self.s.flush()
+        return claim
+
+    async def decline(self, user: User, claim_id: uuid.UUID, resolution_id: uuid.UUID) -> None:
+        """Either party can withdraw or refuse an open proposal."""
+        _, resolution = await self._open_proposal_for_party(user, claim_id, resolution_id)
+        resolution.cancelled_at = datetime.now(UTC)
+        await self.s.flush()
+
+    # ---------- moderator ----------
+
+    async def set_by_moderator(
+        self, moderator: User, claim_id: uuid.UUID, outcome_code: str, reason: str
+    ) -> Claim:
+        if not is_staff(moderator):
+            raise ForbiddenError("not allowed")
+        claim = await self.s.get(Claim, claim_id, with_for_update=True)
+        if claim is None:
+            raise NotFoundError("claim not found")
+        if claim.outcome_code is not None:
+            raise ClaimNotOpenError("outcome already recorded (changes go through appeals)")
+        if claim.claimant_user_id == moderator.id or party_role(moderator, claim):
+            raise ForbiddenError(
+                "moderators can't decide their own claims", code="conflict_of_interest"
+            )
+        outcome = await self._outcome(outcome_code, claim, "moderator")
+        now = datetime.now(UTC)
+        claim.status = MODERATOR_STATUS[outcome.category]
+        claim.outcome_code = outcome.code
+        claim.outcome_reason = reason.strip()
+        claim.outcome_set_by = moderator.id
+        claim.outcome_set_at = now
+        claim.resolved_at = now
+        open_resolution = await self._open_resolution(claim.id)
+        if open_resolution:
+            open_resolution.cancelled_at = now
+        self.s.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
+        await self.s.flush()
+        return claim

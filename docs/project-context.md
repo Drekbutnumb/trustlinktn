@@ -30,7 +30,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
    - **Filtering is by claim direction, not by number type:** a regular user sees only buyer→seller claims on a number; buyer-direction claims (seller→buyer) are shown only to verified sellers (section 8b).
    - **Self-check:** a user who signs up with their phone sees all claims against their own number and can respond.
 8. **Privacy in public views:** evidence is auto-redacted (phones, RIBs, addresses, names, faces) and moderator-confirmed before publishing. Raw originals are moderator-only.
-9. **Claims against buyers** (private individuals): **only verified stores can file them.** A verified store checking a buyer must enter the **full phone number**; exact match only, and the answer is only **"reported" / "not found"** (moderator-reviewed claims only, no counts or details). The buyer sees their own claims in full; staff see facts. Never shown to the public or to other buyers (see section 8b).
+9. **Claims against buyers** (private individuals): **only verified stores can file them.** A verified store checking a buyer must enter the **full phone number** (exact match) and gets a **buyer report** (section 8b): reviewed claims only, month, type, status, outcome, whether the buyer replied, number of different stores. Never who reported, never evidence, never dismissed claims. The buyer sees their own claims in full; staff see facts. Never shown to the public or to other buyers (see section 8b).
 10. **Trust score is computed, never shown as a number; the public sees evidence-state tiers.** Required by the proposal (weighted, corroboration-based score + tiered classification). Designed so it can't be gamed or become a verdict — see section 8c.
 
 ---
@@ -97,8 +97,27 @@ Store-level fact (not a label): "X of Y product photos found elsewhere online" (
 - Entries immutable; corrections are new entries.
 - Counter-claims about the **same transaction** go in the same thread, not a new claim.
 
+### Outcomes (how a claim ended — facts, never verdicts)
+No "won", "lost", "failed", "guilty". Same information, worded as what happened (`claim_outcomes` table, each with a score weight):
+
+| Outcome | Set by | Score weight |
+|---|---|---|
+| Resolved: refunded / replaced (re-sent) / returned and refunded | both parties | 0.2 |
+| Resolved: partially compensated | both parties | 0.4 |
+| Resolved: delivery fee paid (claims against buyers) | both parties | 0.2 |
+| Resolved: misunderstanding | both parties | 0 |
+| Not answered | system (response window passed) | 1.0 |
+| Answered, claim not contradicted | moderator + written reason | 1.0 |
+| Answered with contradicting evidence | moderator + written reason | 0.3 |
+| Dismissed by moderation | moderator + written reason | 0 (+ reporter credibility penalty) |
+
+- **Resolved** outcomes: one party proposes, the other must accept. One side can never close a claim alone (no pressure tactics).
+- **Moderator** outcomes: reason required, recorded once, changes only through appeals (step 9); moderators can't decide claims they're party to.
+- **Symmetry:** outcomes show on both sides (buyers see how stores' claims ended, stores see buyers'). A store that settles shows "3 claims, 3 resolved: refunded" — a real incentive to settle.
+- **Decay:** old and resolved claims lose weight over time (e.g. after 12 months); implemented with the score (step 9).
+
 ### Lifecycle states
-`submitted` (moderation queue) → `awaiting_response` (e.g. 14-day window; claimed party notified by SMS only after moderation approval) → `disputed` → `resolved_by_agreement` | `unanswered` | `removed_by_moderation`.
+`submitted` (moderation queue) → `awaiting_response` (e.g. 14-day window; claimed party notified by SMS only after moderation approval) → `disputed` → `resolved_by_agreement` | `unanswered` | `closed_by_moderation` (contested outcome recorded) | `removed_by_moderation` (dismissed). The outcome itself is stored separately (`claims.outcome_code`).
 
 Visibility: before moderator review, public shows only "reported – under review" (count + type), and only if the reporter is established. Details after moderator review.
 
@@ -278,7 +297,12 @@ Only sellers who have an account AND a verified store can look up buyers.
 - No active sanctions
 - Consider requiring tier 3 (linked identity) for full accountability
 
-**What the seller sees:** only **"reported" / "not found"** for the exact full number entered (moderator-reviewed claims only). No counts, types, names, addresses, faces or evidence.
+**What the seller sees** (exact full number only, moderator-reviewed claims only):
+- reported / not found, number of claims, **number of different stores** (3 refusals from 3 stores means more than 3 from one)
+- per claim: **month** (not the day: day + type could identify the reporting store), type, status, outcome, whether the buyer replied
+- a **watermark code** tied to the checking store, logged, to trace leaked screenshots
+
+Never: which stores reported, name, address, face, evidence. **Dismissed claims are never shown to stores**; the buyer sees them in self-check, and they count against the reporting store's credibility (step 9).
 
 **Who can report buyers:** only verified stores.
 

@@ -44,6 +44,7 @@ async def test_unknown_store_is_all_zeros(api):
         "reviewed_total": 0,
         "by_type": {},
         "by_status": {},
+        "by_outcome": {},
     }
     assert body["claims_by_sellers"] is None
 
@@ -76,6 +77,7 @@ async def test_under_review_then_reviewed(api, signup, session):
         "reviewed_total": 1,
         "by_type": {"different_product": 1},
         "by_status": {"awaiting_response": 1},
+        "by_outcome": {},
     }
 
 
@@ -123,29 +125,61 @@ async def test_buyer_side_hidden_from_regular_users(api, signup, session, verifi
     someone, _ = await signup(OTHER)
     body = (await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=someone)).json()
     assert body["claims_by_sellers"] is None
-    assert body["buyer_reported"] is None
+    assert body["buyer_report"] is None
     assert body["claims_by_buyers"]["under_review"] == 0
 
 
-async def test_store_gets_only_reported_or_not_found(api, signup, session, verified_stores):
+async def test_store_gets_buyer_report(api, signup, session, verified_stores):
     claim_id = await store_reports_buyer(api, signup, session, verified_stores)
-    other_store, other_id = await signup(OTHER)
-    verified_stores.add(other_id)
+    checker, checker_id = await signup(OTHER)
+    verified_stores.add(checker_id)
 
     async def check(phone):
-        r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=other_store)
+        r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=checker)
         return r.json()
 
-    # Not reviewed yet -> not found. Never any counts or details.
+    # Not reviewed yet -> not found.
     body = await check(BUYER)
-    assert body["buyer_reported"] is False and body["claims_by_sellers"] is None
+    assert body["claims_by_sellers"] is None
+    report = body["buyer_report"]
+    assert report["reported"] is False and report["items"] == []
+    assert len(report["watermark"]) == 8
 
     await session.execute(
         update(Claim).where(Claim.id == claim_id).values(visibility="public", status="unanswered")
     )
     await session.commit()
-    assert (await check("+216 22 111 111"))["buyer_reported"] is True
-    assert (await check("22111112"))["buyer_reported"] is False
+    report = (await check("+216 22 111 111"))["buyer_report"]
+    assert report["reported"] is True
+    assert report["total"] == 1 and report["distinct_stores"] == 1
+    [item] = report["items"]
+    assert item["month"] == claim_body([])["incident_date"][:7]
+    assert item["type"] == "refused_on_delivery"
+    assert item["buyer_replied"] is False
+    assert (await check("22111112"))["buyer_report"]["reported"] is False
+
+    logged = await session.scalar(
+        select(Lookup.watermark_code).where(Lookup.watermark_code == report["watermark"])
+    )
+    assert logged == report["watermark"]
+
+
+async def test_dismissed_claims_never_reach_stores(api, signup, session, verified_stores):
+    claim_id = await store_reports_buyer(api, signup, session, verified_stores)
+    await session.execute(
+        update(Claim)
+        .where(Claim.id == claim_id)
+        .values(visibility="public", status="removed_by_moderation", outcome_code="dismissed")
+    )
+    await session.commit()
+    checker, checker_id = await signup(OTHER)
+    verified_stores.add(checker_id)
+    r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=checker)
+    assert r.json()["buyer_report"]["reported"] is False
+    # The buyer still sees it in their self-check.
+    buyer, _ = await signup(BUYER)
+    against = (await api.get("/api/v1/me/claims-against", headers=buyer)).json()
+    assert [c["outcome"] for c in against] == ["dismissed"]
 
 
 async def test_self_check_sees_both_sides(api, signup, session, verified_stores):

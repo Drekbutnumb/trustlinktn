@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, DbSession, RedisDep
 from app.core.crypto import get_crypto
-from app.services.lookup import LookupResult, LookupService, SideFacts
+from app.services.lookup import BuyerReport, LookupResult, LookupService, SideFacts
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
 
@@ -32,10 +32,38 @@ class SideOut(BaseModel):
     reviewed_total: int
     by_type: dict[str, int]
     by_status: dict[str, int]
+    by_outcome: dict[str, int]
 
     @classmethod
     def of(cls, f: SideFacts) -> "SideOut":
         return cls(**f.__dict__)
+
+
+class BuyerReportItemOut(BaseModel):
+    month: str
+    type: str
+    status: str
+    outcome: str | None
+    buyer_replied: bool
+
+
+class BuyerReportOut(BaseModel):
+    reported: bool  # false = not found
+    total: int
+    distinct_stores: int
+    items: list[BuyerReportItemOut]
+    # Shown on screen with the result; traces leaked screenshots back to the store.
+    watermark: str
+
+    @classmethod
+    def of(cls, r: BuyerReport) -> "BuyerReportOut":
+        return cls(
+            reported=r.reported,
+            total=r.total,
+            distinct_stores=r.distinct_stores,
+            items=[BuyerReportItemOut(**i.__dict__) for i in r.items],
+            watermark=r.watermark,
+        )
 
 
 class LookupOut(BaseModel):
@@ -45,8 +73,8 @@ class LookupOut(BaseModel):
     # Claims filed by stores about this number as a buyer.
     # Facts: only for the number's owner and staff. null = not allowed to see.
     claims_by_sellers: SideOut | None
-    # Verified stores only: true = reported, false = not found. null = not applicable.
-    buyer_reported: bool | None
+    # Verified stores checking a buyer's full number. null = not applicable.
+    buyer_report: BuyerReportOut | None
     is_self: bool
 
     @classmethod
@@ -56,7 +84,7 @@ class LookupOut(BaseModel):
             display=r.display,
             claims_by_buyers=SideOut.of(r.seller_side),
             claims_by_sellers=SideOut.of(r.buyer_side) if r.buyer_side else None,
-            buyer_reported=r.buyer_reported,
+            buyer_report=BuyerReportOut.of(r.buyer_report) if r.buyer_report else None,
             is_self=r.is_self,
         )
 

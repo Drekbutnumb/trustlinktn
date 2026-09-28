@@ -66,13 +66,38 @@ class ClaimType(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
+class ClaimOutcome(Base):
+    """How a claim ended. Worded as facts about what happened, never as a verdict."""
+
+    __tablename__ = "claim_outcomes"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('resolved', 'unanswered', 'contested', 'dismissed')", name="category"
+        ),
+        CheckConstraint("set_by IN ('both_parties', 'moderator', 'system')", name="set_by"),
+        CheckConstraint(
+            "applies_to IN ('buyer_to_seller', 'seller_to_buyer', 'either')", name="applies_to"
+        ),
+    )
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    description: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(16))
+    set_by: Mapped[str] = mapped_column(String(16))
+    applies_to: Mapped[str] = mapped_column(String(16), server_default="either")
+    # Multiplier on the claim's weight in the trust score (step 9).
+    score_weight: Mapped[float] = mapped_column(Float)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
 class Claim(UUIDPk, Timestamps, Base):
     __tablename__ = "claims"
     __table_args__ = (
         CheckConstraint("direction IN ('buyer_to_seller', 'seller_to_buyer')", name="direction"),
         CheckConstraint(
             "status IN ('submitted', 'awaiting_response', 'disputed', "
-            "'resolved_by_agreement', 'unanswered', 'removed_by_moderation')",
+            "'resolved_by_agreement', 'unanswered', 'closed_by_moderation', "
+            "'removed_by_moderation')",
             name="status",
         ),
         CheckConstraint("visibility IN ('private', 'pending_public', 'public')", name="visibility"),
@@ -114,6 +139,11 @@ class Claim(UUIDPk, Timestamps, Base):
     visibility: Mapped[str] = mapped_column(String(16), server_default="private")
     response_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # How it ended (facts, never verdicts). Set by mutual resolution or a moderator.
+    outcome_code: Mapped[str | None] = mapped_column(ForeignKey("claim_outcomes.code"))
+    outcome_reason: Mapped[str | None] = mapped_column(Text)
+    outcome_set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    outcome_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ClaimEntry(UUIDPk, CreatedAt, Base):
@@ -164,3 +194,27 @@ class Evidence(UUIDPk, CreatedAt, Base):
     ocr_text: Mapped[str | None] = mapped_column(Text)
     extracted_fields: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ClaimResolution(UUIDPk, CreatedAt, Base):
+    """One party proposes an outcome; it only applies once the other confirms."""
+
+    __tablename__ = "claim_resolutions"
+    __table_args__ = (
+        CheckConstraint("proposed_role IN ('claimant', 'respondent')", name="proposed_role"),
+        Index(
+            "uq_claim_resolutions_open",
+            "claim_id",
+            unique=True,
+            postgresql_where=text("accepted_at IS NULL AND cancelled_at IS NULL"),
+        ),
+    )
+
+    claim_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("claims.id"), index=True)
+    outcome_code: Mapped[str] = mapped_column(ForeignKey("claim_outcomes.code"))
+    proposed_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    proposed_role: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(Text)
+    accepted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

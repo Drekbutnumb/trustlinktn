@@ -49,6 +49,7 @@ class ClaimSummaryOut(BaseModel):
     classified_by: str | None
     direction: str
     status: str
+    outcome: str | None  # how it ended; null = still open
     visibility: str
     platform: str | None
     incident_date: date
@@ -65,6 +66,7 @@ class ClaimSummaryOut(BaseModel):
             classified_by=c.classified_by,
             direction=c.direction,
             status=c.status,
+            outcome=c.outcome_code,
             visibility=c.visibility,
             platform=c.platform_code,
             incident_date=c.incident_date,

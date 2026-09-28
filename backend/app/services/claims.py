@@ -270,14 +270,11 @@ class ClaimsService:
         )
 
     async def against(self, user: User) -> list[Claim]:
-        """Self-check: claims filed against the user's own verified number."""
+        """Self-check: every claim filed against the user's own number, dismissed ones included."""
         return list(
             await self.s.scalars(
                 select(Claim)
-                .where(
-                    Claim.target_identifier_id == user.phone_identifier_id,
-                    Claim.status != "removed_by_moderation",
-                )
+                .where(Claim.target_identifier_id == user.phone_identifier_id)
                 .order_by(Claim.created_at.desc())
             )
         )

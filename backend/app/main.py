@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import health
-from app.api.v1 import auth, claims, evidence, internal_identity, lookup, me
+from app.api.v1 import auth, claims, evidence, internal_identity, lookup, me, outcomes
 from app.core.errors import install_error_handlers
 from app.db import engine
 from app.redis_client import create_redis
@@ -29,4 +29,5 @@ app.include_router(me.router)
 app.include_router(evidence.router)
 app.include_router(claims.router)
 app.include_router(lookup.router)
+app.include_router(outcomes.router)
 app.include_router(internal_identity.router)
