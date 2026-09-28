@@ -44,7 +44,7 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Commands: see README.md.
 
 ## Current step
-Steps 1-4 done (skeleton, identity core, accounts/claims/evidence/lookup/outcomes, evidence pipeline + worker). Next: step 5 — AI evidence analysis pipeline (provider interface, classification, extraction, Derja/Arabizi normalization, deterministic checks, reasoning, redaction labels on OCR words).
+Steps 1-4 done (skeleton, identity core, accounts/claims/evidence/lookup/outcomes, evidence pipeline + worker). Step 5 (AI evidence analysis) is **postponed by the user** — come back to it later (needs an AI provider key + Derja/Arabizi sample chats and scam glossary from the user). Scope when resumed: provider interface, classification of free-form claims, extraction, Derja/Arabizi normalization, deterministic checks, reasoning, redaction labels on OCR words. `claim.submitted` outbox jobs wait until then.
 
 ## Final-touches list
 - PaddleOCR engine behind `services/ocr.py` + benchmark on 20-30 real Tunisian screenshots (vs EasyOCR / Tesseract)
