@@ -87,6 +87,9 @@ class ClaimOutcome(Base):
     applies_to: Mapped[str] = mapped_column(String(16), server_default="either")
     # Multiplier on the claim's weight in the trust score (step 9).
     score_weight: Mapped[float] = mapped_column(Float)
+    # Consequences for whoever filed the claim (applied by credibility, step 9).
+    claimant_credibility_penalty: Mapped[float] = mapped_column(Float, server_default=text("0"))
+    claimant_strike: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 

@@ -38,7 +38,9 @@ async def propose(api, headers, claim_id, outcome="refunded"):
 
 async def test_outcomes_listed(api):
     codes = {o["code"] for o in (await api.get("/api/v1/claim-outcomes")).json()}
-    assert {"refunded", "replaced", "misunderstanding", "dismissed", "contradicted"} <= codes
+    assert {"refunded", "replaced", "misunderstanding", "contradicted"} <= codes
+    assert {"dismissed_insufficient", "dismissed_out_of_scope", "dismissed_manipulated"} <= codes
+    assert "dismissed" not in codes  # replaced by the three reasons
 
 
 async def test_cannot_resolve_before_moderation(api, parties):
@@ -85,7 +87,7 @@ async def test_outcome_must_fit_direction(api, parties, session):
     await approve(session, claim_id)
     r = await propose(api, seller, claim_id, "delivery_fee_paid")  # seller->buyer only
     assert r.json()["error"]["code"] == "invalid_outcome"
-    r = await propose(api, seller, claim_id, "dismissed")  # moderator-only outcome
+    r = await propose(api, seller, claim_id, "dismissed_insufficient")  # moderator-only
     assert r.json()["error"]["code"] == "invalid_outcome"
 
 
@@ -123,10 +125,14 @@ async def test_moderator_dismissal(api, parties, signup, session):
     await session.commit()
     r = await api.post(
         f"/api/v1/moderation/claims/{claim_id}/outcome",
-        json={"outcome": "dismissed", "reason": "Screenshot was edited (status bar time)."},
+        json={
+            "outcome": "dismissed_manipulated",
+            "reason": "Screenshot was edited (status bar time).",
+        },
         headers=mod,
     )
     assert r.json()["status"] == "removed_by_moderation"
+    assert r.json()["outcome"] == "dismissed_manipulated"
 
 
 async def test_moderator_cannot_decide_own_claim(api, signup, session):

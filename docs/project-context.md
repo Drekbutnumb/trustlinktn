@@ -109,7 +109,11 @@ No "won", "lost", "failed", "guilty". Same information, worded as what happened 
 | Not answered | system (response window passed) | 1.0 |
 | Answered, claim not contradicted | moderator + written reason | 1.0 |
 | Answered with contradicting evidence | moderator + written reason | 0.3 |
-| Dismissed by moderation | moderator + written reason | 0 (+ reporter credibility penalty) |
+| Dismissed: insufficient evidence | moderator + written reason | 0 (claimant credibility −0.1) |
+| Dismissed: out of scope / not a real dispute | moderator + written reason | 0 (no penalty) |
+| Dismissed: manipulated or fake evidence | moderator + written reason | 0 (claimant credibility −0.5 + **strike**; repeated strikes suspend filing or the account, step 9) |
+
+"Answered with contradicting evidence" also costs the claimant a small credibility drop (−0.1). The same outcomes apply in both directions (buyer→store and store→buyer). Penalties are stored per outcome (`claim_outcomes.claimant_credibility_penalty`, `claimant_strike`) and applied by reporter credibility (step 9).
 
 - **Resolved** outcomes: one party proposes, the other must accept. One side can never close a claim alone (no pressure tactics).
 - **Moderator** outcomes: reason required, recorded once, changes only through appeals (step 9); moderators can't decide claims they're party to.
