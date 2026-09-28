@@ -21,7 +21,7 @@ from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.system import AuditLog
 from app.models.users import User
 from app.services import imaging
-from app.services.outcomes import party_role
+from app.services.parties import party_role
 from app.services.permissions import is_staff
 
 VIEW_URL_TTL = 300
@@ -163,7 +163,7 @@ class RedactionService:
             .join(ClaimEntry, ClaimEntry.claim_id == Claim.id)
             .where(ClaimEntry.id == ev.entry_id)
         )
-        return claim is not None and party_role(user, claim) is not None
+        return claim is not None and await party_role(self.s, user, claim) is not None
 
     def _get(self, key: str) -> bytes:
         return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()

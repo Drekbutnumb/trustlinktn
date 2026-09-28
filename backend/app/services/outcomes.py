@@ -18,6 +18,7 @@ from app.models.claims import Claim, ClaimOutcome, ClaimResolution
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.parties import party_role
 from app.services.permissions import is_staff
 
 # Only claims a moderator has let through can be closed by the parties.
@@ -30,22 +31,13 @@ class ClaimNotOpenError(AppError):
     code = "claim_not_open"
 
 
-def party_role(user: User, claim: Claim) -> str | None:
-    if claim.claimant_user_id == user.id:
-        return "claimant"
-    # Step 8 adds verified owners of a reported store.
-    if claim.target_identifier_id == user.phone_identifier_id:
-        return "respondent"
-    return None
-
-
 class OutcomeService:
     def __init__(self, session: AsyncSession):
         self.s = session
 
     async def _claim_for_party(self, user: User, claim_id: uuid.UUID) -> tuple[Claim, str]:
         claim = await self.s.get(Claim, claim_id, with_for_update=True)
-        role = party_role(user, claim) if claim else None
+        role = await party_role(self.s, user, claim) if claim else None
         if claim is None or role is None:
             raise NotFoundError("claim not found")
         return claim, role
@@ -143,7 +135,7 @@ class OutcomeService:
             raise NotFoundError("claim not found")
         if claim.outcome_code is not None:
             raise ClaimNotOpenError("outcome already recorded (changes go through appeals)")
-        if claim.claimant_user_id == moderator.id or party_role(moderator, claim):
+        if await party_role(self.s, moderator, claim):
             raise ForbiddenError(
                 "moderators can't decide their own claims", code="conflict_of_interest"
             )

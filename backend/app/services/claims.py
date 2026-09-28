@@ -39,6 +39,7 @@ from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService
+from app.services.parties import party_role
 from app.services.permissions import can_report_buyers, is_staff
 from app.services.settings import get_setting
 
@@ -96,7 +97,7 @@ class ClaimsService:
         per_day = await get_setting(self.s, "claims_per_user_per_day")
         await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
 
-        evidence = await self._usable_evidence(user.id, evidence_ids)
+        evidence = await self.usable_evidence(user.id, evidence_ids)
         required = ctype.required_evidence if ctype else []
         missing = missing_groups(required, {e.kind_code for e in evidence})
         if missing:
@@ -164,7 +165,7 @@ class ClaimsService:
             )
         return ctype
 
-    async def _usable_evidence(
+    async def usable_evidence(
         self, user_id: uuid.UUID, evidence_ids: list[uuid.UUID]
     ) -> list[Evidence]:
         ids = list(dict.fromkeys(evidence_ids))
@@ -227,13 +228,10 @@ class ClaimsService:
         claim = await self.s.get(Claim, claim_id)
         if claim is None:
             raise NotFoundError("claim not found")
-        if claim.claimant_user_id == user.id:
-            role = "claimant"
-        elif is_staff(user):
+        role = await party_role(self.s, user, claim)
+        if role is None and is_staff(user):
             role = "staff"
-        elif claim.target_identifier_id == user.phone_identifier_id:
-            role = "respondent"
-        else:
+        if role is None:
             raise NotFoundError("claim not found")  # don't reveal it exists
 
         entries = list(

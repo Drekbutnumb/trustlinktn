@@ -11,6 +11,7 @@ from app.api.v1.evidence import EvidenceOut
 from app.core.crypto import get_crypto
 from app.models.claims import Claim, ClaimEntry
 from app.services.claims import ClaimDetail, ClaimsService
+from app.services.threads import ThreadService
 
 router = APIRouter(prefix="/api/v1", tags=["claims"])
 
@@ -147,3 +148,22 @@ async def my_claims(user: CurrentUser, svc: Service) -> list[ClaimSummaryOut]:
 async def claims_against_me(user: CurrentUser, svc: Service) -> list[ClaimSummaryOut]:
     """Self-check: every claim filed against your verified number."""
     return [ClaimSummaryOut.of(c) for c in await svc.against(user)]
+
+
+class EntryIn(BaseModel):
+    entry_type: Literal["response", "rebuttal", "correction"]
+    text: str = Field(min_length=10, max_length=2000)
+    evidence_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+@router.post(
+    "/claims/{claim_id}/entries", response_model=ClaimDetailOut, status_code=status.HTTP_201_CREATED
+)
+async def add_entry(
+    claim_id: uuid.UUID, body: EntryIn, user: CurrentUser, svc: Service, redis: RedisDep
+) -> ClaimDetailOut:
+    """Reply in the thread. Each entry needs its own evidence; entries can't be edited."""
+    threads = ThreadService(svc.s, redis, get_crypto())
+    await threads.add_entry(user, claim_id, body.entry_type, body.text, body.evidence_ids)
+    await svc.s.commit()
+    return ClaimDetailOut.of_detail(await svc.detail(user, claim_id))
