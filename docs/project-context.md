@@ -31,7 +31,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
    - **Self-check:** a user who signs up with their phone sees all claims against their own number and can respond.
 8. **Privacy in public views:** evidence is auto-redacted (phones, RIBs, addresses, names, faces) and moderator-confirmed before publishing. Raw originals are moderator-only.
 9. **Claims against buyers** (private individuals) are visible only to verified sellers doing a lookup and to the buyer themselves, never to the public or to other buyers (see section 8b).
-10. **No public trust score (current leaning).** A 0–100 score is an implicit verdict. Public view = facts. Internal risk score only for moderation priority and ring detection.
+10. **Trust score is computed, never shown as a number; the public sees evidence-state tiers.** Required by the proposal (weighted, corroboration-based score + tiered classification). Designed so it can't be gamed or become a verdict — see section 8c.
 
 ---
 
@@ -55,7 +55,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 **Follow-ups (later):**
 - Price anomaly detection / price baselines (Tayara data)
 - Listing-text scam classifier
-- Headless lookup agent (search API + Playwright + LLM extraction)
+- Full headless lookup agent (search API + Playwright + LLM extraction). A minimal browser-automation version is **core** (section 13).
 - Chrome extension (thin client on the same API)
 - Influencer "promoted by": a claim against a store can reference the influencer who promoted it (promo screenshot as evidence). Influencer lookup shows facts only ("promoted 4 stores with claims"). No claims filed directly against influencers.
 
@@ -225,6 +225,44 @@ Rules:
 
 ---
 
+## 8c. Trust score & tiers (abuse-resistant)
+
+The proposal requires a weighted, corroboration-based trust score and a tiered classification. Rules:
+
+**The score**
+- Computed per cluster (and per identifier period). **Never shown as a number** to the public or to the target. Moderators see it with a full breakdown.
+- Only **moderator-reviewed** claims count. Pending claims contribute 0 (they only drive the "under review" tier).
+- Each claim's weight = claim type weight × evidence strength level (1/2/3) × reporter credibility × independence × time decay.
+- **Independence:** reporters linked by device, IP, graph cluster or reused evidence (sha256/pHash) count as **one** reporter.
+- **One reporter counts once** per target, however many claims they file.
+- **Diminishing returns:** saturating function, so mass reports can't push it without limit.
+- **Replies matter:** a claim answered with strong contradicting evidence loses weight. "Resolved by agreement" is neutral.
+- **Positive signals** (verified purchases by receipt, owner verification) are capped and can never cancel out corroborated claims. Stops fake positive farming.
+- Identifier periods: claims stay attached to their period (a recycled number or sold store doesn't inherit history).
+- Versioned algorithm (`score_version`), thresholds in `settings`. Every recompute stores inputs + breakdown (audit, PFE report).
+- Internals never exposed: no API returns the number or weights. Lookups are rate-limited so nobody can probe thresholds.
+
+**The public tiers** (describe the evidence state, never the person)
+
+| Tier | Condition |
+|---|---|
+| No reports | Nothing on record |
+| Reports under review | Only pending claims from established reporters |
+| Disputed | Reviewed claims answered by the other party with evidence |
+| Single report | 1 independent reviewed claim |
+| Corroborated reports | >= N independent reviewed claims, score above threshold |
+| Resolved | Claims resolved by agreement |
+
+Plus separate badge: "Owner verified" (never "trusted").
+
+- Tiers change with **hysteresis** (no flapping). The highest tier requires moderator confirmation.
+- Buyer-side tiers are visible only to verified sellers and to the buyer themselves.
+- Tier wording is checked against the no-labels rule: no "scammer", "risky", "safe", "trusted".
+
+Tables: `trust_scores` (cluster_id, identifier_period_id, score, tier, score_version, breakdown json, computed_at), `trust_score_history`.
+
+---
+
 ## 8b. Buyer lookup (sellers only)
 
 Only sellers who have an account AND a verified store can look up buyers.
@@ -317,7 +355,7 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `lookups` — user_id, query_type, query_hmac, result_cluster_id, ip_hash, purpose (buyer_check/seller_check), transaction_id, watermark_code
 - `buyer_lookup_access` — seller_user_id, profile_id, granted_at, revoked_at, reason, tier_at_grant
 - `access_flags` — seller_user_id, kind (lookup_volume/leak_reported/no_order_match), detail, created_at
-- Follow-ups: `agent_jobs`, `fetched_pages`, `listings`, `categories`, `price_baselines`, `signal_results`, `internal_risk_scores`, `model_versions`
+- Follow-ups: `agent_jobs`, `fetched_pages`, `listings`, `categories`, `price_baselines`, `signal_results`, `model_versions`
 
 ### Partners & notifications
 - `partners`, `tracking_verifications`, `notifications`, `notification_optouts`
@@ -359,8 +397,8 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 5. AI evidence analysis pipeline (extraction → normalization → checks → reasoning)
 6. Reverse image + internal pHash
 7. Minimal frontend: lookup, submit claim, thread view
-8. Ownership verification + right of reply + responses/rebuttals
-9. Moderation dashboard, appeals, reporter credibility, corroboration
+8. Browser automation (profile fetch + snapshot) + ownership verification + right of reply + responses/rebuttals
+9. Moderation dashboard, appeals, reporter credibility, corroboration, trust score + tiers
 10. Seller cards, share links, transaction links, store ratings
 11. Delivery-partner tracking verification
 12. Follow-ups: price anomaly, text classifier, lookup agent, extension
@@ -372,8 +410,34 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 
 ---
 
+## 13. Proposal alignment
+
+`docs/proposal.md` is validated; its wording cannot change. Every item must be delivered:
+
+| Proposal item | Delivered by |
+|---|---|
+| Registration-gated, evidence-mandatory reporting | Reporting needs an OTP account; every claim/entry needs evidence (store lookup stays public, minimal) |
+| AI extracts, verifies, cross-references evidence across platforms and languages | AI pipeline (section 5), Derja/Arabizi/French |
+| Cross-platform identity resolution (graph-based) | Identity core (section 6) |
+| Weighted, corroboration-based trust score + tiered classification | Section 8c |
+| AI-assisted reporting and moderation pipeline | Section 5 + moderation dashboard |
+| Access-controlled personal data handling | Encryption, HMAC, redaction, buyer-lookup rules (8b) |
+| Browser automation | **Core, minimal:** Playwright fetches a pasted store profile (name, handle, bio, profile pic), stores a snapshot, feeds pHash and ownership bio-code checks. Moderator fallback where platforms block it. |
+| Image hashing, credibility scoring | pHash (section 5), reporter credibility |
+| React / Node.js | Next.js web app |
+| React Native | Mobile app later. Build **mobile-ready now** (below); the web app must work fully on its own. |
+
+**Mobile-ready rules (from step 3):**
+- API-first: everything the web does goes through the versioned JSON API (`/api/v1`). No web-only server features.
+- Auth works for both: short-lived access token + refresh token (httpOnly cookie for web, secure storage for mobile).
+- Uploads via presigned URLs.
+- Machine-readable error codes (client translates); i18n ar/fr/en.
+- `devices` table can hold push tokens later.
+
+**Timing is ignored.** Build everything properly, in build order.
+
 ## 12. Open decisions
-- Public score: **no public trust score**. Store ratings (section 8a) are opinion-based, verified-buyer only, criteria-based, shown separately.
+- Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.
 - ~~Claim visibility timing~~ decided: "under review" live for established reporters, details after moderator review
 - Exact corroboration threshold and decay rate
 - Translation storage for moderators

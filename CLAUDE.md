@@ -1,6 +1,6 @@
 # CLAUDE.md — TrustLinkTN
 
-Read `docs/project-context.md` at the start of every session. It holds the full vision, principles, schema and build order, agreed in earlier brainstorming.
+Read `docs/project-context.md` and `docs/proposal.md` at the start of every session. The proposal is validated and can't change: everything in it must be delivered (mapping in project-context section 13). It holds the full vision, principles, schema and build order, agreed in earlier brainstorming.
 
 ## One-line summary
 Evidence-backed scam and abuse reporting platform for Tunisian online commerce (FB, IG, TikTok, Tayara). Two-sided: buyers report sellers, sellers report buyers. Claims are controlled dispute threads, not accusations.
@@ -17,6 +17,8 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - AI provider is behind one internal interface, chosen in config.
 - Buyer lookups are only for sellers with a verified store and active ownership; results are watermarked and rate-limited.
 - Background jobs go through the outbox table (same transaction as the data), then Redis.
+- Trust score: internal only, no API ever returns the number; public sees evidence-state tiers (project-context 8c).
+- API-first and mobile-ready (`/api/v1`, token auth, presigned uploads); the web app must work fully on its own.
 - Secrets live in `.env` (never committed); keep `.env.example` updated.
 
 ## Stack
