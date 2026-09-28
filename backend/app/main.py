@@ -1,0 +1,22 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api import health
+from app.db import engine
+from app.redis_client import create_redis
+from app.storage import create_s3_client
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.redis = create_redis()
+    app.state.s3 = create_s3_client()
+    yield
+    await app.state.redis.aclose()
+    await engine.dispose()
+
+
+app = FastAPI(title="TrustLinkTN API", version="0.1.0", lifespan=lifespan)
+app.include_router(health.router)

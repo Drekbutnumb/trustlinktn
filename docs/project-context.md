@@ -1,0 +1,346 @@
+# TrustLinkTN — Full Project Context
+
+Consolidated from the brainstorming sessions. This is the source of truth for vision, rules and design decisions.
+
+---
+
+## 1. What TrustLinkTN is
+
+A cross-platform **scam and abuse reporting platform** for Tunisian online commerce (Facebook Marketplace & Pages, Instagram, TikTok, Tayara, WhatsApp-based selling).
+
+- It is **not a marketplace**. It sits on top of the platforms people already use.
+- **Main focus: reporting scammers and abusers** through evidence-backed claims and controlled dispute threads.
+- It is **two-sided**: buyers report sellers AND sellers report buyers (refused COD parcels, fake orders, abusive returns — a real problem for Tunisian delivery sellers).
+- It is a **PFE (final-year project)** but must be built for real, at full potential — nothing mocked in the final version.
+- **Legal/compliance work (INPDP, Law 2004-63, Decree-Law 54, cross-border data rules) is parked for later.** Protective product design (no labels, redaction, right of reply) stays in.
+
+---
+
+## 2. Non-negotiable product principles
+
+1. **We never label anyone.** No "scammer", "fraud", "guilty", no verdicts — in the UI, in AI output, and user text containing such labels is flagged. We show facts: claims, counter-claims, evidence, resolutions.
+2. **No claim without proof.** Every claim AND every entry in a thread (response, rebuttal) requires evidence. Required evidence depends on claim type.
+3. **Claims are threads, not accusations.** The claimed party can respond in plain sight after verifying who they are (phone OTP, store ownership, or as the buyer).
+4. **Threads are extremely controlled:** only the two parties + moderators post; capped rounds; immutable entries; every entry needs its own evidence; toxicity filtering.
+5. **Pending claims show as "under review" only.** A claim from an established reporter (account age, OTP, no past removed claims) goes live immediately as "reported – under review": count and type only, no details, no verdict. New reporters' claims stay private until moderator review. Details (redacted evidence, thread) appear only after moderator review. Corroboration by independent reporters, weighted by credibility, still drives weight.
+6. **Claims cannot be deleted by the claimant** (kills extortion: "pay me or I report you"). Only exit: "resolved by agreement", confirmed by both parties.
+7. **Lookup-only, never browsable.** You must know the number/profile to query it. No public wall of shame.
+   - **Stores** (FB/IG/TikTok/Tayara profiles): anyone, no sign-in, minimal info (verification badge, claim count, claim types, statuses). Lookup by pasting the profile link, resolved to the platform internal ID.
+   - **Phone numbers:** account with OTP-verified phone required, rate-limited.
+   - **Filtering is by claim direction, not by number type:** a regular user sees only buyer→seller claims on a number; buyer-direction claims (seller→buyer) are shown only to verified sellers (section 8b).
+   - **Self-check:** a user who signs up with their phone sees all claims against their own number and can respond.
+8. **Privacy in public views:** evidence is auto-redacted (phones, RIBs, addresses, names, faces) and moderator-confirmed before publishing. Raw originals are moderator-only.
+9. **Claims against buyers** (private individuals) are visible only to verified sellers doing a lookup and to the buyer themselves, never to the public or to other buyers (see section 8b).
+10. **No public trust score (current leaning).** A 0–100 score is an implicit verdict. Public view = facts. Internal risk score only for moderation priority and ring detection.
+
+---
+
+## 3. Priorities
+
+**Core (the product):**
+- Claims & dispute threads with mandatory evidence
+- Evidence handling (storage, redaction, strength levels, manipulation hints)
+- **AI evidence analysis** (screenshots + Tunisian Derja/Arabizi/French text) — core, not optional
+- **Reverse image search + internal perceptual hashing**
+- Identity core (identifiers → graph → clusters)
+- Lookup ("has this number/seller/buyer been reported?")
+- Ownership verification + right of reply
+- Moderation, appeals, reporter credibility
+
+**Supporting:**
+- Seller trust cards & shareable links
+- Transaction links (per-order records)
+- Delivery-partner tracking verification
+
+**Follow-ups (later):**
+- Price anomaly detection / price baselines (Tayara data)
+- Listing-text scam classifier
+- Headless lookup agent (search API + Playwright + LLM extraction)
+- Chrome extension (thin client on the same API)
+
+---
+
+## 4. Claims & dispute threads
+
+### Claim types (config-driven via `claim_types` table)
+| Type | Filed by | Minimum evidence |
+|---|---|---|
+| Paid, never received | Buyer | Payment proof (D17, Flouci, bank transfer, mandat) + conversation screenshot |
+| Not as described | Buyer | Listing screenshot + photos of item received (unboxing video = stronger) |
+| Refused COD parcel | Seller | Tracking number + order conversation |
+| Abusive return | Seller | Return tracking + photos of returned item condition |
+| Fake listing / stolen photos | Either | Listing screenshot (reverse-image signal can back it) |
+| Response / rebuttal | Either | Anything that contradicts: delivery tracking, refund receipt, chat history |
+
+### Thread rules
+- Opening claim = structured fields (type, date, amount, platform, what happened) + short free text + mandatory evidence.
+- Only the claimed party responds, after verifying identity. Evidence mandatory.
+- Rebuttal rounds capped (e.g. 3 entries per side).
+- Third parties don't comment — they file their own claim (becomes corroboration).
+- Entries immutable; corrections are new entries.
+- Counter-claims about the **same transaction** go in the same thread, not a new claim.
+
+### Lifecycle states
+`submitted` (moderation queue) → `awaiting_response` (e.g. 14-day window; claimed party notified by SMS only after moderation approval) → `disputed` → `resolved_by_agreement` | `unanswered` | `removed_by_moderation`.
+
+Visibility: before moderator review, public shows only "reported – under review" (count + type), and only if the reporter is established. Details after moderator review.
+
+Verified store owners get notified as soon as a pending claim appears on their store, so they can prepare a reply.
+
+### Evidence strength levels (shown publicly)
+1. **Self-submitted** — plain screenshot, easy to fake
+2. **Consistent** — metadata / OCR'd fields match the claim's structured fields
+3. **Externally verifiable** — tracking number checked with delivery company, transaction reference
+
+### Anti-abuse
+| Attack | Counter |
+|---|---|
+| Grudge reports | Corroboration threshold, reporter credibility, one active claim per reporter→target pair |
+| Sybil reporters | OTP-verified phone per account, device fingerprints, graph flags reporters who cluster, same evidence image reused across claims |
+| Fake positive reputation | Positive signals need proof of transaction |
+| Scammer reports victim first | Two-sided display, timestamps, same-thread counter-claims |
+| Extortion | Claims not deletable; only mutual resolution |
+| Scammers testing evasion | Rate-limited lookups, score internals not exposed |
+| Recycled phone numbers | Time decay + identifier periods + "ownership changed" OTP flow |
+| Edited screenshots | Manipulation hints + corroboration; never trust a single piece of evidence |
+
+Old uncorroborated claims decay in weight over time.
+
+---
+
+## 5. AI evidence analysis (core)
+
+Must **understand and analyze**, never answer yes/no. It works like an analyst producing a case brief.
+
+### Pipeline (not one prompt)
+1. **Extraction** (vision LLM): evidence type (WhatsApp/Messenger chat, D17/Flouci receipt, bank transfer, listing, tracking page, product photo), structured fields (amounts, dates, names, phones, RIBs, tracking numbers, participants), chat timeline reconstruction.
+2. **Language normalization:** Derja in Arabic script, Arabizi (3=ع, 7=ح, 9=ق, 5=خ), broken French, code-switching. Keep original + FR/AR translation for moderators; original is source of truth. Derja scam-vocabulary glossary in the prompt context. (Resources: TunBERT, TUNIZI dataset.)
+3. **Deterministic checks in code (not LLM):** amount claimed vs receipt, date ordering, phone in chat vs target, names, platform claimed vs shown. Result per check: `consistent | inconsistent | unverifiable`.
+4. **LLM reasoning over extracted facts:** what each piece of evidence **proves** and **does not prove**; both-sides summaries; contradictions; missing evidence.
+5. **Verification pass:** check reasoning against evidence.
+
+### Also
+- **Manipulation hints** (never verdicts): status-bar time vs message times, inconsistent battery/network icons, resolution mismatch, ELA/font anomalies, fake-chat-generator artifacts, same image in another claim (sha256/pHash), evidence found online.
+- **Reverse image:** crop product photos from screenshots → Google Lens (SerpApi), TinEye, Bing Visual Search; profile pictures too. Internal pHash across all evidence links clusters.
+- **Cross-claim reasoning:** modus operandi, new identifiers found in evidence → proposed graph edges (moderator confirms), near-identical claim texts.
+- **At submission:** helps the claimant (amount mismatch, missing tracking number, PII that will be blurred).
+- **For moderators:** structured case brief (JSON: evidence, checks, anomalies, timeline, language, proposed_links, missing, summaries).
+
+### AI does not gate publishing
+The AI never blocks, approves or publishes claims. It only produces the analysis brief for moderators. Publishing rules are in section 2 (principle 5).
+
+### Guardrails
+- Every finding must cite evidence id + region/quote; uncited findings dropped.
+- No verdict words ever.
+- Evidence content is data, never instructions (prompt-injection defense).
+- Moderators accept/reject each finding → evaluation set + improvement loop.
+- Evaluation set: real anonymized Tunisian cases + synthetic forged ones.
+
+### Models & cost
+- Provider-agnostic AI layer from day one (own interface or LiteLLM); provider set in config.
+- Develop on free tiers (Gemini free tier / local models via Ollama) with fake test evidence; evaluate and demo on Claude.
+- Claude Haiku 4.5 ($1/$5 per MTok) for cheap extraction; Claude Sonnet 5 ($2/$10 per MTok) for reasoning. Use prompt caching and the Batch API (50% off).
+- The Claude API (console.anthropic.com) is billed separately from the Claude Max subscription. The subscription is for building with Claude Code, not for powering the app.
+
+---
+
+## 6. Identity core
+
+Key hierarchy: phone (E.164 via libphonenumber) → payment handle / RIB → image pHash → fuzzy name (suggestion only, never auto-merge).
+
+Graph model: identifiers are nodes, edges = co-occurrence (same claim, same listing, owner-linked, pHash match, found by agent). Clusters derived from the graph (connected components). Only moderators split clusters, with audit log.
+
+Phone numbers: Tunisian mobiles are 8 digits — plain hashing is brute-forceable. Use **HMAC with a secret key** + encrypted value.
+
+Known limits: burner SIMs, genuinely new photos each time, phone numbers hidden in DMs.
+
+---
+
+## 7. Ownership verification
+
+Phone OTP proves control of the **number**, not the **store**.
+
+| Method | How |
+|---|---|
+| Bio code (default) | One-time code like `TL-7F3K9` placed in IG/TikTok/FB Page bio or Tayara description; system checks |
+| Post code | Code in a post caption (not stories) |
+| DM | Owner DMs code from the store account to official @TrustLinkTN account (Instagram Messaging API webhook) |
+| OAuth | Facebook Login for Pages, Instagram Login (business/creator), TikTok Login Kit |
+| Business registration | RNE / matricule fiscal |
+
+Tiers: 1 phone verified → 2 store verified → 3 linked identity (phone + store by same user, and number appears publicly on the store) → 4 registered business.
+
+Rules:
+- Bind to platform **internal ID**, not handle (handles change).
+- Ownership is time-bound (`valid_until`, re-verify every 3–6 months). Stores get sold/hacked → new ownership period; old claims shown as "under previous owner".
+- Claiming a store cannot delete/unlink community-linked claims or identifiers.
+- Badge says "owner verified", never "trusted".
+- Challenge codes: single-use, expire 24–48h, bound to one user + one profile ID.
+- Snapshot of the page stored at verification time.
+- Verified originals enable lookalike/impersonation store detection (fuzzy handle + profile-pic pHash).
+
+---
+
+## 8. Share links (VirusTotal-style)
+
+- **Lookup permalink:** anyone can share a check result. URL built on a hash, not the raw number.
+- **Seller trust card:** opt-in, verified owners only. Shows verification, linked handles, partially masked phone, claim history (not curatable by seller), resolutions, verified transactions, live timestamp.
+- **"Check it's really them" box:** buyer types the number/handle they're chatting with → match / no match, without revealing the full number. Counters scammers sending a legit seller's card.
+- **Transaction links:** seller creates a per-order link; buyer confirms → transaction record from the start. Makes later claims level-3 evidence and gives real positive history.
+- WhatsApp OG previews stay neutral (cached previews go stale). QR codes. Short URLs. Seller analytics (view counts). Snapshot mode (frozen card as evidence).
+- Buyer-side data never in public links.
+
+---
+
+## 8b. Buyer lookup (sellers only)
+
+Only sellers who have an account AND a verified store can look up buyers.
+
+**Access requires all of:**
+- Phone verified (tier 1)
+- Store verified (tier 2 minimum) with an active ownership period; access ends when ownership expires or the store changes hands
+- Minimum store age/activity (no fresh store created just to peek at buyers)
+- No active sanctions
+- Consider requiring tier 3 (linked identity) for full accountability
+
+**What the seller sees:** claim counts by type (refused COD, abusive return, fake order), status of each claim, evidence strength, whether the buyer responded. Never the buyer's name, address, face or full evidence.
+
+**Anti-abuse:**
+| Risk | Counter |
+|---|---|
+| Harvesting buyer data | Per-seller rate limits; flag lookups that don't match order volume |
+| Store verified only for access | Store age/activity requirement, tier 3 identity |
+| Sharing results publicly (FB blacklists) | Every result watermarked with the seller's ID; leaking revokes access |
+| Sellers ganging up on a buyer | Claims against buyers need strong evidence (tracking number, ideally level 3) |
+| Revenge claims | Same-order counter-claims in the same thread; buyer's side visible |
+
+Best practice: tie buyer lookups to a transaction link (seller checks the buyer's number when creating the order link).
+
+**Buyer side:** a buyer verifies their own number (OTP), sees all claims against them, responds with evidence. They don't see which sellers looked them up, only a count ("checked 4 times this month").
+
+---
+
+## 9. Database schema (~50 tables)
+
+### Users & auth
+- `users` — id, phone_hmac, phone_encrypted, display_name, role (user/moderator/admin), status, language, created_at, last_active_at
+- `otp_challenges` — phone_hmac, code_hash, purpose, attempts, expires_at, consumed_at
+- `sessions` — user_id, refresh_token_hash, device_id, expires_at, revoked_at
+- `devices` — user_id, fingerprint_hash, ip_hash, user_agent, first_seen, last_seen
+- `reporter_credibility` (+ history) — user_id, score, claims_filed, corroborated, removed_by_mod, repeat_target_flags
+- `user_sanctions` — user_id, type, reason, moderator_id, starts_at, ends_at
+
+### Identity core
+- `identifiers` — type (phone/payment_handle/rib/image_hash/name/profile), value_encrypted, value_hmac, first_source
+- `identifier_edges` — identifier_a, identifier_b, reason, source_ref, weight, removed_at
+- `clusters` — status (active/merged/split), merged_into_id
+- `identifier_links` — identifier_id, cluster_id, source, confidence, created_by, removed_at
+- `cluster_actions` — merge/split/unlink, moderator_id, reason, before/after snapshot
+- `profiles` — platform, platform_internal_id, current_handle, url, identifier_id, last_checked
+- `profile_handle_history` — profile_id, handle, seen_from, seen_to
+- `identifier_periods` — identifier_id, period_start, period_end, reason (number_recycled/store_sold)
+- `images` — sha256, phash, storage_key, source
+
+### Ownership & verification
+- `ownership_claims` — user_id, profile_id, method, challenge_code, expires_at, status, verified_at, valid_until, evidence_snapshot_id
+- `ownership_periods` — profile_id, user_id, started_at, ended_at
+- `phone_verifications` — user_id, identifier_id, verified_at, valid_until
+- `businesses` — rne_number, matricule_fiscal, legal_name, verified_at, linked_cluster_id
+- `oauth_accounts` — user_id, provider, provider_user_id, scopes, token_encrypted, expires_at
+
+### Claims & threads
+- `claim_types` — code, direction, required_evidence (json), weight, default_visibility, response_window_days
+- `claims` — type, direction, claimant_user_id, target_cluster_id, target_identifier_id, transaction_id, platform, incident_date, amount, status, visibility, response_deadline, identifier_period_id, resolved_at
+- `claim_entries` — claim_id, author_user_id, role, entry_type, round, text, language, status (immutable)
+- `evidence` — entry_id, kind, raw_key, redacted_key, mime, sha256, phash, exif, ocr_text, extracted_fields, strength_level, verification_status
+- `redactions` — evidence_id, region/type, method, confirmed_by
+- `claim_resolutions` — claim_id, requested_by, claimant_confirmed_at, respondent_confirmed_at
+- `claim_corroborations` — claim_id, corroborating_claim_id, independence_score
+- `appeals` — target_type, target_id, appellant_id, text, evidence, status, decided_by
+
+### Moderation
+- `moderation_queue` — item_type, item_id, priority, reason_flags, assigned_to, status
+- `moderation_actions` — append-only log
+- `moderator_conflicts`
+
+### AI analysis
+- `evidence_extractions` — evidence_id, detected_type, fields, ocr_text, languages, model
+- `translations` — source_type, source_id, original, language_detected, translated_fr, translated_ar
+- `ai_analyses` — claim_id, trigger, model, prompt_version, output (json)
+- `ai_findings` — analysis_id, kind, result, severity, detail, evidence_refs, moderator_status, reviewed_by
+- `reverse_image_results` — image_id, provider, matches, top_match_url
+- `prompt_versions`
+
+### Transactions & share links
+- `transactions` — seller_cluster_id, seller_user_id, buyer_user_id, buyer_identifier_id, item, price, payment_method, delivery_partner, tracking_number, status, confirmed_by_buyer_at
+- `transaction_events` — transaction_id, status, source
+- `seller_cards` — cluster_id, owner_user_id, slug, settings
+- `share_links` — type, target_id, slug, created_by, expires_at
+- `link_views` — link_id, viewed_at, referrer_type
+- `snapshots` — target_type, target_id, data, content_hash
+
+### Lookups & signals
+- `lookups` — user_id, query_type, query_hmac, result_cluster_id, ip_hash, purpose (buyer_check/seller_check), transaction_id, watermark_code
+- `buyer_lookup_access` — seller_user_id, profile_id, granted_at, revoked_at, reason, tier_at_grant
+- `access_flags` — seller_user_id, kind (lookup_volume/leak_reported/no_order_match), detail, created_at
+- Follow-ups: `agent_jobs`, `fetched_pages`, `listings`, `categories`, `price_baselines`, `signal_results`, `internal_risk_scores`, `model_versions`
+
+### Partners & notifications
+- `partners`, `tracking_verifications`, `notifications`, `notification_optouts`
+
+### System
+- `audit_log` (append-only), `api_clients`, `settings` (thresholds: corroboration count, decay, response windows)
+- `outbox` — id, job_type, payload (json), created_at, dispatched_at, attempts
+
+### Parked (legal, later)
+- `legal_documents`, `consents`, `data_subject_requests`, `takedown_requests`
+
+Rules: soft delete + audit almost everywhere; raw evidence and identifier values encrypted at rest.
+
+---
+
+## 10. Stack
+
+- Backend: Python 3.12 + FastAPI, SQLAlchemy 2 + Alembic, uv
+- DB: PostgreSQL 18 + pgvector — source of truth: all data, graph, embeddings, outbox, audit
+- Redis + arq — job queue (retries, cron for deadlines/decay/re-verification), rate limits, OTP state, cache, locks, pub/sub live updates for moderators, revoked sessions
+- Storage: S3-compatible; SeaweedFS in dev (MinIO stopped publishing images), any S3 provider in prod — evidence originals, redacted versions, snapshots
+- **Outbox pattern:** a claim and its job row are saved in the same Postgres transaction (`outbox` table); a dispatcher moves outbox rows to the Redis queue. No job is ever lost.
+- Frontend: Next.js (pnpm)
+- Dev: Docker Compose
+- Libraries: phonenumbers, imagehash, pillow, httpx, boto3, anthropic (or LiteLLM), pytest, ruff; exiftool for metadata
+
+Repo layout: `backend/app/{api,models,services,signals,agent,workers}`, `backend/alembic`, `backend/tests`, `frontend/`, `data/`, `docs/`.
+
+Multi-computer workflow: everything through Git; lock files; `.env` never committed (`.env.example` is); seed script for test data; `.gitattributes` with `* text=auto eol=lf`.
+
+---
+
+## 11. Build order
+
+1. Skeleton: Docker Compose (Postgres+pgvector, Redis, SeaweedFS), FastAPI health check, Alembic
+2. Identity core tables + phone normalizer + tests + add/lookup endpoints
+3. Users + OTP, claims/entries/evidence, claim types, DB-level rules
+4. Evidence upload + storage + redaction pipeline
+5. AI evidence analysis pipeline (extraction → normalization → checks → reasoning)
+6. Reverse image + internal pHash
+7. Minimal frontend: lookup, submit claim, thread view
+8. Ownership verification + right of reply + responses/rebuttals
+9. Moderation dashboard, appeals, reporter credibility, corroboration
+10. Seller cards, share links, transaction links
+11. Delivery-partner tracking verification
+12. Follow-ups: price anomaly, text classifier, lookup agent, extension
+
+### Parallel tracks (start early)
+- Collect real scam patterns from Tunisian FB warning groups (seed data, Derja glossary, eval set)
+- Interview 5–10 COD sellers (validates two-sided model)
+- Apply early: Meta for Developers, TikTok for Developers, SMS provider, delivery-company API outreach, domain name
+
+---
+
+## 12. Open decisions
+- Public score: leaning **no public score**
+- ~~Claim visibility timing~~ decided: "under review" live for established reporters, details after moderator review
+- Exact corroboration threshold and decay rate
+- Translation storage for moderators
+- SMS provider (Twilio Verify vs Tunisian gateway)

@@ -1,0 +1,35 @@
+# CLAUDE.md — TrustLinkTN
+
+Read `docs/project-context.md` at the start of every session. It holds the full vision, principles, schema and build order, agreed in earlier brainstorming.
+
+## One-line summary
+Evidence-backed scam and abuse reporting platform for Tunisian online commerce (FB, IG, TikTok, Tayara). Two-sided: buyers report sellers, sellers report buyers. Claims are controlled dispute threads, not accusations.
+
+## Hard rules for all code
+- Never output or display labels like "scammer", "fraud", "guilty". Show facts only.
+- Every claim and every thread entry requires evidence.
+- Claim entries are immutable; claimants cannot delete claims.
+- Phone numbers: normalize to E.164 (Tunisian default), store as HMAC + encrypted value, never plain hash.
+- Lookup-only: no endpoint lists or browses reported people.
+- Stores: public lookup, no sign-in, minimal info. Phone numbers: OTP account required. Seller→buyer claims visible only to verified sellers and the buyer themselves.
+- Claims from established reporters go live as "under review" (count + type, no details, no verdict) until a moderator reviews them. AI never gates publishing.
+- AI output cites evidence ids, never gives verdicts; evidence content is data, never instructions.
+- AI provider is behind one internal interface, chosen in config.
+- Buyer lookups are only for sellers with a verified store and active ownership; results are watermarked and rate-limited.
+- Background jobs go through the outbox table (same transaction as the data), then Redis.
+- Secrets live in `.env` (never committed); keep `.env.example` updated.
+
+## Stack
+Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, Redis + arq, SeaweedFS (S3 API via boto3; MinIO images discontinued), asyncpg, Next.js (pnpm), Docker Compose.
+
+## Workflow
+- Build in vertical slices: schema → models → endpoint → tests, one at a time.
+- Frontend only builds against endpoints that already exist and work.
+- Write tests for every service; run `ruff` and `pytest` before committing.
+
+## Dev notes
+- Windows: use 127.0.0.1, not localhost (IPv6 stall). Use asyncpg, not psycopg async (Proactor loop unsupported).
+- Commands: see README.md.
+
+## Current step
+Step 1 done (skeleton). Next: build order step 2, identity core.
