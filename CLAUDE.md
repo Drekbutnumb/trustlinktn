@@ -50,3 +50,4 @@ Steps 1-4 done (skeleton, identity core, accounts/claims/evidence/lookup/outcome
 - PaddleOCR engine behind `services/ocr.py` + benchmark on 20-30 real Tunisian screenshots (vs EasyOCR / Tesseract)
 - YuNet face detector (OpenCV 5) instead of Haar cascade
 - Video evidence: metadata (ffprobe), keyframes, face suggestions
+- Marketplace listing → seller resolution (public view doesn't show the seller)

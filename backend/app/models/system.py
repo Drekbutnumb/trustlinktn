@@ -82,3 +82,24 @@ class AuditLog(UUIDPk, CreatedAt, Base):
     target_type: Mapped[str] = mapped_column(String(32))
     target_id: Mapped[str] = mapped_column(String(64))
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class Snapshot(UUIDPk, CreatedAt, Base):
+    """A saved copy of a public page (HTML + screenshot) at a point in time: proof of
+    what a store showed when it was checked, even if it changes later."""
+
+    __tablename__ = "snapshots"
+    __table_args__ = (Index("ix_snapshots_target", "target_type", "target_id"),)
+
+    target_type: Mapped[str] = mapped_column(String(32))  # profile
+    target_id: Mapped[uuid.UUID] = mapped_column()
+    source_url: Mapped[str] = mapped_column(Text)
+    final_url: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[str] = mapped_column(String(16))  # ok | blocked | not_found | error
+    http_status: Mapped[int | None] = mapped_column(SmallInteger)
+    title: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str | None] = mapped_column(String(64))
+    html_key: Mapped[str | None] = mapped_column(String(256))
+    screenshot_key: Mapped[str | None] = mapped_column(String(256))

@@ -15,6 +15,10 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-install-project
 
+# Headless Chromium + system libraries for browser automation (store checks, snapshots).
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN playwright install --with-deps chromium
+
 COPY . .
 
 EXPOSE 8000

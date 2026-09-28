@@ -7,9 +7,11 @@ from arq import cron
 from arq.connections import RedisSettings
 
 from app.core.config import get_settings
+from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.services import maintenance, outbox
 from app.services.evidence_processing import process_evidence
+from app.services.store_check import StoreCheckService
 from app.storage import create_s3_client
 
 
@@ -26,6 +28,14 @@ async def shutdown(ctx: dict) -> None:
 async def process_evidence_job(ctx: dict, evidence_id: str) -> str:
     async with ctx["session_factory"]() as session:
         result = await process_evidence(session, ctx["s3"], ctx["bucket"], uuid.UUID(evidence_id))
+        await session.commit()
+        return result
+
+
+async def check_ownership_job(ctx: dict, challenge_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        svc = StoreCheckService(session, ctx["s3"], ctx["bucket"], get_crypto())
+        result = await svc.run_check(uuid.UUID(challenge_id))
         await session.commit()
         return result
 
@@ -69,7 +79,7 @@ def _redis_settings() -> RedisSettings:
 
 
 class WorkerSettings:
-    functions: ClassVar = [process_evidence_job]
+    functions: ClassVar = [process_evidence_job, check_ownership_job]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
         cron(close_unanswered, minute={0, 15, 30, 45}),

@@ -4,15 +4,18 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DbSession, require_role
+from app.api.deps import AppSettings, CurrentUser, DbSession, require_role
 from app.core.crypto import get_crypto
+from app.core.errors import ValidationFailedError
 from app.models.identity import Profile
 from app.models.ownership import OwnershipChallenge
 from app.models.users import User
 from app.services.ownership import OwnershipService
+from app.services.store_check import StoreCheckService
 
 router = APIRouter(prefix="/api/v1", tags=["stores"])
 
@@ -98,6 +101,57 @@ async def get_verification(
     challenge_id: uuid.UUID, user: CurrentUser, svc: Service
 ) -> ChallengeOut:
     return ChallengeOut.of(await svc.get_own(user, challenge_id))
+
+
+def get_store_check(
+    request: Request, session: DbSession, settings: AppSettings
+) -> StoreCheckService:
+    return StoreCheckService(
+        session, request.app.state.s3, settings.s3_bucket_evidence, get_crypto()
+    )
+
+
+Checker = Annotated[StoreCheckService, Depends(get_store_check)]
+
+
+class SnapshotIn(BaseModel):
+    url: str = Field(min_length=3, max_length=2048)
+
+
+class SnapshotOut(BaseModel):
+    id: uuid.UUID
+    result: str  # ok | blocked | not_found | error
+    final_url: str | None
+    title: str | None
+    description: str | None
+    has_screenshot: bool
+
+
+@router.post("/stores/ownership/{challenge_id}/check", response_model=ChallengeOut)
+async def run_check(challenge_id: uuid.UUID, user: CurrentUser, checker: Checker) -> ChallengeOut:
+    """Queue an automatic check of the public bio. Poll GET .../{id} for the result."""
+    challenge = await checker.request_check(user, challenge_id)
+    await checker.s.commit()
+    return ChallengeOut.of(challenge)
+
+
+@router.post("/moderation/profiles/snapshot", response_model=SnapshotOut)
+async def snapshot_profile(body: SnapshotIn, _: Staff, checker: Checker) -> SnapshotOut:
+    """Staff: open a store page now and keep a snapshot (HTML + screenshot)."""
+    ident, _ = await checker.identity.add("profile", body.url, source="snapshot")
+    profile = await checker.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+    if profile is None:
+        raise ValidationFailedError("that link is not a store profile", code="not_a_store")
+    snap, _ = await checker.snapshot_profile(profile)
+    await checker.s.commit()
+    return SnapshotOut(
+        id=snap.id,
+        result=snap.result,
+        final_url=snap.final_url,
+        title=snap.title,
+        description=snap.description,
+        has_screenshot=snap.screenshot_key is not None,
+    )
 
 
 @router.post("/stores/ownership/{challenge_id}/screenshot", response_model=ChallengeOut)

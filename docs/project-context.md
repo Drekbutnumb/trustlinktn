@@ -540,6 +540,9 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Right of reply:** parties only, after moderation. Respondent: response (→ disputed), then rebuttals; claimant: correction anytime, rebuttal once answered; max 3 per side (setting); each entry has its own evidence.
 - **Respondent = owner of the exact target** (own phone, or a store with an active, valid ownership period), never the whole cluster.
 - **Store ownership:** code `TL-XXXXXX` (no confusable characters) bound to user + store, 48 h. Automatic bio check (step 8c) or screenshot (`profile_screenshot`) reviewed by a moderator (not their own store). Grant = ownership period valid 90 days (re-verification extends), owner's phone linked to the store (`owner_linked`), badge "owner verified". A store verified by someone else can't be taken over automatically (moderator dispute). Buyer checks need ≥ 7 days of verified ownership.
+- **Browser automation (Playwright, headless Chromium):** public pages only, no login, never bypass blocks or CAPTCHAs. Reads title, og:description (often the bio), og:image, visible text; classifies ok / blocked (login wall, challenge, empty app shell) / not_found / error. Tested live 2026-09-28: Tayara, Instagram and Facebook public pages readable (bio in og:description); TikTok renders an empty shell → blocked → screenshot fallback.
+- **Snapshots:** HTML + screenshot of a store page stored in object storage (`snapshots` table), taken on every ownership check and on demand by staff: proof of what a store showed at a given time.
+- **Share links** (fb share, fb.me, vm.tiktok.com) resolve through the browser to the real profile, linked with edge reason `link_resolved`. Marketplace listing → seller still needs a logged-in view (not done).
 
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.

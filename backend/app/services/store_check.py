@@ -1,0 +1,135 @@
+"""Fetch a store page with browser automation, keep a snapshot, use what we read.
+
+- Ownership check: is the verification code in the public bio?
+- Snapshot: HTML + screenshot saved in storage (proof of what the store showed).
+- Share / short links (fb.me, /share/, vm.tiktok.com): the page redirects to the
+  real profile; we add it and link both (edge reason "link_resolved").
+"""
+
+import asyncio
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.crypto import IdentifierCrypto
+from app.core.errors import AppError, NotFoundError
+from app.models.identity import Profile
+from app.models.ownership import OwnershipChallenge
+from app.models.system import OutboxJob, Snapshot
+from app.models.users import User
+from app.services.browser import PageFetch, fetch_page
+from app.services.identity.normalize import NormalizationError
+from app.services.identity.profile_url import ParsedProfile, parse_profile_url
+from app.services.identity.service import IdentityService
+from app.services.ownership import OwnershipService
+
+Fetcher = Callable[[str], Awaitable[PageFetch]]
+MAX_CHECKS_PER_CHALLENGE = 10
+
+
+class StoreCheckService:
+    def __init__(
+        self,
+        session: AsyncSession,
+        s3,
+        bucket: str,
+        crypto: IdentifierCrypto,
+        fetcher: Fetcher = fetch_page,
+    ):
+        self.s = session
+        self.s3 = s3
+        self.bucket = bucket
+        self.fetch = fetcher
+        self.identity = IdentityService(session, crypto)
+        self.ownership = OwnershipService(session, crypto)
+
+    # ---------- snapshots ----------
+
+    async def snapshot_profile(self, profile: Profile) -> tuple[Snapshot, PageFetch]:
+        page = await self.fetch(profile.url)
+        snap_id = uuid.uuid4()
+        html_key = screenshot_key = None
+        if page.html:
+            html_key = f"snapshots/{snap_id}.html"
+            await asyncio.to_thread(self._put, html_key, page.html, "text/html; charset=utf-8")
+        if page.screenshot:
+            screenshot_key = f"snapshots/{snap_id}.png"
+            await asyncio.to_thread(self._put, screenshot_key, page.screenshot, "image/png")
+        snapshot = Snapshot(
+            id=snap_id,
+            target_type="profile",
+            target_id=profile.id,
+            source_url=profile.url,
+            final_url=page.final_url,
+            result=page.result,
+            http_status=page.status,
+            title=page.title,
+            description=page.description,
+            image_url=page.image_url,
+            content_hash=page.content_hash,
+            html_key=html_key,
+            screenshot_key=screenshot_key,
+        )
+        self.s.add(snapshot)
+        profile.last_checked_at = datetime.now(UTC)
+        await self.s.flush()
+        if page.result == "ok" and profile.needs_resolution:
+            await self._resolve(profile, page.final_url)
+        return snapshot, page
+
+    async def _resolve(self, profile: Profile, final_url: str | None) -> None:
+        if not final_url:
+            return
+        try:
+            parsed = parse_profile_url(final_url)
+        except NormalizationError:
+            return  # redirected somewhere that isn't a profile (e.g. a listing page)
+        if not isinstance(parsed, ParsedProfile) or parsed.needs_resolution:
+            return
+        resolved, _ = await self.identity.add("profile", final_url, source="link_resolved")
+        if resolved.id != profile.identifier_id:
+            await self.identity.add_edge(
+                profile.identifier_id,
+                resolved.id,
+                "link_resolved",
+                source_type="profile",
+                source_id=str(profile.id),
+            )
+        profile.needs_resolution = False
+        await self.s.flush()
+
+    def _put(self, key: str, body: bytes, content_type: str) -> None:
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
+
+    # ---------- ownership ----------
+
+    async def request_check(self, user: User, challenge_id: uuid.UUID) -> OwnershipChallenge:
+        challenge = await self.ownership.get_own(user, challenge_id)
+        if challenge.status == "checking":
+            return challenge
+        self.ownership._ensure_open(challenge)
+        if challenge.status == "pending_review":
+            raise AppError("already waiting for a moderator", code="challenge_closed")
+        if challenge.attempts >= MAX_CHECKS_PER_CHALLENGE:
+            raise AppError("too many checks, upload a screenshot instead", code="too_many_checks")
+        challenge.status = "checking"
+        self.s.add(
+            OutboxJob(job_type="ownership.check", payload={"challenge_id": str(challenge.id)})
+        )
+        await self.s.flush()
+        return challenge
+
+    async def run_check(self, challenge_id: uuid.UUID) -> str:
+        """Worker side. Idempotent: only acts on challenges still marked 'checking'."""
+        challenge = await self.s.get(OwnershipChallenge, challenge_id, with_for_update=True)
+        if challenge is None or challenge.status != "checking":
+            return "ignored"
+        profile = await self.s.get(Profile, challenge.profile_id)
+        if profile is None:
+            raise NotFoundError("store not found")
+        snapshot, page = await self.snapshot_profile(profile)
+        challenge.snapshot_id = snapshot.id
+        await self.ownership.record_check(challenge, page.result, page.searchable_text)
+        return challenge.status
