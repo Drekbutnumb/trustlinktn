@@ -3,7 +3,8 @@
 DB-level rules (triggers in migration 0004), so no code path can break them:
 - claims, claim_entries, evidence can't be deleted
 - claim entries are immutable (only moderation status may change)
-- a claim's core fields (who, against whom, type) never change
+- a claim's core fields (who, against whom, direction) never change;
+  the type may change (classification by AI / moderator)
 - evidence content is frozen once uploaded; attached evidence can't move
 - every entry needs at least one uploaded evidence (checked at commit)
 """
@@ -76,6 +77,10 @@ class Claim(UUIDPk, Timestamps, Base):
         ),
         CheckConstraint("visibility IN ('private', 'pending_public', 'public')", name="visibility"),
         CheckConstraint("amount IS NULL OR amount >= 0", name="amount"),
+        CheckConstraint(
+            "classified_by IS NULL OR classified_by IN ('user', 'ai', 'moderator')",
+            name="classified_by",
+        ),
         # One active claim per reporter -> target.
         Index(
             "uq_claims_active_pair",
@@ -88,7 +93,11 @@ class Claim(UUIDPk, Timestamps, Base):
         Index("ix_claims_target_cluster", "target_cluster_id"),
     )
 
-    claim_type_code: Mapped[str] = mapped_column(ForeignKey("claim_types.code"))
+    title: Mapped[str] = mapped_column(String(120))
+    # NULL = unclassified: the user described it freely; AI (step 5) or a moderator
+    # classifies it. The user may also pick a type up front.
+    claim_type_code: Mapped[str | None] = mapped_column(ForeignKey("claim_types.code"))
+    classified_by: Mapped[str | None] = mapped_column(String(16))  # user | ai | moderator
     direction: Mapped[str] = mapped_column(String(16))
     claimant_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     target_identifier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"))

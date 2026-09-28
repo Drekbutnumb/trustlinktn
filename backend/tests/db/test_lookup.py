@@ -102,32 +102,54 @@ async def test_phone_lookup_needs_account(api):
     assert r.status_code == 401
 
 
-async def test_buyer_side_hidden_from_regular_users(api, signup, session):
+async def store_reports_buyer(api, signup, session, verified_stores) -> str:
     seller, seller_id = await signup(SELLER)
+    verified_stores.add(seller_id)
     await age(session, seller_id)
-    await file(
-        api,
-        seller,
-        {"type": "phone", "value": BUYER},
-        type_="refused_on_delivery",
-        kinds=("chat_screenshot", "delivery_slip"),
+    ids = await evidence_ids(api, seller, "chat_screenshot", "delivery_slip")
+    body = claim_body(
+        ids,
+        type="refused_on_delivery",
+        direction="seller_to_buyer",
+        target={"type": "phone", "value": BUYER},
     )
+    r = await api.post("/api/v1/claims", json=body, headers=seller)
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+async def test_buyer_side_hidden_from_regular_users(api, signup, session, verified_stores):
+    await store_reports_buyer(api, signup, session, verified_stores)
     someone, _ = await signup(OTHER)
     body = (await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=someone)).json()
     assert body["claims_by_sellers"] is None
+    assert body["buyer_reported"] is None
     assert body["claims_by_buyers"]["under_review"] == 0
 
 
-async def test_self_check_sees_both_sides(api, signup, session):
-    seller, seller_id = await signup(SELLER)
-    await age(session, seller_id)
-    await file(
-        api,
-        seller,
-        {"type": "phone", "value": BUYER},
-        type_="refused_on_delivery",
-        kinds=("chat_screenshot", "delivery_slip"),
+async def test_store_gets_only_reported_or_not_found(api, signup, session, verified_stores):
+    claim_id = await store_reports_buyer(api, signup, session, verified_stores)
+    other_store, other_id = await signup(OTHER)
+    verified_stores.add(other_id)
+
+    async def check(phone):
+        r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=other_store)
+        return r.json()
+
+    # Not reviewed yet -> not found. Never any counts or details.
+    body = await check(BUYER)
+    assert body["buyer_reported"] is False and body["claims_by_sellers"] is None
+
+    await session.execute(
+        update(Claim).where(Claim.id == claim_id).values(visibility="public", status="unanswered")
     )
+    await session.commit()
+    assert (await check("+216 22 111 111"))["buyer_reported"] is True
+    assert (await check("22111112"))["buyer_reported"] is False
+
+
+async def test_self_check_sees_both_sides(api, signup, session, verified_stores):
+    await store_reports_buyer(api, signup, session, verified_stores)
     buyer, _ = await signup(BUYER)
     r = await api.post("/api/v1/lookup/phone", json={"phone": "+216 22 111 111"}, headers=buyer)
     body = r.json()
@@ -136,16 +158,8 @@ async def test_self_check_sees_both_sides(api, signup, session):
     assert body["display"] == "+216 •••••111"
 
 
-async def test_staff_sees_buyer_side(api, signup, session):
-    seller, seller_id = await signup(SELLER)
-    await age(session, seller_id)
-    await file(
-        api,
-        seller,
-        {"type": "phone", "value": BUYER},
-        type_="refused_on_delivery",
-        kinds=("chat_screenshot", "delivery_slip"),
-    )
+async def test_staff_sees_buyer_side(api, signup, session, verified_stores):
+    await store_reports_buyer(api, signup, session, verified_stores)
     mod, mod_id = await signup(OTHER)
     await session.execute(update(User).where(User.id == mod_id).values(role_code="moderator"))
     await session.commit()

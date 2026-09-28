@@ -49,6 +49,7 @@ DIFFERENT_PRODUCT = ("listing_screenshot", "item_photo", "chat_screenshot")
 
 def claim_body(ids, target=None, **extra):
     return {
+        "title": "Bag not as shown",
         "type": "different_product",
         "target": target or {"type": "profile", "value": STORE},
         "incident_date": TODAY,
@@ -204,20 +205,44 @@ async def test_established_reporter_goes_pending_public(api, signup, session):
     assert r.json()["visibility"] == "pending_public"
 
 
-async def test_either_type_needs_direction(api, signup):
+async def test_free_form_claim_without_type(api, signup):
     headers, _ = await signup(BUYER)
-    ids = await evidence_ids(api, headers, "listing_screenshot")
-    body = claim_body(ids, type="fake_listing")
+    ids = await evidence_ids(api, headers, "chat_screenshot")
+    body = claim_body(ids, type=None, title="Seller disappeared after I sent the deposit")
     r = await api.post("/api/v1/claims", json=body, headers=headers)
-    assert r.json()["error"]["code"] == "direction_required"
-    body["direction"] = "buyer_to_seller"
-    assert (await api.post("/api/v1/claims", json=body, headers=headers)).status_code == 201
+    assert r.status_code == 201, r.text
+    assert r.json()["type"] is None and r.json()["classified_by"] is None
+    assert r.json()["title"] == "Seller disappeared after I sent the deposit"
 
 
-async def test_seller_claim_against_buyer(api, signup):
-    headers, _ = await signup(SELLER_PHONE)
+async def test_free_form_claim_still_needs_evidence(api, signup):
+    headers, _ = await signup(BUYER)
+    r = await api.post("/api/v1/claims", json=claim_body([], type=None), headers=headers)
+    assert r.status_code == 422
+
+
+async def test_picked_type_must_fit_direction(api, signup):
+    headers, _ = await signup(BUYER)
     ids = await evidence_ids(api, headers, "chat_screenshot", "delivery_slip")
-    body = claim_body(ids, type="refused_on_delivery", target={"type": "phone", "value": BUYER})
+    body = claim_body(ids, type="refused_on_delivery")  # a seller-side type, filed as buyer
+    r = await api.post("/api/v1/claims", json=body, headers=headers)
+    assert r.json()["error"]["code"] == "invalid_direction"
+
+
+async def test_only_stores_can_report_buyers(api, signup, verified_stores):
+    headers, user_id = await signup(SELLER_PHONE)
+    ids = await evidence_ids(api, headers, "chat_screenshot", "delivery_slip")
+    body = claim_body(
+        ids,
+        type="refused_on_delivery",
+        direction="seller_to_buyer",
+        target={"type": "phone", "value": BUYER},
+    )
+    r = await api.post("/api/v1/claims", json=body, headers=headers)
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "store_required"
+
+    verified_stores.add(user_id)
     r = await api.post("/api/v1/claims", json=body, headers=headers)
     assert r.status_code == 201, r.text
     assert r.json()["direction"] == "seller_to_buyer"
@@ -286,18 +311,24 @@ async def test_claims_cannot_be_deleted(session, filed):
     await expect_db_error(session, "DELETE FROM claims WHERE id = :id", {"id": claim_id})
 
 
-async def test_claim_core_fields_frozen_but_status_can_change(session, filed):
+async def test_claim_core_fields_frozen_but_type_and_status_can_change(session, filed):
     claim_id, _ = filed
     await expect_db_error(
         session,
-        "UPDATE claims SET claim_type_code = 'wrong_variant' WHERE id = :id",
+        "UPDATE claims SET direction = 'seller_to_buyer' WHERE id = :id",
         {"id": claim_id},
     )
     await session.execute(
-        text("UPDATE claims SET status = 'awaiting_response' WHERE id = :id"), {"id": claim_id}
+        text(
+            "UPDATE claims SET status = 'awaiting_response', claim_type_code = 'wrong_variant', "
+            "classified_by = 'moderator' WHERE id = :id"
+        ),
+        {"id": claim_id},
     )
     await session.commit()
-    assert (await session.get(Claim, claim_id)).status == "awaiting_response"
+    claim = await session.get(Claim, claim_id)
+    await session.refresh(claim)
+    assert (claim.status, claim.claim_type_code) == ("awaiting_response", "wrong_variant")
 
 
 async def test_entries_are_immutable(session, filed):

@@ -172,3 +172,13 @@ def signup(api, sms):
         return {"Authorization": f"Bearer {body['access_token']}"}, body["user_id"]
 
     return _signup
+
+
+@pytest.fixture
+def verified_stores(monkeypatch):
+    """Set of user ids treated as verified stores (real verification comes in step 8)."""
+    from app.services import permissions
+
+    ids: set[str] = set()
+    monkeypatch.setattr(permissions, "has_verified_store", lambda user: str(user.id) in ids)
+    return ids

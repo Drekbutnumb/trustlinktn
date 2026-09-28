@@ -42,8 +42,11 @@ class LookupOut(BaseModel):
     kind: str
     display: str
     claims_by_buyers: SideOut
-    # null = you're not allowed to see claims filed by sellers about buyers
+    # Claims filed by stores about this number as a buyer.
+    # Facts: only for the number's owner and staff. null = not allowed to see.
     claims_by_sellers: SideOut | None
+    # Verified stores only: true = reported, false = not found. null = not applicable.
+    buyer_reported: bool | None
     is_self: bool
 
     @classmethod
@@ -53,6 +56,7 @@ class LookupOut(BaseModel):
             display=r.display,
             claims_by_buyers=SideOut.of(r.seller_side),
             claims_by_sellers=SideOut.of(r.buyer_side) if r.buyer_side else None,
+            buyer_reported=r.buyer_reported,
             is_self=r.is_self,
         )
 

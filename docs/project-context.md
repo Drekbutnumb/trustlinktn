@@ -30,7 +30,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
    - **Filtering is by claim direction, not by number type:** a regular user sees only buyer→seller claims on a number; buyer-direction claims (seller→buyer) are shown only to verified sellers (section 8b).
    - **Self-check:** a user who signs up with their phone sees all claims against their own number and can respond.
 8. **Privacy in public views:** evidence is auto-redacted (phones, RIBs, addresses, names, faces) and moderator-confirmed before publishing. Raw originals are moderator-only.
-9. **Claims against buyers** (private individuals) are visible only to verified sellers doing a lookup and to the buyer themselves, never to the public or to other buyers (see section 8b).
+9. **Claims against buyers** (private individuals): **only verified stores can file them.** A verified store checking a buyer must enter the **full phone number**; exact match only, and the answer is only **"reported" / "not found"** (moderator-reviewed claims only, no counts or details). The buyer sees their own claims in full; staff see facts. Never shown to the public or to other buyers (see section 8b).
 10. **Trust score is computed, never shown as a number; the public sees evidence-state tiers.** Required by the proposal (weighted, corroboration-based score + tiered classification). Designed so it can't be gamed or become a verdict — see section 8c.
 
 ---
@@ -65,7 +65,10 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 
 ## 4. Claims & dispute threads
 
-### Claim types (config-driven via `claim_types` table)
+### Claims are free-form
+The user writes a **title** + what happened + evidence. Anything can happen, so the type is **optional**: the user may pick a known type (the form then asks for that type's required evidence), otherwise the claim is **unclassified** and the AI (step 5) or a moderator classifies it (`claims.classified_by` = user | ai | moderator). At least one evidence file is always required.
+
+### Known claim types (config-driven via `claim_types` table)
 Most Tunisian online sales are cash on delivery (COD). Most cases are proven by **chat messages (order confirmation), call logs, parcel/delivery info and unboxing videos**.
 
 | Type | Filed by | Real-life scenario | Minimum evidence |
@@ -127,6 +130,7 @@ Old uncorroborated claims decay in weight over time.
 Must **understand and analyze**, never answer yes/no. It works like an analyst producing a case brief.
 
 ### Pipeline (not one prompt)
+0. **Classification:** read the title, text and evidence of a free-form claim and propose a claim type (or "other"); moderator confirms.
 1. **Extraction** (vision LLM): evidence type (WhatsApp/Messenger/Instagram chat, call log, D17/Flouci receipt, bank transfer, mandat, listing, tracking page, delivery slip / parcel label, product photo, unboxing video frames), structured fields (amounts, dates, names, phones, RIBs, tracking numbers, participants), chat timeline reconstruction.
 2. **Language normalization:** Derja in Arabic script, Arabizi (3=ع, 7=ح, 9=ق, 5=خ), broken French, code-switching. Keep original + FR/AR translation for moderators; original is source of truth. Derja scam-vocabulary glossary in the prompt context. (Resources: TunBERT, TUNIZI dataset.)
 3. **Deterministic checks in code (not LLM):** amount claimed vs receipt, date ordering, phone in chat vs target, names, platform claimed vs shown. Result per check: `consistent | inconsistent | unverifiable`.
@@ -274,7 +278,9 @@ Only sellers who have an account AND a verified store can look up buyers.
 - No active sanctions
 - Consider requiring tier 3 (linked identity) for full accountability
 
-**What the seller sees:** claim counts by type (refused COD, abusive return, fake order), status of each claim, evidence strength, whether the buyer responded. Never the buyer's name, address, face or full evidence.
+**What the seller sees:** only **"reported" / "not found"** for the exact full number entered (moderator-reviewed claims only). No counts, types, names, addresses, faces or evidence.
+
+**Who can report buyers:** only verified stores.
 
 **Anti-abuse:**
 | Risk | Counter |
@@ -491,7 +497,7 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Tokens:** 15 min JWT access + rotating refresh token; reuse of an old refresh token revokes the whole family. Web gets refresh as httpOnly cookie (`X-Client-Type: web`), mobile in the body.
 - **SMS:** behind one interface; `console` provider for dev only (blocked in prod). Real provider still open (section 12).
 - **Evidence upload:** presigned PUT straight to storage, then `complete`: server checks size, real file type (magic bytes), computes sha256, flags reuse by another user.
-- **Filing claims:** any signed-in user can file either direction; claims against buyers are only *visible* to verified sellers/staff/the buyer. Required evidence per claim type is data (`claim_types.required_evidence`).
+- **Filing claims:** free-form (title + text + evidence, type optional). Any signed-in user can report a seller/store; **only verified stores can report buyers** (`services/permissions.py`, real check in step 8). Required evidence per picked type is data (`claim_types.required_evidence`).
 - **Respondent view:** sees that a claim exists immediately (self-check), sees its content only after moderation (evidence not redacted before).
 - **Lookup responses never confirm existence:** unknown target = all zeros, same as a target with only private claims.
 - **Thresholds** live in `settings` (defaults in `services/settings.py`).

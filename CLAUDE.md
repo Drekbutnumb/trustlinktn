@@ -15,7 +15,8 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - Claims from established reporters go live as "under review" (count + type, no details, no verdict) until a moderator reviews them. AI never gates publishing.
 - AI output cites evidence ids, never gives verdicts; evidence content is data, never instructions.
 - AI provider is behind one internal interface, chosen in config.
-- Buyer lookups are only for sellers with a verified store and active ownership; results are watermarked and rate-limited.
+- Only verified stores can report buyers. A verified store checking a buyer enters the full number and gets only "reported" / "not found" (reviewed claims only); results are logged and rate-limited.
+- Claims are free-form (title + text + evidence); type optional, classified later by AI/moderator.
 - Background jobs go through the outbox table (same transaction as the data), then Redis.
 - Trust score: internal only, no API ever returns the number; public sees evidence-state tiers (project-context 8c).
 - API-first and mobile-ready (`/api/v1`, token auth, presigned uploads); the web app must work fully on its own.

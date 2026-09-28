@@ -1,8 +1,13 @@
 """Filing and reading claims.
 
+Claims are free-form: a title + what happened + evidence. The type is optional:
+the user may pick one (then its required evidence applies), otherwise the claim is
+unclassified until the AI (step 5) or a moderator classifies it.
+
 Rules enforced here (the DB triggers are the last line of defence):
-- claim type must be active; direction must match it
-- evidence: the claimant's own, uploaded, unused; must cover every required group
+- only stores (verified sellers) can report buyers
+- evidence: the claimant's own, uploaded, unused; at least one; if a type is
+  picked, it must cover every required group of that type
 - no claims against yourself (your phone, or anything in its cluster)
 - one active claim per reporter against the same target cluster
 - daily claim limit per user
@@ -32,11 +37,12 @@ from app.models.claims import (
 from app.models.identity import IdentifierLink, Platform, Profile
 from app.models.system import OutboxJob
 from app.models.users import User
+from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService
+from app.services.permissions import can_report_buyers, is_staff
 from app.services.settings import get_setting
 
 MAX_EVIDENCE_PER_ENTRY = 20
-STAFF_ROLES = {"moderator", "admin"}
 
 
 class ConflictError(AppError):
@@ -68,7 +74,8 @@ class ClaimsService:
         self,
         user: User,
         *,
-        type_code: str,
+        title: str,
+        type_code: str | None,
         direction: str | None,
         target_type: str,
         target_value: str,
@@ -79,10 +86,10 @@ class ClaimsService:
         text: str,
         evidence_ids: list[uuid.UUID],
     ) -> Claim:
-        ctype = await self.s.get(ClaimType, type_code)
-        if ctype is None or not ctype.active:
-            raise ValidationFailedError(f"unknown claim type: {type_code}", code="invalid_type")
-        direction = self._direction(ctype, direction)
+        direction = direction or "buyer_to_seller"
+        if direction == "seller_to_buyer" and not can_report_buyers(user):
+            raise ForbiddenError("only verified stores can report buyers", code="store_required")
+        ctype = await self._claim_type(type_code, direction) if type_code else None
         if incident_date > datetime.now(UTC).date():
             raise ValidationFailedError("incident date is in the future", code="invalid_date")
 
@@ -90,7 +97,8 @@ class ClaimsService:
         await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
 
         evidence = await self._usable_evidence(user.id, evidence_ids)
-        missing = missing_groups(ctype.required_evidence, {e.kind_code for e in evidence})
+        required = ctype.required_evidence if ctype else []
+        missing = missing_groups(required, {e.kind_code for e in evidence})
         if missing:
             needed = "; ".join(" or ".join(g) for g in missing)
             raise ValidationFailedError(f"missing evidence: {needed}", code="missing_evidence")
@@ -114,7 +122,9 @@ class ClaimsService:
             raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
 
         claim = Claim(
-            claim_type_code=ctype.code,
+            title=" ".join(title.split()),
+            claim_type_code=ctype.code if ctype else None,
+            classified_by="user" if ctype else None,
             direction=direction,
             claimant_user_id=user.id,
             target_identifier_id=target.id,
@@ -144,19 +154,15 @@ class ClaimsService:
         await self.s.refresh(claim)
         return claim
 
-    @staticmethod
-    def _direction(ctype: ClaimType, requested: str | None) -> str:
-        if ctype.direction == "either":
-            if requested not in ("buyer_to_seller", "seller_to_buyer"):
-                raise ValidationFailedError(
-                    "this claim type needs a direction", code="direction_required"
-                )
-            return requested
-        if requested and requested != ctype.direction:
+    async def _claim_type(self, code: str, direction: str) -> ClaimType:
+        ctype = await self.s.get(ClaimType, code)
+        if ctype is None or not ctype.active:
+            raise ValidationFailedError(f"unknown claim type: {code}", code="invalid_type")
+        if ctype.direction not in (direction, "either"):
             raise ValidationFailedError(
-                "direction doesn't match the claim type", code="invalid_direction"
+                "this claim type doesn't fit who is reporting whom", code="invalid_direction"
             )
-        return ctype.direction
+        return ctype
 
     async def _usable_evidence(
         self, user_id: uuid.UUID, evidence_ids: list[uuid.UUID]
@@ -223,7 +229,7 @@ class ClaimsService:
             raise NotFoundError("claim not found")
         if claim.claimant_user_id == user.id:
             role = "claimant"
-        elif user.role_code in STAFF_ROLES:
+        elif is_staff(user):
             role = "staff"
         elif claim.target_identifier_id == user.phone_identifier_id:
             role = "respondent"

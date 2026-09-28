@@ -29,8 +29,11 @@ class TargetIn(BaseModel):
 
 
 class ClaimIn(BaseModel):
-    type: str = Field(max_length=32)
-    direction: Literal["buyer_to_seller", "seller_to_buyer"] | None = None
+    title: str = Field(min_length=5, max_length=120)
+    # Optional: pick a known type (guides required evidence) or leave empty for the AI.
+    type: str | None = Field(default=None, max_length=32)
+    # seller_to_buyer = a store reporting a buyer (verified stores only).
+    direction: Literal["buyer_to_seller", "seller_to_buyer"] = "buyer_to_seller"
     target: TargetIn
     platform: str | None = Field(default=None, max_length=32)
     incident_date: date
@@ -41,7 +44,9 @@ class ClaimIn(BaseModel):
 
 class ClaimSummaryOut(BaseModel):
     id: uuid.UUID
-    type: str
+    title: str
+    type: str | None  # null = not classified yet
+    classified_by: str | None
     direction: str
     status: str
     visibility: str
@@ -55,7 +60,9 @@ class ClaimSummaryOut(BaseModel):
     def of(cls, c: Claim) -> "ClaimSummaryOut":
         return cls(
             id=c.id,
+            title=c.title,
             type=c.claim_type_code,
+            classified_by=c.classified_by,
             direction=c.direction,
             status=c.status,
             visibility=c.visibility,
@@ -108,6 +115,7 @@ class ClaimDetailOut(ClaimSummaryOut):
 async def file_claim(body: ClaimIn, user: CurrentUser, svc: Service) -> ClaimDetailOut:
     claim = await svc.file_claim(
         user,
+        title=body.title,
         type_code=body.type,
         direction=body.direction,
         target_type=body.target.type,

@@ -4,8 +4,11 @@ Access rules (project-context principle 7, 8b):
 - Store lookup: anyone, no sign-in, minimal facts (counts only, never linked numbers).
 - Phone lookup: signed-in users only, rate-limited.
 - Buyer→seller claims: visible to every allowed viewer.
-- Seller→buyer claims (about private buyers): only verified sellers (step 8), staff,
-  or the number's owner.
+- Seller→buyer claims (about private buyers):
+  - the number's owner and staff see the facts;
+  - verified stores checking a full number get only "reported" / "not found",
+    and only moderator-reviewed claims count;
+  - everyone else sees nothing.
 - Never confirms whether an unknown target exists: unknown = all zeros.
 - Only public-facing claims count: pending_public ("under review") or public (reviewed).
   Private claims (new reporters, not yet moderated) are invisible here.
@@ -29,9 +32,8 @@ from app.models.users import User
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
 from app.services.identity.service import IdentityService
+from app.services.permissions import can_check_buyers, is_staff
 from app.services.settings import get_setting
-
-STAFF_ROLES = {"moderator", "admin"}
 
 
 class AuthRequiredError(AppError):
@@ -54,6 +56,8 @@ class LookupResult:
     seller_side: SideFacts  # claims filed by buyers (against a seller)
     buyer_side: SideFacts | None  # claims filed by sellers; None = not allowed to see
     is_self: bool = False
+    # Verified stores only: True = reported (reviewed claims exist), False = not found.
+    buyer_reported: bool | None = None
 
 
 class LookupService:
@@ -89,19 +93,23 @@ class LookupService:
 
         cluster_id = await self._cluster_for(value_hmac, "phone")
         seller_side = await self._facts(cluster_id, "buyer_to_seller")
-        can_see_buyer_side = is_self or self.can_view_buyer_claims(user)
-        buyer_side = (
-            await self._facts(cluster_id, "seller_to_buyer") if can_see_buyer_side else None
-        )
-        purpose = "self_check" if is_self else ("buyer_check" if buyer_side else "seller_check")
+        buyer_side, buyer_reported = None, None
+        if is_self or is_staff(user):
+            buyer_side = await self._facts(cluster_id, "seller_to_buyer")
+        elif can_check_buyers(user):
+            facts = await self._facts(cluster_id, "seller_to_buyer")
+            buyer_reported = facts.reviewed_total > 0
+
+        if is_self:
+            purpose = "self_check"
+        elif buyer_side is not None or buyer_reported is not None:
+            purpose = "buyer_check"
+        else:
+            purpose = "seller_check"
         await self._log(user, "phone", value_hmac, cluster_id, purpose, ip)
-
-        return LookupResult("phone", mask_phone(phone), seller_side, buyer_side, is_self)
-
-    @staticmethod
-    def can_view_buyer_claims(user: User) -> bool:
-        # Step 8 adds verified sellers with an active store ownership (buyer_lookup_access).
-        return user.role_code in STAFF_ROLES
+        return LookupResult(
+            "phone", mask_phone(phone), seller_side, buyer_side, is_self, buyer_reported
+        )
 
     # ---------- internals ----------
 
