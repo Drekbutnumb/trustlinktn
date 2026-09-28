@@ -32,10 +32,12 @@ from app.models.claims import Claim, ClaimEntry
 from app.models.identity import Identifier, IdentifierLink
 from app.models.system import Lookup
 from app.models.users import User
+from app.services.auth import ForbiddenError
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
 from app.services.identity.service import IdentityService
 from app.services.permissions import can_check_buyers, is_staff
+from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
 
@@ -109,6 +111,8 @@ class LookupService:
         phone = normalize_phone(raw)
         value_hmac = self.crypto.hmac("phone", phone)
         is_self = await self._is_own_number(user, value_hmac)
+        if not is_self and "lookups_suspended" in await active_kinds(self.s, user.id):
+            raise ForbiddenError("lookups are suspended on your account", code="lookups_suspended")
         if not is_self:
             limit = await get_setting(self.s, "phone_lookups_per_user_per_day")
             await hit(self.redis, f"lookup:phone:{user.id}", limit, 86_400)

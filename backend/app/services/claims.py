@@ -41,6 +41,7 @@ from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService
 from app.services.parties import owned_profile_identifiers, party_role
 from app.services.permissions import can_report_buyers, is_staff
+from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
 MAX_EVIDENCE_PER_ENTRY = 20
@@ -87,6 +88,10 @@ class ClaimsService:
         text: str,
         evidence_ids: list[uuid.UUID],
     ) -> Claim:
+        if "filing_suspended" in await active_kinds(self.s, user.id):
+            raise ForbiddenError(
+                "filing claims is suspended on your account", code="filing_suspended"
+            )
         direction = direction or "buyer_to_seller"
         if direction == "seller_to_buyer" and not await can_report_buyers(self.s, user):
             raise ForbiddenError("only verified stores can report buyers", code="store_required")

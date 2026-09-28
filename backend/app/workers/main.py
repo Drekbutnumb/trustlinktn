@@ -11,6 +11,7 @@ from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.services import maintenance, outbox
 from app.services.evidence_processing import process_evidence
+from app.services.sanctions import end_expired_account_suspensions
 from app.services.store_check import StoreCheckService
 from app.storage import create_s3_client
 
@@ -61,6 +62,13 @@ async def expire_ownership_challenges(ctx: dict) -> int:
         return n
 
 
+async def end_expired_suspensions(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await end_expired_account_suspensions(session)
+        await session.commit()
+        return n
+
+
 async def expire_pending_uploads(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         n = await maintenance.expire_pending_uploads(session, ctx["s3"], ctx["bucket"])
@@ -85,6 +93,7 @@ class WorkerSettings:
         cron(close_unanswered, minute={0, 15, 30, 45}),
         cron(expire_pending_uploads, minute={7}),
         cron(expire_ownership_challenges, minute={17}),
+        cron(end_expired_suspensions, minute={27}),
     ]
     on_startup = startup
     on_shutdown = shutdown

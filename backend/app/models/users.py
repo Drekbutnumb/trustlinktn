@@ -99,3 +99,29 @@ class Session(UUIDPk, CreatedAt, Base):
     revoked_reason: Mapped[str | None] = mapped_column(String(32))
     replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id"))
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserSanction(UUIDPk, CreatedAt, Base):
+    """A restriction on a user, from staff or automatic (strikes). Never deleted:
+    lifting keeps the record."""
+
+    __tablename__ = "user_sanctions"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('filing_suspended', 'lookups_suspended', 'account_suspended')",
+            name="kind",
+        ),
+        CheckConstraint("source IN ('staff', 'strikes')", name="source"),
+        Index("ix_user_sanctions_active", "user_id", postgresql_where=text("lifted_at IS NULL")),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str] = mapped_column(String(24))
+    source: Mapped[str] = mapped_column(String(16), server_default="staff")
+    reason: Mapped[str] = mapped_column(Text)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # None = until lifted
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    lifted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lifted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    lift_reason: Mapped[str | None] = mapped_column(Text)

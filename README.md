@@ -28,6 +28,13 @@ uv run pytest                  # unit tests
 uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
 
+## Become admin
+```bash
+cd backend
+uv run python -m app.cli create-admin --phone "22 123 456"
+```
+Then sign in normally with that number. Admin endpoints: `/api/v1/admin/*` (stats, users, roles, settings, claim types, outcomes, evidence kinds, audit log, jobs).
+
 ## Try the API
 Open http://127.0.0.1:8000/docs.
 - Sign in: `POST /api/v1/auth/otp/request` → the code is printed in the server log (`[DEV SMS]`) → `POST /api/v1/auth/otp/verify` → use `access_token` with the **Authorize** button.

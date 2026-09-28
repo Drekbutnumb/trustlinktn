@@ -1,0 +1,405 @@
+"""Admin tools. Every change is written to the audit log.
+
+- users: find by phone, full profile, reveal the full number (audited), roles,
+  sign out everywhere
+- settings: every threshold, editable live (type-checked against its default)
+- configuration tables: claim types, outcomes, evidence kinds
+- dashboard stats, audit log, background jobs (retry)
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from redis.asyncio import Redis
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.crypto import IdentifierCrypto
+from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.models.claims import (
+    Claim,
+    ClaimOutcome,
+    ClaimType,
+    Evidence,
+    EvidenceKind,
+    Redaction,
+)
+from app.models.identity import Identifier
+from app.models.ownership import OwnershipChallenge
+from app.models.system import AuditLog, Lookup, OutboxJob, Setting
+from app.models.users import User, UserSanction
+from app.services.audit import audit
+from app.services.auth import ForbiddenError
+from app.services.identity.normalize import normalize_phone
+from app.services.identity.service import IdentityService
+from app.services.ownership import OwnershipService
+from app.services.sanctions import SanctionService, active_kinds, revoke_all_sessions
+from app.services.settings import DEFAULTS
+
+ROLES = ("user", "moderator", "admin")
+
+
+@dataclass
+class UserProfile:
+    user: User
+    phone_display: str
+    claims_filed: dict[str, int]
+    claims_against: int
+    active_sanctions: list[str]
+    sanctions: list[UserSanction]
+    stores: list[dict] = field(default_factory=list)
+
+
+class AdminService:
+    def __init__(self, session: AsyncSession, redis: Redis, crypto: IdentifierCrypto):
+        self.s = session
+        self.redis = redis
+        self.crypto = crypto
+        self.identity = IdentityService(session, crypto)
+
+    # ---------- users ----------
+
+    async def find_user(self, phone: str) -> User:
+        ident = await self.identity.find("phone", normalize_phone(phone))
+        user = (
+            await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
+            if ident
+            else None
+        )
+        if user is None:
+            raise NotFoundError("no account with this number")
+        return user
+
+    async def profile(self, user_id: uuid.UUID) -> UserProfile:
+        user = await self.s.get(User, user_id)
+        if user is None:
+            raise NotFoundError("user not found")
+        phone = await self.s.get_one(Identifier, user.phone_identifier_id)
+        filed = dict(
+            (
+                await self.s.execute(
+                    select(Claim.status, func.count())
+                    .where(Claim.claimant_user_id == user.id)
+                    .group_by(Claim.status)
+                )
+            ).all()
+        )
+        against = await self.s.scalar(
+            select(func.count())
+            .select_from(Claim)
+            .where(Claim.target_identifier_id == user.phone_identifier_id)
+        )
+        stores = [
+            {
+                "platform": v.profile.platform_code,
+                "handle": v.profile.current_handle,
+                "url": v.profile.url,
+                "valid_until": v.period.valid_until,
+            }
+            for v in await OwnershipService(self.s, self.crypto).my_stores(user)
+        ]
+        return UserProfile(
+            user=user,
+            phone_display=phone.display_hint,
+            claims_filed=filed,
+            claims_against=against or 0,
+            active_sanctions=sorted(await active_kinds(self.s, user.id)),
+            sanctions=await SanctionService(self.s, self.redis).for_user(user.id),
+            stores=stores,
+        )
+
+    async def reveal_phone(self, admin: User, user_id: uuid.UUID) -> str:
+        user = await self.s.get(User, user_id)
+        if user is None:
+            raise NotFoundError("user not found")
+        phone = await self.s.get_one(Identifier, user.phone_identifier_id)
+        audit(self.s, admin.id, "user.reveal_phone", "user", user.id)
+        await self.s.flush()
+        return self.identity.reveal(phone)
+
+    async def set_role(self, admin: User, user_id: uuid.UUID, role: str) -> User:
+        if role not in ROLES:
+            raise ValidationFailedError(f"unknown role: {role}", code="invalid_role")
+        user = await self.s.get(User, user_id, with_for_update=True)
+        if user is None:
+            raise NotFoundError("user not found")
+        if user.role_code == "admin" and role != "admin":
+            admins = await self.s.scalar(
+                select(func.count())
+                .select_from(User)
+                .where(User.role_code == "admin", User.status == "active")
+            )
+            if admins <= 1:
+                raise AppError("there must always be at least one admin", code="last_admin")
+        old = user.role_code
+        user.role_code = role
+        # New permissions take effect at next sign-in; revoke so it's immediate.
+        await revoke_all_sessions(self.s, self.redis, user.id, "role_changed")
+        audit(self.s, admin.id, "user.set_role", "user", user.id, {"from": old, "to": role})
+        await self.s.flush()
+        return user
+
+    async def sign_out_everywhere(self, admin: User, user_id: uuid.UUID) -> int:
+        if await self.s.get(User, user_id) is None:
+            raise NotFoundError("user not found")
+        n = await revoke_all_sessions(self.s, self.redis, user_id, "admin_signout")
+        audit(self.s, admin.id, "user.sign_out_everywhere", "user", user_id, {"sessions": n})
+        await self.s.flush()
+        return n
+
+    # ---------- settings ----------
+
+    async def list_settings(self) -> list[dict[str, Any]]:
+        rows = {r.key: r for r in await self.s.scalars(select(Setting))}
+        return [
+            {
+                "key": key,
+                "value": rows[key].value if key in rows else default,
+                "default": default,
+                "overridden": key in rows,
+                "updated_at": rows[key].updated_at if key in rows else None,
+            }
+            for key, default in sorted(DEFAULTS.items())
+        ]
+
+    async def set_setting(self, admin: User, key: str, value: Any) -> None:
+        if key not in DEFAULTS:
+            raise NotFoundError(f"unknown setting: {key}")
+        default = DEFAULTS[key]
+        if isinstance(default, bool) != isinstance(value, bool) or not isinstance(
+            value, (int, float) if isinstance(default, (int, float)) else type(default)
+        ):
+            raise ValidationFailedError(
+                f"{key} expects a {type(default).__name__}", code="invalid_setting"
+            )
+        if isinstance(default, (int, float)) and not isinstance(default, bool) and value < 0:
+            raise ValidationFailedError(f"{key} can't be negative", code="invalid_setting")
+        row = await self.s.get(Setting, key)
+        old = row.value if row else default
+        if row is None:
+            self.s.add(Setting(key=key, value=value, updated_by=admin.id))
+        else:
+            row.value, row.updated_by = value, admin.id
+        audit(self.s, admin.id, "setting.set", "setting", key, {"from": old, "to": value})
+        await self.s.flush()
+
+    async def reset_setting(self, admin: User, key: str) -> None:
+        row = await self.s.get(Setting, key)
+        if row is None:
+            return
+        audit(self.s, admin.id, "setting.reset", "setting", key, {"from": row.value})
+        await self.s.delete(row)
+        await self.s.flush()
+
+    # ---------- configuration tables ----------
+
+    async def upsert_claim_type(self, admin: User, code: str, data: dict[str, Any]) -> ClaimType:
+        kinds = set(await self.s.scalars(select(EvidenceKind.code)))
+        for group in data.get("required_evidence") or []:
+            unknown = set(group) - kinds
+            if not group or unknown:
+                raise ValidationFailedError(
+                    f"unknown evidence kinds: {sorted(unknown) or 'empty group'}",
+                    code="invalid_required_evidence",
+                )
+        ctype = await self.s.get(ClaimType, code)
+        created = ctype is None
+        if created:
+            missing = {"description", "direction", "required_evidence"} - data.keys()
+            if missing:
+                raise ValidationFailedError(f"missing: {sorted(missing)}", code="invalid_input")
+            ctype = ClaimType(code=code)
+            self.s.add(ctype)
+        for k, v in data.items():
+            setattr(ctype, k, v)
+        audit(
+            self.s,
+            admin.id,
+            "claim_type.create" if created else "claim_type.update",
+            "claim_type",
+            code,
+            _jsonable(data),
+        )
+        await self.s.flush()
+        return ctype
+
+    async def update_outcome(self, admin: User, code: str, data: dict[str, Any]) -> ClaimOutcome:
+        outcome = await self.s.get(ClaimOutcome, code)
+        if outcome is None:
+            raise NotFoundError("outcome not found")
+        for k, v in data.items():
+            setattr(outcome, k, v)
+        audit(self.s, admin.id, "claim_outcome.update", "claim_outcome", code, _jsonable(data))
+        await self.s.flush()
+        return outcome
+
+    async def upsert_evidence_kind(
+        self, admin: User, code: str, description: str | None, active: bool | None
+    ) -> EvidenceKind:
+        kind = await self.s.get(EvidenceKind, code)
+        if kind is None:
+            if not description:
+                raise ValidationFailedError("description required", code="invalid_input")
+            kind = EvidenceKind(code=code, description=description)
+            self.s.add(kind)
+        if description is not None:
+            kind.description = description
+        if active is not None:
+            kind.active = active
+        audit(
+            self.s,
+            admin.id,
+            "evidence_kind.upsert",
+            "evidence_kind",
+            code,
+            {"description": description, "active": active},
+        )
+        await self.s.flush()
+        return kind
+
+    # ---------- dashboard ----------
+
+    async def stats(self) -> dict[str, Any]:
+        now = datetime.now(UTC)
+
+        async def count(stmt) -> int:
+            return int(await self.s.scalar(stmt) or 0)
+
+        def grouped(col, where=None):
+            stmt = select(col, func.count()).group_by(col)
+            return stmt.where(where) if where is not None else stmt
+
+        return {
+            "users": {
+                "total": await count(select(func.count()).select_from(User)),
+                "new_7d": await count(
+                    select(func.count())
+                    .select_from(User)
+                    .where(User.created_at > now - timedelta(days=7))
+                ),
+                "by_role": dict((await self.s.execute(grouped(User.role_code))).all()),
+                "suspended": await count(
+                    select(func.count()).select_from(User).where(User.status == "suspended")
+                ),
+            },
+            "claims": {
+                "by_status": dict((await self.s.execute(grouped(Claim.status))).all()),
+                "new_7d": await count(
+                    select(func.count())
+                    .select_from(Claim)
+                    .where(Claim.created_at > now - timedelta(days=7))
+                ),
+            },
+            "queues": {
+                "claims_to_review": await count(
+                    select(func.count()).select_from(Claim).where(Claim.status == "submitted")
+                ),
+                "stores_to_review": await count(
+                    select(func.count())
+                    .select_from(OwnershipChallenge)
+                    .where(OwnershipChallenge.status == "pending_review")
+                ),
+                "evidence_failed": await count(
+                    select(func.count())
+                    .select_from(Evidence)
+                    .where(Evidence.processing_status == "failed")
+                ),
+                "jobs_waiting": await count(
+                    select(func.count())
+                    .select_from(OutboxJob)
+                    .where(OutboxJob.dispatched_at.is_(None))
+                ),
+                "jobs_failing": await count(
+                    select(func.count())
+                    .select_from(OutboxJob)
+                    .where(OutboxJob.last_error.is_not(None))
+                ),
+            },
+            "lookups_24h": dict(
+                (
+                    await self.s.execute(
+                        grouped(Lookup.query_type, Lookup.created_at > now - timedelta(days=1))
+                    )
+                ).all()
+            ),
+            "active_sanctions": await count(
+                select(func.count())
+                .select_from(UserSanction)
+                .where(UserSanction.lifted_at.is_(None))
+            ),
+        }
+
+    async def audit_log(
+        self,
+        *,
+        actor_id: uuid.UUID | None,
+        action_prefix: str | None,
+        target_id: str | None,
+        before: datetime | None,
+        limit: int,
+    ) -> list[AuditLog]:
+        stmt = select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit)
+        if actor_id:
+            stmt = stmt.where(AuditLog.actor_id == actor_id)
+        if action_prefix:
+            stmt = stmt.where(AuditLog.action.startswith(action_prefix))
+        if target_id:
+            stmt = stmt.where(AuditLog.target_id == target_id)
+        if before:
+            stmt = stmt.where(AuditLog.created_at < before)
+        return list(await self.s.scalars(stmt))
+
+    # ---------- background jobs ----------
+
+    async def jobs(self, state: str, limit: int) -> list[OutboxJob]:
+        stmt = select(OutboxJob).order_by(OutboxJob.created_at.desc()).limit(limit)
+        if state == "waiting":
+            stmt = stmt.where(OutboxJob.dispatched_at.is_(None))
+        elif state == "failing":
+            stmt = stmt.where(OutboxJob.last_error.is_not(None))
+        return list(await self.s.scalars(stmt))
+
+    async def retry_job(self, admin: User, job_id: uuid.UUID) -> OutboxJob:
+        """Re-send a job that never reached the queue (Redis was down, etc.)."""
+        job = await self.s.get(OutboxJob, job_id, with_for_update=True)
+        if job is None:
+            raise NotFoundError("job not found")
+        if job.dispatched_at is not None:
+            raise AppError("already sent to the worker", code="already_dispatched")
+        job.last_error = None
+        audit(self.s, admin.id, "job.retry", "outbox", job.id, {"job_type": job.job_type})
+        await self.s.flush()
+        return job
+
+    async def reprocess_evidence(self, admin: User, evidence_id: uuid.UUID) -> Evidence:
+        """Run metadata / fingerprint / face suggestions again (e.g. after a failure)."""
+        ev = await self.s.get(Evidence, evidence_id, with_for_update=True)
+        if ev is None or ev.status != "uploaded":
+            raise NotFoundError("evidence not found")
+        ev.processing_status = "pending"
+        # Undecided detector suggestions would be duplicated by the new run.
+        await self.s.execute(
+            delete(Redaction).where(
+                Redaction.evidence_id == ev.id,
+                Redaction.status == "suggested",
+                Redaction.source != "moderator",
+            )
+        )
+        self.s.add(OutboxJob(job_type="evidence.uploaded", payload={"evidence_id": str(ev.id)}))
+        audit(self.s, admin.id, "evidence.reprocess", "evidence", ev.id)
+        await self.s.flush()
+        return ev
+
+
+def _jsonable(data: dict[str, Any]) -> dict[str, Any]:
+    return {
+        k: (v if isinstance(v, (str, int, float, bool, list, type(None))) else str(v))
+        for k, v in data.items()
+    }
+
+
+def require_admin(user: User) -> None:
+    if user.role_code != "admin":
+        raise ForbiddenError("admin only", code="admin_only")
