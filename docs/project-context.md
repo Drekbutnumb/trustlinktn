@@ -49,7 +49,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 
 **Supporting:**
 - Seller trust cards & shareable links
-- Transaction links (per-order records)
+- Transaction links (per-order records) — our own optional feature, not a Tunisian standard; adoption by sellers is uncertain, so no core flow may depend on it
 - Delivery-partner tracking verification
 
 **Follow-ups (later):**
@@ -57,20 +57,34 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 - Listing-text scam classifier
 - Headless lookup agent (search API + Playwright + LLM extraction)
 - Chrome extension (thin client on the same API)
+- Influencer "promoted by": a claim against a store can reference the influencer who promoted it (promo screenshot as evidence). Influencer lookup shows facts only ("promoted 4 stores with claims"). No claims filed directly against influencers.
+
+**Out of scope:** restaurants, physical shops, general business reviews (Google Maps/TripAdvisor territory; opinions can't be evidence-backed).
 
 ---
 
 ## 4. Claims & dispute threads
 
 ### Claim types (config-driven via `claim_types` table)
-| Type | Filed by | Minimum evidence |
-|---|---|---|
-| Paid, never received | Buyer | Payment proof (D17, Flouci, bank transfer, mandat) + conversation screenshot |
-| Not as described | Buyer | Listing screenshot + photos of item received (unboxing video = stronger) |
-| Refused COD parcel | Seller | Tracking number + order conversation |
-| Abusive return | Seller | Return tracking + photos of returned item condition |
-| Fake listing / stolen photos | Either | Listing screenshot (reverse-image signal can back it) |
-| Response / rebuttal | Either | Anything that contradicts: delivery tracking, refund receipt, chat history |
+Most Tunisian online sales are cash on delivery (COD). Most cases are proven by **chat messages (order confirmation), call logs, parcel/delivery info and unboxing videos**.
+
+| Type | Filed by | Real-life scenario | Minimum evidence |
+|---|---|---|---|
+| Different product | Buyer | Store shows internet photos, sends a completely different product | Listing screenshot + photos/unboxing video of item received + chat |
+| Wrong size / variant | Buyer | Ordered XL/model A, received S/model B | Chat with order confirmation (size, color, model) + photo of item and its label |
+| Pre-order not delivered | Buyer | Pre-order (often with a deposit), then seller ghosts | Chat confirming pre-order + deposit proof if paid + timeline of unanswered messages |
+| Paid, never received | Buyer | Deposit/full prepayment (D17, Flouci, mandat, transfer), nothing arrives | Payment proof + chat |
+| Refused / unreachable on delivery | Seller | Buyer orders, then refuses the parcel or doesn't answer the delivery agent | Order confirmation in chat + call logs + delivery status (refused/unreachable) + tracking |
+| Return manipulation | Seller | Buyer returns a different/empty item and gets a replacement or refund | Chat + return tracking + unboxing video of the returned parcel |
+| Fake listing / stolen photos | Either | Listing uses photos taken from elsewhere | Listing screenshot (reverse-image signal backs it) |
+| Response / rebuttal | Either | — | Anything that contradicts: delivery tracking, refund receipt, chat history, call logs |
+
+Key evidence the product must push for:
+- **Order confirmation in chat** (product, size, price, date): the AI finds it first.
+- **Unboxing video** when receiving a parcel or a return: strongest proof for different product, wrong variant and return manipulation. Prompt users to record one.
+- **Call log screenshots**: prove a party was called/unreachable.
+
+Store-level fact (not a label): "X of Y product photos found elsewhere online" (reverse image search over the store's listings).
 
 ### Thread rules
 - Opening claim = structured fields (type, date, amount, platform, what happened) + short free text + mandatory evidence.
@@ -113,7 +127,7 @@ Old uncorroborated claims decay in weight over time.
 Must **understand and analyze**, never answer yes/no. It works like an analyst producing a case brief.
 
 ### Pipeline (not one prompt)
-1. **Extraction** (vision LLM): evidence type (WhatsApp/Messenger chat, D17/Flouci receipt, bank transfer, listing, tracking page, product photo), structured fields (amounts, dates, names, phones, RIBs, tracking numbers, participants), chat timeline reconstruction.
+1. **Extraction** (vision LLM): evidence type (WhatsApp/Messenger/Instagram chat, call log, D17/Flouci receipt, bank transfer, mandat, listing, tracking page, delivery slip / parcel label, product photo, unboxing video frames), structured fields (amounts, dates, names, phones, RIBs, tracking numbers, participants), chat timeline reconstruction.
 2. **Language normalization:** Derja in Arabic script, Arabizi (3=ع, 7=ح, 9=ق, 5=خ), broken French, code-switching. Keep original + FR/AR translation for moderators; original is source of truth. Derja scam-vocabulary glossary in the prompt context. (Resources: TunBERT, TUNIZI dataset.)
 3. **Deterministic checks in code (not LLM):** amount claimed vs receipt, date ordering, phone in chat vs target, names, platform claimed vs shown. Result per check: `consistent | inconsistent | unverifiable`.
 4. **LLM reasoning over extracted facts:** what each piece of evidence **proves** and **does not prove**; both-sides summaries; contradictions; missing evidence.
@@ -146,7 +160,15 @@ The AI never blocks, approves or publishes claims. It only produces the analysis
 
 ## 6. Identity core
 
-Key hierarchy: phone (E.164 via libphonenumber) → payment handle / RIB → image pHash → fuzzy name (suggestion only, never auto-merge).
+Identifier priority (COD-first market):
+1. **Phone** (E.164 via libphonenumber, Tunisian default) — main identifier
+2. **Store profile** (FB/IG/TikTok/Tayara; platform internal ID when known, else handle + URL)
+3. **Parcel sender** (phone/name on the parcel label) — often differs from the chat number, so it links numbers together
+4. **Payment handle** (D17/Flouci) / **RIB** — secondary; catches deposit/prepayment scams
+5. **Image pHash**
+6. **Fuzzy name** — suggestion only, never auto-merge
+
+Tracking numbers are evidence (claims, delivery verification), not identity.
 
 Graph model: identifiers are nodes, edges = co-occurrence (same claim, same listing, owner-linked, pHash match, found by agent). Clusters derived from the graph (connected components). Only moderators split clusters, with audit log.
 
@@ -192,6 +214,17 @@ Rules:
 
 ---
 
+## 8a. Store ratings (separate from claims)
+
+- **Online stores only.** Restaurants/physical shops out of scope.
+- **Verified buyers only:** proof of purchase = **photo of the receipt** (delivery slip / bon de livraison, payment receipt, parcel label). A TrustLinkTN transaction link also counts if one exists, but nothing depends on it. AI checks store, amount and date match; pHash blocks reusing the same receipt.
+- **Criteria, not one global score:** product matches photos, delivery time, communication, packaging.
+- **Separate from claims:** ratings are opinions, claims are evidence-backed; never mixed or averaged together. Displayed as "buyer ratings", not a trust score.
+- Store can reply. One rating per rater per purchase.
+- Built with step 10.
+
+---
+
 ## 8b. Buyer lookup (sellers only)
 
 Only sellers who have an account AND a verified store can look up buyers.
@@ -231,7 +264,7 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `user_sanctions` — user_id, type, reason, moderator_id, starts_at, ends_at
 
 ### Identity core
-- `identifiers` — type (phone/payment_handle/rib/image_hash/name/profile), value_encrypted, value_hmac, first_source
+- `identifiers` — type (phone/profile/parcel_sender/payment_handle/rib/image_hash/name), value_encrypted, value_hmac, first_source
 - `identifier_edges` — identifier_a, identifier_b, reason, source_ref, weight, removed_at
 - `clusters` — status (active/merged/split), merged_into_id
 - `identifier_links` — identifier_id, cluster_id, source, confidence, created_by, removed_at
@@ -278,6 +311,7 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `share_links` — type, target_id, slug, created_by, expires_at
 - `link_views` — link_id, viewed_at, referrer_type
 - `snapshots` — target_type, target_id, data, content_hash
+- `store_ratings` — profile_id/cluster_id, rater_user_id, proof_type (transaction/receipt), proof_evidence_id, criteria scores (matches_photos, delivery_time, communication, packaging), comment, status, store_reply
 
 ### Lookups & signals
 - `lookups` — user_id, query_type, query_hmac, result_cluster_id, ip_hash, purpose (buyer_check/seller_check), transaction_id, watermark_code
@@ -327,7 +361,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 7. Minimal frontend: lookup, submit claim, thread view
 8. Ownership verification + right of reply + responses/rebuttals
 9. Moderation dashboard, appeals, reporter credibility, corroboration
-10. Seller cards, share links, transaction links
+10. Seller cards, share links, transaction links, store ratings
 11. Delivery-partner tracking verification
 12. Follow-ups: price anomaly, text classifier, lookup agent, extension
 
@@ -339,7 +373,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 ---
 
 ## 12. Open decisions
-- Public score: leaning **no public score**
+- Public score: **no public trust score**. Store ratings (section 8a) are opinion-based, verified-buyer only, criteria-based, shown separately.
 - ~~Claim visibility timing~~ decided: "under review" live for established reporters, details after moderator review
 - Exact corroboration threshold and decay rate
 - Translation storage for moderators
