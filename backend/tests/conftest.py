@@ -15,5 +15,6 @@ if not ROOT_ENV_FILE.exists():
         "S3_SECRET_KEY": "test",
         "IDENTIFIER_HMAC_KEY": _key,
         "ENCRYPTION_KEYS": f"1:{_key}",
+        "JWT_SECRET": "test-jwt-secret-test-jwt-secret-000",
     }.items():
         os.environ.setdefault(key, value)

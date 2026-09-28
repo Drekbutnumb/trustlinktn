@@ -1,0 +1,299 @@
+"""Phone OTP login + token sessions.
+
+- OTP: 6 digits, stored as HMAC, limited attempts, short expiry, rate-limited.
+- Same response whether the number has an account or not (no enumeration).
+- Access token: short-lived JWT. Refresh token: random, stored hashed, rotated on use.
+  Reusing an already-rotated refresh token revokes its whole family (theft signal).
+- Revoked sessions are pushed to Redis so access tokens die before they expire.
+"""
+
+import hashlib
+import hmac
+import secrets
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import jwt
+from redis.asyncio import Redis
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.crypto import IdentifierCrypto
+from app.core.errors import AppError
+from app.core.rate_limit import hit
+from app.models.users import Device, OtpChallenge, Session, User
+from app.services.identity.normalize import normalize_phone
+from app.services.identity.service import IdentityService
+from app.services.sms import SmsSender
+
+JWT_ALG = "HS256"
+
+
+class AuthError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
+@dataclass
+class TokenPair:
+    access_token: str
+    refresh_token: str
+    access_expires_in: int
+    user: User
+    is_new_user: bool = False
+
+
+@dataclass
+class AccessClaims:
+    user_id: uuid.UUID
+    session_id: uuid.UUID
+    role: str
+
+
+def _sha256(value: str) -> bytes:
+    return hashlib.sha256(value.encode()).digest()
+
+
+def revoked_key(session_id: uuid.UUID) -> str:
+    return f"revoked:{session_id}"
+
+
+class AuthService:
+    def __init__(
+        self,
+        session: AsyncSession,
+        redis: Redis,
+        crypto: IdentifierCrypto,
+        sms: SmsSender,
+        settings: Settings,
+    ):
+        self.s = session
+        self.redis = redis
+        self.crypto = crypto
+        self.sms = sms
+        self.settings = settings
+
+    def _ip_hash(self, ip: str | None) -> bytes | None:
+        return self.crypto.hmac("ip", ip) if ip else None
+
+    def _code_hash(self, challenge_phone_hmac: bytes, code: str) -> bytes:
+        return self.crypto.hmac("otp", challenge_phone_hmac.hex() + ":" + code)
+
+    # ---------- OTP ----------
+
+    async def request_otp(self, raw_phone: str, ip: str | None) -> int:
+        phone = normalize_phone(raw_phone)
+        phone_hmac = self.crypto.hmac("phone", phone)
+        tag = phone_hmac.hex()[:32]
+        await hit(self.redis, f"otp:phone:{tag}", limit=3, window_seconds=600)
+        await hit(self.redis, f"otp:phone-day:{tag}", limit=10, window_seconds=86_400)
+        if ip:
+            await hit(self.redis, f"otp:ip:{self._ip_hash(ip).hex()[:32]}", 20, 3600)
+
+        now = datetime.now(UTC)
+        # Only the newest code is valid.
+        await self.s.execute(
+            update(OtpChallenge)
+            .where(
+                OtpChallenge.phone_hmac == phone_hmac,
+                OtpChallenge.consumed_at.is_(None),
+                OtpChallenge.expires_at > now,
+            )
+            .values(expires_at=now)
+        )
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self.s.add(
+            OtpChallenge(
+                phone_hmac=phone_hmac,
+                code_hash=self._code_hash(phone_hmac, code),
+                purpose="login",
+                max_attempts=self.settings.otp_max_attempts,
+                expires_at=now + timedelta(seconds=self.settings.otp_ttl_seconds),
+                ip_hash=self._ip_hash(ip),
+            )
+        )
+        await self.s.flush()
+        await self.sms.send(phone, f"TrustLinkTN: {code}")
+        return self.settings.otp_ttl_seconds
+
+    async def verify_otp(
+        self,
+        raw_phone: str,
+        code: str,
+        *,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+    ) -> TokenPair:
+        phone = normalize_phone(raw_phone)
+        phone_hmac = self.crypto.hmac("phone", phone)
+        now = datetime.now(UTC)
+        challenge = await self.s.scalar(
+            select(OtpChallenge)
+            .where(
+                OtpChallenge.phone_hmac == phone_hmac,
+                OtpChallenge.consumed_at.is_(None),
+                OtpChallenge.expires_at > now,
+            )
+            .order_by(OtpChallenge.created_at.desc())
+            .limit(1)
+            .with_for_update()
+        )
+        if challenge is None:
+            raise AuthError("code expired or not requested", code="otp_invalid")
+        if challenge.attempts >= challenge.max_attempts:
+            raise AuthError("too many attempts, request a new code", code="otp_locked")
+        challenge.attempts += 1
+        if not hmac.compare_digest(challenge.code_hash, self._code_hash(phone_hmac, code)):
+            await self.s.commit()  # keep the attempt count even though we fail
+            raise AuthError("wrong code", code="otp_invalid")
+        challenge.consumed_at = now
+
+        identity = IdentityService(self.s, self.crypto)
+        ident, _ = await identity.add("phone", phone, source="user_signup")
+        user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
+        is_new = user is None
+        if user is None:
+            user = User(phone_identifier_id=ident.id)
+            self.s.add(user)
+            await self.s.flush()
+            await self.s.refresh(user)
+        if user.status != "active":
+            raise ForbiddenError("account not active", code="account_inactive")
+        user.last_active_at = now
+
+        device = await self._upsert_device(user.id, device_key, platform, user_agent, ip)
+        pair = await self._new_session(user, device.id if device else None, uuid.uuid4())
+        pair.is_new_user = is_new
+        return pair
+
+    # ---------- sessions ----------
+
+    async def _upsert_device(
+        self,
+        user_id: uuid.UUID,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+    ) -> Device | None:
+        if not device_key:
+            return None
+        key_hash = _sha256(device_key)
+        device = await self.s.scalar(
+            select(Device).where(Device.user_id == user_id, Device.device_key_hash == key_hash)
+        )
+        if device is None:
+            device = Device(user_id=user_id, device_key_hash=key_hash, platform=platform)
+            self.s.add(device)
+        device.user_agent = (user_agent or "")[:512] or None
+        device.ip_hash = self._ip_hash(ip)
+        device.last_seen = datetime.now(UTC)
+        await self.s.flush()
+        return device
+
+    async def _new_session(
+        self, user: User, device_id: uuid.UUID | None, family_id: uuid.UUID
+    ) -> TokenPair:
+        refresh = secrets.token_urlsafe(32)
+        session = Session(
+            user_id=user.id,
+            device_id=device_id,
+            family_id=family_id,
+            refresh_token_hash=_sha256(refresh),
+            expires_at=datetime.now(UTC) + timedelta(days=self.settings.refresh_token_ttl_days),
+        )
+        self.s.add(session)
+        await self.s.flush()
+        ttl = self.settings.access_token_ttl_minutes * 60
+        return TokenPair(self._access_token(user, session.id, ttl), refresh, ttl, user)
+
+    def _access_token(self, user: User, session_id: uuid.UUID, ttl: int) -> str:
+        now = datetime.now(UTC)
+        payload = {
+            "sub": str(user.id),
+            "sid": str(session_id),
+            "role": user.role_code,
+            "typ": "access",
+            "iat": now,
+            "exp": now + timedelta(seconds=ttl),
+        }
+        return jwt.encode(payload, self.settings.jwt_secret.get_secret_value(), JWT_ALG)
+
+    async def refresh(self, refresh_token: str) -> TokenPair:
+        now = datetime.now(UTC)
+        session = await self.s.scalar(
+            select(Session)
+            .where(Session.refresh_token_hash == _sha256(refresh_token))
+            .with_for_update()
+        )
+        if session is None:
+            raise AuthError("invalid refresh token")
+        if session.revoked_at is not None:
+            if session.revoked_reason == "rotated":
+                # An old token came back: someone else may hold the family. Kill it.
+                await self._revoke_family(session.family_id, "reuse_detected")
+                await self.s.commit()
+            raise AuthError("session revoked")
+        if session.expires_at <= now:
+            raise AuthError("session expired")
+        user = await self.s.get_one(User, session.user_id)
+        if user.status != "active":
+            raise ForbiddenError("account not active", code="account_inactive")
+
+        pair = await self._new_session(user, session.device_id, session.family_id)
+        new_id = await self.s.scalar(
+            select(Session.id).where(Session.refresh_token_hash == _sha256(pair.refresh_token))
+        )
+        session.revoked_at = now
+        session.revoked_reason = "rotated"
+        session.replaced_by_id = new_id
+        session.last_used_at = now
+        user.last_active_at = now
+        return pair
+
+    async def logout(self, session_id: uuid.UUID) -> None:
+        await self._revoke(
+            select(Session).where(Session.id == session_id, Session.revoked_at.is_(None)),
+            "logout",
+        )
+
+    async def _revoke_family(self, family_id: uuid.UUID, reason: str) -> None:
+        await self._revoke(
+            select(Session).where(Session.family_id == family_id, Session.revoked_at.is_(None)),
+            reason,
+        )
+
+    async def _revoke(self, stmt, reason: str) -> None:
+        now = datetime.now(UTC)
+        ttl = self.settings.access_token_ttl_minutes * 60
+        for session in await self.s.scalars(stmt):
+            session.revoked_at = now
+            session.revoked_reason = reason
+            await self.redis.set(revoked_key(session.id), "1", ex=ttl)
+        await self.s.flush()
+
+
+def decode_access_token(token: str, settings: Settings) -> AccessClaims:
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret.get_secret_value(),
+            algorithms=[JWT_ALG],
+            options={"require": ["exp", "sub", "sid"]},
+        )
+    except jwt.ExpiredSignatureError as exc:
+        raise AuthError("token expired", code="token_expired") from exc
+    except jwt.InvalidTokenError as exc:
+        raise AuthError("invalid token") from exc
+    if payload.get("typ") != "access":
+        raise AuthError("invalid token")
+    return AccessClaims(uuid.UUID(payload["sub"]), uuid.UUID(payload["sid"]), payload["role"])

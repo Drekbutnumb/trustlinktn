@@ -45,6 +45,20 @@ class Settings(BaseSettings):
     # Internal/dev endpoints (/api/v1/internal). Empty = disabled.
     internal_api_key: SecretStr = SecretStr("")
 
+    redis_db: int = 0
+
+    # Auth
+    jwt_secret: SecretStr
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+    sms_provider: str = "console"
+    otp_ttl_seconds: int = 300
+    otp_max_attempts: int = 5
+
+    @property
+    def is_prod(self) -> bool:
+        return self.app_env == "prod"
+
     @property
     def database_url(self) -> URL:
         return URL.create(

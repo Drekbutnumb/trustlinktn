@@ -20,7 +20,6 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    Uuid,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -103,7 +102,7 @@ class IdentifierLink(UUIDPk, CreatedAt, Base):
     identifier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"))
     cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"))
     source: Mapped[str] = mapped_column(String(32))
-    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # FK to users in step 3
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -132,9 +131,9 @@ class IdentifierEdge(UUIDPk, CreatedAt, Base):
     # What produced the edge (a claim, a listing, a moderator action...).
     source_type: Mapped[str | None] = mapped_column(String(32))
     source_id: Mapped[str | None] = mapped_column(String(64))
-    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    removed_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_reason: Mapped[str | None] = mapped_column(Text)
 
 
@@ -146,7 +145,7 @@ class ClusterAction(UUIDPk, CreatedAt, Base):
 
     action: Mapped[str] = mapped_column(String(16))
     cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"))
-    actor_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     reason: Mapped[str] = mapped_column(Text)
     before: Mapped[dict[str, Any]] = mapped_column(JSONB)
     after: Mapped[dict[str, Any]] = mapped_column(JSONB)

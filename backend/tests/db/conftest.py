@@ -15,11 +15,18 @@ from sqlalchemy.pool import NullPool
 
 from alembic import command
 from app.core.config import get_settings
+from app.redis_client import create_redis
+
+TEST_REDIS_DB = 15
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 # Data tables only; lookup tables keep their migration seed rows.
 DATA_TABLES = [
+    "sessions",
+    "devices",
+    "otp_challenges",
+    "users",
     "profile_handle_history",
     "profiles",
     "identifier_periods",
@@ -78,3 +85,49 @@ async def engine(test_db_url):
 async def session(engine):
     async with AsyncSession(engine, expire_on_commit=False) as s:
         yield s
+
+
+@pytest.fixture
+async def redis():
+    r = create_redis(db=TEST_REDIS_DB)
+    await r.flushdb()
+    yield r
+    await r.flushdb()
+    await r.aclose()
+
+
+class FakeSms:
+    def __init__(self):
+        self.sent: list[tuple[str, str]] = []
+
+    async def send(self, phone_e164: str, message: str) -> None:
+        self.sent.append((phone_e164, message))
+
+    def last_code(self) -> str:
+        return self.sent[-1][1].rsplit(" ", 1)[-1]
+
+
+@pytest.fixture
+def sms():
+    return FakeSms()
+
+
+@pytest.fixture
+async def api(session, redis, sms):
+    """HTTP client wired to the test DB, test Redis and the fake SMS sender."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.api.deps import get_redis
+    from app.db import get_session
+    from app.main import app
+    from app.services.sms import get_sms_sender
+
+    async def _session():
+        yield session
+
+    app.dependency_overrides[get_session] = _session
+    app.dependency_overrides[get_redis] = lambda: redis
+    app.dependency_overrides[get_sms_sender] = lambda: sms
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
