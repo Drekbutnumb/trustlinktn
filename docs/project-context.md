@@ -59,7 +59,7 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 - Chrome extension (thin client on the same API)
 - Influencer "promoted by": a claim against a store can reference the influencer who promoted it (promo screenshot as evidence). Influencer lookup shows facts only ("promoted 4 stores with claims"). No claims filed directly against influencers.
 
-**Out of scope:** restaurants, physical shops, general business reviews (Google Maps/TripAdvisor territory; opinions can't be evidence-backed).
+**Extra module (after core, outside the PFE's e-commerce scope):** ratings for local businesses (restaurants, physical shops). Same rules as store ratings (receipt photo proof, criteria-based, separate from claims). Built last; nothing in the core depends on it.
 
 ---
 
@@ -216,7 +216,7 @@ Rules:
 
 ## 8a. Store ratings (separate from claims)
 
-- **Online stores only.** Restaurants/physical shops out of scope.
+- **Online stores** first. Local businesses (restaurants, shops) come later as an extra module (section 3).
 - **Verified buyers only:** proof of purchase = **photo of the receipt** (delivery slip / bon de livraison, payment receipt, parcel label). A TrustLinkTN transaction link also counts if one exists, but nothing depends on it. AI checks store, amount and date match; pHash blocks reusing the same receipt.
 - **Criteria, not one global score:** product matches photos, delivery time, communication, packaging.
 - **Separate from claims:** ratings are opinions, claims are evidence-backed; never mixed or averaged together. Displayed as "buyer ratings", not a trust score.
