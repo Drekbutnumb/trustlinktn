@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from app.api import health
 from app.api.v1 import (
     admin,
+    appeals,
     auth,
     claims,
     evidence,
@@ -48,4 +49,5 @@ app.include_router(stores.router)
 app.include_router(moderation_users.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)
+app.include_router(appeals.router)
 app.include_router(internal_identity.router)

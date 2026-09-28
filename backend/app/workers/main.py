@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.services import maintenance, outbox
+from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
 from app.services.notifications import notify_claim_approved
 from app.services.sanctions import end_expired_account_suspensions
@@ -48,6 +49,13 @@ async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
         return await notify_claim_approved(
             session, get_sms_sender(), get_crypto(), uuid.UUID(claim_id)
         )
+
+
+async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        result = await apply_claim_closed(session, ctx["redis"], uuid.UUID(claim_id))
+        await session.commit()
+        return result
 
 
 async def dispatch_outbox(ctx: dict) -> int:
@@ -96,7 +104,12 @@ def _redis_settings() -> RedisSettings:
 
 
 class WorkerSettings:
-    functions: ClassVar = [process_evidence_job, check_ownership_job, notify_claim_approved_job]
+    functions: ClassVar = [
+        process_evidence_job,
+        check_ownership_job,
+        notify_claim_approved_job,
+        apply_claim_closed_job,
+    ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
         cron(close_unanswered, minute={0, 15, 30, 45}),

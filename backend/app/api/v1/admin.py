@@ -67,6 +67,8 @@ class UserOut(BaseModel):
     active_sanctions: list[str]
     sanctions: list[SanctionOut]
     stores: list[dict[str, Any]]
+    credibility: float  # 0..1, how well this user's claims have held up
+    strikes: int
 
     @classmethod
     def of(cls, p: UserProfile) -> "UserOut":
@@ -85,6 +87,8 @@ class UserOut(BaseModel):
             active_sanctions=p.active_sanctions,
             sanctions=[SanctionOut.of(s) for s in p.sanctions],
             stores=p.stores,
+            credibility=round(p.credibility, 3),
+            strikes=p.strikes,
         )
 
 

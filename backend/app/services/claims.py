@@ -38,6 +38,7 @@ from app.models.identity import IdentifierLink, Platform, Profile
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
 from app.services.parties import owned_profile_identifiers, party_role
 from app.services.permissions import can_report_buyers, is_staff
@@ -225,7 +226,10 @@ class ClaimsService:
             .select_from(Claim)
             .where(Claim.claimant_user_id == user.id, Claim.status == "removed_by_moderation")
         )
-        return removed == 0
+        if removed:
+            return False
+        min_score = float(await get_setting(self.s, "credibility_min_established"))
+        return await credibility_score(self.s, user.id) >= min_score
 
     # ---------- reading ----------
 

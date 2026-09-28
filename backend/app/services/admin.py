@@ -26,12 +26,14 @@ from app.models.claims import (
     EvidenceKind,
     Redaction,
 )
+from app.models.credibility import ReporterCredibility
 from app.models.identity import Identifier
 from app.models.ownership import OwnershipChallenge
 from app.models.system import AuditLog, Lookup, OutboxJob, Setting
 from app.models.users import User, UserSanction
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
+from app.services.credibility import score_of as credibility_score
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.ownership import OwnershipService
@@ -49,6 +51,8 @@ class UserProfile:
     claims_against: int
     active_sanctions: list[str]
     sanctions: list[UserSanction]
+    credibility: float = 0.5
+    strikes: int = 0
     stores: list[dict] = field(default_factory=list)
 
 
@@ -100,6 +104,7 @@ class AdminService:
             }
             for v in await OwnershipService(self.s, self.crypto).my_stores(user)
         ]
+        cred = await self.s.get(ReporterCredibility, user.id)
         return UserProfile(
             user=user,
             phone_display=phone.display_hint,
@@ -108,6 +113,8 @@ class AdminService:
             active_sanctions=sorted(await active_kinds(self.s, user.id)),
             sanctions=await SanctionService(self.s, self.redis).for_user(user.id),
             stores=stores,
+            credibility=cred.score if cred else await credibility_score(self.s, user.id),
+            strikes=cred.strikes if cred else 0,
         )
 
     async def reveal_phone(self, admin: User, user_id: uuid.UUID) -> str:

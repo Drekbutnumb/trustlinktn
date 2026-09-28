@@ -26,6 +26,15 @@ DEFAULTS: dict[str, Any] = {
     # A store must be verified this long before it can check buyers (no fresh store
     # created just to peek at buyers).
     "buyer_check_min_ownership_days": 7,
+    # Reporter credibility (0..1)
+    "credibility_start": 0.5,
+    "credibility_min_established": 0.4,  # below: pending claims stay private
+    "credibility_gain_upheld": 0.05,  # claim held up (not answered / not contradicted)
+    "credibility_gain_resolved": 0.02,  # claim led to a settlement
+    "strikes_to_suspend_filing": 3,
+    "strike_suspension_days": 90,
+    # Appeals
+    "appeal_window_days": 30,
 }
 
 
