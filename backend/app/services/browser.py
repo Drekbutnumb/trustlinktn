@@ -8,6 +8,7 @@ back to a screenshot reviewed by a moderator.
 
 import contextlib
 import hashlib
+import json
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -40,11 +41,15 @@ class PageFetch:
     text: str = ""
     html: bytes | None = None
     screenshot: bytes | None = None
+    # Structured public profile data the page ships in its source (TikTok):
+    # internal_id, handle, name, bio, avatar_url.
+    profile: dict | None = None
 
     @property
     def searchable_text(self) -> str:
         """Everything a code could appear in."""
-        return "\n".join(filter(None, [self.title, self.description, self.text]))
+        bio = self.profile.get("bio") if self.profile else None
+        return "\n".join(filter(None, [bio, self.title, self.description, self.text]))
 
     @property
     def content_hash(self) -> str | None:
@@ -52,6 +57,38 @@ class PageFetch:
 
 
 MIN_USEFUL_TEXT = 200
+_TIKTOK_DATA = re.compile(
+    r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', re.S
+)
+# TikTok user-detail status codes meaning "no such account".
+_TIKTOK_MISSING = {10202, 10221, 10222}
+
+
+def extract_profile_data(html: str) -> tuple[str | None, dict | None]:
+    """Public profile data embedded in the page (TikTok). Returns (result, profile).
+
+    result: "ok" when a profile was found, "not_found" when the page says the
+    account doesn't exist, None when the page carries no such data.
+    """
+    match = _TIKTOK_DATA.search(html)
+    if not match:
+        return None, None
+    try:
+        detail = json.loads(match.group(1))["__DEFAULT_SCOPE__"]["webapp.user-detail"]
+    except (ValueError, KeyError, TypeError):
+        return None, None
+    if detail.get("statusCode") in _TIKTOK_MISSING:
+        return "not_found", None
+    user = (detail.get("userInfo") or {}).get("user") or {}
+    if not user.get("id"):
+        return None, None
+    return "ok", {
+        "internal_id": str(user["id"]),
+        "handle": (user.get("uniqueId") or "").casefold() or None,
+        "name": user.get("nickname"),
+        "bio": user.get("signature") or "",
+        "avatar_url": user.get("avatarLarger") or user.get("avatarMedium"),
+    }
 
 
 def classify(
@@ -109,8 +146,15 @@ async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
                 else ""
             )
             status = response.status if response else None
+            html = await page.content()
+            data_result, profile = extract_profile_data(html)
+            result = classify(status, page.url, title, text, meta["description"])
+            if data_result and status != 404:
+                # The page's own profile data is authoritative, even when the
+                # visible page didn't render for a logged-out visitor.
+                result = data_result
             fetch = PageFetch(
-                result=classify(status, page.url, title, text, meta["description"]),
+                result=result,
                 url=url,
                 final_url=page.url,
                 status=status,
@@ -118,8 +162,9 @@ async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
                 description=meta["description"],
                 image_url=meta["image"],
                 text=text,
-                html=(await page.content()).encode(),
+                html=html.encode(),
                 screenshot=await page.screenshot(full_page=False, type="png"),
+                profile=profile,
             )
             return fetch
         finally:

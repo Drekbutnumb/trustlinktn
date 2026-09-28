@@ -4,6 +4,9 @@
 - Snapshot: HTML + screenshot saved in storage (proof of what the store showed).
 - Share / short links (fb.me, /share/, vm.tiktok.com): the page redirects to the
   real profile; we add it and link both (edge reason "link_resolved").
+- Platform account id (TikTok ships it in the page): the store is bound to its
+  permanent id. The same id under a new handle = the store renamed: both are linked
+  ("same_account") and the handle change is recorded (name-change history).
 """
 
 import asyncio
@@ -11,11 +14,12 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError
-from app.models.identity import Profile
+from app.models.identity import Profile, ProfileHandleHistory
 from app.models.ownership import OwnershipChallenge
 from app.models.system import OutboxJob, Snapshot
 from app.models.users import User
@@ -77,7 +81,53 @@ class StoreCheckService:
         await self.s.flush()
         if page.result == "ok" and profile.needs_resolution:
             await self._resolve(profile, page.final_url)
+        if page.result == "ok" and page.profile:
+            await self._apply_account(profile, page.profile)
         return snapshot, page
+
+    async def _apply_account(self, profile: Profile, data: dict) -> None:
+        account_id, handle = data["internal_id"], data.get("handle")
+        if profile.platform_internal_id is None:
+            known = await self.s.scalar(
+                select(Profile).where(
+                    Profile.platform_code == profile.platform_code,
+                    Profile.platform_internal_id == account_id,
+                    Profile.id != profile.id,
+                )
+            )
+            if known is None:
+                profile.platform_internal_id = account_id
+                await self.s.flush()
+                return
+            # Same account seen before under another handle: it was renamed.
+            await self.identity.add_edge(
+                known.identifier_id,
+                profile.identifier_id,
+                "same_account",
+                source_type="profile",
+                source_id=str(known.id),
+            )
+            await self._record_handle(known, handle)
+        elif profile.platform_internal_id == account_id:
+            await self._record_handle(profile, handle)
+        # A different id behind the same handle means the handle was given up and
+        # taken by another account: never link those.
+        await self.s.flush()
+
+    async def _record_handle(self, profile: Profile, handle: str | None) -> None:
+        if not handle or handle == profile.current_handle:
+            return
+        now = datetime.now(UTC)
+        await self.s.execute(
+            update(ProfileHandleHistory)
+            .where(
+                ProfileHandleHistory.profile_id == profile.id,
+                ProfileHandleHistory.seen_to.is_(None),
+            )
+            .values(seen_to=now)
+        )
+        self.s.add(ProfileHandleHistory(profile_id=profile.id, handle=handle, seen_from=now))
+        profile.current_handle = handle
 
     async def _resolve(self, profile: Profile, final_url: str | None) -> None:
         if not final_url:

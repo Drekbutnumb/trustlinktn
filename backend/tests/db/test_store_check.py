@@ -75,7 +75,7 @@ async def test_real_browser_detects_blocks(site):
 # ---------- ownership check flow (fake fetcher, real DB + storage) ----------
 
 
-def fake_fetcher(result: str, text: str = "", final_url: str | None = None):
+def fake_fetcher(result: str, text: str = "", final_url: str | None = None, profile=None):
     async def _fetch(url: str) -> PageFetch:
         return PageFetch(
             result=result,
@@ -87,6 +87,7 @@ def fake_fetcher(result: str, text: str = "", final_url: str | None = None):
             text=BIO_TEXT,
             html=b"<html>snapshot</html>",
             screenshot=b"\x89PNG fake",
+            profile=profile,
         )
 
     return _fetch
@@ -167,3 +168,75 @@ async def test_share_link_resolves_to_real_profile(session, checker_for):
     assert real is not None
     assert await identity.cluster_id_of(real.id) == await identity.cluster_id_of(share.id)
     assert profile.needs_resolution is False
+
+
+async def test_tiktok_bio_code_verifies(api, signup, session, checker_for):
+    owner, _ = await signup(OWNER)
+    challenge = (
+        await api.post(
+            "/api/v1/stores/ownership",
+            json={"url": "https://www.tiktok.com/@chic.store"},
+            headers=owner,
+        )
+    ).json()["challenge"]
+    await api.post(f"/api/v1/stores/ownership/{challenge['id']}/check", headers=owner)
+    data = {
+        "internal_id": "7301",
+        "handle": "chic.store",
+        "name": "Chic",
+        "bio": f"Livraison 58 wilayas | {challenge['code']}",
+        "avatar_url": None,
+    }
+    # TikTok's visible page is empty for visitors; the bio comes from the page data.
+    fetcher = fake_fetcher("ok", "", profile=data)
+    assert await checker_for(fetcher).run_check(challenge["id"]) == "verified"
+
+
+async def test_store_bound_to_account_id_and_rename_detected(session, checker_for):
+    from app.models.identity import ProfileHandleHistory
+
+    identity = IdentityService(session, get_crypto())
+    old, _ = await identity.add("profile", "https://www.tiktok.com/@chic.store")
+    old_profile = await session.scalar(select(Profile).where(Profile.identifier_id == old.id))
+    account = {
+        "internal_id": "7301",
+        "handle": "chic.store",
+        "bio": "",
+        "name": None,
+        "avatar_url": None,
+    }
+    await checker_for(fake_fetcher("ok", profile=account)).snapshot_profile(old_profile)
+    assert old_profile.platform_internal_id == "7301"
+
+    # Weeks later the same account shows up under a new handle.
+    new, _ = await identity.add("profile", "https://www.tiktok.com/@chic.store.2026")
+    new_profile = await session.scalar(select(Profile).where(Profile.identifier_id == new.id))
+    renamed = {**account, "handle": "chic.store.2026"}
+    await checker_for(fake_fetcher("ok", profile=renamed)).snapshot_profile(new_profile)
+    await session.commit()
+
+    assert await identity.cluster_id_of(old.id) == await identity.cluster_id_of(new.id)
+    handles = list(
+        await session.scalars(
+            select(ProfileHandleHistory.handle)
+            .where(ProfileHandleHistory.profile_id == old_profile.id)
+            .order_by(ProfileHandleHistory.seen_from)
+        )
+    )
+    assert handles == ["chic.store", "chic.store.2026"]
+
+
+async def test_recycled_handle_is_not_linked(session, checker_for):
+    identity = IdentityService(session, get_crypto())
+    ident, _ = await identity.add("profile", "https://www.tiktok.com/@deals.tn")
+    profile = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+    profile.platform_internal_id = "1111"
+    other_account = {
+        "internal_id": "2222",
+        "handle": "deals.tn",
+        "bio": "",
+        "name": None,
+        "avatar_url": None,
+    }
+    await checker_for(fake_fetcher("ok", profile=other_account)).snapshot_profile(profile)
+    assert profile.platform_internal_id == "1111"  # untouched, nothing linked
