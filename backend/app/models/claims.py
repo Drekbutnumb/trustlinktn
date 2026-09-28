@@ -148,6 +148,12 @@ class Claim(UUIDPk, Timestamps, Base):
     outcome_reason: Mapped[str | None] = mapped_column(Text)
     outcome_set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     outcome_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Moderation: who is looking at it (so two moderators don't take the same claim),
+    # and who approved it.
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ClaimEntry(UUIDPk, CreatedAt, Base):

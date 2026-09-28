@@ -247,7 +247,9 @@ class ClaimsService:
             )
         )
         if role != "staff":
-            entries = [e for e in entries if e.status == "visible"]
+            entries = [
+                e for e in entries if e.status == "visible" and e.entry_type != "moderator_note"
+            ]
         # Before moderation, the respondent sees that a claim exists, not its content
         # (evidence isn't redacted yet).
         if role == "respondent" and claim.status == "submitted":

@@ -17,6 +17,7 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Claim, ClaimOutcome, ClaimResolution
 from app.models.system import OutboxJob
 from app.models.users import User
+from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
@@ -147,9 +148,20 @@ class OutcomeService:
         claim.outcome_set_by = moderator.id
         claim.outcome_set_at = now
         claim.resolved_at = now
+        claim.assigned_to = claim.assigned_at = None
+        if claim.reviewed_by is None:
+            claim.reviewed_by, claim.reviewed_at = moderator.id, now
         open_resolution = await self._open_resolution(claim.id)
         if open_resolution:
             open_resolution.cancelled_at = now
+        audit(
+            self.s,
+            moderator.id,
+            "claim.outcome",
+            "claim",
+            claim.id,
+            {"outcome": outcome.code, "reason": claim.outcome_reason},
+        )
         self.s.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
         await self.s.flush()
         return claim

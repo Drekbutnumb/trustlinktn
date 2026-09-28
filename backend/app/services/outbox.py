@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
     "evidence.uploaded": ("process_evidence_job", lambda p: {"evidence_id": p["evidence_id"]}),
     "ownership.check": ("check_ownership_job", lambda p: {"challenge_id": p["challenge_id"]}),
+    "claim.approved": ("notify_claim_approved_job", lambda p: {"claim_id": p["claim_id"]}),
 }
 
 Enqueue = Callable[..., Awaitable[Any]]

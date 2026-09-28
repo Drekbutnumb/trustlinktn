@@ -11,6 +11,8 @@ DEFAULTS: dict[str, Any] = {
     "reporter_established_min_account_days": 7,
     "claims_per_user_per_day": 5,
     "thread_max_rounds_per_side": 3,
+    "default_response_window_days": 14,  # unclassified claims
+    "moderation_assignment_minutes": 30,  # a claim stays with one moderator this long
     "evidence_max_image_mb": 15,
     "evidence_max_video_mb": 200,
     "evidence_max_pdf_mb": 10,
