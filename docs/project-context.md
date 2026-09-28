@@ -343,12 +343,15 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `prompt_versions`
 
 ### Transactions & share links
-- `transactions` — seller_cluster_id, seller_user_id, buyer_user_id, buyer_identifier_id, item, price, payment_method, delivery_partner, tracking_number, status, confirmed_by_buyer_at
+- `transactions` (= order book orders) — seller_cluster_id, seller_user_id, buyer_user_id, buyer_identifier_id, item, price, payment_method, delivery_partner, tracking_number, status, confirmed_by_buyer_at
 - `transaction_events` — transaction_id, status, source
 - `seller_cards` — cluster_id, owner_user_id, slug, settings
 - `share_links` — type, target_id, slug, created_by, expires_at
 - `link_views` — link_id, viewed_at, referrer_type
 - `snapshots` — target_type, target_id, data, content_hash
+- `order_receipts` — transaction_id, number, pdf_key, qr_slug, issued_at
+- `positive_reports` — direction, author_user_id, target_cluster_id, transaction_id, proof_evidence_id, rating_id, status
+- `original_photos` — owner_user_id, profile_id, image_id, registered_at
 - `store_ratings` — profile_id/cluster_id, rater_user_id, proof_type (transaction/receipt), proof_evidence_id, criteria scores (matches_photos, delivery_time, communication, packaging), comment, status, store_reply
 
 ### Lookups & signals
@@ -399,7 +402,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 7. Minimal frontend: lookup, submit claim, thread view
 8. Browser automation (profile fetch + snapshot) + ownership verification + right of reply + responses/rebuttals
 9. Moderation dashboard, appeals, reporter credibility, corroboration, trust score + tiers
-10. Seller cards, share links, transaction links, store ratings
+10. Order book + receipt generator + WhatsApp confirmation, seller cards, share links, store ratings
 11. Delivery-partner tracking verification
 12. Follow-ups: price anomaly, text classifier, lookup agent, extension
 
@@ -435,6 +438,34 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 - `devices` table can hold push tokens later.
 
 **Timing is ignored.** Build everything properly, in build order.
+
+## 14. User features (agreed)
+
+### Trust features (core)
+| Feature | For | What it does | Build step |
+|---|---|---|---|
+| Pre-purchase check | Buyers | Paste store link/number → tier, facts, "X of Y photos found elsewhere online", store age, **name-change history** | 7 |
+| Unboxing recorder | Buyers | Record unboxing in-app; server timestamp + hash at upload → tamper-evident, raises evidence level | 4 |
+| Packing recorder | Sellers | Record packing before shipping, same timestamp + hash → defends against "different product" and return manipulation | 4 |
+| Proof locker | Both | Save order confirmation (chat screenshot) before any dispute; hashed + timestamped | 4 |
+| Guided claim | Both | Pick scenario → form lists the exact evidence required | 7 |
+| Original photo registry | Sellers | Register real product photos (pHash, first owner). Other stores using them are flagged; honest seller gets an "original photos" fact | 6 |
+| Positive reports | Both | Buyer → seller "successful purchase" (receipt/parcel label + photo of item, optional criteria rating). Seller → buyer "paid and received" (delivery slip), visible to sellers only. Mutual confirmation = strongest record. One per order, pHash blocks receipt reuse, capped in score | 3 / 9 |
+| Guided resolution | Both | Parties agree on refund/return inside the thread → "resolved by agreement" | 8 |
+
+### E-commerce features (synced with trust)
+| Feature | What it does | How it feeds trust | Build step |
+|---|---|---|---|
+| **Order book** (sellers) | Simple COD order manager: buyer phone, item, size, price, delivery company, status | Auto buyer check on each order; refused parcel → claim draft with evidence attached; delivered → positive record | 10 |
+| **Order receipt generator** (sellers) | PDF + QR receipt to put in the parcel | Buyer gets an official receipt (proof for ratings/claims); QR opens the store's trust card | 10 |
+| **WhatsApp order confirmation** (sellers) | Ready-to-send message (product, size, color, price, address, "reply OK"); optional OTP confirm link | Buyer's "OK" = order confirmation evidence; fewer size disputes and fake orders | 10 |
+
+The order book replaces "transaction links" as the per-order record. The OTP confirm link is optional; nothing depends on buyers using it.
+
+### Later / supporting
+Watch a store, safe-order tips, impersonation alerts, trust card + QR, response center, scam pattern alerts (patterns only, never people), parcel tracker (browser automation on delivery companies' public pages), price check, seller analytics, size charts, "My orders" for buyers, opt-in verified stores directory.
+
+**Avoided on purpose:** payments/escrow (licensing), delivery booking (needs contracts), anything needing private platform APIs.
 
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.
