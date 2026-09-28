@@ -1,15 +1,19 @@
+import base64
 import os
 
 from app.core.config import ROOT_ENV_FILE
 
 # Unit tests must run without a .env (e.g. CI). Values are placeholders; nothing connects.
 if not ROOT_ENV_FILE.exists():
-    for key in (
-        "POSTGRES_USER",
-        "POSTGRES_PASSWORD",
-        "POSTGRES_DB",
-        "REDIS_PASSWORD",
-        "S3_ACCESS_KEY",
-        "S3_SECRET_KEY",
-    ):
-        os.environ.setdefault(key, "test")
+    _key = base64.b64encode(b"k" * 32).decode()
+    for key, value in {
+        "POSTGRES_USER": "test",
+        "POSTGRES_PASSWORD": "test",
+        "POSTGRES_DB": "test",
+        "REDIS_PASSWORD": "test",
+        "S3_ACCESS_KEY": "test",
+        "S3_SECRET_KEY": "test",
+        "IDENTIFIER_HMAC_KEY": _key,
+        "ENCRYPTION_KEYS": f"1:{_key}",
+    }.items():
+        os.environ.setdefault(key, value)

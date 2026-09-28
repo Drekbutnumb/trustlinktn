@@ -23,8 +23,11 @@ Backend in Docker instead: `docker compose --profile app up -d --build` (run mig
 cd backend
 uv run ruff format . && uv run ruff check .
 uv run pytest                  # unit tests
-uv run pytest -m integration   # needs docker compose up
+uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
+
+## Internal identity API (dev)
+Needs `INTERNAL_API_KEY` in `.env`, sent as header `X-Internal-Key`. Try it at http://127.0.0.1:8000/docs.
 
 ## New migration
 ```bash

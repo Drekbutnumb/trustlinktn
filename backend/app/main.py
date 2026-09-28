@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import health
+from app.api.v1 import internal_identity
+from app.core.errors import install_error_handlers
 from app.db import engine
 from app.redis_client import create_redis
 from app.storage import create_s3_client
@@ -19,4 +21,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="TrustLinkTN API", version="0.1.0", lifespan=lifespan)
+install_error_handlers(app)
 app.include_router(health.router)
+app.include_router(internal_identity.router)

@@ -33,6 +33,18 @@ class Settings(BaseSettings):
 
     health_check_timeout_seconds: float = 2.0
 
+    # Identifier protection. Keys are base64-encoded 32 bytes.
+    # HMAC: lets us find a value without storing it in clear. Version is stored per row
+    # so the key can be rotated by re-hashing.
+    identifier_hmac_key: SecretStr
+    identifier_hmac_key_version: int = 1
+    # AES-256-GCM keys as "id:base64,id:base64". Old keys stay listed to decrypt old rows.
+    encryption_keys: SecretStr
+    encryption_active_key_id: int = 1
+
+    # Internal/dev endpoints (/api/v1/internal). Empty = disabled.
+    internal_api_key: SecretStr = SecretStr("")
+
     @property
     def database_url(self) -> URL:
         return URL.create(

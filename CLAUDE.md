@@ -21,6 +21,14 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - API-first and mobile-ready (`/api/v1`, token auth, presigned uploads); the web app must work fully on its own.
 - Secrets live in `.env` (never committed); keep `.env.example` updated.
 
+## Design for change (user must be able to revise anything later)
+- Types, platforms, reasons, claim types, thresholds: lookup tables / `settings` rows, never DB enums or hardcoded lists.
+- Every schema change is an Alembic migration with a working downgrade; never edit an applied migration.
+- History over overwrite: soft delete, `removed_at`, append-only logs.
+- Versioned algorithms (score, prompts) and versioned API (`/api/v1`).
+- Business logic in `services/`, thin API routes; tests on every service.
+- Keys support rotation (key id stored with ciphertext, HMAC key version per row).
+
 ## Stack
 Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, Redis + arq, SeaweedFS (S3 API via boto3; MinIO images discontinued), asyncpg, Next.js (pnpm), Docker Compose.
 
@@ -34,4 +42,4 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Commands: see README.md.
 
 ## Current step
-Step 1 done (skeleton). Next: build order step 2, identity core.
+Steps 1-2 done (skeleton, identity core). Next: step 3 — users + OTP, claims/entries/evidence, claim types, DB-level rules.

@@ -20,7 +20,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-database_url = get_settings().database_url
+# Tests pass their own URL via config.attributes.
+database_url = config.attributes.get("database_url") or get_settings().database_url
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

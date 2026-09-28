@@ -163,14 +163,14 @@ The AI never blocks, approves or publishes claims. It only produces the analysis
 Identifier priority (COD-first market):
 1. **Phone** (E.164 via libphonenumber, Tunisian default) — main identifier
 2. **Store profile** (FB/IG/TikTok/Tayara; platform internal ID when known, else handle + URL)
-3. **Parcel sender** (phone/name on the parcel label) — often differs from the chat number, so it links numbers together
-4. **Payment handle** (D17/Flouci) / **RIB** — secondary; catches deposit/prepayment scams
+3. **Parcel sender** (phone/name on the parcel label) — often differs from the chat number, so it links numbers together. Stored as phone/name identifiers linked with edge reason `parcel_label`.
+4. **Payment handle** (D17/Flouci) — secondary; catches deposit/prepayment scams. D17/Flouci accounts are phone numbers, so they auto-link to the phone. **RIB is dormant** (rarely used/trusted in Tunisia): type exists, inactive.
 5. **Image pHash**
 6. **Fuzzy name** — suggestion only, never auto-merge
 
 Tracking numbers are evidence (claims, delivery verification), not identity.
 
-Graph model: identifiers are nodes, edges = co-occurrence (same claim, same listing, owner-linked, pHash match, found by agent). Clusters derived from the graph (connected components). Only moderators split clusters, with audit log.
+Graph model: identifiers are nodes, edges = co-occurrence (same claim, same listing, parcel label, owner-linked, pHash match, found by agent). Clusters = connected components of **active** edges. Edge reasons are a lookup table with `auto_cluster`: shared photos (`phash_match`), agent findings and similar names only create **suggested** edges that never merge (stock photos are shared by unrelated stores). Only moderators split clusters, with audit log (`cluster_actions`).
 
 Phone numbers: Tunisian mobiles are 8 digits — plain hashing is brute-forceable. Use **HMAC with a secret key** + encrypted value.
 
@@ -302,7 +302,7 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `user_sanctions` — user_id, type, reason, moderator_id, starts_at, ends_at
 
 ### Identity core
-- `identifiers` — type (phone/profile/parcel_sender/payment_handle/rib/image_hash/name), value_encrypted, value_hmac, first_source
+- `identifiers` — type (phone/profile/payment_handle/name/image_hash; rib dormant), value_encrypted, value_hmac, first_source
 - `identifier_edges` — identifier_a, identifier_b, reason, source_ref, weight, removed_at
 - `clusters` — status (active/merged/split), merged_into_id
 - `identifier_links` — identifier_id, cluster_id, source, confidence, created_by, removed_at
