@@ -1,0 +1,139 @@
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, Field
+
+from app.api.deps import CurrentUser, DbSession, RedisDep
+from app.api.v1.evidence import EvidenceOut
+from app.core.crypto import get_crypto
+from app.models.claims import Claim, ClaimEntry
+from app.services.claims import ClaimDetail, ClaimsService
+
+router = APIRouter(prefix="/api/v1", tags=["claims"])
+
+
+def get_claims_service(session: DbSession, redis: RedisDep) -> ClaimsService:
+    return ClaimsService(session, redis, get_crypto())
+
+
+Service = Annotated[ClaimsService, Depends(get_claims_service)]
+
+
+class TargetIn(BaseModel):
+    type: Literal["phone", "profile", "payment_handle"]
+    value: str = Field(min_length=1, max_length=512)
+    provider: str | None = Field(default=None, max_length=32)
+
+
+class ClaimIn(BaseModel):
+    type: str = Field(max_length=32)
+    direction: Literal["buyer_to_seller", "seller_to_buyer"] | None = None
+    target: TargetIn
+    platform: str | None = Field(default=None, max_length=32)
+    incident_date: date
+    amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+    text: str = Field(min_length=20, max_length=2000)
+    evidence_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+class ClaimSummaryOut(BaseModel):
+    id: uuid.UUID
+    type: str
+    direction: str
+    status: str
+    visibility: str
+    platform: str | None
+    incident_date: date
+    amount: Decimal | None
+    currency: str
+    created_at: datetime
+
+    @classmethod
+    def of(cls, c: Claim) -> "ClaimSummaryOut":
+        return cls(
+            id=c.id,
+            type=c.claim_type_code,
+            direction=c.direction,
+            status=c.status,
+            visibility=c.visibility,
+            platform=c.platform_code,
+            incident_date=c.incident_date,
+            amount=c.amount,
+            currency=c.currency,
+            created_at=c.created_at,
+        )
+
+
+class EntryOut(BaseModel):
+    id: uuid.UUID
+    role: str
+    entry_type: str
+    round: int
+    text: str
+    status: str
+    created_at: datetime
+    evidence: list[EvidenceOut]
+
+    @classmethod
+    def of(cls, e: ClaimEntry, evidence) -> "EntryOut":
+        return cls(
+            id=e.id,
+            role=e.role,
+            entry_type=e.entry_type,
+            round=e.round,
+            text=e.text,
+            status=e.status,
+            created_at=e.created_at,
+            evidence=[EvidenceOut.of(ev) for ev in evidence],
+        )
+
+
+class ClaimDetailOut(ClaimSummaryOut):
+    viewer_role: str
+    entries: list[EntryOut]
+
+    @classmethod
+    def of_detail(cls, d: ClaimDetail) -> "ClaimDetailOut":
+        return cls(
+            **ClaimSummaryOut.of(d.claim).model_dump(),
+            viewer_role=d.viewer_role,
+            entries=[EntryOut.of(e, d.evidence.get(e.id, [])) for e in d.entries],
+        )
+
+
+@router.post("/claims", response_model=ClaimDetailOut, status_code=status.HTTP_201_CREATED)
+async def file_claim(body: ClaimIn, user: CurrentUser, svc: Service) -> ClaimDetailOut:
+    claim = await svc.file_claim(
+        user,
+        type_code=body.type,
+        direction=body.direction,
+        target_type=body.target.type,
+        target_value=body.target.value,
+        target_provider=body.target.provider,
+        platform=body.platform,
+        incident_date=body.incident_date,
+        amount=body.amount,
+        text=body.text,
+        evidence_ids=body.evidence_ids,
+    )
+    await svc.s.commit()
+    return ClaimDetailOut.of_detail(await svc.detail(user, claim.id))
+
+
+@router.get("/claims/{claim_id}", response_model=ClaimDetailOut)
+async def get_claim(claim_id: uuid.UUID, user: CurrentUser, svc: Service) -> ClaimDetailOut:
+    return ClaimDetailOut.of_detail(await svc.detail(user, claim_id))
+
+
+@router.get("/me/claims", response_model=list[ClaimSummaryOut])
+async def my_claims(user: CurrentUser, svc: Service) -> list[ClaimSummaryOut]:
+    return [ClaimSummaryOut.of(c) for c in await svc.filed_by(user)]
+
+
+@router.get("/me/claims-against", response_model=list[ClaimSummaryOut])
+async def claims_against_me(user: CurrentUser, svc: Service) -> list[ClaimSummaryOut]:
+    """Self-check: every claim filed against your verified number."""
+    return [ClaimSummaryOut.of(c) for c in await svc.against(user)]

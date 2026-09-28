@@ -1,0 +1,277 @@
+"""Filing and reading claims.
+
+Rules enforced here (the DB triggers are the last line of defence):
+- claim type must be active; direction must match it
+- evidence: the claimant's own, uploaded, unused; must cover every required group
+- no claims against yourself (your phone, or anything in its cluster)
+- one active claim per reporter against the same target cluster
+- daily claim limit per user
+- visibility: "pending_public" (count + type shown as under review) only for
+  established reporters; otherwise private until a moderator reviews it
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+from redis.asyncio import Redis
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.crypto import IdentifierCrypto
+from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.core.rate_limit import hit
+from app.models.claims import (
+    ACTIVE_CLAIM_STATUSES,
+    Claim,
+    ClaimEntry,
+    ClaimType,
+    Evidence,
+)
+from app.models.identity import IdentifierLink, Platform, Profile
+from app.models.system import OutboxJob
+from app.models.users import User
+from app.services.identity.service import IdentityService
+from app.services.settings import get_setting
+
+MAX_EVIDENCE_PER_ENTRY = 20
+STAFF_ROLES = {"moderator", "admin"}
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"
+
+
+@dataclass
+class ClaimDetail:
+    claim: Claim
+    entries: list[ClaimEntry]
+    evidence: dict[uuid.UUID, list[Evidence]]  # by entry id
+    viewer_role: str  # claimant | respondent | staff
+
+
+def missing_groups(required: list[list[str]], kinds: set[str]) -> list[list[str]]:
+    return [group for group in required if not kinds.intersection(group)]
+
+
+class ClaimsService:
+    def __init__(self, session: AsyncSession, redis: Redis, crypto: IdentifierCrypto):
+        self.s = session
+        self.redis = redis
+        self.identity = IdentityService(session, crypto)
+
+    # ---------- filing ----------
+
+    async def file_claim(
+        self,
+        user: User,
+        *,
+        type_code: str,
+        direction: str | None,
+        target_type: str,
+        target_value: str,
+        target_provider: str | None,
+        platform: str | None,
+        incident_date: date,
+        amount: Decimal | None,
+        text: str,
+        evidence_ids: list[uuid.UUID],
+    ) -> Claim:
+        ctype = await self.s.get(ClaimType, type_code)
+        if ctype is None or not ctype.active:
+            raise ValidationFailedError(f"unknown claim type: {type_code}", code="invalid_type")
+        direction = self._direction(ctype, direction)
+        if incident_date > datetime.now(UTC).date():
+            raise ValidationFailedError("incident date is in the future", code="invalid_date")
+
+        per_day = await get_setting(self.s, "claims_per_user_per_day")
+        await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
+
+        evidence = await self._usable_evidence(user.id, evidence_ids)
+        missing = missing_groups(ctype.required_evidence, {e.kind_code for e in evidence})
+        if missing:
+            needed = "; ".join(" or ".join(g) for g in missing)
+            raise ValidationFailedError(f"missing evidence: {needed}", code="missing_evidence")
+
+        target, _ = await self.identity.add(
+            target_type, target_value, target_provider, source="claim"
+        )
+        target_cluster = await self.identity.cluster_id_of(target.id)
+        own_cluster = await self.identity.cluster_id_of(user.phone_identifier_id)
+        if target_cluster == own_cluster:
+            raise ValidationFailedError(
+                "you can't file a claim against yourself", code="self_claim"
+            )
+        if await self._has_active_claim_on_cluster(user.id, target_cluster):
+            raise ConflictError(
+                "you already have an active claim against this target", code="duplicate_claim"
+            )
+
+        platform = platform or await self._platform_of(target.id)
+        if platform and await self.s.get(Platform, platform) is None:
+            raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
+
+        claim = Claim(
+            claim_type_code=ctype.code,
+            direction=direction,
+            claimant_user_id=user.id,
+            target_identifier_id=target.id,
+            target_cluster_id=target_cluster,
+            platform_code=platform,
+            incident_date=incident_date,
+            amount=amount,
+            visibility="pending_public" if await self._is_established(user) else "private",
+        )
+        self.s.add(claim)
+        await self.s.flush()
+
+        entry = ClaimEntry(
+            claim_id=claim.id,
+            author_user_id=user.id,
+            role="claimant",
+            entry_type="opening",
+            round=0,
+            text=text.strip(),
+        )
+        self.s.add(entry)
+        await self.s.flush()
+        for ev in evidence:
+            ev.entry_id = entry.id
+        self.s.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": str(claim.id)}))
+        await self.s.flush()
+        await self.s.refresh(claim)
+        return claim
+
+    @staticmethod
+    def _direction(ctype: ClaimType, requested: str | None) -> str:
+        if ctype.direction == "either":
+            if requested not in ("buyer_to_seller", "seller_to_buyer"):
+                raise ValidationFailedError(
+                    "this claim type needs a direction", code="direction_required"
+                )
+            return requested
+        if requested and requested != ctype.direction:
+            raise ValidationFailedError(
+                "direction doesn't match the claim type", code="invalid_direction"
+            )
+        return ctype.direction
+
+    async def _usable_evidence(
+        self, user_id: uuid.UUID, evidence_ids: list[uuid.UUID]
+    ) -> list[Evidence]:
+        ids = list(dict.fromkeys(evidence_ids))
+        if not ids:
+            raise ValidationFailedError("evidence is required", code="missing_evidence")
+        if len(ids) > MAX_EVIDENCE_PER_ENTRY:
+            raise ValidationFailedError("too many evidence files", code="too_much_evidence")
+        rows = list(
+            await self.s.scalars(select(Evidence).where(Evidence.id.in_(ids)).with_for_update())
+        )
+        usable = [
+            e
+            for e in rows
+            if e.uploader_user_id == user_id and e.status == "uploaded" and e.entry_id is None
+        ]
+        if len(usable) != len(ids):
+            raise ValidationFailedError(
+                "some evidence is missing, not uploaded, or already used",
+                code="evidence_invalid",
+            )
+        return usable
+
+    async def _has_active_claim_on_cluster(self, user_id: uuid.UUID, cluster_id: uuid.UUID) -> bool:
+        return bool(
+            await self.s.scalar(
+                select(func.count())
+                .select_from(Claim)
+                .join(
+                    IdentifierLink,
+                    (IdentifierLink.identifier_id == Claim.target_identifier_id)
+                    & IdentifierLink.removed_at.is_(None),
+                )
+                .where(
+                    Claim.claimant_user_id == user_id,
+                    Claim.status.in_(ACTIVE_CLAIM_STATUSES),
+                    IdentifierLink.cluster_id == cluster_id,
+                )
+            )
+        )
+
+    async def _platform_of(self, identifier_id: uuid.UUID) -> str | None:
+        return await self.s.scalar(
+            select(Profile.platform_code).where(Profile.identifier_id == identifier_id)
+        )
+
+    async def _is_established(self, user: User) -> bool:
+        min_days = await get_setting(self.s, "reporter_established_min_account_days")
+        if user.created_at > datetime.now(UTC) - timedelta(days=min_days):
+            return False
+        removed = await self.s.scalar(
+            select(func.count())
+            .select_from(Claim)
+            .where(Claim.claimant_user_id == user.id, Claim.status == "removed_by_moderation")
+        )
+        return removed == 0
+
+    # ---------- reading ----------
+
+    async def detail(self, user: User, claim_id: uuid.UUID) -> ClaimDetail:
+        claim = await self.s.get(Claim, claim_id)
+        if claim is None:
+            raise NotFoundError("claim not found")
+        if claim.claimant_user_id == user.id:
+            role = "claimant"
+        elif user.role_code in STAFF_ROLES:
+            role = "staff"
+        elif claim.target_identifier_id == user.phone_identifier_id:
+            role = "respondent"
+        else:
+            raise NotFoundError("claim not found")  # don't reveal it exists
+
+        entries = list(
+            await self.s.scalars(
+                select(ClaimEntry)
+                .where(ClaimEntry.claim_id == claim.id)
+                .order_by(ClaimEntry.created_at)
+            )
+        )
+        if role != "staff":
+            entries = [e for e in entries if e.status == "visible"]
+        # Before moderation, the respondent sees that a claim exists, not its content
+        # (evidence isn't redacted yet).
+        if role == "respondent" and claim.status == "submitted":
+            entries = []
+        evidence: dict[uuid.UUID, list[Evidence]] = {}
+        if entries:
+            rows = await self.s.scalars(
+                select(Evidence)
+                .where(Evidence.entry_id.in_([e.id for e in entries]))
+                .order_by(Evidence.created_at)
+            )
+            for ev in rows:
+                evidence.setdefault(ev.entry_id, []).append(ev)
+        return ClaimDetail(claim, entries, evidence, role)
+
+    async def filed_by(self, user: User) -> list[Claim]:
+        return list(
+            await self.s.scalars(
+                select(Claim)
+                .where(Claim.claimant_user_id == user.id)
+                .order_by(Claim.created_at.desc())
+            )
+        )
+
+    async def against(self, user: User) -> list[Claim]:
+        """Self-check: claims filed against the user's own verified number."""
+        return list(
+            await self.s.scalars(
+                select(Claim)
+                .where(
+                    Claim.target_identifier_id == user.phone_identifier_id,
+                    Claim.status != "removed_by_moderation",
+                )
+                .order_by(Claim.created_at.desc())
+            )
+        )

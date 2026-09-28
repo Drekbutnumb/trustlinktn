@@ -73,6 +73,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       S3_ENDPOINT_URL: http://storage:8333
+      S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:8333
     command: ["fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"

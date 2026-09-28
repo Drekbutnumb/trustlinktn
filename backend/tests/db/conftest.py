@@ -18,11 +18,17 @@ from app.core.config import get_settings
 from app.redis_client import create_redis
 
 TEST_REDIS_DB = 15
+TEST_BUCKET = "evidence-test"
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 # Data tables only; lookup tables keep their migration seed rows.
 DATA_TABLES = [
+    "outbox",
+    "settings",
+    "evidence",
+    "claim_entries",
+    "claims",
     "sessions",
     "devices",
     "otp_challenges",
@@ -112,22 +118,56 @@ def sms():
     return FakeSms()
 
 
+@pytest.fixture(scope="session")
+def test_bucket():
+    from app.storage import create_s3_client
+
+    s3 = create_s3_client()
+    try:
+        s3.head_bucket(Bucket=TEST_BUCKET)
+    except Exception:
+        s3.create_bucket(Bucket=TEST_BUCKET)
+    return TEST_BUCKET
+
+
 @pytest.fixture
-async def api(session, redis, sms):
-    """HTTP client wired to the test DB, test Redis and the fake SMS sender."""
+async def api(session, redis, sms, test_bucket):
+    """HTTP client wired to the test DB, test Redis, test bucket and fake SMS."""
     from httpx import ASGITransport, AsyncClient
 
     from app.api.deps import get_redis
     from app.db import get_session
     from app.main import app
     from app.services.sms import get_sms_sender
+    from app.storage import create_s3_client
 
     async def _session():
         yield session
 
+    settings = get_settings().model_copy(update={"s3_bucket_evidence": test_bucket})
+    app.state.s3 = create_s3_client()
+    app.state.s3_public = create_s3_client(public=True)
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_redis] = lambda: redis
     app.dependency_overrides[get_sms_sender] = lambda: sms
+    app.dependency_overrides[get_settings] = lambda: settings
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def signup(api, sms):
+    """signup(phone) -> (headers with bearer token, user id)."""
+
+    async def _signup(phone: str) -> tuple[dict[str, str], str]:
+        r = await api.post("/api/v1/auth/otp/request", json={"phone": phone})
+        assert r.status_code == 202, r.text
+        r = await api.post(
+            "/api/v1/auth/otp/verify", json={"phone": phone, "code": sms.last_code()}
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        return {"Authorization": f"Bearer {body['access_token']}"}, body["user_id"]
+
+    return _signup

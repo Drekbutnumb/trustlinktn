@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import health
-from app.api.v1 import auth, internal_identity, me
+from app.api.v1 import auth, claims, evidence, internal_identity, me
 from app.core.errors import install_error_handlers
 from app.db import engine
 from app.redis_client import create_redis
@@ -15,6 +15,7 @@ from app.storage import create_s3_client
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.redis = create_redis()
     app.state.s3 = create_s3_client()
+    app.state.s3_public = create_s3_client(public=True)
     yield
     await app.state.redis.aclose()
     await engine.dispose()
@@ -25,4 +26,6 @@ install_error_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(me.router)
+app.include_router(evidence.router)
+app.include_router(claims.router)
 app.include_router(internal_identity.router)

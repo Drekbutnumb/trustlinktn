@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr
     s3_region: str = "us-east-1"
     s3_bucket_evidence: str = "evidence"
+    # Host browsers/apps use for presigned uploads (the backend container sees "storage").
+    s3_public_endpoint_url: str | None = None
 
     health_check_timeout_seconds: float = 2.0
 

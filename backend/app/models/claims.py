@@ -1,0 +1,157 @@
+"""Claims are threads, not accusations.
+
+DB-level rules (triggers in migration 0004), so no code path can break them:
+- claims, claim_entries, evidence can't be deleted
+- claim entries are immutable (only moderation status may change)
+- a claim's core fields (who, against whom, type) never change
+- evidence content is frozen once uploaded; attached evidence can't move
+- every entry needs at least one uploaded evidence (checked at commit)
+"""
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+from app.models.base import CreatedAt, Timestamps, UUIDPk
+
+ACTIVE_CLAIM_STATUSES = ("submitted", "awaiting_response", "disputed")
+
+
+class EvidenceKind(Base):
+    __tablename__ = "evidence_kinds"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    description: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class ClaimType(Base):
+    __tablename__ = "claim_types"
+    __table_args__ = (
+        CheckConstraint(
+            "direction IN ('buyer_to_seller', 'seller_to_buyer', 'either')", name="direction"
+        ),
+    )
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    description: Mapped[str] = mapped_column(Text)
+    direction: Mapped[str] = mapped_column(String(16))
+    # List of groups; at least one evidence kind from EVERY group is required.
+    # e.g. [["listing_screenshot"], ["item_photo", "unboxing_video"], ["chat_screenshot"]]
+    required_evidence: Mapped[list[list[str]]] = mapped_column(JSONB)
+    weight: Mapped[float] = mapped_column(Float, server_default=text("1.0"))
+    response_window_days: Mapped[int] = mapped_column(SmallInteger, server_default=text("14"))
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class Claim(UUIDPk, Timestamps, Base):
+    __tablename__ = "claims"
+    __table_args__ = (
+        CheckConstraint("direction IN ('buyer_to_seller', 'seller_to_buyer')", name="direction"),
+        CheckConstraint(
+            "status IN ('submitted', 'awaiting_response', 'disputed', "
+            "'resolved_by_agreement', 'unanswered', 'removed_by_moderation')",
+            name="status",
+        ),
+        CheckConstraint("visibility IN ('private', 'pending_public', 'public')", name="visibility"),
+        CheckConstraint("amount IS NULL OR amount >= 0", name="amount"),
+        # One active claim per reporter -> target.
+        Index(
+            "uq_claims_active_pair",
+            "claimant_user_id",
+            "target_identifier_id",
+            unique=True,
+            postgresql_where=text("status IN ('submitted', 'awaiting_response', 'disputed')"),
+        ),
+        Index("ix_claims_target_identifier", "target_identifier_id"),
+        Index("ix_claims_target_cluster", "target_cluster_id"),
+    )
+
+    claim_type_code: Mapped[str] = mapped_column(ForeignKey("claim_types.code"))
+    direction: Mapped[str] = mapped_column(String(16))
+    claimant_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    target_identifier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"))
+    # Cluster at filing time. Lookups resolve the current cluster via the identifier.
+    target_cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"))
+    identifier_period_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("identifier_periods.id")
+    )
+    platform_code: Mapped[str | None] = mapped_column(ForeignKey("platforms.code"))
+    incident_date: Mapped[date] = mapped_column(Date)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))  # TND has millimes
+    currency: Mapped[str] = mapped_column(String(3), server_default="TND")
+    status: Mapped[str] = mapped_column(String(32), server_default="submitted")
+    visibility: Mapped[str] = mapped_column(String(16), server_default="private")
+    response_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ClaimEntry(UUIDPk, CreatedAt, Base):
+    __tablename__ = "claim_entries"
+    __table_args__ = (
+        CheckConstraint("role IN ('claimant', 'respondent', 'moderator')", name="role"),
+        CheckConstraint(
+            "entry_type IN ('opening', 'response', 'rebuttal', 'correction', "
+            "'resolution_request', 'moderator_note')",
+            name="entry_type",
+        ),
+        CheckConstraint("status IN ('visible', 'hidden_by_moderation')", name="status"),
+        CheckConstraint("round BETWEEN 0 AND 20", name="round"),
+    )
+
+    claim_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("claims.id"), index=True)
+    author_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[str] = mapped_column(String(16))
+    entry_type: Mapped[str] = mapped_column(String(24))
+    round: Mapped[int] = mapped_column(SmallInteger)
+    text: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(24), server_default="visible")
+
+
+class Evidence(UUIDPk, CreatedAt, Base):
+    __tablename__ = "evidence"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending_upload', 'uploaded', 'rejected')", name="status"),
+        CheckConstraint("strength_level BETWEEN 1 AND 3", name="strength_level"),
+        Index("ix_evidence_sha256", "sha256"),
+    )
+
+    uploader_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    entry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("claim_entries.id"), index=True)
+    kind_code: Mapped[str] = mapped_column(ForeignKey("evidence_kinds.code"))
+    storage_key: Mapped[str] = mapped_column(String(256), unique=True)
+    redacted_key: Mapped[str | None] = mapped_column(String(256))
+    mime: Mapped[str] = mapped_column(String(64))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[bytes | None] = mapped_column(LargeBinary(32))
+    status: Mapped[str] = mapped_column(String(16), server_default="pending_upload")
+    # Same file already submitted by someone else (possible reuse across claims).
+    duplicate_of_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("evidence.id"))
+    strength_level: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
+    captured_in_app: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    exif: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    ocr_text: Mapped[str | None] = mapped_column(Text)
+    extracted_fields: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
