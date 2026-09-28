@@ -164,7 +164,7 @@ Identifier priority (COD-first market):
 1. **Phone** (E.164 via libphonenumber, Tunisian default) — main identifier
 2. **Store profile** (FB/IG/TikTok/Tayara; platform internal ID when known, else handle + URL)
 3. **Parcel sender** (phone/name on the parcel label) — often differs from the chat number, so it links numbers together. Stored as phone/name identifiers linked with edge reason `parcel_label`.
-4. **Payment handle** (D17/Flouci) and **RIB** — **dormant**: people don't share wallet/card/bank details. Types and code exist (D17/Flouci auto-link to their phone) but are inactive; reactivating = one data update.
+4. **Payment handle** (D17/Flouci) — secondary; catches deposit/prepayment scams. D17/Flouci accounts are phone numbers, so they auto-link to the phone. **RIB is dormant** (rarely used/trusted in Tunisia): type exists, inactive.
 5. **Image pHash**
 6. **Fuzzy name** — suggestion only, never auto-merge
 
@@ -302,7 +302,7 @@ Best practice: tie buyer lookups to a transaction link (seller checks the buyer'
 - `user_sanctions` — user_id, type, reason, moderator_id, starts_at, ends_at
 
 ### Identity core
-- `identifiers` — type (phone/profile/name/image_hash; payment_handle and rib dormant), value_encrypted, value_hmac, first_source
+- `identifiers` — type (phone/profile/payment_handle/name/image_hash; rib dormant), value_encrypted, value_hmac, first_source
 - `identifier_edges` — identifier_a, identifier_b, reason, source_ref, weight, removed_at
 - `clusters` — status (active/merged/split), merged_into_id
 - `identifier_links` — identifier_id, cluster_id, source, confidence, created_by, removed_at

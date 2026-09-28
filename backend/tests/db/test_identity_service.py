@@ -1,9 +1,9 @@
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 
 from app.core.crypto import get_crypto
 from app.core.errors import AppError
-from app.models.identity import Cluster, ClusterAction, Identifier, IdentifierType, Profile
+from app.models.identity import Cluster, ClusterAction, Identifier, Profile
 from app.services.identity.normalize import NormalizationError
 from app.services.identity.service import IdentityService
 
@@ -119,16 +119,11 @@ async def test_self_link_rejected(svc):
         await svc.add_edge(a.id, a.id, "same_claim")
 
 
-async def test_d17_handle_links_to_phone_when_active(svc, session):
-    # payment_handle is dormant by default; the linking logic must still work if reactivated.
-    await session.execute(
-        update(IdentifierType).where(IdentifierType.code == "payment_handle").values(active=True)
-    )
+async def test_d17_handle_links_to_phone(svc):
     wallet, _ = await svc.add("payment_handle", "22123456", provider="d17")
     phone = await svc.find("phone", "+21622123456")
     assert phone is not None
     assert await svc.cluster_id_of(wallet.id) == await svc.cluster_id_of(phone.id)
-    await session.rollback()
 
 
 async def test_whatsapp_link_becomes_phone(svc):
@@ -145,11 +140,9 @@ async def test_profile_row_created_with_internal_id(svc, session):
     assert profile.platform_internal_id == "100012345678"
 
 
-async def test_dormant_types_rejected(svc):
+async def test_dormant_type_rejected(svc):
     with pytest.raises(NormalizationError):
         await svc.add("rib", "12345678901234567890")
-    with pytest.raises(NormalizationError):
-        await svc.add("payment_handle", "22123456", provider="d17")
 
 
 async def test_find_unknown_returns_none(svc):
