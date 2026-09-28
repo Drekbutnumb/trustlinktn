@@ -45,6 +45,7 @@ async def test_unknown_store_is_all_zeros(api):
         "by_type": {},
         "by_status": {},
         "by_outcome": {},
+        "tier": "no_reports",
     }
     assert body["claims_by_sellers"] is None
 
@@ -78,6 +79,7 @@ async def test_under_review_then_reviewed(api, signup, session):
         "by_type": {"different_product": 1},
         "by_status": {"awaiting_response": 1},
         "by_outcome": {},
+        "tier": "single_report",  # score not computed yet in this test: fallback tier
     }
 
 
