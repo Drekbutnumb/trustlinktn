@@ -17,6 +17,8 @@ def parse(url) -> ParsedProfile:
         "https://m.facebook.com/profile.php?id=100012345678&ref=xyz",
         "facebook.com/people/Some-Shop/100012345678/",
         "https://www.facebook.com/100012345678",
+        "https://www.facebook.com/marketplace/profile/100012345678/",
+        "https://web.facebook.com/marketplace/profile/100012345678/?ref=share",
     ],
 )
 def test_facebook_internal_id(url):
@@ -42,7 +44,8 @@ def test_facebook_handle_case_insensitive(url):
     "url",
     [
         "https://www.facebook.com/groups/123456",
-        "https://www.facebook.com/marketplace/item/123",
+        "https://www.facebook.com/marketplace/",
+        "https://www.facebook.com/marketplace/category/vehicles",
         "https://www.facebook.com/",
         "https://www.instagram.com/p/Cxyz123/",
         "https://www.instagram.com/reel/abc/",
@@ -76,6 +79,7 @@ def test_tiktok_handle_from_video_link():
         "https://fb.me/abc",
         "https://vm.tiktok.com/ZMabc/",
         "https://www.tayara.tn/item/123/some-listing/",
+        "https://www.facebook.com/marketplace/item/987654321/?ref=search",
     ],
 )
 def test_links_needing_resolution(url):

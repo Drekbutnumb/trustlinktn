@@ -164,7 +164,7 @@ Identifier priority (COD-first market):
 1. **Phone** (E.164 via libphonenumber, Tunisian default) — main identifier
 2. **Store profile** (FB/IG/TikTok/Tayara; platform internal ID when known, else handle + URL)
 3. **Parcel sender** (phone/name on the parcel label) — often differs from the chat number, so it links numbers together. Stored as phone/name identifiers linked with edge reason `parcel_label`.
-4. **Payment handle** (D17/Flouci) — secondary; catches deposit/prepayment scams. D17/Flouci accounts are phone numbers, so they auto-link to the phone. **RIB is dormant** (rarely used/trusted in Tunisia): type exists, inactive.
+4. **Payment handle** (D17/Flouci) — secondary; catches deposit/prepayment scams. This is the **other party's** wallet number taken from evidence (payment receipt screenshot); users never enter their own card/wallet/bank details anywhere. D17/Flouci accounts are phone numbers, so they auto-link to the phone. **RIB is dormant** (rarely used/trusted in Tunisia): type exists, inactive.
 5. **Image pHash**
 6. **Fuzzy name** — suggestion only, never auto-merge
 

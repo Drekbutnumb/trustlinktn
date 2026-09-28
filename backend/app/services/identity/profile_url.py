@@ -138,6 +138,17 @@ def _parse_facebook(host: str, segments: list[str], query: dict) -> ParsedProfil
     # /people/<Name>/<id>/ and legacy /pages/<Name>/<id>
     if first in {"people", "pages"} and len(segments) >= 3 and segments[2].isdigit():
         return _fb_id(segments[2])
+    if first == "marketplace" and len(segments) >= 3:
+        # Marketplace seller: /marketplace/profile/<user id>/ -> the seller's account id.
+        if segments[1] == "profile" and segments[2].isdigit():
+            return _fb_id(segments[2])
+        # Listing: /marketplace/item/<id>/ -> seller found later by browser automation.
+        if segments[1] == "item" and segments[2].isdigit():
+            return ParsedProfile(
+                "facebook",
+                f"https://www.facebook.com/marketplace/item/{segments[2]}/",
+                needs_resolution=True,
+            )
     if first in _FB_NON_PROFILE:
         raise NormalizationError("not a Facebook profile link")
     if first.isdigit():
