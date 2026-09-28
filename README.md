@@ -26,6 +26,12 @@ uv run pytest                  # unit tests
 uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
 
+## Try the API
+Open http://127.0.0.1:8000/docs.
+- Sign in: `POST /api/v1/auth/otp/request` → the code is printed in the server log (`[DEV SMS]`) → `POST /api/v1/auth/otp/verify` → use `access_token` with the **Authorize** button.
+- Evidence: `POST /api/v1/evidence/uploads` → PUT the file to `upload_url` → `POST /api/v1/evidence/{id}/complete`.
+- `POST /api/v1/claims`, `POST /api/v1/lookup/store` (public), `POST /api/v1/lookup/phone`.
+
 ## Internal identity API (dev)
 Needs `INTERNAL_API_KEY` in `.env`, sent as header `X-Internal-Key`. Try it at http://127.0.0.1:8000/docs.
 

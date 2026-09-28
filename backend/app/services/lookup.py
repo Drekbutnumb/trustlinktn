@@ -1,0 +1,175 @@
+"""Lookup: "has this store / number been reported?"
+
+Access rules (project-context principle 7, 8b):
+- Store lookup: anyone, no sign-in, minimal facts (counts only, never linked numbers).
+- Phone lookup: signed-in users only, rate-limited.
+- Buyer→seller claims: visible to every allowed viewer.
+- Seller→buyer claims (about private buyers): only verified sellers (step 8), staff,
+  or the number's owner.
+- Never confirms whether an unknown target exists: unknown = all zeros.
+- Only public-facing claims count: pending_public ("under review") or public (reviewed).
+  Private claims (new reporters, not yet moderated) are invisible here.
+"""
+
+import uuid
+from collections import Counter
+from dataclasses import dataclass, field
+
+from redis.asyncio import Redis
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.crypto import IdentifierCrypto
+from app.core.errors import AppError
+from app.core.rate_limit import hit
+from app.models.claims import Claim
+from app.models.identity import Identifier, IdentifierLink
+from app.models.system import Lookup
+from app.models.users import User
+from app.services.identity.normalize import mask_phone, normalize_phone
+from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
+from app.services.identity.service import IdentityService
+from app.services.settings import get_setting
+
+STAFF_ROLES = {"moderator", "admin"}
+
+
+class AuthRequiredError(AppError):
+    status_code = 401
+    code = "auth_required"
+
+
+@dataclass
+class SideFacts:
+    under_review: int = 0
+    reviewed_total: int = 0
+    by_type: dict[str, int] = field(default_factory=dict)
+    by_status: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class LookupResult:
+    kind: str  # store | phone
+    display: str
+    seller_side: SideFacts  # claims filed by buyers (against a seller)
+    buyer_side: SideFacts | None  # claims filed by sellers; None = not allowed to see
+    is_self: bool = False
+
+
+class LookupService:
+    def __init__(self, session: AsyncSession, redis: Redis, crypto: IdentifierCrypto):
+        self.s = session
+        self.redis = redis
+        self.crypto = crypto
+        self.identity = IdentityService(session, crypto)
+
+    async def store(self, url: str, *, user: User | None, ip: str | None) -> LookupResult:
+        limit = await get_setting(self.s, "store_lookups_per_ip_per_hour")
+        if ip:
+            await hit(
+                self.redis, f"lookup:store:{self.crypto.hmac('ip', ip).hex()[:32]}", limit, 3600
+            )
+        parsed = parse_profile_url(url)
+        if isinstance(parsed, ParsedPhoneLink):
+            raise AuthRequiredError("sign in to look up phone numbers")
+
+        value_hmac = self.crypto.hmac("profile", parsed.key)
+        cluster_id = await self._cluster_for(value_hmac, "profile")
+        facts = await self._facts(cluster_id, "buyer_to_seller")
+        await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
+        return LookupResult("store", parsed.display, facts, None)
+
+    async def phone(self, raw: str, *, user: User, ip: str | None) -> LookupResult:
+        phone = normalize_phone(raw)
+        value_hmac = self.crypto.hmac("phone", phone)
+        is_self = await self._is_own_number(user, value_hmac)
+        if not is_self:
+            limit = await get_setting(self.s, "phone_lookups_per_user_per_day")
+            await hit(self.redis, f"lookup:phone:{user.id}", limit, 86_400)
+
+        cluster_id = await self._cluster_for(value_hmac, "phone")
+        seller_side = await self._facts(cluster_id, "buyer_to_seller")
+        can_see_buyer_side = is_self or self.can_view_buyer_claims(user)
+        buyer_side = (
+            await self._facts(cluster_id, "seller_to_buyer") if can_see_buyer_side else None
+        )
+        purpose = "self_check" if is_self else ("buyer_check" if buyer_side else "seller_check")
+        await self._log(user, "phone", value_hmac, cluster_id, purpose, ip)
+
+        return LookupResult("phone", mask_phone(phone), seller_side, buyer_side, is_self)
+
+    @staticmethod
+    def can_view_buyer_claims(user: User) -> bool:
+        # Step 8 adds verified sellers with an active store ownership (buyer_lookup_access).
+        return user.role_code in STAFF_ROLES
+
+    # ---------- internals ----------
+
+    async def _is_own_number(self, user: User, value_hmac: bytes) -> bool:
+        own = await self.s.scalar(
+            select(Identifier.value_hmac).where(Identifier.id == user.phone_identifier_id)
+        )
+        return own == value_hmac
+
+    async def _cluster_for(self, value_hmac: bytes, type_code: str) -> uuid.UUID | None:
+        ident_id = await self.s.scalar(
+            select(Identifier.id).where(
+                Identifier.type_code == type_code,
+                Identifier.value_hmac == value_hmac,
+                Identifier.deleted_at.is_(None),
+            )
+        )
+        if ident_id is None:
+            return None
+        return await self.identity.cluster_id_of(ident_id)
+
+    async def _facts(self, cluster_id: uuid.UUID | None, direction: str) -> SideFacts:
+        facts = SideFacts()
+        if cluster_id is None:
+            return facts
+        rows = await self.s.execute(
+            select(Claim.claim_type_code, Claim.status, Claim.visibility)
+            .join(
+                IdentifierLink,
+                (IdentifierLink.identifier_id == Claim.target_identifier_id)
+                & IdentifierLink.removed_at.is_(None),
+            )
+            .where(
+                IdentifierLink.cluster_id == cluster_id,
+                Claim.direction == direction,
+                Claim.visibility.in_(("pending_public", "public")),
+                Claim.status != "removed_by_moderation",
+            )
+        )
+        by_type: Counter[str] = Counter()
+        by_status: Counter[str] = Counter()
+        for type_code, status, visibility in rows:
+            if visibility == "pending_public" and status == "submitted":
+                facts.under_review += 1
+            elif visibility == "public":
+                facts.reviewed_total += 1
+                by_type[type_code] += 1
+                by_status[status] += 1
+        facts.by_type, facts.by_status = dict(by_type), dict(by_status)
+        return facts
+
+    async def _log(
+        self,
+        user: User | None,
+        query_type: str,
+        value_hmac: bytes,
+        cluster_id: uuid.UUID | None,
+        purpose: str,
+        ip: str | None,
+    ) -> None:
+        self.s.add(
+            Lookup(
+                user_id=user.id if user else None,
+                query_type=query_type,
+                query_hmac=value_hmac,
+                result_cluster_id=cluster_id,
+                purpose=purpose,
+                ip_hash=self.crypto.hmac("ip", ip) if ip else None,
+            )
+        )
+        await self.s.flush()

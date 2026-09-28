@@ -42,4 +42,4 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Commands: see README.md.
 
 ## Current step
-Steps 1-2 done (skeleton, identity core). Next: step 3 — users + OTP, claims/entries/evidence, claim types, DB-level rules.
+Steps 1-3 done (skeleton, identity core, accounts/claims/evidence/lookup). Next: step 4 — evidence storage pipeline: redaction, EXIF, pHash hooks, outbox dispatcher + arq workers.

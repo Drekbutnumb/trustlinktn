@@ -485,6 +485,17 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 
 **Avoided on purpose:** payments/escrow (licensing), delivery booking (needs contracts), anything needing private platform APIs.
 
+## 15. Implementation notes (decided while building)
+
+- **Accounts:** phone OTP only; first verified login creates the account. The user's phone is an identity-core identifier (same node others may report) → self-check.
+- **Tokens:** 15 min JWT access + rotating refresh token; reuse of an old refresh token revokes the whole family. Web gets refresh as httpOnly cookie (`X-Client-Type: web`), mobile in the body.
+- **SMS:** behind one interface; `console` provider for dev only (blocked in prod). Real provider still open (section 12).
+- **Evidence upload:** presigned PUT straight to storage, then `complete`: server checks size, real file type (magic bytes), computes sha256, flags reuse by another user.
+- **Filing claims:** any signed-in user can file either direction; claims against buyers are only *visible* to verified sellers/staff/the buyer. Required evidence per claim type is data (`claim_types.required_evidence`).
+- **Respondent view:** sees that a claim exists immediately (self-check), sees its content only after moderation (evidence not redacted before).
+- **Lookup responses never confirm existence:** unknown target = all zeros, same as a target with only private claims.
+- **Thresholds** live in `settings` (defaults in `services/settings.py`).
+
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.
 - ~~Claim visibility timing~~ decided: "under review" live for established reporters, details after moderator review

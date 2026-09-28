@@ -2,7 +2,17 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, SmallInteger, String, Text, func, text
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    SmallInteger,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,3 +50,22 @@ class OutboxJob(UUIDPk, CreatedAt, Base):
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
     last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class Lookup(UUIDPk, CreatedAt, Base):
+    """Every lookup is logged: abuse detection, rate analysis, "checked N times" for buyers."""
+
+    __tablename__ = "lookups"
+    __table_args__ = (
+        Index("ix_lookups_query", "query_hmac", "created_at"),
+        Index("ix_lookups_user", "user_id", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    query_type: Mapped[str] = mapped_column(String(16))  # store | phone
+    query_hmac: Mapped[bytes] = mapped_column(LargeBinary(32))
+    result_cluster_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("clusters.id"))
+    purpose: Mapped[str] = mapped_column(String(16))  # seller_check | buyer_check | self_check
+    ip_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
+    # Set when buyer-side results are shown, to trace leaked screenshots (step 8).
+    watermark_code: Mapped[str | None] = mapped_column(String(16))
