@@ -35,6 +35,12 @@ DEFAULTS: dict[str, Any] = {
     "strike_suspension_days": 90,
     # Appeals
     "appeal_window_days": 30,
+    # Trust score (internal 0..100) and tiers
+    "score_saturation": 2.0,  # higher = more claims needed to approach 100
+    "score_half_life_days": 365,  # a claim's weight halves every year
+    "corroboration_min_reporters": 2,  # independent reporters for "corroborated"
+    "corroborated_score_enter": 40.0,
+    "corroborated_score_stay": 30.0,  # hysteresis: no flapping around the threshold
 }
 
 

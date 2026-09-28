@@ -15,6 +15,7 @@ from app.api.v1 import (
     me,
     moderation_claims,
     moderation_evidence,
+    moderation_scores,
     moderation_users,
     outcomes,
     stores,
@@ -50,4 +51,5 @@ app.include_router(moderation_users.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)
 app.include_router(appeals.router)
+app.include_router(moderation_scores.router)
 app.include_router(internal_identity.router)

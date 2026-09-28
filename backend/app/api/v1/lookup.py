@@ -33,6 +33,9 @@ class SideOut(BaseModel):
     by_type: dict[str, int]
     by_status: dict[str, int]
     by_outcome: dict[str, int]
+    # no_reports | under_review | resolved | disputed | single_report |
+    # multiple_reports | corroborated
+    tier: str
 
     @classmethod
     def of(cls, f: SideFacts) -> "SideOut":
@@ -52,6 +55,7 @@ class BuyerReportOut(BaseModel):
     total: int
     distinct_stores: int
     items: list[BuyerReportItemOut]
+    tier: str
     # Shown on screen with the result; traces leaked screenshots back to the store.
     watermark: str
 
@@ -62,6 +66,7 @@ class BuyerReportOut(BaseModel):
             total=r.total,
             distinct_stores=r.distinct_stores,
             items=[BuyerReportItemOut(**i.__dict__) for i in r.items],
+            tier=r.tier,
             watermark=r.watermark,
         )
 

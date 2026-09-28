@@ -16,6 +16,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -76,3 +77,36 @@ class Appeal(UUIDPk, CreatedAt, Base):
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class TrustScore(Base):
+    """Current score + public tier per cluster and side ("seller": claims filed by
+    buyers; "buyer": claims filed by stores). The number is internal only; the
+    public sees the tier."""
+
+    __tablename__ = "trust_scores"
+    __table_args__ = (CheckConstraint("side IN ('seller', 'buyer')", name="side"),)
+
+    cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"), primary_key=True)
+    side: Mapped[str] = mapped_column(String(8), primary_key=True)
+    score: Mapped[float] = mapped_column(Float)
+    tier: Mapped[str] = mapped_column(String(24))
+    # The highest tier needs a moderator: computed but waiting for confirmation.
+    proposed_tier: Mapped[str | None] = mapped_column(String(24))
+    tier_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    score_version: Mapped[str] = mapped_column(String(16))
+    breakdown: Mapped[dict] = mapped_column(JSONB)
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TrustScoreHistory(UUIDPk, CreatedAt, Base):
+    __tablename__ = "trust_score_history"
+    __table_args__ = (Index("ix_trust_score_history_cluster", "cluster_id", "side", "created_at"),)
+
+    cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"))
+    side: Mapped[str] = mapped_column(String(8))
+    score: Mapped[float] = mapped_column(Float)
+    tier: Mapped[str] = mapped_column(String(24))
+    proposed_tier: Mapped[str | None] = mapped_column(String(24))
+    score_version: Mapped[str] = mapped_column(String(16))
+    breakdown: Mapped[dict] = mapped_column(JSONB)

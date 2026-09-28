@@ -16,6 +16,7 @@ from app.services.notifications import notify_claim_approved
 from app.services.sanctions import end_expired_account_suspensions
 from app.services.sms import get_sms_sender
 from app.services.store_check import StoreCheckService
+from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
 
 
@@ -46,14 +47,31 @@ async def check_ownership_job(ctx: dict, challenge_id: str) -> str:
 
 async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
     async with ctx["session_factory"]() as session:
+        await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
+        await session.commit()
         return await notify_claim_approved(
             session, get_sms_sender(), get_crypto(), uuid.UUID(claim_id)
         )
 
 
+async def recompute_score_job(ctx: dict, claim_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        row = await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
+        await session.commit()
+        return row.tier if row else "ignored"
+
+
+async def recompute_all_scores(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await TrustScoreService(session).recompute_all()
+        await session.commit()
+        return n
+
+
 async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
     async with ctx["session_factory"]() as session:
         result = await apply_claim_closed(session, ctx["redis"], uuid.UUID(claim_id))
+        await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
         await session.commit()
         return result
 
@@ -109,6 +127,7 @@ class WorkerSettings:
         check_ownership_job,
         notify_claim_approved_job,
         apply_claim_closed_job,
+        recompute_score_job,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -116,6 +135,7 @@ class WorkerSettings:
         cron(expire_pending_uploads, minute={7}),
         cron(expire_ownership_challenges, minute={17}),
         cron(end_expired_suspensions, minute={27}),
+        cron(recompute_all_scores, hour={3}, minute={0}),  # daily: age decay
     ]
     on_startup = startup
     on_shutdown = shutdown

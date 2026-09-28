@@ -29,6 +29,7 @@ from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError
 from app.core.rate_limit import hit
 from app.models.claims import Claim, ClaimEntry
+from app.models.credibility import TrustScore
 from app.models.identity import Identifier, IdentifierLink
 from app.models.system import Lookup
 from app.models.users import User
@@ -53,6 +54,8 @@ class SideFacts:
     by_type: dict[str, int] = field(default_factory=dict)
     by_status: dict[str, int] = field(default_factory=dict)
     by_outcome: dict[str, int] = field(default_factory=dict)
+    # Public tier (describes the evidence, never the person). The score stays internal.
+    tier: str = "no_reports"
 
 
 @dataclass
@@ -71,6 +74,7 @@ class BuyerReport:
     distinct_stores: int
     items: list[BuyerReportItem]
     watermark: str
+    tier: str = "no_reports"
 
 
 @dataclass
@@ -189,7 +193,22 @@ class LookupService:
                     by_outcome[outcome] += 1
         facts.by_type, facts.by_status = dict(by_type), dict(by_status)
         facts.by_outcome = dict(by_outcome)
+        facts.tier = await self._tier(cluster_id, direction, facts)
         return facts
+
+    async def _tier(self, cluster_id: uuid.UUID, direction: str, facts: SideFacts) -> str:
+        side = "seller" if direction == "buyer_to_seller" else "buyer"
+        stored = await self.s.scalar(
+            select(TrustScore.tier).where(
+                TrustScore.cluster_id == cluster_id, TrustScore.side == side
+            )
+        )
+        if stored:
+            return stored
+        # Not computed yet (the worker runs right after each moderation event).
+        if facts.reviewed_total:
+            return "single_report"
+        return "under_review" if facts.under_review else "no_reports"
 
     async def _buyer_report(self, cluster_id: uuid.UUID | None) -> BuyerReport:
         watermark = secrets.token_hex(4).upper()
@@ -239,7 +258,8 @@ class LookupService:
             for incident, type_code, status, outcome, _, has_reply in rows
         ]
         stores = {row[4] for row in rows}
-        return BuyerReport(bool(items), len(items), len(stores), items, watermark)
+        facts = await self._facts(cluster_id, "seller_to_buyer")
+        return BuyerReport(bool(items), len(items), len(stores), items, watermark, tier=facts.tier)
 
     async def _log(
         self,
