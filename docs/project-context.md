@@ -474,6 +474,8 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 
 **Timing is ignored.** Build everything properly, in build order.
 
+**Not deployed: judged by a live local demo.** The jury sees the system running and tested on a local machine. So: functionality and demonstrability come first; free tiers and local tools are fine (e.g. SerpApi free quota for the demo); prepare demo seed data and scripted demo scenarios; production-only concerns (scaling, hosting, paid infra) are out of scope. Core logic is still real, never mocked.
+
 ## 14. User features (agreed)
 
 ### Trust features (core)
