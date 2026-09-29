@@ -92,3 +92,31 @@ State of the tree when paused (branch `wip/community-ai`):
 - Quick checks at pause: unit tests 169 passed (`uv run pytest -q -n 3`); app imports; OpenAPI 196 paths.
 - On the big PC: `git fetch && git checkout wip/community-ai`, copy `.env`, then follow "What's left" above.
   Full DB tests: `TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q`.
+
+## Cloud session snapshot (2026-09-29, branch `wip/community-ai-jnf9sz`, built on `wip/community-ai` f047518)
+DONE here (lint clean, 169 unit tests pass, full DB suite 523 passed):
+- All 13 pre-review findings fixed + tested (docs/handoff/prereview.md). Notes: assistant page route must be a
+  path only (no `?query`); fast-track records an unclassified claim's type only with the teacher (no key = left
+  for the moderator); price fact needs similarity >= 0.35 and a 0.2x-5x price band; AI predictions log is redacted.
+- NOTES 7/8 leftovers done (provider network guard + router.reset in tests, low-risk tasks counted, route info
+  for moderators, AI reading on the staff evidence view). derja_normalize / queue_priority have no call site
+  (no feature uses them) — left as is.
+- Docs: demo-script steps 12-17, project-context sections 16 (communities) and 17 (AI system), CLAUDE.md hard
+  rules + current step, README/.env.example.
+- Seed now also creates: a fast-tracked claim under final review (montres.sousse.demo, buyer_amira),
+  claim_type v1 + v2 models, one planned watcher alert (Electro Bizerte spike, last 24 h -> seed shortly
+  before the demo). To backdate claim times the seed briefly disables the `claims_guard` trigger inside its
+  own transaction (demo seed only).
+
+The 8 DB test failures in the cloud are environmental (proxy blocks the CLIP model download and outside
+websites): tests/db/test_images.py (5), test_store_check real-browser tests (2), and test_demo_seed photo count
+(3 != 4, needs CLIP). Check them on the big PC.
+
+LEFT (on the big PC):
+1. `git fetch && git checkout wip/community-ai-jnf9sz`, copy `.env`, `cd backend && uv sync`,
+   `uv run python -m app.services.embeddings`, `uv run playwright install chromium`.
+2. `uv run pytest -q -n 3` and `TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q` -> exit 0;
+   `uv run alembic check`.
+3. Demo seed: `uv run python -m app.demo.seed --yes-wipe --admin-phone "<your number>"`.
+4. docs/decisions.md still says communities/AI are "being built" — update.
+5. Merge into `main` and push. Then: design discussion, then the frontend (step 7).

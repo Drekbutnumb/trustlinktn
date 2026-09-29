@@ -9,7 +9,17 @@ from decimal import Decimal
 from sqlalchemy import func, select
 
 from app.demo.personas import PERSONAS
-from app.demo.seed import BESTDEALS, BESTDEALS_OLD, CHIC, COMMUNITIES, DEMO_POSTS, MODE, Seeder
+from app.demo.seed import (
+    BESTDEALS,
+    BESTDEALS_OLD,
+    CHIC,
+    COMMUNITIES,
+    DEMO_POSTS,
+    ELECTRO,
+    MODE,
+    MONTRES,
+    Seeder,
+)
 from app.models.claims import Claim
 from app.models.commerce import TrustCard
 from app.models.credibility import TrustScore
@@ -36,6 +46,10 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _community_threads(api, seeder)
     await _community_store_posts(api, seeder)
     await _community_moderation_and_members(api, signup, session, seeder)
+    staff, _ = await signup(EXTRA_MODERATOR)  # a moderator not signed in yet (OTP limit)
+    await _fast_track_waits_for_final_review(api, staff, seeder)
+    await _ai_models_learned(api, staff)
+    await _watcher_only_planned_alert(api, staff, session, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -262,3 +276,75 @@ async def _community_moderation_and_members(api, signup, session, seeded):
 
     # Demo votes come from many accounts spread over many authors: no vote-ring alert.
     assert await detect_vote_rings(session, datetime.now(UTC)) == []
+
+
+# ---------- AI: fast-track, learning, watcher (steps 14, 15, 17) ----------
+
+
+async def _fast_track_waits_for_final_review(api, moderator, seeded):
+    """Fast-tracked by the real checks (no external AI key): public as "under final
+    review", waiting for a moderator's final review."""
+    claim = seeded.fast_tracked
+    assert claim.fast_tracked_at is not None and claim.reviewed_by is None
+    assert claim.status == "awaiting_response" and claim.visibility == "public"
+    assert claim.ai_checks["decision"] == "fast_tracked"
+    assert claim.ai_checks["route"]["engine"] == "rules"  # no teacher: the checks decided
+    checks = {c["code"]: c["passed"] for c in claim.ai_checks["checks"]}
+    for code in (
+        "target_in_evidence",
+        "required_evidence",
+        "evidence_not_reused",
+        "reporter_in_good_standing",
+        "facts_only_wording",
+    ):
+        assert checks[code] is True, (code, claim.ai_checks)
+
+    facts = (await _store(api, MONTRES))["claims_by_buyers"]
+    assert facts["tier"] == "under_final_review"
+    assert facts["under_final_review"] == 1 and facts["reviewed_total"] == 0
+
+    r = await api.get("/api/v1/moderation/claims?stage=final_review", headers=moderator)
+    assert r.status_code == 200, r.text
+    assert [q["claim"]["id"] for q in r.json()] == [str(claim.id)]
+    r = await api.get(f"/api/v1/moderation/claims/{claim.id}", headers=moderator)
+    assert r.json()["suggested_target_confirmed"] is True
+
+
+async def _ai_models_learned(api, moderator):
+    """claim_type v1 from the seed files, v2 after moderators' labels + taught examples."""
+    r = await api.get("/api/v1/ai/admin/models/claim_type/versions", headers=moderator)
+    assert r.status_code == 200, r.text
+    versions = sorted(r.json(), key=lambda v: v["version"])
+    assert [v["version"] for v in versions] == [1, 2]
+    assert sum(v["active"] for v in versions) == 1
+    assert versions[0]["metrics"]["samples_real"] == 0
+    assert versions[1]["metrics"]["samples_real"] > 0
+    assert versions[0]["trained_at"] < versions[1]["trained_at"]
+    r = await api.get("/api/v1/ai/admin/models/claim_type/examples", headers=moderator)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["items"]) >= 5
+    for name in ("accusation", "help_intent"):  # every model has a first version
+        r = await api.get(f"/api/v1/ai/admin/models/{name}/versions", headers=moderator)
+        assert len(r.json()) == 1, (name, r.text)
+
+
+async def _watcher_only_planned_alert(api, moderator, session, seeded):
+    """Claims are filed at realistic times: the only alert is the planned claim spike
+    on Electro Bizerte (3 buyers in the last day); ColisExpress has no spike."""
+    r = await api.get("/api/v1/ai/admin/watcher", headers=moderator)
+    assert r.status_code == 200, r.text
+    alerts = r.json()["items"]
+    assert [a["kind"] for a in alerts] == ["claim_spike"], alerts
+    assert alerts[0]["subject_id"] == str(seeded.electro.target_cluster_id)
+    assert alerts[0]["detail"]["claims_24h"] == 3
+    handle = ELECTRO.rstrip("/").rsplit("/", 1)[-1]
+    assert handle in (alerts[0]["detail"]["target"] or ""), alerts[0]["detail"]
+    # Filing times are spread: not every claim at the seed's moment.
+    times = set(await session.scalars(select(Claim.created_at)))
+    assert len(times) == await session.scalar(select(func.count(Claim.id)))
+    # Running it again (as the admin does on stage) finds the same thing only.
+    r = await api.post("/api/v1/ai/admin/watcher/run", headers=moderator)
+    assert r.status_code == 200, r.text
+    assert r.json()["raised"] == 0 and r.json()["findings"] == 1
+    r = await api.get("/api/v1/ai/admin/watcher", headers=moderator)
+    assert [a["id"] for a in r.json()["items"]] == [alerts[0]["id"]]

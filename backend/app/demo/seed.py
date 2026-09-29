@@ -36,7 +36,7 @@ from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
 from app.demo.personas import PERSONAS, PHONES
-from app.models.ai import AiFeedback, AiModel, WatcherAlert
+from app.models.ai import AiModel, WatcherAlert
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.commerce import Carrier, CarrierRepresentative, Order
 from app.models.community import Comment, Community, Media, Post
@@ -1028,11 +1028,13 @@ class Seeder:
             self.report.append(await self.promote(phone, "admin"))
         for scene in self.SCENES:
             await getattr(self, scene)()
+        await self.backdate_claims()
         await self.age_stores()
         # Scores of every target (buyers and carriers too), as the nightly job would.
         await TrustScoreService(self.s).recompute_all()
         await self.s.flush()
         await self.check_tiers()
+        await self.watch()
         return self.report
 
     async def demo_carrier(self) -> None:
@@ -1082,7 +1084,60 @@ class Seeder:
                 self.mismatches.append(f"{name}: expected {expected}, got {actual}")
                 self.report.append(f"Tier check: {name} = {actual} (EXPECTED {expected})")
 
+    async def backdate_claims(self) -> None:
+        """Every claim is filed at its own realistic time (filed_ago), not all at the
+        seed's moment: the watcher then sees only the planned spike (3 buyers on Electro
+        Bizerte in the last day), and review times in the admin stats look real (the
+        moderator reviewed a few hours after filing).
+        A claim's filing time is frozen by the claims_guard trigger; demo data only, the
+        seed lifts it inside its own transaction (DDL is transactional: a failed seed
+        rolls it back) and puts it back at once."""
+        now = datetime.now(UTC)
+        await self.s.flush()
+        await self.s.execute(text("ALTER TABLE claims DISABLE TRIGGER claims_guard"))
+        for claim_id, ago in self.filed_ago.items():
+            filed = now - ago
+            reviewed = filed + min(timedelta(hours=5), ago / 2)
+            await self.s.execute(
+                update(Claim)
+                .where(Claim.id == claim_id)
+                .values(created_at=filed)
+                .execution_options(synchronize_session=False)
+            )
+            await self.s.execute(
+                update(Claim)
+                .where(Claim.id == claim_id, Claim.reviewed_at > reviewed)
+                .values(reviewed_at=reviewed)
+                .execution_options(synchronize_session=False)
+            )
+        await self.s.execute(text("ALTER TABLE claims ENABLE TRIGGER claims_guard"))
+        await self.s.flush()
+
+    async def watch(self) -> None:
+        """The platform watcher, run once as the hourly job would. Planned: exactly one
+        alert, a claim spike on Electro Bizerte (3 buyers filed in the last day, none
+        before). Anything else is an accident of the demo data."""
+        await watcher.run(self.s)
+        alerts = list(
+            await self.s.scalars(select(WatcherAlert).where(WatcherAlert.resolved_at.is_(None)))
+        )
+        planned = f"spike:cluster:{self.electro.target_cluster_id}"
+        found = sorted(a.dedup_key for a in alerts)
+        if found != [planned]:
+            self.mismatches.append(f"watcher: expected only {planned}, got {found}")
+        spike = next((a for a in alerts if a.dedup_key == planned), None)
+        if spike is not None:
+            self.report.append(
+                f"Watcher: claim spike on Electro Bizerte ({spike.detail['claims_24h']} "
+                "claims in 24 h, none before)"
+            )
+            self.cheat += [
+                ("Step 17: planned watcher alert (claim spike, Electro Bizerte)", str(spike.id)),
+                ("Step 17: open alerts (as admin)", "GET /api/v1/ai/admin/watcher"),
+            ]
+
     SCENES = (
+        "scene_ai_first_models",
         "scene_chic",
         "scene_bestdeals",
         "scene_mode",
@@ -1091,6 +1146,8 @@ class Seeder:
         "scene_delivery",
         "scene_live_queues",
         "scene_moderation_stages",
+        "scene_ai_learning",
+        "scene_fast_track",
         "scene_community",
     )
 
@@ -1419,6 +1476,7 @@ class Seeder:
                 amount="75.000",
                 days_ago=10,
                 order_id=o.id,
+                filed_ago=timedelta(days=9, hours=-5 - 3 * len(self.refused_claims)),
             )
             await self.approve(c)
             await self.s.execute(
@@ -1480,6 +1538,7 @@ class Seeder:
             ],
             as_store=True,
             amount="267.000",
+            filed_ago=timedelta(days=6, hours=3),
         )
         await self.approve(unpaid)
         self.unpaid = unpaid
@@ -1506,6 +1565,7 @@ class Seeder:
             ],
             as_store=True,
             amount="95.000",
+            filed_ago=timedelta(days=4, hours=20),
         )
         await self.approve(settled)
         outcomes = OutcomeService(self.s)
@@ -1567,7 +1627,9 @@ class Seeder:
             ],
             amount="50.000",
             days_ago=5,
+            filed_ago=timedelta(hours=21),  # 3 buyers filed on Electro in the last day
         )
+        self.electro = electro  # its store gets the planned watcher alert (watch)
         self.cheat.append(
             ("Step 5: claim waiting in the moderation queue (Electro)", str(electro.id))
         )
@@ -1637,6 +1699,7 @@ class Seeder:
             ],
             amount="35.000",
             days_ago=3,
+            filed_ago=timedelta(hours=4),
         )
         self.cheat.append(("Step 5: queue claim with a label word flag (Electro)", str(flagged.id)))
 
@@ -1648,6 +1711,7 @@ class Seeder:
             text_="L'écouteur gauche ne marche plus depuis le deuxième jour, pas de réponse.",
             kinds=[("item_photo", art.product_photo(21, "ECOUTEURS"))],
             days_ago=6,
+            filed_ago=timedelta(hours=15),
         )
         await ModerationService(self.s, self.crypto, self.redaction).request_evidence(
             u["moderator"],
@@ -1790,6 +1854,100 @@ class Seeder:
                 "GET /api/v1/me/notifications",
             ),
             ("Step 12: saved posts (buyer_amira) + following tab", "GET /api/v1/me/saved"),
+        ]
+
+    async def scene_ai_first_models(self) -> None:
+        """0. The internal AI models, first version: trained from the seed files only,
+        as the worker does on its first start (training.ensure_model). Dated two weeks
+        ago; scene_ai_learning trains claim_type again with what people taught it."""
+        for name in training.SPECS:
+            await training.ensure_model(self.s, name)
+        await self.s.execute(
+            update(AiModel)
+            .values(created_at=datetime.now(UTC) - timedelta(days=14))
+            .execution_options(synchronize_session=False)
+        )
+        await self.s.flush()
+
+    async def scene_ai_learning(self) -> None:
+        """8. The AI learns: moderators' decisions on the claims above (types they
+        approved) + examples a moderator added on the AI dashboard (Derja, Arabizi,
+        French) -> the nightly retrain makes claim_type v2 (activated only if it doesn't
+        do worse than v1, else kept inactive with the reason)."""
+        mod = self.users["moderator"]
+        two_days_ago = datetime.now(UTC) - timedelta(days=2)
+        for text_, label in TEACH_EXAMPLES:
+            row = await ai_dashboard.add_example(self.s, mod, CLAIM_TYPE, text_, label)
+            row.created_at = two_days_ago
+        result = await training.train_model(
+            self.s, CLAIM_TYPE, notes="nightly", only_if_new_data=True
+        )
+        if result.skipped or result.row is None:
+            self.mismatches.append(f"claim_type retrain: {result.reason}")
+            return
+        result.row.created_at = datetime.now(UTC) - timedelta(hours=20)  # last night
+        await self.s.flush()
+        m = result.row.metrics
+        self.report.append(
+            f"AI: claim_type v{result.row.version} ({m.get('samples_real')} real labels: "
+            f"moderator decisions + {len(TEACH_EXAMPLES)} taught examples) -> {result.reason}"
+        )
+        self.cheat.append(
+            (
+                "Step 15: claim_type versions (v1 seed files, v2 + what people taught)",
+                "GET /api/v1/ai/admin/models/claim_type/versions",
+            )
+        )
+
+    async def scene_fast_track(self) -> None:
+        """9. AI fast-track without an external AI key: an established buyer files a
+        claim with the type she chose; her chat screenshot shows the store's handle, the
+        order date and the amount. The real checks run as the worker runs them
+        (fasttrack.analyze_claim): they pass, so the claim goes live "under final review"
+        (count + type, no details) and waits for a moderator's final review."""
+        u = self.users
+        days_ago = 24
+        ordered = date.today() - timedelta(days=days_ago)
+        claim = await self.claim(
+            u["buyer_amira"],
+            {"type": "profile", "value": MONTRES},
+            type_code="preorder_not_delivered",
+            title="Précommande payée, montre jamais livrée",
+            text_="Commandit montre b précommande (10 jours) w khallast avance 45 DT 3al D17. "
+            "Fatou 3 jem3at w ma wselt chay, w ma3adech yjawbou 3al messages.",
+            kinds=[
+                (
+                    "chat_screenshot",
+                    art.chat_screenshot(
+                        "montres.sousse.demo",
+                        [
+                            ("them", f"Précommande confirmée le {ordered:%d/%m/%Y}"),
+                            ("them", "Avance 45 DT 3al D17, livraison 10 jours"),
+                            ("me", "ok ba3thtlek el avance"),
+                            ("me", "3 jem3at w mazelt ma wselt chay??"),
+                        ],
+                        time="09:12",
+                    ),
+                )
+            ],
+            amount="45.000",
+            days_ago=days_ago,
+            filed_ago=timedelta(minutes=40),
+        )
+        outcome = await fasttrack.analyze_claim(self.s, claim.id, self.crypto, wait=False)
+        await self.s.refresh(claim)
+        if outcome != "fast_tracked":
+            reasons = (claim.ai_checks or {}).get("reasons")
+            self.mismatches.append(f"fast-track: {outcome} ({reasons})")
+            return
+        self.fast_tracked = claim
+        self.report.append(
+            f"Fast-track: Montres Sousse claim under final review (confidence "
+            f"{claim.ai_confidence:.2f}, deterministic checks, no external AI)"
+        )
+        self.cheat += [
+            ("Step 14: fast-tracked claim waiting for final review", str(claim.id)),
+            ("Step 14: the store's public lookup (tier under final review)", MONTRES),
         ]
 
     def who(self, name: str) -> User:
@@ -2009,7 +2167,8 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
             print(f"  {p.key:17} {p.phone:12} {p.label}")
     print("\nStores: chic.store.demo (Instagram), bestdeals.tn.demo (TikTok, ex bestdeals.demo),")
     print("        mode.sfax.demo (Facebook), electro.bizerte.demo (Facebook, unverified),")
-    print("        promo.nabeul.demo (Facebook, verified, reposts a Chic photo in Fashion)")
+    print("        promo.nabeul.demo (Facebook, verified, reposts a Chic photo in Fashion),")
+    print("        montres.sousse.demo (Instagram, a fast-tracked claim under final review)")
     print("Communities:", ", ".join(slug for slug, *_ in COMMUNITIES))
     for line in report:
         print(" -", line)
