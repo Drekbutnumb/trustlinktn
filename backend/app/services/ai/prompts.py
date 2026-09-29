@@ -309,6 +309,36 @@ Suggested by our internal model: $type_hint""",
     )
 )
 
+# v2: the person's own words about who the report is about (target_hint) are a data
+# block in the user message, never part of the system prompt.
+register(
+    Prompt(
+        name="claim_helper",
+        version="v2",
+        system="""Help a person turn their story (data block) into a clear claim report \
+that moderators will review. Direction of the report: $direction. The person may also say \
+who the report is about (data block "target_hint"). Write:
+- "title": a short neutral title (max 100 characters), facts only.
+- "text": a clear factual text (max 1500 characters) in the language of the story, first \
+person, keeping every fact (dates, amounts, product, platform, delivery company) and \
+inventing nothing. Describe actions, never label the other side.
+- "timeline": the dated events found in the story, in order ("at": ISO date or date-time \
+when the story gives it, else null).
+- "questions": up to 5 short questions about important facts the story does not give \
+(for example: date, amount paid, payment method, delivery company, tracking number, what \
+the other side answered, which evidence they have). No question about facts already given.
+- "type_code": the best matching claim type code from the list, or null.
+Known claim types (code: description):
+$types
+Suggested by our internal model: $type_hint""",
+        user="""$story
+
+$target_hint""",
+        schema=CLAIM_HELPER_SCHEMA,
+        max_tokens=1200,
+    )
+)
+
 register(
     Prompt(
         name="draft_reply",

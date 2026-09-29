@@ -5,6 +5,7 @@ Reading is for staff (moderators + admins); retraining and activating a version 
 admin actions (audited). Everything here is about models and text, never about people.
 """
 
+import asyncio
 import base64
 import binascii
 import json
@@ -246,8 +247,13 @@ async def try_model(
             else None
         )
         terms = int(await get_setting(session, "ai_explanation_terms"))
-        result = loaded.predict(
-            text, allowed=allowed, chunked=name == internal.ACCUSATION, explain_terms=terms
+        # CPU work off the event loop (the first call per version builds the explainer)
+        result = await asyncio.to_thread(
+            loaded.predict,
+            text,
+            allowed=allowed,
+            chunked=name == internal.ACCUSATION,
+            explain_terms=terms,
         )
         pred = None
         if result is not None:

@@ -87,20 +87,10 @@ async def _store_checks(
 
 
 # ---------- the teacher's side (task fast_track, high risk: router.py) ----------
-# TODO(ai-vision, checks.py _type_confident): route the recorded claim type through the
-# router too (task claim_type_record, medium risk), so a trusted local model saves the
-# external call and the teacher's type becomes a silver label:
-#     text = teacher.claim_text(claim, m.entries)
-#     routed = await router.run_task(
-#         session, "claim_type_record",
-#         local=lambda: internal.classify_claim_type(session, text, direction=...,
-#             reporter_role=..., target_type="claim", target_id=claim.id),
-#         teacher=teacher.asker(session, internal.CLAIM_TYPE, text,
-#             context=teacher.claim_context(claim.direction), direction=claim.direction,
-#             reporter_role=claim.reporter_role, target_type="claim", target_id=claim.id),
-#         model=internal.CLAIM_TYPE, text=text, target_type="claim", target_id=claim.id)
-# (routed.answer: a Prediction or a TeacherResult with confidence None). Same text and
-# context as teacher_view() below: its type question is then a cache hit (no 2nd call).
+# The type recorded on an unclassified claim is task claim_type_record (medium risk),
+# routed in checks.py _type_confident with the same text and context as teacher_view()
+# below: its type question is then a cache hit (no 2nd call). No teacher: no type is
+# recorded, required_evidence can't pass and a moderator reviews the claim.
 
 FAST_TRACK = "fast_track"  # the router labels of task fast_track
 LEAVE = "leave_for_moderator"

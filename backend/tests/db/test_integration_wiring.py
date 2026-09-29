@@ -389,3 +389,33 @@ async def test_low_risk_local_tasks_are_counted(api, member, community, session)
     )
     assert {d["task"] for d in routes} == {"feed_personalize", "label_hint"}
     assert all(d["engine"] == "local" for d in routes)
+
+
+async def test_evidence_reading_is_staff_only(api, signup, session):
+    """The AI reading of a file (description, phones, amounts...) is for staff: the
+    uploader's own views never carry it, and the staff route refuses everyone else."""
+    from app.models.claims import Evidence
+    from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
+
+    buyer, _ = await signup("22111111")
+    ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
+    r = await api.post("/api/v1/claims", json=claim_body(ids), headers=buyer)
+    assert r.status_code == 201, r.text
+    claim_id = r.json()["id"]
+    ev = await session.get(Evidence, uuid.UUID(ids[2]))
+    ev.ocr_text = "Chat with +216 98 765 432"
+    ev.extracted_fields = {
+        "reading": {
+            "external": {"provider": "gemini", "model": "m", "description": "A secret chat."},
+            "merged": {"phones": ["+21698765432"], "handles": [], "links": [], "dates": []},
+        }
+    }
+    await session.commit()
+
+    own = await api.get(f"{API}/claims/{claim_id}", headers=buyer)
+    assert own.status_code == 200, own.text
+    assert "reading" not in own.text and "A secret chat." not in own.text
+    assert "98765432" not in own.text
+    staff_route = f"{API}/moderation/evidence/{ids[2]}"
+    assert (await api.get(staff_route, headers=buyer)).status_code == 403
+    assert (await api.get(staff_route)).status_code == 401

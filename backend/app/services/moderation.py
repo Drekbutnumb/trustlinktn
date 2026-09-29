@@ -422,7 +422,9 @@ class ModerationService:
         """Called by the AI pipeline (no moderator) once the evidence checks passed.
         Same as an approval (public, reply window, both sides notified) but reviewed_by
         stays empty: the claim shows "under final review" until a moderator confirms.
-        type_code: the model's confident type for an unclassified claim.
+        type_code: for an unclassified claim, the type of task claim_type_record (the
+        external AI teacher's, or a local model the router trusts; never the local model
+        alone: checks.py _type_confident).
         Returns None when the claim isn't eligible any more (a moderator got there
         first, is looking at it now, or asked for more evidence)."""
         claim = await self.s.get(Claim, claim_id, with_for_update=True)

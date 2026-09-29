@@ -75,7 +75,8 @@ class ChecksResult:
     confidence: float | None
     # Internal model's reading of the claim type: {code, confidence, explanation, model}.
     type_suggestion: dict | None = None
-    # The claim's type, or the model's confident suggestion for an unclassified claim.
+    # The claim's type, or for an unclassified claim the type task claim_type_record
+    # may record (the teacher's, or a trusted local model's; see _type_confident).
     effective_type: str | None = None
     evidence_pending: int = 0  # images still waiting for processing
     evaluated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
@@ -148,10 +149,8 @@ def pending_images(material: _Material) -> int:
 
 async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> ChecksResult:
     m = await load_material(session, claim)
-    type_check, suggestion = await _type_confident(session, m)
-    effective = claim.claim_type_code or (
-        suggestion["code"] if suggestion and type_check.passed else None
-    )
+    type_check, suggestion, recorded = await _type_confident(session, m)
+    effective = claim.claim_type_code or recorded
     checks = [
         await _target_in_evidence(session, m, crypto),
         await _required_evidence(session, m, effective),
@@ -457,23 +456,72 @@ async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
     return Check(code, True, "no edit signs in the image metadata")
 
 
-async def _type_confident(session: AsyncSession, m: _Material) -> tuple[Check, dict | None]:
+async def _type_confident(
+    session: AsyncSession, m: _Material
+) -> tuple[Check, dict | None, str | None]:
     """The internal claim-type model agrees with the reporter's type, or reads a type
-    confidently for an unclassified claim."""
-    from app.services.ai import internal  # the internal models (a separate module)
+    confidently for an unclassified claim.
 
-    code = "type_confident"
+    Returns (check, the local model's reading, the type that may be recorded on an
+    unclassified claim). Recording a type is task claim_type_record (medium risk,
+    router.py): the external AI teacher's type (prompt classify_text), or the local
+    model's only when the router trusts it (confident + high recent agreement with the
+    teacher). No teacher: nothing is recorded from the local model alone; the type stays
+    empty (required_evidence can't run) and a moderator classifies the claim."""
+    from app.services.ai import internal, router, teacher  # the AI modules (separate)
+
     claim = m.claim
-    opening = next((e.text for e in m.entries if e.entry_type == "opening"), "")
-    events = " ".join(str(e.get("event", "")) for e in (claim.timeline or []))
-    pred = await internal.classify_claim_type(
-        session,
-        f"{claim.title}\n{opening}\n{events}",
-        direction=claim.direction,
-        reporter_role=claim.reporter_role,
-        target_type="claim",
-        target_id=claim.id,
-    )
+    text = teacher.claim_text(claim, m.entries)
+    target = {"target_type": "claim", "target_id": claim.id}
+    kinds = {"direction": claim.direction, "reporter_role": claim.reporter_role}
+    routed = None
+    if claim.claim_type_code:  # the reporter's type: the model only agrees or not
+        pred = await internal.classify_claim_type(session, text, **kinds, **target)
+    else:
+        routed = await router.run_task(
+            session,
+            "claim_type_record",
+            local=lambda: internal.classify_claim_type(session, text, **kinds, **target),
+            teacher=teacher.asker(
+                session,
+                internal.CLAIM_TYPE,
+                text,
+                context=teacher.claim_context(claim.direction),
+                **kinds,
+                **target,
+            ),
+            model=internal.CLAIM_TYPE,
+            text=text,
+            **target,
+        )
+        pred = routed.local
+    check, suggestion = await _type_check(session, claim, pred)
+    if routed is None:
+        return check, suggestion, None
+    recorded = None
+    if routed.engine == "teacher":
+        recorded = routed.label if await _type_fits(session, claim, routed.label) else None
+        shown = recorded or routed.label or "none of the types"
+        check.detail += f"; the external AI reads {shown}"
+    elif routed.engine == "local" and routed.reason == "local_trusted":
+        recorded = suggestion["code"] if suggestion and check.passed else None
+    elif suggestion:
+        check.detail += "; not recorded without the external AI (a moderator classifies it)"
+    check.data = {
+        **check.data,
+        "route": {"engine": routed.engine, "reason": routed.reason, "recorded": recorded},
+    }
+    return check, suggestion, recorded
+
+
+async def _type_fits(session: AsyncSession, claim: Claim, code: str | None) -> bool:
+    ctype = await session.get(ClaimType, code) if code else None
+    return bool(ctype and ctype.active and ctype.direction in (claim.direction, "either"))
+
+
+async def _type_check(session: AsyncSession, claim: Claim, pred) -> tuple[Check, dict | None]:
+    """The local model's reading as a check (it weighs in the confidence)."""
+    code = "type_confident"
     if pred is None:
         return Check(code, None, "no claim-type model available yet"), None
     suggestion = {
@@ -487,9 +535,7 @@ async def _type_confident(session: AsyncSession, m: _Material) -> tuple[Check, d
         agrees = pred.label == claim.claim_type_code
         detail = f"the model agrees: {reading}" if agrees else f"the model reads {reading}"
         return Check(code, agrees, detail, data=suggestion), suggestion
-    ctype = await session.get(ClaimType, pred.label)
-    fits = bool(ctype and ctype.active and ctype.direction in (claim.direction, "either"))
-    if not fits:
+    if not await _type_fits(session, claim, pred.label):
         detail = f"the model reads {reading}, which doesn't fit this claim"
         return Check(code, False, detail, data=suggestion), suggestion
     min_conf = float(await get_setting(session, "ai_type_confidence_min"))

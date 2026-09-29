@@ -28,7 +28,8 @@ from botocore.exceptions import ClientError
 from PIL import Image as PILImage
 from PIL import ImageOps
 from redis.asyncio import Redis
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import get_crypto
@@ -326,30 +327,34 @@ class MediaService:
         return own
 
     async def _store_image(self, m: Media, store: Profile) -> Image:
-        existing = await self.s.scalar(
+        """The store's index entry for this photo (one per store and sha256). Insert or
+        keep the existing row in one statement: the same photo posted twice at the same
+        moment (two tabs) must not fail on the unique index."""
+        await self.s.execute(
+            insert(Image)
+            .values(
+                source="store_photo",
+                status="indexed",
+                profile_id=store.id,
+                storage_key=m.thumb_key,
+                sha256=m.sha256,
+                phash=m.phash,
+                width=m.width,
+                height=m.height,
+                indexed_at=datetime.now(UTC),
+            )
+            .on_conflict_do_nothing(
+                index_elements=["profile_id", "sha256"],
+                index_where=text("source = 'store_photo'"),
+            )
+        )
+        return await self.s.scalar(
             select(Image).where(
                 Image.profile_id == store.id,
                 Image.source == "store_photo",
                 Image.sha256 == m.sha256,
             )
         )
-        if existing is not None:
-            return existing
-        image = Image(
-            source="store_photo",
-            status="indexed",
-            profile_id=store.id,
-            storage_key=m.thumb_key,
-            sha256=m.sha256,
-            phash=m.phash,
-            width=m.width,
-            height=m.height,
-            indexed_at=datetime.now(UTC),
-        )
-        self.s.add(image)
-        await self.s.flush()
-        await self.s.refresh(image)
-        return image
 
     async def _photo_fact(
         self, image: Image, user: User, own_profiles: set[uuid.UUID], seen_earlier: bool

@@ -11,6 +11,11 @@
      is needed after changing it (just restart).
    - WhatsApp live (optional): `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (regenerate the token that
      morning), your phone registered as a test recipient (README, "WhatsApp notifications").
+   - External AI (optional): `GEMINI_API_KEY` (and/or `GROQ_API_KEY`, `OPENROUTER_API_KEY`). With a key,
+     Gemini also reads the evidence screenshots (Arabic script too). **Without a key everything still
+     works:** internal models + rules, and fast-track = deterministic evidence checks + moderator final
+     review. Rehearse once with the key: answers are cached, so the same questions replay on stage.
+   - `COMMUNITY_ENABLED=true` and `AI_ENABLED=true` (default) for steps 12-17.
 2. Seed and start:
 ```bash
 cd backend
@@ -77,7 +82,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
 
 12. **Communities** (public talk, readable without signing in; cheat sheet "Step 12"):
-   - Feed: `GET /feed?tab=hot`, then `tab=latest`, `tab=top&period=week`, `tab=unanswered` (the Tayara question) → different orders from the same posts; `?community=delivery` or `?language=ar` filters. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
+   - Feed: `GET /feed?tab=hot`, then `tab=latest`, `tab=top&period=week`, `tab=most_discussed`, `tab=unanswered` (the Tayara question) → different orders from the same posts. Filters: `?community=delivery`, `?language=ar`, `?kind=store_post&verified_only=true&min_price=60&max_price=100`, `?has_media=true`. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
    - Question with an **accepted answer** (pinned first, "helpful" votes, replies nested) + the fact card of the mentioned Chic store: `GET /posts/{id}` then `GET /posts/{id}/comments`. The sizes thread shows replies 3 levels deep; the COD payback thread is in Delivery.
    - **Store posts**: Chic's post (price + photo, author = the verified store). Promo Nabeul's post reuses Chic's **registered** photo → public fact on the photo ("registered original of instagram chic.store.demo") and Chic's owner got a "photo used elsewhere" notification.
    - Live rules in the composer (`POST /content-check` or `POST /posts`): "Call me on 22 123 456" → refused, the number is highlighted; "this seller is a na9ab" → refused with "describe the facts or file a claim"; `@chic.store.demo` → resolved mention of the verified store.
