@@ -47,8 +47,8 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Write tests for every service; run `ruff` and `pytest` before committing.
 
 ## Dev notes
-- Main dev environment: **Ubuntu (WSL2) + Docker Engine**, project in `~/trustlinktn` (not `/mnt/...`: slow). Docker Desktop is not used (RAM).
-- Git auth from WSL uses Windows' Git Credential Manager (`credential.helper` set globally).
+- **Project, code, uv and Claude run on Windows** (`E:	rustlinktn`). **Only the services** (Postgres, Redis, SeaweedFS) run in **WSL2 Ubuntu with Docker Engine**; Docker Desktop is not used (RAM). Windows reaches them on 127.0.0.1 (WSL port forwarding).
+- Start / stop services from Windows: `services-start.cmd` / `services-stop.cmd` (= `wsl -d Ubuntu docker compose up -d` / `stop`). Any other docker command: prefix with `wsl -d Ubuntu`.
 - Windows: use 127.0.0.1, not localhost (IPv6 stall). Use asyncpg, not psycopg async (Proactor loop unsupported).
 - Commands: see README.md.
 

@@ -3,19 +3,22 @@
 Evidence-backed scam and abuse reporting for Tunisian online commerce. See `docs/project-context.md`.
 
 ## Requirements
-Docker (Engine on Linux / WSL2 Ubuntu; Docker Desktop not needed), [uv](https://docs.astral.sh/uv/).
+[uv](https://docs.astral.sh/uv/) on Windows, and Docker Engine inside WSL2 Ubuntu for the services (Docker Desktop not needed).
+
+Services (Postgres, Redis, storage) from Windows: `services-start.cmd` / `services-stop.cmd`
+(= `wsl -d Ubuntu docker compose up -d` / `stop`).
 
 Browser automation (store checks) needs Chromium + its system libraries once:
 ```bash
 cd backend
 uv run playwright install chromium
-sudo .venv/bin/playwright install-deps chromium
+# Linux only (e.g. the backend/worker containers): sudo .venv/bin/playwright install-deps chromium
 ```
 
 ## Setup
 ```bash
 cp .env.example .env        # then change every secret
-docker compose up -d        # Postgres 18 + pgvector, Redis, SeaweedFS (S3)
+services-start.cmd          # Postgres 18 + pgvector, Redis, SeaweedFS (S3) in Ubuntu
 cd backend
 uv sync
 uv run alembic upgrade head
