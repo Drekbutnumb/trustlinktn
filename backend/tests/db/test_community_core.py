@@ -666,7 +666,7 @@ async def test_seen_earlier_names_only_public_stores(
 
     post = await store_post(public_photo)
     fact = post["media"][0]["facts"]["seen_earlier_on"]
-    assert fact["profile_id"] == str(public_store.id) and fact["match"] == "identical"
+    assert fact["handle"] == public_store.current_handle and fact["match"] == "identical"
 
 
 async def test_same_store_photo_at_the_same_moment(engine, session, verified_stores, member):
@@ -682,13 +682,13 @@ async def test_same_store_photo_at_the_same_moment(engine, session, verified_sto
     store = await verified_stores.add(uuid.UUID(owner_id))
     m = Media(sha256=hashlib.sha256(b"same photo").digest(), phash=123, width=10, height=10)
     async with AsyncSession(engine) as a, AsyncSession(engine) as b:
-        first = await MediaService(a, None, None, None, "b")._store_image(m, store)
+        first_id = (await MediaService(a, None, None, None, "b")._store_image(m, store)).id
         second = asyncio.create_task(MediaService(b, None, None, None, "b")._store_image(m, store))
         await asyncio.sleep(0.3)  # b waits on a's uncommitted row
         await a.commit()
-        again = await second
+        again_id = (await second).id
         await b.commit()
-        assert again.id == first.id
+        assert again_id == first_id
     count = await session.scalar(
         select(func.count()).where(Image.profile_id == store.id, Image.source == "store_photo")
     )
