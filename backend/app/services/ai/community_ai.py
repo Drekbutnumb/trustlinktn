@@ -33,7 +33,8 @@ from app.services.settings import get_setting
 
 PRICE_MODEL = "price_fact@v1"
 PHOTO_MODEL = "photo_flag@v1"
-PHOTO_FACT_KEYS = ("registered_original_of", "seen_earlier_on")
+# seen_earlier_on_staff: a match on a store that isn't public (staff flag only, never on the post)
+PHOTO_FACT_KEYS = ("registered_original_of", "seen_earlier_on", "seen_earlier_on_staff")
 REASON_BY_LABEL = {"accusation": "accusation", "insult": "offensive"}
 # What the teacher is told the text is (prompt classify_text).
 TEXT_CONTEXT = {
