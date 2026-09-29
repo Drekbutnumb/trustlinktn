@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
+from app.core.tz import tunis_today
 from app.models.claims import (
     ACTIVE_CLAIM_STATUSES,
     Claim,
@@ -179,7 +180,7 @@ class ClaimsService:
             who = " or ".join(ctype.reporter_roles)
             raise ValidationFailedError(f"this report is for {who}s", code="invalid_reporter")
         timeline = self._clean_timeline(timeline)
-        if incident_date > datetime.now(UTC).date():
+        if incident_date > tunis_today():
             raise ValidationFailedError("incident date is in the future", code="invalid_date")
 
         evidence = await self.usable_evidence(user.id, evidence_ids)

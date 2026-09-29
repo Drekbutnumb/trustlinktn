@@ -120,3 +120,17 @@ LEFT (on the big PC):
 3. Demo seed: `uv run python -m app.demo.seed --yes-wipe --admin-phone "<your number>"`.
 4. docs/decisions.md still says communities/AI are "being built" — update.
 5. Merge into `main` and push. Then: design discussion, then the frontend (step 7).
+
+## Big PC session (2026-09-30, `D:\trustlinktn`, same branch)
+DONE: setup (uv sync, CLIP model, Chromium), lint clean, **171 unit + 533 DB tests pass (exit 0)**, including
+the 8 the cloud couldn't run; `alembic check` clean; demo seed OK (~35 s, all tier checks ok);
+`docs/decisions.md` updated; report pack refreshed with the final numbers (numbers.md, traceability.md,
+architecture.md).
+Two Windows-only bugs found and fixed (with tests):
+- **Claim date vs time zone:** the server compared the incident date with the UTC day, so between midnight
+  and 1 AM in Tunisia "today" was refused as "in the future". Now the Tunisian day (`app/core/tz.py`,
+  shared with the admin charts and AI metrics).
+- **Process never exited after face detection:** OpenCV's Windows thread runtime freezes the process at
+  exit once a thread that ran `detectMultiScale` has ended (the seed hung after finishing; the worker would
+  too). Face detection now runs on one long-lived daemon thread (`imaging.find_faces`).
+LEFT: merge into `main` + push, then the design discussion, then the frontend (step 7).

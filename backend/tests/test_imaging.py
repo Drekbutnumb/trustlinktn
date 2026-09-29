@@ -44,3 +44,8 @@ def test_redacted_render_fills_boxes_and_drops_metadata():
     r, g, b = out.convert("RGB").getpixel((70, 75))
     assert max(r, g, b) < 20  # black box (JPEG leaves tiny noise)
     assert not out.getexif()
+
+
+async def test_find_faces_runs_on_the_opencv_thread():
+    assert await imaging.find_faces(imaging.open_image(make_image())) == []
+    assert imaging._cv_thread is not None and imaging._cv_thread.daemon

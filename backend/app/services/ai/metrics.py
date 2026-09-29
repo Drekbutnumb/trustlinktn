@@ -23,13 +23,14 @@ Days are Tunisian days (Africa/Tunis, UTC+1, no DST), like the admin charts.
 """
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from datetime import time as dtime
 from typing import Any
 
 from sqlalchemy import func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.tz import TIMEZONE, TUNIS
 from app.models.ai import AiFeedback
 from app.services.ai.router import (
     RISKS,
@@ -39,8 +40,6 @@ from app.services.ai.router import (
 )
 from app.services.settings import get_setting
 
-TIMEZONE = "Africa/Tunis"  # same days as the admin charts (app.services.admin)
-TUNIS = timezone(timedelta(hours=1), TIMEZONE)  # Windows has no tz database
 MAX_DAYS = 90
 
 _task_col = AiFeedback.detail["task"].astext

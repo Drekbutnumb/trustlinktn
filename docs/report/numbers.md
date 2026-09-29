@@ -1,14 +1,13 @@
 # Numbers for the report
 
-Measured on 2026-09-29 with read-only commands, **while another build was still adding the
-community and AI modules**. Counts that grew during the measurement are marked *moving*:
-re-run the commands below on the final code and replace them. Items marked **TODO** need the
-finished build or a benchmark.
+Measured on 2026-09-30 on the finished backend (communities + AI modules included), with the
+read-only commands below. Re-run them after any later change (the frontend, step 7, is not
+counted yet). Items marked **TODO** need the frontend or a benchmark.
 
 ## How to re-measure (read-only)
 
 ```bash
-cd /e/trustlinktn/backend
+cd backend
 # endpoints, tables, migrations, settings, jobs, lines of code
 TRUSTLINK_AUTOSTART=0 uv run python ../docs/report/scripts/report_numbers.py
 # tests (unit + integration)
@@ -24,16 +23,16 @@ TRUSTLINK_AUTOSTART=0 uv run python ../docs/report/scripts/er_diagrams.py
 
 | Fact | Value |
 |---|---|
-| API paths (OpenAPI) | 181 (*moving*: 135 before the community/AI routes landed) |
-| API operations (path + method) | 199 (*moving*) |
+| API paths (OpenAPI) | 196 (135 before the community and AI modules) |
+| API operations (path + method) | 216 |
 | Versioned prefix | `/api/v1` (health checks outside) |
-| Router files in `app/api/v1` | 23 (+ `community_schemas.py`, shared models) |
+| Router files in `app/api/v1` | 24 (+ `community_schemas.py`, shared models) |
 
-Operations per area (snapshot): community 43, admin 25, orders/ratings/trust cards 21, AI 14,
-public pages 10, stores 9, moderation: claims 9, community moderation 8, images 7,
+Operations per area: community 44, AI 27, admin 25, orders/ratings/trust cards 21,
+public pages 10, stores 10, moderation: claims 9, community moderation 8, images 8,
 internal identity 6, moderation: evidence 6, claims 5, outcomes 5, appeals 4, auth 4,
-lookup 4, moderation: trust score 4, dev (demo tools) 4, moderation: users 3, evidence 3,
-health 2, me 2, reference 1.
+lookup 4, moderation: trust score 4, dev (demo tools) 4, me 3, moderation: users 3,
+evidence 3, health 2, reference 1.
 
 ## Database
 
@@ -61,29 +60,29 @@ Reference data (dev DB after migrations): 17 claim types (7 buyer/store, 10 deli
 |---|---|
 | Outbox job types | 16 |
 | Worker functions | 12 |
-| Cron jobs | 8 (outbox dispatch every 3 s, claim deadlines, reminders, expiries, nightly score decay, AI watcher) |
+| Cron jobs | 11 (outbox dispatch every 3 s, close unanswered claims, deadline reminders, expire uploads, expire ownership challenges, end suspensions, nightly score decay, AI models warm-up, nightly AI retrain, AI watcher, community media cleanup) |
 | Outbox retry policy | up to 5 runs per job, then admin retry |
-| Tunable settings | 145 (core 42, AI 54, community 49), editable live by admins |
+| Tunable settings | 162 (core 42, AI 69, community 51), editable live by admins |
 
 ## Code size (Python, backend)
 
-Files / all lines / non-blank non-comment lines (docstrings included). *Moving*.
+Files / all lines / non-blank non-comment lines (docstrings included).
 
 | Area | Files | Lines | Code lines |
 |---|---:|---:|---:|
-| `app/services/` (core) | 41 | 9,105 | 7,925 |
-| `app/services/ai/` | 19 | 6,352 | 5,417 |
-| `app/services/community/` | 17 | 5,601 | 4,863 |
+| `app/services/` (core) | 42 | 9,855 | 8,537 |
+| `app/services/ai/` | 23 | 9,123 | 7,755 |
+| `app/services/community/` | 18 | 5,970 | 5,171 |
 | `app/services/identity/` | 4 | 860 | 732 |
-| `app/api/` | 28 | 7,249 | 5,694 |
+| `app/api/` | 29 | 9,376 | 7,445 |
 | `app/models/` | 12 | 1,642 | 1,300 |
-| `app/demo/` | 4 | 1,348 | 1,249 |
-| `app/core/` | 6 | 410 | 304 |
-| `app/workers/` | 2 | 204 | 161 |
-| `app/` root files | 6 | 370 | 316 |
+| `app/demo/` | 4 | 2,419 | 2,281 |
+| `app/core/` | 8 | 457 | 343 |
+| `app/workers/` | 2 | 217 | 169 |
+| `app/` root files | 6 | 415 | 351 |
 | `alembic/` | 22 | 2,627 | 2,279 |
-| `tests/` | 41 | 10,855 | 8,718 |
-| **Total** | **204** | **46,623** | **38,958** |
+| `tests/` | 54 | 16,698 | 13,550 |
+| **Total** | **226** | **59,659** | **49,913** |
 
 Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript line count.
 
@@ -91,11 +90,11 @@ Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript
 
 | Fact | Value |
 |---|---|
-| Tests collected (all) | 573 (*moving*: 437 → 539 → 573 during the measurement) |
-| Unit tests (no services) | 147 |
-| Integration tests (real Postgres, Redis, S3) | 426 |
-| Test files | 36 (`tests/` + `tests/db/`) |
-| Pass rate, duration, exit code of the final run | **TODO** (full run on the finished build: `uv run pytest -m "integration or not integration"`) |
+| Tests collected (all) | 704 |
+| Unit tests (no services) | 171 |
+| Integration tests (real Postgres, Redis, S3) | 533 |
+| Test files | 49 (`tests/` 14 + `tests/db/` 35) |
+| Final run (2026-09-30, Windows 10 + WSL2 services, 3 workers) | 100 % pass, exit code 0: unit 171 in 5.7 s (`uv run pytest -q -n 3`), integration 533 in 3 min 2 s (`uv run pytest -m integration -n 3 -q`) |
 | Coverage | **TODO** (optional: `uv run pytest --cov=app -m "integration or not integration"`, needs `pytest-cov`) |
 
 ## Measured behaviour (from the build notes, `docs/project-context.md` section 15)
@@ -109,8 +108,9 @@ Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript
 | TikTok bio-code check | verified live on two accounts |
 | Services memory limits | Postgres 384 MB, Redis 128 MB, SeaweedFS 384 MB (actual use ~200 MB in total) |
 | Services cold start (WSL) | ~30 s |
-| Demo seed rebuild | ~1 min, 16 personas |
-| AI seed data (snapshot) | 478 claim-type examples over 17 types, 67 Derja glossary terms, 24 help topics |
+| Demo seed rebuild | ~35 s, 17 personas (+ the admin), 6 stores, 6 communities, 20 posts, 56 comments (2026-09-30) |
+| AI seed data | 478 claim-type examples over 17 types, 237 accusation/insult examples (3 labels), 494 help-intent examples over 27 topics, 81 Derja glossary terms |
+| Claim-type model on the demo seed | v2 (seed files + 15 moderator labels) macro-F1 0.76 on its holdout, same as v1 → activated (the seed's small holdout; not a benchmark) |
 | Fast-track threshold | 0.9 (weighted share of passed checks), evidence wait 10 min (settings) |
 
 ## TODO: numbers that need the finished build or a benchmark
@@ -128,4 +128,4 @@ Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript
 | Ownership check time (Playwright) | Worker logs of `check_ownership_job` per platform |
 | Lookup latency | p50 / p95 of `POST /lookup/store` and `POST /lookup/phone` on the demo data |
 | Worker peak RAM | Task Manager while processing evidence (CLIP + OCR + Chromium loaded); compare with the 2 GB WSL cap |
-| Final endpoint / table / test counts | Re-run the commands at the top of this file |
+| Final counts after the frontend | Re-run the commands at the top of this file |

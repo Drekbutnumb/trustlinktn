@@ -261,6 +261,30 @@ async def test_future_date_rejected(api, signup):
     assert r.json()["error"]["code"] == "invalid_date"
 
 
+async def test_date_is_the_tunisian_day(api, signup, monkeypatch):
+    """00:30 in Tunisia is still yesterday in UTC: today's claim must be accepted."""
+    import app.core.tz as tz
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tzinfo=None):
+            return datetime(2026, 9, 29, 23, 30, tzinfo=UTC).astimezone(tzinfo)
+
+    monkeypatch.setattr(tz, "datetime", Clock)
+    headers, _ = await signup(BUYER)
+    ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
+    r = await api.post(
+        "/api/v1/claims", json=claim_body(ids, incident_date="2026-09-30"), headers=headers
+    )
+    assert r.status_code == 201, r.text
+    ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
+    body = claim_body(ids, target={"type": "phone", "value": SELLER_PHONE})
+    r = await api.post(
+        "/api/v1/claims", json={**body, "incident_date": "2026-10-01"}, headers=headers
+    )
+    assert r.json()["error"]["code"] == "invalid_date"
+
+
 # ---------- reading ----------
 
 

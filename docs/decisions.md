@@ -197,7 +197,7 @@ Follow these exactly:
 - **Positive history:** only buyer-confirmed delivered orders count.
 - **Trust card:** opt-in public page for verified stores, QR, "check it's really them" (match / no match).
 
-## Communities (2026-09-29, being built)
+## Communities (2026-09-29, done)
 - **Talk vs claims:** community posts describe facts and ask questions; **accusations belong in a claim
   with evidence.** Label words are blocked with a "file a claim" hint (setting can switch to "warn").
   Phone numbers are never allowed in posts or comments.
@@ -218,7 +218,8 @@ Follow these exactly:
 
 ## AI
 - **Step 5 postponed** (2026-09-28: needed a provider key and Derja samples), then **resumed on 2026-09-29
-  as a hybrid AI module** (being built; check the code for what is finished).
+  as a hybrid AI module** (done; still open from step 5: full LLM reasoning brief, redaction labels on
+  OCR words).
 - **Hybrid:** internal local models (scikit-learn, CPU only, trained from seed files in Derja / Arabizi /
   French + moderator labels) + **free external providers tried in order Gemini -> Groq -> OpenRouter**
   (setting `ai_provider_order`, one internal interface `complete()`) + rules as the last fallback.

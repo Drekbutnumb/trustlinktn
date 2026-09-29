@@ -10,7 +10,7 @@
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from redis.asyncio import Redis
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.core.tz import TIMEZONE, TUNIS
 from app.models.claims import (
     Claim,
     ClaimOutcome,
@@ -43,8 +44,6 @@ from app.services.sanctions import SanctionService, active_kinds, revoke_all_ses
 from app.services.settings import DEFAULTS
 
 ROLES = ("user", "moderator", "admin")
-TIMEZONE = "Africa/Tunis"  # chart days are Tunisian days (UTC+1, no DST)
-TUNIS = timezone(timedelta(hours=1), TIMEZONE)  # Windows has no tz database
 
 # Settings where a too-small value breaks the app (division by zero, no window at all).
 SETTING_MINIMUMS: dict[str, float] = {

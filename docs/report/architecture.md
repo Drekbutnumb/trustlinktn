@@ -1,8 +1,7 @@
 # System architecture
 
-Snapshot of the code on 2026-09-29. The community core routes (`community.py`, `community_feed.py`)
-and the AI routes (`ai.py`) were still being built when this was written: lines marked
-**(in build)** must be checked against the final code. Numbers are in [numbers.md](numbers.md).
+Snapshot of the code on 2026-09-29, checked against the finished backend on 2026-09-30.
+Numbers are in [numbers.md](numbers.md).
 
 ## 1. Overview
 
@@ -166,8 +165,8 @@ Job types (16, `app/services/outbox.py` + module `events.py` files):
 
 Cron jobs: outbox dispatch (3 s), close unanswered claims (15 min), deadline reminders (30 min),
 expire pending uploads (hourly), expire ownership challenges (hourly), end timed suspensions
-(hourly), recompute all scores (03:00, age decay), AI watcher (`run_watcher`), plus the
-community/AI module crons (e.g. nightly model retraining) **(in build)**.
+(hourly), recompute all scores (03:00, age decay), AI watcher (`run_watcher`, hourly), AI models
+warm-up (hourly), nightly AI model retraining (03:30), community media cleanup (04:20).
 
 ## 6. Modules
 
@@ -192,10 +191,10 @@ community/AI module crons (e.g. nightly model retraining) **(in build)**.
 | `admin.py` | Stats, users, roles, settings, lookup tables, audit log, jobs, carriers |
 | `reference.py` | Form data from the lookup tables |
 | `internal_identity.py` | Dev/staff identity graph tools (internal key) |
-| `community.py` | Communities, follows, posts, nested comments, accepted answers, reactions, media upload, my posts/saved **(in build)** |
-| `community_feed.py` | Feed tabs, not interested, suggestions, verified-store directory, store pages and follows, search **(in build)** |
+| `community.py` | Communities, follows, posts, nested comments, accepted answers, reactions, media upload, my posts/saved |
+| `community_feed.py` | Feed tabs, not interested, suggestions, verified-store directory, store pages and follows, search |
 | `community_moderation.py` | Content reports, live text check, posting limits, content queue |
-| `ai.py` | Assistant, help topics, translation, claim helper, reply draft, post caption, claim brief for moderators, provider status, watcher and briefing (admin) **(in build)** |
+| `ai.py` | Assistant, help topics, translation, claim helper, reply draft, post caption, claim brief for moderators, provider status, watcher and briefing (admin) |
 | `dev.py` | Demo tools (dev only): personas, login-as, inbox, expire deadline |
 
 ### Core services (`app/services`)

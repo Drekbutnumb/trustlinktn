@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import get_crypto
 from app.core.rate_limit import hit
+from app.core.tz import tunis_today
 from app.models.claims import ClaimType, Evidence, EvidenceKind
 from app.models.commerce import Carrier
 from app.models.users import User
@@ -329,7 +330,7 @@ def _date_in(sentence: str, today: date) -> str | None:
 
 def rules_timeline(story: str, today: date | None = None) -> list[dict[str, Any]]:
     """Sentences of the story that carry a date, as dated events (oldest first)."""
-    today = today or date.today()
+    today = today or tunis_today()
     events = []
     for sentence in _SENTENCE.findall(story):
         at = _date_in(sentence, today)

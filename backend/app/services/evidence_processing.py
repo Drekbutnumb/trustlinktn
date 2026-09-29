@@ -96,7 +96,7 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         indexed.width, indexed.height = shown.width, shown.height
 
         if get_settings().face_detection:
-            for box in await asyncio.to_thread(imaging.detect_faces, img):
+            for box in await imaging.find_faces(img):
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
         await _read_text(session, ev, shown, reading)
 
