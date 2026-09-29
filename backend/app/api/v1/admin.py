@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -29,6 +29,8 @@ def get_admin_service(session: DbSession, redis: RedisDep) -> AdminService:
 
 
 Service = Annotated[AdminService, Depends(get_admin_service)]
+# Codes of lookup tables (claim types, evidence kinds): short, lowercase, stable.
+Code = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,32}$")]
 
 
 # ---------- schemas ----------
@@ -106,13 +108,15 @@ class RoleIn(BaseModel):
 
 
 class SettingIn(BaseModel):
-    value: int | float | bool | str
+    value: int | float | bool | str | list[str]
 
 
 class ClaimTypeIn(BaseModel):
     description: str | None = Field(default=None, max_length=500)
-    direction: Literal["buyer_to_seller", "seller_to_buyer", "either"] | None = None
+    direction: Literal["buyer_to_seller", "seller_to_buyer", "either", "to_delivery"] | None = None
     required_evidence: list[list[str]] | None = None
+    # Who may file it ("buyer", "store"), e.g. delivery reports; null or [] = anyone.
+    reporter_roles: list[Literal["buyer", "store"]] | None = None
     weight: float | None = Field(default=None, ge=0, le=5)
     response_window_days: int | None = Field(default=None, ge=1, le=90)
     active: bool | None = None
@@ -123,6 +127,7 @@ class ClaimTypeOut(BaseModel):
     description: str
     direction: str
     required_evidence: list[list[str]]
+    reporter_roles: list[str] | None
     weight: float
     response_window_days: int
     active: bool
@@ -134,6 +139,7 @@ class ClaimTypeOut(BaseModel):
             description=t.description,
             direction=t.direction,
             required_evidence=t.required_evidence,
+            reporter_roles=t.reporter_roles,
             weight=t.weight,
             response_window_days=t.response_window_days,
             active=t.active,
@@ -241,6 +247,16 @@ async def stats(_: Admin, svc: Service) -> dict[str, Any]:
     return await svc.stats()
 
 
+@router.get("/stats/timeseries")
+async def stats_timeseries(
+    _: Admin, svc: Service, days: int = Query(default=30, ge=1, le=365)
+) -> dict[str, Any]:
+    """Charts: per day, claims filed / approved / closed (by outcome category) and
+    lookups; totals by claim type, platform and direction; average hours to the
+    first moderation decision."""
+    return await svc.timeseries(days)
+
+
 # ---------- users ----------
 
 
@@ -313,10 +329,15 @@ async def list_claim_types(_: Admin, session: DbSession) -> list[ClaimTypeOut]:
 
 @router.put("/claim-types/{code}", response_model=ClaimTypeOut)
 async def upsert_claim_type(
-    code: str, body: ClaimTypeIn, admin: Admin, svc: Service
+    code: Code, body: ClaimTypeIn, admin: Admin, svc: Service
 ) -> ClaimTypeOut:
-    """Create or update. Switching `active` off hides it from new claims."""
-    ctype = await svc.upsert_claim_type(admin, code, body.model_dump(exclude_none=True))
+    """Create or update. Switching `active` off hides it from new claims.
+    reporter_roles: send null or [] to let anyone file it."""
+    data = body.model_dump(exclude_unset=True)
+    data = {k: v for k, v in data.items() if v is not None or k == "reporter_roles"}
+    if "reporter_roles" in data:
+        data["reporter_roles"] = sorted(set(data["reporter_roles"] or [])) or None
+    ctype = await svc.upsert_claim_type(admin, code, data)
     await svc.s.commit()
     return ClaimTypeOut.of(ctype)
 
@@ -346,7 +367,7 @@ async def list_evidence_kinds(_: Admin, session: DbSession) -> list[EvidenceKind
 
 @router.put("/evidence-kinds/{code}", response_model=EvidenceKindOut)
 async def upsert_evidence_kind(
-    code: str, body: EvidenceKindIn, admin: Admin, svc: Service
+    code: Code, body: EvidenceKindIn, admin: Admin, svc: Service
 ) -> EvidenceKindOut:
     kind = await svc.upsert_evidence_kind(admin, code, body.description, body.active)
     await svc.s.commit()
@@ -376,7 +397,7 @@ async def audit_log(
 async def list_jobs(
     _: Admin,
     svc: Service,
-    state: Literal["all", "waiting", "failing"] = "waiting",
+    state: Literal["all", "waiting", "parked", "failing"] = "waiting",
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[JobOut]:
     return [JobOut.of(j) for j in await svc.jobs(state, limit)]

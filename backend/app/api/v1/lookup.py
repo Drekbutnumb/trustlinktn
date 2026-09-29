@@ -1,5 +1,6 @@
 """Lookup only: you must know the store link or number. Nothing here lists people."""
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -7,7 +8,15 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, DbSession, RedisDep
 from app.core.crypto import get_crypto
-from app.services.lookup import BuyerReport, LookupResult, LookupService, SideFacts
+from app.services.image_match import PhotoFacts
+from app.services.lookup import (
+    BuyerReport,
+    CarrierSummary,
+    LookupResult,
+    LookupService,
+    SideFacts,
+    StoreFacts,
+)
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
 
@@ -29,6 +38,8 @@ class PhoneLookupIn(BaseModel):
 
 class SideOut(BaseModel):
     under_review: int
+    # Under review: count + type only (no details, no verdict).
+    under_review_by_type: dict[str, int]
     reviewed_total: int
     by_type: dict[str, int]
     by_status: dict[str, int]
@@ -66,7 +77,7 @@ class BuyerReportOut(BaseModel):
         return cls(
             reported=r.reported,
             total=r.total,
-            distinct_stores=r.distinct_stores,
+            distinct_stores=r.distinct_reporters,
             items=[BuyerReportItemOut(**i.__dict__) for i in r.items],
             tier=r.tier,
             orders_delivered_confirmed=r.orders_delivered_confirmed,
@@ -75,10 +86,96 @@ class BuyerReportOut(BaseModel):
         )
 
 
+class AgentReportItemOut(BaseModel):
+    month: str  # YYYY-MM
+    type: str
+    status: str
+    outcome: str | None
+    agent_replied: bool
+
+
+class AgentReportOut(BaseModel):
+    """Private report for verified stores about a number as a delivery agent."""
+
+    reported: bool  # false = not found
+    total: int
+    distinct_reporters: int  # buyers and stores, never who
+    items: list[AgentReportItemOut]
+    tier: str
+    watermark: str  # same code as the buyer report of this lookup (logged)
+
+    @classmethod
+    def of(cls, r: BuyerReport) -> "AgentReportOut":
+        return cls(
+            reported=r.reported,
+            total=r.total,
+            distinct_reporters=r.distinct_reporters,
+            items=[
+                AgentReportItemOut(
+                    month=i.month,
+                    type=i.type,
+                    status=i.status,
+                    outcome=i.outcome,
+                    agent_replied=i.buyer_replied,
+                )
+                for i in r.items
+            ],
+            tier=r.tier,
+            watermark=r.watermark,
+        )
+
+
+class OtherStoreOut(BaseModel):
+    platform: str | None = None
+    handle: str | None = None
+    url: str | None = None
+
+
+class PhotoExampleOut(BaseModel):
+    """One photo of this store also seen elsewhere: our copy of both photos."""
+
+    match: str  # identical | same_photo | similar
+    photo_url: str | None = None  # this store's photo (short-lived link)
+    other_photo_url: str | None = None  # the earlier copy
+    other_store: OtherStoreOut | None = None
+    other_first_seen: str | None = None  # ISO date
+
+
 class PhotosOut(BaseModel):
     photos_indexed: int  # store photos we have seen and fingerprinted
-    also_on_other_stores: int  # of those, how many also appear on other stores
+    # of those, how many another store registered as its original no later than we
+    # first saw it here (the first store to register a photo is never counted)
+    also_on_other_stores: int
     originals_registered: int  # photos this store registered as its own originals
+    examples: list[PhotoExampleOut] = []  # a few of those photos, side by side
+
+    @classmethod
+    def of(cls, p: PhotoFacts) -> "PhotosOut":
+        return cls(
+            photos_indexed=p.photos_indexed,
+            also_on_other_stores=p.also_on_other_stores,
+            originals_registered=p.originals_registered,
+            examples=[PhotoExampleOut(**e) for e in getattr(p, "examples", None) or []],
+        )
+
+
+class StoreFactsOut(BaseModel):
+    """Public fact sheet of a store. Facts only, never a verdict."""
+
+    owner_verified: bool  # badge "Owner verified" (never "trusted")
+    verified_since: datetime | None
+    first_seen: datetime | None  # first time TrustLinkTN saw this store
+    current_handle: str | None
+    previous_handles: list[str]  # name-change history, oldest first
+    name_changes: int
+    # Response record, on reviewed claims filed by buyers.
+    reviewed_claims: int
+    answered: int  # the store replied in the thread
+    settled: int  # resolved by agreement
+
+    @classmethod
+    def of(cls, f: StoreFacts) -> "StoreFactsOut":
+        return cls(**f.__dict__, name_changes=len(f.previous_handles))
 
 
 class RatingsOut(BaseModel):
@@ -121,8 +218,13 @@ class LookupOut(BaseModel):
     # Delivery: claims against the company (carrier lookups), or against this number
     # as a delivery agent (the agent / staff: facts; verified stores: report).
     claims_as_delivery: SideOut | None = None
-    delivery_agent_report: BuyerReportOut | None = None
+    delivery_agent_report: AgentReportOut | None = None
     delivery_stats: CarrierStatsOut | None = None
+    # Store lookups: the store's public fact sheet. null for other lookups.
+    store: StoreFactsOut | None = None
+    # True = a share / short link we couldn't match: ask for the page address
+    # (the zeros above mean "nothing matched this link", not "nothing on record").
+    link_unresolved: bool = False
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
@@ -134,13 +236,15 @@ class LookupOut(BaseModel):
             buyer_report=BuyerReportOut.of(r.buyer_report) if r.buyer_report else None,
             is_self=r.is_self,
             claims_as_delivery=SideOut.of(r.delivery_side) if r.delivery_side else None,
-            delivery_agent_report=BuyerReportOut.of(r.delivery_report)
+            delivery_agent_report=AgentReportOut.of(r.delivery_report)
             if r.delivery_report
             else None,
             delivery_stats=CarrierStatsOut(**r.delivery_stats.__dict__)
             if r.delivery_stats
             else None,
-            photos=PhotosOut(**r.photos.__dict__) if r.photos else None,
+            store=StoreFactsOut.of(r.store) if r.store else None,
+            link_unresolved=r.link_unresolved,
+            photos=PhotosOut.of(r.photos) if r.photos else None,
             commerce=CommerceOut(
                 orders_delivered_confirmed=r.commerce.orders_delivered_confirmed,
                 distinct_buyers=r.commerce.distinct_buyers,
@@ -179,3 +283,28 @@ async def lookup_carrier(body: CarrierLookupIn, request: Request, svc: Service) 
     result = await svc.carrier(body.carrier, user=None, ip=_ip(request))
     await svc.s.commit()
     return LookupOut.of(result)
+
+
+class CarrierOut(BaseModel):
+    code: str
+    name: str
+    website: str | None
+    claims: SideOut  # claims filed against the company
+    stats: CarrierStatsOut
+
+    @classmethod
+    def of(cls, c: CarrierSummary) -> "CarrierOut":
+        return cls(
+            code=c.code,
+            name=c.name,
+            website=c.website,
+            claims=SideOut.of(c.claims),
+            stats=CarrierStatsOut(**c.stats.__dict__),
+        )
+
+
+@router.get("/carriers", response_model=list[CarrierOut])
+async def list_carriers(svc: Service) -> list[CarrierOut]:
+    """Public. Every active delivery company with its facts. Companies only:
+    individual delivery agents are never listed or public."""
+    return [CarrierOut.of(c) for c in await svc.carriers()]

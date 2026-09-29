@@ -57,8 +57,12 @@ async def pending(_: Staff, session: DbSession) -> list[ScoreOut]:
 
 @router.post("/moderation/scores/{cluster_id}/{side}/confirm", response_model=ScoreOut)
 async def confirm(
-    cluster_id: uuid.UUID, side: Literal["seller", "buyer"], mod: Staff, session: DbSession
+    cluster_id: uuid.UUID,
+    side: Literal["seller", "buyer", "delivery"],
+    mod: Staff,
+    session: DbSession,
 ) -> ScoreOut:
+    """Confirms the top tier. A moderator involved in the target's claims can't."""
     row = await TrustScoreService(session).confirm_top_tier(mod, cluster_id, side)
     await session.commit()
     return ScoreOut.of(row)

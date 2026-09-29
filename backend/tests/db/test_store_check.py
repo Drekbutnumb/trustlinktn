@@ -136,6 +136,7 @@ async def test_blocked_check_keeps_challenge_open(api, signup, session, checker_
     await session.commit()
     r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}", headers=owner)
     assert (r.json()["status"], r.json()["last_check_result"]) == ("pending", "blocked")
+    assert "screenshot" in r.json()["last_check_message"]
 
 
 async def test_check_is_idempotent(api, signup, session, checker_for):
@@ -240,3 +241,141 @@ async def test_recycled_handle_is_not_linked(session, checker_for):
     }
     await checker_for(fake_fetcher("ok", profile=other_account)).snapshot_profile(profile)
     assert profile.platform_internal_id == "1111"  # untouched, nothing linked
+
+
+# ---------- failures, recycled handles, short links, staff snapshots ----------
+
+
+def test_real_browser_works_on_the_dev_server_loop(site):
+    """`fastapi dev` (reload) runs on a SelectorEventLoop on Windows: still works."""
+    import asyncio
+    import sys
+
+    if sys.platform != "win32":
+        pytest.skip("Windows event loop specific")
+    page = asyncio.run(fetch_page(f"{site}/store"), loop_factory=asyncio.SelectorEventLoop)
+    assert page.result == "ok" and "TL-7F3K9Q" in page.searchable_text
+
+
+async def test_unreachable_page_is_an_error_not_a_crash():
+    assert (await fetch_page("http://127.0.0.1:9/nothing", timeout_ms=3_000)).result == "error"
+
+
+async def test_crashed_check_goes_back_to_pending(api, signup, session, checker_for):
+    owner, challenge = await start_and_request(api, signup)
+
+    async def broken(url):
+        raise RuntimeError("Execution context was destroyed")
+
+    assert await checker_for(broken).run_check(challenge["id"]) == "pending"
+    await session.commit()
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}", headers=owner)
+    assert (r.json()["status"], r.json()["last_check_result"]) == ("pending", "error")
+
+    # Storage down while saving the snapshot: rolled back, still retryable.
+    r = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/check", headers=owner)
+    assert r.json()["status"] == "checking"
+
+    class StorageDown:
+        def put_object(self, **kwargs):
+            raise OSError("storage down")
+
+    svc = StoreCheckService(session, StorageDown(), "x", get_crypto(), fake_fetcher("ok"))
+    assert await svc.run_check(challenge["id"]) == "pending"
+    await session.commit()
+    ch = await session.get(OwnershipChallenge, challenge["id"])
+    assert (ch.status, ch.last_check_result, ch.attempts) == ("pending", "error", 2)
+    # Only the first (failed fetch) snapshot exists; the broken one was rolled back.
+    assert await session.scalar(select(func.count()).select_from(Snapshot)) == 1
+
+
+async def test_recycled_handle_page_is_not_this_store(api, signup, session, checker_for):
+    _, challenge = await start_and_request(api, signup)
+    ch = await session.get(OwnershipChallenge, challenge["id"])
+    profile = await session.get(Profile, ch.profile_id)
+    profile.platform_internal_id = "1111"
+    await session.commit()
+    other_account = {
+        "internal_id": "2222",
+        "handle": "chic.store.tn",
+        "bio": f"new owner of the handle {challenge['code']}",
+        "name": None,
+        "avatar_url": None,
+    }
+    fetcher = fake_fetcher("ok", profile=other_account)
+    assert await checker_for(fetcher).run_check(challenge["id"]) == "pending"
+    await session.commit()
+    assert ch.last_check_result == "other_account"
+    snap = await session.get(Snapshot, ch.snapshot_id)
+    assert snap.result == "other_account"
+    jobs = await session.scalar(
+        select(func.count()).where(OutboxJob.job_type.in_(["image.index", "store.verified"]))
+    )
+    assert jobs == 0
+
+
+async def test_renamed_store_shows_its_earlier_handles(session, checker_for):
+    from app.models.identity import ProfileHandleHistory
+
+    identity = IdentityService(session, get_crypto())
+    old, _ = await identity.add("profile", "https://www.tiktok.com/@deals.one")
+    old_profile = await session.scalar(select(Profile).where(Profile.identifier_id == old.id))
+    account = {"internal_id": "9001", "handle": "deals.one", "bio": "", "name": None}
+    await checker_for(fake_fetcher("ok", profile=account)).snapshot_profile(old_profile)
+    new, _ = await identity.add("profile", "https://www.tiktok.com/@deals.two")
+    new_profile = await session.scalar(select(Profile).where(Profile.identifier_id == new.id))
+    renamed = {**account, "handle": "deals.two"}
+    await checker_for(fake_fetcher("ok", profile=renamed)).snapshot_profile(new_profile)
+    await session.commit()
+    handles = set(
+        await session.scalars(
+            select(ProfileHandleHistory.handle).where(
+                ProfileHandleHistory.profile_id == new_profile.id
+            )
+        )
+    )
+    assert handles == {"deals.one", "deals.two"}
+
+
+async def test_short_link_account_goes_to_the_real_profile(session, checker_for):
+    identity = IdentityService(session, get_crypto())
+    short, _ = await identity.add("profile", "https://vm.tiktok.com/ZMabc123/")
+    short_profile = await session.scalar(select(Profile).where(Profile.identifier_id == short.id))
+    account = {"internal_id": "7302", "handle": "chic.shop", "bio": "", "name": None}
+    fetcher = fake_fetcher(
+        "ok", final_url="https://www.tiktok.com/@chic.shop?lang=fr", profile=account
+    )
+    await checker_for(fetcher).snapshot_profile(short_profile)
+    await session.commit()
+    real = await identity.find("profile", "tiktok.com/@chic.shop")
+    real_profile = await session.scalar(select(Profile).where(Profile.identifier_id == real.id))
+    assert (real_profile.platform_internal_id, short_profile.platform_internal_id) == (
+        "7302",
+        None,
+    )
+
+
+async def test_staff_snapshot_now_and_view_it(api, signup, session, test_bucket):
+    from sqlalchemy import update
+
+    from app.api.v1.stores import get_store_check
+    from app.main import app
+    from app.models.users import User
+
+    mod, mod_id = await signup("55123456")
+    await session.execute(update(User).where(User.id == mod_id).values(role_code="moderator"))
+    await session.commit()
+    app.dependency_overrides[get_store_check] = lambda: StoreCheckService(
+        session, create_s3_client(), test_bucket, get_crypto(), fake_fetcher("ok", "Bio")
+    )
+    r = await api.post("/api/v1/moderation/profiles/snapshot", json={"url": STORE}, headers=mod)
+    assert r.status_code == 200, r.text
+    snap = r.json()
+    assert snap["result"] == "ok" and snap["store"]["handle"] == "chic.store.tn"
+    assert snap["screenshot_url"].startswith("http")
+
+    r = await api.get(f"/api/v1/moderation/snapshots/{snap['id']}", headers=mod)
+    assert r.json()["id"] == snap["id"] and r.json()["has_screenshot"]
+    owner, _ = await signup(OWNER)
+    r = await api.get(f"/api/v1/moderation/snapshots/{snap['id']}", headers=owner)
+    assert r.status_code == 403

@@ -40,16 +40,22 @@ ORDER_STATUSES = (
 )
 
 
+class PaymentMethod(Base):
+    """How the buyer pays (a lookup table: admins add new ones)."""
+
+    __tablename__ = "payment_methods"
+
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    label: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
 class Order(UUIDPk, Timestamps, Base):
     """A store's order record (the "order book")."""
 
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(f"status IN {ORDER_STATUSES}", name="status"),
-        CheckConstraint(
-            "payment_method IN ('cod', 'd17', 'flouci', 'transfer', 'mandat', 'other')",
-            name="payment_method",
-        ),
         CheckConstraint("total >= 0", name="total"),
         Index("ix_orders_store_created", "store_profile_id", "created_at"),
         Index("ix_orders_buyer", "buyer_identifier_id"),
@@ -63,7 +69,9 @@ class Order(UUIDPk, Timestamps, Base):
     items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     currency: Mapped[str] = mapped_column(String(3), server_default="TND")
-    payment_method: Mapped[str] = mapped_column(String(16), server_default="cod")
+    payment_method: Mapped[str] = mapped_column(
+        ForeignKey("payment_methods.code"), server_default="cod"
+    )
     delivery_company: Mapped[str | None] = mapped_column(String(64))
     tracking_number: Mapped[str | None] = mapped_column(String(64))
     city: Mapped[str | None] = mapped_column(String(64))
@@ -78,6 +86,9 @@ class Order(UUIDPk, Timestamps, Base):
     receipt_key: Mapped[str | None] = mapped_column(String(256))
     receipt_issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     carrier_code: Mapped[str | None] = mapped_column(ForeignKey("carriers.code"))
+    # The buyer's own answer (from the order link / "My orders").
+    buyer_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    buyer_not_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OrderEvent(UUIDPk, CreatedAt, Base):

@@ -6,15 +6,20 @@ platform shows a login wall or a challenge, we report "blocked" and the user fal
 back to a screenshot reviewed by a moderator.
 """
 
+import asyncio
 import contextlib
 import hashlib
 import json
+import logging
 import re
+import sys
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
+
+log = logging.getLogger(__name__)
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -125,6 +130,29 @@ def classify(
 
 
 async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
+    """Open the page; never raises (any failure is reported as result "error").
+
+    Chromium is started as a subprocess. On Windows, `fastapi dev` (reload) runs
+    the API on a SelectorEventLoop, which can't start subprocesses: the fetch then
+    runs on its own Proactor loop in a worker thread.
+    """
+    try:
+        if sys.platform == "win32" and not isinstance(
+            asyncio.get_running_loop(),
+            asyncio.ProactorEventLoop,  # type: ignore[attr-defined]
+        ):
+            return await asyncio.to_thread(
+                asyncio.run,
+                _fetch_page(url, timeout_ms),
+                loop_factory=asyncio.ProactorEventLoop,  # type: ignore[attr-defined]
+            )
+        return await _fetch_page(url, timeout_ms)
+    except Exception:  # browser missing, page navigated mid-read, timeouts...
+        log.exception("page fetch failed: %s", url)
+        return PageFetch("error", url)
+
+
+async def _fetch_page(url: str, timeout_ms: int) -> PageFetch:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         try:

@@ -5,23 +5,26 @@ Outcomes (dismissals with a reason, contested outcomes): POST /moderation/claims
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from app.api.deps import DbSession, require_role
+from app.api.deps import AppSettings, DbSession, require_role
 from app.api.v1.claims import ClaimSummaryOut, EntryOut
 from app.core.crypto import get_crypto
 from app.models.users import User
 from app.services.moderation import Case, ModerationService
+from app.services.redaction import RedactionService
 
 router = APIRouter(prefix="/api/v1/moderation", tags=["moderation: claims"])
 Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
 
 
-def get_service(session: DbSession) -> ModerationService:
-    return ModerationService(session, get_crypto())
+def get_service(request: Request, session: DbSession, settings: AppSettings) -> ModerationService:
+    state = request.app.state
+    redaction = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
+    return ModerationService(session, get_crypto(), redaction)
 
 
 Service = Annotated[ModerationService, Depends(get_service)]
@@ -35,6 +38,10 @@ class QueueItemOut(BaseModel):
     reused_evidence: int
     unprocessed_evidence: int
     other_claims_on_target: int
+    # Words like "scammer" in the claim's texts: facts only, ask for a rewording.
+    label_words_found: list[str]
+    more_evidence_note: str | None
+    more_evidence_requested_at: datetime | None
 
 
 class ReporterOut(BaseModel):
@@ -62,10 +69,16 @@ class CaseOut(BaseModel):
     target: TargetOut
     timeline: list[dict] | None  # the reporter's storyline
     linked_claims: list[ClaimSummaryOut]  # same incident, other side
+    label_words_found: list[str]
+    more_evidence_note: str | None
+    more_evidence_requested_at: datetime | None
 
     @classmethod
     def of(cls, c: Case) -> "CaseOut":
         return cls(
+            label_words_found=c.label_words_found,
+            more_evidence_note=c.claim.more_evidence_note,
+            more_evidence_requested_at=c.claim.more_evidence_requested_at,
             claim=ClaimSummaryOut.of(c.claim),
             response_deadline=c.claim.response_deadline,
             outcome_reason=c.claim.outcome_reason,
@@ -80,6 +93,9 @@ class CaseOut(BaseModel):
 class ApproveIn(BaseModel):
     type: str | None = Field(default=None, max_length=32, description="classify at the same time")
     note: str | None = Field(default=None, max_length=2000, description="private staff note")
+    # Required (422 confirm_target otherwise): the reported number or store appears in
+    # the evidence. The reported side then sees the claim and its evidence.
+    target_confirmed: bool = False
 
 
 class ClassifyIn(BaseModel):
@@ -94,11 +110,22 @@ class HideIn(BaseModel):
     reason: str = Field(min_length=5, max_length=500)
 
 
+class RequestEvidenceIn(BaseModel):
+    note: str = Field(
+        min_length=10, max_length=2000, description="what is missing (shown to the claimant)"
+    )
+
+
 @router.get("/claims", response_model=list[QueueItemOut])
 async def queue(
-    mod: Staff, svc: Service, mine: bool = False, limit: int = Query(default=50, ge=1, le=200)
+    mod: Staff,
+    svc: Service,
+    mine: bool = False,
+    stage: Literal["submitted", "evidence_requested", "disputed"] = "submitted",
+    limit: int = Query(default=50, ge=1, le=200),
 ) -> list[QueueItemOut]:
-    """Claims waiting for review, oldest first."""
+    """Oldest first. submitted: waiting for review; evidence_requested: waiting for the
+    claimant's extra evidence; disputed: both sides answered (record an outcome)."""
     return [
         QueueItemOut(
             claim=ClaimSummaryOut.of(i.claim),
@@ -108,8 +135,11 @@ async def queue(
             reused_evidence=i.reused_evidence,
             unprocessed_evidence=i.unprocessed_evidence,
             other_claims_on_target=i.other_claims_on_target,
+            label_words_found=i.label_words_found,
+            more_evidence_note=i.claim.more_evidence_note,
+            more_evidence_requested_at=i.claim.more_evidence_requested_at,
         )
-        for i in await svc.queue(mod, mine=mine, limit=limit)
+        for i in await svc.queue(mod, mine=mine, limit=limit, stage=stage)
     ]
 
 
@@ -125,8 +155,22 @@ async def open_case(claim_id: uuid.UUID, mod: Staff, svc: Service) -> CaseOut:
 async def approve(
     claim_id: uuid.UUID, body: ApproveIn, mod: Staff, svc: Service
 ) -> ClaimSummaryOut:
-    """Claim becomes reviewed; the response window starts; the reported side is notified."""
-    claim = await svc.approve(mod, claim_id, body.type, body.note)
+    """Claim becomes reviewed; the response window starts; the reported side is notified
+    and can open the claim and its evidence. Needs target_confirmed=true."""
+    claim = await svc.approve(
+        mod, claim_id, body.type, body.note, target_confirmed=body.target_confirmed
+    )
+    await svc.s.commit()
+    return ClaimSummaryOut.of(claim)
+
+
+@router.post("/claims/{claim_id}/request-evidence", response_model=ClaimSummaryOut)
+async def request_evidence(
+    claim_id: uuid.UUID, body: RequestEvidenceIn, mod: Staff, svc: Service
+) -> ClaimSummaryOut:
+    """Ask the claimant for more evidence instead of dismissing. The claim waits in the
+    evidence_requested stage until they add a correction with evidence."""
+    claim = await svc.request_evidence(mod, claim_id, body.note)
     await svc.s.commit()
     return ClaimSummaryOut.of(claim)
 

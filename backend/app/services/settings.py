@@ -49,6 +49,54 @@ DEFAULTS: dict[str, Any] = {
     "store_snapshot_min_hours": 24,  # don't re-fetch the same store more often
     # Delivery companies
     "carrier_stats_min_orders": 5,  # below: no delivery rates shown
+    "carrier_stats_min_stores": 2,  # rates need orders from this many different stores
+    # Ratings: evidence kinds accepted as proof of purchase (receipt photo)
+    "rating_proof_kinds": ["purchase_receipt", "delivery_slip", "parcel_label", "payment_receipt"],
+    # Sign-in (OTP) and public checks: rate limits
+    "otp_per_phone_10min": 3,
+    "otp_per_phone_day": 10,
+    "otp_per_ip_hour": 20,
+    "card_checks_per_ip_per_hour": 30,
+    # A rotated refresh token reused within this window = parallel refresh (two tabs),
+    # not theft: refused without killing the session family.
+    "refresh_reuse_grace_seconds": 30,
+    # Claims
+    "claim_deadline_reminder_days": 2,  # in-app reminder before the reply deadline
+    # Label words: never how we describe people. Flagged in the moderation queue and
+    # hinted in the claim form ("describe what happened"). Lowercase; admins edit the list.
+    "label_words": [
+        "scam",
+        "scammer",
+        "fraud",
+        "fraudster",
+        "thief",
+        "liar",
+        "crook",
+        "arnaque",
+        "arnaqueur",
+        "arnaqueuse",
+        "escroc",
+        "escroquerie",
+        "voleur",
+        "voleuse",
+        "menteur",
+        "fraudeur",
+        "nassab",
+        "na9ab",
+        "sarrak",
+        "sara9",
+        "7allab",
+        "kadheb",
+        "kadhab",
+        "نصاب",
+        "نصابة",
+        "سارق",
+        "سراق",
+        "محتال",
+        "كذاب",
+        "حلاب",
+        "تحيل",
+    ],
 }
 
 

@@ -3,11 +3,21 @@
 import io
 import math
 import random
+from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
 
+# System fonts with accents (é, è...); Pillow's built-in font draws them as boxes.
+_FONTS = ("segoeui.ttf", "arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf")
 
+
+@lru_cache
 def _font(size: int):
+    for name in _FONTS:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
     try:
         return ImageFont.load_default(size=size)
     except TypeError:  # older Pillow
@@ -58,7 +68,11 @@ def _wrap(text: str, width: int) -> list[str]:
     return [*lines, line] if line else lines or [""]
 
 
-def receipt_photo(title: str, amount: str, ref: str) -> bytes:
+# Where receipt_photo draws the payer's account line (x, y, w, h): the box a moderator blurs.
+RECEIPT_ACCOUNT_BOX = (24, 222, 432, 36)
+
+
+def receipt_photo(title: str, amount: str, ref: str, account: str | None = None) -> bytes:
     img = Image.new("RGB", (480, 640), (250, 250, 246))
     d = ImageDraw.Draw(img)
     d.text((30, 30), title, fill=(30, 30, 30), font=_font(30))
@@ -66,6 +80,33 @@ def receipt_photo(title: str, amount: str, ref: str) -> bytes:
     d.text((30, 110), f"Référence : {ref}", fill=(30, 30, 30), font=_font(22))
     d.text((30, 150), f"Montant : {amount} DT", fill=(30, 30, 30), font=_font(22))
     d.text((30, 190), "Statut : effectué", fill=(10, 120, 40), font=_font(22))
+    if account:
+        d.text((30, 230), f"Compte : {account}", fill=(30, 30, 30), font=_font(22))
+    return _jpeg(img)
+
+
+def profile_screenshot(handle: str, name: str, bio: str) -> bytes:
+    """Instagram-like profile header (ownership proof: the code is in the bio)."""
+    w, h = 540, 960
+    img = Image.new("RGB", (w, h), "white")
+    d = ImageDraw.Draw(img)
+    d.text((16, 9), "14:32", fill=(20, 20, 20), font=_font(18))
+    d.text((w - 90, 9), "4G  87%", fill=(20, 20, 20), font=_font(18))
+    d.text((24, 52), handle, fill=(20, 20, 20), font=_font(26))
+    d.line((0, 96, w, 96), fill=(225, 225, 225), width=1)
+    d.ellipse((24, 120, 144, 240), fill=(230, 120, 160), outline=(200, 60, 120), width=4)
+    for i, (count, label) in enumerate([("12", "posts"), ("1 204", "abonnés"), ("87", "suivis")]):
+        x = 190 + i * 115
+        d.text((x, 150), count, fill=(20, 20, 20), font=_font(26))
+        d.text((x, 186), label, fill=(90, 90, 90), font=_font(18))
+    d.text((24, 262), name, fill=(20, 20, 20), font=_font(22))
+    for i, line in enumerate(_wrap(bio, 40)):
+        d.text((24, 296 + 28 * i), line, fill=(20, 20, 20), font=_font(22))
+    d.rounded_rectangle((24, 400, w - 24, 444), 8, fill=(239, 239, 239))
+    d.text((w // 2 - 70, 410), "Modifier le profil", fill=(20, 20, 20), font=_font(18))
+    for k in range(9):  # post grid
+        x, y = (k % 3) * (w // 3), 470 + (k // 3) * (w // 3)
+        d.rectangle((x + 1, y + 1, x + w // 3 - 1, y + w // 3 - 1), fill=(200 - 12 * k, 180, 190))
     return _jpeg(img)
 
 

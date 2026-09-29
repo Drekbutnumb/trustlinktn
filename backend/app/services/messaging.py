@@ -15,7 +15,7 @@ import httpx
 
 from app.core.config import get_settings
 from app.services.identity.normalize import mask_phone
-from app.services.sms import SmsSender, get_sms_sender
+from app.services.sms import SmsSender, get_sms_sender, record_dev_message
 
 logger = logging.getLogger(__name__)
 
@@ -83,9 +83,10 @@ def get_whatsapp_sender() -> WhatsAppSender | None:
 
 
 class Notifier:
-    def __init__(self, sms: SmsSender, whatsapp: WhatsAppSender | None):
+    def __init__(self, sms: SmsSender, whatsapp: WhatsAppSender | None, record: bool = False):
         self.sms = sms
         self.whatsapp = whatsapp
+        self.record = record  # copy WhatsApp messages to the demo inbox (dev only)
 
     async def claim_published(self, phone_e164: str, what: str, text: str) -> Delivery:
         """`what` fills the WhatsApp template's {{1}}; `text` is the full SMS."""
@@ -95,10 +96,12 @@ class Notifier:
                 phone_e164, s.whatsapp_template_claim, s.whatsapp_template_lang, [what]
             )
             if sent.ok:
+                if self.record:
+                    await record_dev_message("whatsapp", phone_e164, text)
                 return sent
         await self.sms.send(phone_e164, text)
         return Delivery("sms", True)
 
 
 def get_notifier() -> Notifier:
-    return Notifier(get_sms_sender(), get_whatsapp_sender())
+    return Notifier(get_sms_sender(), get_whatsapp_sender(), record=True)

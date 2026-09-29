@@ -147,3 +147,78 @@ async def test_dormant_type_rejected(svc):
 
 async def test_find_unknown_returns_none(svc):
     assert await svc.find("phone", "22999999") is None
+
+
+# ---------- audit fixes ----------
+
+
+async def _cluster_jobs(session):
+    from app.models.system import OutboxJob
+
+    return list(
+        await session.scalars(select(OutboxJob).where(OutboxJob.job_type == "cluster.changed"))
+    )
+
+
+async def test_merge_enqueues_cluster_changed(svc, session):
+    a, _ = await svc.add("phone", "22111111")
+    b, _ = await svc.add("phone", "22222222")
+    ca, cb = await svc.cluster_id_of(a.id), await svc.cluster_id_of(b.id)
+    await svc.add_edge(a.id, b.id, "same_claim")
+    keep = await svc.cluster_id_of(a.id)
+    (job,) = await _cluster_jobs(session)
+    drop = cb if keep == ca else ca
+    assert job.payload == {"cluster_ids": [str(keep)], "dropped": [str(drop)]}
+
+
+async def test_split_enqueues_cluster_changed_for_both_parts(svc, session):
+    a, _ = await svc.add("phone", "22111111")
+    b, _ = await svc.add("phone", "22222222")
+    edge = await svc.add_edge(a.id, b.id, "same_claim")
+    clusters = await svc.remove_edge(edge.id, reason="different people")
+    jobs = await _cluster_jobs(session)
+    assert len(jobs) == 2  # merge, then split
+    split = next(j for j in jobs if j.payload["dropped"] == [])
+    assert sorted(split.payload["cluster_ids"]) == sorted(str(c) for c in clusters)
+
+
+async def test_split_tie_keeps_id_with_oldest_identifier(svc):
+    a, _ = await svc.add("phone", "22111111")
+    b, _ = await svc.add("phone", "22222222")
+    edge = await svc.add_edge(a.id, b.id, "same_claim")
+    merged = await svc.cluster_id_of(a.id)
+    await svc.remove_edge(edge.id, reason="different people")
+    assert await svc.cluster_id_of(min(a.id, b.id)) == merged
+
+
+async def test_automatic_source_never_recreates_a_removed_link(svc, session):
+    a, _ = await svc.add("phone", "22111111")
+    b, _ = await svc.add("phone", "22222222")
+    edge = await svc.add_edge(a.id, b.id, "same_account")
+    await svc.remove_edge(edge.id, reason="moderator: different people")
+    again = await svc.add_edge(a.id, b.id, "same_account")  # e.g. next snapshot
+    assert again.id == edge.id and again.status == "removed"
+    assert await svc.cluster_id_of(a.id) != await svc.cluster_id_of(b.id)
+
+
+async def test_explicit_decision_recreates_a_removed_link(svc):
+    a, _ = await svc.add("phone", "22111111")
+    b, _ = await svc.add("phone", "22222222")
+    edge = await svc.add_edge(a.id, b.id, "same_claim")
+    await svc.remove_edge(edge.id, reason="undo")
+    again = await svc.add_edge(a.id, b.id, "same_claim", respect_removed=False)
+    assert again.id != edge.id and again.status == "active"
+    assert await svc.cluster_id_of(a.id) == await svc.cluster_id_of(b.id)
+
+
+async def test_facebook_p_links_are_different_identifiers(svc):
+    a, _ = await svc.add("profile", "https://www.facebook.com/p/Shop-A-100083012345678/")
+    b, _ = await svc.add("profile", "https://www.facebook.com/p/Shop-B-100099999999999/")
+    assert a.id != b.id
+
+
+async def test_long_display_is_truncated_not_a_db_error(svc):
+    code = "A" * 200
+    ident, _ = await svc.add("profile", f"https://www.facebook.com/share/{code}/")
+    assert len(ident.display_hint) == 128 and ident.display_hint.endswith("…")
+    assert (await svc.find("profile", f"facebook.com/share/{code}")).id == ident.id

@@ -95,7 +95,8 @@ class Snapshot(UUIDPk, CreatedAt, Base):
     target_id: Mapped[uuid.UUID] = mapped_column()
     source_url: Mapped[str] = mapped_column(Text)
     final_url: Mapped[str | None] = mapped_column(Text)
-    result: Mapped[str] = mapped_column(String(16))  # ok | blocked | not_found | error
+    # ok | blocked | not_found | error | other_account (recycled handle)
+    result: Mapped[str] = mapped_column(String(16))
     http_status: Mapped[int | None] = mapped_column(SmallInteger)
     title: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)

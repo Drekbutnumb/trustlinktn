@@ -1,10 +1,14 @@
+import uuid
 from datetime import date
 
 import pytest
 from sqlalchemy import update
 
+from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.users import User
+from app.services.messaging import Notifier
+from app.services.notifications import notify_claim_approved
 from tests.db.test_claims import evidence_ids
 
 STORE, BUYER, AGENT, OTHER_STORE, MOD, ADMIN, REP = (
@@ -44,7 +48,7 @@ async def role(signup, session, phone, role_code):
 async def approve(session, claim_id):
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
         .values(status="awaiting_response", visibility="public")
     )
     await session.commit()
@@ -151,9 +155,9 @@ async def test_company_lookup_is_public_with_facts_and_stats(api, signup, sessio
     ).json()
     await approve(session, claim["id"])
 
-    # Order book: 6 orders handed to Intigo (enough for rates).
-    statuses = ["delivered"] * 4 + ["refused", "returned"]
-    for status in statuses:
+    buyer, _ = await signup(BUYER)
+
+    async def hand_to_intigo(headers, status, *, buyer_confirms=True):
         r = await api.post(
             "/api/v1/orders",
             json={
@@ -161,17 +165,39 @@ async def test_company_lookup_is_public_with_facts_and_stats(api, signup, sessio
                 "delivery_company": "INTIGO express",
                 "items": [{"name": "Sac", "unit_price": "50"}],
             },
-            headers=store,
+            headers=headers,
         )
-        oid = r.json()["order"]["id"]
-        assert r.json()["order"]["carrier_code"] == "intigo"
+        created = r.json()
+        oid = created["order"]["id"]
+        assert created["order"]["carrier_code"] == "intigo"
         path = {
-            "delivered": ["confirmed", "shipped", "delivered"],
-            "refused": ["confirmed", "shipped", "refused"],
-            "returned": ["confirmed", "shipped", "delivered", "returned"],
+            "delivered": ["shipped", "delivered"],
+            "refused": ["shipped", "refused"],
+            "returned": ["shipped", "delivered", "returned"],
         }[status]
+        if buyer_confirms:  # only orders the buyer confirmed (OTP account) count
+            token = created["whatsapp_message"].rsplit("/o/", 1)[1].split()[0]
+            r = await api.post(f"/api/v1/public/orders/{token}/confirm", headers=buyer)
+            assert r.status_code == 200, r.text
+        else:
+            path = ["confirmed", *path]
         for s in path:
-            await api.post(f"/api/v1/orders/{oid}/status", json={"status": s}, headers=store)
+            r = await api.post(f"/api/v1/orders/{oid}/status", json={"status": s}, headers=headers)
+            assert r.status_code == 200, r.text
+
+    # Order book: 6 buyer-confirmed orders handed to Intigo by one store...
+    for status in ["delivered"] * 3 + ["refused", "returned"]:
+        await hand_to_intigo(store, status)
+    await hand_to_intigo(store, "delivered", buyer_confirms=False)  # not counted
+    stats = (await api.post("/api/v1/lookup/carrier", json={"carrier": "intigo"})).json()[
+        "delivery_stats"
+    ]
+    # ...one store alone can't make up a carrier's numbers.
+    assert stats["enough_data"] is False
+
+    other, other_id = await signup(OTHER_STORE)
+    await verified_stores.add(other_id)
+    await hand_to_intigo(other, "delivered")
 
     body = (await api.post("/api/v1/lookup/carrier", json={"carrier": "intigo"})).json()
     assert body["kind"] == "carrier" and body["display"] == "Intigo"
@@ -355,3 +381,86 @@ async def test_delivery_report_draft_from_order(api, signup, verified_stores):
     }
     r = await api.post("/api/v1/claims", json={**body, "evidence_ids": ids}, headers=store)
     assert r.status_code == 201, r.text
+
+
+async def test_representatives_find_and_hear_about_company_claims(
+    api, signup, session, verified_stores, sms
+):
+    store, store_id = await signup(STORE)
+    await verified_stores.add(store_id)
+    ids = await evidence_ids(api, store, "remittance_statement", "tracking_screenshot")
+    claim = (
+        await api.post(
+            "/api/v1/claims",
+            json=report(ids, type_="cod_not_remitted", as_store=True, amount="240.000"),
+            headers=store,
+        )
+    ).json()
+    await approve(session, claim["id"])
+
+    admin, _ = await role(signup, session, ADMIN, "admin")
+    reps = []
+    for phone in (REP, "22777665"):
+        await signup(phone)
+        r = await api.post(
+            "/api/v1/admin/carriers/intigo/representatives", json={"phone": phone}, headers=admin
+        )
+        assert r.status_code == 201
+        reps.append((await signup(phone))[0])
+    rep_a, rep_b = reps
+
+    # Self-check lists the company's claims; /me says which company they answer for.
+    against = (await api.get("/api/v1/me/claims-against", headers=rep_a)).json()
+    assert [c["id"] for c in against] == [claim["id"]]
+    me = (await api.get("/api/v1/me", headers=rep_a)).json()
+    assert me["represented_carriers"] == ["intigo"] and me["verified_store"] is False
+
+    # The approval message reaches every representative.
+    sms.sent.clear()
+    channel = await notify_claim_approved(
+        session, Notifier(sms, None), get_crypto(), uuid.UUID(claim["id"])
+    )
+    assert channel == "sms"
+    assert sorted(p for p, _ in sms.sent) == ["+21622777665", "+21622777666"]
+
+    # Two representatives are one side: B can't accept A's proposal.
+    proposal = (
+        await api.post(
+            f"/api/v1/claims/{claim['id']}/resolutions",
+            json={"outcome": "cash_remitted"},
+            headers=rep_a,
+        )
+    ).json()
+    r = await api.post(
+        f"/api/v1/claims/{claim['id']}/resolutions/{proposal['id']}/accept", headers=rep_b
+    )
+    assert r.status_code == 403 and r.json()["error"]["code"] == "own_proposal"
+    # B may replace their side's proposal; only the store can accept.
+    r = await api.post(
+        f"/api/v1/claims/{claim['id']}/resolutions",
+        json={"outcome": "cash_remitted", "note": "Transfer 12/09"},
+        headers=rep_b,
+    )
+    assert r.status_code == 201
+    seen = (await api.get(f"/api/v1/claims/{claim['id']}", headers=store)).json()
+    assert seen["open_resolution"]["can_answer"] is True
+    r = await api.post(
+        f"/api/v1/claims/{claim['id']}/resolutions/{r.json()['id']}/accept", headers=store
+    )
+    assert r.json()["status"] == "resolved_by_agreement"
+
+
+async def test_agent_claims_stay_hidden_from_company_representatives(api, signup, session):
+    buyer, _ = await signup(BUYER)
+    ids = await evidence_ids(api, buyer, "call_log", "tracking_screenshot")
+    body = report(ids, type_="fake_delivery_attempt", target={"type": "phone", "value": AGENT})
+    claim = (await api.post("/api/v1/claims", json=body, headers=buyer)).json()
+    await approve(session, claim["id"])
+    admin, _ = await role(signup, session, ADMIN, "admin")
+    await signup(REP)
+    await api.post(
+        "/api/v1/admin/carriers/intigo/representatives", json={"phone": REP}, headers=admin
+    )
+    rep, _ = await signup(REP)
+    assert (await api.get("/api/v1/me/claims-against", headers=rep)).json() == []
+    assert (await api.get(f"/api/v1/claims/{claim['id']}", headers=rep)).status_code == 404

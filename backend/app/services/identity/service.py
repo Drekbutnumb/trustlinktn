@@ -30,10 +30,12 @@ from app.models.identity import (
     Profile,
     ProfileHandleHistory,
 )
+from app.models.system import OutboxJob
 from app.services.identity.normalize import NormalizationError, Normalized, normalize
 from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, parse_profile_url
 
 _GRAPH_LOCK_KEY = 7_401_001  # arbitrary constant, unique to the identity graph
+_DISPLAY_MAX = 128  # identifiers.display_hint length
 
 
 @dataclass
@@ -111,7 +113,7 @@ class IdentityService:
                 value_hmac=value_hmac,
                 hmac_key_version=self.crypto.hmac_version,
                 value_encrypted=self.crypto.encrypt(n.value, aad=n.type_code),
-                display_hint=n.display,
+                display_hint=_fit(n.display, _DISPLAY_MAX),
                 first_source=source,
             )
             .on_conflict_do_nothing(index_elements=["type_code", "value_hmac"])
@@ -208,7 +210,15 @@ class IdentityService:
         source_type: str | None = None,
         source_id: str | None = None,
         actor_id: uuid.UUID | None = None,
+        respect_removed: bool = True,
     ) -> IdentifierEdge:
+        """Link two identifiers (active reasons merge their clusters).
+
+        A link that was removed (a moderator's unlink) is never re-created by an
+        automatic source (snapshots, photo matches, wallets): the removed edge is
+        returned instead. Only an explicit decision re-creates it: a moderator
+        (actor_id set) or a caller passing respect_removed=False.
+        """
         if a_id == b_id:
             raise AppError("cannot link an identifier to itself", code="self_link")
         a_id, b_id = sorted((a_id, b_id))
@@ -230,6 +240,20 @@ class IdentityService:
         )
         if existing:
             return existing
+        if respect_removed and actor_id is None:
+            removed = await self.s.scalar(
+                select(IdentifierEdge)
+                .where(
+                    IdentifierEdge.identifier_a_id == a_id,
+                    IdentifierEdge.identifier_b_id == b_id,
+                    IdentifierEdge.reason_code == reason_code,
+                    IdentifierEdge.status == "removed",
+                )
+                .order_by(IdentifierEdge.removed_at.desc())
+                .limit(1)
+            )
+            if removed:
+                return removed
 
         edge = IdentifierEdge(
             identifier_a_id=a_id,
@@ -325,6 +349,7 @@ class IdentityService:
                 after=after,
             )
         )
+        self._cluster_changed([keep], dropped=[drop])
         await self.s.flush()
         return keep
 
@@ -349,7 +374,8 @@ class IdentityService:
         if len(components) == 1:
             return [cluster_id]
 
-        components.sort(key=len, reverse=True)
+        # Largest part keeps the id; tie -> the part with the oldest identifier (uuidv7).
+        components.sort(key=lambda c: (-len(c), min(c)))
         result = [cluster_id]
         for comp in components[1:]:
             new = Cluster()
@@ -371,8 +397,21 @@ class IdentityService:
                 },
             )
         )
+        self._cluster_changed(result, dropped=[])
         await self.s.flush()
         return result
+
+    def _cluster_changed(self, cluster_ids: list[uuid.UUID], dropped: list[uuid.UUID]) -> None:
+        """Trust scores are keyed by cluster: recompute them after a merge or split.
+
+        Same transaction as the graph change (outbox), so the job can't be lost.
+        """
+        self.s.add(
+            OutboxJob(
+                job_type="cluster.changed",
+                payload={"cluster_ids": _ids(cluster_ids), "dropped": _ids(dropped)},
+            )
+        )
 
 
 def _components(
@@ -397,3 +436,7 @@ def _components(
 
 def _ids(ids) -> list[str]:
     return sorted(str(i) for i in ids)
+
+
+def _fit(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"

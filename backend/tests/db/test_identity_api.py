@@ -95,3 +95,29 @@ async def test_parse_profile(client):
         "/api/v1/internal/profiles/parse", json={"url": "https://www.tiktok.com/@shop.tn"}
     )
     assert r.json()["handle"] == "shop.tn"
+
+
+async def test_parse_profile_bad_link_is_422_not_500(client):
+    r = await client.post("/api/v1/internal/profiles/parse", json={"url": "[abc"})
+    assert r.status_code == 422
+
+
+async def test_parse_tayara_listing(client):
+    r = await client.post(
+        "/api/v1/internal/profiles/parse", json={"url": "tayara.tn/item/123/iphone-13/"}
+    )
+    body = r.json()
+    assert (body["listing_id"], body["needs_resolution"]) == ("123", True)
+
+
+async def test_explicit_link_can_recreate_a_removed_link(client):
+    link = {
+        "a": {"type": "phone", "value": "22123456"},
+        "b": {"type": "profile", "value": "https://www.instagram.com/shop.tn/"},
+        "reason": "same_claim",
+    }
+    first = (await client.post("/api/v1/internal/edges", json=link)).json()["edge"]
+    await client.post(f"/api/v1/internal/edges/{first['id']}/remove", json={"reason": "undo"})
+    again = (await client.post("/api/v1/internal/edges", json=link)).json()
+    assert again["edge"]["status"] == "active" and again["edge"]["id"] != first["id"]
+    assert len(again["cluster"]["members"]) == 2

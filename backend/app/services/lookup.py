@@ -12,26 +12,36 @@ Access rules (project-context principle 7, 8b):
     Every report carries a watermark code tied to the checking store;
   - everyone else sees nothing.
 - Never confirms whether an unknown target exists: unknown = all zeros.
-- Only public-facing claims count: pending_public ("under review") or public (reviewed).
-  Private claims (new reporters, not yet moderated) are invisible here.
+- Only public-facing claims count: pending_public ("under review": count + type) or
+  public (reviewed). Private claims (new reporters, not yet moderated) are invisible.
+- Store lookups also return the store's public fact sheet (owner verified, first seen,
+  name history, response record); delivery companies are public, agents never are.
 """
 
 import secrets
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError
 from app.core.rate_limit import hit
-from app.models.claims import Claim, ClaimEntry
+from app.models.claims import Claim, ClaimEntry, ClaimOutcome
 from app.models.commerce import Carrier
 from app.models.credibility import TrustScore
-from app.models.identity import Identifier, IdentifierLink
+from app.models.identity import (
+    Identifier,
+    IdentifierEdge,
+    IdentifierLink,
+    Profile,
+    ProfileHandleHistory,
+)
+from app.models.ownership import OwnershipPeriod
 from app.models.system import Lookup
 from app.models.users import User
 from app.services.auth import ForbiddenError
@@ -52,6 +62,8 @@ class AuthRequiredError(AppError):
 @dataclass
 class SideFacts:
     under_review: int = 0
+    # Count + type of claims under review (the claimant's type or "unclassified").
+    under_review_by_type: dict[str, int] = field(default_factory=dict)
     reviewed_total: int = 0
     by_type: dict[str, int] = field(default_factory=dict)
     by_status: dict[str, int] = field(default_factory=dict)
@@ -71,14 +83,42 @@ class BuyerReportItem:
 
 @dataclass
 class BuyerReport:
+    """Private report for verified stores, about a buyer or a delivery agent."""
+
     reported: bool
     total: int
-    distinct_stores: int
+    distinct_reporters: int  # buyer report: different stores
     items: list[BuyerReportItem]
     watermark: str
     tier: str = "no_reports"
     orders_delivered_confirmed: int = 0  # delivered to this number, buyer confirmed
     stores_delivered: int = 0
+
+
+@dataclass
+class StoreFacts:
+    """A store's public fact sheet: facts about the store, never a verdict."""
+
+    # "Owner verified" badge: someone proved control of this store (this account,
+    # also under its earlier handles). Never inherited from linked stores.
+    owner_verified: bool = False
+    verified_since: datetime | None = None
+    first_seen: datetime | None = None  # first time TrustLinkTN saw this store
+    current_handle: str | None = None
+    previous_handles: list[str] = field(default_factory=list)  # name-change history
+    # Response record on reviewed claims filed by buyers.
+    reviewed_claims: int = 0
+    answered: int = 0  # the store replied in the thread
+    settled: int = 0  # resolved by agreement
+
+
+@dataclass
+class CarrierSummary:
+    code: str
+    name: str
+    website: str | None
+    claims: SideFacts
+    stats: "CarrierStats"
 
 
 @dataclass
@@ -98,6 +138,10 @@ class LookupResult:
     delivery_side: SideFacts | None = None
     delivery_report: BuyerReport | None = None
     delivery_stats: "CarrierStats | None" = None
+    store: StoreFacts | None = None
+    # A share / short link we can't match offline: "nothing found" means nothing here,
+    # so the UI asks for the page address instead of showing a clean result.
+    link_unresolved: bool = False
 
 
 class LookupService:
@@ -118,17 +162,45 @@ class LookupService:
             raise AuthRequiredError("sign in to look up phone numbers")
 
         value_hmac = self.crypto.hmac("profile", parsed.key)
-        cluster_id = await self._cluster_for(value_hmac, "profile")
+        ident_id = await self._identifier_id(value_hmac, "profile")
+        cluster_id = await self.identity.cluster_id_of(ident_id) if ident_id else None
         facts = await self._facts(cluster_id, "buyer_to_seller")
+        photos = await photo_facts(self.s, cluster_id)
+        commerce = await store_commerce(self.s, self.crypto, cluster_id)
+        store = await self._store_facts(ident_id, cluster_id, facts, photos, commerce)
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
         return LookupResult(
             "store",
             parsed.display,
             facts,
             None,
-            photos=await photo_facts(self.s, cluster_id),
-            commerce=await store_commerce(self.s, self.crypto, cluster_id),
+            photos=photos,
+            commerce=commerce,
+            store=store,
+            link_unresolved=parsed.needs_resolution and ident_id is None,
         )
+
+    async def carriers(self) -> list[CarrierSummary]:
+        """Public: every active delivery company with its facts (companies only;
+        individual delivery agents are never listed or public)."""
+        out = []
+        carriers = await self.s.scalars(
+            select(Carrier).where(Carrier.active).order_by(Carrier.name)
+        )
+        for carrier in list(carriers):
+            cluster_id = await self._cluster_for(
+                self.crypto.hmac("carrier", carrier.code), "carrier"
+            )
+            out.append(
+                CarrierSummary(
+                    carrier.code,
+                    carrier.name,
+                    carrier.website,
+                    await self._facts(cluster_id, "to_delivery"),
+                    await carrier_stats(self.s, carrier.code),
+                )
+            )
+        return out
 
     async def carrier(self, code: str, *, user: User | None, ip: str | None) -> LookupResult:
         """Public: reports against a delivery company + its stats from the order book."""
@@ -167,12 +239,16 @@ class LookupService:
         seller_side = await self._facts(cluster_id, "buyer_to_seller")
         buyer_side, buyer_report = None, None
         delivery_side, delivery_report = None, None
+        watermark = None
         if is_self or is_staff(user):
             buyer_side = await self._facts(cluster_id, "seller_to_buyer")
             delivery_side = await self._facts(cluster_id, "to_delivery")
         elif await can_check_buyers(self.s, user):
-            buyer_report = await self._buyer_report(cluster_id)
-            delivery_report = await self._buyer_report(cluster_id, "to_delivery")
+            # One code per lookup, on both private reports, logged below: a leaked
+            # screenshot of either report traces back to this store.
+            watermark = secrets.token_hex(4).upper()
+            buyer_report = await self._buyer_report(cluster_id, watermark)
+            delivery_report = await self._buyer_report(cluster_id, watermark, "to_delivery")
 
         if is_self:
             purpose = "self_check"
@@ -180,7 +256,6 @@ class LookupService:
             purpose = "buyer_check"
         else:
             purpose = "seller_check"
-        watermark = buyer_report.watermark if buyer_report else None
         await self._log(user, "phone", value_hmac, cluster_id, purpose, ip, watermark)
         return LookupResult(
             "phone",
@@ -203,14 +278,17 @@ class LookupService:
         )
         return own == value_hmac
 
-    async def _cluster_for(self, value_hmac: bytes, type_code: str) -> uuid.UUID | None:
-        ident_id = await self.s.scalar(
+    async def _identifier_id(self, value_hmac: bytes, type_code: str) -> uuid.UUID | None:
+        return await self.s.scalar(
             select(Identifier.id).where(
                 Identifier.type_code == type_code,
                 Identifier.value_hmac == value_hmac,
                 Identifier.deleted_at.is_(None),
             )
         )
+
+    async def _cluster_for(self, value_hmac: bytes, type_code: str) -> uuid.UUID | None:
+        ident_id = await self._identifier_id(value_hmac, type_code)
         if ident_id is None:
             return None
         return await self.identity.cluster_id_of(ident_id)
@@ -236,9 +314,11 @@ class LookupService:
         by_type: Counter[str] = Counter()
         by_status: Counter[str] = Counter()
         by_outcome: Counter[str] = Counter()
+        pending_by_type: Counter[str] = Counter()
         for type_code, status, visibility, outcome in rows:
             if visibility == "pending_public" and status == "submitted":
                 facts.under_review += 1
+                pending_by_type[type_code or "unclassified"] += 1
             elif visibility == "public":
                 facts.reviewed_total += 1
                 by_type[type_code or "unclassified"] += 1
@@ -247,10 +327,15 @@ class LookupService:
                     by_outcome[outcome] += 1
         facts.by_type, facts.by_status = dict(by_type), dict(by_status)
         facts.by_outcome = dict(by_outcome)
+        facts.under_review_by_type = dict(pending_by_type)
         facts.tier = await self._tier(cluster_id, direction, facts)
         return facts
 
     async def _tier(self, cluster_id: uuid.UUID, direction: str, facts: SideFacts) -> str:
+        # Without reviewed claims the tier follows the facts of this request, never a
+        # stored row (it may predate a new pending claim, a dismissal or a split).
+        if not facts.reviewed_total:
+            return "under_review" if facts.under_review else "no_reports"
         side = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}[
             direction
         ]
@@ -259,19 +344,19 @@ class LookupService:
                 TrustScore.cluster_id == cluster_id, TrustScore.side == side
             )
         )
-        if stored:
+        if stored and stored not in ("no_reports", "under_review"):
             return stored
         # Not computed yet (the worker runs right after each moderation event).
-        if facts.reviewed_total:
-            return "single_report"
-        return "under_review" if facts.under_review else "no_reports"
+        return "single_report"
 
     async def _buyer_report(
-        self, cluster_id: uuid.UUID | None, direction: str = "seller_to_buyer"
+        self,
+        cluster_id: uuid.UUID | None,
+        watermark: str,
+        direction: str = "seller_to_buyer",
     ) -> BuyerReport:
         """Private report for verified stores: about a buyer, or about a delivery agent
         (direction to_delivery). Reviewed claims only; never who reported."""
-        watermark = secrets.token_hex(4).upper()
         if cluster_id is None:
             return BuyerReport(False, 0, 0, [], watermark)
         replied = (
@@ -317,21 +402,126 @@ class LookupService:
             )
             for incident, type_code, status, outcome, _, has_reply in rows
         ]
-        stores = {row[4] for row in rows}
-        facts = await self._facts(cluster_id, direction)
+        reporters = {row[4] for row in rows}
+        # Reviewed claims only: without any, the tier never says "under review"
+        # (that would reveal a claim no moderator has seen yet).
+        tier = (await self._facts(cluster_id, direction)).tier if items else "no_reports"
         positive = await buyer_commerce(
             self.s, cluster_id if direction == "seller_to_buyer" else None
         )
         return BuyerReport(
             bool(items),
             len(items),
-            len(stores),
+            len(reporters),
             items,
             watermark,
-            tier=facts.tier,
+            tier=tier,
             orders_delivered_confirmed=positive.orders_delivered_confirmed,
             stores_delivered=positive.stores,
         )
+
+    async def _store_facts(
+        self,
+        ident_id: uuid.UUID | None,
+        cluster_id: uuid.UUID | None,
+        claims: SideFacts,
+        photos: PhotoFacts,
+        commerce: "StoreCommerce",
+    ) -> StoreFacts:
+        facts = StoreFacts()
+        profile = (
+            await self.s.scalar(select(Profile).where(Profile.identifier_id == ident_id))
+            if ident_id
+            else None
+        )
+        if profile is None:
+            return facts
+        # The same platform account under its other handles (a renamed store).
+        group = await self._same_account_profiles(profile)
+        ids = [p.id for p in group]
+        facts.verified_since = await self.s.scalar(
+            select(func.min(OwnershipPeriod.started_at)).where(
+                OwnershipPeriod.profile_id.in_(ids),
+                OwnershipPeriod.ended_at.is_(None),
+                OwnershipPeriod.valid_until > datetime.now(UTC),
+            )
+        )
+        facts.owner_verified = facts.verified_since is not None
+        facts.current_handle = profile.current_handle
+        handles = await self.s.execute(
+            select(ProfileHandleHistory.handle, func.min(ProfileHandleHistory.seen_from))
+            .where(ProfileHandleHistory.profile_id.in_(ids))
+            .group_by(ProfileHandleHistory.handle)
+            .order_by(func.min(ProfileHandleHistory.seen_from))
+        )
+        facts.previous_handles = [h for h, _ in handles if h != profile.current_handle]
+
+        if cluster_id is not None and claims.reviewed_total:
+            replied = (
+                select(ClaimEntry.id)
+                .where(
+                    ClaimEntry.claim_id == Claim.id,
+                    ClaimEntry.role == "respondent",
+                    ClaimEntry.status == "visible",
+                )
+                .exists()
+            )
+            rows = (
+                await self.s.execute(
+                    select(replied, ClaimOutcome.category)
+                    .select_from(Claim)
+                    .join(
+                        IdentifierLink,
+                        (IdentifierLink.identifier_id == Claim.target_identifier_id)
+                        & IdentifierLink.removed_at.is_(None),
+                    )
+                    .outerjoin(ClaimOutcome, ClaimOutcome.code == Claim.outcome_code)
+                    .where(
+                        IdentifierLink.cluster_id == cluster_id,
+                        Claim.direction == "buyer_to_seller",
+                        Claim.visibility == "public",
+                        Claim.status != "removed_by_moderation",
+                    )
+                )
+            ).all()
+            facts.reviewed_claims = len(rows)
+            facts.answered = sum(1 for has_reply, _ in rows if has_reply)
+            facts.settled = sum(1 for _, category in rows if category == "resolved")
+
+        # "First seen" only once the store has something public: otherwise the date
+        # would reveal that a private (not yet reviewed) claim exists.
+        public = (
+            facts.owner_verified
+            or claims.reviewed_total
+            or claims.under_review
+            or commerce.orders_delivered_confirmed
+            or commerce.ratings.count
+            or photos.photos_indexed
+            or facts.previous_handles
+        )
+        if public:
+            facts.first_seen = min(p.created_at for p in group)
+        return facts
+
+    async def _same_account_profiles(self, profile: Profile) -> list[Profile]:
+        """Profiles linked by an active same_account edge (renames), this one included."""
+        seen, frontier = {profile.identifier_id}, [profile.identifier_id]
+        for _ in range(10):  # a handful of renames at most
+            if not frontier:
+                break
+            rows = await self.s.execute(
+                select(IdentifierEdge.identifier_a_id, IdentifierEdge.identifier_b_id).where(
+                    IdentifierEdge.reason_code == "same_account",
+                    IdentifierEdge.status == "active",
+                    or_(
+                        IdentifierEdge.identifier_a_id.in_(frontier),
+                        IdentifierEdge.identifier_b_id.in_(frontier),
+                    ),
+                )
+            )
+            frontier = [x for pair in rows for x in pair if x not in seen]
+            seen.update(frontier)
+        return list(await self.s.scalars(select(Profile).where(Profile.identifier_id.in_(seen))))
 
     async def _log(
         self,

@@ -10,6 +10,7 @@
 """
 
 import asyncio
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,7 @@ from app.services.image_index import ImageIndexService
 from app.services.ownership import OwnershipService
 from app.services.settings import get_setting
 
+log = logging.getLogger(__name__)
 Fetcher = Callable[[str], Awaitable[PageFetch]]
 MAX_CHECKS_PER_CHALLENGE = 10
 
@@ -54,8 +56,22 @@ class StoreCheckService:
 
     # ---------- snapshots ----------
 
-    async def snapshot_profile(self, profile: Profile) -> tuple[Snapshot, PageFetch]:
-        page = await self.fetch(profile.url)
+    async def snapshot_profile(
+        self, profile: Profile, page: PageFetch | None = None
+    ) -> tuple[Snapshot, PageFetch]:
+        """Save what the page showed. `page`: already fetched (so no DB lock is held
+        while the browser runs); fetched now when not given."""
+        if page is None:
+            page = await self.fetch(profile.url)
+        if (
+            page.result == "ok"
+            and page.profile
+            and profile.platform_internal_id
+            and page.profile["internal_id"] != profile.platform_internal_id
+        ):
+            # The handle was given up and taken by another account: that page is not
+            # this store (no photos, no ownership proof, no linking).
+            page.result = "other_account"
         snap_id = uuid.uuid4()
         html_key = screenshot_key = None
         if page.html:
@@ -83,10 +99,12 @@ class StoreCheckService:
         self.s.add(snapshot)
         profile.last_checked_at = datetime.now(UTC)
         await self.s.flush()
+        target = profile
         if page.result == "ok" and profile.needs_resolution:
-            await self._resolve(profile, page.final_url)
+            # Account data belongs to the real profile the short link opened.
+            target = await self._resolve(profile, page.final_url) or profile
         if page.result == "ok" and page.profile:
-            await self._apply_account(profile, page.profile)
+            await self._apply_account(target, page.profile)
         if page.result == "ok":
             for image in await ImageIndexService(
                 self.s, self.s3, self.bucket, self.crypto
@@ -131,6 +149,7 @@ class StoreCheckService:
                 source_id=str(known.id),
             )
             await self._record_handle(known, handle)
+            await self._copy_handles(known, profile)
         elif profile.platform_internal_id == account_id:
             await self._record_handle(profile, handle)
         # A different id behind the same handle means the handle was given up and
@@ -152,15 +171,41 @@ class StoreCheckService:
         self.s.add(ProfileHandleHistory(profile_id=profile.id, handle=handle, seen_from=now))
         profile.current_handle = handle
 
-    async def _resolve(self, profile: Profile, final_url: str | None) -> None:
+    async def _copy_handles(self, source: Profile, dest: Profile) -> None:
+        """Renamed store: its new-handle profile also carries the earlier handles, so
+        the name history shows on whichever profile people look up."""
+        await self.s.flush()
+        hist = ProfileHandleHistory
+        have = set(await self.s.scalars(select(hist.handle).where(hist.profile_id == dest.id)))
+        now = datetime.now(UTC)
+        rows = await self.s.scalars(
+            select(ProfileHandleHistory)
+            .where(ProfileHandleHistory.profile_id == source.id)
+            .order_by(ProfileHandleHistory.seen_from)
+        )
+        for row in list(rows):
+            if row.handle in have:
+                continue
+            have.add(row.handle)
+            self.s.add(
+                ProfileHandleHistory(
+                    profile_id=dest.id,
+                    handle=row.handle,
+                    seen_from=row.seen_from,
+                    seen_to=row.seen_to or now,
+                )
+            )
+
+    async def _resolve(self, profile: Profile, final_url: str | None) -> Profile | None:
+        """Short/share link: add the real profile it opened and link both."""
         if not final_url:
-            return
+            return None
         try:
             parsed = parse_profile_url(final_url)
         except NormalizationError:
-            return  # redirected somewhere that isn't a profile (e.g. a listing page)
+            return None  # redirected somewhere that isn't a profile (e.g. a listing page)
         if not isinstance(parsed, ParsedProfile) or parsed.needs_resolution:
-            return
+            return None
         resolved, _ = await self.identity.add("profile", final_url, source="link_resolved")
         if resolved.id != profile.identifier_id:
             await self.identity.add_edge(
@@ -172,6 +217,7 @@ class StoreCheckService:
             )
         profile.needs_resolution = False
         await self.s.flush()
+        return await self.s.scalar(select(Profile).where(Profile.identifier_id == resolved.id))
 
     def _put(self, key: str, body: bytes, content_type: str) -> None:
         self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
@@ -180,6 +226,9 @@ class StoreCheckService:
 
     async def request_check(self, user: User, challenge_id: uuid.UUID) -> OwnershipChallenge:
         challenge = await self.ownership.get_own(user, challenge_id)
+        if challenge.status == "checking":
+            return challenge  # already queued: poll GET .../{id}
+        challenge = await self.ownership.get_own(user, challenge_id, lock=True)
         if challenge.status == "checking":
             return challenge
         self.ownership._ensure_open(challenge)
@@ -195,14 +244,40 @@ class StoreCheckService:
         return challenge
 
     async def run_check(self, challenge_id: uuid.UUID) -> str:
-        """Worker side. Idempotent: only acts on challenges still marked 'checking'."""
-        challenge = await self.s.get(OwnershipChallenge, challenge_id, with_for_update=True)
+        """Worker side. Idempotent: only acts on challenges still marked 'checking'.
+
+        The browser runs before the challenge row is locked, so status polls don't
+        wait for it. Any failure puts the challenge back to 'pending' (result
+        "error") so the owner can retry: it never stays stuck in 'checking'.
+        """
+        challenge = await self.s.get(OwnershipChallenge, challenge_id)
         if challenge is None or challenge.status != "checking":
             return "ignored"
         profile = await self.s.get(Profile, challenge.profile_id)
         if profile is None:
             raise NotFoundError("store not found")
-        snapshot, page = await self.snapshot_profile(profile)
-        challenge.snapshot_id = snapshot.id
-        await self.ownership.record_check(challenge, page.result, page.searchable_text)
+        try:
+            page = await self.fetch(profile.url)
+        except Exception:
+            log.exception("page fetch failed: %s", profile.url)
+            page = PageFetch("error", profile.url)
+
+        challenge = await self.s.get(
+            OwnershipChallenge, challenge_id, with_for_update=True, populate_existing=True
+        )
+        if challenge is None or challenge.status != "checking":
+            return "ignored"
+        try:
+            async with self.s.begin_nested():
+                snapshot, page = await self.snapshot_profile(profile, page)
+                challenge.snapshot_id = snapshot.id
+                await self.ownership.record_check(challenge, page.result, page.searchable_text)
+        except Exception:
+            log.exception("ownership check failed: %s", challenge_id)
+            await self.s.refresh(challenge)
+            challenge.attempts += 1
+            challenge.last_checked_at = datetime.now(UTC)
+            challenge.last_check_result = "error"
+            challenge.status = "pending"
+            await self.s.flush()
         return challenge.status

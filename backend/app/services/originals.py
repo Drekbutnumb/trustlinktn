@@ -7,9 +7,12 @@
   copies trigger an alert when those stores are checked (image_index).
 """
 
+import asyncio
+import logging
 import uuid
 from dataclasses import dataclass
 
+from PIL import ImageOps
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,11 +21,14 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Evidence
 from app.models.images import Image
 from app.models.users import User
+from app.services import imaging
 from app.services.auth import ForbiddenError
 from app.services.claims import ConflictError
 from app.services.image_index import ImageIndexService
 from app.services.image_match import find_matches
 from app.services.ownership import OwnershipService
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -80,13 +86,25 @@ class OriginalsService:
                 code="photo_already_registered",
             )
         image.source, image.profile_id, image.owner_user_id = "original", store.id, user.id
+        indexer = ImageIndexService(self.s, self.s3, self.bucket, self.crypto)
+        # A small public copy without metadata (shown next to copies on lookups).
+        try:
+            data = await asyncio.to_thread(
+                lambda: self.s3.get_object(Bucket=self.bucket, Key=ev.storage_key)["Body"].read()
+            )
+            shown = ImageOps.exif_transpose(await asyncio.to_thread(imaging.open_image, data))
+            image.storage_key = await asyncio.to_thread(
+                indexer._store_thumbnail, image.id, shown, "originals"
+            )
+        except Exception as exc:  # the registration itself doesn't need it
+            logger.warning("thumbnail of original %s failed: %r", image.id, exc)
         await self.s.flush()
         seen = {
             m.image.profile_id
             for m in matches
             if m.image.source == "store_photo" and m.image.profile_id != store.id
         }
-        await ImageIndexService(self.s, self.s3, self.bucket, self.crypto)._react_to_matches(image)
+        await indexer._react_to_matches(image)
         return Registration(image, len(seen))
 
     async def mine(self, user: User) -> list[Image]:

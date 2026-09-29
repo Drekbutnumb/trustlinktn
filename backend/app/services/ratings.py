@@ -5,10 +5,13 @@ Proof:
 - a photo of a receipt (kind purchase_receipt / delivery_slip / parcel_label /
   payment_receipt) -> a moderator checks it first
 Rules: you can't rate your own store; one rating per order / per receipt file;
-reused receipt files (same file from another account) are refused. Criteria 1-5:
+reused receipt files (the same file again, from any account) are refused. Criteria 1-5:
 matches photos, delivery time, communication, packaging. The store can reply once.
+Published ratings are listed publicly (never who rated); a comment or reply that
+uses a label word (setting label_words) is hidden, the scores stay.
 """
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -20,23 +23,41 @@ from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Evidence
 from app.models.commerce import Order, StoreRating
-from app.models.identity import Identifier, Profile
+from app.models.identity import Identifier, IdentifierLink, Profile
+from app.models.ownership import OwnershipPeriod
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.claims import ConflictError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
+from app.services.inbox import notify_user
 from app.services.ownership import OwnershipService
 from app.services.permissions import is_staff
+from app.services.settings import get_setting
 
 CRITERIA = ("matches_photos", "delivery_time", "communication", "packaging")
-RECEIPT_KINDS = {"purchase_receipt", "delivery_slip", "parcel_label", "payment_receipt"}
 
 
 @dataclass
 class RatingSummary:
     count: int = 0
     averages: dict[str, float] | None = None
+
+
+@dataclass
+class ReviewItem:
+    """A pending receipt-photo rating, with what the moderator needs to check it."""
+
+    rating: StoreRating
+    store: Profile
+    order_reference: str | None
+
+
+def uses_label_words(text: str | None, words: list[str]) -> bool:
+    if not text:
+        return False
+    low = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(w.lower())}(?!\w)", low) for w in words)
 
 
 class RatingService:
@@ -67,17 +88,30 @@ class RatingService:
         evidence_id: uuid.UUID | None,
         scores: dict[str, int],
         comment: str | None,
+        order_token: str | None = None,
     ) -> StoreRating:
-        if (order_id is None) == (evidence_id is None):
+        proofs = [p for p in (order_id, order_token, evidence_id) if p is not None]
+        if len(proofs) != 1:
             raise ValidationFailedError(
                 "give either an order or a receipt photo as proof", code="proof_required"
             )
-        if order_id is not None:
-            order = await self.s.get(Order, order_id)
-            if order is None or order.buyer_user_id != user.id:
+        if order_id is not None or order_token is not None:
+            order = await self.s.scalar(
+                select(Order).where(
+                    Order.id == order_id if order_id else Order.confirm_token == order_token
+                )
+            )
+            if order is None or not (
+                order.buyer_user_id == user.id
+                or order.buyer_identifier_id == user.phone_identifier_id
+            ):
                 raise NotFoundError("order not found")
-            if order.status != "delivered":
+            if order.buyer_confirmed_at is None:
+                raise AppError("confirm the order first", code="order_not_confirmed")
+            # Delivered (also when returned afterwards), or the buyer said "received".
+            if order.delivered_at is None and order.buyer_received_at is None:
                 raise AppError("you can rate once the order is delivered", code="not_delivered")
+            order_id = order.id
             profile = await self.s.get_one(Profile, order.store_profile_id)
             proof_type, status = "order", "published"
             if await self.s.scalar(select(StoreRating.id).where(StoreRating.order_id == order.id)):
@@ -91,24 +125,35 @@ class RatingService:
                 ev is None
                 or ev.uploader_user_id != user.id
                 or ev.status != "uploaded"
-                or ev.kind_code not in RECEIPT_KINDS
+                or ev.kind_code not in await get_setting(self.s, "rating_proof_kinds")
                 or ev.entry_id is not None
             ):
                 raise ValidationFailedError(
                     "upload a photo of your receipt first", code="evidence_invalid"
                 )
-            if ev.duplicate_of_id is not None:
-                raise ValidationFailedError(
-                    "this receipt file was already submitted by someone else",
-                    code="receipt_reused",
-                )
             if await self.s.scalar(
                 select(StoreRating.id).where(StoreRating.proof_evidence_id == ev.id)
             ):
                 raise ConflictError("already rated", code="already_rated")
+            # The same file (same bytes), from anyone, already backs a rating.
+            reused = ev.duplicate_of_id is not None or (
+                ev.sha256 is not None
+                and await self.s.scalar(
+                    select(StoreRating.id)
+                    .join(Evidence, Evidence.id == StoreRating.proof_evidence_id)
+                    .where(Evidence.sha256 == ev.sha256)
+                    .limit(1)
+                )
+            )
+            if reused:
+                raise ValidationFailedError(
+                    "this receipt file was already used for a rating", code="receipt_reused"
+                )
             proof_type, status = "receipt_photo", "pending"
 
-        owned = {v.profile.id for v in await OwnershipService(self.s, self.crypto).my_stores(user)}
+        # Lapsed verifications count too: an owner never rates their own store.
+        ownership = OwnershipService(self.s, self.crypto)
+        owned = {v.profile.id for v in await ownership.my_stores(user, active_only=False)}
         if profile.id in owned:
             raise ForbiddenError("you can't rate your own store", code="own_store")
         for c in CRITERIA:
@@ -128,7 +173,20 @@ class RatingService:
         self.s.add(rating)
         await self.s.flush()
         await self.s.refresh(rating)
+        if status == "published":
+            await self._notify_store(rating)
         return rating
+
+    async def _notify_store(self, rating: StoreRating) -> None:
+        """The store's current owner gets a bell notification (to reply)."""
+        owner_id = await self.s.scalar(
+            select(OwnershipPeriod.user_id).where(
+                OwnershipPeriod.profile_id == rating.profile_id,
+                OwnershipPeriod.ended_at.is_(None),
+                OwnershipPeriod.valid_until > datetime.now(UTC),
+            )
+        )
+        await notify_user(self.s, owner_id, "rating.new", {"rating_id": str(rating.id)})
 
     async def reply(self, owner: User, rating_id: uuid.UUID, text: str) -> StoreRating:
         rating = await self.s.get(StoreRating, rating_id, with_for_update=True)
@@ -138,6 +196,9 @@ class RatingService:
         if rating.store_reply:
             raise ConflictError("you already replied", code="already_replied")
         rating.store_reply, rating.replied_at = text.strip(), datetime.now(UTC)
+        await notify_user(
+            self.s, rating.rater_user_id, "rating.replied", {"rating_id": str(rating.id)}
+        )
         await self.s.flush()
         return rating
 
@@ -152,6 +213,16 @@ class RatingService:
             )
         )
 
+    async def review_item(self, rating: StoreRating) -> ReviewItem:
+        store = await self.s.get_one(Profile, rating.profile_id)
+        ref = None
+        if rating.order_id:
+            ref = await self.s.scalar(select(Order.reference).where(Order.id == rating.order_id))
+        return ReviewItem(rating, store, ref)
+
+    async def review_queue(self) -> list[ReviewItem]:
+        return [await self.review_item(r) for r in await self.pending()]
+
     async def decide(
         self, mod: User, rating_id: uuid.UUID, publish: bool, reason: str
     ) -> StoreRating:
@@ -165,22 +236,67 @@ class RatingService:
         rating.status = "published" if publish else "rejected"
         rating.reviewed_by = mod.id
         audit(self.s, mod.id, f"rating.{rating.status}", "rating", rating.id, {"reason": reason})
+        await notify_user(
+            self.s,
+            rating.rater_user_id,
+            "rating.decided",
+            {"rating_id": str(rating.id), "status": rating.status},
+        )
+        if publish:
+            await self._notify_store(rating)
         await self.s.flush()
         return rating
 
     # ---------- reading ----------
 
     async def published_for(
-        self, profile_ids: list[uuid.UUID], limit: int = 20
+        self, profile_ids: list[uuid.UUID], limit: int = 20, before: datetime | None = None
     ) -> list[StoreRating]:
-        return list(
-            await self.s.scalars(
-                select(StoreRating)
-                .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
-                .order_by(StoreRating.created_at.desc())
-                .limit(limit)
+        stmt = (
+            select(StoreRating)
+            .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
+            .order_by(StoreRating.created_at.desc())
+            .limit(limit)
+        )
+        if before:
+            stmt = stmt.where(StoreRating.created_at < before)
+        return list(await self.s.scalars(stmt))
+
+    async def store_profile_ids(self, profile: Profile) -> list[uuid.UUID]:
+        """The store and the profiles linked to it (same set as the summary)."""
+        cluster_id = await self.s.scalar(
+            select(IdentifierLink.cluster_id).where(
+                IdentifierLink.identifier_id == profile.identifier_id,
+                IdentifierLink.removed_at.is_(None),
             )
         )
+        if cluster_id is None:
+            return [profile.id]
+        ids = await self.s.scalars(
+            select(Profile.id)
+            .join(IdentifierLink, IdentifierLink.identifier_id == Profile.identifier_id)
+            .where(IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None))
+        )
+        return list(ids) or [profile.id]
+
+    async def public_list(
+        self, store_url: str, limit: int = 20, before: datetime | None = None
+    ) -> list[StoreRating]:
+        """Published ratings of a store (lookup by its link: never a browsable list)."""
+        profile = await self._store(store_url)
+        return await self.published_for(await self.store_profile_ids(profile), limit, before)
+
+    async def for_owner(
+        self, owner: User, store_url: str | None = None, limit: int = 50
+    ) -> list[StoreRating]:
+        """Published ratings of my stores (to reply to them)."""
+        stores = await OwnershipService(self.s, self.crypto).my_stores(owner)
+        if not stores:
+            raise ForbiddenError("verify your store first", code="store_required")
+        ids = [v.profile.id for v in stores if store_url is None or v.profile.url == store_url]
+        if not ids:
+            raise ValidationFailedError("that store isn't one of yours", code="not_your_store")
+        return await self.published_for(ids, limit)
 
     async def summary(self, profile_ids: list[uuid.UUID]) -> RatingSummary:
         if not profile_ids:

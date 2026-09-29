@@ -1,20 +1,25 @@
+import hashlib
 import io
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from arq import create_pool
 from arq.connections import RedisSettings
+from botocore.exceptions import ClientError
 from PIL import Image
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
 from app.models.claims import Claim, Evidence, Redaction
+from app.models.images import Image as IndexedImage
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User
-from app.services import maintenance, outbox
+from app.services import embeddings, maintenance, outbox
 from app.services.evidence_processing import process_evidence
+from app.services.redaction import RedactionService
 from app.storage import create_s3_client
 from tests.db.conftest import TEST_REDIS_DB
 from tests.db.test_claims import claim_body, upload
@@ -86,7 +91,8 @@ async def test_dispatch_retries_when_queue_is_down(api, signup, session):
     assert await outbox.dispatch(session, broken) == 0
     await session.commit()
     job = await session.scalar(select(OutboxJob))
-    assert job.dispatched_at is None and job.attempts == 1 and "redis down" in job.last_error
+    # attempts counts runs handed to the worker; Redis being down isn't one.
+    assert job.dispatched_at is None and job.attempts == 0 and "redis down" in job.last_error
 
 
 async def test_dispatch_into_real_arq_queue_is_deduplicated(api, signup, session, redis):
@@ -105,8 +111,9 @@ async def test_dispatch_into_real_arq_queue_is_deduplicated(api, signup, session
         assert await outbox.dispatch(session, pool.enqueue_job) == 1
         await session.commit()
         job = await session.scalar(select(OutboxJob))
-        # Re-enqueueing the same outbox row is a no-op (same job id).
-        assert await pool.enqueue_job("process_evidence_job", _job_id=f"outbox:{job.id}") is None
+        # Re-enqueueing the same outbox row run is a no-op (same job id).
+        job_id = f"outbox:{job.id}:{job.attempts}"
+        assert await pool.enqueue_job("process_evidence_job", _job_id=job_id) is None
         assert len(await pool.queued_jobs()) == 1
     finally:
         await pool.aclose()
@@ -165,7 +172,9 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
 
     review = (await api.get(base, headers=mod)).json()
     assert review["metadata"]["exif"]["Software"] == "Snapseed"
-    assert review["published"] is False
+    assert review["published"] is False and review["published_url"] is None
+    assert review["entry_role"] == "claimant" and review["claim_id"]
+    assert f"/evidence/{ev_id}" in review["preview_url"]  # the original, for the editor
 
     r = await api.post(
         f"{base}/redactions",
@@ -209,6 +218,18 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
         == 1
     )
 
+    # A box drawn after publishing re-renders the published copy at once.
+    r = await api.post(
+        f"{base}/redactions",
+        json={"kind": "address", "x": 200, "y": 150, "w": 60, "h": 40},
+        headers=mod,
+    )
+    assert r.status_code == 200
+    data = s3.get_object(Bucket=test_bucket, Key=ev.redacted_key)["Body"].read()
+    assert max(Image.open(io.BytesIO(data)).convert("RGB").getpixel((230, 170))) < 20
+    audited = select(func.count()).where(AuditLog.action.in_(["redaction.add", "redaction.decide"]))
+    assert await session.scalar(audited) == 3
+
 
 async def test_similar_images_found(api, signup, session, s3, test_bucket):
     image = make_image(seed=42)
@@ -232,19 +253,27 @@ async def test_view_rules(api, processed, signup, session):
     url = f"/api/v1/evidence/{ev_id}/view"
 
     assert (await api.get(f"{url}?variant=original", headers=buyer)).status_code == 200
+    r = await api.get(url, headers=buyer)  # no variant: the uploader gets the original
+    assert r.status_code == 200 and f"/evidence/{ev_id}" in r.json()["url"]
     stranger, _ = await signup(STRANGER)
     assert (await api.get(url, headers=stranger)).status_code == 404
 
     seller, _ = await signup(SELLER)  # the respondent
-    assert (await api.get(f"{url}?variant=original", headers=seller)).status_code == 404
-    r = await api.get(url, headers=seller)
-    assert r.json()["error"]["code"] == "not_published"
+    # Still in moderation: the other party doesn't see the claim, nor its evidence.
+    assert (await api.get(url, headers=seller)).status_code == 404
+    await session.execute(update(Claim).values(status="awaiting_response", visibility="public"))
+    await session.commit()
+    r = await api.get(url, headers=seller)  # approved: the reported side sees the original
+    assert r.status_code == 200 and f"/evidence/{ev_id}" in r.json()["url"]
+    assert (await api.get(url, headers=stranger)).status_code == 404  # nobody else, ever
+    r = await api.get(f"{url}?variant=redacted", headers=seller)
+    assert r.json()["error"]["code"] == "not_published"  # blurring is optional
 
     mod = await make_staff(signup, session)
     assert (
         await api.post(f"/api/v1/moderation/evidence/{ev_id}/publish", headers=mod)
     ).status_code == 200
-    r = await api.get(url, headers=seller)
+    r = await api.get(f"{url}?variant=redacted", headers=seller)
     assert r.status_code == 200 and "redacted/" in r.json()["url"]
 
     assert (await api.get(f"{url}?variant=original", headers=mod)).status_code == 200
@@ -254,6 +283,132 @@ async def test_view_rules(api, processed, signup, session):
         )
         == 1
     )  # staff access to originals is audited; the uploader's isn't
+
+
+async def test_publish_reviewed_for_claim(api, signup, session, s3, test_bucket):
+    buyer, _ = await signup(BUYER)
+    ids = [await uploaded(api, buyer, kind=k) for k in ("listing_screenshot", "chat_screenshot")]
+    ids.append(await uploaded(api, buyer, kind="item_photo"))
+    pdf = b"%PDF-1.4\n" + os.urandom(64)
+    ids.append(await uploaded(api, buyer, data=pdf, kind="delivery_slip", mime="application/pdf"))
+    body = claim_body([str(i) for i in ids], target={"type": "phone", "value": SELLER})
+    r = await api.post("/api/v1/claims", json=body, headers=buyer)
+    assert r.status_code == 201, r.text
+    claim_id = uuid.UUID(r.json()["id"])
+    for ev_id in ids[:2]:  # ids[2] is still processing
+        await process_evidence(session, s3, test_bucket, ev_id)
+    suggestion = Redaction(
+        evidence_id=ids[0], source="face_detector", kind="face", x=9, y=9, w=40, h=40
+    )
+    session.add(suggestion)
+    await session.commit()
+    mod_headers = await make_staff(signup, session)
+    mod = await session.scalar(select(User).where(User.role_code == "moderator"))
+    svc = RedactionService(session, s3, s3, test_bucket)
+
+    pending = await svc.publish_reviewed_for_claim(claim_id, mod)
+    await session.commit()
+    assert set(pending) == {ids[0], ids[2]}  # undecided box / not processed yet
+    for ev_id in (ids[1], ids[3]):
+        ev = await session.get(Evidence, ev_id)
+        assert ev.redacted_key is not None
+    pdf_ev = await session.get(Evidence, ids[3])
+    copy = s3.get_object(Bucket=test_bucket, Key=pdf_ev.redacted_key)
+    assert copy["Body"].read() == pdf and copy["ContentType"] == "application/pdf"
+
+    r = await api.post(
+        f"/api/v1/moderation/redactions/{suggestion.id}/decision",
+        json={"status": "confirmed"},
+        headers=mod_headers,
+    )
+    assert r.status_code == 200
+    await process_evidence(session, s3, test_bucket, ids[2])
+    await session.commit()
+    r = await api.post(
+        f"/api/v1/moderation/claims/{claim_id}/evidence/publish", headers=mod_headers
+    )
+    assert r.json() == {"published": [str(ids[0]), str(ids[2])], "needs_review": []}
+    assert await svc.publish_reviewed_for_claim(claim_id, mod) == []  # nothing left
+    published = select(func.count()).where(AuditLog.action == "evidence.publish_redacted")
+    assert await session.scalar(published) == 4
+
+
+async def test_evidence_to_review_list(api, processed, signup, session):
+    buyer, ev_id = processed
+    claim = await session.scalar(select(Claim))
+    mod = await make_staff(signup, session)
+    items = (await api.get("/api/v1/moderation/evidence/to-review", headers=mod)).json()
+    assert len(items) == 3
+    first = items[0]
+    assert first["claim_id"] == str(claim.id) and first["claim_status"] == "submitted"
+    assert first["entry_role"] == "claimant" and first["entry_type"] == "opening"
+    assert first["suggested_boxes"] == 0
+    assert first["evidence"]["shared_with_other_party"] is False
+
+    r = await api.post(f"/api/v1/moderation/claims/{claim.id}/evidence/publish", headers=mod)
+    assert len(r.json()["published"]) == 3
+    assert (await api.get("/api/v1/moderation/evidence/to-review", headers=mod)).json() == []
+    r = await api.get(f"/api/v1/evidence/{ev_id}/view?variant=redacted", headers=buyer)
+    assert r.status_code == 200
+
+
+async def test_moderator_who_is_a_party_is_treated_as_a_party(api, processed, signup, session):
+    _, ev_id = processed
+    respondent_mod = await make_staff(signup, session, phone=SELLER)  # owns the target number
+    base = f"/api/v1/moderation/evidence/{ev_id}"
+    for r in (
+        await api.get(base, headers=respondent_mod),
+        await api.get(f"{base}/similar", headers=respondent_mod),
+        await api.post(f"{base}/publish", headers=respondent_mod),
+    ):
+        assert r.status_code == 403 and r.json()["error"]["code"] == "conflict_of_interest"
+    # As a party, not staff: nothing before the claim is approved.
+    r = await api.get(f"/api/v1/evidence/{ev_id}/view?variant=original", headers=respondent_mod)
+    assert r.status_code == 404
+    listed = await api.get("/api/v1/moderation/evidence/to-review", headers=respondent_mod)
+    assert listed.json() == []
+
+
+async def test_uploaded_bytes_are_frozen(api, signup, session, s3, test_bucket):
+    headers, _ = await signup(BUYER)
+    data = make_image(seed=3)
+    r = await api.post(
+        "/api/v1/evidence/uploads",
+        json={"kind": "item_photo", "mime": "image/jpeg", "size_bytes": len(data)},
+        headers=headers,
+    )
+    ticket = r.json()
+    url, put_headers = ticket["upload_url"], ticket["headers"]
+    async with httpx.AsyncClient() as raw:
+        assert (await raw.put(url, content=data, headers=put_headers)).status_code == 200
+        r = await api.post(f"/api/v1/evidence/{ticket['evidence']['id']}/complete", headers=headers)
+        body = r.json()
+        assert body["viewable"] is True and body["shared_with_other_party"] is False
+        ev = await session.get(Evidence, uuid.UUID(body["id"]))
+        assert ev.storage_key == f"evidence/{ev.id}"
+        with pytest.raises(ClientError):  # the upload key is gone
+            s3.head_object(Bucket=test_bucket, Key=f"raw/{ev.uploader_user_id}/{ev.id}")
+        # The upload URL is still valid for a while, but a swapped file is never read.
+        swap = bytes(len(data))
+        assert (await raw.put(url, content=swap, headers=put_headers)).status_code == 200
+    stored = s3.get_object(Bucket=test_bucket, Key=ev.storage_key)["Body"].read()
+    assert hashlib.sha256(stored).digest() == ev.sha256 == hashlib.sha256(data).digest()
+
+
+async def test_processing_survives_missing_image_model(
+    api, signup, session, s3, test_bucket, monkeypatch
+):
+    def offline():
+        raise OSError("no cached model and no internet")
+
+    monkeypatch.setattr(embeddings, "_model", offline)
+    monkeypatch.setattr(embeddings, "_failed_at", None)
+    headers, _ = await signup(BUYER)
+    ev_id = await uploaded(api, headers)
+    assert await process_evidence(session, s3, test_bucket, ev_id) == "done"
+    await session.commit()
+    image = await session.scalar(select(IndexedImage).where(IndexedImage.evidence_id == ev_id))
+    assert image.status == "indexed" and image.phash is not None and image.embedding is None
 
 
 # ---------- scheduled jobs ----------

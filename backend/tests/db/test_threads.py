@@ -1,8 +1,11 @@
+import uuid
+
 import pytest
 from sqlalchemy import update
 
 from app.models.claims import Claim
 from app.models.system import Setting
+from app.models.users import User
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 
 BUYER, SELLER, STRANGER, CHECKER = "22111111", "98765432", "22333333", "55123456"
@@ -21,7 +24,7 @@ async def thread(api, signup, session):
 async def approve(session, claim_id):
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
         .values(status="awaiting_response", visibility="public")
     )
     await session.commit()
@@ -124,7 +127,7 @@ async def test_closed_claim_takes_no_replies(api, thread, session):
     _, seller, claim_id = thread
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
         .values(status="resolved_by_agreement", outcome_code="refunded", visibility="public")
     )
     await session.commit()
@@ -153,3 +156,35 @@ async def test_buyer_reply_shows_in_store_buyer_report(api, signup, session, ver
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=checker)
     [item] = r.json()["buyer_report"]["items"]
     assert item["buyer_replied"] is True and item["status"] == "disputed"
+
+
+async def suspend(session, user_id):
+    await session.execute(update(User).where(User.id == user_id).values(status="suspended"))
+    await session.commit()
+
+
+async def test_suspended_respondent_keeps_right_of_reply(api, signup, session):
+    buyer, buyer_id = await signup(BUYER)
+    ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
+    body = claim_body(ids, target={"type": "phone", "value": SELLER})
+    claim_id = (await api.post("/api/v1/claims", json=body, headers=buyer)).json()["id"]
+    await approve(session, claim_id)
+    seller, seller_id = await signup(SELLER)
+    await suspend(session, seller_id)
+
+    # Upload (the reply needs its own evidence), post the response, open own file.
+    r = await reply(api, seller, claim_id, "response")
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "disputed"
+    own = r.json()["entries"][-1]["evidence"][0]["id"]
+    assert (await api.get(f"/api/v1/evidence/{own}/view", headers=seller)).status_code == 200
+    # Everything else stays closed to a suspended account.
+    r = await api.post("/api/v1/claims", json=body, headers=seller)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "account_inactive"
+
+    # A suspended claimant still sees the claims they filed, but can't add to them.
+    await suspend(session, buyer_id)
+    r = await api.get("/api/v1/me/claims", headers=buyer)
+    assert r.status_code == 200 and [c["id"] for c in r.json()] == [claim_id]
+    r = await reply(api, buyer, claim_id, "rebuttal")
+    assert r.status_code == 403 and r.json()["error"]["code"] == "account_inactive"

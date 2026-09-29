@@ -22,10 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Evidence
-from app.models.identity import Profile
+from app.models.identity import IdentifierEdge, Profile
 from app.models.ownership import OPEN_CHALLENGE_STATUSES, OwnershipChallenge, OwnershipPeriod
 from app.models.system import OutboxJob
 from app.models.users import User
+from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.claims import ConflictError
 from app.services.identity.service import IdentityService
@@ -33,6 +34,8 @@ from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
+# Platforms whose store links are always "to resolve" (Tayara shop pages): allowed.
+RESOLVABLE_STORE_PLATFORMS = {"tayara"}
 
 
 def new_code() -> str:
@@ -52,6 +55,20 @@ def code_in_text(code: str, text: str) -> bool:
 class StoreView:
     profile: Profile
     period: OwnershipPeriod
+
+    @property
+    def active(self) -> bool:
+        return self.period.valid_until > datetime.now(UTC)
+
+
+@dataclass
+class ReviewItem:
+    """A screenshot verification waiting for a moderator, with what they need to judge."""
+
+    challenge: OwnershipChallenge
+    profile: Profile
+    store_currently_verified: bool  # someone holds a valid ownership of this store now
+    verified_by_requester: bool  # ...and it's the requester (a re-verification)
 
 
 class OwnershipService:
@@ -73,6 +90,14 @@ class OwnershipService:
         profile = await self.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
         if profile is None:
             raise ValidationFailedError("that link is not a store profile", code="not_a_store")
+        if profile.needs_resolution and profile.platform_code not in RESOLVABLE_STORE_PLATFORMS:
+            # Share / short links (fb.me, facebook.com/share, vm.tiktok.com, listings):
+            # ownership must sit on the store's own profile, where claims are filed.
+            raise ValidationFailedError(
+                "paste your store's profile link (for example tiktok.com/@name or "
+                "facebook.com/name), not a share link",
+                code="profile_link_needed",
+            )
 
         period = await self.active_period(profile.id)
         now = datetime.now(UTC)
@@ -107,8 +132,16 @@ class OwnershipService:
         await self.s.refresh(challenge)
         return challenge, profile
 
-    async def get_own(self, user: User, challenge_id: uuid.UUID) -> OwnershipChallenge:
-        challenge = await self.s.get(OwnershipChallenge, challenge_id, with_for_update=True)
+    async def get_own(
+        self, user: User, challenge_id: uuid.UUID, lock: bool = False
+    ) -> OwnershipChallenge:
+        """lock=True only for paths that change it (a status poll never waits)."""
+        challenge = await self.s.get(
+            OwnershipChallenge,
+            challenge_id,
+            with_for_update=True if lock else None,
+            populate_existing=lock,
+        )
         if challenge is None or challenge.user_id != user.id:
             raise NotFoundError("verification not found")
         return challenge
@@ -125,7 +158,7 @@ class OwnershipService:
     async def submit_screenshot(
         self, user: User, challenge_id: uuid.UUID, evidence_id: uuid.UUID
     ) -> OwnershipChallenge:
-        challenge = await self.get_own(user, challenge_id)
+        challenge = await self.get_own(user, challenge_id, lock=True)
         self._ensure_open(challenge)
         ev = await self.s.get(Evidence, evidence_id)
         if (
@@ -154,8 +187,13 @@ class OwnershipService:
         challenge.last_checked_at = datetime.now(UTC)
         if result == "ok" and page_text is not None and code_in_text(challenge.code, page_text):
             challenge.method = "bio_code"
-            challenge.last_check_result = "code_found"
-            await self._grant(challenge, decided_by=None)
+            if await self._other_owner_period(challenge):
+                # Someone verified this store meanwhile: a moderator handles disputes.
+                challenge.last_check_result = "store_already_verified"
+                challenge.status = "failed"
+            else:
+                challenge.last_check_result = "code_found"
+                await self._grant(challenge, decided_by=None)
         else:
             challenge.last_check_result = "code_not_found" if result == "ok" else result
             challenge.status = "pending"  # user can retry or fall back to a screenshot
@@ -183,22 +221,49 @@ class OwnershipService:
             challenge.status = "rejected"
             challenge.decided_by = moderator.id
             challenge.decided_at = datetime.now(UTC)
+        audit(
+            self.s,
+            moderator.id,
+            f"ownership.{challenge.status}",
+            "ownership_challenge",
+            challenge.id,
+            {"reason": challenge.decision_reason, "profile_id": str(challenge.profile_id)},
+        )
         await self.s.flush()
         return challenge
 
     # ---------- grant ----------
 
+    async def _other_owner_period(self, challenge: OwnershipChallenge) -> OwnershipPeriod | None:
+        """Another user's still-valid ownership of this store, if any."""
+        period = await self.active_period(challenge.profile_id)
+        if (
+            period
+            and period.user_id != challenge.user_id
+            and period.valid_until > datetime.now(UTC)
+        ):
+            return period
+        return None
+
     async def _grant(self, challenge: OwnershipChallenge, decided_by: uuid.UUID | None) -> None:
+        # Never take a valid ownership away silently (approval, bio check, appeal).
+        if await self._other_owner_period(challenge):
+            raise ConflictError(
+                "this store is currently verified by someone else",
+                code="store_already_verified",
+            )
         now = datetime.now(UTC)
         days = int(await get_setting(self.s, "ownership_valid_days"))
         period = await self.active_period(challenge.profile_id)
+        profile = await self.s.get_one(Profile, challenge.profile_id)
         if period and period.user_id == challenge.user_id:
             period.valid_until = now + timedelta(days=days)  # re-verification extends
         else:
-            if period:  # previous owner's period had expired
+            if period:  # previous owner's period has expired: the store changed hands
                 period.ended_at = now
                 period.ended_reason = "new_owner"
                 await self.s.flush()
+                await self._unlink_owner(period.user_id, profile, decided_by)
             self.s.add(
                 OwnershipPeriod(
                     profile_id=challenge.profile_id,
@@ -214,35 +279,72 @@ class OwnershipService:
 
         # Same person: link the owner's phone and the store in the identity graph.
         owner = await self.s.get_one(User, challenge.user_id)
-        profile = await self.s.get_one(Profile, challenge.profile_id)
         await self.identity.add_edge(
             owner.phone_identifier_id,
             profile.identifier_id,
             "owner_linked",
             source_type="ownership",
             source_id=str(challenge.id),
+            respect_removed=False,  # a new verification is an explicit decision
         )
         self.s.add(
             OutboxJob(job_type="store.verified", payload={"challenge_id": str(challenge.id)})
         )
         await self.s.flush()
 
+    async def _unlink_owner(
+        self, previous_owner_id: uuid.UUID, profile: Profile, actor_id: uuid.UUID | None
+    ) -> None:
+        """Store changed hands: the previous owner's phone is no longer this store, so
+        the two people are never merged into one identity (splits the cluster)."""
+        previous = await self.s.get_one(User, previous_owner_id)
+        a, b = sorted((previous.phone_identifier_id, profile.identifier_id))
+        edge = await self.s.scalar(
+            select(IdentifierEdge).where(
+                IdentifierEdge.identifier_a_id == a,
+                IdentifierEdge.identifier_b_id == b,
+                IdentifierEdge.reason_code == "owner_linked",
+                IdentifierEdge.status != "removed",
+            )
+        )
+        if edge is not None:
+            await self.identity.remove_edge(
+                edge.id, reason="store changed owner", actor_id=actor_id
+            )
+
     # ---------- reading ----------
 
-    async def my_stores(self, user: User) -> list[StoreView]:
-        rows = await self.s.execute(
+    async def my_stores(self, user: User, active_only: bool = True) -> list[StoreView]:
+        """Stores the user owns. active_only: verification still valid (what gives store
+        powers: orders, cards, replies, originals). False: also lapsed ones (to re-verify)."""
+        query = (
             select(Profile, OwnershipPeriod)
             .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
             .where(OwnershipPeriod.user_id == user.id, OwnershipPeriod.ended_at.is_(None))
             .order_by(OwnershipPeriod.started_at)
         )
-        return [StoreView(p, per) for p, per in rows]
+        if active_only:
+            query = query.where(OwnershipPeriod.valid_until > datetime.now(UTC))
+        return [StoreView(p, per) for p, per in await self.s.execute(query)]
 
-    async def review_queue(self) -> list[OwnershipChallenge]:
-        return list(
-            await self.s.scalars(
-                select(OwnershipChallenge)
-                .where(OwnershipChallenge.status == "pending_review")
-                .order_by(OwnershipChallenge.created_at)
-            )
+    async def review_queue(self) -> list[ReviewItem]:
+        rows = await self.s.execute(
+            select(OwnershipChallenge, Profile)
+            .join(Profile, Profile.id == OwnershipChallenge.profile_id)
+            .where(OwnershipChallenge.status == "pending_review")
+            .order_by(OwnershipChallenge.created_at)
         )
+        now = datetime.now(UTC)
+        items = []
+        for challenge, profile in rows:
+            period = await self.active_period(profile.id)
+            valid = period is not None and period.valid_until > now
+            items.append(
+                ReviewItem(
+                    challenge=challenge,
+                    profile=profile,
+                    store_currently_verified=valid,
+                    verified_by_requester=valid and period.user_id == challenge.user_id,
+                )
+            )
+        return items

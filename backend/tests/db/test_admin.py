@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.cli import create_admin
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User, UserSanction
+from app.services import outbox
 from app.services.sanctions import end_expired_account_suspensions
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 
@@ -41,10 +42,43 @@ async def test_admin_only(api, signup, mod):
         assert (await api.get("/api/v1/admin/stats", headers=headers)).status_code == 403
 
 
-async def test_stats(api, admin):
+async def test_stats(api, admin, session):
+    # claim.submitted has no handler yet (AI step): parked, not a stuck worker.
+    session.add(OutboxJob(job_type="claim.submitted", payload={}))
+    session.add(OutboxJob(job_type="claim.approved", payload={"claim_id": "x"}))
+    await session.commit()
     body = (await api.get("/api/v1/admin/stats", headers=admin[0])).json()
     assert body["users"]["by_role"]["admin"] == 1
-    assert set(body["queues"]) >= {"claims_to_review", "stores_to_review", "jobs_waiting"}
+    assert set(body["queues"]) >= {"claims_to_review", "stores_to_review", "claims_disputed"}
+    assert (body["queues"]["jobs_waiting"], body["queues"]["jobs_parked"]) == (1, 1)
+    parked = (await api.get("/api/v1/admin/jobs?state=parked", headers=admin[0])).json()
+    assert [j["job_type"] for j in parked] == ["claim.submitted"]
+    waiting = (await api.get("/api/v1/admin/jobs?state=waiting", headers=admin[0])).json()
+    assert [j["job_type"] for j in waiting] == ["claim.approved"]
+
+
+async def test_stats_timeseries(api, signup, admin):
+    user, _ = await signup(USER)
+    ids = await evidence_ids(api, user, *DIFFERENT_PRODUCT)
+    r = await api.post(
+        "/api/v1/claims",
+        json=claim_body(ids, target={"type": "phone", "value": OTHER}),
+        headers=user,
+    )
+    assert r.status_code == 201
+    r = await api.get("/api/v1/admin/stats/timeseries?days=7", headers=admin[0])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["series"]) == 7
+    today = body["series"][-1]
+    assert today["claims_filed"] == 1 and today["claims_approved"] == 0
+    assert set(today["claims_closed"]) == {"resolved", "unanswered", "contested", "dismissed"}
+    assert body["totals"]["claims_filed"] == 1
+    assert body["totals"]["by_type"] == {"different_product": 1}
+    assert body["totals"]["by_direction"] == {"buyer_to_seller": 1}
+    assert body["totals"]["avg_hours_to_first_moderation"] is None
+    r = await api.get("/api/v1/admin/stats/timeseries?days=0", headers=admin[0])
+    assert r.status_code == 422
 
 
 async def test_cli_creates_admin(session, engine):
@@ -112,6 +146,25 @@ async def test_settings_live_edit(api, signup, admin):
     assert next(s for s in r.json() if s["key"] == "claims_per_user_per_day")["overridden"] is False
 
 
+async def test_settings_limits_and_word_lists(api, admin):
+    # 0 would divide by zero in every score recompute.
+    for key, value in (("score_saturation", 0), ("score_half_life_days", 0)):
+        r = await api.put(f"/api/v1/admin/settings/{key}", json={"value": value}, headers=admin[0])
+        assert r.json()["error"]["code"] == "invalid_setting"
+    r = await api.put(
+        "/api/v1/admin/settings/credibility_start", json={"value": 2}, headers=admin[0]
+    )
+    assert r.json()["error"]["code"] == "invalid_setting"
+    words = {"value": [" Scammer", "7allab"]}
+    r = await api.put("/api/v1/admin/settings/label_words", json=words, headers=admin[0])
+    assert next(s for s in r.json() if s["key"] == "label_words")["value"] == [
+        "scammer",
+        "7allab",
+    ]
+    r = await api.put("/api/v1/admin/settings/label_words", json={"value": 3}, headers=admin[0])
+    assert r.json()["error"]["code"] == "invalid_setting"
+
+
 async def test_claim_types_managed_live(api, signup, admin):
     r = await api.put(
         "/api/v1/admin/claim-types/fake_giveaway",
@@ -142,10 +195,38 @@ async def test_claim_types_managed_live(api, signup, admin):
     await api.put(
         "/api/v1/admin/claim-types/wrong_variant", json={"active": False}, headers=admin[0]
     )
-    ids = await evidence_ids(api, user, "chat_screenshot", "item_photo")
-    body = claim_body(ids, type="wrong_variant", target={"type": "phone", "value": "55123456"})
-    r = await api.post("/api/v1/claims", json=body, headers=user)
-    assert r.json()["error"]["code"] == "invalid_type"
+    try:
+        ids = await evidence_ids(api, user, "chat_screenshot", "item_photo")
+        body = claim_body(ids, type="wrong_variant", target={"type": "phone", "value": "55123456"})
+        r = await api.post("/api/v1/claims", json=body, headers=user)
+        assert r.json()["error"]["code"] == "invalid_type"
+    finally:  # lookup tables are not truncated between tests
+        await api.put(
+            "/api/v1/admin/claim-types/wrong_variant", json={"active": True}, headers=admin[0]
+        )
+
+
+async def test_delivery_claim_types(api, admin):
+    r = await api.put(
+        "/api/v1/admin/claim-types/cod_partial",
+        json={
+            "description": "Company paid only part of the collected cash",
+            "direction": "to_delivery",
+            "required_evidence": [["chat_screenshot"]],
+            "reporter_roles": ["store"],
+        },
+        headers=admin[0],
+    )
+    assert r.status_code == 200, r.text
+    assert (r.json()["direction"], r.json()["reporter_roles"]) == ("to_delivery", ["store"])
+    r = await api.put(
+        "/api/v1/admin/claim-types/cod_partial", json={"reporter_roles": None}, headers=admin[0]
+    )
+    assert r.json()["reporter_roles"] is None and r.json()["direction"] == "to_delivery"
+    r = await api.put(
+        "/api/v1/admin/claim-types/" + "x" * 40, json={"active": False}, headers=admin[0]
+    )
+    assert r.status_code == 422
 
 
 async def test_outcomes_and_evidence_kinds(api, signup, admin):
@@ -211,6 +292,53 @@ async def test_jobs(api, admin, session):
     assert r.json()["error"]["code"] == "already_dispatched"
 
 
+async def test_worker_failures_are_recorded_and_retried(api, admin, session):
+    job = OutboxJob(job_type="claim.approved", payload={"claim_id": "x"})
+    session.add(job)
+    await session.commit()
+    sent: list[str] = []
+
+    async def enqueue(function, _job_id, **kwargs):
+        sent.append(_job_id)
+
+    assert await outbox.dispatch(session, enqueue) == 1
+    await session.commit()
+    assert sent == [f"outbox:{job.id}:1"]
+
+    # The job raises in the worker: back in the table with the error.
+    @outbox.track_failures
+    async def broken_job(ctx, claim_id):
+        raise RuntimeError("provider down")
+
+    def factory():
+        return AsyncSession(session.bind, expire_on_commit=False)
+
+    with pytest.raises(RuntimeError):
+        await broken_job({"job_id": sent[0], "session_factory": factory}, claim_id="x")
+    await session.refresh(job)
+    assert job.dispatched_at is None and "provider down" in job.last_error
+    failing = (await api.get("/api/v1/admin/jobs?state=failing", headers=admin[0])).json()
+    assert [j["id"] for j in failing] == [str(job.id)]
+
+    # Retried automatically with a new job id (a re-used id would be deduplicated).
+    assert await outbox.dispatch(session, enqueue) == 1
+    await session.commit()
+    assert sent[-1] == f"outbox:{job.id}:2"
+
+    # After MAX_ATTEMPTS runs it waits for an admin.
+    await session.execute(
+        update(OutboxJob)
+        .where(OutboxJob.id == job.id)
+        .values(dispatched_at=None, last_error="worker: boom", attempts=outbox.MAX_ATTEMPTS)
+    )
+    await session.commit()
+    assert await outbox.dispatch(session, enqueue) == 0
+    r = await api.post(f"/api/v1/admin/jobs/{job.id}/retry", headers=admin[0])
+    assert r.json()["last_error"] is None
+    assert await outbox.dispatch(session, enqueue) == 1
+    assert sent[-1] == f"outbox:{job.id}:{outbox.MAX_ATTEMPTS + 1}"
+
+
 # ---------- sanctions ----------
 
 
@@ -266,10 +394,23 @@ async def test_account_suspension_and_expiry(api, signup, admin, session, sms):
     user, user_id = await signup(USER)
     r = await sanction(api, admin[0], user_id, "account_suspended", days=7)
     assert r.status_code == 200
+    sanction_id = r.json()["id"]
     assert (await api.get("/api/v1/me", headers=user)).status_code == 401  # signed out
     await api.post("/api/v1/auth/otp/request", json={"phone": USER})
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": USER, "code": sms.last_code()})
-    assert r.json()["error"]["code"] == "account_inactive"
+    assert r.status_code == 200  # a suspended account can still reply and appeal
+    suspended = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    r = await api.post(
+        "/api/v1/appeals",
+        json={
+            "target_type": "sanction",
+            "target_id": sanction_id,
+            "text": "These claims were real, here are the delivery slips.",
+        },
+        headers=suspended,
+    )
+    assert r.status_code == 201, r.text
+    assert len((await api.get("/api/v1/me/appeals", headers=suspended)).json()) == 1
 
     # Time passes: the suspension ends and the account comes back.
     await session.execute(

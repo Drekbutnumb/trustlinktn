@@ -6,11 +6,18 @@
   work the same claim.
 - Approve: the claim becomes reviewed (public facts), the response window starts,
   the reported side is notified. Optionally classify it at the same time.
+- Approve publishes the reviewed (blurred) evidence copies to the other party, and is
+  refused while some evidence still needs a blur review.
+- Ask the claimant for more evidence instead of dismissing (the claim waits for them).
 - Classify, private notes (staff only), hide abusive entries (reason required).
 - Dismissals and contested outcomes: services/outcomes.py (reason required).
+- Queue stages: submitted (to review), evidence_requested (waiting for the claimant),
+  disputed (both sides answered: a moderator can record a contested outcome).
+- Label words ("scammer"...) in a claim's texts are flagged for the moderator.
 Everything is written to the audit log.
 """
 
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -27,15 +34,36 @@ from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService
-from app.services.parties import party_role
+from app.services.inbox import notify_user
+from app.services.parties import party_role, respondent_user_ids
 from app.services.permissions import is_staff
+from app.services.redaction import RedactionService
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
+
+STAGES = ("submitted", "evidence_requested", "disputed")
 
 
 class AssignedError(AppError):
     status_code = 409
     code = "assigned_to_other"
+
+
+def find_label_words(texts: list[str], words: list[str]) -> list[str]:
+    """Label words used in these texts, as written (lowercased). Latin words match at a
+    word start ("scam" finds "scammers"); Arabic ones anywhere (prefixes like al-)."""
+    found: dict[str, None] = {}
+    haystack = "\n".join(t for t in texts if t).casefold()
+    for word in words:
+        w = word.strip().casefold()
+        if not w:
+            continue
+        if w.isascii():
+            for m in re.finditer(rf"(?<!\w){re.escape(w)}\w*", haystack):
+                found[m.group(0)] = None
+        elif w in haystack:
+            found[w] = None
+    return list(found)
 
 
 @dataclass
@@ -45,6 +73,7 @@ class QueueItem:
     reused_evidence: int  # files already submitted by someone else
     unprocessed_evidence: int
     other_claims_on_target: int
+    label_words_found: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -75,12 +104,32 @@ class Case:
     # Claims about the same incident (e.g. a buyer's report against the delivery agent
     # linked to a store's "refused parcel" claim), in both directions.
     linked: list[Claim] = field(default_factory=list)
+    label_words_found: list[str] = field(default_factory=list)
 
 
 class ModerationService:
-    def __init__(self, session: AsyncSession, crypto: IdentifierCrypto):
+    def __init__(
+        self,
+        session: AsyncSession,
+        crypto: IdentifierCrypto,
+        redaction: RedactionService | None = None,
+    ):
         self.s = session
         self.identity = IdentityService(session, crypto)
+        self._redaction_svc = redaction
+
+    def _redaction(self) -> RedactionService:
+        if self._redaction_svc is None:  # CLI / seed: default storage
+            from app.core.config import get_settings
+            from app.storage import create_s3_client
+
+            self._redaction_svc = RedactionService(
+                self.s,
+                create_s3_client(),
+                create_s3_client(public=True),
+                get_settings().s3_bucket_evidence,
+            )
+        return self._redaction_svc
 
     def _require_staff(self, mod: User) -> None:
         if not is_staff(mod):
@@ -97,17 +146,42 @@ class ModerationService:
 
     # ---------- queue ----------
 
-    async def queue(self, mod: User, *, mine: bool, limit: int) -> list[QueueItem]:
+    async def queue(
+        self, mod: User, *, mine: bool, limit: int, stage: str = "submitted"
+    ) -> list[QueueItem]:
+        """Oldest first. Stages: submitted (to review), evidence_requested (waiting for
+        the claimant's extra evidence), disputed (answered: record a contested outcome)."""
         self._require_staff(mod)
-        stmt = (
-            select(Claim)
-            .where(Claim.status == "submitted", Claim.claimant_user_id != mod.id)
-            .order_by(Claim.created_at)
-            .limit(limit)
-        )
+        if stage not in STAGES:
+            raise ValidationFailedError(f"unknown stage: {stage}", code="invalid_stage")
+        stmt = select(Claim).where(Claim.claimant_user_id != mod.id).limit(limit)
+        if stage == "disputed":
+            first_reply = (
+                select(func.min(ClaimEntry.created_at))
+                .where(ClaimEntry.claim_id == Claim.id, ClaimEntry.role == "respondent")
+                .correlate(Claim)
+                .scalar_subquery()
+            )
+            stmt = stmt.where(Claim.status == "disputed").order_by(first_reply, Claim.created_at)
+        else:
+            requested = Claim.more_evidence_requested_at
+            stmt = stmt.where(
+                Claim.status == "submitted",
+                requested.is_not(None) if stage == "evidence_requested" else requested.is_(None),
+            ).order_by(Claim.created_at)
         if mine:
             stmt = stmt.where(Claim.assigned_to == mod.id)
         claims = [c for c in await self.s.scalars(stmt) if not await party_role(self.s, mod, c)]
+        words = list(await get_setting(self.s, "label_words"))
+        texts: dict[uuid.UUID, list[str]] = {}
+        if claims:
+            for claim_id, text in await self.s.execute(
+                select(ClaimEntry.claim_id, ClaimEntry.text).where(
+                    ClaimEntry.claim_id.in_([c.id for c in claims]),
+                    ClaimEntry.role != "moderator",
+                )
+            ):
+                texts.setdefault(claim_id, []).append(text)
         items = []
         for c in claims:
             ev = (
@@ -123,7 +197,8 @@ class ModerationService:
                 )
             ).one()
             others = await self._claims_on_cluster(c.target_identifier_id, exclude=c.id)
-            items.append(QueueItem(c, ev[0], ev[1], ev[2], sum(others.values())))
+            found = find_label_words([c.title, *texts.get(c.id, [])], words)
+            items.append(QueueItem(c, ev[0], ev[1], ev[2], sum(others.values()), found))
         return items
 
     async def _claims_on_cluster(
@@ -189,8 +264,12 @@ class ModerationService:
                 )
             )
         )
+        words = list(await get_setting(self.s, "label_words"))
         return Case(
             linked=linked,
+            label_words_found=find_label_words(
+                [claim.title, *(e.text for e in entries if e.role != "moderator")], words
+            ),
             claim=claim,
             entries=entries,
             evidence=evidence,
@@ -226,11 +305,25 @@ class ModerationService:
     # ---------- decisions ----------
 
     async def approve(
-        self, mod: User, claim_id: uuid.UUID, type_code: str | None, note: str | None
+        self,
+        mod: User,
+        claim_id: uuid.UUID,
+        type_code: str | None,
+        note: str | None,
+        *,
+        target_confirmed: bool = False,
     ) -> Claim:
+        """The reported side then sees the claim and its evidence (originals), so the
+        moderator must confirm the reported number/store really appears in the evidence
+        (a mistyped number would otherwise show the evidence to a stranger)."""
         claim = await self._claim(mod, claim_id, lock=True)
         if claim.status != "submitted":
             raise AppError("already reviewed", code="claim_not_open")
+        if not target_confirmed:
+            raise ValidationFailedError(
+                "confirm that the reported number or store appears in the evidence",
+                code="confirm_target",
+            )
         await self._assign(mod, claim)
         if type_code:
             await self._set_type(claim, type_code)
@@ -248,16 +341,45 @@ class ModerationService:
         claim.response_deadline = now + timedelta(days=days)
         claim.reviewed_by, claim.reviewed_at = mod.id, now
         claim.assigned_to = claim.assigned_at = None
+        claim.more_evidence_requested_at = None
         if note:
             self._note(mod, claim, note)
         self.s.add(OutboxJob(job_type="claim.approved", payload={"claim_id": str(claim.id)}))
+        payload = {"claim_id": str(claim.id)}
+        await notify_user(self.s, claim.claimant_user_id, "claim.approved", payload)
+        for user_id in await respondent_user_ids(self.s, claim):
+            await notify_user(self.s, user_id, "claim.approved", payload)
         audit(
             self.s,
             mod.id,
             "claim.approve",
             "claim",
             claim.id,
-            {"type": claim.claim_type_code, "response_days": days},
+            {"type": claim.claim_type_code, "response_days": days, "target_confirmed": True},
+        )
+        await self.s.flush()
+        return claim
+
+    async def request_evidence(self, mod: User, claim_id: uuid.UUID, note: str) -> Claim:
+        """Instead of dismissing: tell the claimant what's missing. The claim waits in
+        the evidence_requested stage until they add a correction with evidence."""
+        claim = await self._claim(mod, claim_id, lock=True)
+        if claim.status != "submitted":
+            raise AppError("already reviewed", code="claim_not_open")
+        await self._assign(mod, claim)
+        claim.more_evidence_note = note.strip()
+        claim.more_evidence_requested_at = datetime.now(UTC)
+        claim.assigned_to = claim.assigned_at = None
+        await notify_user(
+            self.s, claim.claimant_user_id, "claim.evidence_requested", {"claim_id": str(claim.id)}
+        )
+        audit(
+            self.s,
+            mod.id,
+            "claim.request_evidence",
+            "claim",
+            claim.id,
+            {"note": claim.more_evidence_note},
         )
         await self.s.flush()
         return claim
@@ -304,13 +426,33 @@ class ModerationService:
         entry = await self.s.get(ClaimEntry, entry_id, with_for_update=True)
         if entry is None:
             raise NotFoundError("entry not found")
-        await self._claim(mod, entry.claim_id)
+        claim = await self._claim(mod, entry.claim_id, lock=True)
         if entry.entry_type == "opening":
             raise AppError(
                 "the opening claim can't be hidden; dismiss the claim instead",
                 code="cannot_hide_opening",
             )
         entry.status = "hidden_by_moderation"
+        if entry.role == "respondent" and claim.status == "disputed":
+            still_answered = await self.s.scalar(
+                select(ClaimEntry.id)
+                .where(
+                    ClaimEntry.claim_id == claim.id,
+                    ClaimEntry.role == "respondent",
+                    ClaimEntry.status == "visible",
+                    ClaimEntry.id != entry.id,
+                )
+                .limit(1)
+            )
+            if not still_answered:
+                # Its only answer is hidden: the claim waits for an answer again.
+                claim.status = "awaiting_response"
+                floor = datetime.now(UTC) + timedelta(hours=48)
+                if claim.response_deadline is None or claim.response_deadline < floor:
+                    claim.response_deadline = floor
+                self.s.add(
+                    OutboxJob(job_type="claim.entry_added", payload={"claim_id": str(claim.id)})
+                )
         audit(self.s, mod.id, "claim.hide_entry", "claim_entry", entry.id, {"reason": reason})
         await self.s.flush()
         return entry

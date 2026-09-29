@@ -7,9 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.crypto import get_crypto
+from app.core.errors import NotFoundError
 from app.db import get_session
 from app.models.users import User
 from app.services.auth import (
+    SIGN_IN_STATUSES,
     AccessClaims,
     AuthError,
     AuthService,
@@ -68,6 +70,26 @@ async def get_current_user(claims: Claims, session: DbSession) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_current_user_allow_suspended(claims: Claims, session: DbSession) -> User:
+    """For the few routes a suspended account keeps: its profile, claims about it, the
+    right of reply and appeals. Every other route uses CurrentUser."""
+    user = await session.get(User, claims.user_id)
+    if user is None:
+        raise AuthError("not signed in")
+    if user.status not in SIGN_IN_STATUSES:
+        raise ForbiddenError("account not active", code="account_inactive")
+    return user
+
+
+CurrentUserAllowSuspended = Annotated[User, Depends(get_current_user_allow_suspended)]
+
+
+def require_demo_tools(settings: AppSettings) -> None:
+    """Dev-only routes (/api/v1/dev): 404 unless APP_ENV=dev and DEMO_TOOLS is on."""
+    if not settings.demo_tools_enabled:
+        raise NotFoundError("not found")
 
 
 def require_role(*roles: str):

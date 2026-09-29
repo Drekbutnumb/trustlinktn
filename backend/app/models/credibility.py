@@ -64,7 +64,15 @@ class Appeal(UUIDPk, CreatedAt, Base):
             name="target_type",
         ),
         CheckConstraint("status IN ('open', 'upheld', 'overturned')", name="status"),
-        UniqueConstraint("target_type", "target_id", "appellant_id"),
+        # One appeal per person per decision (decision_at = when the appealed decision was
+        # made), so a re-decided claim can be appealed again.
+        UniqueConstraint(
+            "target_type",
+            "target_id",
+            "appellant_id",
+            "decision_at",
+            postgresql_nulls_not_distinct=True,
+        ),
         Index("ix_appeals_open", "created_at", postgresql_where=text("status = 'open'")),
     )
 
@@ -77,6 +85,7 @@ class Appeal(UUIDPk, CreatedAt, Base):
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_reason: Mapped[str | None] = mapped_column(Text)
+    decision_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TrustScore(Base):

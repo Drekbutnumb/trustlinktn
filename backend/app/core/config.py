@@ -49,8 +49,17 @@ class Settings(BaseSettings):
 
     redis_db: int = 0
 
+    # Web app origins allowed to call the API from a browser (comma-separated).
+    # PUBLIC_BASE_URL is always allowed too (e.g. the laptop's LAN IP for phones).
+    cors_origins: str = "http://127.0.0.1:3000,http://localhost:3000"
+
+    # Demo tools (/api/v1/dev: persona switcher, message inbox, deadline shortcut).
+    # Only ever active when APP_ENV=dev.
+    demo_tools: bool = True
+
     # Auth
     jwt_secret: SecretStr
+    # Short in production; ~120 for a live demo (a token must outlive a scenario).
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     sms_provider: str = "console"
@@ -78,6 +87,16 @@ class Settings(BaseSettings):
     @property
     def is_prod(self) -> bool:
         return self.app_env == "prod"
+
+    @property
+    def demo_tools_enabled(self) -> bool:
+        return self.app_env == "dev" and self.demo_tools
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        base = self.public_base_url.rstrip("/")
+        return origins if base in origins else [*origins, base]
 
     @property
     def database_url(self) -> URL:

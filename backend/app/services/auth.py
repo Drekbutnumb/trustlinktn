@@ -26,9 +26,12 @@ from app.core.rate_limit import hit
 from app.models.users import Device, OtpChallenge, Session, User
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.settings import get_setting
 from app.services.sms import SmsSender
 
 JWT_ALG = "HS256"
+# Account statuses that may hold a session. "suspended" can still reply and appeal.
+SIGN_IN_STATUSES = ("active", "suspended")
 
 
 class AuthError(AppError):
@@ -92,10 +95,14 @@ class AuthService:
         phone = normalize_phone(raw_phone)
         phone_hmac = self.crypto.hmac("phone", phone)
         tag = phone_hmac.hex()[:32]
-        await hit(self.redis, f"otp:phone:{tag}", limit=3, window_seconds=600)
-        await hit(self.redis, f"otp:phone-day:{tag}", limit=10, window_seconds=86_400)
+        # Limits are settings rows: an admin can raise them live (e.g. demo from one laptop).
+        per_10min = await get_setting(self.s, "otp_per_phone_10min")
+        per_day = await get_setting(self.s, "otp_per_phone_day")
+        await hit(self.redis, f"otp:phone:{tag}", limit=per_10min, window_seconds=600)
+        await hit(self.redis, f"otp:phone-day:{tag}", limit=per_day, window_seconds=86_400)
         if ip:
-            await hit(self.redis, f"otp:ip:{self._ip_hash(ip).hex()[:32]}", 20, 3600)
+            per_ip = await get_setting(self.s, "otp_per_ip_hour")
+            await hit(self.redis, f"otp:ip:{self._ip_hash(ip).hex()[:32]}", per_ip, 3600)
 
         now = datetime.now(UTC)
         # Only the newest code is valid.
@@ -156,17 +163,51 @@ class AuthService:
             await self.s.commit()  # keep the attempt count even though we fail
             raise AuthError("wrong code", code="otp_invalid")
         challenge.consumed_at = now
+        return await self._sign_in(phone, device_key, platform, user_agent, ip)
 
+    async def dev_sign_in(
+        self,
+        raw_phone: str,
+        *,
+        role_if_new: str = "user",
+        device_key: str | None = None,
+        platform: str = "web",
+        user_agent: str | None = None,
+        ip: str | None = None,
+    ) -> TokenPair:
+        """Demo tools only (APP_ENV=dev + DEMO_TOOLS): sign in as a demo persona, no OTP.
+        A missing account is created with the persona's role (new personas work without
+        re-seeding)."""
+        if not self.settings.demo_tools_enabled:
+            raise ForbiddenError("demo tools are off", code="demo_tools_disabled")
+        phone = normalize_phone(raw_phone)
+        return await self._sign_in(
+            phone, device_key, platform, user_agent, ip, role_if_new=role_if_new
+        )
+
+    async def _sign_in(
+        self,
+        phone: str,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+        *,
+        role_if_new: str = "user",
+    ) -> TokenPair:
+        now = datetime.now(UTC)
         identity = IdentityService(self.s, self.crypto)
         ident, _ = await identity.add("phone", phone, source="user_signup")
         user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
         is_new = user is None
         if user is None:
-            user = User(phone_identifier_id=ident.id)
+            user = User(phone_identifier_id=ident.id, role_code=role_if_new)
             self.s.add(user)
             await self.s.flush()
             await self.s.refresh(user)
-        if user.status != "active":
+        # Suspended accounts still sign in: replying to claims and appealing are never
+        # blocked. Routes pick what they allow (CurrentUser vs CurrentUserAllowSuspended).
+        if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
         user.last_active_at = now
 
@@ -239,6 +280,11 @@ class AuthService:
             raise AuthError("invalid refresh token")
         if session.revoked_at is not None:
             if session.revoked_reason == "rotated":
+                grace = await get_setting(self.s, "refresh_reuse_grace_seconds")
+                if now - session.revoked_at < timedelta(seconds=grace):
+                    # Two tabs / parallel retries refreshed at once: the other request
+                    # won. Not theft; the client retries with the token it just got.
+                    raise AuthError("refresh token already used", code="refresh_superseded")
                 # An old token came back: someone else may hold the family. Kill it.
                 await self._revoke_family(session.family_id, "reuse_detected")
                 await self.s.commit()
@@ -246,7 +292,7 @@ class AuthService:
         if session.expires_at <= now:
             raise AuthError("session expired")
         user = await self.s.get_one(User, session.user_id)
-        if user.status != "active":
+        if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
 
         pair = await self._new_session(user, session.device_id, session.family_id)

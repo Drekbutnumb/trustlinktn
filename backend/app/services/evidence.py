@@ -1,13 +1,15 @@
 """Evidence upload: the client uploads straight to storage with a presigned URL.
 
 1. create_upload: validate kind/type/size, create a `pending_upload` row, return a URL.
-2. complete: check the object exists, its size matches, the file really is the
-   declared type (magic bytes, not the client's word), compute sha256 server-side,
-   flag if the same file was already submitted by someone else.
+2. complete: copy the object to a key no upload URL can write (so the bytes can't be
+   swapped later), check its size, that the file really is the declared type (magic
+   bytes, not the client's word), compute sha256 server-side, flag if the same file
+   was already submitted by someone else.
 3. an outbox job hands it to the worker (metadata, fingerprint, blur suggestions).
 """
 
 import asyncio
+import contextlib
 import hashlib
 import uuid
 from dataclasses import dataclass
@@ -120,23 +122,31 @@ class EvidenceService:
         if ev.status != "pending_upload":
             raise AppError("evidence was rejected", code="evidence_rejected")
 
+        # Freeze the bytes: copy them to a key no upload URL points to, and only ever
+        # read that copy (the presigned PUT stays valid a while after this call).
+        raw_key, frozen_key = ev.storage_key, f"evidence/{ev.id}"
         try:
-            head = await asyncio.to_thread(
-                self.s3.head_object, Bucket=self.bucket, Key=ev.storage_key
+            await asyncio.to_thread(
+                self.s3.copy_object,
+                Bucket=self.bucket,
+                Key=frozen_key,
+                CopySource={"Bucket": self.bucket, "Key": raw_key},
             )
         except ClientError as exc:
             raise AppError("file not uploaded yet", code="upload_missing") from exc
+        head = await asyncio.to_thread(self.s3.head_object, Bucket=self.bucket, Key=frozen_key)
         if head["ContentLength"] != ev.size_bytes:
-            await self._reject(ev)
+            await self._reject(ev, raw_key, frozen_key)
             raise ValidationFailedError("uploaded size doesn't match", code="upload_mismatch")
 
-        digest, first_bytes = await asyncio.to_thread(self._hash_object, ev.storage_key)
+        digest, first_bytes = await asyncio.to_thread(self._hash_object, frozen_key)
         if not sniff_matches(ev.mime, first_bytes):
-            await self._reject(ev)
+            await self._reject(ev, raw_key, frozen_key)
             raise ValidationFailedError(
                 "file content doesn't match its type", code="invalid_file_type"
             )
 
+        ev.storage_key = frozen_key  # allowed while the row is still pending_upload
         ev.sha256 = digest
         ev.duplicate_of_id = await self.s.scalar(
             select(Evidence.id)
@@ -153,7 +163,14 @@ class EvidenceService:
         # Metadata, fingerprint, blur suggestions: in the worker, same transaction.
         self.s.add(OutboxJob(job_type="evidence.uploaded", payload={"evidence_id": str(ev.id)}))
         await self.s.flush()
+        await asyncio.to_thread(self._discard, raw_key)
         return ev
+
+    def _discard(self, *keys: str) -> None:
+        for key in keys:
+            # A stray object is harmless; never fail the request for it.
+            with contextlib.suppress(ClientError):
+                self.s3.delete_object(Bucket=self.bucket, Key=key)
 
     def _hash_object(self, key: str) -> tuple[bytes, bytes]:
         body = self.s3.get_object(Bucket=self.bucket, Key=key)["Body"]
@@ -165,7 +182,8 @@ class EvidenceService:
             sha.update(chunk)
         return sha.digest(), first
 
-    async def _reject(self, ev: Evidence) -> None:
+    async def _reject(self, ev: Evidence, *keys: str) -> None:
         ev.status = "rejected"
         await self.s.flush()
         await self.s.commit()
+        await asyncio.to_thread(self._discard, *keys)

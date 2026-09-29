@@ -1,13 +1,17 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 
 from app.core.crypto import get_crypto
 from app.models.claims import Claim
+from app.models.credibility import TrustScore
+from app.models.identity import ProfileHandleHistory
 from app.models.system import Lookup, Setting
 from app.models.users import User
 from app.services.identity.service import IdentityService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
+from tests.db.test_threads import approve, reply
 
 STORE = "https://www.facebook.com/fake.store.tn"
 BUYER, SELLER, OTHER = "22111111", "98765432", "55123456"
@@ -41,6 +45,7 @@ async def test_unknown_store_is_all_zeros(api):
     body = await store_lookup(api, "instagram.com/never_reported")
     assert body["claims_by_buyers"] == {
         "under_review": 0,
+        "under_review_by_type": {},
         "reviewed_total": 0,
         "by_type": {},
         "by_status": {},
@@ -48,6 +53,10 @@ async def test_unknown_store_is_all_zeros(api):
         "tier": "no_reports",
     }
     assert body["claims_by_sellers"] is None
+    store = body["store"]
+    assert store["owner_verified"] is False and store["first_seen"] is None
+    assert store["previous_handles"] == [] and store["reviewed_claims"] == 0
+    assert body["link_unresolved"] is False
 
 
 async def test_private_claim_is_invisible(api, signup):
@@ -63,18 +72,22 @@ async def test_under_review_then_reviewed(api, signup, session):
 
     body = await store_lookup(api, "fb.com/FAKE.STORE.TN")  # other format, same store
     assert body["claims_by_buyers"]["under_review"] == 1
-    assert body["claims_by_buyers"]["by_type"] == {}  # no details before review
+    # Under review: count + type only, no details, no verdict.
+    assert body["claims_by_buyers"]["under_review_by_type"] == {"different_product": 1}
+    assert body["claims_by_buyers"]["by_type"] == {}
+    assert body["claims_by_buyers"]["tier"] == "under_review"
 
     # Moderator approves (step 9 will do this through the dashboard).
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
         .values(visibility="public", status="awaiting_response")
     )
     await session.commit()
     side = (await store_lookup(api))["claims_by_buyers"]
     assert side == {
         "under_review": 0,
+        "under_review_by_type": {},
         "reviewed_total": 1,
         "by_type": {"different_product": 1},
         "by_status": {"awaiting_response": 1},
@@ -140,19 +153,26 @@ async def test_store_gets_buyer_report(api, signup, session, verified_stores):
         r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=checker)
         return r.json()
 
-    # Not reviewed yet -> not found.
+    # Not reviewed yet -> not found, and the tier doesn't hint at the pending claim.
     body = await check(BUYER)
     assert body["claims_by_sellers"] is None
     report = body["buyer_report"]
     assert report["reported"] is False and report["items"] == []
+    assert report["tier"] == "no_reports"
     assert len(report["watermark"]) == 8
+    # One code per lookup: the agent report carries the same (logged) watermark.
+    agent = body["delivery_agent_report"]
+    assert agent["watermark"] == report["watermark"]
+    assert set(agent) == {"reported", "total", "distinct_reporters", "items", "tier", "watermark"}
 
     await session.execute(
-        update(Claim).where(Claim.id == claim_id).values(visibility="public", status="unanswered")
+        update(Claim)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
+        .values(visibility="public", status="unanswered")
     )
     await session.commit()
     report = (await check("+216 22 111 111"))["buyer_report"]
-    assert report["reported"] is True
+    assert report["reported"] is True and report["tier"] == "single_report"
     assert report["total"] == 1 and report["distinct_stores"] == 1
     [item] = report["items"]
     assert item["month"] == claim_body([])["incident_date"][:7]
@@ -170,7 +190,7 @@ async def test_dismissed_claims_never_reach_stores(api, signup, session, verifie
     claim_id = await store_reports_buyer(api, signup, session, verified_stores)
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
         .values(visibility="public", status="removed_by_moderation", outcome_code="dismissed")
     )
     await session.commit()
@@ -233,3 +253,85 @@ async def test_store_lookup_rate_limit(api, session):
     r = await api.post("/api/v1/lookup/store", json={"url": STORE})
     assert r.status_code == 429
     assert await session.scalar(select(func.count()).select_from(Lookup)) == 2
+
+
+async def test_share_link_is_flagged_unresolved(api):
+    body = await store_lookup(api, "https://www.facebook.com/share/1AbCdEf/")
+    assert body["link_unresolved"] is True  # the UI asks for the page address
+    assert (await store_lookup(api))["link_unresolved"] is False
+
+
+async def test_stale_stored_tier_never_contradicts_the_facts(api, signup, session):
+    headers, user_id = await signup(BUYER)
+    await age(session, user_id)
+    await file(api, headers, {"type": "profile", "value": STORE})  # under review
+    # A row left over from before (e.g. a split moved the claims away).
+    identity = IdentityService(session, get_crypto())
+    cluster_id = await identity.cluster_id_of((await identity.find("profile", STORE)).id)
+    session.add(
+        TrustScore(
+            cluster_id=cluster_id,
+            side="seller",
+            score=80,
+            tier="corroborated",
+            score_version="v1",
+            breakdown={},
+            computed_at=datetime.now(UTC),
+        )
+    )
+    await session.commit()
+    assert (await store_lookup(api))["claims_by_buyers"]["tier"] == "under_review"
+
+
+async def test_store_fact_sheet(api, signup, session, verified_stores):
+    owner, owner_id = await signup(SELLER)
+    store = await verified_stores.add(owner_id)
+    old_handle = store.current_handle
+    # The same account renamed: new handle, same_account link, name history.
+    identity = IdentityService(session, get_crypto())
+    renamed, _ = await identity.add("profile", "https://www.instagram.com/new_name_tn/")
+    await identity.add_edge(store.identifier_id, renamed.id, "same_account")
+    now = datetime.now(UTC)
+    await session.execute(
+        update(ProfileHandleHistory)
+        .where(ProfileHandleHistory.profile_id == store.id)
+        .values(seen_to=now)
+    )
+    session.add(ProfileHandleHistory(profile_id=store.id, handle="new_name_tn", seen_from=now))
+    store.current_handle = "new_name_tn"
+    await session.commit()
+
+    buyer, buyer_id = await signup(BUYER)
+    await age(session, buyer_id)
+    claim_id = await file(api, buyer, {"type": "profile", "value": store.url})
+    await approve(session, claim_id)
+    assert (await reply(api, owner, claim_id, "response")).status_code == 201
+
+    body = await store_lookup(api, "https://www.instagram.com/new_name_tn/")
+    facts = body["store"]
+    assert facts["owner_verified"] is True and facts["verified_since"] is not None
+    assert facts["current_handle"] == "new_name_tn"
+    assert facts["previous_handles"] == [old_handle] and facts["name_changes"] == 1
+    assert facts["first_seen"] is not None
+    assert (facts["reviewed_claims"], facts["answered"], facts["settled"]) == (1, 1, 0)
+    assert body["claims_by_buyers"]["reviewed_total"] == 1
+    assert body["photos"]["examples"] == []
+
+    # A store merely linked to the same owner never inherits the badge.
+    other, _ = await identity.add("profile", "https://www.instagram.com/owner_other_shop/")
+    phone = await identity.find("phone", SELLER)
+    await identity.add_edge(phone.id, other.id, "owner_linked")
+    await session.commit()
+    body = await store_lookup(api, "https://www.instagram.com/owner_other_shop/")
+    assert body["store"]["owner_verified"] is False
+
+
+async def test_carriers_list_is_public(api):
+    r = await api.get("/api/v1/lookup/carriers")
+    assert r.status_code == 200, r.text
+    carriers = r.json()
+    assert "intigo" in [c["code"] for c in carriers]
+    first = carriers[0]
+    assert set(first) == {"code", "name", "website", "claims", "stats"}
+    assert first["claims"]["tier"] == "no_reports"
+    assert first["stats"]["enough_data"] is False

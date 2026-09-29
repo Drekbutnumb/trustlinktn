@@ -1,0 +1,42 @@
+"""Demo accounts: ONE list used by the seed and by the dev account switcher.
+
+Add a moderator / store / buyer here (one line), then re-run the seed. `role` is the
+account role (user / moderator / admin); `kind` is what the account plays in the demo.
+Numbers without an account (e.g. a delivery agent, a store's chat number) have kind
+"number" and no login.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Persona:
+    key: str
+    phone: str
+    role: str  # account role: user | moderator | admin | "" (no account)
+    kind: str  # moderator | store | buyer | carrier_rep | number
+    label: str
+
+
+PERSONAS: list[Persona] = [
+    Persona("moderator", "20 400 100", "moderator", "moderator", "Moderator 1"),
+    Persona("moderator2", "20 400 200", "moderator", "moderator", "Moderator 2 (appeals)"),
+    Persona("chic_owner", "98 100 200", "user", "store", "Chic store (honest, Instagram)"),
+    Persona("mode_owner", "97 300 400", "user", "store", "Mode Sfax (Facebook)"),
+    Persona("newshop_owner", "95 222 333", "user", "store", "New shop (waiting verification)"),
+    Persona("buyer_amira", "22 510 101", "user", "buyer", "Amira (buyer)"),
+    Persona("buyer_youssef", "23 510 102", "user", "buyer", "Youssef (buyer)"),
+    Persona("buyer_salma", "24 510 103", "user", "buyer", "Salma (buyer)"),
+    Persona("buyer_karim", "25 510 104", "user", "buyer", "Karim (buyer)"),
+    Persona("buyer_ines", "26 510 105", "user", "buyer", "Ines (buyer)"),
+    Persona("buyer_mehdi", "27 510 106", "user", "buyer", "Mehdi (buyer)"),
+    Persona("buyer_problem", "29 510 107", "user", "buyer", "Buyer with 2 refused parcels"),
+    Persona("colisexpress_rep", "20 700 900", "user", "carrier_rep", "ColisExpress representative"),
+    Persona(
+        "colisexpress_agent", "53 700 301", "", "number", "ColisExpress delivery agent (no account)"
+    ),
+    Persona("bestdeals_chat", "50 610 201", "", "number", "BestDeals chat number"),
+    Persona("bestdeals_parcel", "52 610 202", "", "number", "BestDeals parcel-label number"),
+]
+
+PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS}

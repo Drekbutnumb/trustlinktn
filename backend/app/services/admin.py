@@ -2,18 +2,19 @@
 
 - users: find by phone, full profile, reveal the full number (audited), roles,
   sign out everywhere
-- settings: every threshold, editable live (type-checked against its default)
+- settings: every threshold, editable live (type-checked against its default,
+  with minimums where 0 would break the app)
 - configuration tables: claim types, outcomes, evidence kinds
-- dashboard stats, audit log, background jobs (retry)
+- dashboard stats + charts (per day), audit log, background jobs (retry)
 """
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from typing import Any
 
 from redis.asyncio import Redis
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
@@ -36,11 +37,50 @@ from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
 from app.services.sanctions import SanctionService, active_kinds, revoke_all_sessions
 from app.services.settings import DEFAULTS
 
 ROLES = ("user", "moderator", "admin")
+TIMEZONE = "Africa/Tunis"  # chart days are Tunisian days (UTC+1, no DST)
+TUNIS = timezone(timedelta(hours=1), TIMEZONE)  # Windows has no tz database
+
+# Settings where a too-small value breaks the app (division by zero, no window at all).
+SETTING_MINIMUMS: dict[str, float] = {
+    "score_saturation": 0.1,
+    "score_half_life_days": 1,
+    "corroboration_min_reporters": 1,
+    "strikes_to_suspend_filing": 1,
+    "strike_suspension_days": 1,
+    "default_response_window_days": 1,
+    "moderation_assignment_minutes": 1,
+    "thread_max_rounds_per_side": 1,
+    "appeal_window_days": 1,
+    "ownership_challenge_ttl_hours": 1,
+    "ownership_valid_days": 1,
+    "evidence_upload_url_ttl_seconds": 60,
+    "evidence_max_image_mb": 1,
+    "evidence_max_video_mb": 1,
+    "evidence_max_pdf_mb": 1,
+    "store_photos_per_snapshot": 1,
+    "carrier_stats_min_orders": 1,
+    "carrier_stats_min_stores": 1,
+    # 0 would lock everyone out of sign-in / the trust card check
+    "otp_per_phone_10min": 1,
+    "otp_per_phone_day": 1,
+    "otp_per_ip_hour": 1,
+    "card_checks_per_ip_per_hour": 1,
+}
+# Settings that are fractions (0..1).
+SETTING_FRACTIONS = {
+    "credibility_start",
+    "credibility_min_established",
+    "credibility_gain_upheld",
+    "credibility_gain_resolved",
+    "image_similarity_staff",
+    "image_similarity_public",
+}
 
 
 @dataclass
@@ -102,7 +142,7 @@ class AdminService:
                 "url": v.profile.url,
                 "valid_until": v.period.valid_until,
             }
-            for v in await OwnershipService(self.s, self.crypto).my_stores(user)
+            for v in await OwnershipService(self.s, self.crypto).my_stores(user, active_only=False)
         ]
         cred = await self.s.get(ReporterCredibility, user.id)
         return UserProfile(
@@ -181,8 +221,20 @@ class AdminService:
             raise ValidationFailedError(
                 f"{key} expects a {type(default).__name__}", code="invalid_setting"
             )
-        if isinstance(default, (int, float)) and not isinstance(default, bool) and value < 0:
-            raise ValidationFailedError(f"{key} can't be negative", code="invalid_setting")
+        if isinstance(default, list):
+            if not all(isinstance(v, str) and v.strip() for v in value):
+                raise ValidationFailedError(
+                    f"{key} expects a list of words", code="invalid_setting"
+                )
+            value = list(dict.fromkeys(v.strip().lower() for v in value))
+        if isinstance(default, (int, float)) and not isinstance(default, bool):
+            low = SETTING_MINIMUMS.get(key, 0)
+            if value < low:
+                raise ValidationFailedError(f"{key} must be at least {low}", code="invalid_setting")
+            if key in SETTING_FRACTIONS and value > 1:
+                raise ValidationFailedError(
+                    f"{key} must be between 0 and 1", code="invalid_setting"
+                )
         row = await self.s.get(Setting, key)
         old = row.value if row else default
         if row is None:
@@ -308,15 +360,32 @@ class AdminService:
                     .select_from(OwnershipChallenge)
                     .where(OwnershipChallenge.status == "pending_review")
                 ),
+                "claims_waiting_for_evidence": await count(
+                    select(func.count())
+                    .select_from(Claim)
+                    .where(
+                        Claim.status == "submitted", Claim.more_evidence_requested_at.is_not(None)
+                    )
+                ),
+                "claims_disputed": await count(
+                    select(func.count()).select_from(Claim).where(Claim.status == "disputed")
+                ),
                 "evidence_failed": await count(
                     select(func.count())
                     .select_from(Evidence)
                     .where(Evidence.processing_status == "failed")
                 ),
+                # Jobs the worker will run (a handler exists).
                 "jobs_waiting": await count(
                     select(func.count())
                     .select_from(OutboxJob)
-                    .where(OutboxJob.dispatched_at.is_(None))
+                    .where(OutboxJob.dispatched_at.is_(None), OutboxJob.job_type.in_(HANDLERS))
+                ),
+                # Kept for a later step (e.g. claim.submitted waits for the AI analysis).
+                "jobs_parked": await count(
+                    select(func.count())
+                    .select_from(OutboxJob)
+                    .where(OutboxJob.dispatched_at.is_(None), OutboxJob.job_type.not_in(HANDLERS))
                 ),
                 "jobs_failing": await count(
                     select(func.count())
@@ -336,6 +405,76 @@ class AdminService:
                 .select_from(UserSanction)
                 .where(UserSanction.lifted_at.is_(None))
             ),
+        }
+
+    async def timeseries(self, days: int) -> dict[str, Any]:
+        """Charts: per (Tunisian) day over the last `days` days, plus totals for the
+        claims filed in that period. Counts only, never people."""
+        tz = TUNIS
+        first = datetime.now(tz).date() - timedelta(days=days - 1)
+        since = datetime.combine(first, time.min, tz)
+
+        def day(col):
+            return func.date(func.timezone(literal_column(f"'{TIMEZONE}'"), col))
+
+        async def per_day(col, *where) -> dict[date, int]:
+            d = day(col)
+            rows = await self.s.execute(
+                select(d, func.count()).where(col >= since, *where).group_by(d)
+            )
+            return dict(rows.all())
+
+        filed = await per_day(Claim.created_at)
+        approved = await per_day(AuditLog.created_at, AuditLog.action == "claim.approve")
+        lookups = await per_day(Lookup.created_at)
+        closed_day = day(Claim.outcome_set_at)
+        closed: dict[date, dict[str, int]] = {}
+        for d, category, n in await self.s.execute(
+            select(closed_day, ClaimOutcome.category, func.count())
+            .join(ClaimOutcome, ClaimOutcome.code == Claim.outcome_code)
+            .where(Claim.outcome_set_at >= since)
+            .group_by(closed_day, ClaimOutcome.category)
+        ):
+            closed.setdefault(d, {})[category] = n
+        categories = ("resolved", "unanswered", "contested", "dismissed")
+        series = []
+        for i in range(days):
+            d = first + timedelta(days=i)
+            series.append(
+                {
+                    "date": d.isoformat(),
+                    "claims_filed": filed.get(d, 0),
+                    "claims_approved": approved.get(d, 0),
+                    "claims_closed": {c: closed.get(d, {}).get(c, 0) for c in categories},
+                    "lookups": lookups.get(d, 0),
+                }
+            )
+
+        async def totals(col, empty: str) -> dict[str, int]:
+            rows = await self.s.execute(
+                select(col, func.count()).where(Claim.created_at >= since).group_by(col)
+            )
+            return {(k or empty): n for k, n in rows.all()}
+
+        hours = await self.s.scalar(
+            select(
+                func.avg(func.extract("epoch", Claim.reviewed_at - Claim.created_at)) / 3600
+            ).where(Claim.created_at >= since, Claim.reviewed_at.is_not(None))
+        )
+        return {
+            "days": days,
+            "from": first.isoformat(),
+            "timezone": TIMEZONE,
+            "series": series,
+            "totals": {
+                "claims_filed": sum(filed.values()),
+                "by_type": await totals(Claim.claim_type_code, "unclassified"),
+                "by_platform": await totals(Claim.platform_code, "unknown"),
+                "by_direction": await totals(Claim.direction, "unknown"),
+                "avg_hours_to_first_moderation": round(float(hours), 1)
+                if hours is not None
+                else None,
+            },
         }
 
     async def audit_log(
@@ -361,15 +500,21 @@ class AdminService:
     # ---------- background jobs ----------
 
     async def jobs(self, state: str, limit: int) -> list[OutboxJob]:
+        """waiting: the worker will run them; parked: no handler yet (later step);
+        failing: the last enqueue or run failed (see last_error)."""
         stmt = select(OutboxJob).order_by(OutboxJob.created_at.desc()).limit(limit)
+        undispatched = OutboxJob.dispatched_at.is_(None)
         if state == "waiting":
-            stmt = stmt.where(OutboxJob.dispatched_at.is_(None))
+            stmt = stmt.where(undispatched, OutboxJob.job_type.in_(HANDLERS))
+        elif state == "parked":
+            stmt = stmt.where(undispatched, OutboxJob.job_type.not_in(HANDLERS))
         elif state == "failing":
             stmt = stmt.where(OutboxJob.last_error.is_not(None))
         return list(await self.s.scalars(stmt))
 
     async def retry_job(self, admin: User, job_id: uuid.UUID) -> OutboxJob:
-        """Re-send a job that never reached the queue (Redis was down, etc.)."""
+        """Send a failing job again: one that never reached the queue (Redis was down)
+        or that failed in the worker (even after its automatic retries)."""
         job = await self.s.get(OutboxJob, job_id, with_for_update=True)
         if job is None:
             raise NotFoundError("job not found")

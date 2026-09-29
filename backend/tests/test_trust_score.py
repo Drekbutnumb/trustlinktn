@@ -106,3 +106,24 @@ def test_contradicted_claim_reads_disputed_but_upheld_does_not():
     upheld = claim(status="closed_by_moderation", outcome="contested", outcome_weight=1.0)
     assert compute([contradicted], P, None).candidate_tier == "disputed"
     assert compute([upheld], P, None).candidate_tier == "single_report"
+
+
+def test_settled_claims_never_count_as_independent_reports():
+    """ "Resolved by agreement is neutral": settling never pushes a store up a tier."""
+
+    def settled(n):
+        return claim(n, outcome="resolved", outcome_weight=0.2, status="resolved_by_agreement")
+
+    one = compute([settled(1), claim(2)], P, None)
+    assert (one.candidate_tier, one.independent_groups) == ("single_report", 1)
+    many = compute([settled(i) for i in range(1, 6)] + [claim(6)], P, None)
+    assert many.candidate_tier == "single_report"  # not corroborated, not multiple
+
+
+def test_settled_and_open_claims_of_one_reporter_count_once():
+    both = compute(
+        [claim(1, group="g"), claim(2, group="g", outcome="resolved", outcome_weight=0.2)],
+        P,
+        None,
+    )
+    assert both.independent_groups == 1 and both.candidate_tier == "single_report"

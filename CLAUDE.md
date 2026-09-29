@@ -15,6 +15,7 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 ## Hard rules for all code
 - Never output or display labels like "scammer", "fraud", "guilty". Show facts only.
 - Every claim and every thread entry requires evidence.
+- Evidence is seen ONLY by the reporter, the reported party (once a moderator approved the claim) and staff: originals, unblurred. Nobody else ever. Blurring is an optional moderator tool. Approving needs the moderator to confirm the reported number/store appears in the evidence.
 - Claim entries are immutable; claimants cannot delete claims.
 - Phone numbers: normalize to E.164 (Tunisian default), store as HMAC + encrypted value, never plain hash.
 - Lookup-only: no endpoint lists or browses reported people.
@@ -25,6 +26,7 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - Only verified stores can report buyers. A verified store checking a buyer enters the full number and gets a buyer report (reviewed claims only: count, different stores, month, type, status, outcome, buyer replied; never reporter identity, evidence or dismissed claims), watermarked and logged.
 - Claim outcomes are facts ("resolved: refunded", "answered with contradicting evidence"), never "won/lost". Resolved outcomes need both parties; moderator outcomes need a written reason.
 - Claims are free-form (title + text + evidence); type optional, classified later by AI/moderator.
+- Demo data never names a real company or person in reports (fictional stores, the fictional delivery company ColisExpress).
 - Delivery reports (`to_delivery`): companies public; individual delivery agents never public (verified stores: private report; agent + staff: facts).
 - Background jobs go through the outbox table (same transaction as the data), then Redis.
 - Trust score: internal only, no API ever returns the number; public sees evidence-state tiers (project-context 8c).

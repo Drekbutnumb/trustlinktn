@@ -5,20 +5,23 @@ orders and photo facts come straight from the data. Live (generated on every vie
 "Check it's really them": a buyer types the number or link they're talking to and
 learns match / no match, without the card revealing the full number. This counters
 scammers who send a real store's card while chatting from another number.
+The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card).
 """
 
+import io
 import secrets
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import NotFoundError, ValidationFailedError
-from app.models.commerce import TrustCard
+from app.models.commerce import StoreRating, TrustCard
 from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
@@ -30,6 +33,8 @@ from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts
 from app.services.lookup import LookupService, SideFacts
 from app.services.ownership import OwnershipService
+from app.services.ratings import RatingService
+from app.services.receipts import qr_png
 
 _SLUG = "abcdefghjkmnpqrstuvwxyz23456789"
 
@@ -47,6 +52,7 @@ class CardView:
     photos: PhotoFacts
     commerce: StoreCommerce
     generated_at: datetime
+    recent_ratings: list[StoreRating] = field(default_factory=list)
 
 
 def card_url(slug: str) -> str:
@@ -119,6 +125,9 @@ class TrustCardService:
         )
         if period is None:  # ownership expired or store changed hands: card stops working
             raise NotFoundError("card not found")
+        owner = await self.s.get_one(User, card.owner_user_id)
+        if owner.status != "active":  # suspended owner: hidden until the suspension ends
+            raise NotFoundError("card not found")
         return card, await self.s.get_one(Profile, card.profile_id), period
 
     async def view(self, slug: str, count_view: bool = True) -> CardView:
@@ -142,6 +151,8 @@ class TrustCardService:
             .where(ProfileHandleHistory.profile_id == store.id)
         )
         lookup = LookupService(self.s, self.redis, self.crypto)
+        ratings = RatingService(self.s, self.crypto)
+        recent = await ratings.published_for(await ratings.store_profile_ids(store), limit=3)
         return CardView(
             card=card,
             store=store,
@@ -154,15 +165,17 @@ class TrustCardService:
             photos=await photo_facts(self.s, cluster_id),
             commerce=await store_commerce(self.s, self.crypto, cluster_id),
             generated_at=datetime.now(UTC),
+            recent_ratings=recent,
         )
 
-    async def check(self, slug: str, value: str) -> bool:
-        """Is this number / link one of this store's? Never reveals which."""
+    async def check(self, slug: str, value: str) -> bool | None:
+        """Is this number / link one of this store's? Never reveals which.
+        None = not a number or link we can read (a typo must never read as "not them")."""
         _, store, _ = await self._active(slug)
         try:
             type_code, key = _as_identifier(value)
-        except NormalizationError:
-            return False
+        except (NormalizationError, ValueError):
+            return None
         ident = await self.s.scalar(
             select(Identifier).where(
                 Identifier.type_code == type_code,
@@ -177,11 +190,90 @@ class TrustCardService:
 
 
 def _as_identifier(value: str) -> tuple[str, str]:
-    """A phone number ("22 123 456", "+216...") or a store / wa.me link."""
-    compact = value.strip().replace(" ", "").replace("-", "").replace(".", "")
-    if compact.lstrip("+").isdigit():
-        return "phone", normalize_phone(value)
+    """A phone number ("22 123 456", "(+216) 22-123-456", pasted from WhatsApp with
+    invisible marks...) or a store / wa.me link."""
+    if not any(ch.isalpha() for ch in value):
+        return "phone", normalize_phone("".join(c for c in value if c.isdigit() or c == "+"))
     parsed = parse_profile_url(value)
     if isinstance(parsed, ParsedPhoneLink):
         return "phone", parsed.phone
     return "profile", parsed.key
+
+
+# ---------- Instagram story image ----------
+
+TIER_WORDS = {  # facts about the evidence, never about the person
+    "no_reports": "No reports from buyers",
+    "under_review": "Reports under review",
+    "resolved": "Reports resolved",
+    "disputed": "Reports answered with evidence",
+    "single_report": "1 reviewed report",
+    "multiple_reports": "Several reviewed reports",
+    "corroborated": "Several independent reports",
+}
+_BG, _INK, _MUTED, _ACCENT = (247, 245, 240), (28, 32, 38), (96, 104, 114), (22, 120, 92)
+
+
+def _font(size: int):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # very old Pillow
+        return ImageFont.load_default()
+
+
+def _n(count: int, word: str) -> str:
+    return f"{count} {word}{'' if count == 1 else 's'}"
+
+
+def render_story(v: CardView) -> bytes:
+    """1080x1920 PNG for an Instagram story: store, badge, facts, QR to the live card."""
+    img = Image.new("RGB", (1080, 1920), _BG)
+    d = ImageDraw.Draw(img)
+
+    def center(y: int, text: str, size: int, fill=_INK, bold: bool = False) -> None:
+        font = _font(size)
+        w = d.textlength(text, font=font)
+        d.text(
+            ((1080 - w) / 2, y),
+            text,
+            font=font,
+            fill=fill,
+            stroke_width=1 if bold else 0,
+            stroke_fill=fill,
+        )
+
+    center(180, "TrustLinkTN", 44, _ACCENT, bold=True)
+    handle = f"@{v.store.current_handle}" if v.store.current_handle else v.store.url
+    center(250, handle[:28], 86, bold=True)
+    center(360, v.store.platform_code.capitalize(), 40, _MUTED)
+
+    # Badge (facts: an owner who proved control of the account; never "trusted").
+    d.rounded_rectangle((250, 450, 830, 540), radius=45, fill=_ACCENT)
+    center(472, "Owner verified", 44, (255, 255, 255), bold=True)
+    center(570, f"since {v.verified_since:%m/%Y}", 36, _MUTED)
+
+    facts = [TIER_WORDS.get(v.claims.tier, v.claims.tier.replace("_", " ").capitalize())]
+    delivered = v.commerce.orders_delivered_confirmed
+    if delivered:
+        facts.append(f"{_n(delivered, 'order')} delivered, confirmed by buyers")
+    ratings = v.commerce.ratings
+    if ratings.count and ratings.averages:
+        avg = sum(ratings.averages.values()) / len(ratings.averages)
+        facts.append(f"{_n(ratings.count, 'rating')} with proof of purchase, {avg:.1f}/5")
+    if v.name_changes:
+        facts.append(_n(v.name_changes, "name change"))
+    y = 700
+    for fact in facts[:4]:
+        center(y, fact, 40)
+        y += 80
+
+    qr = Image.open(io.BytesIO(qr_png(card_url(v.card.slug)))).convert("RGB")
+    qr = qr.resize((460, 460), Image.NEAREST)
+    img.paste(qr, (310, 1100))
+    center(1600, "Scan to see the live card", 42, bold=True)
+    center(1660, "and check it's really this store's number", 34, _MUTED)
+    center(1800, f"Generated {v.generated_at:%d/%m/%Y}", 28, _MUTED)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()

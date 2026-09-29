@@ -8,17 +8,20 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from app.api.deps import AppSettings, CurrentUser, DbSession, RedisDep, require_role
 from app.api.v1.lookup import LookupOut
+from app.api.v1.public import StoreOut
 from app.core.crypto import get_crypto
 from app.core.errors import AppError
 from app.models.commerce import Order, OrderEvent, StoreRating, TrustCard
 from app.models.identity import Identifier, Profile
 from app.models.users import User
 from app.services import receipts
-from app.services.orders import OrderService
-from app.services.ratings import CRITERIA, RatingService
+from app.services.orders import OrderService, buyer_answer, payment_label
+from app.services.ownership import OwnershipService
+from app.services.ratings import CRITERIA, RatingService, ReviewItem
 from app.services.trust_cards import TrustCardService, card_url
 
 router = APIRouter(prefix="/api/v1", tags=["orders, ratings, trust cards"])
@@ -51,7 +54,8 @@ class OrderIn(BaseModel):
     store_url: str | None = Field(default=None, max_length=2048, description="if you own several")
     buyer_phone: str = Field(min_length=6, max_length=32)
     items: list[ItemIn] = Field(min_length=1, max_length=50)
-    payment_method: Literal["cod", "d17", "flouci", "transfer", "mandat", "other"] = "cod"
+    # A code from the payment_methods table (GET /api/v1/reference lists them).
+    payment_method: str = Field(default="cod", min_length=1, max_length=16)
     delivery_company: str | None = Field(default=None, max_length=64)
     carrier_code: str | None = Field(default=None, max_length=32, description="e.g. intigo")
     tracking_number: str | None = Field(default=None, max_length=64)
@@ -81,13 +85,16 @@ class OrderOut(BaseModel):
     city: str | None
     note: str | None
     receipt_number: str | None
+    buyer_answer: str | None  # the buyer's word: received | not_received | null
     created_at: datetime
 
 
 class CreatedOrderOut(BaseModel):
     order: OrderOut
     # Automatic buyer check for this number (same as POST /lookup/phone).
-    buyer_check: LookupOut
+    # null when not available; the order is recorded anyway.
+    buyer_check: LookupOut | None
+    buyer_check_unavailable: str | None = None  # daily_check_limit | lookups_suspended
     whatsapp_message: str
     whatsapp_link: str  # opens WhatsApp with the message ready to send
 
@@ -116,6 +123,7 @@ async def order_out(session, order: Order) -> OrderOut:
         city=order.city,
         note=order.note,
         receipt_number=order.receipt_number,
+        buyer_answer=buyer_answer(order),
         created_at=order.created_at,
     )
 
@@ -146,7 +154,8 @@ async def create_order(
     await svc.s.commit()
     return CreatedOrderOut(
         order=await order_out(svc.s, created.order),
-        buyer_check=LookupOut.of(created.buyer_check),
+        buyer_check=LookupOut.of(created.buyer_check) if created.buyer_check else None,
+        buyer_check_unavailable=created.buyer_check_unavailable,
         whatsapp_message=text,
         whatsapp_link=link,
     )
@@ -219,7 +228,12 @@ async def receipt(
         raise AppError("confirm the order first", code="order_not_confirmed")
     store = await svc.s.get_one(Profile, order.store_profile_id)
     number, issued = receipts.issue(order)
-    pdf = await asyncio.to_thread(receipts.render_receipt, order, store, number, issued)
+    paid = await payment_label(svc.s, order.payment_method)
+    ownership = OwnershipService(svc.s, get_crypto())
+    verified = any(v.profile.id == store.id for v in await ownership.my_stores(user))
+    pdf = await asyncio.to_thread(
+        receipts.render_receipt, order, store, number, issued, paid, verified
+    )
     key = f"receipts/{order.id}.pdf"
     s3 = request.app.state.s3
     await asyncio.to_thread(
@@ -242,13 +256,113 @@ async def receipt(
     return ReceiptOut(receipt_number=number, pdf_url=url, verify_url=receipts.verify_url(number))
 
 
+# ---------- my orders (as a buyer) ----------
+
+
+class MyOrderOut(BaseModel):
+    id: uuid.UUID
+    reference: str
+    store: StoreOut
+    status: str
+    buyer_confirmed: bool
+    buyer_answer: str | None  # received | not_received | null
+    delivered: bool  # delivered, or you said received: you can rate the store
+    rated: bool
+    items: list[dict]
+    total: Decimal
+    currency: str
+    payment_method: str
+    delivery_company: str | None
+    tracking_number: str | None
+    created_at: datetime
+
+
+async def my_order_out(session, order: Order) -> MyOrderOut:
+    store = await session.get_one(Profile, order.store_profile_id)
+    rated = await session.scalar(select(StoreRating.id).where(StoreRating.order_id == order.id))
+    return MyOrderOut(
+        id=order.id,
+        reference=order.reference,
+        store=StoreOut.of(store),
+        status=order.status,
+        buyer_confirmed=order.buyer_confirmed_at is not None,
+        buyer_answer=buyer_answer(order),
+        delivered=order.delivered_at is not None or order.buyer_received_at is not None,
+        rated=rated is not None,
+        items=order.items,
+        total=order.total,
+        currency=order.currency,
+        payment_method=order.payment_method,
+        delivery_company=order.delivery_company,
+        tracking_number=order.tracking_number,
+        created_at=order.created_at,
+    )
+
+
+class MyOrderDetailOut(MyOrderOut):
+    history: list[EventOut]  # statuses and dates (the store's notes stay private)
+
+
+class MyNotReceivedOut(BaseModel):
+    order: MyOrderOut
+    claim_draft: dict  # pre-filled claim about the store: add evidence, then POST /claims
+
+
+@router.get("/me/orders", response_model=list[MyOrderOut])
+async def my_orders(
+    user: CurrentUser,
+    svc: Orders,
+    before: datetime | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[MyOrderOut]:
+    """Orders stores recorded for my phone number, newest first."""
+    return [await my_order_out(svc.s, o) for o in await svc.list_for_buyer(user, limit, before)]
+
+
+@router.get("/me/orders/{order_id}", response_model=MyOrderDetailOut)
+async def my_order(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderDetailOut:
+    order = await svc.buyer_order(user, order_id=order_id, lock=False)
+    history = [
+        EventOut(status=e.status, note=None, at=e.created_at) for e in await svc.history(order)
+    ]
+    return MyOrderDetailOut(**(await my_order_out(svc.s, order)).model_dump(), history=history)
+
+
+@router.post("/me/orders/{order_id}/confirm", response_model=MyOrderOut)
+async def my_order_confirm(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderOut:
+    order = await svc.confirm(user, order_id=order_id)
+    await svc.s.commit()
+    return await my_order_out(svc.s, order)
+
+
+@router.post("/me/orders/{order_id}/received", response_model=MyOrderOut)
+async def my_order_received(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderOut:
+    """ "I received it": the order counts as delivered and you can rate the store."""
+    order = await svc.mark_received(user, order_id=order_id)
+    await svc.s.commit()
+    return await my_order_out(svc.s, order)
+
+
+@router.post("/me/orders/{order_id}/not-received", response_model=MyNotReceivedOut)
+async def my_order_not_received(
+    order_id: uuid.UUID, user: CurrentUser, svc: Orders
+) -> MyNotReceivedOut:
+    """ "I didn't receive it": the store sees your answer; you get a claim draft."""
+    order, draft = await svc.mark_not_received(user, order_id=order_id)
+    await svc.s.commit()
+    return MyNotReceivedOut(order=await my_order_out(svc.s, order), claim_draft=draft)
+
+
 # ---------- ratings ----------
 
 
 class RatingIn(BaseModel):
     store_url: str | None = Field(default=None, max_length=2048)
-    order_id: uuid.UUID | None = None  # proof: a delivered order you confirmed
-    evidence_id: uuid.UUID | None = None  # or: photo of your receipt
+    # Proof (exactly one): a delivered order you confirmed (its id from "My orders",
+    # or the token of the order link /o/{token}), or a photo of your receipt.
+    order_id: uuid.UUID | None = None
+    order_token: str | None = Field(default=None, max_length=64)
+    evidence_id: uuid.UUID | None = None
     matches_photos: int = Field(ge=1, le=5)
     delivery_time: int = Field(ge=1, le=5)
     communication: int = Field(ge=1, le=5)
@@ -278,6 +392,33 @@ class RatingOut(BaseModel):
         )
 
 
+class RatingReviewOut(RatingOut):
+    """Staff: a receipt-photo rating to check (open the photo with
+    GET /moderation/evidence/{proof_evidence_id})."""
+
+    store: StoreOut
+    proof_evidence_id: uuid.UUID | None
+    order_id: uuid.UUID | None
+    order_reference: str | None
+    rater_user_id: uuid.UUID
+
+    @classmethod
+    def of_item(cls, item: ReviewItem) -> "RatingReviewOut":
+        r = item.rating
+        return cls(
+            **RatingOut.of(r).model_dump(),
+            store=StoreOut.of(item.store),
+            proof_evidence_id=r.proof_evidence_id,
+            order_id=r.order_id,
+            order_reference=item.order_reference,
+            rater_user_id=r.rater_user_id,
+        )
+
+
+class OwnerRatingOut(RatingOut):
+    store: StoreOut
+
+
 class ReplyIn(BaseModel):
     text: str = Field(min_length=3, max_length=1000)
 
@@ -293,12 +434,31 @@ async def rate(body: RatingIn, user: CurrentUser, session: DbSession) -> RatingO
         user,
         store_url=body.store_url,
         order_id=body.order_id,
+        order_token=body.order_token,
         evidence_id=body.evidence_id,
         scores={c: getattr(body, c) for c in CRITERIA},
         comment=body.comment,
     )
     await session.commit()
     return RatingOut.of(rating)
+
+
+@router.get("/stores/ratings", response_model=list[OwnerRatingOut])
+async def my_store_ratings(
+    user: CurrentUser,
+    session: DbSession,
+    store_url: str | None = Query(default=None, max_length=2048),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[OwnerRatingOut]:
+    """Store owner: published ratings of my stores, to reply to them (once each)."""
+    ratings = await RatingService(session, get_crypto()).for_owner(user, store_url, limit)
+    stores = {}
+    out = []
+    for r in ratings:
+        if r.profile_id not in stores:
+            stores[r.profile_id] = StoreOut.of(await session.get_one(Profile, r.profile_id))
+        out.append(OwnerRatingOut(**RatingOut.of(r).model_dump(), store=stores[r.profile_id]))
+    return out
 
 
 @router.post("/ratings/{rating_id}/reply", response_model=RatingOut)
@@ -310,20 +470,21 @@ async def reply(
     return RatingOut.of(rating)
 
 
-@router.get("/moderation/ratings", response_model=list[RatingOut])
-async def pending_ratings(_: Staff, session: DbSession) -> list[RatingOut]:
-    return [RatingOut.of(r) for r in await RatingService(session, get_crypto()).pending()]
+@router.get("/moderation/ratings", response_model=list[RatingReviewOut])
+async def pending_ratings(_: Staff, session: DbSession) -> list[RatingReviewOut]:
+    """Receipt-photo ratings waiting for a check, oldest first."""
+    items = await RatingService(session, get_crypto()).review_queue()
+    return [RatingReviewOut.of_item(i) for i in items]
 
 
-@router.post("/moderation/ratings/{rating_id}/decision", response_model=RatingOut)
+@router.post("/moderation/ratings/{rating_id}/decision", response_model=RatingReviewOut)
 async def decide_rating(
     rating_id: uuid.UUID, body: DecisionIn, mod: Staff, session: DbSession
-) -> RatingOut:
-    rating = await RatingService(session, get_crypto()).decide(
-        mod, rating_id, body.decision == "publish", body.reason
-    )
+) -> RatingReviewOut:
+    svc = RatingService(session, get_crypto())
+    rating = await svc.decide(mod, rating_id, body.decision == "publish", body.reason)
     await session.commit()
-    return RatingOut.of(rating)
+    return RatingReviewOut.of_item(await svc.review_item(rating))
 
 
 # ---------- trust cards ----------

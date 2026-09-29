@@ -1,25 +1,53 @@
 # Demo script (jury)
 
-## Before the demo (5 min)
+## Before the demo (10 min)
+1. **Edit `.env` first** (backend and worker read it once at start: after any change, restart both):
+   - `ACCESS_TOKEN_TTL_MINUTES=120`: a sign-in lasts the whole demo.
+   - `PUBLIC_BASE_URL=http://<laptop LAN IP>:3000` so a **phone** can open the QR codes (receipt, trust
+     card) and the WhatsApp order link. `127.0.0.1` on a phone is the phone itself.
+     LAN IP: `ipconfig` → Wi-Fi adapter → "IPv4 Address" (e.g. `192.168.1.23`). Phone and laptop on the
+     same Wi-Fi (or the laptop's hotspot). Run the web app with `pnpm dev -H 0.0.0.0`, and allow Node/Python
+     on *private networks* when Windows Firewall asks. Links and QR codes are built on request, so no reseed
+     is needed after changing it (just restart).
+   - WhatsApp live (optional): `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (regenerate the token that
+     morning), your phone registered as a test recipient (README, "WhatsApp notifications").
+2. Seed and start:
 ```bash
 cd backend
 uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
-uv run fastapi dev app/main.py        # terminal 1 (services start by themselves)
-uv run arq app.workers.main.WorkerSettings   # terminal 2 (background jobs)
+#   more staff: --moderator-phone "20 111 222" (repeatable), --admin-phone (repeatable)
+uv run fastapi dev app/main.py --host 0.0.0.0   # terminal 1 (services start by themselves)
+uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 ```
-- Sign in as any account below: `POST /api/v1/auth/otp/request`, then the code shows in terminal 1 (`[DEV SMS]`).
-- WhatsApp live (optional): put `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` in `.env` (regenerate the token that morning), register your phone as a test recipient.
-- For the live WhatsApp moment, file a claim against **your own number** from a buyer account (step 5).
+3. The seed ends with a **cheat sheet** (claim / evidence / order ids, receipt number, trust-card URL).
+   Copy it into a note: the steps below say "cheat sheet" where you need one of them.
 
-## Accounts (all demo numbers)
-| Account | Number | Role |
+### Demo tools (dev only, save time on stage)
+- **Switch account without OTP**: `GET /api/v1/dev/personas` (all demo accounts), then
+  `POST /api/v1/dev/login-as {"key": "chic_owner"}` → same tokens as a normal sign-in.
+  The real OTP path still works: `POST /api/v1/auth/otp/request`, code in terminal 1 (`[DEV SMS]`).
+- **Messages the app sent** (OTP codes, "a claim about you was published"): `GET /api/v1/dev/inbox`
+  (`?persona=buyer_problem` for one account). Shows the SMS/WhatsApp text even without a real phone.
+- **Skip the 14-day reply window**: `POST /api/v1/dev/claims/{id}/expire-deadline` → the claim is
+  "not answered" now; `{"when": "soon"}` → the "your deadline is close" reminder instead.
+- **In-app notifications** (the bell) of the signed-in account: `GET /api/v1/me/notifications`.
+
+## Accounts (all demo numbers, from `backend/app/demo/personas.py`)
+| Account | Number | Plays |
 |---|---|---|
-| moderator / moderator2 | 20 400 100 / 20 400 200 | moderators |
+| moderator / moderator2 | 20 400 100 / 20 400 200 | moderators (moderator2 decides appeals) |
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
 | newshop_owner | 95 222 333 | store waiting for verification |
 | buyer_amira … buyer_mehdi | 22/23/24/25/26/27 510 10x | buyers |
-| buyer_problem | 29 510 107 | buyer who refused 2 parcels |
+| buyer_problem | 29 510 107 | buyer with 2 refused parcels |
+| colisexpress_rep | 20 700 900 | ColisExpress's representative |
+| (no account) | 53 700 301 / 50 610 201 / 52 610 202 | ColisExpress delivery agent / BestDeals' chat and parcel-label numbers |
+
+**Adding people later** (e.g. a new moderator): one line in `backend/app/demo/personas.py`, re-run the seed;
+it gets an account and shows in `/dev/personas`. Or, without touching code: `--moderator-phone` on the
+seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene_...` method in
+`backend/app/demo/seed.py`, added to `SCENES`.
 
 ## Scenarios (each ~1-2 min)
 
@@ -28,18 +56,31 @@ uv run arq app.workers.main.WorkerSettings   # terminal 2 (background jobs)
    - Same result with the old handle `@bestdeals.demo`: renaming doesn't erase history.
    - Compare `instagram.com/chic.store.demo`: tier **resolved** (refunded), 6 originals registered, 4 confirmed orders, ratings.
 2. **Identity graph**: signed in as a buyer, `POST /lookup/phone` with `52 610 202` (the number on the parcel label) → same corroborated history: the chat number, the parcel number and the TikTok store are one cluster.
-3. **"Check it's really them"**: Chic's trust card (`/public/cards/<slug>`, printed by the seed) → check `50 610 201` (scammer's number) → **no match**; check `98 100 200` → **match**.
-4. **Store checks a buyer before shipping**: as `chic_owner`, `POST /orders` for buyer `29 510 107` → the automatic buyer check shows **2 refused parcels from 2 different stores**; the WhatsApp link opens the order message.
-5. **File a claim → moderation → WhatsApp**: as a buyer, upload evidence (`/evidence/uploads`), file a free-form claim (Derja is fine); as `moderator`, open the queue, approve → the reported number gets the WhatsApp message.
-6. **Stolen photos**: as `moderator`, `GET /moderation/evidence/{id}/similar` on a listing screenshot from BestDeals' claim → matches Chic's registered original (AI similarity score); Chic's owner has a "photo used elsewhere" notification.
-7. **Fairness**: Mode Sfax answered with a delivery slip → moderator outcome "answered with contradicting evidence" → tier **disputed**; the buyer's appeal is waiting for a *different* moderator (`/moderation/appeals` as moderator2).
-8. **Order → receipt → rating**: as `chic_owner`, generate a receipt (PDF with QR) → `GET /public/receipts/{number}` shows it's authentic; a buyer rates the store with that proof.
-9. **Admin** (your number): `/admin/stats` dashboard, `/admin/settings` (change a threshold live), `/admin/audit` (every moderator action logged).
-10. **TikTok ownership, live** (if you have a TikTok account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
+3. **"Check it's really them"**: Chic's trust card (cheat sheet "Step 3": web page `/c/<slug>`, API `GET /public/cards/<slug>`) → `POST /public/cards/<slug>/check` with `50 610 201` (BestDeals' chat number) → **no match**; with `98 100 200` → **match**. The QR (`/public/cards/<slug>/qr.png`) opens the card on a phone (needs `PUBLIC_BASE_URL` = LAN IP); `/public/cards/<slug>/story.png` is the same card as an Instagram story the store can post.
+4. **Store checks a buyer before shipping**: as `chic_owner`, `POST /orders` for buyer `29 510 107` → the automatic buyer check shows **2 refused parcels from 2 different stores** (tier "multiple reports": each store has its own proof); the WhatsApp link opens the order message.
+5. **File a claim → moderation → WhatsApp**:
+   - As a buyer, upload each evidence file: `POST /evidence/uploads` → PUT the file to the returned `upload_url` → `POST /evidence/{id}/complete` (the worker then processes it: face boxes, fingerprint).
+   - `POST /claims` with a title, free text (Derja is fine) and the evidence ids.
+   - As `moderator`: `GET /moderation/claims` → open it → look at the evidence (`GET /moderation/evidence/{id}`) → approve with `{"target_confirmed": true}` (you checked the reported number/store appears in the evidence; without it: `confirm_target`).
+   - The reported number gets the WhatsApp message (or SMS: `GET /dev/inbox`).
+   - No time to upload live? The **Electro claim** (cheat sheet "Step 5") is already waiting in the queue.
+   - Moderator tabs (`GET /moderation/claims?stage=...`): `submitted` also has a second Electro claim whose title uses a label word ("Arnaque") → `label_words_found` flags it (facts, not labels); `evidence_requested` has a claim where the moderator asked the buyer for the chat or receipt (`POST /moderation/claims/{id}/request-evidence`); `disputed` has a Mode Sfax claim the store answered, waiting for a moderator outcome (cheat sheet "Step 7: answered claim").
+6. **Stolen photos**: as `moderator`, `GET /moderation/evidence/{id}/similar` with the BestDeals listing screenshot (cheat sheet "Step 6") → matches Chic's registered original (AI similarity score); Chic's owner has a "photo used elsewhere" notification (`GET /me/notifications` as `chic_owner`).
+7. **Fairness**: Mode Sfax answered with a delivery slip (cheat sheet "Step 7") → moderator outcome "answered with contradicting evidence" → tier **disputed**; the buyer's appeal is waiting for a *different* moderator (`GET /moderation/appeals` as `moderator2`).
+   - Evidence privacy: as `chic_owner` (the reported store), open the buyer's D17 receipt from the "Couleur différente" claim (cheat sheet "Step 7: buyer's receipt") with `GET /evidence/{id}/view` → the original; any other buyer gets 404: only the two parties and staff ever see evidence.
+   - "Not answered" is not final: as `buyer_problem`, reply with evidence to a refused-parcel claim (cheat sheet "Step 11") → it reopens as **disputed** and the store is notified.
+8. **Order → receipt → rating**: as `chic_owner`, the order in transit to `buyer_salma` (cheat sheet "Step 8") → `POST /orders/{id}/status` `delivered` → `POST /orders/{id}/receipt` (PDF with QR) → `GET /public/receipts/{number}` shows it's authentic. As `buyer_salma`: her orders (`GET /me/orders`) → `POST /me/orders/{id}/received` → `POST /ratings` with that `order_id` → as `chic_owner`, `POST /ratings/{id}/reply`. Public list with the store's replies: `GET /public/stores/ratings?url=instagram.com/chic.store.demo`. Already seeded: buyer_amira's order has a receipt, a rating and the store's reply.
+9. **Admin** (your number): `/admin/stats` dashboard, `/admin/settings` (change a threshold live, then `POST /admin/scores/recompute-all` so every store is re-scored now instead of at night), `/admin/audit` (every moderator action logged).
+10. **Store ownership**: as `moderator`, `GET /moderation/ownership` → `newshop_owner`'s screenshot shows the code in the bio → approve. Live with TikTok (if you have an account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
 
-11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "intigo"}` → public reports (COD not paid back, one settled "cash paid back" by Intigo's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, open the "refused parcel" claim against `buyer_problem`: the **linked claim** shows the buyer reported the Intigo agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
+11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
+
+## If something looks wrong
+- Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.
+- A setting changed but nothing moved: `POST /admin/scores/recompute-all`.
+- A `.env` change did nothing: restart terminal 1 and terminal 2.
 
 ## Talking points
 - Facts, never labels: tiers describe the evidence, not the person; outcomes say what happened.
 - One report changes nothing: independent reporters, moderator review, credibility, strikes for fake evidence.
-- Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence blurred before anyone else sees it.
+- Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.

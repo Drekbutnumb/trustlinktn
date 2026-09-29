@@ -2,24 +2,32 @@
 
 Jobs are written in the same transaction as the data they're about, so a job can
 never be lost or run for data that was rolled back. Each row is enqueued with a
-job id derived from the row id, so a crash between enqueue and marking the row
-can't create a duplicate job.
+job id derived from the row id and its run number, so a crash between enqueue and
+marking the row can't create a duplicate job, while a real retry gets a new id.
+
+A job that raises in the worker (functions wrapped with @track_failures) goes back
+to the table with last_error set: it is retried up to MAX_ATTEMPTS runs, then waits
+for an admin retry ("failing" in the admin dashboard).
 
 Job types without a handler yet (e.g. claim.submitted before the AI pipeline
-exists) simply wait in the table until one is registered.
+exists) are "parked": they wait in the table until one is registered.
 """
 
+import functools
 import logging
+import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.system import OutboxJob
 
 logger = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 5  # worker runs of one job before it waits for an admin retry
 
 # job_type -> (worker function name, payload -> kwargs)
 HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
@@ -31,6 +39,10 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
     "claim.entry_added": ("recompute_score_job", lambda p: {"claim_id": p["claim_id"]}),
     "image.index": ("index_image_job", lambda p: {"image_id": p["image_id"]}),
     "profile.snapshot": ("snapshot_profile_job", lambda p: {"profile_id": p["profile_id"]}),
+    "cluster.changed": (
+        "recompute_clusters_job",
+        lambda p: {"cluster_ids": p["cluster_ids"], "dropped": p.get("dropped", [])},
+    ),
 }
 
 Enqueue = Callable[..., Awaitable[Any]]
@@ -40,7 +52,11 @@ async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) ->
     rows = list(
         await session.scalars(
             select(OutboxJob)
-            .where(OutboxJob.dispatched_at.is_(None), OutboxJob.job_type.in_(HANDLERS))
+            .where(
+                OutboxJob.dispatched_at.is_(None),
+                OutboxJob.job_type.in_(HANDLERS),
+                or_(OutboxJob.last_error.is_(None), OutboxJob.attempts < MAX_ATTEMPTS),
+            )
             .order_by(OutboxJob.created_at)
             .limit(batch)
             .with_for_update(skip_locked=True)  # several dispatchers can run safely
@@ -49,15 +65,60 @@ async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) ->
     sent = 0
     for row in rows:
         function, to_kwargs = HANDLERS[row.job_type]
-        row.attempts += 1
+        run = row.attempts + 1  # attempts = runs handed to the worker
         try:
-            await enqueue(function, _job_id=f"outbox:{row.id}", **to_kwargs(row.payload))
+            await enqueue(function, _job_id=f"outbox:{row.id}:{run}", **to_kwargs(row.payload))
         except Exception as exc:  # Redis down: retry next round
             row.last_error = repr(exc)[:500]
             logger.warning("outbox %s not dispatched: %r", row.id, exc)
             continue
+        row.attempts = run
         row.dispatched_at = datetime.now(UTC)
         row.last_error = None
         sent += 1
     await session.flush()
     return sent
+
+
+def outbox_row_id(job_id: object) -> uuid.UUID | None:
+    """'outbox:<row id>:<run>' (or the older 'outbox:<row id>') -> row id."""
+    parts = str(job_id or "").split(":")
+    if len(parts) < 2 or parts[0] != "outbox":
+        return None
+    try:
+        return uuid.UUID(parts[1])
+    except ValueError:
+        return None
+
+
+async def record_failure(session: AsyncSession, job_id: object, exc: BaseException) -> bool:
+    """A worker job raised: put its row back in the table with the error."""
+    row_id = outbox_row_id(job_id)
+    if row_id is None:
+        return False
+    await session.execute(
+        update(OutboxJob)
+        .where(OutboxJob.id == row_id)
+        .values(dispatched_at=None, last_error=f"worker: {exc!r}"[:500])
+    )
+    await session.commit()
+    return True
+
+
+def track_failures(fn):
+    """Decorator for worker job functions: a failure is recorded on the outbox row
+    (so it is retried and shows as failing), then re-raised for the worker log."""
+
+    @functools.wraps(fn)
+    async def wrapper(ctx: dict, *args, **kwargs):
+        try:
+            return await fn(ctx, *args, **kwargs)
+        except Exception as exc:
+            try:
+                async with ctx["session_factory"]() as session:
+                    await record_failure(session, ctx.get("job_id"), exc)
+            except Exception:
+                logger.exception("could not record the failure of %s", ctx.get("job_id"))
+            raise
+
+    return wrapper

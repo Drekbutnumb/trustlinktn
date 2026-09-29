@@ -169,6 +169,9 @@ class Claim(UUIDPk, Timestamps, Base):
     # How it ended (facts, never verdicts). Set by mutual resolution or a moderator.
     outcome_code: Mapped[str | None] = mapped_column(ForeignKey("claim_outcomes.code"))
     outcome_reason: Mapped[str | None] = mapped_column(Text)
+    # A moderator asked the claimant for more evidence (instead of dismissing).
+    more_evidence_note: Mapped[str | None] = mapped_column(Text)
+    more_evidence_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     outcome_set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     outcome_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Moderation: who is looking at it (so two moderators don't take the same claim),

@@ -10,13 +10,15 @@ Rules enforced here (the DB triggers are the last line of defence):
   picked, it must cover every required group of that type
 - no claims against yourself (your phone, or anything in its cluster)
 - one active claim per reporter against the same target cluster
-- daily claim limit per user
+- daily claim limit per user (counted only once every check has passed)
 - visibility: "pending_public" (count + type shown as under review) only for
   established reporters; otherwise private until a moderator reviews it
+- the respondent sees that a claim exists, but its content (title, storyline,
+  amount, entries) only once a moderator made it public
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -31,6 +33,7 @@ from app.models.claims import (
     ACTIVE_CLAIM_STATUSES,
     Claim,
     ClaimEntry,
+    ClaimResolution,
     ClaimType,
     Evidence,
 )
@@ -41,12 +44,19 @@ from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
-from app.services.parties import owned_profile_identifiers, party_role
+from app.services.outcomes import OPEN_STATUSES
+from app.services.parties import candidate_target_ids, party_role
 from app.services.permissions import can_report_buyers, has_verified_store, is_staff
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
 MAX_EVIDENCE_PER_ENTRY = 20
+HIDDEN_TITLE = "Claim under review"
+HIDDEN_TITLE_CLOSED = "Claim not published"  # dismissed before publication
+
+
+def hidden_title(claim: Claim) -> str:
+    return HIDDEN_TITLE if claim.status == "submitted" else HIDDEN_TITLE_CLOSED
 
 
 class ConflictError(AppError):
@@ -60,10 +70,64 @@ class ClaimDetail:
     entries: list[ClaimEntry]
     evidence: dict[uuid.UUID, list[Evidence]]  # by entry id
     viewer_role: str  # claimant | respondent | staff
+    # The respondent sees only that a claim exists until a moderator made it public.
+    content_hidden: bool = False
+    open_resolution: ClaimResolution | None = None
+    # What the viewer can post now (response / rebuttal / correction), and whether
+    # they can propose a settlement.
+    allowed_entry_types: list[str] = field(default_factory=list)
+    can_propose: bool = False
 
 
 def missing_groups(required: list[list[str]], kinds: set[str]) -> list[list[str]]:
     return [group for group in required if not kinds.intersection(group)]
+
+
+def content_hidden_for(claim: Claim, role: str) -> bool:
+    """Before moderation made it public, the respondent sees only that a claim exists
+    (the text isn't moderated, the evidence isn't redacted yet)."""
+    return role == "respondent" and claim.visibility != "public"
+
+
+def is_late_reply(claim: Claim, role: str, counts: dict[str, int]) -> bool:
+    """The respondent's first answer on a claim the system closed as "Not answered"."""
+    return (
+        role == "respondent"
+        and claim.status == "unanswered"
+        and claim.outcome_set_by is None
+        and counts.get("respondent", 0) == 0
+    )
+
+
+def entry_types_allowed(
+    claim: Claim,
+    role: str,
+    counts: dict[str, int],
+    max_rounds: int | None,
+    newer_claim_open: bool = False,
+) -> list[str]:
+    """The thread rules in one place (ThreadService enforces them, the claim view shows
+    them). counts = entries per role, the opening entry excluded; max_rounds None = no cap.
+    newer_claim_open: the claimant filed a newer claim on the same target after this one
+    closed as "Not answered", so a late reply can't reopen it (see late_reply_blocked)."""
+    mine = counts.get(role, 0)
+    if role not in ("claimant", "respondent"):
+        return []
+    if max_rounds is not None and mine >= max_rounds:
+        return []
+    if role == "respondent":
+        if claim.status in OPEN_STATUSES:
+            return ["response" if mine == 0 else "rebuttal"]
+        # Late reply: a system "Not answered" reopens when the respondent answers.
+        if is_late_reply(claim, role, counts) and not newer_claim_open:
+            return ["response"]
+        return []
+    if claim.status in OPEN_STATUSES:
+        return ["correction", "rebuttal"] if counts.get("respondent", 0) else ["correction"]
+    # A moderator asked for more evidence before approving.
+    if claim.status == "submitted" and claim.more_evidence_requested_at is not None:
+        return ["correction"]
+    return []
 
 
 class ClaimsService:
@@ -106,6 +170,10 @@ class ClaimsService:
         if direction == "to_delivery":
             reporter_role = await self._delivery_reporter(user, as_store)
             await self._check_delivery_target(target_type, target_value, carrier_code)
+        elif target_type == "carrier" or carrier_code:
+            raise ValidationFailedError(
+                "delivery companies are reported with a delivery report", code="invalid_target"
+            )
         ctype = await self._claim_type(type_code, direction) if type_code else None
         if ctype and ctype.reporter_roles and reporter_role not in ctype.reporter_roles:
             who = " or ".join(ctype.reporter_roles)
@@ -113,9 +181,6 @@ class ClaimsService:
         timeline = self._clean_timeline(timeline)
         if incident_date > datetime.now(UTC).date():
             raise ValidationFailedError("incident date is in the future", code="invalid_date")
-
-        per_day = await get_setting(self.s, "claims_per_user_per_day")
-        await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
 
         evidence = await self.usable_evidence(user.id, evidence_ids)
         required = ctype.required_evidence if ctype else []
@@ -141,13 +206,24 @@ class ClaimsService:
 
         if order_id is not None:
             order = await self.s.get(Order, order_id)
-            fits = (
-                order is not None
-                and order.seller_user_id == user.id
-                and (
-                    order.carrier_code == carrier_code
-                    if direction == "to_delivery"
-                    else order.buyer_identifier_id == target.id
+            fits = order is not None and (
+                # the store's own order: about its buyer, or its delivery company
+                (
+                    order.seller_user_id == user.id
+                    and (
+                        order.carrier_code == carrier_code
+                        if direction == "to_delivery"
+                        else order.buyer_identifier_id == target.id
+                    )
+                )
+                # the buyer's own order, about the store that recorded it
+                or (
+                    direction == "buyer_to_seller"
+                    and (
+                        order.buyer_user_id == user.id
+                        or order.buyer_identifier_id == user.phone_identifier_id
+                    )
+                    and await self._store_cluster(order) == target_cluster
                 )
             )
             if not fits:
@@ -159,6 +235,10 @@ class ClaimsService:
         platform = platform or await self._platform_of(target.id)
         if platform and await self.s.get(Platform, platform) is None:
             raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
+
+        # Counted last: a refused attempt doesn't use up the daily limit.
+        per_day = await get_setting(self.s, "claims_per_user_per_day")
+        await hit(self.redis, f"claims:{user.id}", per_day, 86_400)
 
         claim = Claim(
             title=" ".join(title.split()),
@@ -248,6 +328,10 @@ class ClaimsService:
             out.append({"at": at.isoformat(timespec="minutes"), "event": event})
         return sorted(out, key=lambda e: e["at"])
 
+    async def _store_cluster(self, order: Order) -> uuid.UUID | None:
+        store = await self.s.get_one(Profile, order.store_profile_id)
+        return await self.identity.cluster_id_of(store.identifier_id)
+
     async def _claim_type(self, code: str, direction: str) -> ClaimType:
         ctype = await self.s.get(ClaimType, code)
         if ctype is None or not ctype.active:
@@ -280,6 +364,38 @@ class ClaimsService:
                 code="evidence_invalid",
             )
         return usable
+
+    async def newer_active_claim(self, claim: Claim) -> bool:
+        """One active claim per reporter and target (same rule as filing): reopening a
+        closed claim must not collide with a claim filed after it was closed."""
+        if claim.carrier_code and claim.direction == "to_delivery":
+            return False  # company reports: several may be open at once
+        cluster_id = await self.identity.cluster_id_of(claim.target_identifier_id)
+        same_target = or_(
+            Claim.target_identifier_id == claim.target_identifier_id,
+            Claim.target_identifier_id.in_(
+                select(IdentifierLink.identifier_id).where(
+                    IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None)
+                )
+            ),
+        )
+        return bool(
+            await self.s.scalar(
+                select(Claim.id)
+                .where(
+                    Claim.claimant_user_id == claim.claimant_user_id,
+                    Claim.id != claim.id,
+                    Claim.status.in_(ACTIVE_CLAIM_STATUSES),
+                    same_target,
+                )
+                .limit(1)
+            )
+        )
+
+    async def late_reply_blocked(self, claim: Claim, role: str, counts: dict[str, int]) -> bool:
+        """A late reply would reopen this claim, but the claimant has a newer open claim
+        on the same target: the reply belongs in that one."""
+        return is_late_reply(claim, role, counts) and await self.newer_active_claim(claim)
 
     async def _has_active_claim_on_cluster(self, user_id: uuid.UUID, cluster_id: uuid.UUID) -> bool:
         return bool(
@@ -330,21 +446,38 @@ class ClaimsService:
         if role is None:
             raise NotFoundError("claim not found")  # don't reveal it exists
 
-        entries = list(
+        all_entries = list(
             await self.s.scalars(
                 select(ClaimEntry)
                 .where(ClaimEntry.claim_id == claim.id)
                 .order_by(ClaimEntry.created_at)
             )
         )
+        entries = all_entries
         if role != "staff":
             entries = [
                 e for e in entries if e.status == "visible" and e.entry_type != "moderator_note"
             ]
-        # Before moderation, the respondent sees that a claim exists, not its content
-        # (evidence isn't redacted yet).
-        if role == "respondent" and claim.status == "submitted":
+        hidden = content_hidden_for(claim, role)
+        if hidden:
             entries = []
+        counts: dict[str, int] = {}
+        for e in all_entries:
+            if e.entry_type not in ("opening", "moderator_note"):
+                counts[e.role] = counts.get(e.role, 0) + 1
+        max_rounds = int(await get_setting(self.s, "thread_max_rounds_per_side"))
+        open_resolution = await self.s.scalar(
+            select(ClaimResolution).where(
+                ClaimResolution.claim_id == claim.id,
+                ClaimResolution.accepted_at.is_(None),
+                ClaimResolution.cancelled_at.is_(None),
+            )
+        )
+        can_propose = (
+            role in ("claimant", "respondent")
+            and claim.status in OPEN_STATUSES
+            and (open_resolution is None or open_resolution.proposed_role == role)
+        )
         evidence: dict[uuid.UUID, list[Evidence]] = {}
         if entries:
             rows = await self.s.scalars(
@@ -354,7 +487,22 @@ class ClaimsService:
             )
             for ev in rows:
                 evidence.setdefault(ev.entry_id, []).append(ev)
-        return ClaimDetail(claim, entries, evidence, role)
+        return ClaimDetail(
+            claim,
+            entries,
+            evidence,
+            role,
+            content_hidden=hidden,
+            open_resolution=None if hidden else open_resolution,
+            allowed_entry_types=entry_types_allowed(
+                claim,
+                role,
+                counts,
+                max_rounds,
+                await self.late_reply_blocked(claim, role, counts),
+            ),
+            can_propose=can_propose,
+        )
 
     async def filed_by(self, user: User) -> list[Claim]:
         return list(
@@ -366,16 +514,10 @@ class ClaimsService:
         )
 
     async def against(self, user: User) -> list[Claim]:
-        """Self-check: claims against the user's own number or stores they own (incl. dismissed)."""
-        return list(
-            await self.s.scalars(
-                select(Claim)
-                .where(
-                    or_(
-                        Claim.target_identifier_id == user.phone_identifier_id,
-                        Claim.target_identifier_id.in_(owned_profile_identifiers(user.id)),
-                    )
-                )
-                .order_by(Claim.created_at.desc())
-            )
+        """Self-check: every claim the user answers for (incl. dismissed): their number
+        and its wallets, their stores (claims of their ownership period), the delivery
+        companies they represent. Content of claims not public yet: see content_hidden_for."""
+        candidates = await self.s.scalars(
+            select(Claim).where(candidate_target_ids(user)).order_by(Claim.created_at.desc())
         )
+        return [c for c in candidates if await party_role(self.s, user, c) == "respondent"]

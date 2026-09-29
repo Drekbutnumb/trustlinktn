@@ -10,15 +10,23 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import AppSettings, CurrentUser, DbSession, require_role
+from app.api.deps import (
+    AppSettings,
+    CurrentUser,
+    CurrentUserAllowSuspended,
+    DbSession,
+    require_role,
+)
 from app.core.crypto import get_crypto
 from app.core.errors import AppError, NotFoundError
+from app.models.claims import Evidence
 from app.models.identity import Profile
 from app.models.images import Image, Notification
 from app.models.users import User
 from app.services.audit import audit
 from app.services.image_match import find_matches
 from app.services.originals import OriginalsService
+from app.services.redaction import ensure_no_conflict
 
 router = APIRouter(prefix="/api/v1", tags=["images"])
 Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
@@ -93,7 +101,9 @@ class NotificationOut(BaseModel):
 
 
 @router.get("/me/notifications", response_model=list[NotificationOut])
-async def my_notifications(user: CurrentUser, session: DbSession) -> list[NotificationOut]:
+async def my_notifications(
+    user: CurrentUserAllowSuspended, session: DbSession
+) -> list[NotificationOut]:
     rows = await session.scalars(
         select(Notification)
         .where(Notification.user_id == user.id)
@@ -113,7 +123,9 @@ async def my_notifications(user: CurrentUser, session: DbSession) -> list[Notifi
 
 
 @router.post("/me/notifications/{notification_id}/read", status_code=204)
-async def mark_read(notification_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
+async def mark_read(
+    notification_id: uuid.UUID, user: CurrentUserAllowSuspended, session: DbSession
+) -> None:
     n = await session.get(Notification, notification_id)
     if n is None or n.user_id != user.id:
         raise NotFoundError("notification not found")
@@ -200,12 +212,20 @@ async def _image_view(session: DbSession, request: Request, bucket: str, image: 
     )
 
 
+async def _no_conflict(session: DbSession, mod: User, evidence_id: uuid.UUID | None) -> None:
+    """A moderator who is a party to the evidence's claim can't inspect it as staff."""
+    ev = await session.get(Evidence, evidence_id) if evidence_id else None
+    if ev is not None:
+        await ensure_no_conflict(session, mod, ev)
+
+
 @router.get("/moderation/evidence/{evidence_id}/similar", response_model=ImageOut)
 async def evidence_similar(
-    evidence_id: uuid.UUID, request: Request, _: Staff, session: DbSession, settings: AppSettings
+    evidence_id: uuid.UUID, request: Request, mod: Staff, session: DbSession, settings: AppSettings
 ) -> ImageOut:
     """Same or visually similar images anywhere: other claims' evidence, store photos,
     registered originals."""
+    await _no_conflict(session, mod, evidence_id)
     image = await session.scalar(select(Image).where(Image.evidence_id == evidence_id))
     if image is None:
         raise AppError(
@@ -216,11 +236,12 @@ async def evidence_similar(
 
 @router.get("/moderation/images/{image_id}/similar", response_model=ImageOut)
 async def image_similar(
-    image_id: uuid.UUID, request: Request, _: Staff, session: DbSession, settings: AppSettings
+    image_id: uuid.UUID, request: Request, mod: Staff, session: DbSession, settings: AppSettings
 ) -> ImageOut:
     image = await session.get(Image, image_id)
     if image is None:
         raise NotFoundError("image not found")
+    await _no_conflict(session, mod, image.evidence_id)
     return await _image_view(session, request, settings.s3_bucket_evidence, image)
 
 

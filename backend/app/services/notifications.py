@@ -1,19 +1,21 @@
 """Messages to people outside the app: WhatsApp first, SMS fallback (services/messaging.py)."""
 
 import uuid
-from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.models.claims import Claim
-from app.models.identity import Identifier, Profile
-from app.models.ownership import OwnershipPeriod
+from app.models.identity import Identifier
 from app.models.users import User
 from app.services.audit import audit
 from app.services.identity.service import IdentityService
 from app.services.messaging import Notifier
+from app.services.parties import respondent_user_ids
+
+WHAT = {"payment_handle": "votre compte de paiement", "profile": "votre store"}
+WHAT_CARRIER = "votre société"
 
 # Neutral wording: a claim exists, you can answer. Never a verdict.
 CLAIM_APPROVED = (
@@ -33,23 +35,23 @@ async def notify_claim_approved(
     identity = IdentityService(session, crypto)
     if target.type_code == "phone":
         return await _send(session, notifier, claim, identity.reveal(target), "votre numéro")
-    if target.type_code == "profile":
-        owner_phone = await session.scalar(
+    # Store owner (of the period the claim was filed in), wallet owner, company reps.
+    user_ids = await respondent_user_ids(session, claim)
+    phones = list(
+        await session.scalars(
             select(Identifier)
             .join(User, User.phone_identifier_id == Identifier.id)
-            .join(OwnershipPeriod, OwnershipPeriod.user_id == User.id)
-            .join(Profile, Profile.id == OwnershipPeriod.profile_id)
-            .where(
-                Profile.identifier_id == target.id,
-                OwnershipPeriod.ended_at.is_(None),
-                OwnershipPeriod.valid_until > datetime.now(UTC),
-            )
+            .where(User.id.in_(user_ids))
         )
-        if owner_phone is not None:
-            return await _send(
-                session, notifier, claim, identity.reveal(owner_phone), "votre store"
-            )
-    return "no_contact"  # unverified store: the owner sees it when they verify
+    )
+    if not phones:
+        # Unverified store: the owner sees it in their self-check when they verify, and
+        # can still answer late (a late response reopens a "Not answered" claim).
+        return "no_contact"
+    what = WHAT_CARRIER if target.type_code == "carrier" else WHAT.get(target.type_code, "vous")
+    numbers = [identity.reveal(phone) for phone in phones]  # before _send commits
+    channels = [await _send(session, notifier, claim, number, what) for number in numbers]
+    return channels[0]
 
 
 async def _send(

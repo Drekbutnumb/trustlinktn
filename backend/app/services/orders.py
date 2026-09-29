@@ -7,6 +7,8 @@
   confirmed order is a mutual record.
 - Status: pending_confirmation -> confirmed -> shipped -> delivered / refused / returned.
 - A refused or returned parcel gives a pre-filled claim draft.
+- The buyer (signed in with the order's number) sees their orders ("My orders") and
+  answers "received" / "not received"; "not received" gives a pre-filled claim draft.
 """
 
 import secrets
@@ -16,19 +18,22 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.core.rate_limit import RateLimitedError
 from app.models.claims import ClaimType
-from app.models.commerce import Carrier, Order, OrderEvent
+from app.models.commerce import Carrier, Order, OrderEvent, PaymentMethod
 from app.models.identity import Identifier, Profile
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.claims import ConflictError
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.inbox import notify_user
 from app.services.lookup import LookupResult, LookupService
 from app.services.ownership import OwnershipService
 
@@ -38,7 +43,12 @@ TRANSITIONS = {
     "shipped": {"delivered", "refused", "returned"},
     "delivered": {"returned"},
 }
-PAYMENT_LABELS = {
+# The buyer's answer is possible once the store confirmed the order.
+RECEIVED_FROM = {"confirmed", "shipped", "delivered", "returned"}
+NOT_RECEIVED_FROM = {"confirmed", "shipped", "delivered"}
+# French wording for the WhatsApp message and the receipt. The list of methods itself
+# is the payment_methods table; a method added later uses its table label.
+PAYMENT_FR = {
     "cod": "paiement à la livraison",
     "d17": "D17",
     "flouci": "Flouci",
@@ -46,7 +56,30 @@ PAYMENT_LABELS = {
     "mandat": "mandat",
     "other": "autre",
 }
+STATUS_FR = {
+    "pending_confirmation": "en attente de confirmation",
+    "confirmed": "confirmée",
+    "shipped": "expédiée",
+    "delivered": "livrée",
+    "refused": "refusée",
+    "returned": "retournée",
+    "cancelled": "annulée",
+}
 _CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+async def payment_label(session: AsyncSession, code: str) -> str:
+    if code in PAYMENT_FR:
+        return PAYMENT_FR[code]
+    method = await session.get(PaymentMethod, code)
+    return method.label if method else code
+
+
+def buyer_answer(order: Order) -> str | None:
+    """The buyer's own answer: received (wins) / not_received / none yet."""
+    if order.buyer_received_at:
+        return "received"
+    return "not_received" if order.buyer_not_received_at else None
 
 
 def new_reference() -> str:
@@ -60,7 +93,10 @@ def money(value: Decimal) -> str:
 @dataclass
 class CreatedOrder:
     order: Order
-    buyer_check: LookupResult
+    buyer_check: LookupResult | None
+    # Why there is no buyer check (the order is recorded anyway):
+    # daily_check_limit | lookups_suspended
+    buyer_check_unavailable: str | None = None
 
 
 class OrderService:
@@ -101,6 +137,9 @@ class OrderService:
         store = await self._my_store(user, store_url)
         phone = normalize_phone(buyer_phone)
         clean_items, total = self._validate_items(items)
+        method = await self.s.get(PaymentMethod, payment_method)
+        if method is None or not method.active:
+            raise ValidationFailedError("unknown payment method", code="invalid_payment_method")
         buyer, _ = await self.identity.add("phone", phone, source="order")
         if buyer.id == user.phone_identifier_id:
             raise ValidationFailedError("that's your own number", code="own_number")
@@ -125,27 +164,37 @@ class OrderService:
         await self.s.flush()
         self.s.add(OrderEvent(order_id=order.id, status=order.status, actor_user_id=user.id))
         # The buyer check, automatically (only reviewed claims; watermarked; logged).
-        check = await LookupService(self.s, self.redis, self.crypto).phone(phone, user=user, ip=ip)
+        # Without it (daily check limit, lookups sanction) the order is still recorded.
+        check, unavailable = None, None
+        try:
+            check = await LookupService(self.s, self.redis, self.crypto).phone(
+                phone, user=user, ip=ip
+            )
+        except RateLimitedError:
+            unavailable = "daily_check_limit"
+        except ForbiddenError:
+            unavailable = "lookups_suspended"
         await self.s.flush()
         await self.s.refresh(order)
-        return CreatedOrder(order, check)
+        return CreatedOrder(order, check, unavailable)
 
     async def _carrier(self, code: str | None, name: str | None) -> Carrier | None:
         """Explicit code, or recognized from the free-text delivery company."""
         if code:
-            carrier = await self.s.get(Carrier, code)
+            carrier = await self.s.get(Carrier, code.strip().lower())
             if carrier is None or not carrier.active:
                 raise ValidationFailedError("unknown delivery company", code="invalid_carrier")
             return carrier
-        if not name:
+        wanted = "".join(ch for ch in (name or "").lower() if ch.isalnum())
+        if len(wanted) < 3:  # "-", "?", "a": not a company name
             return None
-        wanted = "".join(ch for ch in name.lower() if ch.isalnum())
         for carrier in await self.s.scalars(select(Carrier).where(Carrier.active)):
             keys = {
                 "".join(ch for ch in k.lower() if ch.isalnum())
                 for k in (carrier.code, carrier.name)
             }
-            if any(k and (k in wanted or wanted in k) for k in keys):
+            # "Intigo Express" -> intigo; but a generic word ("delivery") matches nothing.
+            if any(len(k) >= 3 and (k == wanted or k in wanted) for k in keys):
                 return carrier
         return None
 
@@ -244,7 +293,8 @@ class OrderService:
                 f"• {i['name']}{' (' + detail + ')' if detail else ''} x{i['qty']}"
                 f" — {money(Decimal(i['unit_price']))}"
             )
-        lines.append(f"Total : {money(order.total)} ({PAYMENT_LABELS[order.payment_method]})")
+        paid = await payment_label(self.s, order.payment_method)
+        lines.append(f"Total : {money(order.total)} ({paid})")
         if order.delivery_company or order.city:
             lines.append(
                 "Livraison : " + " → ".join(filter(None, [order.delivery_company, order.city]))
@@ -257,33 +307,179 @@ class OrderService:
 
     # ---------- buyer side ----------
 
-    async def by_token(self, token: str) -> Order:
-        order = await self.s.scalar(select(Order).where(Order.confirm_token == token))
+    async def by_token(self, token: str, lock: bool = False) -> Order:
+        stmt = select(Order).where(Order.confirm_token == token)
+        order = await self.s.scalar(stmt.with_for_update() if lock else stmt)
         if order is None:
             raise NotFoundError("order not found")
         return order
 
-    async def confirm(self, user: User, token: str) -> Order:
-        order = await self.by_token(token)
-        if order.buyer_identifier_id != user.phone_identifier_id:
-            raise ForbiddenError(
-                "sign in with the phone number this order was made for", code="not_the_buyer"
+    @staticmethod
+    def is_buyer(user: User, order: Order) -> bool:
+        return order.buyer_user_id == user.id or (
+            order.buyer_identifier_id == user.phone_identifier_id
+        )
+
+    async def buyer_order(
+        self,
+        user: User,
+        *,
+        token: str | None = None,
+        order_id: uuid.UUID | None = None,
+        lock: bool = True,
+    ) -> Order:
+        """An order of mine as the buyer: by the link's token or by id ("My orders")."""
+        if token is not None:
+            order = await self.by_token(token, lock=lock)
+            if not self.is_buyer(user, order):
+                raise ForbiddenError(
+                    "sign in with the phone number this order was made for",
+                    code="not_the_buyer",
+                )
+            return order
+        order = await self.s.get(Order, order_id, with_for_update=lock)
+        if order is None or not self.is_buyer(user, order):
+            raise NotFoundError("order not found")
+        return order
+
+    async def list_for_buyer(self, user: User, limit: int, before: datetime | None) -> list[Order]:
+        """My orders as a buyer: orders made for my number (confirmed or not)."""
+        stmt = (
+            select(Order)
+            .where(
+                or_(
+                    Order.buyer_user_id == user.id,
+                    Order.buyer_identifier_id == user.phone_identifier_id,
+                )
             )
+            .order_by(Order.created_at.desc())
+            .limit(limit)
+        )
+        if before:
+            stmt = stmt.where(Order.created_at < before)
+        return list(await self.s.scalars(stmt))
+
+    def _mark_confirmed(self, user: User, order: Order) -> None:
         if order.buyer_confirmed_at is None:
             order.buyer_user_id = user.id
             order.buyer_confirmed_at = datetime.now(UTC)
+
+    async def confirm(
+        self, user: User, token: str | None = None, *, order_id: uuid.UUID | None = None
+    ) -> Order:
+        order = await self.buyer_order(user, token=token, order_id=order_id)
+        if order.status == "cancelled":
+            raise AppError("this order was cancelled by the store", code="order_cancelled")
+        if order.buyer_confirmed_at is None:
+            self._mark_confirmed(user, order)
             if order.status == "pending_confirmation":
                 order.status = "confirmed"
             self.s.add(
                 OrderEvent(
                     order_id=order.id,
-                    status="confirmed",
+                    status=order.status,
                     actor_user_id=user.id,
                     note="confirmed by the buyer",
                 )
             )
             await self.s.flush()
         return order
+
+    async def mark_received(
+        self, user: User, *, token: str | None = None, order_id: uuid.UUID | None = None
+    ) -> Order:
+        """The buyer says the parcel arrived: the order counts as delivered (the buyer's
+        word, not only the store's) and the buyer can rate the store."""
+        order = await self.buyer_order(user, token=token, order_id=order_id)
+        if order.buyer_received_at is not None:
+            return order
+        if order.status not in RECEIVED_FROM:
+            raise AppError(
+                f"can't mark a {order.status} order as received", code="invalid_transition"
+            )
+        now = datetime.now(UTC)
+        self._mark_confirmed(user, order)
+        order.buyer_received_at = now
+        if order.status in ("confirmed", "shipped"):
+            order.status = "delivered"
+        if order.status == "delivered" and order.delivered_at is None:
+            order.delivered_at = now
+        self.s.add(
+            OrderEvent(
+                order_id=order.id,
+                status=order.status,
+                actor_user_id=user.id,
+                note="received, confirmed by the buyer",
+            )
+        )
+        await notify_user(
+            self.s, order.seller_user_id, "order.received", {"order_id": str(order.id)}
+        )
+        await self.s.flush()
+        return order
+
+    async def mark_not_received(
+        self, user: User, *, token: str | None = None, order_id: uuid.UUID | None = None
+    ) -> tuple[Order, dict]:
+        """The buyer says nothing arrived: recorded on the order (the store sees it)
+        and a pre-filled claim draft is returned (evidence still needed to file it)."""
+        order = await self.buyer_order(user, token=token, order_id=order_id)
+        if order.buyer_received_at is not None:
+            raise ConflictError("you already said you received it", code="already_received")
+        if order.status not in NOT_RECEIVED_FROM:
+            raise AppError(
+                f"can't mark a {order.status} order as not received", code="invalid_transition"
+            )
+        if order.buyer_not_received_at is None:
+            self._mark_confirmed(user, order)
+            order.buyer_not_received_at = datetime.now(UTC)
+            self.s.add(
+                OrderEvent(
+                    order_id=order.id,
+                    status=order.status,
+                    actor_user_id=user.id,
+                    note="not received, said the buyer",
+                )
+            )
+            await notify_user(
+                self.s, order.seller_user_id, "order.not_received", {"order_id": str(order.id)}
+            )
+            await self.s.flush()
+        return order, await self.not_received_draft(order)
+
+    async def not_received_draft(self, order: Order) -> dict:
+        """Buyer -> store claim, pre-filled from the order (facts only)."""
+        await self.s.refresh(order)
+        store = await self.s.get_one(Profile, order.store_profile_id)
+        prepaid = order.payment_method != "cod"
+        type_code = "paid_not_received" if prepaid else None  # else: classified later
+        ctype = await self.s.get(ClaimType, type_code) if type_code else None
+        paid = await payment_label(self.s, order.payment_method)
+        confirmed = (
+            f"confirmée par moi sur TrustLinkTN le {order.buyer_confirmed_at:%d/%m/%Y}"
+            if order.buyer_confirmed_at
+            else "enregistrée par le magasin"
+        )
+        return {
+            "title": f"Commande {order.reference} non reçue",
+            "type": ctype.code if ctype else None,
+            "direction": "buyer_to_seller",
+            "target": {"type": "profile", "value": store.url},
+            "target_display": f"@{store.current_handle}" if store.current_handle else store.url,
+            "platform": store.platform_code,
+            "incident_date": order.created_at.date().isoformat(),
+            "amount": f"{order.total:.3f}",
+            "order_id": str(order.id),  # links the claim to this order (proof of purchase)
+            "order_reference": order.reference,
+            "required_evidence": ctype.required_evidence if ctype else [],
+            "text": (
+                f"Commande {order.reference} ({money(order.total)}, {paid}) {confirmed}. "
+                f"Statut indiqué par le magasin : {STATUS_FR.get(order.status, order.status)}. "
+                f"Colis non reçu à ce jour. "
+                f"Transporteur : {order.delivery_company or '-'}, "
+                f"suivi : {order.tracking_number or '-'}."
+            ),
+        }
 
     # ---------- delivery report draft ----------
 
@@ -335,6 +531,11 @@ class OrderService:
         phone = await self.buyer_phone(order)
         what = "refusé" if order.status == "refused" else "retourné"
         incident = order.delivered_at or order.updated_at or datetime.now(UTC)
+        confirmed = (
+            f"confirmée par l'acheteur sur TrustLinkTN le {order.buyer_confirmed_at:%d/%m/%Y}"
+            if order.buyer_confirmed_at
+            else "enregistrée par le magasin (non confirmée par l'acheteur sur TrustLinkTN)"
+        )
         return {
             "title": f"Commande {order.reference} : colis {what}",
             "type": type_code,
@@ -344,9 +545,10 @@ class OrderService:
             "incident_date": incident.date().isoformat(),
             "amount": f"{order.total:.3f}",
             "order_id": str(order.id),
+            "buyer_confirmed": order.buyer_confirmed_at is not None,
             "required_evidence": ctype.required_evidence if ctype else [],
             "text": (
-                f"Commande {order.reference} confirmée puis colis {what}. "
+                f"Commande {order.reference} {confirmed}, puis colis {what}. "
                 f"Transporteur : {order.delivery_company or '-'}, "
                 f"suivi : {order.tracking_number or '-'}."
             ),

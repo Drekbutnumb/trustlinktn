@@ -1,0 +1,189 @@
+"""Demo tools (APP_ENV=dev and DEMO_TOOLS on; otherwise every route here is a 404).
+
+For the live demo: switch between demo accounts without OTP, read the SMS/WhatsApp
+messages the app sent, and skip a claim's reply window instead of waiting 14 days.
+Personas come from app/demo/personas.py: add one line there and it shows up here.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from app.api.deps import AppSettings, DbSession, RedisDep, get_auth_service, require_demo_tools
+from app.api.v1.auth import TokenOut, client_ip, respond_with_tokens
+from app.core.crypto import get_crypto
+from app.core.errors import NotFoundError, ValidationFailedError
+from app.demo.personas import PERSONAS, Persona
+from app.models.claims import Claim
+from app.models.users import User
+from app.services import maintenance
+from app.services.auth import AuthService
+from app.services.claims import ConflictError
+from app.services.identity.normalize import normalize_phone
+from app.services.identity.service import IdentityService
+from app.services.sms import read_dev_messages
+
+router = APIRouter(
+    prefix="/api/v1/dev", tags=["dev (demo tools)"], dependencies=[Depends(require_demo_tools)]
+)
+Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def _persona(key: str) -> Persona:
+    for p in PERSONAS:
+        if p.key == key:
+            return p
+    raise NotFoundError(f"no persona '{key}'", code="persona_not_found")
+
+
+def _phone_to_persona() -> dict[str, str]:
+    return {normalize_phone(p.phone): p.key for p in PERSONAS}
+
+
+class AccountOut(BaseModel):
+    user_id: str
+    role: str
+    status: str
+
+
+class PersonaOut(BaseModel):
+    key: str
+    label: str
+    kind: str  # moderator | store | buyer | carrier_rep | number
+    role: str  # account role; "" = a number with no account (can't sign in)
+    phone: str  # E.164 (demo numbers only)
+    can_sign_in: bool
+    account: AccountOut | None  # null: not created yet (login-as creates it)
+
+
+@router.get("/personas", response_model=list[PersonaOut])
+async def personas(session: DbSession) -> list[PersonaOut]:
+    """The demo accounts, in the order of app/demo/personas.py."""
+    identity = IdentityService(session, get_crypto())
+    out = []
+    for p in PERSONAS:
+        phone = normalize_phone(p.phone)
+        account = None
+        ident = await identity.find("phone", phone)
+        if ident is not None:
+            user = await session.scalar(select(User).where(User.phone_identifier_id == ident.id))
+            if user is not None:
+                account = AccountOut(user_id=str(user.id), role=user.role_code, status=user.status)
+        out.append(
+            PersonaOut(
+                key=p.key,
+                label=p.label,
+                kind=p.kind,
+                role=p.role,
+                phone=phone,
+                can_sign_in=bool(p.role),
+                account=account,
+            )
+        )
+    return out
+
+
+class LoginAsIn(BaseModel):
+    key: str = Field(max_length=64)
+
+
+@router.post("/login-as", response_model=TokenOut)
+async def login_as(
+    body: LoginAsIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    settings: AppSettings,
+    x_client_type: Annotated[str | None, Header()] = None,
+) -> TokenOut:
+    """Sign in as a persona without OTP. Same response as /auth/otp/verify (web clients
+    sending `X-Client-Type: web` get the refresh token as a cookie)."""
+    p = _persona(body.key)
+    if not p.role:
+        raise ValidationFailedError(f"'{p.key}' is a number without an account", code="no_account")
+    pair = await auth.dev_sign_in(
+        p.phone,
+        role_if_new=p.role,
+        platform="web",
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request),
+    )
+    await auth.s.commit()
+    return respond_with_tokens(pair, response, x_client_type == "web", settings)
+
+
+class DevMessageOut(BaseModel):
+    at: datetime
+    channel: str  # sms | whatsapp
+    to: str
+    persona: str | None  # persona key when the number is a demo persona
+    text: str
+
+
+@router.get("/inbox", response_model=list[DevMessageOut])
+async def inbox(
+    redis: RedisDep,
+    persona: Annotated[str | None, Query(description="only this persona's messages")] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> list[DevMessageOut]:
+    """The last messages the app sent (OTP codes, claim notices), newest first."""
+    to_persona = _phone_to_persona()
+    phone = normalize_phone(_persona(persona).phone) if persona else None
+    out = []
+    for m in await read_dev_messages(redis):
+        if phone and m["to"] != phone:
+            continue
+        out.append(DevMessageOut(**m, persona=to_persona.get(m["to"])))
+        if len(out) >= limit:
+            break
+    return out
+
+
+class ExpireIn(BaseModel):
+    # passed: reply window over now -> "not answered" job runs.
+    # soon: deadline in 1 day -> the "deadline soon" reminder job runs.
+    when: Literal["passed", "soon"] = "passed"
+
+
+class ExpireOut(BaseModel):
+    claim_id: str
+    response_deadline: datetime
+    status: str
+    closed_unanswered: int
+    reminders_sent: int
+
+
+@router.post("/claims/{claim_id}/expire-deadline", response_model=ExpireOut)
+async def expire_deadline(
+    claim_id: uuid.UUID, session: DbSession, body: ExpireIn | None = None
+) -> ExpireOut:
+    """Skip the reply window of a claim awaiting a response, then run the scheduled
+    jobs now (same code the worker runs; credibility and score follow via the outbox)."""
+    when = body.when if body else "passed"
+    claim = await session.get(Claim, claim_id, with_for_update=True)
+    if claim is None:
+        raise NotFoundError("claim not found")
+    if claim.status != "awaiting_response":
+        raise ConflictError(
+            f"claim is '{claim.status}', not awaiting a response", code="not_awaiting_response"
+        )
+    now = datetime.now(UTC)
+    claim.response_deadline = (
+        now - timedelta(minutes=1) if when == "passed" else now + timedelta(days=1)
+    )
+    await session.flush()
+    closed = await maintenance.close_unanswered(session) if when == "passed" else 0
+    reminders = await maintenance.remind_deadlines(session) if when == "soon" else 0
+    await session.commit()
+    await session.refresh(claim)
+    return ExpireOut(
+        claim_id=str(claim.id),
+        response_deadline=claim.response_deadline,
+        status=claim.status,
+        closed_unanswered=closed,
+        reminders_sent=reminders,
+    )

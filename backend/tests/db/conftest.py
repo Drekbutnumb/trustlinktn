@@ -4,6 +4,7 @@ Needs `docker compose up`. Run with: uv run pytest -m integration
 """
 
 import asyncio
+import os
 from pathlib import Path
 
 import asyncpg
@@ -17,8 +18,9 @@ from alembic import command
 from app.core.config import get_settings
 from app.redis_client import create_redis
 
-TEST_REDIS_DB = 15
-TEST_BUCKET = "evidence-test"
+# Overridable so several test runs can work side by side (own DB, Redis db, bucket).
+TEST_REDIS_DB = int(os.environ.get("TEST_REDIS_DB", "15"))
+TEST_BUCKET = os.environ.get("TEST_BUCKET", "evidence-test")
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -89,7 +91,7 @@ async def _recreate(name: str) -> None:
 @pytest.fixture(scope="session")
 def test_db_url():
     s = get_settings()
-    name = f"{s.postgres_db}_test"
+    name = os.environ.get("TEST_DB_NAME") or f"{s.postgres_db}_test"
     asyncio.run(_recreate(name))
     url = s.database_url.set(database=name)
     cfg = Config(str(ALEMBIC_INI))

@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import health
 from app.api.v1 import (
@@ -10,6 +11,7 @@ from app.api.v1 import (
     auth,
     claims,
     commerce,
+    dev,
     evidence,
     images,
     internal_identity,
@@ -21,8 +23,10 @@ from app.api.v1 import (
     moderation_users,
     outcomes,
     public,
+    reference,
     stores,
 )
+from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.db import engine
 from app.redis_client import create_redis
@@ -41,6 +45,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="TrustLinkTN API", version="0.1.0", lifespan=lifespan)
 install_error_handlers(app)
+# The web app (Next.js on :3000) calls the API from the browser. Credentials: the web
+# refresh token is an httpOnly cookie.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(me.router)
@@ -59,3 +72,6 @@ app.include_router(images.router)
 app.include_router(commerce.router)
 app.include_router(public.router)
 app.include_router(internal_identity.router)
+app.include_router(reference.router)
+# Demo tools: every route 404s (and is hidden from the docs) unless APP_ENV=dev + DEMO_TOOLS.
+app.include_router(dev.router, include_in_schema=get_settings().demo_tools_enabled)

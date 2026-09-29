@@ -1,5 +1,7 @@
 """Background worker. Run with:  uv run arq app.workers.main.WorkerSettings"""
 
+import asyncio
+import logging
 import uuid
 from typing import ClassVar
 
@@ -9,7 +11,7 @@ from arq.connections import RedisSettings
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
-from app.services import maintenance, outbox
+from app.services import embeddings, maintenance, outbox
 from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
@@ -20,17 +22,25 @@ from app.services.store_check import StoreCheckService
 from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
 
+logger = logging.getLogger(__name__)
+
 
 async def startup(ctx: dict) -> None:
     ctx["session_factory"] = SessionLocal
     ctx["s3"] = create_s3_client()
     ctx["bucket"] = get_settings().s3_bucket_evidence
+    # Load the image model now, so a missing model shows at startup, not mid-demo.
+    if not await asyncio.to_thread(embeddings.warm_up):
+        logger.warning(
+            "image model unavailable: run `uv run python -m app.services.embeddings` once online"
+        )
 
 
 async def shutdown(ctx: dict) -> None:
     await engine.dispose()
 
 
+@outbox.track_failures
 async def process_evidence_job(ctx: dict, evidence_id: str) -> str:
     async with ctx["session_factory"]() as session:
         result = await process_evidence(session, ctx["s3"], ctx["bucket"], uuid.UUID(evidence_id))
@@ -38,6 +48,7 @@ async def process_evidence_job(ctx: dict, evidence_id: str) -> str:
         return result
 
 
+@outbox.track_failures
 async def check_ownership_job(ctx: dict, challenge_id: str) -> str:
     async with ctx["session_factory"]() as session:
         svc = StoreCheckService(session, ctx["s3"], ctx["bucket"], get_crypto())
@@ -46,6 +57,7 @@ async def check_ownership_job(ctx: dict, challenge_id: str) -> str:
         return result
 
 
+@outbox.track_failures
 async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
     async with ctx["session_factory"]() as session:
         await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
@@ -55,6 +67,7 @@ async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
         )
 
 
+@outbox.track_failures
 async def recompute_score_job(ctx: dict, claim_id: str) -> str:
     async with ctx["session_factory"]() as session:
         row = await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
@@ -69,6 +82,18 @@ async def recompute_all_scores(ctx: dict) -> int:
         return n
 
 
+@outbox.track_failures
+async def recompute_clusters_job(
+    ctx: dict, cluster_ids: list[str], dropped: list[str] | None = None
+) -> int:
+    """Identity merge/split: scores follow the claims to their new clusters."""
+    async with ctx["session_factory"]() as session:
+        n = await TrustScoreService(session).recompute_clusters(cluster_ids, dropped or [])
+        await session.commit()
+        return n
+
+
+@outbox.track_failures
 async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
     async with ctx["session_factory"]() as session:
         result = await apply_claim_closed(session, ctx["redis"], uuid.UUID(claim_id))
@@ -77,6 +102,7 @@ async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
         return result
 
 
+@outbox.track_failures
 async def index_image_job(ctx: dict, image_id: str) -> str:
     async with ctx["session_factory"]() as session:
         svc = ImageIndexService(session, ctx["s3"], ctx["bucket"], get_crypto())
@@ -85,6 +111,7 @@ async def index_image_job(ctx: dict, image_id: str) -> str:
         return result
 
 
+@outbox.track_failures
 async def snapshot_profile_job(ctx: dict, profile_id: str) -> str:
     async with ctx["session_factory"]() as session:
         svc = StoreCheckService(session, ctx["s3"], ctx["bucket"], get_crypto())
@@ -103,6 +130,13 @@ async def dispatch_outbox(ctx: dict) -> int:
 async def close_unanswered(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         n = await maintenance.close_unanswered(session)
+        await session.commit()
+        return n
+
+
+async def remind_deadlines(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await maintenance.remind_deadlines(session)
         await session.commit()
         return n
 
@@ -145,12 +179,14 @@ class WorkerSettings:
         notify_claim_approved_job,
         apply_claim_closed_job,
         recompute_score_job,
+        recompute_clusters_job,
         index_image_job,
         snapshot_profile_job,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
         cron(close_unanswered, minute={0, 15, 30, 45}),
+        cron(remind_deadlines, minute={5, 35}),
         cron(expire_pending_uploads, minute={7}),
         cron(expire_ownership_challenges, minute={17}),
         cron(end_expired_suspensions, minute={27}),

@@ -19,7 +19,7 @@ from fpdf import FPDF
 from app.core.config import get_settings
 from app.models.commerce import Order
 from app.models.identity import Profile
-from app.services.orders import PAYMENT_LABELS, money
+from app.services.orders import PAYMENT_FR, money
 
 _CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
@@ -43,7 +43,16 @@ def qr_png(data: str) -> bytes:
     return buf.getvalue()
 
 
-def render_receipt(order: Order, store: Profile, number: str, issued: datetime) -> bytes:
+def render_receipt(
+    order: Order,
+    store: Profile,
+    number: str,
+    issued: datetime,
+    payment: str | None = None,
+    owner_verified: bool = True,
+) -> bytes:
+    """`payment`: the payment method's wording (orders.payment_label).
+    `owner_verified`: the store's ownership is valid now (else the badge line is left out)."""
     pdf = FPDF(format=(148, 210))  # A5 in mm
     pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
@@ -56,10 +65,11 @@ def render_receipt(order: Order, store: Profile, number: str, issued: datetime) 
         new_y="NEXT",
     )
     pdf.set_font("Helvetica", "", 9)
+    badge = " - store owner verified on TrustLinkTN" if owner_verified else ""
     pdf.cell(
         0,
         5,
-        _latin(f"{store.platform_code.capitalize()} - store owner verified on TrustLinkTN"),
+        _latin(f"{store.platform_code.capitalize()}{badge}"),
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -103,7 +113,9 @@ def render_receipt(order: Order, store: Profile, number: str, issued: datetime) 
     pdf.cell(
         0,
         5,
-        _latin(f"Paiement : {PAYMENT_LABELS[order.payment_method]}"),
+        _latin(
+            f"Paiement : {payment or PAYMENT_FR.get(order.payment_method, order.payment_method)}"
+        ),
         new_x="LMARGIN",
         new_y="NEXT",
     )

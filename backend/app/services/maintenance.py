@@ -4,20 +4,37 @@ import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.claims import Claim, Evidence
+from app.models.claims import Claim, ClaimResolution, Evidence
+from app.models.images import Notification
 from app.models.ownership import OPEN_CHALLENGE_STATUSES, OwnershipChallenge
 from app.models.system import OutboxJob
+from app.services.inbox import notify_user
+from app.services.outcomes import notify_parties
+from app.services.parties import respondent_user_ids
+from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
 PENDING_UPLOAD_TTL = timedelta(hours=24)
 
 
+def _open_resolution(proposed_role: str | None = None):
+    cond = [
+        ClaimResolution.claim_id == Claim.id,
+        ClaimResolution.accepted_at.is_(None),
+        ClaimResolution.cancelled_at.is_(None),
+    ]
+    if proposed_role:
+        cond.append(ClaimResolution.proposed_role == proposed_role)
+    return exists().where(*cond)
+
+
 async def close_unanswered(session: AsyncSession) -> int:
-    """Response window passed with no answer -> outcome "Not answered"."""
+    """Response window passed with no answer -> outcome "Not answered".
+    A settlement the respondent proposed counts as engaging: that claim stays open."""
     now = datetime.now(UTC)
     claims = list(
         await session.scalars(
@@ -26,6 +43,7 @@ async def close_unanswered(session: AsyncSession) -> int:
                 Claim.status == "awaiting_response",
                 Claim.response_deadline.is_not(None),
                 Claim.response_deadline < now,
+                ~_open_resolution("respondent"),
             )
             .with_for_update(skip_locked=True)
         )
@@ -35,9 +53,58 @@ async def close_unanswered(session: AsyncSession) -> int:
         claim.outcome_code = "unanswered"
         claim.outcome_set_at = now
         claim.resolved_at = now
+        await session.execute(
+            update(ClaimResolution)
+            .where(
+                ClaimResolution.claim_id == claim.id,
+                ClaimResolution.accepted_at.is_(None),
+                ClaimResolution.cancelled_at.is_(None),
+            )
+            .values(cancelled_at=now)
+        )
         session.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
+        await notify_parties(
+            session, claim, "claim.outcome", {"claim_id": str(claim.id), "outcome": "unanswered"}
+        )
     await session.flush()
     return len(claims)
+
+
+async def remind_deadlines(session: AsyncSession) -> int:
+    """In-app reminder to the respondent when the reply deadline is close (once per
+    claim and person). Returns how many reminders were added."""
+    days = int(await get_setting(session, "claim_deadline_reminder_days"))
+    now = datetime.now(UTC)
+    claims = list(
+        await session.scalars(
+            select(Claim).where(
+                Claim.status == "awaiting_response",
+                Claim.response_deadline > now,
+                Claim.response_deadline <= now + timedelta(days=days),
+            )
+        )
+    )
+    sent = 0
+    for claim in claims:
+        for user_id in await respondent_user_ids(session, claim):
+            already = await session.scalar(
+                select(Notification.id).where(
+                    Notification.user_id == user_id,
+                    Notification.kind == "claim.deadline_soon",
+                    Notification.payload["claim_id"].astext == str(claim.id),
+                )
+            )
+            if already:
+                continue
+            await notify_user(
+                session,
+                user_id,
+                "claim.deadline_soon",
+                {"claim_id": str(claim.id), "deadline": claim.response_deadline.isoformat()},
+            )
+            sent += 1
+    await session.flush()
+    return sent
 
 
 async def expire_pending_uploads(session: AsyncSession, s3, bucket: str) -> int:

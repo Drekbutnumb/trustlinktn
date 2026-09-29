@@ -12,6 +12,7 @@ from app.services.browser import PageFetch
 from app.services.evidence_processing import process_evidence
 from app.services.identity.service import IdentityService
 from app.services.image_index import ImageIndexService
+from app.services.image_match import photo_facts
 from app.services.store_check import StoreCheckService
 from app.storage import create_s3_client
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids, upload
@@ -182,7 +183,7 @@ async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
         "https://cdn.example/stolen.jpg": circles(crop=True),
         "https://cdn.example/own.jpg": text_banner(),
     }
-    await snapshot_and_index(session, s3, test_bucket, COPY_STORE, files)
+    copier, _ = await snapshot_and_index(session, s3, test_bucket, COPY_STORE, files)
 
     [note] = (await api.get("/api/v1/me/notifications", headers=owner)).json()
     assert note["kind"] == "photo_used_elsewhere"
@@ -191,14 +192,23 @@ async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
     assert r.status_code == 204
 
     # Public facts: never a label, just what was seen.
-    body = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()
-    assert body["photos"] == {
-        "photos_indexed": 2,
-        "also_on_other_stores": 1,
-        "originals_registered": 0,
-    }
+    photos = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()["photos"]
+    assert (
+        photos["photos_indexed"],
+        photos["also_on_other_stores"],
+        photos["originals_registered"],
+    ) == (2, 1, 0)
     body = (await api.post("/api/v1/lookup/store", json={"url": honest.url})).json()
     assert body["photos"]["originals_registered"] == 1
+
+    # Side-by-side example: our copies of both photos, never evidence.
+    cluster = await IdentityService(session, get_crypto()).cluster_id_of(copier.identifier_id)
+    [example] = (await photo_facts(session, cluster)).examples
+    assert example["match"] in ("same_photo", "similar")
+    assert example["other_store"]["url"] == honest.url
+    assert "/store-photos/" in example["photo_url"]
+    assert "/originals/" in example["other_photo_url"]
+    assert example["other_first_seen"]
 
     # The two stores are linked only as a suggestion (stock photos are shared).
     edge = await session.scalar(
@@ -221,6 +231,9 @@ async def test_registering_photo_already_seen_elsewhere(
     # The registrant is told where it already appears.
     [note] = (await api.get("/api/v1/me/notifications", headers=owner)).json()
     assert note["payload"]["store"]["handle"] == "copy.store.tn"
+    # But registering later doesn't turn the store that showed it first into a copier.
+    body = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()
+    assert body["photos"]["also_on_other_stores"] == 0
 
 
 # ---------- moderator web search ----------
@@ -262,7 +275,9 @@ async def test_victim_of_copying_is_never_flagged(
     assert copier_facts["photos"]["also_on_other_stores"] == 1
 
 
-async def test_first_seen_store_is_not_flagged(session, s3, test_bucket, api):
+async def test_crawl_order_flags_neither_store(session, s3, test_bucket, api):
+    """Without a registered original nobody knows who had the photo first (reported
+    stores are crawled first): the public fact stays at 0 for both."""
     first = "https://www.instagram.com/first.store.tn/"
     await snapshot_and_index(
         session, s3, test_bucket, first, {"https://cdn.example/a.jpg": checker()}
@@ -270,9 +285,6 @@ async def test_first_seen_store_is_not_flagged(session, s3, test_bucket, api):
     await snapshot_and_index(
         session, s3, test_bucket, COPY_STORE, {"https://cdn.example/b.jpg": checker()}
     )
-    assert (await api.post("/api/v1/lookup/store", json={"url": first})).json()["photos"][
-        "also_on_other_stores"
-    ] == 0
-    assert (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()["photos"][
-        "also_on_other_stores"
-    ] == 1
+    for url in (first, COPY_STORE):
+        photos = (await api.post("/api/v1/lookup/store", json={"url": url})).json()["photos"]
+        assert photos["also_on_other_stores"] == 0

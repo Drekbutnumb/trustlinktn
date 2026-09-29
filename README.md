@@ -22,6 +22,7 @@ services-start.cmd          # Postgres 18 + pgvector, Redis, SeaweedFS (S3) in U
 cd backend
 uv sync
 uv run alembic upgrade head
+uv run python -m app.services.embeddings   # once, online: image model (~340 MB) -> backend/data/models (gitignored)
 uv run fastapi dev app/main.py
 ```
 Health: http://127.0.0.1:8000/health · API docs: http://127.0.0.1:8000/docs · Storage admin UI: http://127.0.0.1:23646 (user `admin`, `S3_ADMIN_PASSWORD`)
@@ -42,8 +43,19 @@ uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db
 ```bash
 cd backend
 uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
+# extra staff (repeatable): --moderator-phone "20 111 222" --admin-phone "..."
 ```
-Wipes the data and builds a realistic demo world. Scenarios: `docs/demo-script.md`.
+Wipes the data and builds a realistic demo world, then prints the accounts and a cheat sheet
+(ids and URLs the scenarios need). Scenarios: `docs/demo-script.md`.
+- Demo accounts: one list, `backend/app/demo/personas.py` (add a line, re-run the seed).
+- Demo tools (APP_ENV=dev, `DEMO_TOOLS=true`): `GET /api/v1/dev/personas`, `POST /api/v1/dev/login-as`
+  (sign in as a persona, no OTP), `GET /api/v1/dev/inbox` (SMS/WhatsApp texts sent),
+  `POST /api/v1/dev/claims/{id}/expire-deadline` (skip a reply window).
+- Phones in the demo (QR codes, WhatsApp links): set `PUBLIC_BASE_URL` to the laptop's LAN IP
+  (see `docs/demo-script.md`).
+- Demo day `.env`: `ACCESS_TOKEN_TTL_MINUTES=120`. Restart the backend and worker after any `.env` change.
+- Rate limits (OTP, card checks, lookups) and every threshold are live settings: an admin changes them
+  with `PUT /api/v1/admin/settings/{key}` (no restart, no reseed).
 
 ## Become admin
 ```bash

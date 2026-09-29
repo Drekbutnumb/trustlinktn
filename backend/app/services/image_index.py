@@ -148,12 +148,12 @@ class ImageIndexService:
             lambda: self.s3.get_object(Bucket=self.bucket, Key=ev.storage_key)["Body"].read()
         )
 
-    def _store_thumbnail(self, image_id: uuid.UUID, img) -> str:
+    def _store_thumbnail(self, image_id: uuid.UUID, img, prefix: str = "store-photos") -> str:
         thumb = img.convert("RGB")
         thumb.thumbnail((THUMB_SIZE, THUMB_SIZE))
         buf = io.BytesIO()
         thumb.save(buf, format="JPEG", quality=85)  # re-encode: no metadata kept
-        key = f"store-photos/{image_id}.jpg"
+        key = f"{prefix}/{image_id}.jpg"
         self.s3.put_object(
             Bucket=self.bucket, Key=key, Body=buf.getvalue(), ContentType="image/jpeg"
         )

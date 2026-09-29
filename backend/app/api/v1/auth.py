@@ -48,11 +48,13 @@ class TokenOut(BaseModel):
     is_new: bool = False
 
 
-def _client_ip(request: Request) -> str | None:
+def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def _respond(pair: TokenPair, response: Response, is_web: bool, settings: Settings) -> TokenOut:
+def respond_with_tokens(
+    pair: TokenPair, response: Response, is_web: bool, settings: Settings
+) -> TokenOut:
     if is_web:
         response.set_cookie(
             REFRESH_COOKIE,
@@ -75,7 +77,7 @@ def _respond(pair: TokenPair, response: Response, is_web: bool, settings: Settin
 
 @router.post("/otp/request", response_model=OtpRequestOut, status_code=status.HTTP_202_ACCEPTED)
 async def request_otp(body: OtpRequestIn, request: Request, auth: Auth) -> OtpRequestOut:
-    ttl = await auth.request_otp(body.phone, _client_ip(request))
+    ttl = await auth.request_otp(body.phone, client_ip(request))
     await auth.s.commit()
     return OtpRequestOut(expires_in=ttl)
 
@@ -95,10 +97,10 @@ async def verify_otp(
         device_key=body.device_key,
         platform=body.platform,
         user_agent=request.headers.get("user-agent"),
-        ip=_client_ip(request),
+        ip=client_ip(request),
     )
     await auth.s.commit()
-    return _respond(pair, response, x_client_type == "web", settings)
+    return respond_with_tokens(pair, response, x_client_type == "web", settings)
 
 
 @router.post("/refresh", response_model=TokenOut)
@@ -115,7 +117,7 @@ async def refresh(
         raise AuthError("missing refresh token")
     pair = await auth.refresh(token)
     await auth.s.commit()
-    return _respond(pair, response, x_client_type == "web", settings)
+    return respond_with_tokens(pair, response, x_client_type == "web", settings)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

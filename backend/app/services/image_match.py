@@ -8,11 +8,13 @@ Thresholds are settings (calibrate on real photos).
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Image
 from app.services.settings import get_setting
@@ -27,8 +29,14 @@ class Match:
 
 
 async def find_matches(
-    session: AsyncSession, image: Image, *, public: bool = False, limit: int = 20
+    session: AsyncSession,
+    image: Image,
+    *,
+    public: bool = False,
+    limit: int = 20,
+    sources: tuple[str, ...] | None = None,
 ) -> list[Match]:
+    """sources: only match images of these sources (e.g. ("original",))."""
     max_bits = int(await get_setting(session, "image_phash_max_distance"))
     min_sim = float(
         await get_setting(
@@ -36,27 +44,37 @@ async def find_matches(
         )
     )
     found: dict[uuid.UUID, Match] = {}
+    all_sources = sources is None
+    source_list = list(sources or ())
 
     if image.phash is not None:
         rows = await session.execute(
             text(
                 "SELECT id, bit_count((phash # :p)::bit(64)) AS d FROM images "
                 "WHERE phash IS NOT NULL AND id <> :id "
+                "AND (:all_sources OR source = ANY(:sources)) "
                 "AND bit_count((phash # :p)::bit(64)) <= :max ORDER BY d LIMIT :lim"
             ),
-            {"p": image.phash, "id": image.id, "max": max_bits, "lim": limit},
+            {
+                "p": image.phash,
+                "id": image.id,
+                "max": max_bits,
+                "lim": limit,
+                "all_sources": all_sources,
+                "sources": source_list,
+            },
         )
         for row in rows:
             found[row.id] = Match(None, "same_photo", row.d, None)  # type: ignore[arg-type]
 
     if image.embedding is not None:
         dist = Image.embedding.cosine_distance(image.embedding)
-        rows = await session.execute(
-            select(Image.id, (1 - dist).label("sim"))
-            .where(Image.id != image.id, Image.embedding.is_not(None), dist <= 1 - min_sim)
-            .order_by(dist)
-            .limit(limit)
+        stmt = select(Image.id, (1 - dist).label("sim")).where(
+            Image.id != image.id, Image.embedding.is_not(None), dist <= 1 - min_sim
         )
+        if not all_sources:
+            stmt = stmt.where(Image.source.in_(source_list))
+        rows = await session.execute(stmt.order_by(dist).limit(limit))
         for row in rows:
             if row.id in found:
                 found[row.id].similarity = round(float(row.sim), 4)
@@ -87,16 +105,38 @@ async def cluster_profile_ids(session: AsyncSession, cluster_id: uuid.UUID) -> l
     )
 
 
+MAX_EXAMPLES = 4
+EXAMPLE_URL_TTL = 3600  # seconds; the public page links our stored copies
+
+
 @dataclass
 class PhotoFacts:
     photos_indexed: int = 0
+    # Of those, how many another store had registered as its original before we saw
+    # them here.
     also_on_other_stores: int = 0
     originals_registered: int = 0
+    # Up to MAX_EXAMPLES side by side: {"match", "photo_url", "other_photo_url",
+    # "other_store": {"platform", "handle", "url"}, "other_first_seen"}. Store photos
+    # and registered originals only, never evidence.
+    examples: list[dict] = field(default_factory=list)
 
 
-async def photo_facts(session: AsyncSession, cluster_id: uuid.UUID | None) -> PhotoFacts:
-    """Public fact for a store: how many of its photos also appear on *other* stores
-    (or were registered as originals by someone else). Strong matches only."""
+@lru_cache
+def _public_s3():
+    from app.storage import create_s3_client  # boto3 client, created once
+
+    return create_s3_client(public=True)
+
+
+async def photo_facts(
+    session: AsyncSession, cluster_id: uuid.UUID | None, *, s3_public=None, bucket=None
+) -> PhotoFacts:
+    """Public fact for a store: how many of its photos another store had registered as
+    its original before we saw them here. Registration is the only proof of who had a
+    photo first: crawl order isn't (reported stores get crawled first), so two
+    unregistered stores sharing a photo count for neither (moderators still see the
+    match). The victim of a copy is never flagged. Strong matches only."""
     facts = PhotoFacts()
     if cluster_id is None:
         return facts
@@ -105,41 +145,63 @@ async def photo_facts(session: AsyncSession, cluster_id: uuid.UUID | None) -> Ph
         return facts
     photos = list(
         await session.scalars(
-            select(Image).where(
+            select(Image)
+            .where(
                 Image.profile_id.in_(own_profiles),
                 Image.source == "store_photo",
                 Image.status == "indexed",
             )
+            .order_by(Image.created_at)
         )
     )
     facts.photos_indexed = len(photos)
-    facts.originals_registered = len(
-        list(
-            await session.scalars(
-                select(Image.id).where(
-                    Image.profile_id.in_(own_profiles), Image.source == "original"
-                )
+    facts.originals_registered = (
+        await session.scalar(
+            select(func.count()).where(
+                Image.profile_id.in_(own_profiles), Image.source == "original"
             )
         )
+        or 0
     )
+    s3 = s3_public or _public_s3()
+    bucket = bucket or get_settings().s3_bucket_evidence
+
+    def url(key: str | None) -> str | None:
+        if not key:
+            return None
+        return s3.generate_presigned_url(
+            "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=EXAMPLE_URL_TTL
+        )
+
     for photo in photos:
-        matches = await find_matches(session, photo, public=True)
+        matches = await find_matches(session, photo, public=True, sources=("original",))
         # The store's own registered original: the photo is theirs, whoever copied it.
-        if any(
-            m.image.source == "original" and m.image.profile_id in own_profiles for m in matches
-        ):
+        if any(m.image.profile_id in own_profiles for m in matches):
             continue
-        for m in matches:
-            other = m.image
-            if other.profile_id in own_profiles:
-                continue
-            # Counts only if someone else had it first: their registered original, or
-            # the same photo seen on another store before this one. The victim of a
-            # copy is never flagged.
-            theirs = other.source == "original" or (
-                other.source == "store_photo" and other.created_at < photo.created_at
+        earlier = [
+            m
+            for m in matches
+            if m.image.profile_id is not None and m.image.created_at <= photo.created_at
+        ]
+        if not earlier:
+            continue
+        facts.also_on_other_stores += 1
+        if len(facts.examples) < MAX_EXAMPLES:
+            other = earlier[0].image  # best match first
+            store = await session.get(Profile, other.profile_id)
+            facts.examples.append(
+                {
+                    "match": earlier[0].kind,
+                    "photo_url": url(photo.storage_key),
+                    "other_photo_url": url(other.storage_key),
+                    "other_store": {
+                        "platform": store.platform_code,
+                        "handle": store.current_handle,
+                        "url": store.url,
+                    }
+                    if store
+                    else None,
+                    "other_first_seen": other.created_at.date().isoformat(),
+                }
             )
-            if theirs:
-                facts.also_on_other_stores += 1
-                break
     return facts

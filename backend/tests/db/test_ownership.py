@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -171,7 +172,7 @@ async def test_owner_answers_claims_against_the_store(api, signup, session):
 
     await session.execute(
         update(Claim)
-        .where(Claim.id == claim_id)
+        .where(Claim.id == uuid.UUID(claim_id))  # UUID: keeps the in-session claim in sync
         .values(status="awaiting_response", visibility="public")
     )
     await session.commit()
@@ -185,7 +186,8 @@ async def test_owner_answers_claims_against_the_store(api, signup, session):
         },
         headers=owner,
     )
-    assert r.status_code == 201 and r.json()["viewer_role"] == "respondent"
+    assert r.status_code == 201, r.text
+    assert r.json()["viewer_role"] == "respondent"
 
 
 async def test_verified_store_can_report_buyers(api, signup, session):
@@ -247,3 +249,94 @@ async def test_unused_codes_expire(api, signup, session):
     ch = await session.get(OwnershipChallenge, challenge_id)
     await session.refresh(ch)
     assert ch.status == "expired"
+
+
+# ---------- moderator review, audit, store changing hands ----------
+
+
+async def decide(api, mod, challenge_id, decision="approve"):
+    return await api.post(
+        f"/api/v1/moderation/ownership/{challenge_id}/decision",
+        json={"decision": decision, "reason": "Code visible in bio"},
+        headers=mod,
+    )
+
+
+async def test_review_queue_shows_store_screenshot_and_owner_state(api, signup, session):
+    from app.models.system import AuditLog
+
+    owner, owner_id = await signup(OWNER)
+    challenge = (await start(api, owner)).json()["challenge"]
+    await screenshot(api, owner, challenge["id"])
+    mod = await make_staff(signup, session)
+
+    [item] = (await api.get("/api/v1/moderation/ownership", headers=mod)).json()
+    assert item["id"] == challenge["id"] and item["status"] == "pending_review"
+    assert item["store"] == {"platform": "instagram", "handle": "chic.store.tn", "url": STORE}
+    assert item["requested_by"] == owner_id and item["evidence_id"]
+    assert (item["store_currently_verified"], item["verified_by_requester"]) == (False, False)
+
+    assert (await decide(api, mod, challenge["id"])).json()["status"] == "verified"
+    [row] = list(await session.scalars(select(AuditLog).where(AuditLog.action.like("ownership.%"))))
+    assert (row.action, row.target_id) == ("ownership.verified", challenge["id"])
+    assert row.detail["reason"] == "Code visible in bio"
+
+
+async def test_approval_never_takes_a_valid_store_from_its_owner(api, signup, session):
+    owner, _ = await signup(OWNER)
+    other, _ = await signup(OTHER)
+    first = (await start(api, other)).json()["challenge"]
+    await screenshot(api, other, first["id"])  # waiting for a moderator...
+    await verify_by_screenshot(api, signup, session, owner)  # ...owner verified meanwhile
+
+    mod = await make_staff(signup, session)
+    [item] = (await api.get("/api/v1/moderation/ownership", headers=mod)).json()
+    assert item["id"] == first["id"] and item["store_currently_verified"] is True
+    r = await decide(api, mod, first["id"])
+    assert r.status_code == 409 and r.json()["error"]["code"] == "store_already_verified"
+    [mine] = (await api.get("/api/v1/stores/mine", headers=owner)).json()
+    assert mine["active"] is True
+
+
+async def test_store_changing_hands_unlinks_previous_owner(api, signup, session):
+    from app.services.identity.service import IdentityService
+
+    owner, owner_id = await signup(OWNER)
+    await verify_by_screenshot(api, signup, session, owner)
+    await session.execute(update(OwnershipPeriod).values(valid_until=OwnershipPeriod.started_at))
+    await session.commit()
+
+    buyer_new, new_id = await signup(OTHER)  # the store was sold
+    await verify_by_screenshot(api, signup, session, buyer_new)
+
+    identity = IdentityService(session, get_crypto())
+    store = await identity.find("profile", STORE)
+    old_phone = (await session.get(User, owner_id)).phone_identifier_id
+    new_phone = (await session.get(User, new_id)).phone_identifier_id
+    store_cluster = await identity.cluster_id_of(store.id)
+    assert await identity.cluster_id_of(new_phone) == store_cluster
+    assert await identity.cluster_id_of(old_phone) != store_cluster
+    assert await identity.cluster_id_of(old_phone) != await identity.cluster_id_of(new_phone)
+    ended = await session.scalar(
+        select(OwnershipPeriod).where(OwnershipPeriod.ended_reason == "new_owner")
+    )
+    assert str(ended.user_id) == owner_id
+
+
+async def test_share_links_cannot_be_verified(api, signup):
+    owner, _ = await signup(OWNER)
+    r = await start(api, owner, "https://vm.tiktok.com/ZMabc123/")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "profile_link_needed"
+
+
+async def test_lapsed_store_listed_but_gives_no_store_powers(api, signup, session):
+    owner, owner_id = await signup(OWNER)
+    await verify_by_screenshot(api, signup, session, owner)
+    await session.execute(update(OwnershipPeriod).values(valid_until=OwnershipPeriod.started_at))
+    await session.commit()
+    [mine] = (await api.get("/api/v1/stores/mine", headers=owner)).json()
+    assert (mine["active"], mine["badge"]) == (False, "verification expired")
+    svc = OwnershipService(session, get_crypto())
+    user = await session.get(User, owner_id)
+    assert await svc.my_stores(user) == []
+    assert len(await svc.my_stores(user, active_only=False)) == 1

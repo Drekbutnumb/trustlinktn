@@ -11,6 +11,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .coverage
+backend/data/models/
 htmlcov/
 *.egg-info/
 dist/

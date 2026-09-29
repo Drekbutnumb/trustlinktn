@@ -1,17 +1,27 @@
 """Demo world for the jury: realistic Tunisian cases, every feature in a known state.
 
     uv run python -m app.demo.seed --yes-wipe [--admin-phone "22 123 456"]
+        [--moderator-phone "20 111 222" --moderator-phone "20 333 444"]
 
 WIPES all data first (lookup tables and settings are kept). Everything is generated
 (images, chats, numbers); nothing is fetched from the internet and no message is
 sent (background jobs created while seeding are cleared at the end).
 Store handles end with ".demo" so they can't be confused with real accounts.
-Sign in as any demo account with its number: the OTP code appears in the backend log.
+Sign in as any demo account with its number: the OTP code appears in the backend log
+(or use the dev account switcher, GET /api/v1/dev/personas).
+
+Changing the demo later:
+- a new account (moderator, store, buyer): one line in app/demo/personas.py;
+- a new story: one `async def scene_...` method below, added to SCENES (order matters:
+  later scenes may use what earlier ones created, kept on `self`).
+Then re-run the seed. The cheat sheet printed at the end lists the ids the demo needs.
 """
 
 import argparse
 import asyncio
 import hashlib
+import re
+import sys
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -22,13 +32,16 @@ from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
-from app.models.claims import Claim, Evidence
-from app.models.commerce import CarrierRepresentative, Order
-from app.models.identity import Profile
+from app.demo.personas import PERSONAS, PHONES
+from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
+from app.models.commerce import Carrier, CarrierRepresentative, Order
+from app.models.credibility import TrustScore
+from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.users import User
 from app.redis_client import create_redis
-from app.services import maintenance, receipts
+from app.services import embeddings, maintenance, receipts
+from app.services.appeals import AppealService
 from app.services.browser import PageFetch
 from app.services.claims import ClaimsService
 from app.services.credibility import apply_claim_closed
@@ -42,13 +55,15 @@ from app.services.originals import OriginalsService
 from app.services.outcomes import OutcomeService
 from app.services.ownership import new_code
 from app.services.ratings import RatingService
+from app.services.redaction import RedactionService
 from app.services.store_check import StoreCheckService
 from app.services.threads import ThreadService
 from app.services.trust_cards import TrustCardService, card_url
-from app.services.trust_score import TrustScoreService
+from app.services.trust_score import SIDES, TrustScoreService
 from app.storage import create_s3_client
 
 DATA_TABLES = [
+    "carrier_representatives",
     "trust_cards",
     "store_ratings",
     "order_events",
@@ -86,24 +101,8 @@ DATA_TABLES = [
     "clusters",
 ]
 
-PHONES = {
-    "moderator": "20 400 100",
-    "moderator2": "20 400 200",
-    "chic_owner": "98 100 200",
-    "mode_owner": "97 300 400",
-    "newshop_owner": "95 222 333",
-    "buyer_amira": "22 510 101",
-    "buyer_youssef": "23 510 102",
-    "buyer_salma": "24 510 103",
-    "buyer_karim": "25 510 104",
-    "buyer_ines": "26 510 105",
-    "buyer_mehdi": "27 510 106",
-    "buyer_problem": "29 510 107",
-    "intigo_rep": "20 700 900",
-    "agent_intigo": "53 700 301",
-    "bestdeals_chat": "50 610 201",
-    "bestdeals_parcel": "52 610 202",
-}
+# Account age by what the persona plays (older accounts look established).
+ACCOUNT_AGE_DAYS = {"moderator": 200, "admin": 200, "store": 300, "buyer": 150, "carrier_rep": 90}
 CHIC = "https://www.instagram.com/chic.store.demo/"
 BESTDEALS_OLD = "https://www.tiktok.com/@bestdeals.demo"
 BESTDEALS = "https://www.tiktok.com/@bestdeals.tn.demo"
@@ -112,20 +111,46 @@ ELECTRO = "https://www.facebook.com/electro.bizerte.demo"
 NEWSHOP = "https://www.instagram.com/nouveau.shop.demo/"
 PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
 STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
+# When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
+# BestDeals renamed itself recently, the new shop just appeared.
+STORE_AGE_DAYS = {
+    CHIC: 420,
+    BESTDEALS_OLD: 200,
+    BESTDEALS: 35,
+    MODE: 260,
+    ELECTRO: 90,
+    NEWSHOP: 6,
+}
+
+
+DEMO_CARRIER = "colisexpress"  # fictional: demo reports never name a real company
 
 
 class Seeder:
-    def __init__(self, session, redis, s3, bucket):
+    def __init__(self, session, redis, s3, bucket, s3_public=None):
         self.s, self.redis, self.s3, self.bucket = session, redis, s3, bucket
         self.crypto = get_crypto()
         self.identity = IdentityService(session, self.crypto)
+        self.redaction = RedactionService(session, s3, s3_public or s3, bucket)
         self.users: dict[str, User] = {}
+        self.evidence_of: dict[uuid.UUID, list[uuid.UUID]] = {}  # claim id -> its evidence
+        self.report: list[str] = []  # what the jury will look at
+        self.cheat: list[tuple[str, str]] = []  # (what, id or url) for the presenter
+        self.mismatches: list[str] = []  # tiers that differ from what the demo script says
 
     # ---------- basics ----------
 
-    async def user(self, key: str, role: str = "user", age_days: int = 120) -> User:
+    async def accounts(self) -> None:
+        """One account per persona that has a role (numbers-only personas get none)."""
+        for p in PERSONAS:
+            if p.role:
+                await self.user(p.key, p.role, ACCOUNT_AGE_DAYS.get(p.kind, 120), p.label)
+
+    async def user(self, key: str, role: str, age_days: int, label: str) -> User:
         ident, _ = await self.identity.add("phone", PHONES[key], source="demo")
-        user = User(phone_identifier_id=ident.id, role_code=role, display_name=key.split("_")[-1])
+        user = User(
+            phone_identifier_id=ident.id, role_code=role, display_name=label.split(" (")[0][:64]
+        )
         self.s.add(user)
         await self.s.flush()
         await self.s.execute(
@@ -136,6 +161,19 @@ class Seeder:
         await self.s.refresh(user)
         self.users[key] = user
         return user
+
+    async def promote(self, phone: str, role: str) -> str:
+        """--admin-phone / --moderator-phone: that number gets the role (account created
+        if needed; the owner signs in normally with it)."""
+        e164 = normalize_phone(phone)
+        ident, _ = await self.identity.add("phone", e164, source="demo")
+        user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
+        if user is None:
+            self.s.add(User(phone_identifier_id=ident.id, role_code=role))
+        else:
+            user.role_code = role
+        await self.s.flush()
+        return f"{role.capitalize()}: {mask_phone(e164)}"
 
     async def evidence(self, owner: User, kind: str, data: bytes) -> uuid.UUID:
         ev_id = uuid.uuid4()
@@ -202,6 +240,7 @@ class Seeder:
         amount=None,
         days_ago=20,
         direction=None,
+        order_id=None,
     ) -> Claim:
         ev_ids = [await self.evidence(reporter, k, data) for k, data in kinds]
         claim = await ClaimsService(self.s, self.redis, self.crypto).file_claim(
@@ -217,13 +256,30 @@ class Seeder:
             amount=Decimal(amount) if amount else None,
             text=text_,
             evidence_ids=ev_ids,
+            order_id=order_id,
         )
         await self.s.flush()
+        self.evidence_of[claim.id] = ev_ids
         return claim
 
+    async def review_boxes(self, claim_id: uuid.UUID) -> None:
+        """The moderator decides every suggested blur box on the claim's evidence (the
+        generated images have no real faces, so detector hits are rejected)."""
+        boxes = list(
+            await self.s.scalars(
+                select(Redaction)
+                .join(Evidence, Evidence.id == Redaction.evidence_id)
+                .join(ClaimEntry, ClaimEntry.id == Evidence.entry_id)
+                .where(ClaimEntry.claim_id == claim_id, Redaction.status == "suggested")
+            )
+        )
+        for box in boxes:
+            await self.redaction.decide(self.users["moderator"], box.id, "rejected")
+
     async def approve(self, claim: Claim, note: str | None = None) -> None:
-        await ModerationService(self.s, self.crypto).approve(
-            self.users["moderator"], claim.id, None, note
+        await self.review_boxes(claim.id)
+        await ModerationService(self.s, self.crypto, self.redaction).approve(
+            self.users["moderator"], claim.id, None, note, target_confirmed=True
         )
 
     async def close(self, claim: Claim) -> None:
@@ -231,34 +287,85 @@ class Seeder:
 
     # ---------- the world ----------
 
-    async def run(self, admin_phone: str | None) -> list[str]:
-        report: list[str] = []
-        for k in ("moderator", "moderator2"):
-            await self.user(k, role="moderator", age_days=200)
-        for k in ("chic_owner", "mode_owner", "newshop_owner"):
-            await self.user(k, age_days=300)
-        for k in (
-            "buyer_amira",
-            "buyer_youssef",
-            "buyer_salma",
-            "buyer_karim",
-            "buyer_ines",
-            "buyer_mehdi",
-            "buyer_problem",
-        ):
-            await self.user(k, age_days=150)
-        if admin_phone:
-            ident, _ = await self.identity.add("phone", normalize_phone(admin_phone), source="demo")
-            admin = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
-            if admin is None:
-                self.s.add(User(phone_identifier_id=ident.id, role_code="admin"))
-            else:
-                admin.role_code = "admin"
-            await self.s.flush()
-            report.append(f"Admin: {mask_phone(normalize_phone(admin_phone))}")
-        u = self.users
+    async def run(
+        self, admin_phones: list[str] | None = None, moderator_phones: list[str] | None = None
+    ) -> list[str]:
+        await self.demo_carrier()
+        await self.accounts()
+        for phone in moderator_phones or []:
+            self.report.append(await self.promote(phone, "moderator"))
+        for phone in admin_phones or []:
+            self.report.append(await self.promote(phone, "admin"))
+        for scene in self.SCENES:
+            await getattr(self, scene)()
+        await self.age_stores()
+        # Scores of every target (buyers and carriers too), as the nightly job would.
+        await TrustScoreService(self.s).recompute_all()
+        await self.s.flush()
+        await self.check_tiers()
+        return self.report
 
-        # 1. Chic Store: honest, verified, originals registered, happy buyers.
+    async def demo_carrier(self) -> None:
+        """A made-up delivery company for the demo reports (never a real company)."""
+        if await self.s.get(Carrier, DEMO_CARRIER) is None:
+            self.s.add(Carrier(code=DEMO_CARRIER, name="ColisExpress", active=True))
+            await self.s.flush()
+
+    async def age_stores(self) -> None:
+        """Backdate when each store was first seen, so store ages look real."""
+        now = datetime.now(UTC)
+        for url, days in STORE_AGE_DAYS.items():
+            profile = await self.profile(url)
+            await self.s.execute(
+                update(Profile)
+                .where(Profile.id == profile.id)
+                .values(created_at=now - timedelta(days=days))
+            )
+        await self.s.flush()
+
+    async def tier(self, claim: Claim) -> str:
+        """The stored tier of the claim's target, on the claim's side."""
+        tier = await self.s.scalar(
+            select(TrustScore.tier)
+            .join(IdentifierLink, IdentifierLink.cluster_id == TrustScore.cluster_id)
+            .where(
+                IdentifierLink.identifier_id == claim.target_identifier_id,
+                IdentifierLink.removed_at.is_(None),
+                TrustScore.side == SIDES[claim.direction],
+            )
+        )
+        return tier or "not scored"
+
+    async def check_tiers(self) -> None:
+        """What the demo script promises, checked before anyone is on stage."""
+        for name, claim, expected in (
+            ("BestDeals (store)", self.c1, "corroborated"),
+            ("Chic Store", self.c5, "resolved"),
+            ("Mode Sfax", self.c4, "disputed"),
+            (f"Buyer {PHONES['buyer_problem']}", self.refused_claims[0], "multiple_reports"),
+            ("ColisExpress (delivery company)", self.unpaid, "single_report"),
+        ):
+            actual = await self.tier(claim)
+            if actual == expected:
+                self.report.append(f"Tier check: {name} = {actual} (ok)")
+            else:
+                self.mismatches.append(f"{name}: expected {expected}, got {actual}")
+                self.report.append(f"Tier check: {name} = {actual} (EXPECTED {expected})")
+
+    SCENES = (
+        "scene_chic",
+        "scene_bestdeals",
+        "scene_mode",
+        "scene_chic_commerce",
+        "scene_refused_parcels",
+        "scene_delivery",
+        "scene_live_queues",
+        "scene_moderation_stages",
+    )
+
+    async def scene_chic(self) -> None:
+        """1. Chic Store: honest, verified, originals registered."""
+        u = self.users
         chic = await self.verified_store(u["chic_owner"], CHIC, days_ago=120)
         originals = OriginalsService(self.s, self.s3, self.bucket, self.crypto)
         for i, label in enumerate(PRODUCTS):
@@ -272,7 +379,9 @@ class Seeder:
             },
         )
 
-        # 2. BestDeals (TikTok): renamed, photos copied from Chic, 3 independent claims.
+    async def scene_bestdeals(self) -> None:
+        """2. BestDeals (TikTok): renamed, photos copied from Chic, 3 independent claims."""
+        u = self.users
         old = await self.profile(BESTDEALS_OLD)
         new = await self.profile(BESTDEALS)
         account = {
@@ -385,13 +494,19 @@ class Seeder:
         row = await scores.recompute_for_claim(c1.id)
         if row.proposed_tier == "corroborated":
             await scores.confirm_top_tier(u["moderator"], row.cluster_id, "seller")
-        report.append(
-            f"BestDeals (TikTok, renamed): tier {row.tier}, 3 independent claims, "
-            f"photos copied from Chic; linked numbers {mask_phone(normalize_phone(chat_phone))}"
-            f" and {mask_phone(normalize_phone(parcel_phone))}"
+        self.c1 = c1
+        self.report.append(
+            "BestDeals (TikTok, renamed): 3 independent claims, photos copied from Chic; "
+            f"linked numbers {chat_phone} (chat) and {parcel_phone} (parcel label)"
         )
+        self.cheat += [
+            ("Step 6: BestDeals listing screenshot (evidence id)", str(self.evidence_of[c1.id][0])),
+        ]
 
-        # 3. Mode Sfax: verified store that answered a claim with evidence.
+    async def scene_mode(self) -> None:
+        """3. Mode Sfax: verified store that answered a claim with evidence."""
+        u = self.users
+        scores = TrustScoreService(self.s)
         await self.verified_store(u["mode_owner"], MODE, days_ago=200)
         c4 = await self.claim(
             u["buyer_karim"],
@@ -431,8 +546,13 @@ class Seeder:
         )
         await self.close(c4)
         await scores.recompute_for_claim(c4.id)
+        self.c4 = c4  # the buyer appeals it in scene_live_queues
+        self.cheat.append(("Step 7: Mode Sfax claim answered with a delivery slip", str(c4.id)))
 
-        # 4. Chic: a settled claim (refunded), orders, ratings, receipt, trust card.
+    async def scene_chic_commerce(self) -> None:
+        """4. Chic: a settled claim (refunded), orders, ratings, receipt, trust card."""
+        u = self.users
+        scores = TrustScoreService(self.s)
         c5 = await self.claim(
             u["buyer_ines"],
             {"type": "profile", "value": CHIC},
@@ -440,7 +560,8 @@ class Seeder:
             title="Couleur différente",
             text_="Jatni couleur okhra, 7kit m3ahom w rajja3ouli flousi.",
             kinds=[
-                ("listing_screenshot", art.product_photo(1, "NIKE AIR 42")),
+                # a screenshot of the listing (not the store's own file)
+                ("listing_screenshot", art.product_photo(1, "NIKE AIR 42", copy=True)),
                 ("item_photo", art.product_photo(10, "NIKE ROUGE")),
                 (
                     "chat_screenshot",
@@ -449,11 +570,24 @@ class Seeder:
                         [("me", "couleur mouch hiya"), ("them", "sorry, nraj3oulek flousek")],
                     ),
                 ),
+                (
+                    "payment_receipt",
+                    art.receipt_photo(
+                        "D17", "189.500", "D17-55120", account="Ines K. 5359 **** 7781"
+                    ),
+                ),
             ],
             amount="189.500",
             days_ago=60,
         )
+        # The buyer's card number on her receipt: blurred before the store sees it.
+        receipt = self.evidence_of[c5.id][3]
+        await self.redaction.add_box(u["moderator"], receipt, "rib", *art.RECEIPT_ACCOUNT_BOX)
+        self.cheat.append(
+            ("Step 7: buyer's receipt (open as chic_owner, the reported store)", str(receipt))
+        )
         await self.approve(c5)
+        self.c5 = c5
         outcomes = OutcomeService(self.s)
         proposal = await outcomes.propose(u["chic_owner"], c5.id, "refunded", "Remboursé sur D17")
         await outcomes.accept(u["buyer_ines"], c5.id, proposal.id)
@@ -472,7 +606,9 @@ class Seeder:
                 .where(Order.id == o.id)
                 .values(created_at=datetime.now(UTC) - timedelta(days=2 + i % 3))
             )
-            await ratings.rate(
+            if i < 2:  # these buyers also answered "received" from their order page
+                await self.buyer_received(orders, u[key], o)
+            rating = await ratings.rate(
                 u[key],
                 store_url=None,
                 order_id=o.id,
@@ -483,21 +619,56 @@ class Seeder:
                     "communication": 5,
                     "packaging": 4,
                 },
-                comment="Conforme",
+                comment="Conforme" if i else "Conforme aux photos, emballage soigné",
             )
             if i == 0:
+                await ratings.reply(u["chic_owner"], rating.id, "Merci pour votre confiance !")
                 number, issued = receipts.issue(o)
                 o.receipt_number, o.receipt_issued_at = number, issued
-                report.append(f"Receipt to verify: {receipts.verify_url(number)}")
+                self.report.append(f"Receipt to verify: {receipts.verify_url(number)}")
+                self.cheat += [
+                    (
+                        "Step 8: Chic order with a receipt (buyer_amira, rated + store reply)",
+                        str(o.id),
+                    ),
+                    ("Step 8: receipt number", number),
+                    ("Step 8: receipt check (API)", f"GET /api/v1/public/receipts/{number}"),
+                ]
         shipped = await self.order(orders, u["chic_owner"], "buyer_salma", "PARFUM", "120.000")
         await orders.confirm(u["buyer_salma"], shipped.confirm_token)
         await orders.set_status(u["chic_owner"], shipped.id, "shipped", None, "AR2001")
+        self.cheat.append(
+            (
+                "Step 8: Chic order in transit (buyer_salma: mark delivered, then rate)",
+                str(shipped.id),
+            )
+        )
 
-        # 5. A buyer who refuses parcels, reported by two verified stores.
-        for owner_key in ("chic_owner", "mode_owner"):
+        card = await TrustCardService(self.s, self.redis, self.crypto).create(u["chic_owner"], None)
+        self.report.append(f"Chic Store trust card: {card_url(card.slug)}")
+        self.cheat += [
+            ("Step 3: trust card page", card_url(card.slug)),
+            ("Step 3: trust card (API)", f"GET /api/v1/public/cards/{card.slug}"),
+        ]
+
+    async def scene_refused_parcels(self) -> None:
+        """5. A buyer who refuses parcels, reported by two verified stores (each with its
+        own proof: independent reporters)."""
+        u = self.users
+        orders = OrderService(self.s, self.redis, self.crypto)
+        proofs = {
+            "chic_owner": ("AR3001", "15:05", [("them", "ey confirmit, ab3ath"), ("me", "c bon")]),
+            "mode_owner": (
+                "AR3002",
+                "10:47",
+                [("me", "casque disponible, nconfirmi?"), ("them", "ey ab3ath lyoum")],
+            ),
+        }
+        self.refused_claims: list[Claim] = []
+        for owner_key, (tracking, time, chat) in proofs.items():
             o = await self.order(orders, u[owner_key], "buyer_problem", "CASQUE", "75.000")
             await orders.set_status(u[owner_key], o.id, "confirmed", None, None)
-            await orders.set_status(u[owner_key], o.id, "shipped", None, "AR3001")
+            await orders.set_status(u[owner_key], o.id, "shipped", None, tracking)
             await orders.set_status(u[owner_key], o.id, "refused", None, None)
             draft = await orders.claim_draft(u[owner_key], o.id)
             c = await self.claim(
@@ -508,39 +679,33 @@ class Seeder:
                 title=draft["title"],
                 text_=draft["text"],
                 kinds=[
-                    (
-                        "chat_screenshot",
-                        art.chat_screenshot(
-                            "Client", [("them", "ey confirmit, ab3ath"), ("me", "c bon ba3thneh")]
-                        ),
-                    ),
+                    ("chat_screenshot", art.chat_screenshot("Client", chat, time=time)),
                     (
                         "delivery_slip",
-                        art.tracking_screenshot("Aramex", "AR3001", "Refusé par le client"),
+                        art.tracking_screenshot("Aramex", tracking, "Refusé par le client"),
                     ),
                 ],
                 amount="75.000",
                 days_ago=10,
+                order_id=o.id,
             )
-            c.order_id = o.id
             await self.approve(c)
             await self.s.execute(
                 update(Claim)
                 .where(Claim.id == c.id)
                 .values(response_deadline=datetime.now(UTC) - timedelta(hours=1))
             )
+            self.refused_claims.append(c)
         await maintenance.close_unanswered(self.s)
 
-        # 5b. Delivery: the refused-parcel buyer shows the agent never called; a store's
-        #     COD cash not paid back; the company's representative settles another one.
-        last_refusal = await self.s.scalar(
-            select(Claim)
-            .where(Claim.claim_type_code == "refused_on_delivery")
-            .order_by(Claim.created_at.desc())
-        )
+    async def scene_delivery(self) -> None:
+        """5b. Delivery: the refused-parcel buyer shows the agent never called; a store's
+        COD cash not paid back; the company's representative settles another one."""
+        u = self.users
+        linked = self.refused_claims[0]  # chic's refused-parcel claim
         agent_report = await self.delivery_claim(
             u["buyer_problem"],
-            {"type": "phone", "value": PHONES["agent_intigo"]},
+            {"type": "phone", "value": PHONES["colisexpress_agent"]},
             "fake_delivery_attempt",
             "Livreur n'a jamais appelé",
             "Colis marqué 'client injoignable' mais aucun appel reçu ce jour-là.",
@@ -554,7 +719,7 @@ class Seeder:
                 (
                     "tracking_screenshot",
                     art.tracking_screenshot(
-                        "Intigo", "IN-44102", "Client injoignable (19/09 10:05)"
+                        "ColisExpress", "CE-44102", "Client injoignable (19/09 10:05)"
                     ),
                 ),
             ],
@@ -563,37 +728,50 @@ class Seeder:
                 {"at": "2026-09-19T10:05", "event": "Marqué 'injoignable'"},
                 {"at": "2026-09-19T18:00", "event": "Aucun appel dans mon journal"},
             ],
-            related=last_refusal.id if last_refusal else None,
+            related=linked.id,
         )
         await self.approve(agent_report)
         unpaid = await self.delivery_claim(
             u["chic_owner"],
-            {"type": "carrier", "value": "intigo"},
+            {"type": "carrier", "value": DEMO_CARRIER},
             "cod_not_remitted",
             "Contre-remboursement non reversé (3 colis)",
             "3 colis livrés en août, 267 DT encaissés, toujours pas reversés.",
             [
-                ("remittance_statement", art.receipt_photo("Relevé Intigo", "0.000", "AOUT-2026")),
-                ("tracking_screenshot", art.tracking_screenshot("Intigo", "IN-3301", "Livré")),
+                (
+                    "remittance_statement",
+                    art.receipt_photo("Relevé ColisExpress", "0.000", "AOUT-2026"),
+                ),
+                (
+                    "tracking_screenshot",
+                    art.tracking_screenshot("ColisExpress", "CE-3301", "Livré"),
+                ),
             ],
             as_store=True,
             amount="267.000",
         )
         await self.approve(unpaid)
-        rep_user = await self.user("intigo_rep", age_days=90)
+        self.unpaid = unpaid
+        rep_user = u["colisexpress_rep"]
         self.s.add(
-            CarrierRepresentative(user_id=rep_user.id, carrier_code="intigo", granted_by=None)
+            CarrierRepresentative(user_id=rep_user.id, carrier_code=DEMO_CARRIER, granted_by=None)
         )
         await self.s.flush()
         settled = await self.delivery_claim(
             u["mode_owner"],
-            {"type": "carrier", "value": "intigo"},
+            {"type": "carrier", "value": DEMO_CARRIER},
             "cod_not_remitted",
             "Paiement COD en retard",
             "Paiement de septembre en retard de 3 semaines.",
             [
-                ("remittance_statement", art.receipt_photo("Relevé Intigo", "0.000", "SEPT-2026")),
-                ("tracking_screenshot", art.tracking_screenshot("Intigo", "IN-3390", "Livré")),
+                (
+                    "remittance_statement",
+                    art.receipt_photo("Relevé ColisExpress", "0.000", "SEPT-2026"),
+                ),
+                (
+                    "tracking_screenshot",
+                    art.tracking_screenshot("ColisExpress", "CE-3390", "Livré"),
+                ),
             ],
             as_store=True,
             amount="95.000",
@@ -606,15 +784,42 @@ class Seeder:
         await outcomes.accept(u["mode_owner"], settled.id, proposal.id)
         await self.close(settled)
         await TrustScoreService(self.s).recompute_for_claim(unpaid.id)
-        report.append(
-            "Delivery: buyer_problem reported the Intigo agent (linked to the refused "
-            "parcel claim); Intigo has 1 open COD report + 1 settled "
-            "(representative: 20 700 900)"
+        # Mode Sfax also ships with ColisExpress: carrier stats need buyer-confirmed orders from
+        # at least 2 stores (setting carrier_stats_min_stores), Chic's alone don't count.
+        orders = OrderService(self.s, self.redis, self.crypto)
+        for i, (key, end) in enumerate(
+            [
+                ("buyer_karim", "delivered"),
+                ("buyer_youssef", "delivered"),
+                ("buyer_amira", "returned"),
+            ]
+        ):
+            o = await self.order(orders, u["mode_owner"], key, "ROBE ETE", "65.000")
+            await orders.confirm(u[key], o.confirm_token)
+            path = ["shipped", "delivered"] + (["returned"] if end == "returned" else [])
+            for st in path:
+                await orders.set_status(u["mode_owner"], o.id, st, None, f"IN-{5100 + i}")
+            await self.s.execute(  # realistic delivery time for the carrier stats
+                update(Order)
+                .where(Order.id == o.id)
+                .values(created_at=datetime.now(UTC) - timedelta(days=3 + i))
+            )
+        self.report.append(
+            "Delivery: buyer_problem reported the ColisExpress agent (linked to the refused "
+            "parcel claim); ColisExpress has 1 open COD report + 1 settled "
+            f"(representative: {PHONES['colisexpress_rep']})"
         )
+        self.cheat += [
+            ("Step 11: refused-parcel claim with the linked agent report", str(linked.id)),
+            ("Step 11: the other refused-parcel claim (Mode Sfax)", str(self.refused_claims[1].id)),
+            ("Step 11: agent report (buyer_problem -> ColisExpress agent)", str(agent_report.id)),
+        ]
 
-        # 6. Queues for the live demo: a claim to review, a store to verify, a pending
-        #    rating, an open appeal.
-        await self.claim(
+    async def scene_live_queues(self) -> None:
+        """6. Queues for the live demo: a claim to review, a store to verify, a pending
+        rating, an open appeal."""
+        u = self.users
+        electro = await self.claim(
             u["buyer_mehdi"],
             {"type": "profile", "value": ELECTRO},
             type_code=None,
@@ -632,23 +837,30 @@ class Seeder:
             amount="50.000",
             days_ago=5,
         )
+        self.cheat.append(
+            ("Step 5: claim waiting in the moderation queue (Electro)", str(electro.id))
+        )
         newshop = await self.profile(NEWSHOP)
+        code = new_code()  # the screenshot shows this exact code in the bio
         ch = OwnershipChallenge(
             user_id=u["newshop_owner"].id,
             profile_id=newshop.id,
-            code=new_code(),
+            code=code,
             status="pending_review",
             method="screenshot",
             expires_at=datetime.now(UTC) + timedelta(hours=40),
             evidence_id=await self.evidence(
                 u["newshop_owner"],
                 "profile_screenshot",
-                art.chat_screenshot(
-                    "nouveau.shop.demo", [("them", "Bio: vêtements femme | TL-DEMO42")]
+                art.profile_screenshot(
+                    "nouveau.shop.demo", "Nouveau Shop", f"Vêtements femme | {code}"
                 ),
             ),
         )
         self.s.add(ch)
+        await self.s.flush()
+        self.cheat.append((f"Step 10: store waiting for verification (code {code})", str(ch.id)))
+        ratings = RatingService(self.s, self.crypto)
         receipt_ev = await self.evidence(
             u["buyer_karim"],
             "purchase_receipt",
@@ -662,19 +874,94 @@ class Seeder:
             scores={"matches_photos": 4, "delivery_time": 3, "communication": 4, "packaging": 5},
             comment="Bon produit, livraison un peu lente",
         )
-        from app.services.appeals import AppealService
-
-        await AppealService(self.s, self.redis, self.crypto).file(
+        appeal = await AppealService(self.s, self.redis, self.crypto).file(
             u["buyer_karim"],
             "claim_outcome",
-            c4.id,
+            self.c4.id,
             "J'ai la vidéo d'ouverture du colis qui montre l'étiquette M, je peux l'envoyer.",
         )
-
-        card = await TrustCardService(self.s, self.redis, self.crypto).create(u["chic_owner"], None)
-        report.append(f"Chic Store trust card: {card_url(card.slug)}")
+        self.cheat.append(("Step 7: open appeal (decide as moderator2)", str(appeal.id)))
         await self.s.flush()
-        return report
+
+    async def scene_moderation_stages(self) -> None:
+        """7. One claim in each moderator tab: a label word flagged in the queue, a claim
+        waiting for the claimant's extra evidence, and an answered claim to decide."""
+        u = self.users
+        flagged = await self.claim(
+            u["buyer_youssef"],
+            {"type": "profile", "value": ELECTRO},
+            type_code=None,
+            title="Arnaque : chargeur payé, jamais envoyé",
+            text_="Khallast 35dt 3al D17 lel chargeur, w ba3d ma3adech yjaweb 3al messages.",
+            kinds=[
+                ("payment_receipt", art.receipt_photo("D17", "35.000", "D17-58113")),
+                (
+                    "chat_screenshot",
+                    art.chat_screenshot(
+                        "Electro Bizerte",
+                        [("me", "chargeur 35dt, 9adech twasel?"), ("them", "ghodwa inchallah")],
+                        time="11:05",
+                    ),
+                ),
+            ],
+            amount="35.000",
+            days_ago=3,
+        )
+        self.cheat.append(("Step 5: queue claim with a label word flag (Electro)", str(flagged.id)))
+
+        waiting = await self.claim(
+            u["buyer_salma"],
+            {"type": "profile", "value": ELECTRO},
+            type_code=None,
+            title="Écouteurs en panne après deux jours",
+            text_="L'écouteur gauche ne marche plus depuis le deuxième jour, pas de réponse.",
+            kinds=[("item_photo", art.product_photo(21, "ECOUTEURS"))],
+            days_ago=6,
+        )
+        await ModerationService(self.s, self.crypto, self.redaction).request_evidence(
+            u["moderator"],
+            waiting.id,
+            "Ajoutez la conversation avec le vendeur ou le reçu de paiement.",
+        )
+        self.cheat.append(("Step 5: claim waiting for the buyer's extra evidence", str(waiting.id)))
+
+        answered = await self.claim(
+            u["buyer_ines"],
+            {"type": "profile", "value": MODE},
+            type_code=None,
+            title="Robe déchirée à la réception",
+            text_="Kif 7allit el colis, el robe mcha9ga men louta. Photo mta3 el colis w el robe.",
+            kinds=[
+                ("item_photo", art.product_photo(22, "ROBE DECHIREE")),
+                (
+                    "chat_screenshot",
+                    art.chat_screenshot(
+                        "Mode Sfax", [("me", "el robe jat mcha9ga"), ("them", "mouch 3andna")]
+                    ),
+                ),
+            ],
+            amount="72.000",
+            days_ago=9,
+        )
+        await self.approve(answered)
+        proof = await self.evidence(
+            u["mode_owner"],
+            "tracking_screenshot",
+            art.tracking_screenshot("Aramex", "AR99977", "Livré - colis contrôlé"),
+        )
+        await ThreadService(self.s, self.redis, self.crypto).add_entry(
+            u["mode_owner"],
+            answered.id,
+            "response",
+            "La robe a été contrôlée et photographiée avant l'envoi, sans défaut.",
+            [proof],
+        )
+        self.cheat.append(("Step 7: answered claim waiting for a decision", str(answered.id)))
+        await self.s.flush()
+
+    async def buyer_received(self, orders: OrderService, buyer: User, order: Order) -> None:
+        """The buyer answered "received" on their order page."""
+        await orders.mark_received(buyer, order_id=order.id)
 
     async def delivery_claim(
         self,
@@ -704,7 +991,7 @@ class Seeder:
             amount=Decimal(amount) if amount else None,
             text=text_,
             evidence_ids=ev_ids,
-            carrier_code="intigo",
+            carrier_code=DEMO_CARRIER,
             as_store=as_store,
             timeline=timeline,
             related_claim_id=related,
@@ -756,7 +1043,7 @@ class Seeder:
             buyer_phone=PHONES[buyer_key],
             items=[{"name": item, "qty": 1, "unit_price": price}],
             payment_method="cod",
-            delivery_company="Intigo",
+            delivery_company="ColisExpress",
             tracking_number=None,
             city="Tunis",
             note=None,
@@ -765,16 +1052,31 @@ class Seeder:
         return created.order
 
 
-async def main(admin_phone: str | None) -> None:
+def _step(item: tuple[str, str]) -> int:
+    """Cheat sheet order: by demo-script step."""
+    m = re.match(r"Step (\d+)", item[0])
+    return int(m.group(1)) if m else 99
+
+
+async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # accents and masked numbers in any console
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     settings = get_settings()
+    # Pre-flight: without the image model the seed still works, but photo similarity
+    # (stolen photos, step 6) would be missing from the demo.
+    if not await asyncio.to_thread(embeddings.warm_up):
+        print("WARNING: image model unavailable: run `uv run python -m app.services.embeddings`")
+        print("         once while online, then re-run the seed.")
     redis = create_redis()
     s3 = create_s3_client()
     try:
         async with SessionLocal() as session:
             await session.execute(text(f"TRUNCATE {', '.join(DATA_TABLES)} CASCADE"))
             await redis.flushdb()
-            seeder = Seeder(session, redis, s3, settings.s3_bucket_evidence)
-            report = await seeder.run(admin_phone)
+            seeder = Seeder(
+                session, redis, s3, settings.s3_bucket_evidence, create_s3_client(public=True)
+            )
+            report = await seeder.run(admin_phones, moderator_phones)
             # Nothing should run in the background for demo data (no real fetches, no messages).
             await session.execute(text("TRUNCATE outbox"))
             await session.commit()
@@ -784,20 +1086,39 @@ async def main(admin_phone: str | None) -> None:
 
     print("\nDemo data ready.\n")
     print("Accounts (sign in with the number; the code is in the backend log):")
-    for key, phone in PHONES.items():
-        if not key.startswith("bestdeals"):
-            print(f"  {key:15} {phone}")
+    for p in PERSONAS:
+        if p.role:
+            print(f"  {p.key:17} {p.phone:12} {p.label}")
+    print("Numbers without an account:")
+    for p in PERSONAS:
+        if not p.role:
+            print(f"  {p.key:17} {p.phone:12} {p.label}")
     print("\nStores: chic.store.demo (Instagram), bestdeals.tn.demo (TikTok, ex bestdeals.demo),")
     print("        mode.sfax.demo (Facebook), electro.bizerte.demo (Facebook, unverified)")
     for line in report:
         print(" -", line)
+    print("\nCheat sheet (ids for docs/demo-script.md):")
+    for what, value in sorted(seeder.cheat, key=_step):
+        print(f"  {what}:\n      {value}")
+    if seeder.mismatches:
+        print("\nWARNING: the demo world differs from docs/demo-script.md:")
+        for line in seeder.mismatches:
+            print("  -", line)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="app.demo.seed")
     parser.add_argument("--yes-wipe", action="store_true", help="required: wipes all data")
-    parser.add_argument("--admin-phone", help="your number: made admin")
+    parser.add_argument(
+        "--admin-phone", action="append", default=[], help="a number made admin (repeatable)"
+    )
+    parser.add_argument(
+        "--moderator-phone",
+        action="append",
+        default=[],
+        help="a number made moderator (repeatable)",
+    )
     args = parser.parse_args()
     if not args.yes_wipe:
         parser.error("this wipes all data; run again with --yes-wipe")
-    asyncio.run(main(args.admin_phone))
+    asyncio.run(main(args.admin_phone, args.moderator_phone))

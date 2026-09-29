@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import httpx
@@ -7,8 +8,10 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from app.models.claims import Claim, ClaimEntry, Evidence
-from app.models.system import OutboxJob
+from app.models.ownership import OwnershipChallenge, OwnershipPeriod
+from app.models.system import OutboxJob, Setting
 from app.models.users import User
+from app.services.ownership import new_code
 
 BUYER = "22111111"
 SELLER_PHONE = "98765432"
@@ -261,7 +264,7 @@ async def test_future_date_rejected(api, signup):
 # ---------- reading ----------
 
 
-async def test_read_access_and_self_check(api, signup):
+async def test_read_access_and_self_check(api, signup, session):
     buyer, _ = await signup(BUYER)
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
     target = {"type": "phone", "value": SELLER_PHONE}
@@ -275,14 +278,176 @@ async def test_read_access_and_self_check(api, signup):
     seller, _ = await signup(SELLER_PHONE)
     r = await api.get(f"/api/v1/claims/{claim_id}", headers=seller)
     assert r.status_code == 200
-    assert r.json()["viewer_role"] == "respondent"
-    assert r.json()["entries"] == []  # content hidden until moderation
+    seen = r.json()
+    assert seen["viewer_role"] == "respondent"
+    # Content hidden until moderation: no entries, storyline, title or amount.
+    assert seen["entries"] == [] and seen["content_hidden"] is True
+    assert (seen["title"], seen["amount"], seen["timeline"]) == ("Claim under review", None, None)
+    assert seen["allowed_entry_types"] == [] and seen["can_propose_resolution"] is False
 
     against = (await api.get("/api/v1/me/claims-against", headers=seller)).json()
-    assert [c["id"] for c in against] == [claim_id]
+    assert [(c["id"], c["title"], c["content_hidden"]) for c in against] == [
+        (claim_id, "Claim under review", True)
+    ]
     assert (await api.get("/api/v1/me/claims-against", headers=buyer)).json() == []
     mine = (await api.get("/api/v1/me/claims", headers=buyer)).json()
-    assert [c["id"] for c in mine] == [claim_id]
+    assert [(c["id"], c["title"]) for c in mine] == [(claim_id, "Bag not as shown")]
+
+    # Once a moderator made it public, the respondent sees it and when to answer.
+    await session.execute(
+        update(Claim)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
+        .values(
+            status="awaiting_response",
+            visibility="public",
+            response_deadline=datetime.now(UTC) + timedelta(days=7),
+        )
+    )
+    await session.commit()
+    seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=seller)).json()
+    assert seen["title"] == "Bag not as shown" and seen["content_hidden"] is False
+    assert len(seen["entries"]) == 1 and seen["response_deadline"] is not None
+    assert seen["allowed_entry_types"] == ["response"]
+
+
+async def test_refused_attempts_do_not_use_the_daily_limit(api, signup, session):
+    session.add(Setting(key="claims_per_user_per_day", value=1))
+    await session.commit()
+    headers, _ = await signup(BUYER)
+    ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
+    me = {"type": "phone", "value": BUYER}
+    for _ in range(2):  # refused twice (self claim)
+        r = await api.post("/api/v1/claims", json=claim_body(ids, target=me), headers=headers)
+        assert r.json()["error"]["code"] == "self_claim"
+    r = await api.post("/api/v1/claims", json=claim_body(ids), headers=headers)
+    assert r.status_code == 201, r.text
+    ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
+    other = {"type": "phone", "value": SELLER_PHONE}
+    r = await api.post("/api/v1/claims", json=claim_body(ids, target=other), headers=headers)
+    assert r.status_code == 429
+
+
+async def test_company_target_needs_a_delivery_report(api, signup):
+    headers, _ = await signup(BUYER)
+    ids = await evidence_ids(api, headers, "chat_screenshot")
+    for extra in (
+        {"target": {"type": "carrier", "value": "intigo"}},
+        {"carrier_code": "intigo"},
+    ):
+        body = {**claim_body(ids, type=None), **extra}
+        r = await api.post("/api/v1/claims", json=body, headers=headers)
+        assert r.json()["error"]["code"] == "invalid_target"
+
+
+async def test_wallet_owner_answers_claims_on_their_wallet(api, signup, session):
+    buyer, _ = await signup(BUYER)
+    ids = await evidence_ids(api, buyer, "chat_screenshot")
+    wallet = {"type": "payment_handle", "value": SELLER_PHONE, "provider": "d17"}
+    body = claim_body(ids, type=None, target=wallet, title="Paid on D17, nothing sent")
+    claim_id = (await api.post("/api/v1/claims", json=body, headers=buyer)).json()["id"]
+
+    seller, _ = await signup(SELLER_PHONE)
+    against = (await api.get("/api/v1/me/claims-against", headers=seller)).json()
+    assert [c["id"] for c in against] == [claim_id]
+    seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=seller)).json()
+    assert seen["viewer_role"] == "respondent"
+
+
+async def test_sold_store_claims_stay_with_the_previous_owner(
+    api, signup, session, verified_stores
+):
+    old_owner, old_id = await signup(SELLER_PHONE)
+    profile = await verified_stores.add(old_id)
+    buyer, _ = await signup(BUYER)
+    ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
+    target = {"type": "profile", "value": profile.url}
+    before = (
+        await api.post("/api/v1/claims", json=claim_body(ids, target=target), headers=buyer)
+    ).json()["id"]
+
+    # The store is sold: the old period ends, a new owner verifies.
+    new_owner, new_id = await signup("55123456")
+    now = datetime.now(UTC)
+    period = await session.scalar(
+        select(OwnershipPeriod).where(OwnershipPeriod.profile_id == profile.id)
+    )
+    period.ended_at, period.ended_reason = now, "new_owner"
+    challenge = OwnershipChallenge(
+        user_id=new_id,
+        profile_id=profile.id,
+        code=new_code(),
+        status="verified",
+        method="screenshot",
+        expires_at=now,
+    )
+    session.add(challenge)
+    await session.flush()
+    session.add(
+        OwnershipPeriod(
+            profile_id=profile.id,
+            user_id=new_id,
+            challenge_id=challenge.id,
+            started_at=now,
+            valid_until=now + timedelta(days=60),
+        )
+    )
+    await session.commit()
+
+    other_buyer, _ = await signup("22333333")
+    ids = await evidence_ids(api, other_buyer, *DIFFERENT_PRODUCT)
+    after = (
+        await api.post("/api/v1/claims", json=claim_body(ids, target=target), headers=other_buyer)
+    ).json()["id"]
+
+    async def against(headers):
+        r = await api.get("/api/v1/me/claims-against", headers=headers)
+        return [c["id"] for c in r.json()]
+
+    assert await against(old_owner) == [before]
+    assert await against(new_owner) == [after]
+    assert (await api.get(f"/api/v1/claims/{before}", headers=new_owner)).status_code == 404
+    seen = (await api.get(f"/api/v1/claims/{before}", headers=old_owner)).json()
+    assert seen["viewer_role"] == "respondent"
+
+
+async def test_claimant_answers_a_request_for_more_evidence(api, signup, session):
+    buyer, _ = await signup(BUYER)
+    ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
+    target = {"type": "phone", "value": SELLER_PHONE}
+    claim_id = (
+        await api.post("/api/v1/claims", json=claim_body(ids, target=target), headers=buyer)
+    ).json()["id"]
+    seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
+    assert seen["allowed_entry_types"] == [] and seen["more_evidence_request"] is None
+
+    await session.execute(
+        update(Claim)
+        .where(Claim.id == uuid.UUID(str(claim_id)))
+        .values(
+            more_evidence_note="Please add the payment receipt.",
+            more_evidence_requested_at=datetime.now(UTC),
+        )
+    )
+    await session.commit()
+    seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
+    assert seen["allowed_entry_types"] == ["correction"]
+    assert seen["more_evidence_request"]["note"] == "Please add the payment receipt."
+    seller, _ = await signup(SELLER_PHONE)
+    hidden = (await api.get(f"/api/v1/claims/{claim_id}", headers=seller)).json()
+    assert hidden["more_evidence_request"] is None
+
+    proof = await evidence_ids(api, buyer, "payment_receipt")
+    r = await api.post(
+        f"/api/v1/claims/{claim_id}/entries",
+        json={"entry_type": "correction", "text": "The D17 receipt.", "evidence_ids": proof},
+        headers=buyer,
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["status"] == "submitted" and body["more_evidence_request"] is None
+    assert [e["entry_type"] for e in body["entries"]] == ["opening", "correction"]
+    # Answered: no second correction until a moderator asks again.
+    assert body["allowed_entry_types"] == []
 
 
 # ---------- DB-level rules ----------

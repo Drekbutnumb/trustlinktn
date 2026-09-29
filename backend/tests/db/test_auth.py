@@ -1,7 +1,14 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
 from sqlalchemy import update
 
+from app.api.deps import get_current_user, get_current_user_allow_suspended
+from app.core.config import get_settings
 from app.core.crypto import get_crypto
-from app.models.users import User
+from app.models.system import Setting
+from app.models.users import Session, User
+from app.services.auth import ForbiddenError, decode_access_token
 from app.services.identity.service import IdentityService
 
 PHONE = "22 123 456"
@@ -94,14 +101,20 @@ async def test_invalid_phone(api):
     assert r.json()["error"]["code"] == "invalid_identifier"
 
 
-async def test_refresh_rotates_and_reuse_kills_family(api, sms):
+async def test_refresh_rotates_and_reuse_kills_family(api, sms, session):
     first = (await login(api, sms)).json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 200
     second = r.json()
     assert second["refresh_token"] != first["refresh_token"]
 
-    # Old token replayed -> rejected, and the new one dies too.
+    # Old token replayed after the grace window -> rejected, and the new one dies too.
+    await session.execute(
+        update(Session)
+        .where(Session.revoked_reason == "rotated")
+        .values(revoked_at=datetime.now(UTC) - timedelta(minutes=5))
+    )
+    await session.commit()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 401
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": second["refresh_token"]})
@@ -129,13 +142,37 @@ async def test_web_client_gets_cookie_not_body_token(api, sms):
     assert r.json()["refresh_token"] is None
 
 
-async def test_suspended_user_cannot_login(api, sms, session):
+async def test_suspended_user_signs_in_but_only_keeps_reply_and_appeal_routes(api, sms, session):
     body = (await login(api, sms)).json()
     await session.execute(update(User).where(User.id == body["user_id"]).values(status="suspended"))
+    await session.commit()
+    # Right of reply + appeals: a suspended account still gets a session...
+    await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
+    r = await api.post(
+        "/api/v1/auth/otp/verify",
+        json={"phone": PHONE, "code": sms.last_code(), "device_key": DEVICE},
+    )
+    assert r.status_code == 200, r.text
+    again = await api.post(
+        "/api/v1/auth/refresh", json={"refresh_token": r.json()["refresh_token"]}
+    )
+    assert again.status_code == 200
+    # ...but only routes using CurrentUserAllowSuspended accept it.
+    claims = decode_access_token(again.json()["access_token"], get_settings())
+    with pytest.raises(ForbiddenError):
+        await get_current_user(claims, session)
+    user = await get_current_user_allow_suspended(claims, session)
+    assert str(user.id) == body["user_id"]
+
+
+async def test_deleted_user_cannot_login(api, sms, session):
+    body = (await login(api, sms)).json()
+    await session.execute(update(User).where(User.id == body["user_id"]).values(status="deleted"))
     await session.commit()
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": sms.last_code()})
     assert r.status_code == 403
+    assert r.json()["error"]["code"] == "account_inactive"
     me = await api.get("/api/v1/me", headers=bearer(body["access_token"]))
     assert me.status_code == 403
 
@@ -155,3 +192,52 @@ async def test_update_me(api, sms):
         headers=bearer(body["access_token"]),
     )
     assert r.json()["language"] == "fr" and r.json()["display_name"] == "Sami"
+
+
+async def test_parallel_refresh_with_same_token_keeps_the_session(api, sms):
+    """Two tabs refresh at once with the same cookie: the loser gets refresh_superseded,
+    nobody is signed out."""
+    first = (await login(api, sms)).json()
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    assert r.status_code == 200
+    winner = r.json()
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    assert r.status_code == 401
+    assert r.json()["error"]["code"] == "refresh_superseded"
+    # The winner's session is untouched.
+    me = await api.get("/api/v1/me", headers=bearer(winner["access_token"]))
+    assert me.status_code == 200
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": winner["refresh_token"]})
+    assert r.status_code == 200
+
+
+async def test_otp_limit_is_a_setting(api, session):
+    session.add(Setting(key="otp_per_phone_10min", value=5))
+    await session.commit()
+    for _ in range(5):
+        r = await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
+        assert r.status_code == 202, r.text
+    r = await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
+    assert r.status_code == 429
+
+
+async def test_otp_ip_limit_is_a_setting(api, session):
+    session.add(Setting(key="otp_per_ip_hour", value=2))
+    await session.commit()
+    for phone in ("22 123 456", "23 123 456"):
+        assert (
+            await api.post("/api/v1/auth/otp/request", json={"phone": phone})
+        ).status_code == 202
+    r = await api.post("/api/v1/auth/otp/request", json={"phone": "24 123 456"})
+    assert r.status_code == 429
+    assert r.json()["error"]["code"] == "rate_limited"
+
+
+async def test_rate_limit_counter_always_expires(redis):
+    from app.core.rate_limit import RateLimitedError, hit
+
+    await hit(redis, "t", limit=2, window_seconds=60)
+    await hit(redis, "t", limit=2, window_seconds=60)
+    with pytest.raises(RateLimitedError):
+        await hit(redis, "t", limit=2, window_seconds=60)
+    assert 0 < await redis.ttl("rl:t:60") <= 60

@@ -139,6 +139,7 @@ class ParseProfileOut(BaseModel):
     internal_id: str | None = None
     handle: str | None = None
     url: str | None = None
+    listing_id: str | None = None
     needs_resolution: bool = False
     phone_display: str | None = None
 
@@ -169,8 +170,14 @@ async def lookup_identifier(body: IdentifierIn, svc: Service) -> LookupOut:
 async def add_edge(body: AddEdgeIn, svc: Service) -> AddEdgeOut:
     a, _ = await svc.add(body.a.type, body.a.value, body.a.provider)
     b, _ = await svc.add(body.b.type, body.b.value, body.b.provider)
+    # Explicit (moderator/dev) link: may re-create a link that was removed earlier.
     edge = await svc.add_edge(
-        a.id, b.id, body.reason, source_type=body.source_type, source_id=body.source_id
+        a.id,
+        b.id,
+        body.reason,
+        source_type=body.source_type,
+        source_id=body.source_id,
+        respect_removed=False,
     )
     view = await svc.cluster_view(await svc.cluster_id_of(a.id))
     await svc.s.commit()
@@ -201,5 +208,6 @@ async def parse_profile(body: ParseProfileIn) -> ParseProfileOut:
         internal_id=parsed.internal_id,
         handle=parsed.handle,
         url=parsed.url,
+        listing_id=parsed.listing_id,
         needs_resolution=parsed.needs_resolution,
     )

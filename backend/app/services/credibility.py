@@ -4,11 +4,14 @@
 - Claim led to a settlement: + small gain
 - Contradicted / dismissed: the outcome's penalty; "manipulated evidence" adds a strike
 - Enough strikes: filing is suspended automatically (appealable)
-- Appeals that overturn an outcome reverse its effect
-Idempotent: one event per (claim, outcome).
+- Appeals that overturn an outcome reverse its effect (and lift the automatic
+  filing suspension when the strikes drop below the limit again)
+Idempotent: one event per (claim, decision): key "<outcome>@<when it was decided>",
+so a claim reopened and closed again with the same outcome counts again.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -16,8 +19,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.claims import Claim, ClaimOutcome
 from app.models.credibility import CredibilityEvent, ReporterCredibility
+from app.models.users import User, UserSanction
+from app.services.audit import audit
 from app.services.sanctions import SanctionService, active_kinds
 from app.services.settings import get_setting
+
+REVERSAL = "reversal:"
+
+
+def decision_key(claim: Claim) -> str:
+    """One key per closure (at most 32 + 22 chars; "reversal:" + key fits in 64)."""
+    code = claim.outcome_code or ""
+    if claim.outcome_set_at is None:
+        return code
+    return f"{code}@{claim.outcome_set_at.astimezone(UTC):%Y%m%dT%H%M%S%f}"
 
 
 async def get_or_create(session: AsyncSession, user_id: uuid.UUID) -> ReporterCredibility:
@@ -67,7 +82,8 @@ async def apply_claim_closed(session: AsyncSession, redis, claim_id: uuid.UUID) 
     outcome = await session.get_one(ClaimOutcome, claim.outcome_code)
     delta = await _delta_for(session, outcome)
     strike = 1 if outcome.claimant_strike else 0
-    if not await _record(session, claim.claimant_user_id, claim.id, outcome.code, delta, strike):
+    key = decision_key(claim)
+    if not await _record(session, claim.claimant_user_id, claim.id, key, delta, strike):
         return "already_applied"
 
     cred = await get_or_create(session, claim.claimant_user_id)
@@ -95,12 +111,32 @@ async def apply_claim_closed(session: AsyncSession, redis, claim_id: uuid.UUID) 
     return "applied"
 
 
-async def reverse_outcome(session: AsyncSession, claim: Claim, outcome_code: str) -> None:
-    """An appeal overturned this outcome: undo its credibility effect."""
-    event = await session.scalar(
-        select(CredibilityEvent).where(
-            CredibilityEvent.claim_id == claim.id, CredibilityEvent.key == outcome_code
+async def reverse_outcome(
+    session: AsyncSession,
+    claim: Claim,
+    outcome_code: str,
+    actor: User | None = None,
+    reason: str | None = None,
+) -> None:
+    """The outcome was overturned (appeal) or undone (late reply): undo the credibility
+    effect of its latest closure that isn't reversed yet. Call it before or after
+    clearing the claim's outcome; actor = the moderator deciding (None = system)."""
+    events = list(
+        await session.scalars(
+            select(CredibilityEvent)
+            .where(CredibilityEvent.claim_id == claim.id)
+            .order_by(CredibilityEvent.created_at.desc())
         )
+    )
+    reversed_keys = {e.key.removeprefix(REVERSAL) for e in events if e.key.startswith(REVERSAL)}
+    event = next(
+        (
+            e
+            for e in events
+            if (e.key == outcome_code or e.key.startswith(f"{outcome_code}@"))
+            and e.key not in reversed_keys
+        ),
+        None,
     )
     if event is None:
         return
@@ -108,7 +144,7 @@ async def reverse_outcome(session: AsyncSession, claim: Claim, outcome_code: str
         session,
         event.user_id,
         claim.id,
-        f"reversal:{outcome_code}",
+        f"{REVERSAL}{event.key}",
         -event.delta,
         -event.strike_delta,
     ):
@@ -119,4 +155,42 @@ async def reverse_outcome(session: AsyncSession, claim: Claim, outcome_code: str
     outcome = await session.get_one(ClaimOutcome, outcome_code)
     cred.dismissed = max(0, cred.dismissed - (outcome.category == "dismissed"))
     cred.strikes = max(0, cred.strikes - event.strike_delta)
+    await session.flush()
+    if event.strike_delta > 0:
+        await _lift_strike_suspension(session, event.user_id, cred.strikes, actor, reason)
+
+
+async def _lift_strike_suspension(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    strikes: int,
+    actor: User | None,
+    reason: str | None,
+) -> None:
+    """The automatic filing suspension ends when a strike is reversed below the limit."""
+    if strikes >= int(await get_setting(session, "strikes_to_suspend_filing")):
+        return
+    now = datetime.now(UTC)
+    rows = await session.scalars(
+        select(UserSanction).where(
+            UserSanction.user_id == user_id,
+            UserSanction.source == "strikes",
+            UserSanction.kind == "filing_suspended",
+            UserSanction.lifted_at.is_(None),
+        )
+    )
+    for sanction in rows:
+        if sanction.ends_at is not None and sanction.ends_at <= now:
+            continue
+        sanction.lifted_at = now
+        sanction.lifted_by = actor.id if actor else None
+        sanction.lift_reason = reason or "strike reversed"
+        audit(
+            session,
+            actor.id if actor else None,
+            "sanction.lift.strikes_reversed",
+            "user",
+            user_id,
+            {"reason": sanction.lift_reason, "sanction_id": str(sanction.id)},
+        )
     await session.flush()
