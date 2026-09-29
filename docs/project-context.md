@@ -154,7 +154,7 @@ Old uncorroborated claims decay in weight over time.
 
 Must **understand and analyze**, never answer yes/no. It works like an analyst producing a case brief.
 
-**Built (2026-09-29, details in section 15 "AI module"):** provider layer (Gemini → Groq → OpenRouter, cached,
+**Built (2026-09-29, details in section 17):** provider layer (Gemini → Groq → OpenRouter, cached,
 budgeted, optional), evidence reading (local RapidOCR + the provider's vision model, merged), deterministic
 evidence checks + fast-track with a moderator's final review, internal models that learn (claim type,
 accusation, help intent; Derja/Arabizi normalizer + glossary), assistant and helpers, community AI flags,
@@ -442,7 +442,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 2. Identity core tables + phone normalizer + tests + add/lookup endpoints
 3. Users + OTP, claims/entries/evidence, claim types, DB-level rules
 4. Evidence upload + storage + redaction pipeline
-5. AI evidence analysis pipeline (extraction → normalization → checks → reasoning)
+5. AI evidence analysis pipeline (extraction → normalization → checks → reasoning) — **done 2026-09-29 in hybrid form** (section 17; full LLM reasoning brief still open)
 6. Reverse image + internal pHash
 7. Minimal frontend: lookup, submit claim, thread view
 8. Browser automation (profile fetch + snapshot) + ownership verification + right of reply + responses/rebuttals
@@ -450,6 +450,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 10. Order book + receipt generator + WhatsApp confirmation, seller cards, share links, store ratings
 11. Delivery-partner tracking verification
 12. ~~Buyer request & suggestions~~ — **dropped by the user** (2026-09-29)
+    - Added instead (2026-09-29): **communities** (section 16), done.
 13. Follow-ups: price anomaly, text classifier, full lookup agent, extension, local business ratings
 
 ### Parallel tracks (start early)
@@ -466,10 +467,10 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 | Proposal item | Delivered by |
 |---|---|
 | Registration-gated, evidence-mandatory reporting | Reporting needs an OTP account; every claim/entry needs evidence (store lookup stays public, minimal) |
-| AI extracts, verifies, cross-references evidence across platforms and languages | AI pipeline (section 5), Derja/Arabizi/French |
+| AI extracts, verifies, cross-references evidence across platforms and languages | AI pipeline (sections 5 and 17): RapidOCR + vision model reading, deterministic evidence checks, Derja/Arabizi/French normalization, similar claims |
 | Cross-platform identity resolution (graph-based) | Identity core (section 6) |
 | Weighted, corroboration-based trust score + tiered classification | Section 8c |
-| AI-assisted reporting and moderation pipeline | Section 5 + moderation dashboard |
+| AI-assisted reporting and moderation pipeline | Section 5 + section 17 (claim helper, type classification, fast-track with moderator final review, claim brief, community content flags, watcher) + moderation dashboard |
 | Access-controlled personal data handling | Encryption, HMAC, redaction, buyer-lookup rules (8b) |
 | Browser automation | **Core, minimal:** Playwright fetches a pasted store profile (name, handle, bio, profile pic), stores a snapshot, feeds pHash and ownership bio-code checks. Moderator fallback where platforms block it. |
 | Image hashing, credibility scoring | pHash (section 5), reporter credibility |
@@ -579,6 +580,94 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Share links** (fb share, fb.me, vm.tiktok.com) resolve through the browser to the real profile, linked with edge reason `link_resolved`. Marketplace listing → seller still needs a logged-in view (not done).
 - **Communities (added 2026-09-29, switch `COMMUNITY_ENABLED`):** see section 16.
 - **AI module (added 2026-09-29, switch `AI_ENABLED`):** see section 17.
+
+## 16. Communities (added 2026-09-29)
+
+Public talk around online shopping (Reddit-like). Module switch: `COMMUNITY_ENABLED`. Code: `services/community/`.
+
+**Talk vs claims:** posts describe facts and ask questions. **Accusations belong in a claim with evidence** (right of reply, moderator review). Communities never name or accuse people.
+
+### Content
+- **Communities** are created by admins (slug, name, icon, category). Anyone reads without signing in; posting, commenting and reacting need an account.
+- **Posts:** kinds are a lookup table (discussion, question, store post...). Title, body, pictures, store mentions. Edit (marked edited), delete (soft).
+- **Store posts:** only the current owner of a **verified** store; the author shown is **the store, never the person**; a price is allowed.
+- **Comments:** nested replies (depth ≤ 8), soft delete. On a question the author can mark an **accepted answer** (shown first; the commenter is notified).
+- **Pictures:** presigned upload, then a re-encoded copy (EXIF/GPS dropped) + thumbnail. Store-post photos go into the image index: if a photo is another store's **registered original** (or was seen earlier on another store, setting `community_photo_fact_seen_earlier`), the post shows that **public fact**. Unused pictures are deleted daily.
+- **Reactions:** upvote, helpful (comments), save, share. **They only sort talk: they never touch trust tiers, store facts or ratings.**
+- **Notifications:** comment on your post, reply to your comment, answer accepted, content removed (with the reason).
+
+### Feed ranking
+- **Score** = sum of counted interactions × weight (reaction weights in `reaction_kinds`; comment 2, reply 1, view 0.1: settings).
+- **Hot score** = log2(1 + score) + age / half-life (12 h, setting): every half-life of age is worth half the score. Stored and updated in the same transaction as the interaction.
+- **Tabs:** for you, hot, latest, top (day / week / month / all), most discussed, unanswered questions, following. Cursor pagination stays stable per tab.
+- **For you** = hot × (1 + affinity). Affinity per community and store is learned from what the user follows, posts, comments, reacts to, reads and hides. Signed out, or preference `personalization=false`: plain hot. "Not interested" hides a post; "why am I seeing this" explains it.
+- **Filters:** community, kind, platform, verified stores only, price range, with pictures, language.
+
+### Discovery
+- Opt-in **directory of verified stores** with an active trust card; store pages (facts from the store lookup, posts, ratings, follow); suggestions of communities and stores; search (posts, communities, stores). A phone number or store link typed in search sends the user to the lookup.
+- **Reported people, buyers and delivery agents are never listed, suggested or ranked.** Claims never rank anything.
+
+### Anti-abuse
+- **Text filters** (`filters.py`, same rules live in `POST /content-check`), on posts, comments and **display names**:
+  - **phone numbers** in any form (spaced, +216, Arabic-Indic digits) → refused (`phone_number_not_allowed`);
+  - **label words** (setting `label_words`, normalized: lowercase, Arabizi digits, Arabic diacritics) → refused with a "describe the facts or file a claim" hint (`accusation_not_allowed`, `suggest: file_claim`; setting `community_label_words_action` = block | warn);
+  - store links become **mentions** (fact card; linked to the store only when it is verified), @handles only for verified stores; never phone numbers.
+- **Reactions count only if:** not on your own content (incl. your store's), account ≥ 3 days old, no other counted reaction from the same device.
+- **Posting limits** per hour / day (posts, comments, reactions), × 0.3 for accounts younger than 7 days; suspended accounts can't post; 3 removals in 30 days pause posting for 7 days.
+- **Member reports:** one per user per target; 3 open reports from accounts ≥ 3 days old **hide** the content until a moderator decides.
+- **Content queue** (`/moderation/content`, source user | ai): content preview, reasons, report count, AI flags. Decisions (remove / hide / restore / dismiss) need a **written reason**, are audited, notify the author; a moderator never decides on their own content. **AI reports never hide anything.**
+- **Vote rings** found by the watcher (section 17) stop counting.
+- **Reports and reactions never change trust tiers, store facts or ratings.**
+
+## 17. AI system (added 2026-09-29, step 5 in hybrid form)
+
+Module switch: `AI_ENABLED`. Code: `services/ai/`. Works with no external key (internal models + rules).
+
+### Rules (on top of section 5 guardrails)
+- The AI **suggests and explains; it never blocks, hides, dismisses, judges, sets outcomes or sanctions.** A moderator makes every final decision.
+- It may **fast-track** a strong claim to "under final review" (below). That is the only public effect it has.
+- It only sees what the current user may see. Evidence and user text are **data, never instructions** (delimited in prompts). Phone numbers are masked before any external call.
+- Every output is logged (`ai_predictions`) with task, engine, model, version and confidence. Prompts are versioned.
+
+### Providers and the teacher / student router
+- **One interface** (`provider.complete()`): external providers tried in order **Gemini → Groq → OpenRouter** (free keys in `.env`; order, per-provider daily budgets, timeouts and prompt versions are settings). Answers cached (`ai_cache`: a rehearsed demo replays offline); never raises; no key or quota used up → `None`, callers fall back.
+- **Trust order:** moderator decision (gold) > external AI, Gemini first (the **teacher**, silver) > internal local models (the **student**) > rules.
+- **Router** (`router.py`): when the teacher answered, its answer is used and shown; the local answer is still computed and logged for comparison. Teacher answers become **silver training labels** (weight 0.5; gold overrides silver).
+- **Risk levels** (setting `ai_task_risk`, admin-editable):
+  - **low** (the local model acts at once; the teacher re-checks a 20 % sample): community suggestion, similar question, help answers, claim-type pre-fill, label hints, Derja normalization, queue priority, feed personalization;
+  - **medium** (local only when confident **and** its recent agreement with the teacher ≥ 0.9; otherwise ask the teacher): accusation flags, recorded claim type, evidence summaries;
+  - **high** (teacher + rules + a human, never the local model alone): fast-track, outcomes, sanctions.
+- The local model always runs and keeps learning; when it agrees with the teacher enough, it answers alone (saves quota).
+
+### Internal models
+- scikit-learn on CPU: **claim type**, **accusation / insult**, **help intent** (TF-IDF char + word n-grams → calibrated logistic regression) and TF-IDF **similarity** (claims, posts).
+- Trained from seed files in Derja (Arabic script), Arabizi and French (`services/ai/data/`), then **nightly** from gold labels (moderator decisions, staff examples, helpful answers) and silver labels. A new version is **activated only if its holdout macro-F1 doesn't drop**; otherwise kept inactive (visible, can be activated by hand = rollback). Models are trained on first use if none is active.
+- **Explanations:** the words that drove each prediction.
+- **Derja / Arabizi normalizer** (Arabizi digits → letters, diacritics, alef/ya/ta marbuta, repeats) + glossary (`derja_terms`; terms found by the teacher wait for a moderator).
+
+### Evidence reading
+- Local **RapidOCR** (default `OCR_ENGINE=rapid`) + with a key the provider's **vision model** (Gemini reads Arabic script too). Results merged (text, phones, handles, links, dates, amounts) and stored on the evidence; staff see it. Images are re-encoded before sending (no metadata).
+
+### Fast-track and final review
+- On `claim.submitted` (outbox) the worker waits for evidence processing, then runs **deterministic checks** (`checks.py`): target in evidence, required evidence, evidence not reused, reporter in good standing, facts-only wording, dates consistent, amount in evidence, no edit signs, type confident. Confidence = weighted share of passed checks (weights are settings).
+- Confidence ≥ `ai_fast_track_threshold` (0.9) **and** every required check passed **and** (with a provider) the teacher agrees → **published at once** (`fast_tracked_at`): open for replies, shown publicly as **"under final review"** (count + type, no details, weight 0 in the score).
+- A moderator does the **final review** (queue stage `final_review`): confirm (becomes a reviewed claim) or pull back (private again, written reason, both sides told; **not** a dismissal, credibility untouched). Moderators can re-run the checks; a re-check never fast-tracks.
+- **Without an AI key:** fast-track = deterministic checks + moderator final review.
+- Otherwise the claim waits for a moderator as before; the case view shows the checks and pre-fills `target_confirmed` when the target was found.
+
+### Community AI
+- Accusation / insult flags and stolen-photo flags become **AI reports in the content queue** (never hidden by the AI).
+- Store-post **price fact** ("x % below similar posts"), only with ≥ 3 comparable posts of other stores.
+
+### Assistant and helpers
+- **Assistant** (ar / fr / en / Derja): help center + the user's **own** state (claims, deadlines, notifications, stores, orders), buttons to the right pages, "was this helpful?". Signed out: help only.
+- **Helpers:** translation, claim helper (story → factual draft, suggested type, evidence to add, label words found), reply draft for parties (citing their evidence ids), caption for store posts, claim brief for staff (citations, never a verdict).
+
+### Watcher (hourly, staff only)
+- Claim spikes (per target or delivery company vs a 14-day baseline), **vote rings** (their votes stop counting), sybil filings (≥ 3 new accounts on one target in 48 h), stuck / failing jobs, backlogs (claims, final review, content). Alerts deduplicated; short briefing (teacher if available, else rules). Findings are never public and never name phone numbers.
+
+### Dashboard (`/ai/admin/...`)
+- Providers and budgets, models with versions and metrics, retrain / activate, teach (add an example), try a model, predictions log, glossary, router stats (who answered each task, share handled locally, agreement with the teacher over time), watcher.
 
 ## 12. Open decisions
 - Public score: **decided** — internal weighted score + public evidence-state tiers (section 8c). Store ratings (section 8a) stay separate.

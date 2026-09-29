@@ -15,7 +15,7 @@ from app.models.images import Notification
 from app.models.system import AuditLog, OutboxJob, Setting
 from app.models.users import User
 from app.services import outbox
-from app.services.ai import fasttrack, internal
+from app.services.ai import fasttrack, internal, router, teacher
 from app.services.ai.checks import run_checks
 from app.services.evidence_processing import process_evidence
 from app.services.ocr import RapidOcr, dates_in_text, fold, phones_in_text
@@ -320,9 +320,21 @@ async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucke
     assert claim.ai_confidence >= 0.9 and claim.status == "submitted"
 
 
+@pytest.fixture
+def type_teacher(monkeypatch):
+    """The external AI teacher's claim type (prompt classify_text), pinned."""
+
+    async def classify(session, name, text, **kw):
+        assert name == internal.CLAIM_TYPE
+        return router.TeacherResult("different_product", model="gemini/flash", provider="gemini")
+
+    monkeypatch.setattr(teacher, "classify", classify)
+
+
 async def test_unclassified_claim_gets_the_model_type(
-    api, signup, session, s3, test_bucket, no_type_model
+    api, signup, session, s3, test_bucket, no_type_model, type_teacher
 ):
+    """Task claim_type_record (medium risk): the teacher confirms the type -> recorded."""
     headers, buyer_id = await signup(BUYER)
     await established(session, buyer_id)
     claim_id = await file_with_images(
@@ -331,6 +343,32 @@ async def test_unclassified_claim_gets_the_model_type(
     assert await analyze(session, claim_id) == "fast_tracked"
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert (claim.claim_type_code, claim.classified_by) == ("different_product", "ai")
+
+
+async def test_unclassified_claim_type_needs_the_teacher(
+    api, signup, session, s3, test_bucket, no_type_model
+):
+    """No external AI (no provider key): the local model's type is shown to the
+    moderator but never recorded from it alone, so required_evidence can't pass and the
+    claim waits for a moderator (prereview finding 5)."""
+    headers, buyer_id = await signup(BUYER)
+    await established(session, buyer_id)
+    claim_id = await file_with_images(
+        api, session, s3, test_bucket, headers, evidence_images(), type=None
+    )
+    assert await analyze(session, claim_id) == "checked"
+    claim = await session.get(Claim, claim_id, populate_existing=True)
+    assert (claim.claim_type_code, claim.fast_tracked_at) == (None, None)
+    assert claim.ai_checks["type_suggestion"]["code"] == "different_product"
+    assert claim.ai_checks["effective_type"] is None
+    checks = {c["code"]: c for c in claim.ai_checks["checks"]}
+    assert checks["required_evidence"]["passed"] is None
+    assert checks["type_confident"]["data"]["route"] == {
+        "engine": "local",
+        "reason": "teacher_unavailable",
+        "recorded": None,
+    }
+    assert any(r.startswith("required_evidence") for r in claim.ai_checks["reasons"])
 
 
 async def test_pull_back(api, signup, session, s3, test_bucket, no_type_model):

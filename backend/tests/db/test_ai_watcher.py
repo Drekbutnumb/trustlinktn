@@ -329,6 +329,59 @@ async def test_price_fact_needs_enough_similar_posts(signup, session, monkeypatc
     assert post.ai_facts is None
 
 
+async def test_price_fact_ignores_dissimilar_or_far_priced_posts(signup, session, monkeypatch):
+    """A public fact: only posts similar enough (ai_price_min_similarity, not the generic
+    0.12) and priced within 5x / 0.2x of the post count as comparables (finding 4)."""
+    author, *others = await users(signup, 4)
+    c = await community(session)
+    stores = []
+    for i in range(4):
+        ident, _ = await target(
+            session, f"https://www.instagram.com/case_store_{i}/", type_code="profile"
+        )
+        stores.append(
+            await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+        )
+    post = post_row(
+        c, author, kind="store_post", store_profile_id=stores[0].id, price=Decimal("25")
+    )
+    phones = [
+        post_row(
+            c, others[i], kind="store_post", store_profile_id=stores[i + 1].id, price=Decimal(p)
+        )
+        for i, p in enumerate(("2900", "3100", "3300"))
+    ]
+    session.add_all([post, *phones])
+    await session.commit()
+    asked = []
+    found: list = []
+
+    async def fake_similar(session, kind, text, **kw):
+        asked.append(kw["min_score"])
+        return found  # a search that ignores min_score: the fact filters again
+
+    monkeypatch.setattr(internal, "similar", fake_similar)
+
+    async def price_after_analysis():
+        await community_ai.analyze_post(session, post.id)
+        await session.commit()
+        await session.refresh(post)
+        return (post.ai_facts or {}).get("price")
+
+    # Dissimilar posts (cosine 0.2, above the generic 0.12): not comparables.
+    found[:] = [internal.SimilarItem(p.id, 0.2, p.title) for p in phones]
+    assert await price_after_analysis() is None
+    assert asked == [0.35]
+    # Similar words but priced over 5x the post (a phone vs its case): not comparables.
+    found[:] = [internal.SimilarItem(p.id, 0.8, p.title) for p in phones]
+    assert await price_after_analysis() is None
+    # Within the band: the fact is shown.
+    for p, price in zip(phones, ("40", "45", "50"), strict=True):
+        p.price = Decimal(price)
+    await session.commit()
+    assert (await price_after_analysis())["below_similar_pct"] == 44
+
+
 async def test_stolen_photo_flags_the_post(signup, session, accusation_model):
     [author] = await users(signup, 1)
     c = await community(session)

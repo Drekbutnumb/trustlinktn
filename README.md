@@ -61,6 +61,8 @@ Wipes the data and builds a realistic demo world, then prints the accounts and a
   with `PUT /api/v1/admin/settings/{key}` (no restart, no reseed).
 
 ## AI and communities
+- **Switches** in `.env`: `AI_ENABLED` (assistant, helpers, internal models, fast-track, watcher, `/api/v1/ai`
+  routes) and `COMMUNITY_ENABLED` (posts, comments, feed, store pages, content queue). Both `true` by default.
 - **External AI is optional.** Put a free key in `.env` (`GEMINI_API_KEY` first, `GROQ_API_KEY` /
   `OPENROUTER_API_KEY` as backups), restart the backend and worker. Without keys everything still
   works on the internal models and rules (each AI answer says which `engine` answered).
