@@ -109,15 +109,21 @@ def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None)
         live = [c for c in reviewed if c.outcome_category not in ("resolved", "dismissed")]
         if independent >= p.min_reporters and score >= threshold:
             tier = TOP_TIER
-        elif all(c.status == "disputed" or c.outcome_category == "contested" for c in live) and any(
-            c.status == "disputed" for c in live
-        ):
+        elif all(_answered_with_evidence(c) for c in live):
             tier = "disputed"
         elif independent >= 2:
             tier = "multiple_reports"
         else:
             tier = "single_report"
     return ScoreResult(score, tier, independent, len(pending), len(reviewed), details)
+
+
+def _answered_with_evidence(c: ClaimFacts) -> bool:
+    """Open and answered, or closed as "answered with contradicting evidence"
+    (a contested outcome that lowers the claim's weight)."""
+    if c.status == "disputed":
+        return True
+    return c.outcome_category == "contested" and (c.outcome_weight or 0) < 1
 
 
 # ---------- database side ----------

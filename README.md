@@ -38,6 +38,13 @@ uv run pytest                  # unit tests
 uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
 
+## Demo data
+```bash
+cd backend
+uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
+```
+Wipes the data and builds a realistic demo world. Scenarios: `docs/demo-script.md`.
+
 ## Become admin
 ```bash
 cd backend

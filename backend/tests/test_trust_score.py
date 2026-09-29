@@ -99,3 +99,10 @@ def test_hysteresis_on_top_tier():
     assert P.stay <= r.score < P.enter
     assert r.candidate_tier == "multiple_reports"
     assert compute(facts, P, "corroborated").candidate_tier == "corroborated"
+
+
+def test_contradicted_claim_reads_disputed_but_upheld_does_not():
+    contradicted = claim(status="closed_by_moderation", outcome="contested", outcome_weight=0.3)
+    upheld = claim(status="closed_by_moderation", outcome="contested", outcome_weight=1.0)
+    assert compute([contradicted], P, None).candidate_tier == "disputed"
+    assert compute([upheld], P, None).candidate_tier == "single_report"

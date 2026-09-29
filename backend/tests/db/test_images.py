@@ -239,3 +239,40 @@ async def test_store_photo_web_search_links(api, signup, session, s3, test_bucke
     r = await api.post(f"/api/v1/moderation/images/{image.id}/web-search", headers=mod)
     assert r.json()["error"]["code"] == "not_configured"  # no SerpApi key in tests
     assert await session.scalar(select(func.count()).select_from(Image)) == 1
+
+
+async def test_victim_of_copying_is_never_flagged(
+    api, signup, session, s3, test_bucket, verified_stores
+):
+    owner, owner_id = await signup(OWNER)
+    honest = await verified_stores.add(owner_id)
+    ev = await uploaded(api, session, s3, test_bucket, owner, circles(), kind="original_photo")
+    assert (await register(api, owner, ev)).status_code == 201
+    # The honest store's own page shows its photo; a copier posts a cropped copy.
+    await snapshot_and_index(
+        session, s3, test_bucket, honest.url, {"https://cdn.example/mine.jpg": circles()}
+    )
+    await snapshot_and_index(
+        session, s3, test_bucket, COPY_STORE, {"https://cdn.example/copy.jpg": circles(crop=True)}
+    )
+
+    honest_facts = (await api.post("/api/v1/lookup/store", json={"url": honest.url})).json()
+    copier_facts = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()
+    assert honest_facts["photos"]["also_on_other_stores"] == 0
+    assert copier_facts["photos"]["also_on_other_stores"] == 1
+
+
+async def test_first_seen_store_is_not_flagged(session, s3, test_bucket, api):
+    first = "https://www.instagram.com/first.store.tn/"
+    await snapshot_and_index(
+        session, s3, test_bucket, first, {"https://cdn.example/a.jpg": checker()}
+    )
+    await snapshot_and_index(
+        session, s3, test_bucket, COPY_STORE, {"https://cdn.example/b.jpg": checker()}
+    )
+    assert (await api.post("/api/v1/lookup/store", json={"url": first})).json()["photos"][
+        "also_on_other_stores"
+    ] == 0
+    assert (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()["photos"][
+        "also_on_other_stores"
+    ] == 1

@@ -1,0 +1,126 @@
+"""Generated demo images: chat screenshots, receipts, product photos (no real data)."""
+
+import io
+import math
+import random
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+def _font(size: int):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # older Pillow
+        return ImageFont.load_default()
+
+
+def _jpeg(img: Image.Image, quality: int = 90) -> bytes:
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
+
+
+def chat_screenshot(contact: str, messages: list[tuple[str, str]], time: str = "14:32") -> bytes:
+    """WhatsApp-like chat. messages: [("them"|"me", text), ...]."""
+    w, h = 540, 960
+    img = Image.new("RGB", (w, h), (236, 229, 221))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 36), fill=(7, 94, 84))
+    d.text((16, 9), time, fill="white", font=_font(18))
+    d.text((w - 90, 9), "4G  87%", fill="white", font=_font(18))
+    d.rectangle((0, 36, w, 110), fill=(7, 94, 84))
+    d.ellipse((16, 50, 66, 100), fill=(200, 200, 200))
+    d.text((80, 58), contact, fill="white", font=_font(24))
+    d.text((80, 86), "en ligne", fill=(200, 230, 220), font=_font(16))
+    y = 130
+    for side, text in messages:
+        lines = _wrap(text, 34)
+        bh = 18 + 26 * len(lines)
+        bw = min(420, 30 + 13 * max(len(line) for line in lines))
+        x = 16 if side == "them" else w - bw - 16
+        d.rounded_rectangle(
+            (x, y, x + bw, y + bh), 12, fill="white" if side == "them" else (220, 248, 198)
+        )
+        for i, line in enumerate(lines):
+            d.text((x + 14, y + 9 + 26 * i), line, fill=(20, 20, 20), font=_font(20))
+        y += bh + 14
+    return _jpeg(img)
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    words, lines, line = text.split(), [], ""
+    for word in words:
+        if len(line) + len(word) + 1 > width and line:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    return [*lines, line] if line else lines or [""]
+
+
+def receipt_photo(title: str, amount: str, ref: str) -> bytes:
+    img = Image.new("RGB", (480, 640), (250, 250, 246))
+    d = ImageDraw.Draw(img)
+    d.text((30, 30), title, fill=(30, 30, 30), font=_font(30))
+    d.line((30, 80, 450, 80), fill=(120, 120, 120), width=2)
+    d.text((30, 110), f"Référence : {ref}", fill=(30, 30, 30), font=_font(22))
+    d.text((30, 150), f"Montant : {amount} DT", fill=(30, 30, 30), font=_font(22))
+    d.text((30, 190), "Statut : effectué", fill=(10, 120, 40), font=_font(22))
+    return _jpeg(img)
+
+
+def tracking_screenshot(company: str, tracking: str, status: str) -> bytes:
+    img = Image.new("RGB", (540, 700), "white")
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 540, 90), fill=(200, 30, 40))
+    d.text((24, 28), company, fill="white", font=_font(32))
+    d.text((24, 130), f"Suivi : {tracking}", fill=(20, 20, 20), font=_font(24))
+    d.text((24, 180), f"Statut : {status}", fill=(20, 20, 20), font=_font(24))
+    return _jpeg(img)
+
+
+def product_photo(seed: int, label: str, copy: bool = False) -> bytes:
+    """Distinct 'product shots'. copy=True: what a copier posts (slightly cropped and
+    recompressed), for the stolen-photo demo."""
+    rnd = random.Random(seed)
+    palettes = [
+        ((240, 200, 60), (30, 30, 120)),
+        ((20, 140, 90), (250, 240, 230)),
+        ((200, 40, 60), (20, 20, 20)),
+        ((90, 60, 200), (250, 190, 40)),
+        ((250, 250, 250), (230, 90, 20)),
+        ((30, 30, 30), (60, 200, 230)),
+    ]
+    bg, fg = palettes[seed % len(palettes)]
+    img = Image.new("RGB", (640, 640), bg)
+    d = ImageDraw.Draw(img)
+    kind = seed % 6
+    if kind == 0:  # concentric circles
+        for r in range(280, 0, -40):
+            d.ellipse((320 - r, 300 - r, 320 + r, 300 + r), fill=fg if r % 80 else bg)
+    elif kind == 1:  # checkerboard
+        for a in range(8):
+            for b in range(8):
+                if (a + b) % 2:
+                    d.rectangle((a * 80, b * 80, a * 80 + 80, b * 80 + 80), fill=fg)
+    elif kind == 2:  # vertical waves
+        for x in range(0, 640, 4):
+            y = int(300 + 120 * math.sin(x / 40))
+            d.line((x, y, x, 640), fill=fg, width=4)
+    elif kind == 3:  # triangles
+        for k in range(6):
+            x = rnd.randint(40, 520)
+            d.polygon([(x, 480), (x + 120, 480), (x + 60, 120 + 40 * k)], fill=fg)
+    elif kind == 4:  # dots grid
+        for a in range(10):
+            for b in range(8):
+                d.ellipse((30 + a * 60, 30 + b * 60, 60 + a * 60, 60 + b * 60), fill=fg)
+    else:  # diagonal bands
+        for k in range(-640, 640, 90):
+            d.polygon([(k, 0), (k + 45, 0), (k + 685, 640), (k + 640, 640)], fill=fg)
+    d.rectangle((40, 540, 600, 610), fill=(255, 255, 255))
+    d.text((60, 552), label, fill=(0, 0, 0), font=_font(40))
+    if copy:
+        img = img.crop((12, 12, 628, 628)).resize((600, 600))
+        return _jpeg(img, quality=70)
+    return _jpeg(img)

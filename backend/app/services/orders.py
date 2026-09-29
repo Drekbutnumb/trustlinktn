@@ -267,6 +267,7 @@ class OrderService:
 
     async def claim_draft(self, user: User, order_id: uuid.UUID) -> dict:
         order = await self.get_for_store(user, order_id)
+        await self.s.refresh(order)  # timestamps set by the database must be loaded
         type_code = {"refused": "refused_on_delivery", "returned": "return_manipulation"}.get(
             order.status
         )

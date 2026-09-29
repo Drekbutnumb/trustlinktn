@@ -123,13 +123,23 @@ async def photo_facts(session: AsyncSession, cluster_id: uuid.UUID | None) -> Ph
         )
     )
     for photo in photos:
-        for m in await find_matches(session, photo, public=True):
+        matches = await find_matches(session, photo, public=True)
+        # The store's own registered original: the photo is theirs, whoever copied it.
+        if any(
+            m.image.source == "original" and m.image.profile_id in own_profiles for m in matches
+        ):
+            continue
+        for m in matches:
             other = m.image
-            elsewhere = other.source == "store_photo" and other.profile_id not in own_profiles
-            someone_elses = other.source == "original" and other.profile_id not in own_profiles
-            if (elsewhere or someone_elses) and (
-                m.kind in ("identical", "same_photo") or m.similarity is not None
-            ):
+            if other.profile_id in own_profiles:
+                continue
+            # Counts only if someone else had it first: their registered original, or
+            # the same photo seen on another store before this one. The victim of a
+            # copy is never flagged.
+            theirs = other.source == "original" or (
+                other.source == "store_photo" and other.created_at < photo.created_at
+            )
+            if theirs:
                 facts.also_on_other_stores += 1
                 break
     return facts
