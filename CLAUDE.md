@@ -48,7 +48,8 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 
 ## Dev notes
 - **Project, code, uv and Claude run on Windows** (`E:	rustlinktn`). **Only the services** (Postgres, Redis, SeaweedFS) run in **WSL2 Ubuntu with Docker Engine**; Docker Desktop is not used (RAM). Windows reaches them on 127.0.0.1 (WSL port forwarding).
-- Start / stop services from Windows: `services-start.cmd` / `services-stop.cmd` (= `wsl -d Ubuntu docker compose up -d` / `stop`). Any other docker command: prefix with `wsl -d Ubuntu`.
+- Start / stop / status from Windows: `services-start.cmd` / `services-stop.cmd` / `services-status.cmd` (`scripts/services.ps1`). Start keeps Ubuntu awake with a hidden `wsl --exec sleep infinity` (WSL otherwise shuts Ubuntu down mid-work); stop shuts Ubuntu down so all its RAM returns to Windows. Any other docker command: prefix with `wsl -d Ubuntu`.
+- Memory: `C:\Users\asus\.wslconfig` caps WSL at 2 GB (+ autoMemoryReclaim, sparseVhd); each container has a `mem_limit` in docker-compose.yml. Services use ~200 MB. If the backend/worker containers (`--profile app`) also run in Docker, raise the WSL cap to 3 GB.
 - Windows: use 127.0.0.1, not localhost (IPv6 stall). Use asyncpg, not psycopg async (Proactor loop unsupported).
 - Commands: see README.md.
 

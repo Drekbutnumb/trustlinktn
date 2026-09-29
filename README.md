@@ -5,8 +5,8 @@ Evidence-backed scam and abuse reporting for Tunisian online commerce. See `docs
 ## Requirements
 [uv](https://docs.astral.sh/uv/) on Windows, and Docker Engine inside WSL2 Ubuntu for the services (Docker Desktop not needed).
 
-Services (Postgres, Redis, storage) from Windows: `services-start.cmd` / `services-stop.cmd`
-(= `wsl -d Ubuntu docker compose up -d` / `stop`).
+Services (Postgres, Redis, storage) from Windows: `services-start.cmd` / `services-stop.cmd` /
+`services-status.cmd`. Stop also shuts Ubuntu down, so its memory goes back to Windows.
 
 Browser automation (store checks) needs Chromium + its system libraries once:
 ```bash
