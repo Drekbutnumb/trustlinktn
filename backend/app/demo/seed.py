@@ -36,6 +36,7 @@ from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
 from app.demo.personas import PERSONAS, PHONES
+from app.models.ai import AiFeedback, AiModel, WatcherAlert
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.commerce import Carrier, CarrierRepresentative, Order
 from app.models.community import Comment, Community, Media, Post
@@ -46,7 +47,10 @@ from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.users import User
 from app.redis_client import create_redis
 from app.services import embeddings, maintenance, receipts
+from app.services.ai import dashboard as ai_dashboard
+from app.services.ai import fasttrack, training, watcher
 from app.services.ai.community_ai import analyze_media
+from app.services.ai.internal import CLAIM_TYPE
 from app.services.appeals import AppealService
 from app.services.browser import PageFetch
 from app.services.claims import ClaimsService
@@ -139,6 +143,7 @@ MODE = "https://www.facebook.com/mode.sfax.demo"
 ELECTRO = "https://www.facebook.com/electro.bizerte.demo"
 NEWSHOP = "https://www.instagram.com/nouveau.shop.demo/"
 PROMO = "https://www.facebook.com/promo.nabeul.demo"
+MONTRES = "https://www.instagram.com/montres.sousse.demo/"  # the fast-tracked claim (step 14)
 PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
 STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
 # When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
@@ -151,7 +156,17 @@ STORE_AGE_DAYS = {
     ELECTRO: 90,
     NEWSHOP: 6,
     PROMO: 30,
+    MONTRES: 45,
 }
+# Examples a moderator adds on the AI dashboard ("teach", step 15) before the nightly
+# retrain: Derja in Arabic script, Arabizi, French. (text, claim type)
+TEACH_EXAMPLES = [
+    ("Khallast avance 40dt 3al D17 w ba3d blokani, ma jani chay", "paid_not_received"),
+    ("Précommande men el live, 3 jem3at w el colis ma wsolch", "preorder_not_delivered"),
+    ("طلبت صاك جلد، جاني صاك بلاستيك موش كيف التصويرة", "different_product"),
+    ("Commandit taille M, jatni XL w couleur okhra", "wrong_variant"),
+    ("El page 7attet tsawer mte3 boutique okhra, el produit mouch mte3hom", "fake_listing"),
+]
 
 
 DEMO_CARRIER = "colisexpress"  # fictional: demo reports never name a real company
@@ -844,6 +859,8 @@ class Seeder:
         self.redaction = RedactionService(session, s3, s3_public or s3, bucket)
         self.users: dict[str, User] = {}
         self.evidence_of: dict[uuid.UUID, list[uuid.UUID]] = {}  # claim id -> its evidence
+        # claim id -> how long ago it was filed (backdate_claims: realistic filing times)
+        self.filed_ago: dict[uuid.UUID, timedelta] = {}
         self.report: list[str] = []  # what the jury will look at
         self.cheat: list[tuple[str, str]] = []  # (what, id or url) for the presenter
         self.mismatches: list[str] = []  # tiers that differ from what the demo script says
@@ -951,7 +968,9 @@ class Seeder:
         days_ago=20,
         direction=None,
         order_id=None,
+        filed_ago: timedelta | None = None,
     ) -> Claim:
+        """filed_ago: when the reporter filed it (default: the day after the incident)."""
         ev_ids = [await self.evidence(reporter, k, data) for k, data in kinds]
         claim = await ClaimsService(self.s, self.redis, self.crypto).file_claim(
             reporter,
@@ -970,6 +989,7 @@ class Seeder:
         )
         await self.s.flush()
         self.evidence_of[claim.id] = ev_ids
+        self.filed_ago[claim.id] = filed_ago or timedelta(days=days_ago - 1, hours=-5)
         return claim
 
     async def review_boxes(self, claim_id: uuid.UUID) -> None:
@@ -1868,6 +1888,7 @@ class Seeder:
         related=None,
         as_store=False,
         amount=None,
+        filed_ago: timedelta = timedelta(days=8),
     ):
         ev_ids = [await self.evidence(reporter, k, data) for k, data in kinds]
         claim = await ClaimsService(self.s, self.redis, self.crypto).file_claim(
@@ -1889,6 +1910,7 @@ class Seeder:
             related_claim_id=related,
         )
         await self.s.flush()
+        self.filed_ago[claim.id] = filed_ago
         return claim
 
     async def profile(self, url: str) -> Profile:
