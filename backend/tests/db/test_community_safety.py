@@ -651,3 +651,57 @@ async def test_reported_by_helper(session, signup, api):
 
     assert await reported_by(session, r1.id, "post", [post.id, other.id]) == {post.id}
     assert await reported_by(session, None, "post", [post.id]) == set()
+
+
+async def test_author_delete_does_not_escape_a_removal(api, signup, session, redis):
+    """Hidden (or reported) content the author deletes still gets the moderator's
+    removal: removed_by the moderator, the reason, the notice, and it counts toward the
+    posting pause. It can't be restored (the author deleted it)."""
+    author_h, author = await member(signup, session, AUTHOR)
+    reporters = [(await member(signup, session, p))[0] for p in (R1, R2, R3)]
+    mod_h, mod = await member(signup, session, MOD, role="moderator")
+    community = await make_community(session)
+    post = await make_post(session, community, author)
+    comment = await make_comment(session, post, author)
+    for headers in reporters:
+        await report(api, headers, "post", post.id)
+    await report(api, reporters[0], "comment", comment.id)
+    await session.refresh(post)
+    assert post.status == "hidden"
+
+    assert (await api.delete(f"/api/v1/posts/{post.id}", headers=author_h)).is_success
+    assert (await api.delete(f"/api/v1/comments/{comment.id}", headers=author_h)).is_success
+    for target_type, target in (("post", post), ("comment", comment)):
+        await session.refresh(target)
+        assert target.status == "removed" and target.removed_by == author.id
+        url = f"/api/v1/moderation/content/{target_type}/{target.id}/decision"
+        r = await api.post(
+            url, json={"action": "remove", "reason": "Names a person with a label"}, headers=mod_h
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["previous_status"] == "removed" and r.json()["status"] == "removed"
+        await session.refresh(target)
+        assert target.removed_by == mod.id
+        assert target.removal_reason == "Names a person with a label"
+        kind, payload = (await kinds_for(session, author.id))[-1]
+        assert kind == "content.removed" and payload["target_id"] == str(target.id)
+        r = await api.post(url, json={"action": "restore"}, headers=mod_h)
+        assert r.status_code == 409 and r.json()["error"]["code"] == "not_restorable"
+        await session.refresh(target)
+        assert target.status == "removed"
+    log = await session.scalar(
+        select(AuditLog).where(
+            AuditLog.action == "content.remove", AuditLog.target_id == str(post.id)
+        )
+    )
+    assert log.detail["author_deleted"] is True
+    assert not await session.scalar(
+        select(func.count()).where(ContentReport.status == "open")
+    )
+
+    # The two removals count toward the pause (3 by default): one more and it's on.
+    other = await make_post(session, community, author, title="Another")
+    other.status, other.removed_by, other.removed_at = "removed", mod.id, datetime.now(UTC)
+    await session.commit()
+    with pytest.raises(PostingPausedError):
+        await check_posting(session, redis, author, "comment")

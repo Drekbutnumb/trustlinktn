@@ -420,10 +420,12 @@ async def claim_helper(
         session,
         "claim_helper",
         redis=redis,
-        direction=direction + (f" (about: {_clip(hint, 120)})" if hint else ""),
+        direction=direction,
         types=type_list or "(none)",
         type_hint=f"{suggestion.code} ({suggestion.confidence})" if suggestion else "none",
         story=prompts.data_block("story", mask_phones(story)),
+        # the user's words: a data block in the user message (prompt v2), never the system
+        target_hint=prompts.data_block("target_hint", _clip(hint, 120)) if hint else "",
     )
     data = result.data if result is not None and isinstance(result.data, dict) else None
     if data is not None:
@@ -822,7 +824,12 @@ async def summarize_claim(
         claim=claim_text,
         entries=entries_text or "(none)",
         evidence=evidence_text or "(none)",
-        checks=json.dumps(checks, ensure_ascii=False, default=str)[:3000] if checks else "(none)",
+        # evidence-derived strings (amounts as written, words): data, never instructions
+        checks=prompts.data_block(
+            "checks", mask_phones(json.dumps(checks, ensure_ascii=False, default=str)[:3000])
+        )
+        if checks
+        else "(none)",
     )
     data = result.data if result is not None and isinstance(result.data, dict) else None
     if data is not None:

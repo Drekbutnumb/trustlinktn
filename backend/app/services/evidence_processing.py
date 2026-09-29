@@ -122,7 +122,7 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
         words = None
     if words is None and reading is None:
         return
-    local_text = "\n".join(w.text for w in words or []) or None
+    local_text = provider.strip_nul("\n".join(w.text for w in words or [])) or None
     fields = {k: v for k, v in (ev.extracted_fields or {}).items() if k != "reading"}
     if words is not None:
         fields["ocr"] = {
@@ -141,7 +141,8 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
         ev.ocr_text = local_text
     else:
         # Trust order: the external AI's reading first, the local OCR's kept with it.
-        ev.ocr_text = merged_text(reading["text"], local_text)
+        # (No NUL: a TEXT column rejects it and the whole job would fail.)
+        ev.ocr_text = provider.strip_nul(merged_text(reading["text"], local_text))
         fields["reading"] = {
             "version": READING_VERSION,
             "preferred": "external",
@@ -150,7 +151,7 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
         }
         fields["reading"]["merged"] = reading_facts(ev.ocr_text, fields)
         _log_local_reading(session, ev, engine.name, local_text, reading)
-    ev.extracted_fields = fields
+    ev.extracted_fields = provider.strip_nul(fields)
     for w in words or []:
         if phones_in_text(w.text):
             session.add(_suggestion(ev.id, "ocr", "phone", w.box))
@@ -231,7 +232,7 @@ async def read_with_ai(session: AsyncSession, ev: Evidence, shown) -> dict[str, 
         return None
     if result is None or not isinstance(result.data, dict):
         return None
-    reading = _clean_reading(result.data, max_terms)
+    reading = _clean_reading(provider.strip_nul(result.data), max_terms)
     reading.update(
         provider=result.provider,
         model=result.model,

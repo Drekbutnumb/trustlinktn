@@ -89,12 +89,38 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - As `moderator`: `GET /moderation/content` → 1 member report (a promo dropped under a question) + 1 AI flag (the reposted photo, source `ai`) → decide with a written reason (`POST /moderation/content/{type}/{id}/decision`); the author and the reporter are notified. Reports never change a store's tier or facts.
    - Notifications: `buyer_ines` (answer accepted), `buyer_amira` (replies) → `GET /me/notifications`.
 
+13. **Accusation blocked → "file a claim"** (as `buyer_karim`):
+   - `POST /posts` in `ask-before-you-buy` with "Page electro.bizerte.demo na9ab, khallast w ma jani chay" → **422** `accusation_not_allowed`, `suggest: "file_claim"`, the word is highlighted (`spans`). Same with a phone number → `phone_number_not_allowed`. Display names follow the same rules (`PATCH /me`).
+   - The web app then offers the claim path: `POST /ai/claim-helper {"story": "..."}` → a factual draft (title, text, storyline), a suggested type with the words that drove it, the evidence to add, and `label_words_found`. Then file it as in step 5, with evidence.
+   - Talking point: talk is for facts and questions; accusations need a claim with evidence and a right of reply.
+
+14. **AI fast-track → "under final review" → moderator** (worker running):
+   - As a buyer, file a claim as in step 5 with a clear chat screenshot that shows the reported number or `@handle`. The worker runs the evidence checks (target in evidence, required evidence, not reused, reporter in good standing, facts-only wording, dates, edit signs, type). All required checks pass and confidence ≥ 0.9 → the claim is published at once.
+   - `POST /lookup/store` (or `/lookup/phone`) on the target → tier **under final review** (count + type, no details). It doesn't count in the score yet.
+   - As `moderator`: `GET /moderation/claims?stage=final_review` → open it (`GET /moderation/claims/{id}`: the checks, and the approve box pre-filled when the target was found) → `POST /moderation/claims/{id}/final-review` `{"decision": "confirm"}`, or `{"decision": "pull_back", "reason": "..."}` (private again, both sides told, not a dismissal).
+   - No live upload? As `moderator`, `POST /moderation/claims/{id}/ai-checks` on the Electro label-word claim (cheat sheet "Step 5") → the same checks as facts (the word "Arnaque" fails facts-only wording, so it would never be fast-tracked; re-checks never fast-track).
+   - Without an AI key: same flow; the deterministic checks + the moderator's final review decide. With a key, Gemini also reads the screenshots and must agree. **The AI never blocks, dismisses, judges or sets outcomes.**
+
+15. **The AI learns (dashboard)**, as admin (your number):
+   - `GET /ai/admin/overview` (providers, models, predictions today, fast-track numbers), `GET /ai/admin/models/claim_type/versions` (holdout accuracy / macro-F1 per version).
+   - Teach it: `POST /ai/admin/models/claim_type/examples` `{"text": "...", "label": "..."}` (a Derja/Arabizi sentence) → `POST /ai/admin/models/claim_type/retrain` → a **new version**, activated only if it doesn't do worse (else kept inactive, with the reason). Rollback: `POST .../versions/{v}/activate`.
+   - Try it: `POST /ai/admin/models/claim_type/predict` → label, confidence and the words that drove it.
+   - `GET /ai/admin/router` → per task who answered (local model / external teacher / rules), the share handled locally and the agreement with the teacher. `GET /ai/admin/predictions` → every AI output with model and version.
+
+16. **Assistant** (signed out, then as `buyer_problem`): `POST /ai/assistant` `{"message": "kifech na3mel réclamation?"}` → answer + buttons to the right pages + `engine` (internal / external / rules). Signed in: "where do I stand?" → only their own state (open claims, deadlines, notifications). `POST /ai/assistant/feedback` `{"message_id": "...", "helpful": true}` feeds the learning.
+
+17. **Watcher** (admin): `POST /ai/admin/watcher/run` → `GET /ai/admin/watcher`. On fresh demo data expect **claim spike** alerts (Electro Bizerte and ColisExpress: the seed files all their claims at the same moment); it also looks for vote rings (their votes stop counting), new-account filings on one target, stuck jobs and backlogs. `GET /ai/admin/briefing` → a short summary; `POST /ai/admin/watcher/{id}/resolve`. Staff only, never public.
+
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.
 - A setting changed but nothing moved: `POST /admin/scores/recompute-all`.
 - A `.env` change did nothing: restart terminal 1 and terminal 2.
+- No fast-track: the worker must run (terminal 2); the screenshot must show the reported number or handle clearly; `ai_fast_track_enabled` must be true. Otherwise the claim just waits in `stage=submitted` with its checks.
+- AI answers never say `engine: external`: no key, or the free quota is used up (`GET /ai/status` as staff); the demo still works on internal models + rules.
 
 ## Talking points
 - Facts, never labels: tiers describe the evidence, not the person; outcomes say what happened.
 - One report changes nothing: independent reporters, moderator review, credibility, strikes for fake evidence.
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
+- AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
+- Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.

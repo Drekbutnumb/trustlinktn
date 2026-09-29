@@ -264,16 +264,30 @@ _TYPES: dict[str, tuple[type, ...]] = {
 }
 
 
+def strip_nul(value: Any) -> Any:
+    """NUL characters removed from every string (keys too) of a value. PostgreSQL
+    rejects them in TEXT and JSONB ("unsupported Unicode escape sequence"): one NUL in a
+    model answer would abort the caller's whole transaction."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {strip_nul(k): strip_nul(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [strip_nul(v) for v in value]
+    return value
+
+
 def parse_json(text: str) -> Any | None:
-    """The JSON object in a model answer (tolerates ```json fences and text around it)."""
+    """The JSON object in a model answer (tolerates ```json fences and text around it).
+    NUL characters (also written as \\u0000 escapes) are removed from its strings."""
     cleaned = _FENCE.sub("", text.strip())
     try:
-        return json.loads(cleaned)
+        return strip_nul(json.loads(cleaned))
     except ValueError:
         start, end = cleaned.find("{"), cleaned.rfind("}")
         if 0 <= start < end:
             try:
-                return json.loads(cleaned[start : end + 1])
+                return strip_nul(json.loads(cleaned[start : end + 1]))
             except ValueError:
                 return None
     return None
@@ -370,7 +384,7 @@ def log_prediction(
         model=model[:64],
         target_type=target_type,
         target_id=target_id,
-        output=output,
+        output=strip_nul(output),
         confidence=confidence,
         latency_ms=latency_ms,
     )
@@ -408,7 +422,7 @@ async def _store(
             provider=provider,
             model=model[:64],
             prompt_version=version[:16],
-            response={"text": text, "data": data},
+            response=strip_nul({"text": text, "data": data}),
         )
         .on_conflict_do_nothing(index_elements=["key"])
     )
@@ -517,6 +531,7 @@ async def complete(
                     extra_tokens=extra_tokens,
                     **({"images": images} if images else {}),
                 )
+            text = strip_nul(text)  # before caching / logging / parsing (JSONB, TEXT)
             data = None
             if json_schema is not None:
                 data = parse_json(text)

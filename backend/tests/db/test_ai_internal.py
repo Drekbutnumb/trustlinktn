@@ -652,3 +652,29 @@ async def test_teacher_numbers_on_dashboard_and_pending_terms(api, signup, sessi
     assert [(t["term"], t["active"], t["added_by"]) for t in r.json()["items"]] == [
         ("mnayek", False, None)
     ]
+
+
+async def test_model_predictions_run_off_the_event_loop(api, signup, session, monkeypatch):
+    """prereview #13: predict (and the explainer built on first use) runs in a worker
+    thread, for the live path and the playground's dry run of a given version."""
+    import threading
+
+    from app.services.ai.textmodel import LoadedModel
+
+    mod, _ = await as_role(signup, session, MOD, "moderator")
+    r = await api.post(f"{AI}/models/accusation/predict", json={"text": "hetha nassab!"}, headers=mod)
+    assert r.status_code == 200 and r.json()["version"] == 1
+
+    threads: list[bool] = []
+    real = LoadedModel.predict
+
+    def spy(self, *args, **kwargs):
+        threads.append(threading.current_thread() is threading.main_thread())
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(LoadedModel, "predict", spy)
+    registry.reset_caches()  # the explainer is built again on this first call
+    for body in ({"text": "ya kalb"}, {"text": "ya kalb", "version": 1}):
+        r = await api.post(f"{AI}/models/accusation/predict", json=body, headers=mod)
+        assert r.status_code == 200 and r.json()["prediction"], r.text
+    assert threads == [False, False]

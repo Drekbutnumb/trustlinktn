@@ -1213,3 +1213,94 @@ async def test_every_claim_entry_requires_evidence(api, signup, session):
         select(func.count()).where(ClaimEntry.claim_id == uuid.UUID(claim_id))
     )
     assert entries == 1  # only the opening entry, with its evidence
+
+
+async def test_display_name_follows_the_community_text_rules(api, signup, session):
+    """The display name shows next to everything a member writes, signed out included:
+    a phone number (even split or glued to letters) or a label word is refused (422),
+    and a bad name already stored never reaches a public author (pseudonym instead)."""
+    admin, _ = await with_role(signup, session, ADMIN, "admin")
+    member, member_id = await signup(STRANGER)
+    await age(session, member_id)
+    for name, code in (
+        ("Amira 22 123 456", "phone_number_not_allowed"),
+        ("amira22123456", "phone_number_not_allowed"),
+        ("+216 98 765 432", "phone_number_not_allowed"),
+        ("Ali the scammer", "accusation_not_allowed"),
+        ("howa na9ab", "accusation_not_allowed"),
+        ("نصاب", "accusation_not_allowed"),
+    ):
+        r = await api.patch(f"{API}/me", json={"display_name": name}, headers=member)
+        assert r.status_code == 422, (name, r.text)
+        err = r.json()["error"]
+        assert (err["code"], err["field"]) == (code, "display_name"), (name, err)
+    user = await session.get(User, uuid.UUID(member_id), populate_existing=True)
+    assert user.display_name is None  # nothing stored
+    r = await api.patch(f"{API}/me", json={"display_name": "Amira 2024"}, headers=member)
+    assert r.status_code == 200 and r.json()["display_name"] == "Amira 2024"
+
+    # A name saved before the rule (or a word added to label_words since).
+    await session.execute(
+        update(User)
+        .where(User.id == uuid.UUID(member_id))
+        .values(display_name="Nassab 22 123 456")
+    )
+    await session.commit()
+    await make_community(api, admin)
+    post = await new_post(api, member, title="Delivery took two weeks")
+    await new_comment(api, member, post["id"], "Arrived on the 12th.")
+    pseudonym = f"Member {uuid.UUID(member_id).hex[-5:].upper()}"
+    seen = [
+        (await api.get(f"{API}/posts/{post['id']}")).json(),
+        (await api.get(f"{API}/posts/{post['id']}/comments")).json(),
+        (await api.get(f"{API}/posts/{post['id']}", headers=member)).json(),
+    ]
+    for data in seen:
+        raw = json.dumps(data, ensure_ascii=False)
+        assert "Nassab" not in raw and "22 123 456" not in raw and pseudonym in raw
+        assert not phone_leaks(raw, data, phone_pattern(["22123456"]))
+
+
+async def test_suspended_moderator_loses_the_community_staff_view(api, signup, session):
+    """Hidden posts and hidden comments are staff-only: a suspended moderator reads the
+    community like any member (404 on a hidden post, no hidden comment in a tree)."""
+    admin, _ = await with_role(signup, session, ADMIN, "admin")
+    mod, mod_id = await with_role(signup, session, MOD, "moderator")
+    member, member_id = await signup(STRANGER)
+    await age(session, member_id, mod_id)
+    await make_community(api, admin)
+    hidden = await new_post(api, member, title="Hidden by a moderator", body="Secret body")
+    open_post = await new_post(api, member, title="Still visible")
+    kept = await new_comment(api, member, open_post["id"], "Arrived on the 12th.")
+    gone = await new_comment(api, member, open_post["id"], "Hidden comment text")
+    await session.execute(
+        update(Post)
+        .where(Post.id == uuid.UUID(hidden["id"]))
+        .values(status="hidden", removed_by=uuid.UUID(mod_id), removal_reason="personal info")
+    )
+    await session.execute(
+        update(Comment)
+        .where(Comment.id == uuid.UUID(gone["id"]))
+        .values(status="hidden", removed_by=uuid.UUID(mod_id), removal_reason="personal info")
+    )
+    await session.commit()
+
+    def comment_ids(r) -> set[str]:
+        assert r.status_code == 200, r.text
+        return {c["id"] for c in r.json()["items"]}
+
+    tree = f"{API}/posts/{open_post['id']}/comments"
+    r = await api.get(f"{API}/posts/{hidden['id']}", headers=mod)
+    assert r.status_code == 200 and r.json()["body"] == "Secret body"
+    assert comment_ids(await api.get(tree, headers=mod)) == {kept["id"], gone["id"]}
+
+    await session.execute(
+        update(User).where(User.id == uuid.UUID(mod_id)).values(status="suspended")
+    )
+    await session.commit()
+    r = await api.get(f"{API}/posts/{hidden['id']}", headers=mod)
+    assert r.status_code == 404, r.text
+    r = await api.get(f"{API}/posts/{hidden['id']}/comments", headers=mod)
+    assert r.status_code == 404, r.text
+    assert comment_ids(await api.get(tree, headers=mod)) == {kept["id"]}
+    assert "Hidden comment text" not in (await api.get(tree, headers=mod)).text

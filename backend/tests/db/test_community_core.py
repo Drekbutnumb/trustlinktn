@@ -610,6 +610,91 @@ async def test_store_post_photo_fact(api, member, session, verified_stores, comm
     assert mine["media"][0]["facts"] is None
 
 
+async def test_seen_earlier_names_only_public_stores(
+    api, member, session, verified_stores, community
+):
+    """"Seen earlier on" names a store only when it is public on the site (verified or
+    posting as a store). A profile we only crawled (looked up, reported) is kept for
+    staff: naming it would confirm it is in our records."""
+    from app.core.crypto import get_crypto
+    from app.models.identity import Profile
+    from app.services.community.media import STAFF_SEEN_EARLIER
+    from app.services.identity.service import IdentityService
+
+    copier, copier_id = await member()
+    shown, shown_id = await member()
+    copier_store = await verified_stores.add(uuid.UUID(copier_id))
+    public_store = await verified_stores.add(uuid.UUID(shown_id))
+    ident, _ = await IdentityService(session, get_crypto()).add(
+        "profile", "https://www.instagram.com/crawled_only_shop/"
+    )
+    crawled = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+    hidden_photo, public_photo = make_image(seed=21), make_image(seed=22)
+    for profile, photo in ((crawled, hidden_photo), (public_store, public_photo)):
+        img = imaging.open_image(photo)
+        session.add(
+            Image(
+                source="store_photo",
+                status="indexed",
+                profile_id=profile.id,
+                sha256=hashlib.sha256(photo).digest(),
+                phash=imaging.phash64(img),
+                width=img.width,
+                height=img.height,
+                created_at=datetime.now(UTC) - timedelta(days=3),
+            )
+        )
+    await session.commit()
+
+    async def store_post(photo: bytes) -> dict:
+        media = (await upload_media(api, copier, photo)).json()
+        return await new_post(
+            api,
+            copier,
+            kind="store_post",
+            title="Brand new bag",
+            media_ids=[media["id"]],
+            store_profile_id=str(copier_store.id),
+        )
+
+    post = await store_post(hidden_photo)
+    assert post["media"][0]["facts"] is None
+    public = (await api.get(f"{API}/posts/{post['id']}")).text
+    assert "crawled_only_shop" not in public
+    row = await session.get(Media, uuid.UUID(post["media"][0]["id"]))
+    assert row.facts[STAFF_SEEN_EARLIER]["profile_id"] == str(crawled.id)
+
+    post = await store_post(public_photo)
+    fact = post["media"][0]["facts"]["seen_earlier_on"]
+    assert fact["profile_id"] == str(public_store.id) and fact["match"] == "identical"
+
+
+async def test_same_store_photo_at_the_same_moment(engine, session, verified_stores, member):
+    """Two posts by one store with the same photo at once (two tabs): one index entry,
+    no IntegrityError on the second."""
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.services.community.media import MediaService
+
+    _, owner_id = await member()
+    store = await verified_stores.add(uuid.UUID(owner_id))
+    m = Media(sha256=hashlib.sha256(b"same photo").digest(), phash=123, width=10, height=10)
+    async with AsyncSession(engine) as a, AsyncSession(engine) as b:
+        first = await MediaService(a, None, None, None, "b")._store_image(m, store)
+        second = asyncio.create_task(MediaService(b, None, None, None, "b")._store_image(m, store))
+        await asyncio.sleep(0.3)  # b waits on a's uncommitted row
+        await a.commit()
+        again = await second
+        await b.commit()
+        assert again.id == first.id
+    count = await session.scalar(
+        select(func.count()).where(Image.profile_id == store.id, Image.source == "store_photo")
+    )
+    assert count == 1
+
+
 async def test_comment_counters_survive_status_changes(api, member, session, community):
     """apply_comment_status (used by moderation) keeps counters right both ways."""
     from app.services.community.comments import apply_comment_status
