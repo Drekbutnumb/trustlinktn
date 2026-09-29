@@ -11,6 +11,11 @@
      is needed after changing it (just restart).
    - WhatsApp live (optional): `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (regenerate the token that
      morning), your phone registered as a test recipient (README, "WhatsApp notifications").
+   - External AI (optional): `GEMINI_API_KEY` (and/or `GROQ_API_KEY`, `OPENROUTER_API_KEY`). With a key,
+     Gemini also reads the evidence screenshots (Arabic script too). **Without a key everything still
+     works:** internal models + rules, and fast-track = deterministic evidence checks + moderator final
+     review. Rehearse once with the key: answers are cached, so the same questions replay on stage.
+   - `COMMUNITY_ENABLED=true` and `AI_ENABLED=true` (default) for steps 12-17.
 2. Seed and start:
 ```bash
 cd backend
@@ -39,6 +44,7 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
 | newshop_owner | 95 222 333 | store waiting for verification |
+| promo_owner | 94 800 900 | verified store `promo.nabeul.demo` (Facebook) that reposts Chic's registered photo |
 | buyer_amira … buyer_mehdi | 22/23/24/25/26/27 510 10x | buyers |
 | buyer_problem | 29 510 107 | buyer with 2 refused parcels |
 | colisexpress_rep | 20 700 900 | ColisExpress's representative |
@@ -75,12 +81,48 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 
 11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
 
+12. **Communities** (public talk, readable without signing in; cheat sheet "Step 12"):
+   - Feed: `GET /feed?tab=hot`, then `tab=latest`, `tab=top&period=week`, `tab=most_discussed`, `tab=unanswered` (the Tayara question) → different orders from the same posts. Filters: `?community=delivery`, `?language=ar`, `?kind=store_post&verified_only=true&min_price=60&max_price=100`, `?has_media=true`. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
+   - Question with an **accepted answer** (pinned first, "helpful" votes, replies nested) + the fact card of the mentioned Chic store: `GET /posts/{id}` then `GET /posts/{id}/comments`. The sizes thread shows replies 3 levels deep; the COD payback thread is in Delivery.
+   - **Store posts**: Chic's post (price + photo, author = the verified store). Promo Nabeul's post reuses Chic's **registered** photo → public fact on the photo ("registered original of instagram chic.store.demo") and Chic's owner got a "photo used elsewhere" notification.
+   - Live rules in the composer (`POST /content-check` or `POST /posts`): "Call me on 22 123 456" → refused, the number is highlighted; "this seller is a na9ab" → refused with "describe the facts or file a claim"; `@chic.store.demo` → resolved mention of the verified store.
+   - As `moderator`: `GET /moderation/content` → 1 member report (a promo dropped under a question) + 1 AI flag (the reposted photo, source `ai`) → decide with a written reason (`POST /moderation/content/{type}/{id}/decision`); the author and the reporter are notified. Reports never change a store's tier or facts.
+   - Notifications: `buyer_ines` (answer accepted), `buyer_amira` (replies) → `GET /me/notifications`.
+
+13. **Accusation blocked → "file a claim"** (as `buyer_karim`):
+   - `POST /posts` in `ask-before-you-buy` with "Page electro.bizerte.demo na9ab, khallast w ma jani chay" → **422** `accusation_not_allowed`, `suggest: "file_claim"`, the word is highlighted (`spans`). Same with a phone number → `phone_number_not_allowed`. Display names follow the same rules (`PATCH /me`).
+   - The web app then offers the claim path: `POST /ai/claim-helper {"story": "..."}` → a factual draft (title, text, storyline), a suggested type with the words that drove it, the evidence to add, and `label_words_found`. Then file it as in step 5, with evidence.
+   - Talking point: talk is for facts and questions; accusations need a claim with evidence and a right of reply.
+
+14. **AI fast-track → "under final review" → moderator**:
+   - Already seeded (cheat sheet "Step 14"): `buyer_amira` filed a claim on the store `instagram.com/montres.sousse.demo` (a paid pre-order, a watch never delivered). She chose the type herself; her chat screenshot shows the store's handle, the order date and the 45 DT. The real checks ran on it, as the worker runs them: all passed (confidence 1.00), so it was published at once and now waits for a moderator.
+   - Public side, no sign-in: `POST /lookup/store` with `instagram.com/montres.sousse.demo` → tier **under final review** (count + type, no details). It doesn't count in the score yet.
+   - As `moderator`: `GET /moderation/claims?stage=final_review` → this claim → open it (`GET /moderation/claims/{id}`): the checks as facts (store found in the screenshot, required evidence, not reused, reporter in good standing, facts-only wording, dates, amount, edit signs, type), and the approve box pre-filled because the store was found → `POST /moderation/claims/{id}/final-review` `{"decision": "confirm"}` (now a reviewed claim), or `{"decision": "pull_back", "reason": "..."}` (private again, both sides told, not a dismissal).
+   - Live version (worker running): as a buyer, file a claim as in step 5 with a clear chat screenshot that shows the reported number or `@handle` → the worker runs the same checks; all required checks pass and confidence ≥ 0.9 → published at once.
+   - Compare: as `moderator`, `POST /moderation/claims/{id}/ai-checks` on the Electro label-word claim (cheat sheet "Step 5") → the word "Arnaque" fails facts-only wording, so it would never be fast-tracked (re-checks never fast-track).
+   - The seed has no AI key: the deterministic checks + the moderator's final review decide. With a key, Gemini also reads the screenshots and must agree. **The AI never blocks, dismisses, judges or sets outcomes.**
+
+15. **The AI learns (dashboard)**, as admin (your number):
+   - `GET /ai/admin/overview` (providers, models, predictions today, fast-track numbers: 1 claim waiting for final review).
+   - `GET /ai/admin/models/claim_type/versions` → already **2 versions** (seeded): v1 (2 weeks ago) learned only from the example files; v2 (last night's retrain) also learned from real labels: the types moderators approved on the demo claims + 5 examples a moderator taught (`GET /ai/admin/models/claim_type/examples`: Derja, Arabizi, French). Compare `samples_real`, accuracy and macro-F1 per version, and the note (why v2 was activated or kept inactive).
+   - Teach it more: `POST /ai/admin/models/claim_type/examples` `{"text": "...", "label": "..."}` (a Derja/Arabizi sentence) → `POST /ai/admin/models/claim_type/retrain` → a **new version**, activated only if it doesn't do worse (else kept inactive, with the reason). Rollback: `POST .../versions/{v}/activate`.
+   - Try it: `POST /ai/admin/models/claim_type/predict` → label, confidence and the words that drove it.
+   - `GET /ai/admin/router` → per task who answered (local model / external teacher / rules), the share handled locally and the agreement with the teacher. `GET /ai/admin/predictions` → every AI output with model and version.
+
+16. **Assistant** (signed out, then as `buyer_problem`): `POST /ai/assistant` `{"message": "kifech na3mel réclamation?"}` → answer + buttons to the right pages + `engine` (internal / external / rules). Signed in: "where do I stand?" → only their own state (open claims, deadlines, notifications). `POST /ai/assistant/feedback` `{"message_id": "...", "helpful": true}` feeds the learning.
+
+17. **Watcher** (admin): `GET /ai/admin/watcher` → one open alert, seeded on purpose (cheat sheet "Step 17"): a **claim spike** on Electro Bizerte: 3 different buyers filed claims about it in the last 24 h, and none in the 14 days before. The seed gives every claim a realistic filing date, so this is the only alert. `POST /ai/admin/watcher/run` → it checks again and finds the same thing (no new alert). It also looks for vote rings (their votes stop counting), new-account filings on one target, stuck jobs and backlogs. `GET /ai/admin/briefing` → a short summary; `POST /ai/admin/watcher/{id}/resolve` with a note. Staff only, never public. Seed shortly before the demo: the spike is counted over the last 24 h.
+
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.
 - A setting changed but nothing moved: `POST /admin/scores/recompute-all`.
 - A `.env` change did nothing: restart terminal 1 and terminal 2.
+- No fast-track: the worker must run (terminal 2); the screenshot must show the reported number or handle clearly; `ai_fast_track_enabled` must be true. Otherwise the claim just waits in `stage=submitted` with its checks.
+- AI answers never say `engine: external`: no key, or the free quota is used up (`GET /ai/status` as staff); the demo still works on internal models + rules.
 
 ## Talking points
 - Facts, never labels: tiers describe the evidence, not the person; outcomes say what happened.
 - One report changes nothing: independent reporters, moderator review, credibility, strikes for fake evidence.
 - Privacy: numbers stored as HMAC + encryption, lookups never list people, evidence seen only by the two parties and moderators.
+- AI helps, humans decide: the AI can publish a strong claim early as "under final review", but it never blocks, hides, judges or sets an outcome; a moderator makes the final decision.
+- Communities are talk, not a wall of shame: no phone numbers, no labels on people; votes and reports never change a store's tier, facts or ratings.

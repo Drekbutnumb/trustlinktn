@@ -1,0 +1,280 @@
+# Decisions log
+
+Every product and technical decision taken so far, grouped, with its date where known. Written for Claude
+Code on another PC (no access to the first PC's chats or memory). Sources: `CLAUDE.md`,
+`docs/project-context.md` (sections 2-15, the detailed source of truth), `docs/proposal.md` (validated,
+wording can't change), the git history and the first PC's Claude memory.
+
+- "Brainstorming" = agreed before the code started (on or before 2026-09-28).
+- The code was built on 2026-09-28 and 2026-09-29 (dates = git commits / notes of that day).
+- When this file and `project-context.md` disagree, the **newer dated decision wins**; tell the user.
+
+---
+
+## Working with the user
+Follow these exactly:
+- **Short, direct, plain-English answers.** The user is not a native English speaker. No fluff.
+- **Think ahead:** propose gaps, risks and better ideas yourself, **but discuss product changes before
+  building them.** Before coding, align on the understanding in a few short points.
+- **Tell the time estimate before long jobs.** Prefer doing small/medium things directly; big multi-area
+  jobs -> parallel agents.
+- **The PFE is a live local demo judged by a non-technical jury browsing the website** (not deployed):
+  functionality, visible polish and demonstrability first; **no production security hardening**
+  (no SSRF hardening, advanced rate limiting, pentest-level fixes); **core logic never mocked**. The
+  privacy and fairness rules that are part of the product stay.
+- **Design:** modern social-media feel (Instagram / Threads / X / Reddit, not a clone), advanced but
+  easy to use, professional. The **desktop website is the main target, but phones must work.** Each user
+  type (visitor, buyer, store, delivery-company representative, moderator, admin) has **its own space**.
+  A **guided tour** pops up after sign-up. **NEVER Tunisian folklore / touristic themes** (e.g. Sidi Bou
+  Said blue, tile patterns): the user rejected this strongly.
+- **Never type passwords** (sudo, GitHub...): give the user the command to run.
+- **Check the real test exit code before committing** (not just the last output line). Commit only when
+  asked.
+- Dev environment: project on Windows, only the services in WSL Ubuntu (see `docs/dev-setup.md`). The
+  user got upset when the project was moved into Ubuntu once: never do it.
+
+---
+
+## Foundation (brainstorming)
+- **What it is:** evidence-backed scam and abuse reporting for Tunisian online commerce (Facebook
+  Marketplace / Pages, Instagram, TikTok, Tayara, WhatsApp selling). **Not a marketplace:** never handles
+  payment or delivery.
+- **Two-sided:** buyers report stores; verified stores report buyers (refused COD parcels, fake orders,
+  return abuse). Delivery companies were added later (below).
+- **Claims are controlled dispute threads, not accusations.**
+- **Proposal is validated and can't change**; every item must be delivered (mapping: project-context
+  section 13). Timing is ignored: build everything properly, in build order.
+- **Legal/compliance** (INPDP, Law 2004-63, Decree-Law 54) parked for later; protective design stays.
+- **Design for change:** types, platforms, reasons, thresholds are lookup tables / `settings` rows
+  (admins change them live), never enums or hardcoded lists; every schema change is an Alembic
+  migration with a downgrade; history over overwrite; versioned algorithms and API (`/api/v1`); business
+  logic in `services/`, thin routes, tests on every service; keys support rotation.
+- **API-first and mobile-ready** (token auth, presigned uploads, error codes); a React Native app is
+  "later"; the web app must work fully on its own.
+
+## Identity and privacy
+- **No labels, ever** (brainstorming): no "scammer", "fraud", "guilty", "risky", "safe", "trusted" in UI,
+  AI output or tier names. Facts only. User text with label words is flagged (setting `label_words`).
+- **Phone numbers** (2026-09-28): E.164, Tunisian default (Arabic-Indic digits too); stored as HMAC +
+  AES-256-GCM encrypted value, key id per row, HMAC key version per row. Plain hashing forbidden (8-digit
+  numbers are brute-forceable).
+- **Identifier priority** (2026-09-28): phone > store profile > parcel sender > payment handle (D17 /
+  Flouci: the **other party's** wallet, taken from evidence; users never enter their own card, wallet or
+  bank details) > image pHash > fuzzy name (suggestion only). **RIB dormant** (type exists, inactive).
+  Making payment handles dormant was tried and **reverted the same day**: they stay active.
+- **Identity graph** (2026-09-28): active edges merge clusters; "suggested" edges (shared photos, agent
+  findings, similar names) never merge; only moderators split, with an audit log.
+- **Stores bound to the platform account id**, not the handle (2026-09-28): same id under a new handle =
+  rename (linked, name-change history); a recycled handle is never linked.
+- **Lookup-only, never browsable** (brainstorming, built 2026-09-28): no endpoint lists or browses
+  reported people. Store lookup: public, no sign-in, minimal. Phone lookup: OTP account, rate-limited.
+  Unknown target = all zeros (a lookup never confirms existence).
+- **Filtering by claim direction:** claims against buyers are shown only to verified stores (buyer
+  report), the buyer themselves and staff.
+- **Buyer report** (2026-09-28): verified store (7+ days of verified ownership) enters the full number;
+  reviewed claims only: count, number of different stores, month (not day), type, status, outcome,
+  buyer replied. Never reporter identity, evidence or dismissed claims. Watermarked and logged.
+- **Accounts** (2026-09-28): phone OTP only; the first verified login creates the account; the user's
+  phone is an identity node, so they see claims about themselves (self-check).
+- **Tokens:** 15 min JWT access (120 min on demo day) + rotating refresh token; reuse revokes the family
+  (short grace window for two tabs). Web: httpOnly cookie; mobile: token in the body.
+- Suspended accounts can still sign in, read, reply as respondent and appeal.
+- Admin "reveal full phone" is audited. Community posts never show phone numbers; people are never
+  searchable or listed.
+
+## Claims and outcomes
+- **Free-form claims** (2026-09-28): title + text + at least one evidence file; type optional,
+  classified later by AI or a moderator (`classified_by`). Who / whom / direction are frozen; the type
+  may change.
+- **Every claim and every thread entry needs evidence** (DB-enforced). Entries immutable; corrections are
+  new entries. **Claimants cannot delete claims** (kills extortion); the only exit is "resolved by
+  agreement" confirmed by both parties.
+- **Only verified stores can report buyers** (2026-09-28).
+- One active claim per reporter and target; daily limit; no claims against yourself (cluster-aware).
+  Counter-claims about the same order go in the same thread; third parties file their own claim.
+- **Publishing:** claims from established reporters (account age, OTP, no removed claims, credibility
+  >= 0.4) go live as "under review" (count + type, no details, no verdict) until a moderator reviews;
+  new reporters' claims stay private until then. **AI never gates publishing.**
+- **Outcomes are facts, never won/lost** (2026-09-28): "resolved: refunded", "not answered", "answered
+  with contradicting evidence"... Resolved outcomes need both parties (propose / accept). Moderator
+  outcomes need a written reason, are recorded once and change only through appeals.
+- **Dismissal split in three** (2026-09-28): insufficient evidence (claimant credibility -0.1), out of
+  scope (no penalty), manipulated evidence (-0.5 + strike).
+- **"Not answered" is not a dead end** (2026-09-29): a late reply with evidence reopens the claim as
+  disputed and reverses the credibility effect.
+- **Right of reply** (2026-09-28): parties only, after moderation; the respondent's first response makes
+  the claim "disputed"; max 3 entries per side (setting); each entry has its own evidence.
+- **Respondent = owner of the exact target** (2026-09-29): the phone's user, a wallet's phone owner, the
+  store owner of the ownership period the claim was filed in (a sold store's old claims stay with the
+  previous owner), a delivery company's representatives. The respondent sees that a claim exists at once,
+  its content only after a moderator made it public.
+- Claims can link an order (`order_id`) and a related claim (`related_claim_id`).
+
+## Evidence and who sees it
+- **Upload** (2026-09-28): presigned PUT straight to storage, then `complete`: size, real file type
+  (magic bytes), sha256, reuse by another user flagged; uploaded files are frozen.
+- **Processing** (2026-09-28): metadata for moderators only, pHash, face boxes as suggested redactions,
+  OCR text. Video / PDF: manual review for now.
+- **Evidence strength levels:** 1 self-submitted, 2 consistent (fields match), 3 externally verifiable.
+- **Viewing evidence (user decision, 2026-09-29):** the **reporter, the reported party (only after a
+  moderator approved the claim, only files of visible entries) and staff see the ORIGINALS** (unblurred),
+  through short-lived links. **Nobody else, ever.** Staff access is audited; staff who are a party are
+  treated as a party. Blurring is an optional moderator tool (`variant=redacted`). **Approving needs
+  `target_confirmed`**: the moderator checked that the reported number/store appears in the evidence, so a
+  mistyped number never shows evidence to a stranger. The AI fast-track pre-fills this check. (This
+  replaces the older "auto-redacted public evidence, originals moderator-only" plan in project-context
+  principle 8.)
+- **Redaction** when used: solid boxes (blur can be reversed on text), re-encoded without metadata; the
+  original is never modified. Text redaction plan: OCR word boxes + AI labels them, moderator confirms.
+- **OCR:** RapidOCR now (Latin letters, digits; no Arabic script); PaddleOCR later. **OpenCV 4 pinned**
+  (`opencv-python-headless` < 5) with the Haar face detector; YuNet later.
+- **Image index / reverse image (step 6, 2026-09-29, free only):** pHash + CLIP ViT-B/32 (ONNX, pgvector)
+  for evidence, store photos and registered originals. One-click Google Lens / TinEye / Bing / Yandex
+  links for **public** photos only, never private evidence; SerpApi optional.
+- **Photo facts** (2026-09-29): counted only when another store had the photo first; a store's own
+  registered originals never count against it. Original photo registry: first verified store to register
+  a photo owns it; copies elsewhere notify the owner and add a suggested (never merged) link.
+
+## Moderation, appeals, credibility, stores
+- **Roles** (2026-09-28): user / moderator / admin; always at least one admin; a role change signs the
+  user out. Every staff action is in the append-only audit log.
+- **Sanctions:** filing suspended, lookups suspended (moderators), account suspended (admin); never
+  deleted; **replying to a claim is never blocked** (right of reply). Nobody sanctions themselves;
+  moderators can't sanction staff.
+- **Claim queue** (2026-09-28/29): oldest first, triage flags, opening a case assigns it for 30 min;
+  stages submitted / evidence requested / disputed / final review. A moderator can **ask for more
+  evidence**. Moderators never handle claims they're party to. Staff notes never shown to parties.
+  Abusive replies are hidden (kept); the opening claim can't be hidden (dismiss instead).
+- **Reporter credibility** (2026-09-28): 0..1, starts 0.5; held up +0.05, settled +0.02, outcome penalties
+  otherwise; "manipulated evidence" = strike; **3 strikes -> filing suspended 90 days** automatically.
+- **Appeals** (2026-09-28): one per person per decision, within 30 days; decided by a different moderator
+  (never the original decider or a party); overturn reopens the claim / grants ownership / lifts the
+  sanction and reverses credibility effects.
+- **Store ownership** (2026-09-28): code `TL-XXXXXX` in the bio (48 h), checked automatically by the
+  browser (TikTok included, from the page source) or a screenshot a moderator reviews. Ownership lasts 90
+  days (re-verification extends). Badge says **"owner verified", never "trusted"**. A store verified by
+  someone else can't be taken over automatically.
+- **Browser automation:** public pages only, no login, **never bypass blocks or CAPTCHAs**.
+- **Notifications** (2026-09-29): official WhatsApp Cloud API (Meta test mode, template
+  `claim_published`, neutral wording), SMS fallback. **Unofficial WhatsApp tools (whatsapp-web.js,
+  Baileys) are never used.** SMS provider for real use still open (dev: `console`).
+
+## Trust score and tiers
+- **Internal only** (2026-09-28): computed per cluster and side; **no API ever returns the number**;
+  staff see it with a breakdown; the public sees **evidence-state tiers**: no reports, under review,
+  disputed, single report, multiple reports, corroborated reports, resolved. Plus the separate "owner
+  verified" badge.
+- **Score v1** (2026-09-28): type weight x evidence strength x (0.5 + reporter credibility) x outcome
+  weight x age decay (half-life 365 days, faster once settled). Reporters sharing a phone cluster, a
+  device or an evidence file count once. Saturating 0-100.
+- Only moderator-reviewed claims count (fast-tracked claims don't until a moderator confirms them).
+- **Corroborated** = 2+ independent groups and score >= 40 (stays until < 30, hysteresis) and only after
+  a moderator confirms.
+- "Disputed" also when a moderator recorded "answered with contradicting evidence" (2026-09-29).
+- **Positive history and ratings never mix into the score.** Community reactions never touch trust.
+
+## Delivery reporting (2026-09-29)
+- Buyers and verified stores report **delivery companies** or their **agents**, with proof and a dated
+  storyline; 10 types (COD not paid back, lost parcel, lost return, damaged, opened, fake delivery
+  attempt, extra fees, behaviour, no communication, delay), some store-only or buyer-only.
+- **Companies are public** (lookup with claims facts, tier, order-book stats counted only from
+  buyer-confirmed orders of at least 2 different stores, from 5 orders). **Individual agents are never
+  public**: verified stores get a private report; the agent and staff see facts.
+- Company representatives (added by an admin) answer claims.
+- **Carrier / parcel tracking integration dropped** (carrier APIs need merchant accounts).
+- **Demo data uses a fictional company, ColisExpress. Never real companies or real people in demo data**
+  (demo store handles end in `.demo`).
+
+## Commerce (step 10, 2026-09-29)
+- No payments, escrow or delivery booking (licensing, contracts); no private platform APIs.
+- **Order book** for verified stores: recording an order runs the buyer check (logged, watermarked);
+  WhatsApp confirmation by a free `wa.me` link; the buyer confirms by signing in with that number;
+  status history is append-only; refused / returned -> pre-filled claim draft.
+  The order book replaced "transaction links"; nothing depends on buyers using it.
+- **Receipts:** PDF + QR to a public verification page (Arabic font later).
+- **Ratings:** 4 criteria, proof required (confirmed delivered order, or receipt photo checked by a
+  moderator), separate from claims, store replies once.
+- **Positive history:** only buyer-confirmed delivered orders count.
+- **Trust card:** opt-in public page for verified stores, QR, "check it's really them" (match / no match).
+
+## Communities (2026-09-29, done)
+- **Talk vs claims:** community posts describe facts and ask questions; **accusations belong in a claim
+  with evidence.** Label words are blocked with a "file a claim" hint (setting can switch to "warn").
+  Phone numbers are never allowed in posts or comments.
+- Reddit-style: admin-created communities, posts, nested comments, pictures (EXIF/GPS stripped),
+  reactions (upvote, helpful, save, share), accepted answers on questions.
+- **Reactions and ranking only sort talk: they never touch trust tiers, store facts or ratings.**
+- **Anti-abuse:** a reaction counts only if it isn't on your own content, your account is 3+ days old
+  and no other counted reaction came from the same device; hourly/daily limits (stricter for accounts
+  under 7 days); 3 removals in 30 days pause posting for 7 days; 3 reports from different 3+-day-old
+  accounts hide content until a moderator decides; AI reports never hide anything; vote rings detected by
+  the watcher stop counting.
+- **Feed tabs:** latest, hot, top, most discussed, unanswered, following, for you (personal affinity,
+  can be turned off; "not interested" hides posts).
+- Store posts only from verified owners, shown as the store (never the person); price fact vs similar
+  posts; stolen-photo fact.
+- Directory and suggestions list only stores that opted in (active trust card); claims never rank anything.
+- Module is self-contained (`COMMUNITY_ENABLED`).
+
+## AI
+- **Step 5 postponed** (2026-09-28: needed a provider key and Derja samples), then **resumed on 2026-09-29
+  as a hybrid AI module** (done; still open from step 5: full LLM reasoning brief, redaction labels on
+  OCR words).
+- **Hybrid:** internal local models (scikit-learn, CPU only, trained from seed files in Derja / Arabizi /
+  French + moderator labels) + **free external providers tried in order Gemini -> Groq -> OpenRouter**
+  (setting `ai_provider_order`, one internal interface `complete()`) + rules as the last fallback.
+  No key = internal models + rules only, still complete. Own request budget under each free quota;
+  answers cached (a rehearsed demo replays offline). The paid Claude API plan in project-context section
+  5 is not used.
+- **Gemini reads screenshots, including Arabic script** (RapidOCR can't read Arabic).
+- **Teacher / student learning:** trust order **moderator (gold) > Gemini / external AI (teacher, silver)
+  > local model (student) > rules.** External answers become lower-weight training examples; nightly
+  retrain; a new version is activated only if its holdout score doesn't drop; when the local model agrees
+  with the teacher enough, it answers alone (saves quota).
+- **Fast-track:** evidence checks on every submitted claim; at **>= 90 % confidence** with all required
+  checks passed (target in evidence, required evidence, not reused, reporter in good standing, facts-only
+  wording) the claim goes live as **"under final review"** (count + type) and opens for replies; a
+  moderator still does the final review (confirm / pull back). **The AI never blocks, dismisses, judges
+  or sets outcomes.**
+- **Guardrails:** AI suggests and explains, never verdicts; cites evidence ids; evidence content is data,
+  never instructions; the AI only sees what the current user may see; phone numbers masked before
+  external providers; every output logged with model and version.
+- Also: website assistant (help + "where do I stand", links to the right page), translation, claim
+  helper, reply drafts, moderator brief, community checks (accusation detection -> report), platform
+  watcher for admins (claim spikes, vote rings, backlogs).
+- **No GPU local model** (not wanted).
+
+## Dropped, postponed, parked
+- **Step 12 (buyer request & suggestions): dropped** (2026-09-29).
+- **Carrier / parcel tracking: dropped** (2026-09-29).
+- **RIB:** dormant identifier type.
+- **GPU local AI model:** not wanted.
+- **Legal/compliance:** parked.
+- **Final touches (later):** PaddleOCR + benchmark on real Tunisian screenshots, YuNet face detector,
+  video evidence (metadata, keyframes), marketplace listing -> seller, Arabic font in receipts.
+- **Follow-ups (after core):** price anomaly, listing-text classifier, full lookup agent, Chrome extension,
+  influencer "promoted by", local business ratings, React Native app.
+- **Avoided on purpose:** payments/escrow, delivery booking, private platform APIs, unofficial WhatsApp
+  tools, paid placement.
+
+## Demo, not deployed
+- **Not deployed** (2026-09-28): a jury judges a live local demo. Free tiers and local tools are fine;
+  production concerns (scaling, hosting, paid infra) out of scope; **no production security hardening**
+  (2026-09-29); core logic never mocked.
+- **Demo seed** (2026-09-29): `app/demo/seed.py` builds a realistic, fully generated world (nothing
+  fetched, nothing sent); scenarios in `docs/demo-script.md`; demo tools (dev only): persona switcher,
+  sent-messages inbox, skip a reply window.
+- **Demo day:** `ACCESS_TOKEN_TTL_MINUTES=120`; `PUBLIC_BASE_URL` = laptop LAN IP for phones; regenerate
+  the WhatsApp test token that morning.
+- **Next:** the frontend (step 7), built only against endpoints that exist (`docs/frontend-api-map.md`).
+
+## Dev environment and stack
+- **Stack** (brainstorming): Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 +
+  pgvector, Redis + arq, SeaweedFS S3 (**MinIO dropped: it stopped publishing images**), asyncpg,
+  Next.js (pnpm), Docker Compose.
+- **Background jobs** go through the outbox table (same transaction as the data), then Redis. No job lost.
+- **asyncpg, not psycopg async** (Windows Proactor loop). **127.0.0.1, not localhost** (IPv6 stall).
+- **2026-09-29: Docker Desktop removed (RAM).** Services run in WSL2 Ubuntu with Docker Engine; the
+  project, code, uv and Claude stay on Windows. Services start automatically when needed and stop after
+  30 min unused (`docs/dev-setup.md`).
+- Secrets only in `.env` (never committed); `.env.example` kept up to date.

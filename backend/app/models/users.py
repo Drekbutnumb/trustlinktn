@@ -19,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -47,6 +48,8 @@ class User(UUIDPk, Timestamps, Base):
     display_name: Mapped[str | None] = mapped_column(String(64))
     language: Mapped[str] = mapped_column(String(2), server_default="ar")
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # e.g. {"personalization": true, "tour_done": ["buyer"], "theme": "dark"}
+    preferences: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
 
 
 class OtpChallenge(UUIDPk, CreatedAt, Base):

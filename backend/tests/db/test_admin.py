@@ -43,18 +43,20 @@ async def test_admin_only(api, signup, mod):
 
 
 async def test_stats(api, admin, session):
-    # claim.submitted has no handler yet (AI step): parked, not a stuck worker.
-    session.add(OutboxJob(job_type="claim.submitted", payload={}))
+    # claim.submitted has a handler now (AI analysis): waiting like claim.approved.
+    # A job type without a handler is parked, not a stuck worker.
+    session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))
     session.add(OutboxJob(job_type="claim.approved", payload={"claim_id": "x"}))
+    session.add(OutboxJob(job_type="test.no_handler", payload={}))
     await session.commit()
     body = (await api.get("/api/v1/admin/stats", headers=admin[0])).json()
     assert body["users"]["by_role"]["admin"] == 1
     assert set(body["queues"]) >= {"claims_to_review", "stores_to_review", "claims_disputed"}
-    assert (body["queues"]["jobs_waiting"], body["queues"]["jobs_parked"]) == (1, 1)
+    assert (body["queues"]["jobs_waiting"], body["queues"]["jobs_parked"]) == (2, 1)
     parked = (await api.get("/api/v1/admin/jobs?state=parked", headers=admin[0])).json()
-    assert [j["job_type"] for j in parked] == ["claim.submitted"]
+    assert [j["job_type"] for j in parked] == ["test.no_handler"]
     waiting = (await api.get("/api/v1/admin/jobs?state=waiting", headers=admin[0])).json()
-    assert [j["job_type"] for j in waiting] == ["claim.approved"]
+    assert sorted(j["job_type"] for j in waiting) == ["claim.approved", "claim.submitted"]
 
 
 async def test_stats_timeseries(api, signup, admin):
@@ -163,6 +165,59 @@ async def test_settings_limits_and_word_lists(api, admin):
     ]
     r = await api.put("/api/v1/admin/settings/label_words", json={"value": 3}, headers=admin[0])
     assert r.json()["error"]["code"] == "invalid_setting"
+
+
+async def test_settings_objects_and_nested_lists(api, admin):
+    async def put(key, value):
+        return await api.put(
+            f"/api/v1/admin/settings/{key}", json={"value": value}, headers=admin[0]
+        )
+
+    def value_of(r, key):
+        assert r.status_code == 200, r.text
+        return next(s for s in r.json() if s["key"] == key)["value"]
+
+    # A new provider takes the shape of the known ones.
+    limits = {"gemini": {"per_minute": 4, "per_day": 100}, "mistral": {"per_minute": 2}}
+    assert value_of(await put("ai_provider_limits", limits), "ai_provider_limits") == limits
+    weights = {"not_interested": -5, "view": 0.5}  # negative only where the default is
+    assert value_of(await put("feed_affinity_weights", weights), "feed_affinity_weights") == (
+        weights
+    )
+    pins = {"assistant": "v1"}  # empty default object: plain values
+    assert value_of(await put("ai_prompt_versions", pins), "ai_prompt_versions") == pins
+    targets = {"post": ["upvote"], "comment": []}
+    got = value_of(await put("community_reaction_targets", targets), "community_reaction_targets")
+    assert got == targets
+    order = [" Groq", "gemini", "groq"]  # lists of words: trimmed, lowercased, deduplicated
+    assert value_of(await put("ai_provider_order", order), "ai_provider_order") == [
+        "groq",
+        "gemini",
+    ]
+
+    for key, value, where in (
+        ("ai_provider_limits", {"gemini": {"per_day": "lots"}}, "ai_provider_limits.gemini"),
+        ("ai_provider_limits", {"gemini": {"per_day": -1}}, "per_day can't be negative"),
+        ("ai_provider_limits", {"gemini": 5}, "ai_provider_limits.gemini expects"),
+        ("ai_provider_limits", ["gemini"], "expects"),
+        ("ai_provider_limits", {" ": {"per_day": 1}}, "empty key"),
+        ("ai_check_weights", {"target_in_evidence": True}, "target_in_evidence expects a number"),
+        ("feed_affinity_weights", {"view": -1}, "can't be negative"),
+        ("ai_prompt_versions", {"assistant": ["v1"]}, "a text, a number or true/false"),
+        ("community_reaction_targets", {"post": "upvote"}, "expects a list"),
+        ("community_reaction_targets", {"post": [1]}, "[0] expects a text"),
+        ("label_words", ["ok", 3], "label_words[1]"),
+        ("label_words", ["ok", " "], "can't be empty"),
+        ("feed_top_default_period", " ", "can't be empty"),
+        ("ai_external_enabled", 1, "true or false"),
+        ("claims_per_user_per_day", True, "a number"),
+    ):
+        r = await put(key, value)
+        assert r.status_code == 422, (key, value, r.text)
+        assert r.json()["error"]["code"] == "invalid_setting"
+        assert where in r.json()["error"]["message"], r.json()
+    # The minimum checks still apply.
+    assert (await put("score_saturation", 0.05)).json()["error"]["code"] == "invalid_setting"
 
 
 async def test_claim_types_managed_live(api, signup, admin):

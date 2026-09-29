@@ -117,6 +117,14 @@ async def test_staff_sees_breakdown(api, signup, mod, session):
     assert body["breakdown"]["params"]["saturation"] == 2.0
 
 
+async def test_score_of_unknown_claim_is_404(api, signup, mod):
+    r = await api.get(f"/api/v1/moderation/claims/{uuid.uuid4()}/score", headers=mod)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+    buyer, _ = await signup(REPORTERS[0])
+    r = await api.get(f"/api/v1/moderation/claims/{uuid.uuid4()}/score", headers=buyer)
+    assert r.status_code == 403  # staff only, never public
+
+
 async def test_dismissed_claim_drops_out(api, signup, mod, session):
     buyer, _ = await signup(REPORTERS[0])
     claim_id = await report_and_approve(api, mod, session, buyer)

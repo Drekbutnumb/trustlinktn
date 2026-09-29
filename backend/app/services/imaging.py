@@ -3,7 +3,11 @@
 No DB, no storage: easy to test and to swap implementations.
 """
 
+import asyncio
 import io
+import queue
+import threading
+from concurrent.futures import Future
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -74,6 +78,38 @@ def detect_faces(img: Image.Image) -> list[Box]:
         gray, scaleFactor=1.1, minNeighbors=5, minSize=(min_side, min_side)
     )
     return [Box(int(x), int(y), int(w), int(h)) for x, y, w, h in found]
+
+
+# OpenCV runs on one long-lived thread. On Windows its thread runtime (Concurrency) freezes
+# the process at exit once a thread that ran detectMultiScale has ended, and asyncio.to_thread
+# threads end at shutdown: the seed and the worker would never exit. A daemon thread that
+# stays alive until exit doesn't.
+_cv_jobs: queue.SimpleQueue = queue.SimpleQueue()
+_cv_start = threading.Lock()
+_cv_thread: threading.Thread | None = None
+
+
+def _cv_loop() -> None:
+    while True:
+        fn, args, fut = _cv_jobs.get()
+        if not fut.set_running_or_notify_cancel():
+            continue
+        try:
+            fut.set_result(fn(*args))
+        except BaseException as exc:  # handed to the caller
+            fut.set_exception(exc)
+
+
+async def find_faces(img: Image.Image) -> list[Box]:
+    """detect_faces off the event loop, on the OpenCV thread."""
+    global _cv_thread
+    with _cv_start:
+        if _cv_thread is None:
+            _cv_thread = threading.Thread(target=_cv_loop, name="opencv", daemon=True)
+            _cv_thread.start()
+    fut: Future = Future()
+    _cv_jobs.put((detect_faces, (img,), fut))
+    return await asyncio.wrap_future(fut)
 
 
 def render_redacted(img: Image.Image, boxes: list[Box], padding: int = 4) -> bytes:

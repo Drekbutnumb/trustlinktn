@@ -14,6 +14,9 @@ Access rules (project-context principle 7, 8b):
 - Never confirms whether an unknown target exists: unknown = all zeros.
 - Only public-facing claims count: pending_public ("under review": count + type) or
   public (reviewed). Private claims (new reporters, not yet moderated) are invisible.
+  Claims published by the AI fast-track show as "under final review" (count + type)
+  until a moderator confirms them; buyer / agent reports and the store's response
+  record only use moderator-reviewed claims.
 - Store lookups also return the store's public fact sheet (owner verified, first seen,
   name history, response record); delivery companies are public, agents never are.
 """
@@ -21,6 +24,7 @@ Access rules (project-context principle 7, 8b):
 import secrets
 import uuid
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -59,11 +63,20 @@ class AuthRequiredError(AppError):
     code = "auth_required"
 
 
+def moderator_reviewed():
+    """Public claims a moderator has reviewed (fast-tracked ones only once confirmed)."""
+    return or_(Claim.fast_tracked_at.is_(None), Claim.reviewed_by.is_not(None))
+
+
 @dataclass
 class SideFacts:
     under_review: int = 0
     # Count + type of claims under review (the claimant's type or "unclassified").
     under_review_by_type: dict[str, int] = field(default_factory=dict)
+    # Published after automatic evidence checks, waiting for a moderator's final
+    # review: count + type only, like under review (not counted as reviewed).
+    under_final_review: int = 0
+    under_final_review_by_type: dict[str, int] = field(default_factory=dict)
     reviewed_total: int = 0
     by_type: dict[str, int] = field(default_factory=dict)
     by_status: dict[str, int] = field(default_factory=dict)
@@ -294,60 +307,102 @@ class LookupService:
         return await self.identity.cluster_id_of(ident_id)
 
     async def _facts(self, cluster_id: uuid.UUID | None, direction: str) -> SideFacts:
-        facts = SideFacts()
         if cluster_id is None:
-            return facts
+            return SideFacts()
+        return (await self.side_facts_many([cluster_id], direction))[cluster_id]
+
+    async def side_facts_many(
+        self, cluster_ids: Iterable[uuid.UUID | None], direction: str
+    ) -> dict[uuid.UUID, SideFacts]:
+        """Public claim facts (counts, types, outcomes, tier) of several clusters in two
+        queries (store cards, directory, suggestions); exactly the rules of one lookup.
+        A cluster without claims gets empty facts (tier no_reports)."""
+        ids = list(dict.fromkeys(c for c in cluster_ids if c is not None))
+        out = {c: SideFacts() for c in ids}
+        if not ids:
+            return out
+        final_review = (Claim.fast_tracked_at.is_not(None) & Claim.reviewed_by.is_(None)).label(
+            "final_review"
+        )
         rows = await self.s.execute(
-            select(Claim.claim_type_code, Claim.status, Claim.visibility, Claim.outcome_code)
+            select(
+                IdentifierLink.cluster_id,
+                Claim.claim_type_code,
+                Claim.status,
+                Claim.visibility,
+                Claim.outcome_code,
+                final_review,
+            )
             .join(
                 IdentifierLink,
                 (IdentifierLink.identifier_id == Claim.target_identifier_id)
                 & IdentifierLink.removed_at.is_(None),
             )
             .where(
-                IdentifierLink.cluster_id == cluster_id,
+                IdentifierLink.cluster_id.in_(ids),
                 Claim.direction == direction,
                 Claim.visibility.in_(("pending_public", "public")),
                 Claim.status != "removed_by_moderation",
             )
         )
-        by_type: Counter[str] = Counter()
-        by_status: Counter[str] = Counter()
-        by_outcome: Counter[str] = Counter()
-        pending_by_type: Counter[str] = Counter()
-        for type_code, status, visibility, outcome in rows:
+        counters: dict[uuid.UUID, dict[str, Counter[str]]] = {
+            c: {k: Counter() for k in ("type", "status", "outcome", "pending", "final")}
+            for c in ids
+        }
+        for cluster_id, type_code, status, visibility, outcome, in_final_review in rows:
+            facts, n = out[cluster_id], counters[cluster_id]
             if visibility == "pending_public" and status == "submitted":
                 facts.under_review += 1
-                pending_by_type[type_code or "unclassified"] += 1
+                n["pending"][type_code or "unclassified"] += 1
+            elif visibility == "public" and in_final_review:
+                facts.under_final_review += 1
+                n["final"][type_code or "unclassified"] += 1
             elif visibility == "public":
                 facts.reviewed_total += 1
-                by_type[type_code or "unclassified"] += 1
-                by_status[status] += 1
+                n["type"][type_code or "unclassified"] += 1
+                n["status"][status] += 1
                 if outcome:
-                    by_outcome[outcome] += 1
-        facts.by_type, facts.by_status = dict(by_type), dict(by_status)
-        facts.by_outcome = dict(by_outcome)
-        facts.under_review_by_type = dict(pending_by_type)
-        facts.tier = await self._tier(cluster_id, direction, facts)
-        return facts
+                    n["outcome"][outcome] += 1
+        for cluster_id, facts in out.items():
+            n = counters[cluster_id]
+            facts.by_type, facts.by_status = dict(n["type"]), dict(n["status"])
+            facts.by_outcome = dict(n["outcome"])
+            facts.under_review_by_type = dict(n["pending"])
+            facts.under_final_review_by_type = dict(n["final"])
+        await self._tiers(out, direction)
+        return out
 
-    async def _tier(self, cluster_id: uuid.UUID, direction: str, facts: SideFacts) -> str:
+    async def _tiers(self, facts_by_cluster: dict[uuid.UUID, SideFacts], direction: str) -> None:
         # Without reviewed claims the tier follows the facts of this request, never a
         # stored row (it may predate a new pending claim, a dismissal or a split).
-        if not facts.reviewed_total:
-            return "under_review" if facts.under_review else "no_reports"
+        # Same order as trust_score.compute.
+        reviewed = []
+        for cluster_id, facts in facts_by_cluster.items():
+            if facts.reviewed_total:
+                reviewed.append(cluster_id)
+            elif facts.under_final_review:
+                facts.tier = "under_final_review"
+            else:
+                facts.tier = "under_review" if facts.under_review else "no_reports"
+        if not reviewed:
+            return
         side = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}[
             direction
         ]
-        stored = await self.s.scalar(
-            select(TrustScore.tier).where(
-                TrustScore.cluster_id == cluster_id, TrustScore.side == side
-            )
+        stored = dict(
+            (
+                await self.s.execute(
+                    select(TrustScore.cluster_id, TrustScore.tier).where(
+                        TrustScore.cluster_id.in_(reviewed), TrustScore.side == side
+                    )
+                )
+            ).all()
         )
-        if stored and stored not in ("no_reports", "under_review"):
-            return stored
-        # Not computed yet (the worker runs right after each moderation event).
-        return "single_report"
+        for cluster_id in reviewed:
+            tier = stored.get(cluster_id)
+            # Not computed yet (the worker runs right after each moderation event).
+            ok = tier and tier not in ("no_reports", "under_review", "under_final_review")
+            facts_by_cluster[cluster_id].tier = tier if ok else "single_report"
 
     async def _buyer_report(
         self,
@@ -388,6 +443,7 @@ class LookupService:
                     Claim.direction == direction,
                     Claim.visibility == "public",
                     Claim.status != "removed_by_moderation",
+                    moderator_reviewed(),
                 )
                 .order_by(Claim.incident_date.desc())
             )
@@ -481,6 +537,7 @@ class LookupService:
                         Claim.direction == "buyer_to_seller",
                         Claim.visibility == "public",
                         Claim.status != "removed_by_moderation",
+                        moderator_reviewed(),
                     )
                 )
             ).all()
@@ -494,6 +551,7 @@ class LookupService:
             facts.owner_verified
             or claims.reviewed_total
             or claims.under_review
+            or claims.under_final_review
             or commerce.orders_delivered_confirmed
             or commerce.ratings.count
             or photos.photos_indexed

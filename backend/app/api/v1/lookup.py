@@ -40,12 +40,16 @@ class SideOut(BaseModel):
     under_review: int
     # Under review: count + type only (no details, no verdict).
     under_review_by_type: dict[str, int]
+    # Published after automatic evidence checks, waiting for a moderator's final
+    # review: count + type only (not counted as reviewed).
+    under_final_review: int = 0
+    under_final_review_by_type: dict[str, int] = {}
     reviewed_total: int
     by_type: dict[str, int]
     by_status: dict[str, int]
     by_outcome: dict[str, int]
-    # no_reports | under_review | resolved | disputed | single_report |
-    # multiple_reports | corroborated
+    # no_reports | under_review | under_final_review | resolved | disputed |
+    # single_report | multiple_reports | corroborated
     tier: str
 
     @classmethod
@@ -259,27 +263,48 @@ def _ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-@router.post("/store", response_model=LookupOut)
+@router.post("/store", response_model=LookupOut, summary="Look up a store")
 async def lookup_store(body: StoreLookupIn, request: Request, svc: Service) -> LookupOut:
-    """Public. Paste a store link (Facebook, Instagram, TikTok, Tayara, Marketplace)."""
+    """Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,
+    Instagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'
+    claims (`claims_by_buyers`: under review / under final review as count + type,
+    reviewed claims by type, status and outcome, the evidence tier), the store's fact
+    sheet, photo facts and confirmed orders. Never a verdict, never linked numbers; an
+    unknown store is all zeros (`link_unresolved` = a share link we couldn't match: ask
+    for the page address). Logged.
+
+    Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
+    invalid_identifier` (not a supported store link), `429 rate_limited`."""
     result = await svc.store(body.url, user=None, ip=_ip(request))
     await svc.s.commit()
     return LookupOut.of(result)
 
 
-@router.post("/phone", response_model=LookupOut)
+@router.post("/phone", response_model=LookupOut, summary="Look up a phone number")
 async def lookup_phone(
     body: PhoneLookupIn, request: Request, user: CurrentUser, svc: Service
 ) -> LookupOut:
-    """Signed-in users. Values go in the body, never the URL."""
+    """Signed-in, active account (rate-limited per day, not for your own number). The
+    number goes in the body, never the URL. Everyone sees `claims_by_buyers` (the number
+    as a seller). Claims by stores about the number as a buyer, and as a delivery agent:
+    facts for the number's owner (`is_self`) and staff; verified stores get the private
+    `buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);
+    everyone else: null. Unknown number = all zeros.
+
+    Errors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422
+    invalid_identifier` (not a phone number), `429 rate_limited`."""
     result = await svc.phone(body.phone, user=user, ip=_ip(request))
     await svc.s.commit()
     return LookupOut.of(result)
 
 
-@router.post("/carrier", response_model=LookupOut)
+@router.post("/carrier", response_model=LookupOut, summary="Look up a delivery company")
 async def lookup_carrier(body: CarrierLookupIn, request: Request, svc: Service) -> LookupOut:
-    """Public. Reports against a delivery company + its delivery stats from real orders."""
+    """Public, no sign-in (rate-limited per IP). Claims against a delivery company
+    (`claims_as_delivery`) + its delivery stats from real orders (`delivery_stats`).
+    Companies only: individual delivery agents are never public. Codes: `listCarriers`.
+
+    Errors: `404 not_found` (unknown or inactive company), `429 rate_limited`."""
     result = await svc.carrier(body.carrier, user=None, ip=_ip(request))
     await svc.s.commit()
     return LookupOut.of(result)
@@ -303,8 +328,11 @@ class CarrierOut(BaseModel):
         )
 
 
-@router.get("/carriers", response_model=list[CarrierOut])
+@router.get("/carriers", response_model=list[CarrierOut], summary="Delivery companies")
 async def list_carriers(svc: Service) -> list[CarrierOut]:
-    """Public. Every active delivery company with its facts. Companies only:
-    individual delivery agents are never listed or public."""
+    """Public, no sign-in. Every active delivery company with the facts on claims
+    against it and its delivery stats. Companies only: individual delivery agents are
+    never listed or public.
+
+    Errors: none specific."""
     return [CarrierOut.of(c) for c in await svc.carriers()]

@@ -1,0 +1,1552 @@
+{
+  "version": 1,
+  "_about": "Help knowledge base of the assistant (a1). Topic ids are also the labels of the internal help_intent model (a2); 'aliases' lists other labels that mean the same topic. 'routes' = web app pages where the topic is relevant (page context). 'actions' = ids from the actions table. Edit freely: the assistant reloads it on start. 'help_center': false hides a topic from the help center list.",
+  "actions": {
+    "check_store": {
+      "route": "/check",
+      "label": {
+        "en": "Check a store",
+        "fr": "Vérifier une boutique",
+        "ar": "تحقّق من متجر"
+      }
+    },
+    "check_phone": {
+      "route": "/check?tab=phone",
+      "label": {
+        "en": "Check a phone number",
+        "fr": "Vérifier un numéro",
+        "ar": "تحقّق من رقم"
+      }
+    },
+    "check_delivery": {
+      "route": "/check?tab=delivery",
+      "label": {
+        "en": "Check a delivery company",
+        "fr": "Vérifier un transporteur",
+        "ar": "تحقّق من شركة توصيل"
+      }
+    },
+    "file_claim": {
+      "route": "/claims/new",
+      "label": {
+        "en": "File a claim",
+        "fr": "Déposer une réclamation",
+        "ar": "تقديم شكوى"
+      }
+    },
+    "claim_helper": {
+      "route": "/claims/new?helper=1",
+      "label": {
+        "en": "Write it with the claim helper",
+        "fr": "Rédiger avec l'assistant",
+        "ar": "اكتبها مع المساعد"
+      }
+    },
+    "report_delivery": {
+      "route": "/claims/new?direction=to_delivery",
+      "label": {
+        "en": "Report a delivery problem",
+        "fr": "Signaler un problème de livraison",
+        "ar": "الإبلاغ عن مشكلة توصيل"
+      }
+    },
+    "report_buyer": {
+      "route": "/claims/new?direction=seller_to_buyer",
+      "label": {
+        "en": "Report a buyer",
+        "fr": "Signaler un acheteur",
+        "ar": "الإبلاغ عن مشترٍ"
+      }
+    },
+    "my_claims": {
+      "route": "/me/claims",
+      "label": {
+        "en": "My claims",
+        "fr": "Mes réclamations",
+        "ar": "شكاواي"
+      }
+    },
+    "claims_about_me": {
+      "route": "/me/claims-against",
+      "label": {
+        "en": "Claims about me",
+        "fr": "Réclamations me concernant",
+        "ar": "الشكاوى المتعلقة بي"
+      }
+    },
+    "notifications": {
+      "route": "/notifications",
+      "label": {
+        "en": "Notifications",
+        "fr": "Notifications",
+        "ar": "الإشعارات"
+      }
+    },
+    "verify_store": {
+      "route": "/stores/verify",
+      "label": {
+        "en": "Verify my store",
+        "fr": "Vérifier ma boutique",
+        "ar": "توثيق متجري"
+      }
+    },
+    "my_stores": {
+      "route": "/me/stores",
+      "label": {
+        "en": "My stores",
+        "fr": "Mes boutiques",
+        "ar": "متاجري"
+      }
+    },
+    "order_book": {
+      "route": "/store/orders",
+      "label": {
+        "en": "Order book",
+        "fr": "Carnet de commandes",
+        "ar": "دفتر الطلبات"
+      }
+    },
+    "my_orders": {
+      "route": "/me/orders",
+      "label": {
+        "en": "My orders",
+        "fr": "Mes commandes",
+        "ar": "طلباتي"
+      }
+    },
+    "original_photos": {
+      "route": "/store/photos",
+      "label": {
+        "en": "Register original photos",
+        "fr": "Enregistrer mes photos",
+        "ar": "تسجيل صوري الأصلية"
+      }
+    },
+    "trust_card": {
+      "route": "/store/card",
+      "label": {
+        "en": "My trust card",
+        "fr": "Ma carte de confiance",
+        "ar": "بطاقة الثقة"
+      }
+    },
+    "appeals": {
+      "route": "/me/appeals",
+      "label": {
+        "en": "My appeals",
+        "fr": "Mes recours",
+        "ar": "طعوني"
+      }
+    },
+    "communities": {
+      "route": "/communities",
+      "label": {
+        "en": "Communities",
+        "fr": "Communautés",
+        "ar": "المجتمعات"
+      }
+    },
+    "sign_in": {
+      "route": "/signin",
+      "label": {
+        "en": "Sign in",
+        "fr": "Se connecter",
+        "ar": "تسجيل الدخول"
+      }
+    },
+    "profile": {
+      "route": "/me",
+      "label": {
+        "en": "My profile",
+        "fr": "Mon profil",
+        "ar": "ملفي"
+      }
+    },
+    "help_tiers": {
+      "route": "/help/tiers",
+      "label": {
+        "en": "What tiers mean",
+        "fr": "Les niveaux expliqués",
+        "ar": "معنى المستويات"
+      }
+    },
+    "moderation": {
+      "route": "/moderation",
+      "label": {
+        "en": "Moderation queue",
+        "fr": "File de modération",
+        "ar": "قائمة الإشراف"
+      }
+    },
+    "help": {
+      "route": "/help",
+      "label": {
+        "en": "Help center",
+        "fr": "Centre d'aide",
+        "ar": "مركز المساعدة"
+      }
+    }
+  },
+  "topics": [
+    {
+      "id": "check_store",
+      "aliases": [
+        "lookup_store",
+        "check_seller",
+        "store_lookup",
+        "is_store_safe"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check",
+        "/lookup",
+        "/c/"
+      ],
+      "title": {
+        "en": "Check a store before buying",
+        "fr": "Vérifier une boutique avant d'acheter",
+        "ar": "التحقق من متجر قبل الشراء"
+      },
+      "keywords": [
+        "check store",
+        "check a store",
+        "check seller",
+        "is this store",
+        "store safe",
+        "store reliable",
+        "verify store link",
+        "vérifier boutique",
+        "vérifier une boutique",
+        "boutique fiable",
+        "page fiable",
+        "est ce que la boutique",
+        "lien de la boutique",
+        "nthabet",
+        "nchouf el page",
+        "page mte3",
+        "7anout",
+        "hanout",
+        "el page hedhi",
+        "tayara",
+        "instagram",
+        "tiktok",
+        "facebook page",
+        "متجر",
+        "حانوت",
+        "الصفحة",
+        "نثبت",
+        "موثوق",
+        "lookup",
+        "fiable",
+        "safe to buy"
+      ],
+      "answer": {
+        "en": "Paste the store's link (Facebook, Instagram, TikTok or Tayara) in Check. No account is needed. You see facts: the evidence tier (for example 'No reports' or 'Reports under review'), claim types and how they ended, whether the owner is verified, the store's age, its name changes, and whether its photos appear on other stores. It describes the evidence, never the person.",
+        "fr": "Collez le lien de la boutique (Facebook, Instagram, TikTok ou Tayara) dans Vérifier. Aucun compte n'est nécessaire. Vous voyez des faits : le niveau des preuves (par ex. « Aucun signalement » ou « Signalements en cours d'examen »), les types de réclamations et comment elles se sont terminées, si le propriétaire est vérifié, l'âge de la boutique, ses changements de nom et si ses photos apparaissent sur d'autres boutiques. Cela décrit les preuves, jamais la personne.",
+        "ar": "الصق رابط المتجر (فيسبوك أو إنستغرام أو تيك توك أو تيارة) في صفحة التحقق، دون حاجة إلى حساب. ستظهر لك وقائع فقط: مستوى الأدلة (مثل «لا توجد بلاغات» أو «بلاغات قيد المراجعة»)، أنواع الشكاوى وكيف انتهت، هل المالك موثّق، عمر المتجر، تغييرات اسمه، وهل صوره موجودة في متاجر أخرى. النتيجة تصف الأدلة، لا الشخص."
+      },
+      "actions": [
+        "check_store",
+        "help_tiers"
+      ]
+    },
+    {
+      "id": "check_phone",
+      "aliases": [
+        "lookup_phone",
+        "check_number",
+        "phone_lookup"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check"
+      ],
+      "title": {
+        "en": "Check a phone number",
+        "fr": "Vérifier un numéro de téléphone",
+        "ar": "التحقق من رقم هاتف"
+      },
+      "keywords": [
+        "phone number",
+        "check number",
+        "check a number",
+        "numero",
+        "numéro",
+        "vérifier un numéro",
+        "numéro de téléphone",
+        "ra9m",
+        "raqm",
+        "noumrou",
+        "el num",
+        "whatsapp number",
+        "رقم",
+        "الرقم",
+        "نومرو",
+        "tel",
+        "téléphone"
+      ],
+      "answer": {
+        "en": "Checking a phone number needs an account confirmed by SMS code, and checks are limited per day. You see the reviewed claims buyers filed about that number. Claims from stores about buyers are shown only to verified stores (with the full number) and to the number's owner. Nobody can browse a list of reported people.",
+        "fr": "Vérifier un numéro nécessite un compte confirmé par code SMS, avec un nombre limité de vérifications par jour. Vous voyez les réclamations examinées déposées par des acheteurs sur ce numéro. Les réclamations de boutiques contre des acheteurs ne sont visibles que par les boutiques vérifiées (avec le numéro complet) et par le titulaire du numéro. Personne ne peut parcourir une liste de personnes signalées.",
+        "ar": "التحقق من رقم هاتف يتطلب حسابًا مؤكَّدًا برمز SMS، وعدد عمليات التحقق محدود يوميًا. ستظهر لك الشكاوى المراجَعة التي قدّمها مشترون بخصوص هذا الرقم. أمّا شكاوى المتاجر ضد المشترين فلا يراها إلا المتاجر الموثّقة (بالرقم الكامل) وصاحب الرقم نفسه. لا يمكن لأحد تصفّح قائمة بالأشخاص المُبلَّغ عنهم."
+      },
+      "actions": [
+        "check_phone",
+        "sign_in"
+      ]
+    },
+    {
+      "id": "tiers",
+      "aliases": [
+        "tier_meaning",
+        "what_tiers_mean",
+        "trust_tiers",
+        "score"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check",
+        "/help/tiers"
+      ],
+      "title": {
+        "en": "What the tiers mean",
+        "fr": "Ce que signifient les niveaux",
+        "ar": "معنى المستويات"
+      },
+      "keywords": [
+        "tier",
+        "tiers",
+        "level",
+        "niveau",
+        "niveaux",
+        "corroborated",
+        "corroboré",
+        "under review",
+        "en cours d'examen",
+        "disputed",
+        "contesté",
+        "multiple reports",
+        "single report",
+        "no reports",
+        "resolved",
+        "résolu",
+        "score",
+        "note",
+        "trust score",
+        "mosta",
+        "مستوى",
+        "المستويات",
+        "قيد المراجعة",
+        "مؤكد",
+        "what does it mean",
+        "ça veut dire",
+        "chnowa ma3neha",
+        "ma3na"
+      ],
+      "answer": {
+        "en": "Tiers describe the state of the evidence, never the person: No reports; Reports under review (not checked yet); Single report; Multiple reports (from independent people); Corroborated reports (several independent reviewed claims, confirmed by a moderator); Disputed (the other side answered with evidence); Resolved (settled by agreement). Only moderator-reviewed claims count, and one person counts once. The internal score is never shown.",
+        "fr": "Les niveaux décrivent l'état des preuves, jamais la personne : Aucun signalement ; Signalements en cours d'examen (pas encore vérifiés) ; Signalement unique ; Signalements multiples (de personnes indépendantes) ; Signalements corroborés (plusieurs réclamations indépendantes examinées, confirmé par un modérateur) ; Contesté (l'autre partie a répondu avec des preuves) ; Résolu (réglé à l'amiable). Seules les réclamations examinées comptent, et une personne compte une seule fois. Le score interne n'est jamais affiché.",
+        "ar": "المستويات تصف حالة الأدلة وليس الشخص: لا توجد بلاغات؛ بلاغات قيد المراجعة (لم تُفحص بعد)؛ بلاغ واحد؛ بلاغات متعددة (من أشخاص مستقلين)؛ بلاغات مؤكَّدة (عدة شكاوى مستقلة مراجَعة يؤكدها مشرف)؛ متنازع عليها (ردّ الطرف الآخر بأدلة)؛ تمت التسوية (بالاتفاق). لا تُحتسب إلا الشكاوى التي راجعها مشرف، والشخص الواحد يُحتسب مرة واحدة. النقاط الداخلية لا تُعرض أبدًا."
+      },
+      "actions": [
+        "help_tiers",
+        "check_store"
+      ]
+    },
+    {
+      "id": "file_claim",
+      "aliases": [
+        "report_store",
+        "report_seller",
+        "how_to_report",
+        "new_claim",
+        "create_claim"
+      ],
+      "audience": "all",
+      "routes": [
+        "/claims/new"
+      ],
+      "title": {
+        "en": "File a claim",
+        "fr": "Déposer une réclamation",
+        "ar": "تقديم شكوى"
+      },
+      "keywords": [
+        "file a claim",
+        "report a store",
+        "report a seller",
+        "complain",
+        "complaint",
+        "how to report",
+        "report",
+        "réclamation",
+        "déposer",
+        "signaler",
+        "plainte",
+        "porter plainte",
+        "nbalagh",
+        "nbalegh",
+        "nechki",
+        "nechtki",
+        "cheki",
+        "chkeya",
+        "tbalagh",
+        "شكوى",
+        "نبلغ",
+        "بلاغ",
+        "نشكي",
+        "claim",
+        "sara9ni",
+        "khdhe flousi",
+        "ma b3athlich",
+        "sarkatni",
+        "sarkouni",
+        "sarkni",
+        "nbalagh 3la",
+        "tbalagh 3la",
+        "ma wsolnich",
+        "ma jatnich",
+        "arnaque",
+        "scam"
+      ],
+      "answer": {
+        "en": "Sign in with your phone, then open 'File a claim': paste the store link or number, write a title and what happened (Derja, French or English are fine) and add evidence (at least one file). Picking a type is optional; it shows the evidence usually needed. A moderator reviews it before details become public. A claim can't be deleted, only settled by agreement. The claim helper can turn your story into a clear draft.",
+        "fr": "Connectez-vous avec votre téléphone, puis ouvrez « Déposer une réclamation » : collez le lien de la boutique ou le numéro, écrivez un titre et ce qui s'est passé (derja, français ou anglais) et ajoutez des preuves (au moins un fichier). Le type est facultatif ; il affiche les preuves habituellement demandées. Un modérateur l'examine avant que les détails soient publics. Une réclamation ne peut pas être supprimée, seulement réglée à l'amiable. L'assistant de rédaction peut transformer votre récit en brouillon clair.",
+        "ar": "سجّل الدخول برقم هاتفك ثم افتح «تقديم شكوى»: الصق رابط المتجر أو الرقم، واكتب عنوانًا وما حدث (بالدارجة أو الفرنسية أو الإنجليزية)، وأضف أدلة (ملف واحد على الأقل). اختيار النوع اختياري ويعرض الأدلة المطلوبة عادةً. يراجعها مشرف قبل نشر التفاصيل. لا يمكن حذف الشكوى، بل تسويتها بالاتفاق فقط. ويمكن لمساعد الكتابة تحويل قصتك إلى مسودة واضحة."
+      },
+      "actions": [
+        "file_claim",
+        "claim_helper"
+      ]
+    },
+    {
+      "id": "evidence",
+      "aliases": [
+        "what_evidence",
+        "proof",
+        "evidence_needed"
+      ],
+      "audience": "all",
+      "routes": [
+        "/claims/new",
+        "/claims/"
+      ],
+      "title": {
+        "en": "What evidence to add",
+        "fr": "Quelles preuves ajouter",
+        "ar": "ما الأدلة التي تضيفها"
+      },
+      "keywords": [
+        "evidence",
+        "proof",
+        "screenshot",
+        "capture",
+        "preuve",
+        "preuves",
+        "capture d'écran",
+        "unboxing",
+        "video",
+        "vidéo",
+        "receipt",
+        "reçu",
+        "tracking",
+        "suivi",
+        "call log",
+        "journal d'appels",
+        "dalil",
+        "adilla",
+        "screen",
+        "tsawer",
+        "taswira",
+        "دليل",
+        "أدلة",
+        "صورة",
+        "فيديو",
+        "وصل",
+        "what do i need",
+        "quoi fournir"
+      ],
+      "answer": {
+        "en": "The strongest evidence: the chat where the order was confirmed (product, size, price, date), payment proof (D17, Flouci, mandat, transfer), tracking or delivery slip, call logs, and an unboxing video filmed when you open the parcel. Every claim and every reply needs its own evidence. Your files are private: only the two parties and moderators can see them.",
+        "fr": "Les preuves les plus fortes : la discussion où la commande a été confirmée (produit, taille, prix, date), la preuve de paiement (D17, Flouci, mandat, virement), le suivi ou le bon de livraison, le journal d'appels et une vidéo de déballage filmée à l'ouverture du colis. Chaque réclamation et chaque réponse a besoin de ses propres preuves. Vos fichiers sont privés : seuls les deux parties et les modérateurs les voient.",
+        "ar": "أقوى الأدلة: المحادثة التي تم فيها تأكيد الطلب (المنتج، المقاس، السعر، التاريخ)، إثبات الدفع (D17، Flouci، حوالة، تحويل)، التتبع أو وصل التسليم، سجل المكالمات، وفيديو فتح الطرد عند استلامه. كل شكوى وكل رد يحتاج إلى أدلته الخاصة. ملفاتك خاصة: لا يراها إلا الطرفان والمشرفون."
+      },
+      "actions": [
+        "file_claim"
+      ]
+    },
+    {
+      "id": "claim_process",
+      "aliases": [
+        "what_happens_next",
+        "claim_status",
+        "after_filing",
+        "review_time"
+      ],
+      "audience": "all",
+      "routes": [
+        "/me/claims",
+        "/claims/"
+      ],
+      "title": {
+        "en": "What happens after filing",
+        "fr": "Ce qui se passe après le dépôt",
+        "ar": "ماذا يحدث بعد تقديم الشكوى"
+      },
+      "keywords": [
+        "what happens",
+        "after filing",
+        "next step",
+        "how long",
+        "review",
+        "moderator",
+        "status",
+        "et après",
+        "combien de temps",
+        "étape",
+        "examen",
+        "modérateur",
+        "chnowa ba3d",
+        "9adech",
+        "qaddech",
+        "wa9tech",
+        "mourakib",
+        "ماذا بعد",
+        "مراجعة",
+        "مشرف",
+        "كم من الوقت",
+        "pending",
+        "en attente"
+      ],
+      "answer": {
+        "en": "After you file, your claim waits for a moderator. If you are an established reporter, the store meanwhile shows 'reports under review' (count and type only). Once approved, the other side is notified and gets a reply window (usually 14 days). The claim can then be answered, settled by agreement, or closed by a moderator with a written reason. You get a notification at each step.",
+        "fr": "Après le dépôt, votre réclamation attend un modérateur. Si vous êtes un déclarant établi, la boutique affiche entre-temps « signalements en cours d'examen » (nombre et type seulement). Une fois approuvée, l'autre partie est notifiée et dispose d'un délai de réponse (en général 14 jours). Ensuite, elle peut recevoir une réponse, être réglée à l'amiable ou être clôturée par un modérateur avec un motif écrit. Vous êtes notifié à chaque étape.",
+        "ar": "بعد التقديم تنتظر شكواك مراجعة مشرف. إذا كنت مُبلِّغًا موثوقًا، يظهر على المتجر في الأثناء «بلاغات قيد المراجعة» (العدد والنوع فقط). بعد الموافقة يُبلَّغ الطرف الآخر وتُمنح له مهلة للرد (عادةً 14 يومًا). بعدها قد يُرَدّ عليها أو تُسوّى بالاتفاق أو يغلقها مشرف مع تعليل مكتوب. ستصلك إشعارات في كل مرحلة."
+      },
+      "actions": [
+        "my_claims",
+        "notifications"
+      ]
+    },
+    {
+      "id": "reply_claim",
+      "aliases": [
+        "someone_reported_me",
+        "respond_claim",
+        "right_of_reply",
+        "answer_claim"
+      ],
+      "audience": "all",
+      "routes": [
+        "/me/claims-against",
+        "/claims/"
+      ],
+      "title": {
+        "en": "Reply to a claim about you",
+        "fr": "Répondre à une réclamation vous concernant",
+        "ar": "الرد على شكوى تخصك"
+      },
+      "keywords": [
+        "reported me",
+        "claim about me",
+        "claim against me",
+        "reply",
+        "respond",
+        "answer",
+        "défendre",
+        "répondre",
+        "réponse",
+        "on m'a signalé",
+        "contre moi",
+        "baligh 3lia",
+        "balghou 3lia",
+        "chkew biya",
+        "nrod",
+        "njaweb",
+        "نرد",
+        "ضدي",
+        "بلغوا علي",
+        "رد",
+        "right of reply",
+        "droit de réponse",
+        "reported my number",
+        "someone reported",
+        "reported my store",
+        "claim about my number",
+        "3amlouli chkeya",
+        "balghou 3la noumrou",
+        "rod 3la chkeya"
+      ],
+      "answer": {
+        "en": "If a claim is about your number, sign in with that number: you see it under 'Claims about me'. For a store, verify that you own it first. Once a moderator has made the claim public, you can reply with your own evidence (up to 3 entries per side) before the deadline. Entries can't be edited; add a new one to correct. A late reply with evidence can reopen a claim marked 'not answered'.",
+        "fr": "Si une réclamation concerne votre numéro, connectez-vous avec ce numéro : elle apparaît dans « Réclamations me concernant ». Pour une boutique, vérifiez d'abord que vous en êtes le propriétaire. Dès qu'un modérateur l'a rendue publique, vous pouvez répondre avec vos propres preuves (jusqu'à 3 messages par partie) avant l'échéance. Les messages ne se modifient pas : ajoutez-en un nouveau pour corriger. Une réponse tardive avec preuves peut rouvrir une réclamation marquée « sans réponse ».",
+        "ar": "إذا كانت الشكوى تخص رقمك، سجّل الدخول بهذا الرقم لتجدها في «الشكاوى المتعلقة بي». وإذا كانت تخص متجرًا، وثّق ملكيتك له أولًا. بعد أن ينشرها مشرف، يمكنك الرد بأدلتك الخاصة (حتى 3 ردود لكل طرف) قبل انتهاء المهلة. لا يمكن تعديل الردود، بل أضف ردًّا جديدًا للتصحيح. والرد المتأخر مع أدلة يمكنه إعادة فتح شكوى مُسجَّلة «دون رد»."
+      },
+      "actions": [
+        "claims_about_me",
+        "verify_store"
+      ]
+    },
+    {
+      "id": "outcomes",
+      "aliases": [
+        "claim_outcome",
+        "how_claims_end",
+        "result"
+      ],
+      "audience": "all",
+      "routes": [
+        "/claims/"
+      ],
+      "title": {
+        "en": "How claims end",
+        "fr": "Comment se terminent les réclamations",
+        "ar": "كيف تنتهي الشكاوى"
+      },
+      "keywords": [
+        "outcome",
+        "result",
+        "how does it end",
+        "closed",
+        "dismissed",
+        "not answered",
+        "résultat",
+        "issue",
+        "clôturé",
+        "rejeté",
+        "sans réponse",
+        "won",
+        "lost",
+        "gagné",
+        "perdu",
+        "natija",
+        "نتيجة",
+        "أغلقت",
+        "رفض",
+        "tsakret",
+        "decision",
+        "décision"
+      ],
+      "answer": {
+        "en": "Claims end with facts, never 'won' or 'lost': resolved by agreement (refunded, replaced, partially compensated...), not answered (the reply window passed), or a moderator outcome with a written reason (answered and not contradicted, answered with contradicting evidence, or dismissed). Either party can appeal a moderator outcome within 30 days.",
+        "fr": "Les réclamations se terminent par des faits, jamais « gagné » ou « perdu » : réglée à l'amiable (remboursé, remplacé, partiellement dédommagé...), sans réponse (délai dépassé), ou décision d'un modérateur avec motif écrit (répondu sans contradiction, répondu avec des preuves contraires, ou classée). Chaque partie peut faire recours contre une décision de modérateur dans les 30 jours.",
+        "ar": "تنتهي الشكاوى بوقائع، لا بـ«ربح» أو «خسارة»: تسوية بالاتفاق (استرجاع المبلغ، استبدال، تعويض جزئي...)، أو «دون رد» (انتهت المهلة)، أو قرار مشرف مع تعليل مكتوب (رُدّ عليها دون تناقض، رُدّ عليها بأدلة مخالفة، أو حُفظت). يمكن لأي طرف الطعن في قرار المشرف خلال 30 يومًا."
+      },
+      "actions": [
+        "my_claims",
+        "appeals"
+      ]
+    },
+    {
+      "id": "resolve_agreement",
+      "aliases": [
+        "settle",
+        "settlement",
+        "refund",
+        "resolution"
+      ],
+      "audience": "all",
+      "routes": [
+        "/claims/"
+      ],
+      "title": {
+        "en": "Settle a claim by agreement",
+        "fr": "Régler une réclamation à l'amiable",
+        "ar": "تسوية الشكوى بالاتفاق"
+      },
+      "keywords": [
+        "settle",
+        "settlement",
+        "agreement",
+        "refund",
+        "refunded",
+        "replace",
+        "à l'amiable",
+        "rembourser",
+        "remboursé",
+        "accord",
+        "rajja3li flousi",
+        "raja3 flous",
+        "tsala7na",
+        "t9ahemna",
+        "استرجاع",
+        "تسوية",
+        "اتفاق",
+        "flous",
+        "nrajja3",
+        "rajja3",
+        "get my money back",
+        "récupérer mon argent",
+        "remboursement"
+      ],
+      "answer": {
+        "en": "Inside an open claim, either side can propose a settlement (for example 'refunded' or 'replaced'). It applies only when the other side accepts: nobody can close a claim alone, and the person who filed it can't delete it. A settled claim shows as resolved, which weighs much less.",
+        "fr": "Dans une réclamation ouverte, chaque partie peut proposer un règlement (par ex. « remboursé » ou « remplacé »). Il ne s'applique que si l'autre partie l'accepte : personne ne peut clôturer seul, et l'auteur ne peut pas supprimer sa réclamation. Une réclamation réglée apparaît comme résolue, ce qui pèse beaucoup moins.",
+        "ar": "داخل شكوى مفتوحة، يمكن لأي طرف اقتراح تسوية (مثل «تم الاسترجاع» أو «تم الاستبدال»). لا تُطبّق إلا إذا قبلها الطرف الآخر: لا أحد يغلق الشكوى وحده، وصاحب الشكوى لا يستطيع حذفها. الشكوى المُسوّاة تظهر كـ«تمت التسوية» ووزنها أقل بكثير."
+      },
+      "actions": [
+        "my_claims",
+        "claims_about_me"
+      ]
+    },
+    {
+      "id": "appeal",
+      "aliases": [
+        "appeals",
+        "contest_decision"
+      ],
+      "audience": "all",
+      "routes": [
+        "/me/appeals"
+      ],
+      "title": {
+        "en": "Appeal a decision",
+        "fr": "Faire recours contre une décision",
+        "ar": "الطعن في قرار"
+      },
+      "keywords": [
+        "appeal",
+        "contest",
+        "unfair",
+        "wrong decision",
+        "disagree",
+        "recours",
+        "contester",
+        "injuste",
+        "pas d'accord",
+        "mauvaise décision",
+        "ta3n",
+        "nta3en",
+        "mech 3adel",
+        "ظلم",
+        "طعن",
+        "نطعن",
+        "اعتراض"
+      ],
+      "answer": {
+        "en": "You can appeal a moderator's outcome on your claim, a refused store verification or a sanction, once, within 30 days. A different moderator, never the one who decided, reviews it. If the appeal is accepted, the claim is reopened or the decision is reversed.",
+        "fr": "Vous pouvez faire recours, une seule fois et dans les 30 jours, contre une décision de modérateur sur votre réclamation, un refus de vérification de boutique ou une sanction. Un autre modérateur, jamais celui qui a décidé, l'examine. Si le recours est accepté, la réclamation est rouverte ou la décision est annulée.",
+        "ar": "يمكنك الطعن مرة واحدة وخلال 30 يومًا في قرار مشرف بخصوص شكواك، أو في رفض توثيق متجر، أو في عقوبة. يراجع الطعن مشرف آخر، وليس من اتخذ القرار. إذا قُبل الطعن تُعاد فتح الشكوى أو يُلغى القرار."
+      },
+      "actions": [
+        "appeals"
+      ]
+    },
+    {
+      "id": "verify_store",
+      "aliases": [
+        "store_verification",
+        "ownership",
+        "verify_ownership",
+        "owner_verified"
+      ],
+      "audience": "all",
+      "routes": [
+        "/stores/verify",
+        "/me/stores"
+      ],
+      "title": {
+        "en": "Verify your store",
+        "fr": "Vérifier votre boutique",
+        "ar": "توثيق متجرك"
+      },
+      "keywords": [
+        "verify my store",
+        "verify my page",
+        "store owner",
+        "owner verified",
+        "badge",
+        "ownership",
+        "code in bio",
+        "vérifier ma boutique",
+        "propriétaire",
+        "badge vérifié",
+        "code dans la bio",
+        "certifier",
+        "nwatha9",
+        "page mte3i",
+        "7anouti",
+        "boutique mte3i",
+        "توثيق",
+        "متجري",
+        "صفحتي",
+        "شارة",
+        "bio",
+        "TL-"
+      ],
+      "answer": {
+        "en": "Open 'Verify my store', paste your store link and you get a code like TL-XXXXXX (valid 48 hours). Put it in your store's bio: we check it automatically, or you upload a screenshot for a moderator. Verification lasts 90 days and gives the 'Owner verified' badge, the right to reply as the store, the order book, buyer checks and the trust card.",
+        "fr": "Ouvrez « Vérifier ma boutique », collez le lien de votre boutique et vous recevez un code du type TL-XXXXXX (valable 48 heures). Mettez-le dans la bio de votre boutique : nous le vérifions automatiquement, ou vous envoyez une capture à un modérateur. La vérification dure 90 jours et donne le badge « Propriétaire vérifié », le droit de répondre au nom de la boutique, le carnet de commandes, la vérification des acheteurs et la carte de confiance.",
+        "ar": "افتح «توثيق متجري» والصق رابط متجرك لتحصل على رمز مثل TL-XXXXXX (صالح 48 ساعة). ضعه في النبذة التعريفية لمتجرك: نتحقق منه آليًا، أو ترسل لقطة شاشة يراجعها مشرف. يدوم التوثيق 90 يومًا ويمنحك شارة «المالك موثّق»، وحق الرد باسم المتجر، ودفتر الطلبات، والتحقق من المشترين، وبطاقة الثقة."
+      },
+      "actions": [
+        "verify_store",
+        "my_stores"
+      ]
+    },
+    {
+      "id": "report_buyer",
+      "aliases": [
+        "check_buyer",
+        "buyer_check",
+        "refused_parcel",
+        "buyer_report"
+      ],
+      "audience": "all",
+      "routes": [
+        "/store/orders",
+        "/claims/new"
+      ],
+      "title": {
+        "en": "Stores: check or report a buyer",
+        "fr": "Boutiques : vérifier ou signaler un acheteur",
+        "ar": "للمتاجر: التحقق من مشترٍ أو الإبلاغ عنه"
+      },
+      "keywords": [
+        "report a buyer",
+        "check a buyer",
+        "buyer refused",
+        "refused parcel",
+        "fake order",
+        "customer refused",
+        "signaler un acheteur",
+        "vérifier un acheteur",
+        "colis refusé",
+        "client a refusé",
+        "fausse commande",
+        "retour",
+        "client",
+        "klient",
+        "rafadh el colis",
+        "ma 9bedch",
+        "ma jawebch",
+        "كليان",
+        "رفض الطرد",
+        "مشتري",
+        "حريف",
+        "7rif",
+        "buyer"
+      ],
+      "answer": {
+        "en": "Only verified stores can report buyers (for example a parcel refused after a confirmed order), with evidence such as the chat confirmation and the delivery status. After 7 days of verified ownership, a store can check a buyer by entering the full number: it sees reviewed claims only (month, type, outcome, number of different stores), never who reported or any evidence. Each result is watermarked and logged.",
+        "fr": "Seules les boutiques vérifiées peuvent signaler des acheteurs (par ex. un colis refusé après une commande confirmée), avec des preuves comme la confirmation dans la discussion et le statut de livraison. Après 7 jours de propriété vérifiée, une boutique peut vérifier un acheteur en saisissant le numéro complet : elle ne voit que les réclamations examinées (mois, type, issue, nombre de boutiques différentes), jamais qui a signalé ni les preuves. Chaque résultat est filigrané et journalisé.",
+        "ar": "لا يمكن الإبلاغ عن المشترين إلا للمتاجر الموثّقة (مثلًا طرد رُفض بعد طلب مؤكَّد)، مع أدلة مثل تأكيد الطلب في المحادثة وحالة التوصيل. بعد 7 أيام من التوثيق يمكن للمتجر التحقق من مشترٍ بإدخال الرقم كاملًا: يرى الشكاوى المراجَعة فقط (الشهر، النوع، النتيجة، عدد المتاجر المختلفة)، ولا يرى أبدًا من أبلغ ولا الأدلة. كل نتيجة تحمل علامة مائية وتُسجَّل."
+      },
+      "actions": [
+        "report_buyer",
+        "order_book",
+        "verify_store"
+      ]
+    },
+    {
+      "id": "order_book",
+      "aliases": [
+        "orders",
+        "whatsapp_confirmation",
+        "receipt",
+        "receipts"
+      ],
+      "audience": "all",
+      "routes": [
+        "/store/orders"
+      ],
+      "title": {
+        "en": "Order book, WhatsApp confirmation, receipts",
+        "fr": "Carnet de commandes, confirmation WhatsApp, reçus",
+        "ar": "دفتر الطلبات وتأكيد واتساب والوصولات"
+      },
+      "keywords": [
+        "order book",
+        "orders",
+        "new order",
+        "whatsapp",
+        "confirmation",
+        "receipt",
+        "pdf",
+        "qr",
+        "carnet de commandes",
+        "commandes",
+        "reçu",
+        "facture",
+        "commande",
+        "confirmer la commande",
+        "commande mte3i",
+        "commandet",
+        "fatoura",
+        "wasl",
+        "طلبية",
+        "طلبات",
+        "وصل",
+        "فاتورة",
+        "واتساب"
+      ],
+      "answer": {
+        "en": "Verified stores get an order book: record the buyer's number, items and delivery company. Each order runs a buyer check, prepares a WhatsApp confirmation message with a link, and can produce a PDF receipt with a QR code. When the buyer confirms they received it, it counts as a confirmed order on your store's page.",
+        "fr": "Les boutiques vérifiées disposent d'un carnet de commandes : numéro de l'acheteur, articles, transporteur. Chaque commande lance une vérification de l'acheteur, prépare un message de confirmation WhatsApp avec un lien, et peut générer un reçu PDF avec QR code. Quand l'acheteur confirme la réception, elle compte comme commande confirmée sur la page de votre boutique.",
+        "ar": "تحصل المتاجر الموثّقة على دفتر طلبات: رقم المشتري، المنتجات، شركة التوصيل. كل طلب يُجري تحققًا من المشتري، ويُحضّر رسالة تأكيد عبر واتساب مع رابط، ويمكنه إصدار وصل PDF برمز QR. عندما يؤكد المشتري الاستلام، يُحتسب طلبًا مؤكَّدًا في صفحة متجرك."
+      },
+      "actions": [
+        "order_book",
+        "verify_store"
+      ]
+    },
+    {
+      "id": "ratings",
+      "aliases": [
+        "rate_store",
+        "review_store",
+        "rating"
+      ],
+      "audience": "all",
+      "routes": [
+        "/me/orders"
+      ],
+      "title": {
+        "en": "Rate a store",
+        "fr": "Noter une boutique",
+        "ar": "تقييم متجر"
+      },
+      "keywords": [
+        "rate",
+        "rating",
+        "review",
+        "stars",
+        "noter",
+        "note",
+        "avis",
+        "étoiles",
+        "evaluation",
+        "évaluation",
+        "ta9yim",
+        "n9ayem",
+        "تقييم",
+        "نجوم",
+        "رأي"
+      ],
+      "answer": {
+        "en": "You can rate a store (4 criteria, 1 to 5) only with proof of purchase: a delivered order you confirmed, or a receipt photo checked by a moderator. One rating per order, and the store can reply once. Ratings are separate from claims.",
+        "fr": "Vous pouvez noter une boutique (4 critères, de 1 à 5) uniquement avec une preuve d'achat : une commande livrée que vous avez confirmée, ou une photo de reçu vérifiée par un modérateur. Une note par commande, et la boutique peut répondre une fois. Les notes sont séparées des réclamations.",
+        "ar": "يمكنك تقييم متجر (4 معايير من 1 إلى 5) فقط بإثبات شراء: طلب مُسلَّم أكّدته، أو صورة وصل يراجعها مشرف. تقييم واحد لكل طلب، ويمكن للمتجر الرد مرة واحدة. التقييمات منفصلة عن الشكاوى."
+      },
+      "actions": [
+        "my_orders"
+      ]
+    },
+    {
+      "id": "trust_card",
+      "aliases": [
+        "card",
+        "qr_card",
+        "is_it_really_them"
+      ],
+      "audience": "all",
+      "routes": [
+        "/store/card",
+        "/c/"
+      ],
+      "title": {
+        "en": "Trust card and 'is it really them?'",
+        "fr": "Carte de confiance et « est-ce vraiment eux ? »",
+        "ar": "بطاقة الثقة و«هل هم فعلًا؟»"
+      },
+      "keywords": [
+        "trust card",
+        "card",
+        "qr code",
+        "is it really them",
+        "impersonation",
+        "fake page",
+        "carte",
+        "carte de confiance",
+        "code qr",
+        "usurpation",
+        "fausse page",
+        "c'est vraiment",
+        "page mzayfa",
+        "page fake",
+        "بطاقة",
+        "صفحة مزيفة",
+        "انتحال",
+        "كرت"
+      ],
+      "answer": {
+        "en": "A verified store gets a public trust card page with a QR code: its facts, confirmed orders, ratings and photos. Buyers can use 'check it's really them' to see whether a phone number belongs to the verified owner (match / no match). The card stops working if the verification expires.",
+        "fr": "Une boutique vérifiée obtient une carte de confiance publique avec QR code : ses faits, commandes confirmées, notes et photos. Les acheteurs peuvent utiliser « vérifier que c'est bien eux » pour savoir si un numéro appartient au propriétaire vérifié (correspond / ne correspond pas). La carte cesse de fonctionner si la vérification expire.",
+        "ar": "يحصل المتجر الموثّق على بطاقة ثقة عامة برمز QR: وقائعه، طلباته المؤكَّدة، تقييماته وصوره. يمكن للمشترين استعمال «تحقّق أنهم هم فعلًا» لمعرفة هل رقم ما يعود للمالك الموثّق (مطابق / غير مطابق). تتوقف البطاقة إذا انتهت صلاحية التوثيق."
+      },
+      "actions": [
+        "trust_card",
+        "verify_store"
+      ]
+    },
+    {
+      "id": "delivery",
+      "aliases": [
+        "delivery_company",
+        "carrier",
+        "delivery_agent",
+        "report_delivery",
+        "cod_not_paid"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check",
+        "/claims/new"
+      ],
+      "title": {
+        "en": "Delivery companies and agents",
+        "fr": "Transporteurs et livreurs",
+        "ar": "شركات التوصيل والمُوصّلون"
+      },
+      "keywords": [
+        "delivery",
+        "delivery company",
+        "carrier",
+        "courier",
+        "agent",
+        "cod",
+        "cash on delivery",
+        "parcel lost",
+        "livraison",
+        "livreur",
+        "transporteur",
+        "société de livraison",
+        "colis perdu",
+        "contre remboursement",
+        "argent pas reversé",
+        "livreur n'a pas appelé",
+        "liwraison",
+        "el livreur",
+        "colis",
+        "ma 3aytlich",
+        "ma jech",
+        "توصيل",
+        "الموصل",
+        "شركة التوصيل",
+        "طرد",
+        "ليفرور",
+        "intigo",
+        "aramex",
+        "rapid poste",
+        "first delivery",
+        "jax"
+      ],
+      "answer": {
+        "en": "You can report a delivery company or one of its agents (cash on delivery not paid back, lost parcel, fake delivery attempt, extra fees...) with evidence and a dated storyline. Delivery companies have a public page with reports and delivery stats from confirmed orders. Individual agents are never public: only verified stores get a private report.",
+        "fr": "Vous pouvez signaler un transporteur ou l'un de ses livreurs (contre-remboursement non reversé, colis perdu, fausse tentative de livraison, frais supplémentaires...) avec des preuves et une chronologie datée. Les transporteurs ont une page publique avec les signalements et des statistiques issues de commandes confirmées. Les livreurs ne sont jamais publics : seules les boutiques vérifiées reçoivent un rapport privé.",
+        "ar": "يمكنك الإبلاغ عن شركة توصيل أو أحد مُوصّليها (مبلغ الدفع عند الاستلام لم يُرجَع، طرد ضائع، محاولة توصيل وهمية، رسوم إضافية...) مع أدلة وتسلسل زمني مؤرَّخ. لشركات التوصيل صفحة عامة بالبلاغات وإحصائيات من طلبات مؤكَّدة. أمّا المُوصّلون كأفراد فلا يظهرون للعموم أبدًا: تحصل المتاجر الموثّقة فقط على تقرير خاص."
+      },
+      "actions": [
+        "check_delivery",
+        "report_delivery"
+      ]
+    },
+    {
+      "id": "original_photos",
+      "aliases": [
+        "stolen_photos",
+        "photo_registry",
+        "photos_elsewhere"
+      ],
+      "audience": "all",
+      "routes": [
+        "/store/photos",
+        "/check"
+      ],
+      "title": {
+        "en": "Original photos and photos found elsewhere",
+        "fr": "Photos originales et photos trouvées ailleurs",
+        "ar": "الصور الأصلية والصور الموجودة في أماكن أخرى"
+      },
+      "keywords": [
+        "photos",
+        "stolen photos",
+        "original photos",
+        "internet photos",
+        "same photo",
+        "photos volées",
+        "photos originales",
+        "photos d'internet",
+        "même photo",
+        "tsawer",
+        "taswira mesrou9a",
+        "photo mte3i",
+        "صور",
+        "صور مسروقة",
+        "صوري",
+        "الصور الأصلية"
+      ],
+      "answer": {
+        "en": "Verified stores can register their own product photos. The first store to register a photo owns it; if the same photo (even cropped) appears on another store, the owner is notified and store checks show how many photos were found on other stores. It's a fact about photos, not a judgment.",
+        "fr": "Les boutiques vérifiées peuvent enregistrer leurs propres photos de produits. La première boutique qui enregistre une photo en est propriétaire ; si la même photo (même recadrée) apparaît sur une autre boutique, le propriétaire est notifié et la vérification des boutiques montre combien de photos ont été trouvées ailleurs. C'est un fait sur les photos, pas un jugement.",
+        "ar": "يمكن للمتاجر الموثّقة تسجيل صور منتجاتها الأصلية. أول متجر يسجّل صورة يصبح مالكها؛ وإذا ظهرت الصورة نفسها (حتى مقصوصة) في متجر آخر، يُبلَّغ المالك وتُظهر نتائج التحقق عدد الصور الموجودة في متاجر أخرى. إنها واقعة عن الصور، لا حكم."
+      },
+      "actions": [
+        "original_photos",
+        "check_store"
+      ]
+    },
+    {
+      "id": "communities",
+      "aliases": [
+        "community",
+        "community_rules",
+        "forum",
+        "posts"
+      ],
+      "audience": "all",
+      "routes": [
+        "/communities",
+        "/feed"
+      ],
+      "title": {
+        "en": "Communities and their rules",
+        "fr": "Les communautés et leurs règles",
+        "ar": "المجتمعات وقواعدها"
+      },
+      "keywords": [
+        "community",
+        "communities",
+        "post",
+        "forum",
+        "comment",
+        "feed",
+        "rules",
+        "communauté",
+        "publication",
+        "commentaire",
+        "règles",
+        "fil",
+        "groupe",
+        "poste",
+        "nposti",
+        "commentaire mte3i",
+        "مجتمع",
+        "منشور",
+        "تعليق",
+        "قواعد",
+        "why was my post removed",
+        "post supprimé"
+      ],
+      "answer": {
+        "en": "Communities are public discussion spaces by topic. Anyone can read; posting needs an account. Rules: describe facts, no labels or accusations, no phone numbers. To report a real problem with an order, file a claim with evidence instead. You can report posts that break the rules; moderators review them.",
+        "fr": "Les communautés sont des espaces de discussion publics par thème. Tout le monde peut lire ; publier nécessite un compte. Règles : décrire des faits, pas d'étiquettes ni d'accusations, pas de numéros de téléphone. Pour un vrai problème de commande, déposez plutôt une réclamation avec preuves. Vous pouvez signaler les publications qui enfreignent les règles ; les modérateurs les examinent.",
+        "ar": "المجتمعات فضاءات نقاش عامة حسب المواضيع. يمكن للجميع القراءة؛ والنشر يتطلب حسابًا. القواعد: صف الوقائع، لا تصنيفات ولا اتهامات، ولا أرقام هواتف. للإبلاغ عن مشكلة حقيقية في طلب، قدّم شكوى مع أدلة بدلًا من ذلك. يمكنك الإبلاغ عن المنشورات المخالفة ويراجعها المشرفون."
+      },
+      "actions": [
+        "communities",
+        "file_claim"
+      ]
+    },
+    {
+      "id": "privacy",
+      "aliases": [
+        "data",
+        "personal_data",
+        "who_sees"
+      ],
+      "audience": "all",
+      "routes": [],
+      "title": {
+        "en": "Privacy: who sees what",
+        "fr": "Confidentialité : qui voit quoi",
+        "ar": "الخصوصية: من يرى ماذا"
+      },
+      "keywords": [
+        "privacy",
+        "private",
+        "who can see",
+        "personal data",
+        "my number",
+        "visible",
+        "confidentialité",
+        "privé",
+        "qui peut voir",
+        "données personnelles",
+        "mon numéro",
+        "chkoun ychouf",
+        "ra9mi",
+        "خصوصية",
+        "من يرى",
+        "رقمي",
+        "بياناتي",
+        "anonymous",
+        "anonyme"
+      ],
+      "answer": {
+        "en": "Phone numbers are stored encrypted and never shown publicly. Nobody can browse reported people: you must know the exact store link or number. Evidence is visible only to the two parties and moderators. The internal score is never shown; the public only sees evidence tiers.",
+        "fr": "Les numéros de téléphone sont stockés chiffrés et jamais affichés publiquement. Personne ne peut parcourir les personnes signalées : il faut connaître le lien exact ou le numéro. Les preuves ne sont visibles que par les deux parties et les modérateurs. Le score interne n'est jamais affiché ; le public ne voit que les niveaux de preuves.",
+        "ar": "تُخزَّن أرقام الهواتف مشفّرة ولا تُعرض للعموم أبدًا. لا يمكن لأحد تصفّح الأشخاص المُبلَّغ عنهم: يجب معرفة الرابط أو الرقم بالضبط. الأدلة لا يراها إلا الطرفان والمشرفون. النقاط الداخلية لا تُعرض أبدًا؛ يرى العموم مستويات الأدلة فقط."
+      },
+      "actions": [
+        "help"
+      ]
+    },
+    {
+      "id": "account",
+      "aliases": [
+        "sign_in",
+        "login",
+        "signup",
+        "otp",
+        "language"
+      ],
+      "audience": "all",
+      "routes": [
+        "/signin",
+        "/me"
+      ],
+      "title": {
+        "en": "Your account",
+        "fr": "Votre compte",
+        "ar": "حسابك"
+      },
+      "keywords": [
+        "sign in",
+        "log in",
+        "login",
+        "sign up",
+        "account",
+        "sms code",
+        "otp",
+        "password",
+        "language",
+        "connexion",
+        "se connecter",
+        "compte",
+        "inscription",
+        "code sms",
+        "mot de passe",
+        "langue",
+        "compte mte3i",
+        "nconnecta",
+        "code ma wsolnich",
+        "حساب",
+        "تسجيل",
+        "رمز",
+        "كلمة السر",
+        "لغة"
+      ],
+      "answer": {
+        "en": "Sign in with your phone number and the SMS code: the first sign-in creates your account, there is no password. Your number also lets you see any claims about it (self-check). You can change your display name and language (Arabic, French, English) in your profile.",
+        "fr": "Connectez-vous avec votre numéro et le code SMS : la première connexion crée votre compte, il n'y a pas de mot de passe. Votre numéro vous permet aussi de voir les réclamations qui le concernent. Vous pouvez changer votre nom affiché et la langue (arabe, français, anglais) dans votre profil.",
+        "ar": "سجّل الدخول برقم هاتفك ورمز SMS: أول دخول ينشئ حسابك، ولا توجد كلمة سر. يتيح لك رقمك أيضًا رؤية أي شكاوى تخصه. يمكنك تغيير اسمك الظاهر واللغة (العربية، الفرنسية، الإنجليزية) من ملفك."
+      },
+      "actions": [
+        "sign_in",
+        "profile"
+      ]
+    },
+    {
+      "id": "my_status",
+      "aliases": [
+        "my_claims",
+        "my_deadlines",
+        "what_should_i_do",
+        "status"
+      ],
+      "audience": "signed_in",
+      "routes": [
+        "/me"
+      ],
+      "title": {
+        "en": "Where do I stand?",
+        "fr": "Où en suis-je ?",
+        "ar": "أين وصلت؟"
+      },
+      "keywords": [
+        "my claims",
+        "my claim",
+        "my deadline",
+        "deadline",
+        "what should i do",
+        "where do i stand",
+        "my status",
+        "anything new",
+        "mes réclamations",
+        "ma réclamation",
+        "échéance",
+        "délai",
+        "que dois-je faire",
+        "où en est",
+        "quoi de neuf",
+        "chnowa lazemni na3mel",
+        "win wsolt",
+        "chnowa jdid",
+        "chkeyti",
+        "شكواي",
+        "المهلة",
+        "ماذا أفعل",
+        "أين وصلت",
+        "notifications",
+        "pending",
+        "my claim status",
+        "where is my claim",
+        "win wsolt chkeyti",
+        "وين وصلت",
+        "شكوتي"
+      ],
+      "answer": {
+        "en": "Sign in to see where your claims, replies and orders stand.",
+        "fr": "Connectez-vous pour voir où en sont vos réclamations, réponses et commandes.",
+        "ar": "سجّل الدخول لترى أين وصلت شكاواك وردودك وطلباتك."
+      },
+      "actions": [
+        "my_claims",
+        "claims_about_me",
+        "notifications"
+      ]
+    },
+    {
+      "id": "under_final_review",
+      "aliases": [
+        "fast_track",
+        "final_review"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check",
+        "/claims/"
+      ],
+      "title": {
+        "en": "'Under final review'",
+        "fr": "« En examen final »",
+        "ar": "«قيد المراجعة النهائية»"
+      },
+      "keywords": [
+        "final review",
+        "under final review",
+        "fast track",
+        "fast-track",
+        "examen final",
+        "accéléré",
+        "مراجعة نهائية"
+      ],
+      "answer": {
+        "en": "When a claim's evidence passes our automatic checks (the reported store or number appears in the evidence, the required evidence is there, files aren't reused...), it can open for replies before the moderator's final review; lookups then show it as 'under final review'. A moderator still reviews it and can pull it back. The automatic checks never dismiss or decide anything.",
+        "fr": "Quand les preuves d'une réclamation passent nos vérifications automatiques (la boutique ou le numéro apparaît dans les preuves, les preuves requises sont là, fichiers non réutilisés...), elle peut s'ouvrir aux réponses avant l'examen final du modérateur ; les vérifications l'affichent alors « en examen final ». Un modérateur l'examine quand même et peut la retirer. Les vérifications automatiques ne classent ni ne décident jamais rien.",
+        "ar": "عندما تجتاز أدلة شكوى فحوصاتنا الآلية (المتجر أو الرقم المُبلَّغ عنه يظهر في الأدلة، الأدلة المطلوبة موجودة، الملفات غير مُعاد استعمالها...)، يمكن فتحها للرد قبل المراجعة النهائية للمشرف، وتظهر عندها «قيد المراجعة النهائية». يراجعها المشرف رغم ذلك ويمكنه سحبها. الفحوصات الآلية لا ترفض ولا تقرر شيئًا أبدًا."
+      },
+      "actions": [
+        "help_tiers"
+      ]
+    },
+    {
+      "id": "ai_role",
+      "aliases": [
+        "ai",
+        "assistant",
+        "what_is_ai"
+      ],
+      "audience": "all",
+      "routes": [],
+      "title": {
+        "en": "What the AI does (and doesn't)",
+        "fr": "Ce que fait l'IA (et ne fait pas)",
+        "ar": "ما يفعله الذكاء الاصطناعي (وما لا يفعله)"
+      },
+      "keywords": [
+        "ai",
+        "artificial intelligence",
+        "robot",
+        "bot",
+        "chatbot",
+        "who decides",
+        "ia",
+        "intelligence artificielle",
+        "qui décide",
+        "who are you",
+        "qui es-tu",
+        "chkoun enti",
+        "ذكاء اصطناعي",
+        "من يقرر",
+        "من أنت",
+        "translate",
+        "traduire",
+        "traduction"
+      ],
+      "answer": {
+        "en": "The AI helps: it answers questions, helps you write a clear claim, drafts calm replies, translates Derja, and prepares summaries for moderators. It never decides: it doesn't approve, dismiss or judge anyone. Moderators make every decision, and every AI output is logged.",
+        "fr": "L'IA aide : elle répond aux questions, aide à rédiger une réclamation claire, prépare des réponses calmes, traduit la derja et prépare des résumés pour les modérateurs. Elle ne décide jamais : elle n'approuve, ne classe et ne juge personne. Les modérateurs prennent chaque décision, et chaque sortie de l'IA est journalisée.",
+        "ar": "الذكاء الاصطناعي يساعد: يجيب عن الأسئلة، ويساعدك على كتابة شكوى واضحة، ويقترح ردودًا هادئة، ويترجم الدارجة، ويحضّر ملخصات للمشرفين. لكنه لا يقرر أبدًا: لا يوافق ولا يرفض ولا يحكم على أحد. المشرفون يتخذون كل القرارات، وكل مخرجات الذكاء الاصطناعي مُسجَّلة."
+      },
+      "actions": [
+        "help"
+      ]
+    },
+    {
+      "id": "buying_tips",
+      "aliases": [
+        "safe_buying",
+        "tips",
+        "before_paying"
+      ],
+      "audience": "all",
+      "routes": [
+        "/check"
+      ],
+      "title": {
+        "en": "Tips before you pay",
+        "fr": "Conseils avant de payer",
+        "ar": "نصائح قبل الدفع"
+      },
+      "keywords": [
+        "tips",
+        "advice",
+        "before paying",
+        "before buying",
+        "deposit",
+        "prepay",
+        "avance",
+        "conseils",
+        "avant de payer",
+        "avant d'acheter",
+        "acompte",
+        "payer d'avance",
+        "nasi7a",
+        "9bal ma nkhales",
+        "nkhalas",
+        "avance mte3",
+        "نصيحة",
+        "قبل الدفع",
+        "عربون",
+        "تسبقة",
+        "tasbe9a"
+      ],
+      "answer": {
+        "en": "Before paying: check the store's link here, ask for the order confirmation in the chat (product, size, price), prefer cash on delivery with stores you don't know, and film the unboxing when the parcel arrives. Keep your screenshots: they are your evidence if something goes wrong.",
+        "fr": "Avant de payer : vérifiez le lien de la boutique ici, demandez la confirmation de commande dans la discussion (produit, taille, prix), préférez le paiement à la livraison avec une boutique inconnue, et filmez le déballage à l'arrivée du colis. Gardez vos captures : ce sont vos preuves en cas de problème.",
+        "ar": "قبل الدفع: تحقّق من رابط المتجر هنا، اطلب تأكيد الطلب في المحادثة (المنتج، المقاس، السعر)، فضّل الدفع عند الاستلام مع المتاجر التي لا تعرفها، وصوّر فتح الطرد عند وصوله. احتفظ بلقطات الشاشة: فهي أدلتك إذا حدث مشكل."
+      },
+      "actions": [
+        "check_store"
+      ]
+    },
+    {
+      "id": "delete_claim",
+      "aliases": [
+        "withdraw_claim",
+        "remove_claim",
+        "cancel_claim"
+      ],
+      "audience": "all",
+      "routes": [
+        "/me/claims",
+        "/claims/"
+      ],
+      "title": {
+        "en": "Can a claim be deleted?",
+        "fr": "Peut-on supprimer une réclamation ?",
+        "ar": "هل يمكن حذف شكوى؟"
+      },
+      "keywords": [
+        "delete my claim",
+        "delete a claim",
+        "remove my claim",
+        "withdraw",
+        "cancel my claim",
+        "supprimer ma réclamation",
+        "supprimer une réclamation",
+        "retirer ma réclamation",
+        "annuler",
+        "nfasakh",
+        "nna7i chkeya",
+        "نحذف",
+        "نفسخ الشكوى",
+        "حذف الشكوى",
+        "سحب الشكوى"
+      ],
+      "answer": {
+        "en": "No: the person who filed a claim can't delete it, and entries can't be edited (add a correction instead). This protects everyone from pressure like 'pay me or I report you'. A claim ends when both sides agree on a settlement, or with a moderator's outcome. If you made a mistake, add a correction with evidence.",
+        "fr": "Non : l'auteur d'une réclamation ne peut pas la supprimer, et les messages ne se modifient pas (ajoutez une correction). Cela protège tout le monde contre les pressions du type « paie ou je te signale ». Une réclamation se termine par un règlement accepté par les deux parties, ou par une décision de modérateur. En cas d'erreur, ajoutez une correction avec preuve.",
+        "ar": "لا: صاحب الشكوى لا يستطيع حذفها، ولا يمكن تعديل الردود (أضف تصحيحًا بدلًا من ذلك). هذا يحمي الجميع من الضغط من نوع «ادفع وإلا أبلغت عنك». تنتهي الشكوى بتسوية يقبلها الطرفان أو بقرار مشرف. إذا أخطأت، أضف تصحيحًا مع دليل."
+      },
+      "actions": [
+        "my_claims"
+      ]
+    },
+    {
+      "id": "greeting",
+      "aliases": [
+        "hello",
+        "what_can_you_do"
+      ],
+      "audience": "all",
+      "help_center": false,
+      "routes": [],
+      "title": {
+        "en": "Hello",
+        "fr": "Bonjour",
+        "ar": "مرحبا"
+      },
+      "keywords": [
+        "hello",
+        "hi",
+        "hey",
+        "salam",
+        "slm",
+        "aslema",
+        "3aslema",
+        "ahla",
+        "bonjour",
+        "bonsoir",
+        "salut",
+        "what can you do",
+        "que peux-tu faire",
+        "مرحبا",
+        "السلام عليكم",
+        "عسلامة",
+        "أهلا"
+      ],
+      "answer": {
+        "en": "Hello! I'm the TrustLinkTN assistant. I can help you check a store or a number, file or answer a claim, understand tiers and evidence, verify your store, and handle orders and delivery problems. What do you need?",
+        "fr": "Bonjour ! Je suis l'assistant de TrustLinkTN. Je peux vous aider à vérifier une boutique ou un numéro, déposer ou répondre à une réclamation, comprendre les niveaux et les preuves, vérifier votre boutique, et gérer commandes et problèmes de livraison. De quoi avez-vous besoin ?",
+        "ar": "مرحبًا! أنا مساعد TrustLinkTN. يمكنني مساعدتك في التحقق من متجر أو رقم، تقديم شكوى أو الرد عليها، فهم المستويات والأدلة، توثيق متجرك، والطلبات ومشاكل التوصيل. ماذا تحتاج؟"
+      },
+      "actions": [
+        "check_store",
+        "file_claim",
+        "help"
+      ]
+    },
+    {
+      "id": "thanks",
+      "aliases": [
+        "bye",
+        "thank_you"
+      ],
+      "audience": "all",
+      "help_center": false,
+      "routes": [],
+      "title": {
+        "en": "Thanks",
+        "fr": "Merci",
+        "ar": "شكرًا"
+      },
+      "keywords": [
+        "thanks",
+        "thank you",
+        "thx",
+        "bye",
+        "goodbye",
+        "merci",
+        "au revoir",
+        "y3aychek",
+        "ya3tik saha",
+        "choukran",
+        "barcha merci",
+        "bslema",
+        "شكرا",
+        "يعيشك",
+        "يعطيك الصحة",
+        "بسلامة"
+      ],
+      "answer": {
+        "en": "You're welcome! Come back any time you need to check a store or follow a claim.",
+        "fr": "Avec plaisir ! Revenez quand vous voulez vérifier une boutique ou suivre une réclamation.",
+        "ar": "على الرحب والسعة! عُد متى احتجت إلى التحقق من متجر أو متابعة شكوى."
+      },
+      "actions": []
+    }
+  ]
+}

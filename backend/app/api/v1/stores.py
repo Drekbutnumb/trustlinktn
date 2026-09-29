@@ -8,14 +8,20 @@ from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import AppSettings, CurrentUser, DbSession, require_role
+from app.api.deps import (
+    AppSettings,
+    CurrentUser,
+    CurrentUserAllowSuspended,
+    DbSession,
+    require_role,
+)
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.identity import Profile
 from app.models.ownership import OwnershipChallenge
 from app.models.system import Snapshot
 from app.models.users import User
-from app.services.ownership import OwnershipService, ReviewItem
+from app.services.ownership import OwnChallenge, OwnershipService, ReviewItem
 from app.services.store_check import StoreCheckService
 
 router = APIRouter(prefix="/api/v1", tags=["stores"])
@@ -122,7 +128,12 @@ class ReviewItemOut(ChallengeOut):
 
 
 class StartIn(BaseModel):
-    url: str = Field(min_length=3, max_length=2048)
+    url: str = Field(
+        min_length=3,
+        max_length=2048,
+        description="link to the store page (Facebook, Instagram, TikTok, Tayara...)",
+        examples=["https://www.instagram.com/some.store"],
+    )
 
 
 class StartOut(BaseModel):
@@ -131,7 +142,9 @@ class StartOut(BaseModel):
 
 
 class ScreenshotIn(BaseModel):
-    evidence_id: uuid.UUID
+    evidence_id: uuid.UUID = Field(
+        description="a completed upload (kind profile_screenshot) of the bio showing the code"
+    )
 
 
 class MyStoreOut(BaseModel):
@@ -142,22 +155,44 @@ class MyStoreOut(BaseModel):
     badge: str  # "owner verified" | "verification expired", never "trusted"
 
 
-class DecisionIn(BaseModel):
+class OwnershipDecisionIn(BaseModel):
     decision: Literal["approve", "reject"]
-    reason: str = Field(min_length=5, max_length=1000)
+    reason: str = Field(
+        min_length=5, max_length=1000, description="shown to the requester (and in appeals)"
+    )
 
 
-@router.post("/stores/ownership", response_model=StartOut, status_code=status.HTTP_201_CREATED)
-async def start_verification(body: StartIn, user: CurrentUser, svc: Service) -> StartOut:
+@router.post(
+    "/stores/ownership",
+    response_model=StartOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Start a store ownership verification",
+)
+async def start_store_verification(body: StartIn, user: CurrentUser, svc: Service) -> StartOut:
+    """Signed-in, active user. Returns a code to put in the store's bio (or reuses your
+    open verification of that store) and the store as recognised from the link.
+
+    Errors: `422 not_a_store` (not a store profile link), `422 profile_link_needed`
+    (a share or listing link: send the store's own profile link), `422
+    invalid_identifier`, `409
+    store_already_verified` (another account owns it: a moderator handles changes)."""
     challenge, profile = await svc.start(user, body.url)
     await svc.s.commit()
     return StartOut(challenge=ChallengeOut.of(challenge), store=StoreOut.of(profile))
 
 
-@router.get("/stores/ownership/{challenge_id}", response_model=ChallengeOut)
-async def get_verification(
+@router.get(
+    "/stores/ownership/{challenge_id}",
+    response_model=ChallengeOut,
+    summary="Read my store verification",
+)
+async def get_store_verification(
     challenge_id: uuid.UUID, user: CurrentUser, svc: Service
 ) -> ChallengeOut:
+    """The user who started it. Poll it after `runStoreCheck`: `status`,
+    `last_check_result` and a ready-to-show `last_check_message`.
+
+    Errors: `404 not_found`."""
     return ChallengeOut.of(await svc.get_own(user, challenge_id))
 
 
@@ -173,7 +208,12 @@ Checker = Annotated[StoreCheckService, Depends(get_store_check)]
 
 
 class SnapshotIn(BaseModel):
-    url: str = Field(min_length=3, max_length=2048)
+    url: str = Field(
+        min_length=3,
+        max_length=2048,
+        description="link to the store page to open now",
+        examples=["https://www.tiktok.com/@some.store"],
+    )
 
 
 class SnapshotOut(BaseModel):
@@ -213,19 +253,36 @@ def _screenshot_url(request: Request, bucket: str, snap: Snapshot) -> str | None
     )
 
 
-@router.post("/stores/ownership/{challenge_id}/check", response_model=ChallengeOut)
-async def run_check(challenge_id: uuid.UUID, user: CurrentUser, checker: Checker) -> ChallengeOut:
-    """Queue an automatic check of the public bio. Poll GET .../{id} for the result."""
+@router.post(
+    "/stores/ownership/{challenge_id}/check",
+    response_model=ChallengeOut,
+    summary="Check the store bio for the code",
+)
+async def run_store_check(
+    challenge_id: uuid.UUID, user: CurrentUser, checker: Checker
+) -> ChallengeOut:
+    """The user who started the verification. Queues an automatic check of the public
+    bio and returns the verification; poll `getStoreVerification` for the result.
+
+    Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator),
+    `400 too_many_checks` (upload a screenshot instead)."""
     challenge = await checker.request_check(user, challenge_id)
     await checker.s.commit()
     return ChallengeOut.of(challenge)
 
 
-@router.post("/moderation/profiles/snapshot", response_model=SnapshotOut)
+@router.post(
+    "/moderation/profiles/snapshot",
+    response_model=SnapshotOut,
+    summary="Snapshot a store page now",
+)
 async def snapshot_profile(
     body: SnapshotIn, request: Request, settings: AppSettings, _: Staff, checker: Checker
 ) -> SnapshotOut:
-    """Staff: open a store page now (10-30 s) and keep a snapshot (HTML + screenshot)."""
+    """Moderator or admin. Opens a store page now (10-30 s) and keeps a snapshot (HTML +
+    screenshot). Returns the snapshot with a short-lived screenshot link.
+
+    Errors: `403 forbidden`, `422 not_a_store`, `422 invalid_identifier`."""
     ident, _ = await checker.identity.add("profile", body.url, source="snapshot")
     profile = await checker.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
     if profile is None:
@@ -241,11 +298,16 @@ async def snapshot_profile(
     return SnapshotOut.of(snap, profile, url)
 
 
-@router.get("/moderation/snapshots/{snapshot_id}", response_model=SnapshotOut)
+@router.get(
+    "/moderation/snapshots/{snapshot_id}", response_model=SnapshotOut, summary="Read a snapshot"
+)
 async def get_snapshot(
     snapshot_id: uuid.UUID, request: Request, settings: AppSettings, _: Staff, session: DbSession
 ) -> SnapshotOut:
-    """Staff: a saved page snapshot (e.g. the last automatic ownership check)."""
+    """Moderator or admin. A saved page snapshot (e.g. the last automatic ownership
+    check), with a short-lived screenshot link.
+
+    Errors: `403 forbidden`, `404 not_found`."""
     snap = await session.get(Snapshot, snapshot_id)
     if snap is None:
         raise NotFoundError("snapshot not found")
@@ -254,19 +316,68 @@ async def get_snapshot(
     return SnapshotOut.of(snap, profile, url)
 
 
-@router.post("/stores/ownership/{challenge_id}/screenshot", response_model=ChallengeOut)
-async def submit_screenshot(
+@router.post(
+    "/stores/ownership/{challenge_id}/screenshot",
+    response_model=ChallengeOut,
+    summary="Send a bio screenshot for review",
+)
+async def submit_store_screenshot(
     challenge_id: uuid.UUID, body: ScreenshotIn, user: CurrentUser, svc: Service
 ) -> ChallengeOut:
-    """Fallback when the platform blocks automatic checks: a moderator reviews it."""
+    """The user who started the verification. Fallback when the platform blocks
+    automatic checks: a moderator reviews the screenshot (`status` pending_review).
+
+    Errors: `404 not_found`, `400 challenge_closed`, `400 challenge_expired` (start
+    again), `422 evidence_invalid` (not your completed profile_screenshot upload)."""
     challenge = await svc.submit_screenshot(user, challenge_id, body.evidence_id)
     await svc.s.commit()
     return ChallengeOut.of(challenge)
 
 
-@router.get("/stores/mine", response_model=list[MyStoreOut])
-async def my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
-    """Lapsed verifications are listed too (active=false) so the owner can re-verify."""
+class MyChallengeOut(ChallengeOut):
+    """One of my verification attempts, with its store and the moderator's decision."""
+
+    store: StoreOut
+    created_at: datetime
+    decided_at: datetime | None
+    decision_reason: str | None  # a moderator's reason (screenshot reviews)
+    appealable: bool  # rejected, within the appeal window, not appealed yet
+    appeal_id: uuid.UUID | None  # my appeal of the rejection (GET /me/appeals)
+
+    @classmethod
+    def of_own(cls, item: OwnChallenge) -> "MyChallengeOut":
+        c = item.challenge
+        return cls(
+            **ChallengeOut.of(c).model_dump(),
+            store=StoreOut.of(item.profile),
+            created_at=c.created_at,
+            decided_at=c.decided_at,
+            decision_reason=c.decision_reason,
+            appealable=item.appealable,
+            appeal_id=item.appeal_id,
+        )
+
+
+@router.get(
+    "/me/ownership-challenges",
+    response_model=list[MyChallengeOut],
+    summary="My store verifications",
+)
+async def list_my_store_verifications(
+    user: CurrentUserAllowSuspended, svc: Service
+) -> list[MyChallengeOut]:
+    """Signed-in user (a suspended account too, to appeal a rejection). My store
+    verification attempts, newest first (latest 100): status, store, code, expiry and
+    the last check result. A `pending` one past `expires_at` is expired: start again.
+    Appeal an `appealable` rejection with `POST /appeals {target_type:
+    "ownership_rejection", target_id: id}`."""
+    return [MyChallengeOut.of_own(x) for x in await svc.my_challenges(user)]
+
+
+@router.get("/stores/mine", response_model=list[MyStoreOut], summary="My verified stores")
+async def list_my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
+    """Signed-in, active user. Stores you verified. Lapsed verifications are listed too
+    (active=false) so the owner can re-verify."""
     return [
         MyStoreOut(
             store=StoreOut.of(v.profile),
@@ -279,16 +390,32 @@ async def my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
     ]
 
 
-@router.get("/moderation/ownership", response_model=list[ReviewItemOut])
-async def review_queue(_: Staff, svc: Service) -> list[ReviewItemOut]:
-    """Screenshot verifications waiting for a moderator, oldest first."""
+@router.get(
+    "/moderation/ownership",
+    response_model=list[ReviewItemOut],
+    summary="Store verifications to review",
+)
+async def list_ownership_reviews(_: Staff, svc: Service) -> list[ReviewItemOut]:
+    """Moderator or admin. Screenshot verifications waiting for a moderator, oldest
+    first.
+
+    Errors: `403 forbidden`."""
     return [ReviewItemOut.of_item(item) for item in await svc.review_queue()]
 
 
-@router.post("/moderation/ownership/{challenge_id}/decision", response_model=ChallengeOut)
-async def decide(
-    challenge_id: uuid.UUID, body: DecisionIn, mod: Staff, svc: Service
+@router.post(
+    "/moderation/ownership/{challenge_id}/decision",
+    response_model=ChallengeOut,
+    summary="Approve or reject a store verification",
+)
+async def decide_ownership(
+    challenge_id: uuid.UUID, body: OwnershipDecisionIn, mod: Staff, svc: Service
 ) -> ChallengeOut:
+    """Moderator or admin (never for their own store). Approving verifies the store for
+    the requester. Returns the verification.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
+    challenge_closed` (nothing to review), `409 store_already_verified`."""
     challenge = await svc.decide(mod, challenge_id, body.decision == "approve", body.reason)
     await svc.s.commit()
     return ChallengeOut.of(challenge)

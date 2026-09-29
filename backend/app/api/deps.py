@@ -44,6 +44,13 @@ def get_auth_service(
 _bearer = HTTPBearer(auto_error=False)
 
 
+async def _check_token(token: str, settings: Settings, redis: Redis) -> AccessClaims:
+    claims = decode_access_token(token, settings)
+    if await redis.exists(revoked_key(claims.session_id)):
+        raise AuthError("session revoked")
+    return claims
+
+
 async def get_claims(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     settings: AppSettings,
@@ -51,13 +58,39 @@ async def get_claims(
 ) -> AccessClaims:
     if creds is None:
         raise AuthError("not signed in")
-    claims = decode_access_token(creds.credentials, settings)
-    if await redis.exists(revoked_key(claims.session_id)):
-        raise AuthError("session revoked")
-    return claims
+    return await _check_token(creds.credentials, settings, redis)
 
 
 Claims = Annotated[AccessClaims, Depends(get_claims)]
+
+
+async def get_optional_claims(
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    settings: AppSettings,
+    redis: RedisDep,
+) -> AccessClaims | None:
+    """Public routes: no token = signed out. A bad or expired token still answers 401
+    (the app refreshes it) instead of silently showing the signed-out view."""
+    if creds is None:
+        return None
+    return await _check_token(creds.credentials, settings, redis)
+
+
+OptionalClaims = Annotated[AccessClaims | None, Depends(get_optional_claims)]
+
+
+async def get_optional_user(claims: OptionalClaims, session: DbSession) -> User | None:
+    """Public routes that adapt to the reader (community pages, feed, assistant): the
+    signed-in user or None. Suspended accounts can still read and ask for help."""
+    if claims is None:
+        return None
+    user = await session.get(User, claims.user_id)
+    if user is None or user.status not in SIGN_IN_STATUSES:
+        raise AuthError("not signed in")
+    return user
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 
 
 async def get_current_user(claims: Claims, session: DbSession) -> User:

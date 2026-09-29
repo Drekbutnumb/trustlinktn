@@ -172,6 +172,11 @@ class Claim(UUIDPk, Timestamps, Base):
     # A moderator asked the claimant for more evidence (instead of dismissing).
     more_evidence_note: Mapped[str | None] = mapped_column(Text)
     more_evidence_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # AI fast-track: evidence checks passed the threshold, so the claim went live as
+    # "under final review" before a moderator (who still does the final review).
+    fast_tracked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ai_confidence: Mapped[float | None] = mapped_column(Float)
+    ai_checks: Mapped[dict | None] = mapped_column(JSONB)
     outcome_set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     outcome_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Moderation: who is looking at it (so two moderators don't take the same claim),

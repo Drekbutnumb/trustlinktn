@@ -1,14 +1,23 @@
 """Runs in the worker after an upload is confirmed (outbox job "evidence.uploaded").
 
-Images: metadata (kept for moderators only), perceptual hash, face boxes and OCR
-boxes as *suggested* redactions. Video / PDF: skipped for now (manual review).
+Images: metadata (kept for moderators only), perceptual hash, face boxes, OCR text and
+line boxes (evidence.ocr_text / extracted_fields["ocr"]), and lines with a phone number
+as *suggested* redactions. Video / PDF: skipped for now (manual review).
+When an external AI provider is configured, the image is also read by its vision model
+(prompt "evidence_read": text in Arabic script / Derja / Arabizi / French, phones,
+handles, links, dates, amounts, a neutral description). Its reading is preferred and
+merged with the local OCR (evidence.ocr_text + extracted_fields["reading"]); Derja terms
+it explains are suggested to the glossary. Without a provider: local OCR only.
+When processing ends, the claim's evidence checks (services/ai/fasttrack.py) can run.
 Coordinates are in display orientation (EXIF rotation applied).
 """
 
 import asyncio
+import io
 import logging
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from PIL import ImageOps
 from sqlalchemy import select
@@ -18,7 +27,15 @@ from app.core.config import get_settings
 from app.models.claims import Evidence, Redaction
 from app.models.images import Image
 from app.services import embeddings, imaging
-from app.services.ocr import get_ocr_engine
+from app.services.ai import prompts, provider
+from app.services.ocr import (
+    READING_LISTS,
+    get_ocr_engine,
+    merged_text,
+    phones_in_text,
+    reading_facts,
+)
+from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
@@ -27,9 +44,30 @@ def _download(s3, bucket: str, key: str) -> bytes:
     return s3.get_object(Bucket=bucket, Key=key)["Body"].read()
 
 
+def _pending(ev: Evidence | None) -> bool:
+    return ev is not None and ev.status == "uploaded" and ev.processing_status == "pending"
+
+
 async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: uuid.UUID) -> str:
-    ev = await session.get(Evidence, evidence_id, with_for_update=True)
-    if ev is None or ev.status != "uploaded" or ev.processing_status != "pending":
+    ev = await session.get(Evidence, evidence_id, populate_existing=True)
+    if not _pending(ev):
+        return "ignored"
+    # The slow reads (download, the external vision model: seconds) run before the row
+    # lock: filing a claim locks its evidence rows and must not wait for them.
+    img = shown = reading = None
+    if ev.mime.startswith("image/"):
+        try:
+            data = await asyncio.to_thread(_download, s3, bucket, ev.storage_key)
+            img = await asyncio.to_thread(imaging.open_image, data)
+            shown = ImageOps.exif_transpose(img)
+        except Exception:
+            logger.exception("opening evidence %s failed", evidence_id)
+            img = shown = None
+        else:
+            reading = await read_with_ai(session, ev, shown)
+
+    ev = await session.get(Evidence, evidence_id, with_for_update=True, populate_existing=True)
+    if not _pending(ev):
         return "ignored"  # idempotent: re-delivered jobs do nothing
     now = datetime.now(UTC)
     if not ev.mime.startswith("image/"):
@@ -39,10 +77,9 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         return "skipped"
 
     try:
-        data = await asyncio.to_thread(_download, s3, bucket, ev.storage_key)
-        img = await asyncio.to_thread(imaging.open_image, data)
+        if img is None or shown is None:
+            raise ValueError("the file could not be downloaded or opened")
         meta = imaging.extract_metadata(img)
-        shown = ImageOps.exif_transpose(img)
         ev.width, ev.height = shown.width, shown.height
         ev.exif = meta
         ev.phash = await asyncio.to_thread(imaging.phash64, img)
@@ -59,11 +96,9 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         indexed.width, indexed.height = shown.width, shown.height
 
         if get_settings().face_detection:
-            for box in await asyncio.to_thread(imaging.detect_faces, img):
+            for box in await imaging.find_faces(img):
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
-        # OCR words are only kept as positions here; the AI (step 5) decides which
-        # of them are names / phones / addresses and creates the suggestions.
-        await asyncio.to_thread(get_ocr_engine().read, shown)
+        await _read_text(session, ev, shown, reading)
 
         ev.processing_status = "done"
     except Exception:
@@ -72,6 +107,196 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
     ev.processed_at = now
     await session.flush()
     return ev.processing_status
+
+
+async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict | None) -> None:
+    """Local OCR: text + line boxes kept on the evidence (staff and the evidence checks
+    use them); lines holding a phone number become suggested blur boxes. With the
+    external vision model's reading, both are merged (see ocr.py). A failure of either
+    never fails the processing (the text is a help, not a requirement)."""
+    engine = get_ocr_engine()
+    try:
+        words = await asyncio.to_thread(engine.read, shown)
+    except Exception:
+        logger.exception("OCR failed on evidence %s", ev.id)
+        words = None
+    if words is None and reading is None:
+        return
+    local_text = provider.strip_nul("\n".join(w.text for w in words or [])) or None
+    fields = {k: v for k, v in (ev.extracted_fields or {}).items() if k != "reading"}
+    if words is not None:
+        fields["ocr"] = {
+            "engine": engine.name,
+            "words": [
+                {
+                    "id": w.id,
+                    "text": w.text,
+                    "box": [w.box.x, w.box.y, w.box.w, w.box.h],
+                    "confidence": w.box.confidence,
+                }
+                for w in words
+            ],
+        }
+    if reading is None:
+        ev.ocr_text = local_text
+    else:
+        # Trust order: the external AI's reading first, the local OCR's kept with it.
+        # (No NUL: a TEXT column rejects it and the whole job would fail.)
+        ev.ocr_text = provider.strip_nul(merged_text(reading["text"], local_text))
+        fields["reading"] = {
+            "version": READING_VERSION,
+            "preferred": "external",
+            "local_engine": engine.name if words is not None else None,
+            "external": reading,
+        }
+        fields["reading"]["merged"] = reading_facts(ev.ocr_text, fields)
+        _log_local_reading(session, ev, engine.name, local_text, reading)
+    ev.extracted_fields = provider.strip_nul(fields)
+    for w in words or []:
+        if phones_in_text(w.text):
+            session.add(_suggestion(ev.id, "ocr", "phone", w.box))
+
+
+# ---------- the external vision model (prompt "evidence_read") ----------
+
+READING_VERSION = "reading@v1"
+_MAX_TEXT = 8000  # characters of text kept from the vision model
+_MAX_ITEMS = 50  # per list (phones, handles, links, dates, amounts)
+
+
+def _jpeg_for_ai(shown, max_side: int, quality: int) -> bytes:
+    """What the provider receives: the displayed image, resized, re-encoded as JPEG
+    (no EXIF / GPS metadata leaves the platform)."""
+    img = shown.convert("RGB")  # a copy
+    img.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
+
+
+def _strings(value: Any, chars: int = 300) -> list[str]:
+    out: list[str] = []
+    for item in value if isinstance(value, list) else []:
+        if isinstance(item, str | int | float) and not isinstance(item, bool):
+            text = " ".join(str(item).split())[:chars]
+            if text and text not in out:
+                out.append(text)
+    return out[:_MAX_ITEMS]
+
+
+def _clean_reading(data: dict, max_terms: int) -> dict[str, Any]:
+    """The model's answer, bounded and typed (it is data: stored, searched, never run)."""
+    terms = []
+    for t in data.get("derja_terms") or []:
+        if not isinstance(t, dict):
+            continue
+        term = " ".join(str(t.get("term") or "").split())[:64]
+        meaning = " ".join(str(t.get("meaning") or "").split())[:300]
+        normalized = " ".join(str(t.get("normalized") or "").split())[:64]
+        if term and meaning:
+            terms.append({"term": term, "meaning": meaning, "normalized": normalized or None})
+    return {
+        "text": str(data.get("text") or "").strip()[:_MAX_TEXT],
+        **{key: _strings(data.get(key)) for key in READING_LISTS},
+        "description": " ".join(str(data.get("description") or "").split())[:500] or None,
+        "derja_terms": terms[:max_terms],
+    }
+
+
+async def read_with_ai(session: AsyncSession, ev: Evidence, shown) -> dict[str, Any] | None:
+    """The external vision model's reading of one evidence image (prompt evidence_read,
+    logged in ai_predictions as task evidence_read, source external), or None: no
+    provider configured, turned off (setting ai_evidence_read_enabled) or no answer.
+    Never raises. Derja terms it explains go to the glossary as pending terms."""
+    if not provider.enabled():
+        return None
+    try:
+        if not await get_setting(session, "ai_evidence_read_enabled"):
+            return None
+        max_side = int(await get_setting(session, "ai_evidence_read_max_side"))
+        quality = int(await get_setting(session, "ai_evidence_read_jpeg_quality"))
+        max_terms = int(await get_setting(session, "ai_evidence_read_max_terms"))
+        jpeg = await asyncio.to_thread(_jpeg_for_ai, shown, max_side, quality)
+        prompt = await prompts.active(session, "evidence_read")
+        result = await prompts.ask(
+            session,
+            "evidence_read",
+            images=[(jpeg, "image/jpeg")],
+            target_type="evidence",
+            target_id=ev.id,
+            kind=ev.kind_code,
+            max_terms=max_terms,
+        )
+    except Exception:
+        logger.exception("vision reading failed on evidence %s", ev.id)
+        return None
+    if result is None or not isinstance(result.data, dict):
+        return None
+    reading = _clean_reading(provider.strip_nul(result.data), max_terms)
+    reading.update(
+        provider=result.provider,
+        model=result.model,
+        prompt_version=prompt.version,
+        prediction_id=str(result.prediction_id) if result.prediction_id else None,
+        cached=result.cached,
+    )
+    await _suggest_terms(session, ev, reading["derja_terms"])
+    return reading
+
+
+async def _suggest_terms(session: AsyncSession, ev: Evidence, terms: list[dict]) -> None:
+    """Derja / Arabizi terms explained by the vision model -> derja_terms as pending
+    (active=false) for a moderator to confirm on the AI dashboard. Never fails the
+    processing (own savepoint)."""
+    if not terms:
+        return
+    from app.services.ai import derja  # the internal models' glossary (a2)
+
+    rows = [
+        {
+            "term": t["term"],
+            "normalized": t["normalized"] or t["term"],
+            "meaning": t["meaning"],
+            "category": "ai",
+        }
+        for t in terms
+    ]
+    try:
+        async with session.begin_nested():
+            await derja.suggest_terms(session, rows)
+    except Exception:
+        logger.exception("glossary suggestions failed for evidence %s", ev.id)
+
+
+def _log_local_reading(
+    session: AsyncSession, ev: Evidence, engine: str, local_text: str | None, reading: dict
+) -> None:
+    """The local OCR's reading next to the external one (teacher / student): what it
+    found of the phones, dates and amounts the vision model found."""
+    ext = reading_facts(reading["text"], {"reading": {"external": reading}})
+    local = reading_facts(local_text, None)
+
+    def keys(facts: dict) -> set[str]:
+        amounts = {f"amount:{a['value']}" for a in facts["amounts"]}
+        return {*facts["phones"], *facts["dates"], *amounts}
+
+    theirs, ours = keys(ext), keys(local)
+    agreement = round(len(theirs & ours) / len(theirs), 3) if theirs else None
+    provider.log_prediction(
+        session,
+        task="evidence_read",
+        source="internal",
+        model=f"ocr/{engine}",
+        target_type="evidence",
+        target_id=ev.id,
+        output={
+            "chars": len(local_text or ""),
+            "phones": local["phones"],
+            "dates": local["dates"],
+            "amounts": [a["value"] for a in local["amounts"]],
+            "found_of_external": agreement,  # share of the vision model's facts
+        },
+    )
 
 
 def _suggestion(evidence_id: uuid.UUID, source: str, kind: str, box: imaging.Box) -> Redaction:

@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
+from app.core.tz import tunis_today
 from app.models.claims import (
     ACTIVE_CLAIM_STATUSES,
     Claim,
@@ -179,7 +180,7 @@ class ClaimsService:
             who = " or ".join(ctype.reporter_roles)
             raise ValidationFailedError(f"this report is for {who}s", code="invalid_reporter")
         timeline = self._clean_timeline(timeline)
-        if incident_date > datetime.now(UTC).date():
+        if incident_date > tunis_today():
             raise ValidationFailedError("incident date is in the future", code="invalid_date")
 
         evidence = await self.usable_evidence(user.id, evidence_ids)
@@ -427,7 +428,12 @@ class ClaimsService:
         removed = await self.s.scalar(
             select(func.count())
             .select_from(Claim)
-            .where(Claim.claimant_user_id == user.id, Claim.status == "removed_by_moderation")
+            .where(
+                Claim.claimant_user_id == user.id,
+                Claim.status == "removed_by_moderation",
+                # A fast-tracked claim pulled back at the final review isn't a dismissal.
+                or_(Claim.fast_tracked_at.is_(None), Claim.outcome_code.is_not(None)),
+            )
         )
         if removed:
             return False
@@ -441,8 +447,8 @@ class ClaimsService:
         if claim is None:
             raise NotFoundError("claim not found")
         role = await party_role(self.s, user, claim)
-        if role is None and is_staff(user):
-            role = "staff"
+        if role is None and is_staff(user) and user.status == "active":
+            role = "staff"  # a suspended moderator keeps only their own claims
         if role is None:
             raise NotFoundError("claim not found")  # don't reveal it exists
 

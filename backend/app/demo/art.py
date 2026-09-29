@@ -165,3 +165,11 @@ def product_photo(seed: int, label: str, copy: bool = False) -> bytes:
         img = img.crop((12, 12, 628, 628)).resize((600, 600))
         return _jpeg(img, quality=70)
     return _jpeg(img)
+
+
+def reposted(data: bytes, width: int = 540, quality: int = 72) -> bytes:
+    """The same photo re-uploaded by another page (resized + recompressed): another
+    file, visually the same photo (perceptual hash match)."""
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img = img.resize((width, round(width * img.height / img.width)))
+    return _jpeg(img, quality=quality)

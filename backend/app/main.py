@@ -1,16 +1,24 @@
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+from fastapi.utils import generate_unique_id
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api import health
 from app.api.v1 import (
     admin,
+    ai,
     appeals,
     auth,
     claims,
     commerce,
+    community,
+    community_feed,
+    community_moderation,
     dev,
     evidence,
     images,
@@ -43,7 +51,201 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-app = FastAPI(title="TrustLinkTN API", version="0.1.0", lifespan=lifespan)
+# ---------- OpenAPI metadata (the web app generates its typed client from /openapi.json) ----------
+
+API_DESCRIPTION = """
+Evidence-backed reporting for Tunisian online commerce. Buyers report sellers, sellers
+report buyers; a claim is a controlled dispute thread with evidence, never an accusation.
+Lookup only: no endpoint lists or browses reported people.
+
+**Auth.** `POST /api/v1/auth/otp/request` then `/otp/verify` returns an access token:
+send it as `Authorization: Bearer <token>`. Mobile keeps the refresh token from the
+body; web clients send `X-Client-Type: web` and get it as an httpOnly cookie instead.
+When the access token expires (401 `token_expired`), call `POST /api/v1/auth/refresh`.
+
+**Errors.** Every error has the same body:
+`{"error": {"code": "...", "message": "...", ...}}`. Apps translate the `code`; the
+`message` is English help for developers. Codes shared by many routes:
+
+- `422 invalid_input`: missing or invalid fields (`error.fields` lists `loc`, `msg`,
+  `type`; the submitted values are never echoed back).
+- `401 unauthorized` / `401 token_expired`: signed-in routes without a valid token.
+- `403 account_inactive`: the account is suspended (only its profile, its claims, the
+  right of reply and appeals stay open) or closed.
+- `403 forbidden`: staff routes (moderator / admin) called by someone else.
+- `404 not_found`: unknown id, or an object the caller may not see.
+- `409 conflict`: a double submit raced another request; reload and retry.
+- `429 rate_limited`: too many requests, try again later.
+- `500 internal_error`: a bug, logged on the server.
+
+Each route's description lists the other codes it can answer.
+
+**Operation ids** are the endpoint's function name in camelCase (`fileClaim`,
+`lookupStore`): they are the generated client's function names and stay stable.
+"""
+
+OPENAPI_TAGS = [
+    {"name": "health", "description": "Readiness and liveness probes. No sign-in."},
+    {
+        "name": "auth",
+        "description": "Phone OTP sign-in (the first verified sign-in creates the account), "
+        "token refresh, sign-out.",
+    },
+    {"name": "me", "description": "The signed-in account: profile, language, menus to show."},
+    {
+        "name": "evidence",
+        "description": "Evidence files: presigned upload (request, PUT the bytes, complete), "
+        "short-lived view links.",
+    },
+    {
+        "name": "claims",
+        "description": "File a claim (title, text, evidence), read its thread, reply with "
+        "evidence. Entries are immutable.",
+    },
+    {
+        "name": "lookup",
+        "description": "Check a store link, a phone number or a delivery company. Lookup "
+        "only: you must know the link or number.",
+    },
+    {
+        "name": "outcomes",
+        "description": "How a claim ended: settlements both parties accept, moderator "
+        "outcomes with a written reason. Facts, never won/lost.",
+    },
+    {
+        "name": "stores",
+        "description": "Store owners verify they own a store page (code in the bio, "
+        "automatic check or screenshot); staff review.",
+    },
+    {
+        "name": "orders, ratings, trust cards",
+        "description": "Store order book with WhatsApp confirmation, receipts, the buyer's "
+        "orders, ratings with proof, shareable trust cards.",
+    },
+    {
+        "name": "public pages",
+        "description": "Data for the public pages (/o/ order, /r/ receipt, /c/ trust card, "
+        "a store's ratings). No sign-in unless stated.",
+    },
+    {
+        "name": "images",
+        "description": "Original photo registry (verified stores), notifications, image "
+        "matching tools for moderators.",
+    },
+    {"name": "appeals", "description": "Contest a moderator decision; another moderator decides."},
+    {
+        "name": "reference",
+        "description": "Everything a form needs (claim types, evidence kinds, platforms, "
+        "carriers, outcomes, payment methods, limits). Public.",
+    },
+    {"name": "moderation: claims", "description": "Staff: the claim review queue and case view."},
+    {
+        "name": "moderation: evidence",
+        "description": "Staff: review evidence, blur boxes, publish the redacted copy.",
+    },
+    {
+        "name": "moderation: users",
+        "description": "Staff: a user's profile as reporter / reported party, sanctions.",
+    },
+    {
+        "name": "moderation: trust score",
+        "description": "Staff: internal score breakdown and top-tier confirmation. The "
+        "score itself is never returned by any public route.",
+    },
+    {
+        "name": "admin",
+        "description": "Admin only: dashboard, users and roles, settings, lookup tables, "
+        "audit log, jobs, delivery companies. Every change is audited.",
+    },
+    {
+        "name": "community",
+        "description": "Communities (public talk, readable signed out): posts, comments "
+        "and replies, reactions, photos, the feed (for you, hot, latest, top, most "
+        "discussed, unanswered, following), suggestions, the opt-in directory of verified "
+        "stores, store pages and follows, search.",
+    },
+    {
+        "name": "community moderation",
+        "description": "Content reports, live text checks (no phone numbers, facts not "
+        "labels), posting limits, and the staff content queue and decisions.",
+    },
+    {
+        "name": "ai",
+        "description": "AI helpers (they suggest and explain, never decide): assistant, "
+        "claim helper, translation, reply and caption drafts, claim briefs for staff, "
+        "and the staff AI dashboard (internal models, predictions, glossary, watcher). "
+        "External providers are optional (keys in .env); internal models and rules "
+        "answer without them.",
+    },
+    {
+        "name": "internal: identity",
+        "description": "Internal/dev identity graph tools. Need the `X-Internal-Key` header; "
+        "404 when INTERNAL_API_KEY is empty.",
+    },
+    {
+        "name": "dev (demo tools)",
+        "description": "Live demo helpers. Only with APP_ENV=dev and DEMO_TOOLS on "
+        "(otherwise 404 and hidden from this document).",
+    },
+]
+
+_operation_ids: dict[str, str] = {}
+
+
+def _camel(text: str) -> str:
+    words = [w for w in re.split(r"[^0-9a-zA-Z]+", text) if w]
+    return words[0].lower() + "".join(w[:1].upper() + w[1:] for w in words[1:])
+
+
+def operation_id(route: APIRoute) -> str:
+    """The endpoint's function name in camelCase (file_claim -> fileClaim): the typed
+    client's function names, stable while the function keeps its name. Two endpoints
+    with the same function name: the later one gets its tag as a prefix."""
+    key = f"{','.join(sorted(route.methods))} {route.path_format}"
+    candidates = [_camel(route.name)]
+    if route.tags:
+        candidates.append(_camel(f"{route.tags[0]} {route.name}"))
+    for op in candidates:
+        if _operation_ids.setdefault(op, key) == key:
+            return op
+    return generate_unique_id(route)  # FastAPI's default: name + path + method
+
+
+class ErrorField(BaseModel):
+    loc: list[str] = Field(examples=[["body", "phone"]])
+    msg: str
+    type: str | None
+
+
+class ErrorBody(BaseModel):
+    model_config = ConfigDict(extra="allow")  # a few codes add ids (e.g. evidence_ids)
+
+    code: str = Field(description="stable, machine-readable", examples=["not_found"])
+    message: str = Field(description="English help for developers, not for display")
+    fields: list[ErrorField] | None = Field(default=None, description="422 invalid_input only")
+
+
+class ErrorOut(BaseModel):
+    """The one error shape every error response uses (app/core/errors.py)."""
+
+    error: ErrorBody
+
+
+# Documentation only: tells the generated client the shape of every error.
+ERROR_RESPONSES: dict[int | str, dict] = {
+    "4XX": {"model": ErrorOut, "description": "Error: see `error.code`"},
+    "5XX": {"model": ErrorOut, "description": "internal_error"},
+}
+
+app = FastAPI(
+    title="TrustLinkTN API",
+    version="0.1.0",
+    description=API_DESCRIPTION,
+    openapi_tags=OPENAPI_TAGS,
+    generate_unique_id_function=operation_id,
+    responses=ERROR_RESPONSES,
+    lifespan=lifespan,
+)
 install_error_handlers(app)
 # The web app (Next.js on :3000) calls the API from the browser. Credentials: the web
 # refresh token is an httpOnly cookie.
@@ -73,5 +275,12 @@ app.include_router(commerce.router)
 app.include_router(public.router)
 app.include_router(internal_identity.router)
 app.include_router(reference.router)
+# Modules (switchable in .env).
+if get_settings().community_enabled:
+    app.include_router(community.router)
+    app.include_router(community_feed.router)
+    app.include_router(community_moderation.router)
+if get_settings().ai_enabled:
+    app.include_router(ai.router)
 # Demo tools: every route 404s (and is hidden from the docs) unless APP_ENV=dev + DEMO_TOOLS.
 app.include_router(dev.router, include_in_schema=get_settings().demo_tools_enabled)

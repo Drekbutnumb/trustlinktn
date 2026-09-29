@@ -59,7 +59,8 @@ async def test_upload_queues_processing_job(api, signup, session):
 async def test_dispatch_sends_known_jobs_once(api, signup, session):
     headers, _ = await signup(BUYER)
     ev_id = await uploaded(api, headers)
-    session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))  # no handler yet
+    session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))  # AI analysis
+    session.add(OutboxJob(job_type="test.no_handler", payload={}))  # no handler: parked
     await session.commit()
 
     calls = []
@@ -67,18 +68,19 @@ async def test_dispatch_sends_known_jobs_once(api, signup, session):
     async def enqueue(function, **kwargs):
         calls.append((function, kwargs))
 
-    assert await outbox.dispatch(session, enqueue) == 1
+    assert await outbox.dispatch(session, enqueue) == 2
     await session.commit()
     assert calls == [
-        ("process_evidence_job", {"_job_id": calls[0][1]["_job_id"], "evidence_id": str(ev_id)})
+        ("process_evidence_job", {"_job_id": calls[0][1]["_job_id"], "evidence_id": str(ev_id)}),
+        ("analyze_claim_job", {"_job_id": calls[1][1]["_job_id"], "claim_id": "x"}),
     ]
     assert await outbox.dispatch(session, enqueue) == 0  # already dispatched
     waiting = await session.scalar(
         select(func.count()).where(
-            OutboxJob.job_type == "claim.submitted", OutboxJob.dispatched_at.is_(None)
+            OutboxJob.job_type == "test.no_handler", OutboxJob.dispatched_at.is_(None)
         )
     )
-    assert waiting == 1  # waits for the AI pipeline (step 5), not lost
+    assert waiting == 1  # waits until a handler is registered, not lost
 
 
 async def test_dispatch_retries_when_queue_is_down(api, signup, session):

@@ -22,18 +22,24 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "pyjwt>=2.15.0",
     "qrcode>=8.2",
+    "rapidocr-onnxruntime>=1.4.4",
     "redis>=8.1.0",
+    "scikit-learn>=1.9.1",
     "sqlalchemy[asyncio]>=2.1.1",
 ]
 
 [tool.uv]
 package = false
+# rapidocr pulls opencv-python (5.x, GUI build); we use opencv-python-headless <5 (Haar
+# face data), which provides the same cv2 module. Never install the GUI build.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [dependency-groups]
 dev = [
     "asgi-lifespan>=2.1.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.16.9",
 ]
 

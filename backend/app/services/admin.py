@@ -10,7 +10,7 @@
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from redis.asyncio import Redis
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
+from app.core.tz import TIMEZONE, TUNIS
 from app.models.claims import (
     Claim,
     ClaimOutcome,
@@ -43,8 +44,6 @@ from app.services.sanctions import SanctionService, active_kinds, revoke_all_ses
 from app.services.settings import DEFAULTS
 
 ROLES = ("user", "moderator", "admin")
-TIMEZONE = "Africa/Tunis"  # chart days are Tunisian days (UTC+1, no DST)
-TUNIS = timezone(timedelta(hours=1), TIMEZONE)  # Windows has no tz database
 
 # Settings where a too-small value breaks the app (division by zero, no window at all).
 SETTING_MINIMUMS: dict[str, float] = {
@@ -71,6 +70,9 @@ SETTING_MINIMUMS: dict[str, float] = {
     "otp_per_phone_day": 1,
     "otp_per_ip_hour": 1,
     "card_checks_per_ip_per_hour": 1,
+    # 0 would delete pictures while people are still writing their post
+    "community_media_orphan_hours": 1,
+    "community_media_unattached_days": 1,
 }
 # Settings that are fractions (0..1).
 SETTING_FRACTIONS = {
@@ -80,7 +82,92 @@ SETTING_FRACTIONS = {
     "credibility_gain_resolved",
     "image_similarity_staff",
     "image_similarity_public",
+    # communities
+    "community_new_account_limit_factor",
+    # AI: confidences, shares and thresholds
+    "ai_assistant_intent_threshold",
+    "ai_holdout_fraction",
+    "ai_activation_tolerance",
+    "ai_similar_min_score",
+    "ai_silver_label_weight",
+    "ai_teacher_trust_agreement",
+    "ai_teacher_trust_confidence",
+    "ai_teacher_sample_rate",
+    "ai_fast_track_threshold",
+    "ai_type_confidence_min",
+    "ai_min_reporter_credibility",
+    "ai_accusation_flag_threshold",
+    "ai_watch_ring_concentration",
 }
+# Text settings with a fixed set of values (for an object: each of its values).
+SETTING_CHOICES: dict[str, tuple[str, ...]] = {
+    "community_label_words_action": ("block", "warn"),
+    "feed_top_default_period": ("day", "week", "month", "all"),
+    "ai_task_risk": ("low", "medium", "high"),
+}
+
+_KINDS = {"bool": "true or false", "number": "a number", "text": "a text", "list": "a list"}
+
+
+def _kind(v: Any) -> str:
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, int | float):
+        return "number"
+    if isinstance(v, str):
+        return "text"
+    if isinstance(v, list):
+        return "list"
+    if isinstance(v, dict):
+        return "object"
+    return type(v).__name__
+
+
+def shape_problem(value: Any, default: Any, where: str) -> str | None:
+    """Why `value` can't replace `default` (None: it can). Same kind at every level
+    (number, true/false, text, list, object); texts not blank; a number can't be
+    negative where the default isn't. List items are checked against the default's
+    first item. Object keys: a known key against its own default, a new key (e.g. a new
+    AI provider) against the default's first value; an empty default object takes plain
+    values (text, number, true/false)."""
+    want, got = _kind(default), _kind(value)
+    if want != got:
+        return f"{where} expects {_KINDS.get(want, 'an object')}"
+    if want == "text" and not value.strip():
+        return f"{where} can't be empty"
+    if want == "number" and value < 0 <= default:
+        return f"{where} can't be negative"
+    if want == "list":
+        for i, item in enumerate(value):
+            problem = (
+                shape_problem(item, default[0], f"{where}[{i}]")
+                if default
+                else _plain_problem(item, f"{where}[{i}]")
+            )
+            if problem:
+                return problem
+    if want == "object":
+        first = next(iter(default.values()), None)
+        for k, item in value.items():
+            if not k.strip():
+                return f"{where} has an empty key"
+            template = default.get(k, first)
+            problem = (
+                shape_problem(item, template, f"{where}.{k}")
+                if k in default or default
+                else _plain_problem(item, f"{where}.{k}")
+            )
+            if problem:
+                return problem
+    return None
+
+
+def _plain_problem(value: Any, where: str) -> str | None:
+    if _kind(value) not in ("bool", "number", "text"):
+        return f"{where} expects a text, a number or true/false"
+    if isinstance(value, str) and not value.strip():
+        return f"{where} can't be empty"
+    return None
 
 
 @dataclass
@@ -215,17 +302,10 @@ class AdminService:
         if key not in DEFAULTS:
             raise NotFoundError(f"unknown setting: {key}")
         default = DEFAULTS[key]
-        if isinstance(default, bool) != isinstance(value, bool) or not isinstance(
-            value, (int, float) if isinstance(default, (int, float)) else type(default)
-        ):
-            raise ValidationFailedError(
-                f"{key} expects a {type(default).__name__}", code="invalid_setting"
-            )
-        if isinstance(default, list):
-            if not all(isinstance(v, str) and v.strip() for v in value):
-                raise ValidationFailedError(
-                    f"{key} expects a list of words", code="invalid_setting"
-                )
+        problem = shape_problem(value, default, key)
+        if problem:
+            raise ValidationFailedError(problem, code="invalid_setting")
+        if isinstance(default, list) and all(isinstance(v, str) for v in value):
             value = list(dict.fromkeys(v.strip().lower() for v in value))
         if isinstance(default, (int, float)) and not isinstance(default, bool):
             low = SETTING_MINIMUMS.get(key, 0)
@@ -234,6 +314,13 @@ class AdminService:
             if key in SETTING_FRACTIONS and value > 1:
                 raise ValidationFailedError(
                     f"{key} must be between 0 and 1", code="invalid_setting"
+                )
+        if key in SETTING_CHOICES:
+            allowed = SETTING_CHOICES[key]
+            values = value.values() if isinstance(value, dict) else [value]
+            if any(v not in allowed for v in values):
+                raise ValidationFailedError(
+                    f"{key}: use one of {', '.join(allowed)}", code="invalid_setting"
                 )
         row = await self.s.get(Setting, key)
         old = row.value if row else default
@@ -381,7 +468,7 @@ class AdminService:
                     .select_from(OutboxJob)
                     .where(OutboxJob.dispatched_at.is_(None), OutboxJob.job_type.in_(HANDLERS))
                 ),
-                # Kept for a later step (e.g. claim.submitted waits for the AI analysis).
+                # No handler registered for their type (yet): they wait, never lost.
                 "jobs_parked": await count(
                     select(func.count())
                     .select_from(OutboxJob)
@@ -500,7 +587,7 @@ class AdminService:
     # ---------- background jobs ----------
 
     async def jobs(self, state: str, limit: int) -> list[OutboxJob]:
-        """waiting: the worker will run them; parked: no handler yet (later step);
+        """waiting: the worker will run them; parked: no handler registered for the type;
         failing: the last enqueue or run failed (see last_error)."""
         stmt = select(OutboxJob).order_by(OutboxJob.created_at.desc()).limit(limit)
         undispatched = OutboxJob.dispatched_at.is_(None)

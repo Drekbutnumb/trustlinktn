@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_about": "Claim helper fallback (no external AI): facts a claim usually needs, how to spot them in a story (regex on lowercased text) and the question to ask when missing. 'by_type' = facts per claim type code; 'by_direction' when no type is known. Edit freely.",
+  "facts": {
+    "date": {
+      "patterns": ["\\b\\d{1,2}[/.-]\\d{1,2}([/.-]\\d{2,4})?\\b", "\\b\\d{4}-\\d{2}-\\d{2}\\b", "\\b(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december)\\b", "\\b(yesterday|last week|hier|la semaine|lbere7|el jem3a)\\b", "(جانفي|فيفري|مارس|أفريل|ماي|جوان|جويلية|أوت|سبتمبر|أكتوبر|نوفمبر|ديسمبر|البارح|الجمعة)"],
+      "question": {"en": "When did it happen (date of the order and of the problem)?", "fr": "Quand cela s'est-il passé (date de la commande et du problème) ?", "ar": "متى حدث ذلك (تاريخ الطلب وتاريخ المشكل)؟"}
+    },
+    "amount": {
+      "patterns": ["\\b\\d+([.,]\\d+)?\\s*(dt|tnd|dinars?|d\\b|millimes?)", "(دينار|د\\.ت|مليم)", "\\b(prix|price|montant|amount)\\b\\s*:?\\s*\\d"],
+      "question": {"en": "How much did you pay or was the order worth (in TND)?", "fr": "Combien avez-vous payé ou quel était le montant de la commande (en TND) ?", "ar": "كم دفعت أو ما قيمة الطلب (بالدينار)؟"}
+    },
+    "payment_method": {
+      "patterns": ["\\b(d17|flouci|mandat|virement|transfer|transfert|rib|poste|konnect|sobflous|cash|espèces|especes|avance|acompte|tasbe9a|deposit)\\b", "(حوالة|تحويل|تسبقة|عربون|كاش)"],
+      "question": {"en": "How did you pay (cash on delivery, D17, Flouci, mandat, bank transfer)? Do you have the payment proof?", "fr": "Comment avez-vous payé (à la livraison, D17, Flouci, mandat, virement) ? Avez-vous la preuve de paiement ?", "ar": "كيف دفعت (عند الاستلام، D17، Flouci، حوالة، تحويل بنكي)؟ هل لديك إثبات الدفع؟"}
+    },
+    "platform": {
+      "patterns": ["\\b(facebook|fb|instagram|insta|ig|tiktok|tayara|marketplace|whatsapp|messenger|page)\\b", "(فيسبوك|انستغرام|تيك توك|تيارة|واتساب)"],
+      "question": {"en": "Where did you find the store (Facebook, Instagram, TikTok, Tayara) and where did you talk?", "fr": "Où avez-vous trouvé la boutique (Facebook, Instagram, TikTok, Tayara) et où avez-vous discuté ?", "ar": "أين وجدت المتجر (فيسبوك، إنستغرام، تيك توك، تيارة) وأين تحادثتم؟"}
+    },
+    "product": {
+      "patterns": ["\\b(product|item|article|produit|robe|dress|shoes|chaussures|sabbat|sac|bag|phone|téléphone|montre|watch|pantalon|jacket|veste|parfum|t-shirt|pull|jupe|basket|sbabet|7ajja|haja)\\b", "(منتج|سلعة|حذاء|فستان|ساعة|حقيبة|سباط)"],
+      "question": {"en": "What exactly did you order (product, size, color, model)?", "fr": "Qu'avez-vous commandé exactement (produit, taille, couleur, modèle) ?", "ar": "ماذا طلبت بالضبط (المنتج، المقاس، اللون، الموديل)؟"}
+    },
+    "chat_confirmation": {
+      "patterns": ["\\b(chat|conversation|discussion|message|messages|screenshot|capture|confirm\\w*|confirmé|confirmation|msg)\\b", "(محادثة|رسالة|أكد|تأكيد)"],
+      "question": {"en": "Do you have the chat where the order was confirmed (product, size, price)?", "fr": "Avez-vous la discussion où la commande a été confirmée (produit, taille, prix) ?", "ar": "هل لديك المحادثة التي تم فيها تأكيد الطلب (المنتج، المقاس، السعر)؟"}
+    },
+    "received_item": {
+      "patterns": ["\\b(unboxing|déballage|deballage|video|vidéo|photo of the item|photo du produit|received|reçu|recu|wsolni|jani)\\b", "(فيديو|استلمت|وصلني|جاني)"],
+      "question": {"en": "Do you have photos or an unboxing video of what you received?", "fr": "Avez-vous des photos ou une vidéo de déballage de ce que vous avez reçu ?", "ar": "هل لديك صور أو فيديو لفتح الطرد لما استلمته؟"}
+    },
+    "other_side_answer": {
+      "patterns": ["\\b(answered|replied|reply|blocked|ignored|no answer|répondu|réponse|bloqué|bloque|ignoré|ne répond|ma jawebch|ma rad|bloquani|blockani|sakker)\\b", "(رد|ما ردش|بلوكاني|حظرني|تجاهل)"],
+      "question": {"en": "Did you contact the other side after the problem? What did they answer?", "fr": "Avez-vous contacté l'autre partie après le problème ? Qu'a-t-elle répondu ?", "ar": "هل تواصلت مع الطرف الآخر بعد المشكل؟ بماذا ردّ؟"}
+    },
+    "delivery_company": {
+      "patterns": ["\\b(intigo|aramex|rapid poste|rapid-poste|first delivery|jax|poste|livreur|delivery|livraison|transporteur|société de livraison)\\b", "(شركة التوصيل|ليفرور|البريد)"],
+      "question": {"en": "Which delivery company handled the parcel?", "fr": "Quelle société de livraison s'occupait du colis ?", "ar": "أي شركة توصيل تكفّلت بالطرد؟"}
+    },
+    "tracking": {
+      "patterns": ["\\b(tracking|suivi|code de suivi|n° de suivi|numéro de suivi|bordereau|bon de livraison|delivery slip|colis n)\\b", "\\b[a-z]{2}\\d{6,}\\b", "\\b\\d{10,}\\b", "(رقم التتبع|وصل التسليم)"],
+      "question": {"en": "Do you have the tracking number, the delivery slip or a screenshot of the delivery status?", "fr": "Avez-vous le numéro de suivi, le bon de livraison ou une capture du statut de livraison ?", "ar": "هل لديك رقم التتبع أو وصل التسليم أو لقطة لحالة التوصيل؟"}
+    },
+    "call_logs": {
+      "patterns": ["\\b(call|called|appel|appelé|appele|kallamtou|telefonit|unreachable|injoignable|fermé|ferme|ma ya9lach)\\b", "(كلمته|اتصلت|مغلق|ما يرفعش)"],
+      "question": {"en": "Do you have call logs showing the calls (answered or not)?", "fr": "Avez-vous le journal d'appels montrant les appels (répondus ou non) ?", "ar": "هل لديك سجل المكالمات الذي يُظهر الاتصالات (مُجابة أو لا)؟"}
+    },
+    "returned_parcel": {
+      "patterns": ["\\b(return|returned|retour|retourné|rajja3|raja3|échange|exchange)\\b", "(رجع|إرجاع|ترجيع)"],
+      "question": {"en": "What came back in the return, and do you have a video of opening the returned parcel?", "fr": "Qu'est-ce qui est revenu dans le retour, et avez-vous une vidéo de l'ouverture du colis retourné ?", "ar": "ماذا رجع في الإرجاع، وهل لديك فيديو لفتح الطرد المُرجَع؟"}
+    }
+  },
+  "by_type": {
+    "different_product": ["date", "amount", "product", "platform", "chat_confirmation", "received_item"],
+    "wrong_variant": ["date", "product", "chat_confirmation", "received_item", "amount"],
+    "preorder_not_delivered": ["date", "amount", "payment_method", "chat_confirmation", "other_side_answer"],
+    "paid_not_received": ["date", "amount", "payment_method", "chat_confirmation", "other_side_answer"],
+    "refused_on_delivery": ["date", "amount", "chat_confirmation", "delivery_company", "tracking", "call_logs"],
+    "return_manipulation": ["date", "chat_confirmation", "tracking", "returned_parcel", "amount"],
+    "fake_listing": ["platform", "date", "product"],
+    "cod_not_remitted": ["date", "amount", "delivery_company", "tracking"],
+    "parcel_lost": ["date", "delivery_company", "tracking", "amount"],
+    "return_lost": ["date", "delivery_company", "tracking", "returned_parcel"],
+    "parcel_damaged": ["date", "delivery_company", "tracking", "received_item"],
+    "parcel_tampered": ["date", "delivery_company", "tracking", "received_item"],
+    "fake_delivery_attempt": ["date", "delivery_company", "tracking", "call_logs"],
+    "extra_fees_demanded": ["date", "delivery_company", "amount", "tracking"],
+    "delivery_bad_behavior": ["date", "delivery_company", "tracking"],
+    "no_communication": ["date", "delivery_company", "call_logs", "tracking"],
+    "delivery_delay": ["date", "delivery_company", "tracking"]
+  },
+  "by_direction": {
+    "buyer_to_seller": ["date", "amount", "product", "platform", "chat_confirmation", "payment_method"],
+    "seller_to_buyer": ["date", "amount", "chat_confirmation", "delivery_company", "tracking", "call_logs"],
+    "to_delivery": ["date", "delivery_company", "tracking", "amount", "call_logs"]
+  },
+  "max_questions": 5
+}

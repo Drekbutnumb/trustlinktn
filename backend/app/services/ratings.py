@@ -32,6 +32,7 @@ from app.services.claims import ConflictError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
 from app.services.inbox import notify_user
 from app.services.ownership import OwnershipService
+from app.services.paging import cut, decode_cursor, older_than
 from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
@@ -250,16 +251,23 @@ class RatingService:
     # ---------- reading ----------
 
     async def published_for(
-        self, profile_ids: list[uuid.UUID], limit: int = 20, before: datetime | None = None
+        self,
+        profile_ids: list[uuid.UUID],
+        limit: int = 20,
+        before: datetime | None = None,
+        after: tuple[datetime, uuid.UUID] | None = None,
     ) -> list[StoreRating]:
+        """Newest first. after: keyset (created_at, id) of the last item already shown."""
         stmt = (
             select(StoreRating)
             .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
-            .order_by(StoreRating.created_at.desc())
+            .order_by(StoreRating.created_at.desc(), StoreRating.id.desc())
             .limit(limit)
         )
         if before:
             stmt = stmt.where(StoreRating.created_at < before)
+        if after:
+            stmt = stmt.where(older_than(StoreRating.created_at, StoreRating.id, after))
         return list(await self.s.scalars(stmt))
 
     async def store_profile_ids(self, profile: Profile) -> list[uuid.UUID]:
@@ -279,12 +287,17 @@ class RatingService:
         )
         return list(ids) or [profile.id]
 
-    async def public_list(
-        self, store_url: str, limit: int = 20, before: datetime | None = None
-    ) -> list[StoreRating]:
-        """Published ratings of a store (lookup by its link: never a browsable list)."""
+    async def public_page(
+        self, store_url: str, limit: int = 20, cursor: str | None = None
+    ) -> tuple[list[StoreRating], str | None]:
+        """A page of a store's published ratings (lookup by its link: never a browsable
+        list) and the cursor of the next page (None: no more)."""
+        after = decode_cursor(cursor)
         profile = await self._store(store_url)
-        return await self.published_for(await self.store_profile_ids(profile), limit, before)
+        rows = await self.published_for(
+            await self.store_profile_ids(profile), limit + 1, after=after
+        )
+        return cut(rows, limit)
 
     async def for_owner(
         self, owner: User, store_url: str | None = None, limit: int = 50

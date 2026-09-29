@@ -60,9 +60,10 @@ class PersonaOut(BaseModel):
     account: AccountOut | None  # null: not created yet (login-as creates it)
 
 
-@router.get("/personas", response_model=list[PersonaOut])
-async def personas(session: DbSession) -> list[PersonaOut]:
-    """The demo accounts, in the order of app/demo/personas.py."""
+@router.get("/personas", response_model=list[PersonaOut], summary="Demo personas")
+async def list_dev_personas(session: DbSession) -> list[PersonaOut]:
+    """Anyone, demo tools only (APP_ENV=dev and DEMO_TOOLS on; otherwise 404). The demo
+    accounts, in the order of app/demo/personas.py."""
     identity = IdentityService(session, get_crypto())
     out = []
     for p in PERSONAS:
@@ -88,20 +89,27 @@ async def personas(session: DbSession) -> list[PersonaOut]:
 
 
 class LoginAsIn(BaseModel):
-    key: str = Field(max_length=64)
+    key: str = Field(max_length=64, description="a persona key (listDevPersonas)")
 
 
-@router.post("/login-as", response_model=TokenOut)
-async def login_as(
+@router.post("/login-as", response_model=TokenOut, summary="Sign in as a demo persona")
+async def dev_login_as(
     body: LoginAsIn,
     request: Request,
     response: Response,
     auth: Auth,
     settings: AppSettings,
-    x_client_type: Annotated[str | None, Header()] = None,
+    x_client_type: Annotated[
+        str | None,
+        Header(description='"web": the refresh token comes as an httpOnly cookie'),
+    ] = None,
 ) -> TokenOut:
-    """Sign in as a persona without OTP. Same response as /auth/otp/verify (web clients
-    sending `X-Client-Type: web` get the refresh token as a cookie)."""
+    """Anyone, demo tools only. Sign in as a persona without OTP (creates the account
+    the first time). Same response as /auth/otp/verify (web clients sending
+    `X-Client-Type: web` get the refresh token as a cookie).
+
+    Errors: `404 persona_not_found`, `422 no_account` (a number without an account),
+    `403 account_inactive`."""
     p = _persona(body.key)
     if not p.role:
         raise ValidationFailedError(f"'{p.key}' is a number without an account", code="no_account")
@@ -124,13 +132,16 @@ class DevMessageOut(BaseModel):
     text: str
 
 
-@router.get("/inbox", response_model=list[DevMessageOut])
-async def inbox(
+@router.get("/inbox", response_model=list[DevMessageOut], summary="Messages the app sent")
+async def read_dev_inbox(
     redis: RedisDep,
     persona: Annotated[str | None, Query(description="only this persona's messages")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[DevMessageOut]:
-    """The last messages the app sent (OTP codes, claim notices), newest first."""
+    """Anyone, demo tools only. The last messages the app sent (OTP codes, claim
+    notices), newest first.
+
+    Errors: `404 persona_not_found`."""
     to_persona = _phone_to_persona()
     phone = normalize_phone(_persona(persona).phone) if persona else None
     out = []
@@ -146,7 +157,11 @@ async def inbox(
 class ExpireIn(BaseModel):
     # passed: reply window over now -> "not answered" job runs.
     # soon: deadline in 1 day -> the "deadline soon" reminder job runs.
-    when: Literal["passed", "soon"] = "passed"
+    when: Literal["passed", "soon"] = Field(
+        default="passed",
+        description='passed: reply window over now ("not answered" job runs); soon: '
+        'deadline in 1 day (the "deadline soon" reminder runs)',
+    )
 
 
 class ExpireOut(BaseModel):
@@ -157,12 +172,19 @@ class ExpireOut(BaseModel):
     reminders_sent: int
 
 
-@router.post("/claims/{claim_id}/expire-deadline", response_model=ExpireOut)
-async def expire_deadline(
+@router.post(
+    "/claims/{claim_id}/expire-deadline",
+    response_model=ExpireOut,
+    summary="Skip a claim's reply window",
+)
+async def dev_expire_deadline(
     claim_id: uuid.UUID, session: DbSession, body: ExpireIn | None = None
 ) -> ExpireOut:
-    """Skip the reply window of a claim awaiting a response, then run the scheduled
-    jobs now (same code the worker runs; credibility and score follow via the outbox)."""
+    """Anyone, demo tools only. Skip the reply window of a claim awaiting a response,
+    then run the scheduled jobs now (same code the worker runs; credibility and score
+    follow via the outbox).
+
+    Errors: `404 not_found`, `409 not_awaiting_response`."""
     when = body.when if body else "passed"
     claim = await session.get(Claim, claim_id, with_for_update=True)
     if claim is None:

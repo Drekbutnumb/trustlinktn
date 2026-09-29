@@ -16,8 +16,10 @@ cluster, same device, same evidence file) form one group, and a group counts onc
 score = 100 x (1 - exp(-sum_of_group_weights / saturation))  -> diminishing returns
 
 Tiers (describe the evidence, never the person):
-    no_reports | under_review | resolved | disputed | single_report |
-    multiple_reports | corroborated (needs a moderator's confirmation)
+    no_reports | under_review | under_final_review | resolved | disputed |
+    single_report | multiple_reports | corroborated (needs a moderator's confirmation)
+under_final_review: claims published by the AI fast-track that no moderator has reviewed
+yet. Like pending claims they weigh 0 until a moderator confirms them.
 The number is never returned by any public API.
 """
 
@@ -60,6 +62,8 @@ class ClaimFacts:
     outcome_category: str | None
     outcome_weight: float | None
     age_days: float
+    # Published by the AI fast-track, not reviewed by a moderator yet: weighs 0.
+    final_review_pending: bool = False
 
 
 @dataclass
@@ -79,6 +83,7 @@ class ScoreResult:
     under_review: int
     reviewed: int
     claims: list[dict] = field(default_factory=list)
+    under_final_review: int = 0
 
 
 def claim_weight(c: ClaimFacts, p: ScoreParams) -> float:
@@ -95,7 +100,8 @@ def claim_weight(c: ClaimFacts, p: ScoreParams) -> float:
 def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None) -> ScoreResult:
     """Pure function: same facts in, same score out (versioned as SCORE_VERSION)."""
     pending = [c for c in claims if c.visibility == "pending_public" and c.status == "submitted"]
-    reviewed = [c for c in claims if c.visibility == "public"]
+    final = [c for c in claims if c.visibility == "public" and c.final_review_pending]
+    reviewed = [c for c in claims if c.visibility == "public" and not c.final_review_pending]
     live = [c for c in reviewed if _is_live(c)]
     details, groups, live_groups = [], {}, {}
     for c in reviewed:
@@ -111,7 +117,7 @@ def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None)
     independent = sum(1 for w in live_groups.values() if w > 0)
 
     if not reviewed:
-        tier = "under_review" if pending else "no_reports"
+        tier = "under_final_review" if final else "under_review" if pending else "no_reports"
     elif not live:
         tier = "resolved"
     else:
@@ -124,7 +130,7 @@ def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None)
             tier = "multiple_reports"
         else:
             tier = "single_report"
-    return ScoreResult(score, tier, independent, len(pending), len(reviewed), details)
+    return ScoreResult(score, tier, independent, len(pending), len(reviewed), details, len(final))
 
 
 def _is_live(c: ClaimFacts) -> bool:
@@ -200,6 +206,7 @@ class TrustScoreService:
                     outcome_category=outcome.category if outcome else None,
                     outcome_weight=outcome.score_weight if outcome else None,
                     age_days=(now - incident).days,
+                    final_review_pending=c.fast_tracked_at is not None and c.reviewed_by is None,
                 )
             )
         row = await self.s.get(TrustScore, (cluster.id, side), with_for_update=True)
@@ -243,6 +250,8 @@ class TrustScoreService:
                 IdentifierLink.removed_at.is_(None),
             )
         )
+        if cluster_id is None:  # target not linked to any cluster: nothing to score
+            return None
         side = SIDES[claim.direction]
         return await self.recompute(cluster_id, side)
 
