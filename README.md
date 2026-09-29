@@ -52,10 +52,41 @@ Wipes the data and builds a realistic demo world, then prints the accounts and a
   (sign in as a persona, no OTP), `GET /api/v1/dev/inbox` (SMS/WhatsApp texts sent),
   `POST /api/v1/dev/claims/{id}/expire-deadline` (skip a reply window).
 - Phones in the demo (QR codes, WhatsApp links): set `PUBLIC_BASE_URL` to the laptop's LAN IP
-  (see `docs/demo-script.md`).
+  (see `docs/demo-script.md`). Uploads / evidence views from a phone also need
+  `S3_PUBLIC_ENDPOINT_URL=http://<LAN IP>:8333` and port 8333 reachable from the LAN (WSL forwards to
+  127.0.0.1 only: `networkingMode=mirrored` in `.wslconfig`, or a `netsh interface portproxy` rule).
+  Browser uploads from the web app work as is (storage CORS checked).
 - Demo day `.env`: `ACCESS_TOKEN_TTL_MINUTES=120`. Restart the backend and worker after any `.env` change.
 - Rate limits (OTP, card checks, lookups) and every threshold are live settings: an admin changes them
   with `PUT /api/v1/admin/settings/{key}` (no restart, no reseed).
+
+## AI and communities
+- **External AI is optional.** Put a free key in `.env` (`GEMINI_API_KEY` first, `GROQ_API_KEY` /
+  `OPENROUTER_API_KEY` as backups), restart the backend and worker. Without keys everything still
+  works on the internal models and rules (each AI answer says which `engine` answered).
+  Order, budgets and prompt versions are admin settings (`ai_provider_order`, `ai_provider_limits`,
+  `ai_external_enabled`, `ai_prompt_versions`). Phone numbers are never sent to external providers.
+- **Internal models** (claim type, accusation, help intent; scikit-learn, CPU): trained from the seed
+  files on first use, then nightly from moderator decisions (gold) and external AI answers (silver).
+  A new version is activated only if it does not do worse (rollback: activate an older version in the
+  AI dashboard, `/api/v1/ai/admin/...`). Train all now:
+  ```bash
+  cd backend
+  uv run python -m app.services.ai.training
+  ```
+- **Worker crons** (besides the core ones): `ai_models_warm` (startup + hourly), `ai_models_nightly_retrain`
+  (03:30), `run_watcher` (hourly: claim spikes, vote rings, sybil filings, stuck jobs, backlogs),
+  `cleanup_community_media` (04:20: pictures never uploaded or never attached). The outbox runs the AI
+  handlers: `claim.submitted` (evidence checks, maybe fast-track), `community.*` (accusation flags,
+  price facts, stolen-photo flags, image embeddings of store-post photos).
+- **Fast-track:** a claim whose automatic evidence checks all pass (confidence >= `ai_fast_track_threshold`)
+  is published at once and shown as "under final review" until a moderator confirms or pulls it back
+  (`/moderation/claims?stage=final_review`). Off: setting `ai_fast_track_enabled=false`.
+- **Communities** (switch: `COMMUNITY_ENABLED`): public reading, posting needs an account. Text rules
+  (no phone numbers, facts not labels: `community_label_words_action` block | warn), rate limits, auto-hide
+  after `community_reports_to_hide` established reporters, posting pause after repeated removals. Reports
+  and reactions never change trust tiers, store facts or ratings.
+- Tests never call external AI providers (a test plugs in its own fake transport).
 
 ## Become admin
 ```bash

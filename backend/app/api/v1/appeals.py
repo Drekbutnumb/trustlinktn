@@ -25,9 +25,12 @@ Service = Annotated[AppealService, Depends(get_service)]
 
 
 class AppealIn(BaseModel):
-    target_type: Literal["claim_outcome", "ownership_rejection", "sanction"]
-    target_id: uuid.UUID
-    text: str = Field(min_length=20, max_length=3000)
+    target_type: Literal["claim_outcome", "ownership_rejection", "sanction"] = Field(
+        description="what you contest: a moderator's claim outcome, a rejected store "
+        "verification, or a sanction on your account"
+    )
+    target_id: uuid.UUID = Field(description="the claim, verification or sanction id")
+    text: str = Field(min_length=20, max_length=3000, description="why the decision is wrong")
 
 
 class AppealOut(BaseModel):
@@ -72,32 +75,63 @@ class StaffAppealOut(AppealOut):
         )
 
 
-class DecisionIn(BaseModel):
-    decision: Literal["uphold", "overturn"]
-    reason: str = Field(min_length=10, max_length=2000)
+class AppealDecisionIn(BaseModel):
+    decision: Literal["uphold", "overturn"] = Field(
+        description="overturn: the decision is undone (claim reopened, store verified, "
+        "sanction lifted)"
+    )
+    reason: str = Field(min_length=10, max_length=2000, description="shown to the appellant")
 
 
-@router.post("/appeals", response_model=AppealOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/appeals",
+    response_model=AppealOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Appeal a decision",
+)
 async def file_appeal(body: AppealIn, user: CurrentUserAllowSuspended, svc: Service) -> AppealOut:
-    """A suspended account can still appeal (its suspension included)."""
+    """Signed-in user the decision is about (a suspended account can still appeal, its
+    suspension included). Once per decision, within the appeal window. Returns the
+    appeal; another moderator decides it.
+
+    Errors: `404 not_found`, `409 already_appealed`, `400 not_appealable` (not a
+    moderator decision, not a rejection, or no longer active), `400
+    appeal_window_passed`."""
     appeal = await svc.file(user, body.target_type, body.target_id, body.text)
     await svc.s.commit()
     return AppealOut.of(appeal)
 
 
-@router.get("/me/appeals", response_model=list[AppealOut])
-async def my_appeals(user: CurrentUserAllowSuspended, svc: Service) -> list[AppealOut]:
+@router.get("/me/appeals", response_model=list[AppealOut], summary="My appeals")
+async def list_my_appeals(user: CurrentUserAllowSuspended, svc: Service) -> list[AppealOut]:
+    """Signed-in user (a suspended account too). Your appeals and their decisions."""
     return [AppealOut.of(a) for a in await svc.mine(user)]
 
 
-@router.get("/moderation/appeals", response_model=list[StaffAppealOut])
-async def appeal_queue(mod: Staff, svc: Service) -> list[StaffAppealOut]:
-    """Open appeals you can decide (never your own decisions), with their context."""
+@router.get("/moderation/appeals", response_model=list[StaffAppealOut], summary="Appeals to decide")
+async def list_appeal_queue(mod: Staff, svc: Service) -> list[StaffAppealOut]:
+    """Moderator or admin. Open appeals you can decide (never your own decisions), with
+    what was decided and whether that decision is still current.
+
+    Errors: `403 forbidden`."""
     return [StaffAppealOut.of_staff(item) for item in await svc.queue(mod)]
 
 
-@router.post("/moderation/appeals/{appeal_id}/decision", response_model=AppealOut)
-async def decide(appeal_id: uuid.UUID, body: DecisionIn, mod: Staff, svc: Service) -> AppealOut:
+@router.post(
+    "/moderation/appeals/{appeal_id}/decision",
+    response_model=AppealOut,
+    summary="Decide an appeal",
+)
+async def decide_appeal(
+    appeal_id: uuid.UUID, body: AppealDecisionIn, mod: Staff, svc: Service
+) -> AppealOut:
+    """Moderator or admin who didn't take the appealed decision (account suspensions and
+    staff sanctions: admin only). Returns the decided appeal.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `403 admin_only`, `404
+    not_found`, `400 appeal_closed` (already decided), `409 appeal_moot` (the decision
+    changed since: uphold to close it), `409 newer_claim_open` (the reporter has a newer
+    open claim on this target)."""
     appeal = await svc.decide(mod, appeal_id, body.decision == "overturn", body.reason)
     await svc.s.commit()
     return AppealOut.of(appeal)

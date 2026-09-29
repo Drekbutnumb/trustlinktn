@@ -76,7 +76,7 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
 
     # Evidence processing
-    ocr_engine: str = "none"  # "paddle" later (final touches)
+    ocr_engine: str = "rapid"  # rapid (RapidOCR, CPU) | none; "paddle" later (final touches)
     # Image similarity (CLIP via ONNX, runs in the worker). Model downloads once (~340 MB).
     image_embedding_model: str = "Qdrant/clip-ViT-B-32-vision"
     image_embeddings_enabled: bool = True
@@ -92,6 +92,11 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
     openrouter_api_key: SecretStr = SecretStr("")
+    # Model per provider (free tiers, checked 2026-09). "gemini-flash-latest" follows
+    # Google's current Flash model; "openrouter/free" routes to an available free model.
+    gemini_model: str = "gemini-flash-latest"
+    groq_model: str = "llama-3.3-70b-versatile"
+    openrouter_model: str = "openrouter/free"
 
     @property
     def is_prod(self) -> bool:

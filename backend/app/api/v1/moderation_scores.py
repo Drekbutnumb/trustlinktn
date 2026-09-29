@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.api.deps import DbSession, require_role
+from app.core.errors import NotFoundError
 from app.models.credibility import TrustScore
 from app.models.users import User
 from app.services.trust_score import TrustScoreService
@@ -41,35 +42,67 @@ class ScoreOut(BaseModel):
         )
 
 
-@router.get("/moderation/claims/{claim_id}/score", response_model=ScoreOut)
-async def claim_target_score(claim_id: uuid.UUID, _: Staff, session: DbSession) -> ScoreOut:
-    """Recomputes and returns the score of this claim's target, with the breakdown."""
+class RecomputedOut(BaseModel):
+    recomputed: int  # how many target scores were recomputed
+
+
+@router.get(
+    "/moderation/claims/{claim_id}/score",
+    response_model=ScoreOut,
+    summary="Score of a claim's target",
+)
+async def get_claim_target_score(claim_id: uuid.UUID, _: Staff, session: DbSession) -> ScoreOut:
+    """Moderator or admin. Recomputes and returns the internal score of this claim's
+    target, with the breakdown. Staff only: no public route ever returns the number.
+
+    Errors: `403 forbidden`, `404 not_found` (unknown claim)."""
     row = await TrustScoreService(session).recompute_for_claim(claim_id)
+    if row is None:
+        raise NotFoundError("claim not found")
     await session.commit()
     return ScoreOut.of(row)
 
 
-@router.get("/moderation/scores/pending", response_model=list[ScoreOut])
-async def pending(_: Staff, session: DbSession) -> list[ScoreOut]:
-    """Targets that reached "corroborated" and wait for a moderator's confirmation."""
+@router.get(
+    "/moderation/scores/pending", response_model=list[ScoreOut], summary="Top tiers to confirm"
+)
+async def list_pending_top_tiers(_: Staff, session: DbSession) -> list[ScoreOut]:
+    """Moderator or admin. Targets that reached "corroborated" and wait for a
+    moderator's confirmation, highest score first.
+
+    Errors: `403 forbidden`."""
     return [ScoreOut.of(t) for t in await TrustScoreService(session).pending_confirmations()]
 
 
-@router.post("/moderation/scores/{cluster_id}/{side}/confirm", response_model=ScoreOut)
-async def confirm(
+@router.post(
+    "/moderation/scores/{cluster_id}/{side}/confirm",
+    response_model=ScoreOut,
+    summary="Confirm a top tier",
+)
+async def confirm_top_tier(
     cluster_id: uuid.UUID,
     side: Literal["seller", "buyer", "delivery"],
     mod: Staff,
     session: DbSession,
 ) -> ScoreOut:
-    """Confirms the top tier. A moderator involved in the target's claims can't."""
+    """Moderator or admin not involved in the target's claims. Confirms the top tier;
+    returns the score.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no score for
+    this target), `400 nothing_to_confirm`."""
     row = await TrustScoreService(session).confirm_top_tier(mod, cluster_id, side)
     await session.commit()
     return ScoreOut.of(row)
 
 
-@router.post("/admin/scores/recompute-all")
-async def recompute_all(_: Admin, session: DbSession) -> dict[str, int]:
+@router.post(
+    "/admin/scores/recompute-all", response_model=RecomputedOut, summary="Recompute every score"
+)
+async def recompute_all_scores(_: Admin, session: DbSession) -> dict[str, int]:
+    """Admin. Recomputes every target's score (e.g. after changing weights). Returns
+    how many.
+
+    Errors: `403 forbidden`."""
     n = await TrustScoreService(session).recompute_all()
     await session.commit()
     return {"recomputed": n}

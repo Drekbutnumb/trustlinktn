@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Evidence
+from app.models.credibility import Appeal
 from app.models.identity import IdentifierEdge, Profile
 from app.models.ownership import OPEN_CHALLENGE_STATUSES, OwnershipChallenge, OwnershipPeriod
 from app.models.system import OutboxJob
@@ -59,6 +60,16 @@ class StoreView:
     @property
     def active(self) -> bool:
         return self.period.valid_until > datetime.now(UTC)
+
+
+@dataclass
+class OwnChallenge:
+    """One of my store verification attempts (GET /me/ownership-challenges)."""
+
+    challenge: OwnershipChallenge
+    profile: Profile
+    appealable: bool  # rejected by a moderator, within the appeal window, not appealed yet
+    appeal_id: uuid.UUID | None  # my appeal of the rejection
 
 
 @dataclass
@@ -326,6 +337,46 @@ class OwnershipService:
         if active_only:
             query = query.where(OwnershipPeriod.valid_until > datetime.now(UTC))
         return [StoreView(p, per) for p, per in await self.s.execute(query)]
+
+    async def my_challenges(self, user: User, limit: int = 100) -> list[OwnChallenge]:
+        """The user's verification attempts, newest first (open, verified, rejected,
+        expired...), so the app never has to remember a challenge id."""
+        rows = list(
+            await self.s.execute(
+                select(OwnershipChallenge, Profile)
+                .join(Profile, Profile.id == OwnershipChallenge.profile_id)
+                .where(OwnershipChallenge.user_id == user.id)
+                .order_by(OwnershipChallenge.created_at.desc(), OwnershipChallenge.id.desc())
+                .limit(limit)
+            )
+        )
+        decided = {c.id: c.decided_at for c, _ in rows if c.status == "rejected"}
+        appeals = {}
+        if decided:
+            for a in await self.s.scalars(
+                select(Appeal).where(
+                    Appeal.appellant_id == user.id,
+                    Appeal.target_type == "ownership_rejection",
+                    Appeal.target_id.in_(decided),
+                )
+            ):
+                # Only an appeal of the current decision counts (AppealService rule).
+                if a.decision_at == decided[a.target_id]:
+                    appeals[a.target_id] = a
+        window = timedelta(days=int(await get_setting(self.s, "appeal_window_days")))
+        now = datetime.now(UTC)
+        return [
+            OwnChallenge(
+                challenge=c,
+                profile=p,
+                appealable=c.status == "rejected"
+                and c.decided_at is not None
+                and c.decided_at >= now - window
+                and c.id not in appeals,
+                appeal_id=appeals[c.id].id if c.id in appeals else None,
+            )
+            for c, p in rows
+        ]
 
     async def review_queue(self) -> list[ReviewItem]:
         rows = await self.s.execute(

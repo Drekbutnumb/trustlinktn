@@ -77,10 +77,11 @@ class ReferenceOut(BaseModel):
     limits: dict[str, int | float]
 
 
-@router.get("/reference", response_model=ReferenceOut)
-async def reference(session: DbSession) -> ReferenceOut:
-    """Active claim types (with required evidence), evidence kinds, platforms, delivery
-    companies, claim outcomes, payment methods, label words and form limits."""
+@router.get("/reference", response_model=ReferenceOut, summary="Form reference data")
+async def get_reference(session: DbSession) -> ReferenceOut:
+    """Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,
+    platforms, delivery companies, claim outcomes, payment methods, label words and form
+    limits. Build forms from this, never from hardcoded lists."""
     types = await session.scalars(
         select(ClaimType).where(ClaimType.active).order_by(ClaimType.code)
     )

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import AppSettings, CurrentUserAllowSuspended, DbSession, RedisDep
 from app.models.claims import Evidence
 from app.services.evidence import EvidenceService
-from app.services.redaction import VIEW_URL_TTL, RedactionService
+from app.services.redaction import VIEW_URL_TTL, EvidenceViewer, RedactionService
 
 router = APIRouter(prefix="/api/v1/evidence", tags=["evidence"])
 
@@ -24,9 +24,20 @@ Service = Annotated[EvidenceService, Depends(get_evidence_service)]
 
 
 class UploadIn(BaseModel):
-    kind: str = Field(max_length=32)
-    mime: str = Field(max_length=64)
-    size_bytes: int = Field(gt=0)
+    kind: str = Field(
+        max_length=32,
+        description="an evidence kind code (GET /api/v1/reference: evidence_kinds)",
+        examples=["chat_screenshot"],
+    )
+    mime: str = Field(
+        max_length=64,
+        description="image/jpeg, image/png, image/webp, image/heic, video/mp4, "
+        "video/quicktime or application/pdf",
+        examples=["image/jpeg"],
+    )
+    size_bytes: int = Field(
+        gt=0, description="exact file size (limits: GET /api/v1/reference)", examples=[245000]
+    )
 
 
 class EvidenceOut(BaseModel):
@@ -39,16 +50,28 @@ class EvidenceOut(BaseModel):
     reused_elsewhere: bool
     uploaded_at: datetime | None
     processing_status: str  # pending | done | skipped | failed
-    # The viewer can open it now with GET /evidence/{id}/view (no variant): the
-    # uploader always; the other party once a moderator reviewed it (blurred copy).
+    # The viewer can open the original now with GET /evidence/{id}/view: the uploader;
+    # the claim's other party once a moderator approved the claim (files of visible
+    # entries); staff (audited). Nobody else. False = the view call would 404.
     viewable: bool
-    # A reviewed (blurred) copy is published: the other party can see it.
+    # A moderator made a blurred copy (optional): open it with ?variant=redacted.
+    # (Name kept for compatibility: the other party sees the original anyway.)
     shared_with_other_party: bool
 
     @classmethod
-    def of(cls, e: Evidence, viewer_id: uuid.UUID | None = None) -> "EvidenceOut":
+    def of(
+        cls,
+        e: Evidence,
+        viewer_id: uuid.UUID | None = None,
+        *,
+        viewer: EvidenceViewer | None = None,
+        entry_status: str | None = None,
+    ) -> "EvidenceOut":
+        """viewer: who is looking, relative to the file's claim (same rule as the view
+        link). Without it only the uploader (viewer_id) counts as able to view.
+        entry_status: status of the claim entry the file is attached to."""
         shared = e.redacted_key is not None
-        own = viewer_id is not None and e.uploader_user_id == viewer_id
+        who = viewer or EvidenceViewer(viewer_id)
         return cls(
             id=e.id,
             kind=e.kind_code,
@@ -59,7 +82,7 @@ class EvidenceOut(BaseModel):
             reused_elsewhere=e.duplicate_of_id is not None,
             uploaded_at=e.uploaded_at,
             processing_status=e.processing_status or "pending",
-            viewable=e.status == "uploaded" and (own or shared),
+            viewable=who.can_view(e, entry_status),
             shared_with_other_party=shared,
         )
 
@@ -72,11 +95,17 @@ class UploadOut(BaseModel):
     expires_in: int
 
 
-@router.post("/uploads", response_model=UploadOut)
-async def create_upload(body: UploadIn, user: CurrentUserAllowSuspended, svc: Service) -> UploadOut:
-    """Step 1: get a URL, then PUT the file bytes to it with the given headers.
+@router.post("/uploads", response_model=UploadOut, summary="Start an evidence upload")
+async def create_evidence_upload(
+    body: UploadIn, user: CurrentUserAllowSuspended, svc: Service
+) -> UploadOut:
+    """Signed-in user. Step 1: returns the evidence record and a presigned URL; PUT the
+    file bytes to it with the given headers, then call `completeEvidenceUpload`.
     A suspended account can upload too: every reply needs evidence (right of reply);
-    the routes that use evidence decide what it may do with it."""
+    the routes that use evidence decide what it may do with it.
+
+    Errors: `422 invalid_kind`, `422 invalid_file_type` (mime not accepted), `422
+    file_too_large`, `429 rate_limited`."""
     ticket = await svc.create_upload(user.id, body.kind, body.mime, body.size_bytes)
     await svc.s.commit()
     return UploadOut(
@@ -87,11 +116,17 @@ async def create_upload(body: UploadIn, user: CurrentUserAllowSuspended, svc: Se
     )
 
 
-@router.post("/{evidence_id}/complete", response_model=EvidenceOut)
-async def complete_upload(
+@router.post("/{evidence_id}/complete", response_model=EvidenceOut, summary="Finish an upload")
+async def complete_evidence_upload(
     evidence_id: uuid.UUID, user: CurrentUserAllowSuspended, svc: Service
 ) -> EvidenceOut:
-    """Step 2: after the PUT, confirm. The server verifies and fingerprints the file."""
+    """The uploader. Step 2: after the PUT, confirm. The server checks size and file
+    type, fingerprints the file and queues its processing (OCR, blur suggestions...).
+    Returns the evidence (`processing_status` pending until the worker is done).
+
+    Errors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,
+    `422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match
+    the mime)."""
     ev = await svc.complete(user.id, evidence_id)
     await svc.s.commit()
     return EvidenceOut.of(ev, user.id)
@@ -102,7 +137,7 @@ class ViewOut(BaseModel):
     expires_in: int
 
 
-@router.get("/{evidence_id}/view", response_model=ViewOut)
+@router.get("/{evidence_id}/view", response_model=ViewOut, summary="Link to view evidence")
 async def view_evidence(
     evidence_id: uuid.UUID,
     request: Request,
@@ -111,9 +146,14 @@ async def view_evidence(
     user: CurrentUserAllowSuspended,
     variant: Literal["redacted", "original"] | None = None,
 ) -> ViewOut:
-    """Short-lived link. Original: uploader and staff (audited). Redacted (blurred,
-    after moderator review): the other party too. No variant: the original for the
-    uploader, the blurred copy for everyone else."""
+    """Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a
+    short-lived link. Who: the uploader; the claim's other party once a moderator
+    approved the claim (files of visible entries); staff (audited). Nobody else.
+    No variant / `original`: the original file. `redacted`: the blurred copy, if a
+    moderator made one (optional).
+
+    Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
+    blurred copy)."""
     state = request.app.state
     svc = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
     url = await svc.view_url(user, evidence_id, variant)

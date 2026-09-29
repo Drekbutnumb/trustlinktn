@@ -5,6 +5,7 @@ import asyncio
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import NotRequired, TypedDict
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
@@ -34,6 +35,41 @@ class StoreOut(BaseModel):
     @classmethod
     def of(cls, p: Profile) -> "StoreOut":
         return cls(platform=p.platform_code, handle=p.current_handle, url=p.url)
+
+
+class OrderItemOut(BaseModel):
+    name: str
+    size: str | None
+    color: str | None
+    qty: int
+    unit_price: str = Field(description="decimal, 3 places (TND)", examples=["45.000"])
+
+
+class ClaimDraftTarget(TypedDict):
+    type: str  # phone | profile | carrier (ClaimIn.target)
+    value: str
+
+
+class ClaimDraftOut(TypedDict):
+    """A pre-filled claim built from an order (facts only): show it in the claim form,
+    add the evidence, then POST /api/v1/claims. Keys marked optional depend on the draft
+    (buyer about a store, store about a buyer, store about a delivery company)."""
+
+    title: str
+    type: str | None  # claim type code; null = classified later
+    direction: str  # buyer_to_seller | seller_to_buyer | to_delivery
+    target: ClaimDraftTarget
+    target_display: NotRequired[str]  # masked number or @handle to show
+    platform: NotRequired[str]
+    incident_date: str  # YYYY-MM-DD
+    amount: str  # decimal, 3 places
+    order_id: str
+    order_reference: NotRequired[str]
+    buyer_confirmed: NotRequired[bool]  # the buyer confirmed the order on TrustLinkTN
+    as_store: NotRequired[bool]
+    carrier_code: NotRequired[str]
+    required_evidence: list[list[str]]  # at least one evidence kind from every group
+    text: str
 
 
 # ---------- a store's ratings (public: never who rated) ----------
@@ -71,16 +107,35 @@ async def public_ratings(session, ratings: list[StoreRating]) -> list[PublicRati
     return out
 
 
-@router.get("/stores/ratings", response_model=list[PublicRatingOut])
-async def store_ratings(
+class PublicRatingsPageOut(BaseModel):
+    """A page of a store's ratings, newest first. Pass next_cursor back as ?cursor= for
+    older ones; null = no more."""
+
+    items: list[PublicRatingOut]
+    next_cursor: str | None
+
+
+@router.get("/stores/ratings", response_model=PublicRatingsPageOut, summary="A store's ratings")
+async def list_public_store_ratings(
     session: DbSession,
     url: str = Query(min_length=3, max_length=2048, description="the store's link"),
-    before: datetime | None = None,
+    cursor: str | None = Query(
+        default=None, max_length=128, description="next_cursor of the previous page"
+    ),
     limit: int = Query(default=20, ge=1, le=50),
-) -> list[PublicRatingOut]:
-    """Published ratings of this store, newest first (with the store's replies)."""
-    ratings = await RatingService(session, get_crypto()).public_list(url, limit, before)
-    return await public_ratings(session, ratings)
+) -> PublicRatingsPageOut:
+    """Anyone, no sign-in. Published ratings of this store, newest first (with the
+    store's replies), never who rated. Items only show the month: page with
+    `next_cursor`.
+
+    Errors: `404 not_found` (unknown store), `422 not_a_store`, `422
+    invalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page)."""
+    ratings, next_cursor = await RatingService(session, get_crypto()).public_page(
+        url, limit, cursor
+    )
+    return PublicRatingsPageOut(
+        items=await public_ratings(session, ratings), next_cursor=next_cursor
+    )
 
 
 # ---------- order confirmation (link in the WhatsApp message) ----------
@@ -89,7 +144,7 @@ async def store_ratings(
 class PublicOrderOut(BaseModel):
     reference: str
     store: StoreOut
-    items: list[dict]
+    items: list[OrderItemOut]
     total: Decimal
     currency: str
     payment_method: str
@@ -120,28 +175,40 @@ async def _public_order(session, order: Order) -> PublicOrderOut:
     )
 
 
-@router.get("/orders/{token}", response_model=PublicOrderOut)
-async def public_order(token: str, session: DbSession, redis: RedisDep) -> PublicOrderOut:
-    """What the buyer sees when opening the link (never the buyer's own data)."""
+@router.get("/orders/{token}", response_model=PublicOrderOut, summary="Order from a link")
+async def get_public_order(token: str, session: DbSession, redis: RedisDep) -> PublicOrderOut:
+    """Anyone with the link (/o/{token}), no sign-in. What the buyer sees when opening
+    the link (never the buyer's own data).
+
+    Errors: `404 not_found`."""
     order = await OrderService(session, redis, get_crypto()).by_token(token)
     return await _public_order(session, order)
 
 
-@router.post("/orders/{token}/confirm", response_model=PublicOrderOut)
-async def confirm_order(
+@router.post(
+    "/orders/{token}/confirm", response_model=PublicOrderOut, summary="Confirm an order (link)"
+)
+async def confirm_public_order(
     token: str, user: CurrentUser, session: DbSession, redis: RedisDep
 ) -> PublicOrderOut:
-    """Signed in with the order's phone number: the order becomes mutually confirmed."""
+    """Signed in with the order's phone number: the order becomes mutually confirmed.
+
+    Errors: `404 not_found`, `403 not_the_buyer` (signed in with another number), `400
+    order_cancelled`."""
     order = await OrderService(session, redis, get_crypto()).confirm(user, token)
     await session.commit()
     return await _public_order(session, order)
 
 
-@router.post("/orders/{token}/received", response_model=PublicOrderOut)
-async def order_received(
+@router.post(
+    "/orders/{token}/received", response_model=PublicOrderOut, summary="I received it (link)"
+)
+async def mark_public_order_received(
     token: str, user: CurrentUser, session: DbSession, redis: RedisDep
 ) -> PublicOrderOut:
-    """Signed in with the order's number: "I received it" (then you can rate the store)."""
+    """Signed in with the order's number: "I received it" (then you can rate the store).
+
+    Errors: `404 not_found`, `403 not_the_buyer`, `400 invalid_transition`."""
     order = await OrderService(session, redis, get_crypto()).mark_received(user, token=token)
     await session.commit()
     return await _public_order(session, order)
@@ -150,14 +217,22 @@ async def order_received(
 class NotReceivedOut(BaseModel):
     order: PublicOrderOut
     # Pre-filled claim about the store: add your evidence, then POST /claims.
-    claim_draft: dict
+    claim_draft: ClaimDraftOut
 
 
-@router.post("/orders/{token}/not-received", response_model=NotReceivedOut)
-async def order_not_received(
+@router.post(
+    "/orders/{token}/not-received",
+    response_model=NotReceivedOut,
+    summary="I didn't receive it (link)",
+)
+async def mark_public_order_not_received(
     token: str, user: CurrentUser, session: DbSession, redis: RedisDep
 ) -> NotReceivedOut:
-    """Signed in with the order's number: "I didn't receive it" (the store sees it)."""
+    """Signed in with the order's number: "I didn't receive it" (the store sees it).
+    Returns the order and a pre-filled claim about the store.
+
+    Errors: `404 not_found`, `403 not_the_buyer`, `409 already_received`, `400
+    invalid_transition`."""
     svc = OrderService(session, redis, get_crypto())
     order, draft = await svc.mark_not_received(user, token=token)
     await session.commit()
@@ -177,8 +252,11 @@ class ReceiptCheckOut(BaseModel):
     order_status: str | None = None
 
 
-@router.get("/receipts/{number}", response_model=ReceiptCheckOut)
+@router.get("/receipts/{number}", response_model=ReceiptCheckOut, summary="Verify a receipt")
 async def verify_receipt(number: str, session: DbSession) -> ReceiptCheckOut:
+    """Anyone, no sign-in (QR code on the receipt, page /r/{number}). An unknown number
+    answers `valid: false` (not a 404); a real one shows the store, date, total, item
+    count and the order's status."""
     order = await session.scalar(select(Order).where(Order.receipt_number == number))
     if order is None:
         return ReceiptCheckOut(valid=False, receipt_number=number)
@@ -217,12 +295,23 @@ class PublicCardOut(BaseModel):
 
 class CheckIn(BaseModel):
     value: str = Field(
-        min_length=3, max_length=2048, description="number or link you're chatting with"
+        min_length=3,
+        max_length=2048,
+        description="number or link you're chatting with",
+        examples=["+216 20 123 456"],
     )
 
 
-@router.get("/cards/{slug}", response_model=PublicCardOut)
-async def trust_card(slug: str, session: DbSession, redis: RedisDep) -> PublicCardOut:
+PNG = {200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+@router.get("/cards/{slug}", response_model=PublicCardOut, summary="A store's trust card")
+async def get_trust_card(slug: str, session: DbSession, redis: RedisDep) -> PublicCardOut:
+    """Anyone, no sign-in (page /c/{slug}). Live facts about a verified store: owner
+    verified since, other stores of the same owner, name changes, claims by buyers
+    (evidence-state tier, no score), photos, delivered orders, ratings. Counts a view.
+
+    Errors: `404 not_found` (unknown, revoked, or the store's verification lapsed)."""
     v = await TrustCardService(session, redis, get_crypto()).view(slug)
     await session.commit()
     return PublicCardOut(
@@ -247,9 +336,17 @@ async def trust_card(slug: str, session: DbSession, redis: RedisDep) -> PublicCa
     )
 
 
-@router.get("/cards/{slug}/story.png")
-async def card_story(slug: str, session: DbSession, redis: RedisDep) -> Response:
-    """The card as an Instagram story (1080x1920): store, badge, facts, QR to the card."""
+@router.get(
+    "/cards/{slug}/story.png",
+    response_class=Response,
+    responses=PNG,
+    summary="Trust card as a story image",
+)
+async def get_trust_card_story(slug: str, session: DbSession, redis: RedisDep) -> Response:
+    """Anyone, no sign-in. The card as an Instagram story (1080x1920 PNG): store, badge,
+    facts, QR to the card.
+
+    Errors: `404 not_found`."""
     v = await TrustCardService(session, redis, get_crypto()).view(slug, count_view=False)
     png = await asyncio.to_thread(render_story, v)
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
@@ -260,11 +357,14 @@ class CheckOut(BaseModel):
     match: bool | None
 
 
-@router.post("/cards/{slug}/check", response_model=CheckOut)
-async def check_really_them(
+@router.post("/cards/{slug}/check", response_model=CheckOut, summary="Check it's really this store")
+async def check_trust_card(
     slug: str, body: CheckIn, request: Request, session: DbSession, redis: RedisDep
 ) -> CheckOut:
-    """ "Check it's really them": match / no match, never which number it is."""
+    """Anyone, no sign-in. "Check it's really them": does this number or link belong to
+    the card's store? Match / no match, never which number it is.
+
+    Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP)."""
     ip = request.client.host if request.client else "unknown"
     limit = await get_setting(session, "card_checks_per_ip_per_hour")
     await hit(redis, f"cardcheck:{get_crypto().hmac('ip', ip).hex()[:32]}", limit, 3600)
@@ -272,7 +372,15 @@ async def check_really_them(
     return CheckOut(match=match)
 
 
-@router.get("/cards/{slug}/qr.png")
-async def card_qr(slug: str, session: DbSession, redis: RedisDep) -> Response:
+@router.get(
+    "/cards/{slug}/qr.png",
+    response_class=Response,
+    responses=PNG,
+    summary="Trust card QR code",
+)
+async def get_trust_card_qr(slug: str, session: DbSession, redis: RedisDep) -> Response:
+    """Anyone, no sign-in. PNG QR code to the card (for the bio or parcels).
+
+    Errors: `404 not_found`."""
     await TrustCardService(session, redis, get_crypto())._active(slug)  # 404 if not active
     return Response(qr_png(card_url(slug)), media_type="image/png")

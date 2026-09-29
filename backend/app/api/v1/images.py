@@ -6,7 +6,7 @@ from typing import Annotated
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -23,6 +23,7 @@ from app.models.claims import Evidence
 from app.models.identity import Profile
 from app.models.images import Image, Notification
 from app.models.users import User
+from app.services import inbox
 from app.services.audit import audit
 from app.services.image_match import find_matches
 from app.services.originals import OriginalsService
@@ -45,8 +46,10 @@ def _presign(request: Request, bucket: str, key: str | None) -> str | None:
 
 
 class RegisterIn(BaseModel):
-    evidence_id: uuid.UUID  # uploaded with kind "original_photo"
-    store_url: str | None = Field(default=None, max_length=2048, description="if you own several")
+    evidence_id: uuid.UUID = Field(description='a completed upload of kind "original_photo"')
+    store_url: str | None = Field(
+        default=None, max_length=2048, description="your store's link, if you own several"
+    )
 
 
 class OriginalOut(BaseModel):
@@ -62,10 +65,21 @@ class RegisterOut(BaseModel):
     seen_on_other_stores: int
 
 
-@router.post("/stores/originals", response_model=RegisterOut, status_code=201)
+@router.post(
+    "/stores/originals",
+    response_model=RegisterOut,
+    status_code=201,
+    summary="Register an original product photo",
+)
 async def register_original(
     body: RegisterIn, request: Request, user: CurrentUser, session: DbSession, settings: AppSettings
 ) -> RegisterOut:
+    """Verified store owner. Registers the photo as yours (dated), so copies used by
+    other stores can be found. Returns it and how many other stores already showed it.
+
+    Errors: `403 store_required`, `422 not_your_store`, `422 evidence_invalid` (not your
+    completed original_photo upload), `400 not_processed` (still processing), `409
+    already_registered`, `409 photo_already_registered` (another store registered it)."""
     svc = OriginalsService(session, request.app.state.s3, settings.s3_bucket_evidence, get_crypto())
     reg = await svc.register(user, body.evidence_id, body.store_url)
     await session.commit()
@@ -78,10 +92,11 @@ async def register_original(
     )
 
 
-@router.get("/stores/originals", response_model=list[OriginalOut])
-async def my_originals(
+@router.get("/stores/originals", response_model=list[OriginalOut], summary="My registered photos")
+async def list_my_originals(
     request: Request, user: CurrentUser, session: DbSession, settings: AppSettings
 ) -> list[OriginalOut]:
+    """Signed-in, active user. The original photos you registered."""
     svc = OriginalsService(session, request.app.state.s3, settings.s3_bucket_evidence, get_crypto())
     return [
         OriginalOut(id=i.id, registered_at=i.created_at, width=i.width, height=i.height)
@@ -99,33 +114,88 @@ class NotificationOut(BaseModel):
     created_at: datetime
     read: bool
 
-
-@router.get("/me/notifications", response_model=list[NotificationOut])
-async def my_notifications(
-    user: CurrentUserAllowSuspended, session: DbSession
-) -> list[NotificationOut]:
-    rows = await session.scalars(
-        select(Notification)
-        .where(Notification.user_id == user.id)
-        .order_by(Notification.created_at.desc())
-        .limit(100)
-    )
-    return [
-        NotificationOut(
+    @classmethod
+    def of(cls, n: Notification) -> "NotificationOut":
+        return cls(
             id=n.id,
             kind=n.kind,
             payload=n.payload,
             created_at=n.created_at,
             read=n.read_at is not None,
         )
-        for n in rows
-    ]
 
 
-@router.post("/me/notifications/{notification_id}/read", status_code=204)
-async def mark_read(
+class NotificationPageOut(BaseModel):
+    """A page of notifications, newest first. Pass next_cursor back as ?cursor= for
+    older ones; null = no more."""
+
+    items: list[NotificationOut]
+    next_cursor: str | None
+    unread_count: int  # all unread notifications (the bell), not only this page
+
+
+class ReadAllOut(BaseModel):
+    marked: int  # notifications that were unread
+    unread_count: int  # 0 after this call
+
+
+@router.get(
+    "/me/notifications",
+    response_model=NotificationPageOut | list[NotificationOut],
+    summary="My notifications",
+)
+async def list_my_notifications(
+    user: CurrentUserAllowSuspended,
+    session: DbSession,
+    cursor: Annotated[
+        str | None, Query(max_length=128, description="next_cursor of the previous page")
+    ] = None,
+    limit: Annotated[int | None, Query(ge=1, le=100, description="page size")] = None,
+) -> NotificationPageOut | list[NotificationOut]:
+    """Signed-in user (a suspended account too). Newest first. `kind` says what
+    happened (e.g. claim.proposal, order.not_received); `payload` holds the ids to open.
+
+    With `limit` and/or `cursor` (what the app should send): a page
+    `{items, next_cursor, unread_count}` (default 20 per page). Without both: the older
+    shape, a plain list of the latest 100 (kept for compatibility).
+
+    Errors: `422 invalid_cursor` (damaged cursor: reload from the first page)."""
+    if cursor is None and limit is None:
+        rows, _ = await inbox.page_for(session, user.id, None, 100)
+        return [NotificationOut.of(n) for n in rows]
+    rows, next_cursor = await inbox.page_for(session, user.id, cursor, limit or 20)
+    return NotificationPageOut(
+        items=[NotificationOut.of(n) for n in rows],
+        next_cursor=next_cursor,
+        unread_count=await inbox.unread_count(session, user.id),
+    )
+
+
+@router.post(
+    "/me/notifications/read-all",
+    response_model=ReadAllOut,
+    summary="Mark all my notifications as read",
+)
+async def mark_all_notifications_read(
+    user: CurrentUserAllowSuspended, session: DbSession
+) -> ReadAllOut:
+    """Signed-in user (a suspended account too). No body. Clears the bell."""
+    marked = await inbox.mark_all_read(session, user.id)
+    await session.commit()
+    return ReadAllOut(marked=marked, unread_count=0)
+
+
+@router.post(
+    "/me/notifications/{notification_id}/read",
+    status_code=204,
+    summary="Mark a notification as read",
+)
+async def mark_notification_read(
     notification_id: uuid.UUID, user: CurrentUserAllowSuspended, session: DbSession
 ) -> None:
+    """The notification's owner (a suspended account too). No body.
+
+    Errors: `404 not_found`."""
     n = await session.get(Notification, notification_id)
     if n is None or n.user_id != user.id:
         raise NotFoundError("notification not found")
@@ -137,6 +207,12 @@ async def mark_read(
 # ---------- moderators: similar images, web search ----------
 
 
+class MatchStoreOut(BaseModel):
+    platform: str
+    handle: str | None
+    url: str
+
+
 class MatchOut(BaseModel):
     image_id: uuid.UUID
     source: str  # evidence | store_photo | original
@@ -144,7 +220,7 @@ class MatchOut(BaseModel):
     distance: int | None
     similarity: float | None
     evidence_id: uuid.UUID | None
-    store: dict | None  # platform, handle, url
+    store: MatchStoreOut | None
     source_url: str | None  # where the photo is online (store photos)
     view_url: str | None  # our stored copy (store photos)
     seen_at: datetime
@@ -219,12 +295,19 @@ async def _no_conflict(session: DbSession, mod: User, evidence_id: uuid.UUID | N
         await ensure_no_conflict(session, mod, ev)
 
 
-@router.get("/moderation/evidence/{evidence_id}/similar", response_model=ImageOut)
-async def evidence_similar(
+@router.get(
+    "/moderation/evidence/{evidence_id}/similar",
+    response_model=ImageOut,
+    summary="Images similar to an evidence file",
+)
+async def find_similar_to_evidence(
     evidence_id: uuid.UUID, request: Request, mod: Staff, session: DbSession, settings: AppSettings
 ) -> ImageOut:
-    """Same or visually similar images anywhere: other claims' evidence, store photos,
-    registered originals."""
+    """Moderator or admin (not a party to the claim). Same or visually similar images
+    anywhere: other claims' evidence, store photos, registered originals.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `400 not_processed` (not
+    indexed yet: images only, processed by the worker)."""
     await _no_conflict(session, mod, evidence_id)
     image = await session.scalar(select(Image).where(Image.evidence_id == evidence_id))
     if image is None:
@@ -234,10 +317,19 @@ async def evidence_similar(
     return await _image_view(session, request, settings.s3_bucket_evidence, image)
 
 
-@router.get("/moderation/images/{image_id}/similar", response_model=ImageOut)
-async def image_similar(
+@router.get(
+    "/moderation/images/{image_id}/similar",
+    response_model=ImageOut,
+    summary="Images similar to an indexed image",
+)
+async def find_similar_images(
     image_id: uuid.UUID, request: Request, mod: Staff, session: DbSession, settings: AppSettings
 ) -> ImageOut:
+    """Moderator or admin (not a party to the claim). Same as `findSimilarToEvidence`,
+    from an image id (e.g. a match or a store photo). Public photos come with
+    reverse-search links (`web_search`).
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     image = await session.get(Image, image_id)
     if image is None:
         raise NotFoundError("image not found")
@@ -252,11 +344,20 @@ class WebResult(BaseModel):
     thumbnail: str | None
 
 
-@router.post("/moderation/images/{image_id}/web-search", response_model=list[WebResult])
-async def web_search(
+@router.post(
+    "/moderation/images/{image_id}/web-search",
+    response_model=list[WebResult],
+    summary="Search a public photo on the web",
+)
+async def web_search_image(
     image_id: uuid.UUID, mod: Staff, session: DbSession, settings: AppSettings
 ) -> list[WebResult]:
-    """Automatic Google Lens search through SerpApi (free quota). Public photos only."""
+    """Moderator or admin. Automatic Google Lens search through SerpApi (free quota).
+    Public photos only (store photos; evidence stays private). Returns up to 15 visual
+    matches.
+
+    Errors: `403 forbidden`, `400 not_configured` (SERPAPI_KEY missing), `400
+    not_public`, `400 web_search_failed`."""
     key = settings.serpapi_key.get_secret_value()
     if not key:
         raise AppError("set SERPAPI_KEY to enable automatic web search", code="not_configured")

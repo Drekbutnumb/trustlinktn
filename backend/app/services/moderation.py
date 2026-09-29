@@ -6,14 +6,20 @@
   work the same claim.
 - Approve: the claim becomes reviewed (public facts), the response window starts,
   the reported side is notified. Optionally classify it at the same time.
-- Approve publishes the reviewed (blurred) evidence copies to the other party, and is
-  refused while some evidence still needs a blur review.
+- After approval the reported side sees the claim and its original evidence (who sees
+  what: services/redaction.py EvidenceViewer); a blurred copy is an optional tool.
 - Ask the claimant for more evidence instead of dismissing (the claim waits for them).
 - Classify, private notes (staff only), hide abusive entries (reason required).
 - Dismissals and contested outcomes: services/outcomes.py (reason required).
 - Queue stages: submitted (to review), evidence_requested (waiting for the claimant),
-  disputed (both sides answered: a moderator can record a contested outcome).
+  disputed (both sides answered: a moderator can record a contested outcome),
+  final_review (published by the AI fast-track, waiting for a moderator's final review).
 - Label words ("scammer"...) in a claim's texts are flagged for the moderator.
+- AI fast-track (services/ai/fasttrack.py): when the evidence checks pass, fast_track()
+  opens the claim for replies like an approval, but reviewed_by stays empty: the public
+  sees it "under final review" (count + type) and it doesn't count in the trust score
+  until a moderator confirms it (final_review confirm) or pulls it back (unpublished,
+  the reporter's credibility untouched). The AI never blocks, dismisses or sets outcomes.
 Everything is written to the audit log.
 """
 
@@ -27,26 +33,47 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
-from app.models.claims import Claim, ClaimEntry, ClaimType, Evidence
+from app.models.claims import Claim, ClaimEntry, ClaimResolution, ClaimType, Evidence
 from app.models.identity import Identifier, IdentifierLink
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
+from app.services.credibility import reverse_outcome
 from app.services.identity.service import IdentityService
 from app.services.inbox import notify_user
+from app.services.outcomes import OPEN_STATUSES, notify_parties
 from app.services.parties import party_role, respondent_user_ids
 from app.services.permissions import is_staff
 from app.services.redaction import RedactionService
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
-STAGES = ("submitted", "evidence_requested", "disputed")
+STAGES = ("submitted", "evidence_requested", "disputed", "final_review")
+FINAL_REVIEW_DECISIONS = ("confirm", "pull_back")
 
 
 class AssignedError(AppError):
     status_code = 409
     code = "assigned_to_other"
+
+
+def final_review_pending(claim: Claim) -> bool:
+    """Published by the AI fast-track, no moderator has reviewed it yet."""
+    return (
+        claim.fast_tracked_at is not None
+        and claim.reviewed_by is None
+        and claim.status != "removed_by_moderation"
+    )
+
+
+def pulled_back(claim: Claim) -> bool:
+    """Unpublished at the final review (not a dismissal: no outcome, no penalty)."""
+    return (
+        claim.fast_tracked_at is not None
+        and claim.status == "removed_by_moderation"
+        and claim.outcome_code is None
+    )
 
 
 def find_label_words(texts: list[str], words: list[str]) -> list[str]:
@@ -150,12 +177,19 @@ class ModerationService:
         self, mod: User, *, mine: bool, limit: int, stage: str = "submitted"
     ) -> list[QueueItem]:
         """Oldest first. Stages: submitted (to review), evidence_requested (waiting for
-        the claimant's extra evidence), disputed (answered: record a contested outcome)."""
+        the claimant's extra evidence), disputed (answered: record a contested outcome),
+        final_review (published by the AI fast-track: confirm or pull back)."""
         self._require_staff(mod)
         if stage not in STAGES:
             raise ValidationFailedError(f"unknown stage: {stage}", code="invalid_stage")
         stmt = select(Claim).where(Claim.claimant_user_id != mod.id).limit(limit)
-        if stage == "disputed":
+        if stage == "final_review":
+            stmt = stmt.where(
+                Claim.fast_tracked_at.is_not(None),
+                Claim.reviewed_by.is_(None),
+                Claim.status != "removed_by_moderation",
+            ).order_by(Claim.fast_tracked_at)
+        elif stage == "disputed":
             first_reply = (
                 select(func.min(ClaimEntry.created_at))
                 .where(ClaimEntry.claim_id == Claim.id, ClaimEntry.role == "respondent")
@@ -249,6 +283,16 @@ class ModerationService:
                 )
             ).all()
         )
+        # Dismissals only: claims pulled back at the final review have no outcome.
+        dismissed = await self.s.scalar(
+            select(func.count())
+            .select_from(Claim)
+            .where(
+                Claim.claimant_user_id == reporter.id,
+                Claim.status == "removed_by_moderation",
+                Claim.outcome_code.is_not(None),
+            )
+        )
         target = await self.s.get_one(Identifier, claim.target_identifier_id)
         cluster_id = await self.identity.cluster_id_of(target.id)
         cluster_size = await self.s.scalar(
@@ -277,7 +321,7 @@ class ModerationService:
                 user_id=reporter.id,
                 account_age_days=(datetime.now(UTC) - reporter.created_at).days,
                 claims_by_status=by_status,
-                dismissed=by_status.get("removed_by_moderation", 0),
+                dismissed=dismissed or 0,
                 active_sanctions=sorted(await active_kinds(self.s, reporter.id)),
             ),
             target=TargetSummary(
@@ -327,28 +371,11 @@ class ModerationService:
         await self._assign(mod, claim)
         if type_code:
             await self._set_type(claim, type_code)
-        ctype = (
-            await self.s.get(ClaimType, claim.claim_type_code) if claim.claim_type_code else None
-        )
-        days = (
-            ctype.response_window_days
-            if ctype
-            else int(await get_setting(self.s, "default_response_window_days"))
-        )
         now = datetime.now(UTC)
-        claim.status = "awaiting_response"
-        claim.visibility = "public"
-        claim.response_deadline = now + timedelta(days=days)
+        days = await self._open_for_replies(claim, now)
         claim.reviewed_by, claim.reviewed_at = mod.id, now
-        claim.assigned_to = claim.assigned_at = None
-        claim.more_evidence_requested_at = None
         if note:
             self._note(mod, claim, note)
-        self.s.add(OutboxJob(job_type="claim.approved", payload={"claim_id": str(claim.id)}))
-        payload = {"claim_id": str(claim.id)}
-        await notify_user(self.s, claim.claimant_user_id, "claim.approved", payload)
-        for user_id in await respondent_user_ids(self.s, claim):
-            await notify_user(self.s, user_id, "claim.approved", payload)
         audit(
             self.s,
             mod.id,
@@ -357,6 +384,167 @@ class ModerationService:
             claim.id,
             {"type": claim.claim_type_code, "response_days": days, "target_confirmed": True},
         )
+        await self.s.flush()
+        return claim
+
+    async def _open_for_replies(self, claim: Claim, now: datetime, **payload_extra) -> int:
+        """Approval and fast-track: public, response window started, both sides told
+        (in-app + outbox claim.approved for WhatsApp). Returns the window in days."""
+        ctype = (
+            await self.s.get(ClaimType, claim.claim_type_code) if claim.claim_type_code else None
+        )
+        days = (
+            ctype.response_window_days
+            if ctype
+            else int(await get_setting(self.s, "default_response_window_days"))
+        )
+        claim.status = "awaiting_response"
+        claim.visibility = "public"
+        claim.response_deadline = now + timedelta(days=days)
+        claim.assigned_to = claim.assigned_at = None
+        claim.more_evidence_requested_at = None
+        self.s.add(OutboxJob(job_type="claim.approved", payload={"claim_id": str(claim.id)}))
+        payload = {"claim_id": str(claim.id), **payload_extra}
+        await notify_user(self.s, claim.claimant_user_id, "claim.approved", payload)
+        for user_id in await respondent_user_ids(self.s, claim):
+            await notify_user(self.s, user_id, "claim.approved", payload)
+        return days
+
+    # ---------- AI fast-track and final review ----------
+
+    async def fast_track(
+        self,
+        claim_id: uuid.UUID,
+        confidence: float,
+        checks: dict,
+        type_code: str | None = None,
+    ) -> Claim | None:
+        """Called by the AI pipeline (no moderator) once the evidence checks passed.
+        Same as an approval (public, reply window, both sides notified) but reviewed_by
+        stays empty: the claim shows "under final review" until a moderator confirms.
+        type_code: the model's confident type for an unclassified claim.
+        Returns None when the claim isn't eligible any more (a moderator got there
+        first, is looking at it now, or asked for more evidence)."""
+        claim = await self.s.get(Claim, claim_id, with_for_update=True)
+        if (
+            claim is None
+            or claim.status != "submitted"
+            or claim.reviewed_by is not None
+            or claim.fast_tracked_at is not None
+            or claim.more_evidence_requested_at is not None
+        ):
+            return None
+        minutes = int(await get_setting(self.s, "moderation_assignment_minutes"))
+        now = datetime.now(UTC)
+        if claim.assigned_at is not None and claim.assigned_at > now - timedelta(minutes=minutes):
+            return None  # a moderator has the case open: they decide
+        if type_code and claim.claim_type_code is None:
+            ctype = await self.s.get(ClaimType, type_code)
+            if ctype and ctype.active and ctype.direction in (claim.direction, "either"):
+                claim.claim_type_code, claim.classified_by = ctype.code, "ai"
+        claim.fast_tracked_at = now
+        claim.ai_confidence = confidence
+        claim.ai_checks = checks
+        days = await self._open_for_replies(claim, now, fast_tracked=True)
+        audit(
+            self.s,
+            None,
+            "claim.fast_track",
+            "claim",
+            claim.id,
+            {
+                "by": "ai",
+                "confidence": confidence,
+                "type": claim.claim_type_code,
+                "classified_by": claim.classified_by,
+                "response_days": days,
+                "passed": [c["code"] for c in checks.get("checks", []) if c.get("passed")],
+            },
+        )
+        await self.s.flush()
+        return claim
+
+    async def final_review(
+        self, mod: User, claim_id: uuid.UUID, decision: str, reason: str | None
+    ) -> Claim:
+        """The moderator's final review of a fast-tracked claim.
+        confirm: it becomes a reviewed claim (counts in the tiers and the trust score).
+        pull_back: unpublished (removed, private) with a written reason; both sides are
+        told; not a dismissal, so the reporter's credibility is untouched. A settlement
+        both sides already agreed on can only be confirmed."""
+        claim = await self._claim(mod, claim_id, lock=True)
+        if decision not in FINAL_REVIEW_DECISIONS:
+            raise ValidationFailedError(f"unknown decision: {decision}", code="invalid_decision")
+        if not final_review_pending(claim):
+            raise AppError(
+                "this claim isn't waiting for a final review", code="not_in_final_review"
+            )
+        reason = (reason or "").strip() or None
+        now = datetime.now(UTC)
+        if decision == "confirm":
+            claim.reviewed_by, claim.reviewed_at = mod.id, now
+            if reason:
+                self._note(mod, claim, reason)
+        else:
+            if not reason or len(reason) < 10:
+                raise ValidationFailedError(
+                    "write why the claim is pulled back (shown to both sides)",
+                    code="reason_required",
+                )
+            system_unanswered = claim.status == "unanswered" and claim.outcome_set_by is None
+            if claim.status not in OPEN_STATUSES and not system_unanswered:
+                raise AppError(
+                    "this claim is already closed: confirm it or record an outcome",
+                    code="claim_not_open",
+                )
+            # Tell both sides while the respondent can still see the claim.
+            await notify_parties(self.s, claim, "claim.pulled_back", {"claim_id": str(claim.id)})
+            if system_unanswered and claim.outcome_code:
+                await reverse_outcome(self.s, claim, claim.outcome_code, mod, reason)
+            open_resolution = await self.s.scalar(
+                select(ClaimResolution)
+                .where(
+                    ClaimResolution.claim_id == claim.id,
+                    ClaimResolution.accepted_at.is_(None),
+                    ClaimResolution.cancelled_at.is_(None),
+                )
+                .with_for_update()
+            )
+            if open_resolution:
+                open_resolution.cancelled_at = now
+            claim.status = "removed_by_moderation"
+            claim.visibility = "private"
+            claim.outcome_code = None
+            claim.outcome_reason = reason
+            claim.outcome_set_by, claim.outcome_set_at = mod.id, now
+            claim.resolved_at = now
+            claim.response_deadline = None
+            claim.reviewed_by, claim.reviewed_at = mod.id, now
+        claim.assigned_to = claim.assigned_at = None
+        # Tiers and the trust score now count (or drop) this claim.
+        self.s.add(OutboxJob(job_type="claim.final_reviewed", payload={"claim_id": str(claim.id)}))
+        audit(
+            self.s,
+            mod.id,
+            f"claim.final_review.{decision}",
+            "claim",
+            claim.id,
+            {"reason": reason, "ai_confidence": claim.ai_confidence},
+        )
+        await self.s.flush()
+        return claim
+
+    async def recheck(self, mod: User, claim_id: uuid.UUID) -> Claim:
+        """Run the AI evidence checks again (e.g. evidence processed after the automatic
+        run). Stores them for the case view; never fast-tracks (a moderator is here)."""
+        from app.core.config import get_settings
+        from app.services.ai.fasttrack import recheck_claim  # the AI module sits on top
+
+        claim = await self._claim(mod, claim_id, lock=True)
+        if not get_settings().ai_enabled:
+            raise AppError("the AI module is turned off", code="ai_disabled")
+        await recheck_claim(self.s, claim, self.identity.crypto)
+        audit(self.s, mod.id, "claim.ai_recheck", "claim", claim.id)
         await self.s.flush()
         return claim
 

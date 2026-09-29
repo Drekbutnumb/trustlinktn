@@ -19,8 +19,14 @@ from app.core.config import get_settings
 from app.redis_client import create_redis
 
 # Overridable so several test runs can work side by side (own DB, Redis db, bucket).
-TEST_REDIS_DB = int(os.environ.get("TEST_REDIS_DB", "15"))
-TEST_BUCKET = os.environ.get("TEST_BUCKET", "evidence-test")
+# With pytest-xdist (`-n 3`) each worker gets its own DB, Redis db (base, base-1, ...)
+# and bucket, so tests run in parallel without touching each other.
+_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")  # "gw0", "gw1"... or "" (no xdist)
+_WORKER_N = int(_WORKER[2:]) if _WORKER.startswith("gw") else 0
+TEST_REDIS_DB = int(os.environ.get("TEST_REDIS_DB", "15")) - _WORKER_N
+TEST_BUCKET = os.environ.get("TEST_BUCKET", "evidence-test") + (f"-{_WORKER}" if _WORKER else "")
+if TEST_REDIS_DB < 1:  # db 0 is the dev server's
+    raise RuntimeError("TEST_REDIS_DB too low for this many xdist workers")
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -31,6 +37,7 @@ DATA_TABLES = [
     "ai_predictions",
     "ai_models",
     "ai_cache",
+    "derja_terms",
     "watcher_alerts",
     "content_reports",
     "post_views",
@@ -107,6 +114,8 @@ async def _recreate(name: str) -> None:
 def test_db_url():
     s = get_settings()
     name = os.environ.get("TEST_DB_NAME") or f"{s.postgres_db}_test"
+    if _WORKER:
+        name = f"{name}_{_WORKER}"
     asyncio.run(_recreate(name))
     url = s.database_url.set(database=name)
     cfg = Config(str(ALEMBIC_INI))
@@ -137,6 +146,47 @@ async def redis():
     yield r
     await r.flushdb()
     await r.aclose()
+
+
+@pytest.fixture(autouse=True)
+async def ai_state(test_bucket, redis, monkeypatch):
+    """AI module state per test: trained models go to the test bucket, no model, index
+    or glossary cache survives from another test, provider budgets/cooldowns use the
+    test Redis, and external AI providers are never called for real, even with real keys
+    in .env: no keys by default, and any request fails (a test that wants provider
+    answers patches provider.get_settings with keys and plugs in its own MockTransport)."""
+    import httpx
+    from pydantic import SecretStr
+
+    from app.services.ai import budget, derja, provider, registry, router, similarity, teacher
+
+    no_keys = get_settings().model_copy(
+        update={
+            "gemini_api_key": SecretStr(""),
+            "groq_api_key": SecretStr(""),
+            "openrouter_api_key": SecretStr(""),
+        }
+    )
+    monkeypatch.setattr(provider, "get_settings", lambda: no_keys)
+
+    def _no_network(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("external AI is not called in tests", request=request)
+
+    def _reset(bucket: str | None) -> None:
+        registry.use_store(bucket=bucket)
+        registry.reset_caches()
+        similarity.reset()
+        teacher.reset()
+        router.reset()
+        derja._live = None
+
+    _reset(test_bucket)
+    budget.use_redis(redis)
+    provider.use_transport(httpx.MockTransport(_no_network))
+    yield
+    provider.use_transport(None)
+    budget.use_redis(None)
+    _reset(None)
 
 
 class FakeSms:

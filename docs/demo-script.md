@@ -39,6 +39,7 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
 | newshop_owner | 95 222 333 | store waiting for verification |
+| promo_owner | 94 800 900 | verified store `promo.nabeul.demo` (Facebook) that reposts Chic's registered photo |
 | buyer_amira … buyer_mehdi | 22/23/24/25/26/27 510 10x | buyers |
 | buyer_problem | 29 510 107 | buyer with 2 refused parcels |
 | colisexpress_rep | 20 700 900 | ColisExpress's representative |
@@ -74,6 +75,14 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 10. **Store ownership**: as `moderator`, `GET /moderation/ownership` → `newshop_owner`'s screenshot shows the code in the bio → approve. Live with TikTok (if you have an account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
 
 11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "colisexpress"}` → public reports (COD not paid back, one settled "cash paid back" by ColisExpress's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, `GET /moderation/claims/{id}` with the refused-parcel claim (cheat sheet "Step 11"): the **linked claim** shows the buyer reported the ColisExpress agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
+
+12. **Communities** (public talk, readable without signing in; cheat sheet "Step 12"):
+   - Feed: `GET /feed?tab=hot`, then `tab=latest`, `tab=top&period=week`, `tab=unanswered` (the Tayara question) → different orders from the same posts; `?community=delivery` or `?language=ar` filters. Signed in as `buyer_amira`: `tab=for_you` (learned from her follows, reactions and reads), `GET /feed/explain/{post_id}` ("You follow…"), `tab=following`, `GET /me/saved`.
+   - Question with an **accepted answer** (pinned first, "helpful" votes, replies nested) + the fact card of the mentioned Chic store: `GET /posts/{id}` then `GET /posts/{id}/comments`. The sizes thread shows replies 3 levels deep; the COD payback thread is in Delivery.
+   - **Store posts**: Chic's post (price + photo, author = the verified store). Promo Nabeul's post reuses Chic's **registered** photo → public fact on the photo ("registered original of instagram chic.store.demo") and Chic's owner got a "photo used elsewhere" notification.
+   - Live rules in the composer (`POST /content-check` or `POST /posts`): "Call me on 22 123 456" → refused, the number is highlighted; "this seller is a na9ab" → refused with "describe the facts or file a claim"; `@chic.store.demo` → resolved mention of the verified store.
+   - As `moderator`: `GET /moderation/content` → 1 member report (a promo dropped under a question) + 1 AI flag (the reposted photo, source `ai`) → decide with a written reason (`POST /moderation/content/{type}/{id}/decision`); the author and the reporter are notified. Reports never change a store's tier or facts.
+   - Notifications: `buyer_ines` (answer accepted), `buyer_amira` (replies) → `GET /me/notifications`.
 
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.

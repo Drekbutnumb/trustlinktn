@@ -205,6 +205,7 @@ def _as_identifier(value: str) -> tuple[str, str]:
 TIER_WORDS = {  # facts about the evidence, never about the person
     "no_reports": "No reports from buyers",
     "under_review": "Reports under review",
+    "under_final_review": "Reports under final review",
     "resolved": "Reports resolved",
     "disputed": "Reports answered with evidence",
     "single_report": "1 reviewed report",

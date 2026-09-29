@@ -2,6 +2,7 @@ from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
 from app.db import engine
@@ -28,20 +29,31 @@ def get_health_checks(
     }
 
 
-@router.get("/health", response_model=HealthReport)
-async def health(
+@router.get(
+    "/health",
+    response_model=HealthReport,
+    summary="Readiness check",
+    responses={503: {"model": HealthReport, "description": "A dependency is down"}},
+)
+async def check_health(
     response: Response,
     checks: Annotated[dict[str, Check], Depends(get_health_checks)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> HealthReport:
-    """Readiness: Postgres (+ pgvector), Redis and object storage."""
+    """Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.
+
+    Returns each check's result; 503 with the same body when one of them fails."""
     report = await run_checks(checks, limit_s=settings.health_check_timeout_seconds)
     if report.status != "ok":
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return report
 
 
-@router.get("/health/live")
-async def live() -> dict[str, str]:
-    """Liveness: the process is up. Checks nothing else."""
+class LiveOut(BaseModel):
+    status: str = Field(description='always "ok"', examples=["ok"])
+
+
+@router.get("/health/live", response_model=LiveOut, summary="Liveness check")
+async def check_liveness() -> dict[str, str]:
+    """Liveness: the process is up. Checks nothing else. Anyone can call it."""
     return {"status": "ok"}

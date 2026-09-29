@@ -10,7 +10,9 @@ from app.models.identity import ProfileHandleHistory
 from app.models.system import Lookup, Setting
 from app.models.users import User
 from app.services.identity.service import IdentityService
+from app.services.trust_score import TrustScoreService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
+from tests.db.test_moderation import fast_tracked, staff
 from tests.db.test_threads import approve, reply
 
 STORE = "https://www.facebook.com/fake.store.tn"
@@ -46,6 +48,8 @@ async def test_unknown_store_is_all_zeros(api):
     assert body["claims_by_buyers"] == {
         "under_review": 0,
         "under_review_by_type": {},
+        "under_final_review": 0,
+        "under_final_review_by_type": {},
         "reviewed_total": 0,
         "by_type": {},
         "by_status": {},
@@ -88,6 +92,8 @@ async def test_under_review_then_reviewed(api, signup, session):
     assert side == {
         "under_review": 0,
         "under_review_by_type": {},
+        "under_final_review": 0,
+        "under_final_review_by_type": {},
         "reviewed_total": 1,
         "by_type": {"different_product": 1},
         "by_status": {"awaiting_response": 1},
@@ -281,6 +287,57 @@ async def test_stale_stored_tier_never_contradicts_the_facts(api, signup, sessio
     )
     await session.commit()
     assert (await store_lookup(api))["claims_by_buyers"]["tier"] == "under_review"
+
+
+async def test_fast_tracked_claim_shows_under_final_review(api, signup, session):
+    """AI fast-tracked, no moderator yet: count + type only, not a reviewed claim, same
+    tier as the trust score; a moderator's final review turns it into reviewed facts."""
+    reporters = []
+    for phone in (BUYER, OTHER):
+        headers, user_id = await signup(phone)
+        await age(session, user_id)
+        reporters.append(await file(api, headers, {"type": "profile", "value": STORE}))
+    pending, fast = reporters
+    await fast_tracked(session, fast)
+    body = await store_lookup(api)
+    side = body["claims_by_buyers"]
+    assert (side["under_review"], side["under_review_by_type"]) == (1, {"different_product": 1})
+    assert side["under_final_review"] == 1
+    assert side["under_final_review_by_type"] == {"different_product": 1}
+    assert (side["reviewed_total"], side["by_type"], side["by_status"]) == (0, {}, {})
+    assert side["tier"] == "under_final_review"
+    assert body["store"]["reviewed_claims"] == 0 and body["store"]["first_seen"]
+    row = await TrustScoreService(session).recompute_for_claim(uuid.UUID(fast))
+    assert (row.tier, row.score, row.breakdown["under_final_review"]) == (
+        "under_final_review",
+        0.0,
+        1,
+    )
+
+    mod, _ = await staff(signup, session, "22000002")
+    url = f"/api/v1/moderation/claims/{fast}/final-review"
+    r = await api.post(url, json={"decision": "confirm"}, headers=mod)
+    assert r.status_code == 200, r.text
+    await TrustScoreService(session).recompute_for_claim(uuid.UUID(fast))
+    await session.commit()
+    body = await store_lookup(api)
+    side = body["claims_by_buyers"]
+    assert (side["under_final_review"], side["under_final_review_by_type"]) == (0, {})
+    assert (side["reviewed_total"], side["by_type"]) == (1, {"different_product": 1})
+    assert side["under_review"] == 1 and side["tier"] == "single_report"
+    assert body["store"]["reviewed_claims"] == 1
+
+    # Pulled back at the final review: gone from the public facts.
+    await fast_tracked(session, pending)
+    assert (await store_lookup(api))["claims_by_buyers"]["under_final_review"] == 1
+    r = await api.post(
+        f"/api/v1/moderation/claims/{pending}/final-review",
+        json={"decision": "pull_back", "reason": "The store in the chat is another one."},
+        headers=mod,
+    )
+    assert r.status_code == 200, r.text
+    side = (await store_lookup(api))["claims_by_buyers"]
+    assert (side["under_review"], side["under_final_review"], side["reviewed_total"]) == (0, 0, 1)
 
 
 async def test_store_fact_sheet(api, signup, session, verified_stores):

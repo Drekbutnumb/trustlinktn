@@ -39,6 +39,35 @@ NOT_YET_SHARED = {"submitted"}
 OPEN_CLAIM_STATUSES = ("submitted", "awaiting_response", "disputed")
 
 
+@dataclass(frozen=True)
+class EvidenceViewer:
+    """Who is looking at an evidence file, relative to its claim. One rule for the view
+    link (view_url) and the `viewable` flag of every evidence list:
+    the uploader always; active staff who aren't a party (audited); the claim's parties
+    (reporter / reported side) once the claim is past moderation, files of visible
+    entries only. Nobody else."""
+
+    user_id: uuid.UUID | None = None
+    party: bool = False  # claimant or respondent of the evidence's claim
+    staff: bool = False  # active staff who is NOT a party (a party is just a party)
+    claim_status: str | None = None  # status of the evidence's claim, if any
+
+    def can_view(self, ev: Evidence, entry_status: str | None) -> bool:
+        """entry_status: status of the entry the file is attached to (None = none)."""
+        if ev.status != "uploaded":
+            return False
+        if self.user_id is not None and ev.uploader_user_id == self.user_id:
+            return True
+        if self.staff:
+            return True
+        return (
+            self.party
+            and self.claim_status is not None
+            and self.claim_status not in NOT_YET_SHARED
+            and entry_status == "visible"
+        )
+
+
 @dataclass
 class EvidenceReview:
     evidence: Evidence
@@ -326,24 +355,22 @@ class RedactionService:
         """The original for the reporter, the reported party (once the claim is approved)
         and staff; variant="redacted" gives the optional blurred copy. Nobody else."""
         ev = await self._evidence(evidence_id)
-        is_uploader = ev.uploader_user_id == user.id
         claim, entry = await evidence_claim(self.s, ev)
         role = await party_role(self.s, user, claim) if claim is not None else None
-        staff = is_staff(user) and user.status == "active"  # a suspended moderator isn't
-        other_party = (
-            role is not None
-            and claim.status not in NOT_YET_SHARED
-            and entry is not None
-            and entry.status == "visible"
+        viewer = EvidenceViewer(
+            user.id,
+            party=role is not None,
+            # A suspended moderator isn't staff; a moderator who is a party is a party.
+            staff=is_staff(user) and user.status == "active" and role is None,
+            claim_status=claim.status if claim is not None else None,
         )
-        as_staff = staff and role is None  # a moderator who is a party is just a party
-        if not (is_uploader or other_party or as_staff):
+        if not viewer.can_view(ev, entry.status if entry is not None else None):
             raise NotFoundError("evidence not found")
         if variant == "redacted":
             if ev.redacted_key is None:
                 raise AppError("no blurred version", code="not_published")
             return await self.presign(ev.redacted_key)
-        if as_staff and not is_uploader:
+        if viewer.staff and ev.uploader_user_id != user.id:
             self._audit(user, "evidence.view_original", ev.id, None)
             await self.s.flush()
         return await self.presign(ev.storage_key)

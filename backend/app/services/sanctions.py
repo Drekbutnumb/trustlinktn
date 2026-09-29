@@ -5,10 +5,13 @@ Who can do what:
 - admin: everything, including account suspension and sanctioning staff
 - nobody sanctions themselves
 Account suspension also signs the user out everywhere.
+The user is notified (sanction.imposed) and sees their sanctions in GET /me/sanctions
+(never who imposed them), with what can still be appealed.
 Replying to claims against you is never blocked by a filing suspension (right of reply).
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
@@ -17,9 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
+from app.models.credibility import Appeal
 from app.models.users import Session, User, UserSanction
 from app.services.audit import audit
 from app.services.auth import ForbiddenError, revoked_key
+from app.services.inbox import notify_user
 from app.services.permissions import is_staff
 
 MODERATOR_KINDS = {"filing_suspended", "lookups_suspended"}
@@ -31,6 +36,29 @@ def _active_clause(now: datetime):
         UserSanction.starts_at <= now,
         or_(UserSanction.ends_at.is_(None), UserSanction.ends_at > now),
     )
+
+
+def is_active(sanction: UserSanction, now: datetime | None = None) -> bool:
+    now = now or datetime.now(UTC)
+    return (
+        sanction.lifted_at is None
+        and sanction.starts_at <= now
+        and (sanction.ends_at is None or sanction.ends_at > now)
+    )
+
+
+@dataclass
+class OwnSanction:
+    """A sanction as its user sees it (GET /me/sanctions): never who imposed it."""
+
+    sanction: UserSanction
+    active: bool
+    appeal: Appeal | None  # the user's appeal of it (one per sanction)
+
+    @property
+    def appealable(self) -> bool:
+        """Same rule as AppealService: an active sanction, not appealed yet."""
+        return self.active and self.appeal is None
 
 
 async def active_kinds(session: AsyncSession, user_id: uuid.UUID) -> set[str]:
@@ -92,6 +120,10 @@ class SanctionService:
             target.status = "suspended"
             await revoke_all_sessions(self.s, self.redis, target.id, "suspended")
         await self.s.flush()
+        # The user finds it (and can appeal it) in GET /me/sanctions.
+        await notify_user(
+            self.s, target.id, "sanction.imposed", {"sanction_id": str(sanction.id), "kind": kind}
+        )
         audit(
             self.s,
             actor.id if actor else None,
@@ -146,6 +178,24 @@ class SanctionService:
                 .order_by(UserSanction.created_at.desc())
             )
         )
+
+    async def own(self, user_id: uuid.UUID) -> list[OwnSanction]:
+        """The user's own sanctions, active and past, newest first, with their appeal."""
+        sanctions = await self.for_user(user_id)
+        appeals = {
+            a.target_id: a
+            for a in await self.s.scalars(
+                select(Appeal)
+                .where(
+                    Appeal.appellant_id == user_id,
+                    Appeal.target_type == "sanction",
+                    Appeal.target_id.in_([x.id for x in sanctions]),
+                )
+                .order_by(Appeal.created_at)
+            )
+        }
+        now = datetime.now(UTC)
+        return [OwnSanction(x, is_active(x, now), appeals.get(x.id)) for x in sanctions]
 
 
 async def end_expired_account_suspensions(session: AsyncSession) -> int:

@@ -9,8 +9,9 @@ A job that raises in the worker (functions wrapped with @track_failures) goes ba
 to the table with last_error set: it is retried up to MAX_ATTEMPTS runs, then waits
 for an admin retry ("failing" in the admin dashboard).
 
-Job types without a handler yet (e.g. claim.submitted before the AI pipeline
-exists) are "parked": they wait in the table until one is registered.
+Job types without a handler (e.g. a hypothetical "store.renamed" written before
+its worker function exists) are "parked": they wait in the table until one is
+registered. claim.submitted has a handler (AI claim analysis, ai/events.py).
 """
 
 import functools

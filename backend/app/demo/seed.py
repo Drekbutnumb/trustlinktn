@@ -13,7 +13,8 @@ Sign in as any demo account with its number: the OTP code appears in the backend
 Changing the demo later:
 - a new account (moderator, store, buyer): one line in app/demo/personas.py;
 - a new story: one `async def scene_...` method below, added to SCENES (order matters:
-  later scenes may use what earlier ones created, kept on `self`).
+  later scenes may use what earlier ones created, kept on `self`);
+- community talk: COMMUNITIES / DEMO_POSTS below (data only; scene_community posts it).
 Then re-run the seed. The cheat sheet printed at the end lists the ids the demo needs.
 """
 
@@ -23,6 +24,8 @@ import hashlib
 import re
 import sys
 import uuid
+from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -35,15 +38,26 @@ from app.demo import art
 from app.demo.personas import PERSONAS, PHONES
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.commerce import Carrier, CarrierRepresentative, Order
+from app.models.community import Comment, Community, Media, Post
 from app.models.credibility import TrustScore
 from app.models.identity import IdentifierLink, Profile
+from app.models.images import Notification
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.users import User
 from app.redis_client import create_redis
 from app.services import embeddings, maintenance, receipts
+from app.services.ai.community_ai import analyze_media
 from app.services.appeals import AppealService
 from app.services.browser import PageFetch
 from app.services.claims import ClaimsService
+from app.services.community.comments import CommentService
+from app.services.community.communities import CommunityService
+from app.services.community.discovery import DiscoveryService
+from app.services.community.media import MediaService
+from app.services.community.moderation import ContentModerationService, report_from_ai
+from app.services.community.posts import PostInput, PostService
+from app.services.community.ranking import load_weights, rescore_post
+from app.services.community.reactions import ReactionService
 from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
 from app.services.identity.normalize import mask_phone, normalize_phone
@@ -124,6 +138,7 @@ BESTDEALS = "https://www.tiktok.com/@bestdeals.tn.demo"
 MODE = "https://www.facebook.com/mode.sfax.demo"
 ELECTRO = "https://www.facebook.com/electro.bizerte.demo"
 NEWSHOP = "https://www.instagram.com/nouveau.shop.demo/"
+PROMO = "https://www.facebook.com/promo.nabeul.demo"
 PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
 STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
 # When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
@@ -135,15 +150,695 @@ STORE_AGE_DAYS = {
     MODE: 260,
     ELECTRO: 90,
     NEWSHOP: 6,
+    PROMO: 30,
 }
 
 
 DEMO_CARRIER = "colisexpress"  # fictional: demo reports never name a real company
 
 
+# ---------- community world (scene_community, demo step 12) ----------
+# Short names used below -> persona keys (app/demo/personas.py).
+WHO = {
+    "amira": "buyer_amira",
+    "youssef": "buyer_youssef",
+    "salma": "buyer_salma",
+    "karim": "buyer_karim",
+    "ines": "buyer_ines",
+    "mehdi": "buyer_mehdi",
+    "problem": "buyer_problem",
+    "chic": "chic_owner",
+    "mode": "mode_owner",
+    "newshop": "newshop_owner",
+    "promo": "promo_owner",
+    "rep": "colisexpress_rep",
+}
+STORE_OF = {"chic": CHIC, "mode": MODE, "promo": PROMO}  # store posts / answers as a store
+
+# slug, name, icon (UI icon name), category, description
+COMMUNITIES = [
+    (
+        "fashion",
+        "Fashion",
+        "shirt",
+        "shopping",
+        "Vêtements, chaussures, sacs : tailles, qualité, bons plans. "
+        "On parle de faits, pas de personnes.",
+    ),
+    (
+        "electronics",
+        "Electronics",
+        "smartphone",
+        "shopping",
+        "Téléphones, écouteurs, chargeurs : compatibilité, garantie, original ou copie.",
+    ),
+    (
+        "beauty",
+        "Beauty",
+        "sparkles",
+        "shopping",
+        "Parfums, maquillage, soins : authenticité, dates de péremption, avis.",
+    ),
+    (
+        "tiktok-shops",
+        "TikTok shops",
+        "video",
+        "platforms",
+        "Lives, précommandes et boutiques TikTok : vos expériences et vos questions.",
+    ),
+    (
+        "delivery",
+        "Delivery",
+        "truck",
+        "delivery",
+        "Livraison, contre-remboursement (COD), retours : entre acheteurs, boutiques "
+        "et sociétés de livraison.",
+    ),
+    (
+        "ask-before-you-buy",
+        "Ask before you buy",
+        "help-circle",
+        "help",
+        "Une boutique, une offre, un doute ? Demandez avant de payer. "
+        "Un problème avec des preuves ? Déposez une réclamation.",
+    ),
+]
+COMMUNITY_FOLLOWS = {
+    "amira": "fashion beauty tiktok-shops ask-before-you-buy",
+    "youssef": "electronics tiktok-shops ask-before-you-buy",
+    "salma": "beauty fashion tiktok-shops ask-before-you-buy",
+    "karim": "electronics delivery fashion ask-before-you-buy",
+    "ines": "fashion beauty ask-before-you-buy",
+    "mehdi": "electronics delivery ask-before-you-buy",
+    "problem": "delivery",
+    "chic": "fashion beauty delivery",
+    "mode": "fashion delivery",
+    "newshop": "fashion tiktok-shops",
+    "promo": "fashion",
+    "rep": "delivery",
+}
+STORE_FOLLOWS = {"chic": "amira ines karim salma mehdi", "mode": "salma"}
+
+
+@dataclass
+class Talk:
+    """A demo comment and its replies. who: a WHO name; as_store: answers as the
+    author's verified store; up / helpful: who reacts (space-separated WHO names)."""
+
+    who: str
+    body: str
+    replies: list["Talk"] = field(default_factory=list)
+    key: str = ""  # to point at it (accepted answer, report)
+    as_store: bool = False
+    up: str = ""
+    helpful: str = ""
+
+
+def talk(who: str, body: str, *replies: Talk, **kw) -> Talk:
+    return Talk(who, body, list(replies), **kw)
+
+
+@dataclass
+class DemoPost:
+    """A demo post. store_post kind = posted as the author's store (STORE_OF).
+    hours_ago spreads posts over the last days (Hot and Top then differ from Latest).
+    Reactions come from accounts older than the vote minimum, each account spread over
+    several authors (no vote-ring pattern for the watcher)."""
+
+    key: str
+    community: str
+    who: str
+    kind: str
+    title: str
+    body: str
+    hours_ago: float
+    comments: list[Talk] = field(default_factory=list)
+    price: str | None = None
+    photos: list[tuple[int, str]] = field(default_factory=list)  # art.product_photo args
+    reposted: bool = False  # photos re-uploaded from another page (resized, recompressed)
+    up: str = ""
+    saves: str = ""
+    shares: str = ""
+    accepted: str = ""  # key of the accepted answer (question posts)
+
+
+DEMO_POSTS = [
+    DemoPost(
+        "beauty_cream",
+        "beauty",
+        "salma",
+        "discussion",
+        "شكون جرّب كريمة الوجه متاع البيوتي بوكس؟",
+        "نحب نعرف رايكم قبل ما نشري. البشرة متاعي حساسة وما نحبش نغلط، "
+        "والكريمة تتباع في برشا صفحات بأسوام مختلفة.",
+        100,
+        [
+            talk(
+                "ines",
+                "أنا جربتها شهرين، باهية للبشرة الناشفة. أما جرّبي شوية على يدك قبل.",
+                talk("salma", "يعيشك، باش نعمل هكا."),
+                up="salma",
+            ),
+            talk(
+                "amira", "ثبتي في تاريخ الصلوحية كي توصلك، مرة جاتني علبة قريبة تفوت.", up="salma"
+            ),
+        ],
+        up="ines amira",
+    ),
+    DemoPost(
+        "electronics_charger",
+        "electronics",
+        "mehdi",
+        "discussion",
+        "Chargeur original ou copie : vous vérifiez quoi à la réception ?",
+        "Le poids, l'emballage, les inscriptions... J'ai reçu un chargeur plus léger que "
+        "celui du magasin. Qu'est-ce que vous vérifiez avant d'accepter le colis ?",
+        90,
+        [
+            talk(
+                "youssef",
+                "Nchouf el poids w el ktiba 3al chargeur. El copie dima khfifa w el ktiba "
+                "mouch wadh7a.",
+                up="mehdi karim",
+            ),
+            talk(
+                "karim",
+                "W jarrbou 9bal ma tkhallsou ken el livreur yestanna. Barcha ma ya9blouch, "
+                "ama tnajjem tatlob.",
+                up="mehdi",
+            ),
+        ],
+        up="youssef karim",
+    ),
+    DemoPost(
+        "chic_perfume",
+        "beauty",
+        "chic",
+        "store_post",
+        "Parfum 100 ml — coffret cadeau",
+        "Coffret parfum 100 ml + lait corps. Emballage cadeau offert, livraison 48 h "
+        "partout en Tunisie, paiement à la livraison.",
+        75,
+        [
+            talk(
+                "salma",
+                "Famma testeur 9bal ma nechri?",
+                talk(
+                    "chic",
+                    "Ey, famma échantillon 5 ml m3a kol commande: tnajmi tjarbih 9bal ma "
+                    "t7ell el coffret.",
+                    as_store=True,
+                ),
+            ),
+        ],
+        price="95.000",
+        photos=[(4, "PARFUM")],
+        up="karim youssef",
+        saves="salma",
+    ),
+    DemoPost(
+        "electronics_earbuds",
+        "electronics",
+        "youssef",
+        "question",
+        "Écouteurs sans fil à 35 DT : ça vaut le coup ?",
+        "Nlawej 3la écouteurs bluetooth, lgit barcha pages ybi3ou b 35 DT. Chkoun "
+        "jarrabhom? El batterie t3ich?",
+        70,
+        [
+            talk(
+                "mehdi",
+                "Jarrabt kif kif: t3ich sa3tin bark w el son yet9atta3. Zid chwaya w khoudh "
+                "marque ma3roufa b garantie.",
+                up="karim",
+                helpful="youssef",
+            ),
+            talk(
+                "karim",
+                "Talbou facture w garantie, w thabtou ken el page 3andha avis 9dom.",
+                talk("youssef", "Merci, taw nlawej 3la page b garantie."),
+                up="youssef",
+            ),
+        ],
+        up="mehdi karim salma",
+    ),
+    DemoPost(
+        "electronics_warranty",
+        "electronics",
+        "youssef",
+        "question",
+        "كيفاش نثبت ضمان التليفون كي نشري أونلاين؟",
+        "شريت تليفون من صفحة وقالولي فيه ضمان عام. كيفاش نعرف إذا الضمان صحيح قبل ما نفتح العلبة؟",
+        65,
+        [
+            talk(
+                "mehdi",
+                "اطلب الفاتورة وورقة الضمان فيها اسم المحل، وثبت الـ IMEI في الإعدادات.",
+                up="youssef",
+            ),
+        ],
+        up="karim mehdi",
+    ),
+    DemoPost(
+        "mode_evening",
+        "fashion",
+        "mode",
+        "store_post",
+        "Robes de soirée — nouvelle arrivée",
+        "Robes longues, tailles S à XL, 4 couleurs. Essayage possible au magasin à Sfax, "
+        "échange sous 3 jours.",
+        60,
+        [
+            talk(
+                "salma",
+                "Famma couleur bordeaux?",
+                talk("mode", "Ey, bordeaux w noir disponibles en M w L.", as_store=True),
+            ),
+        ],
+        price="72.000",
+        photos=[(15, "ROBE SOIREE")],
+        up="salma amira",
+    ),
+    DemoPost(
+        "delivery_agent",
+        "delivery",
+        "mehdi",
+        "question",
+        "Livreur kteb 'client injoignable' w 7atta appel ma jani: chnowa na3mel?",
+        "El colis rja3 lel boutique w fel suivi mektoub 'client injoignable', ama fel "
+        "journal d'appels mte3i 7atta appel. Chnowa na3mel bech ma yet3awedch?",
+        55,
+        [
+            talk(
+                "karim",
+                "Khoudh capture mte3 journal d'appels w capture mte3 el suivi, w a3mel "
+                "signalement livraison 3al site. El boutique zeda tnajjem tchouf el preuves.",
+                key="agent_answer",
+                up="mehdi",
+                helpful="mehdi problem",
+            ),
+            talk(
+                "rep",
+                "Côté société de livraison : envoyez le numéro de suivi au service client "
+                "avec la capture, on vérifie l'historique des appels du livreur.",
+                up="mehdi",
+            ),
+            talk(
+                "problem",
+                "Sar m3aya nafs el 7aja: 3malt signalement b les captures.",
+                up="karim",
+            ),
+        ],
+        up="karim problem ines",
+        accepted="agent_answer",
+    ),
+    DemoPost(
+        "chic_dress",
+        "fashion",
+        "chic",
+        "store_post",
+        "Robe d'été fleurie — tailles S à XL",
+        "Coton léger, doublée. Guide des tailles en commentaire. Échange possible sous "
+        "3 jours si la taille ne convient pas.",
+        50,
+        [
+            talk(
+                "chic",
+                "Guide des tailles : S = 36, M = 38, L = 40, XL = 42 (longueur 110 cm).",
+                as_store=True,
+            ),
+            talk(
+                "ines",
+                "Chrit menha el sif elli fet: el 9mach mezyen w ma tbadlech ba3d el lavage.",
+                up="salma",
+            ),
+        ],
+        price="65.000",
+        photos=[(2, "ROBE ETE")],
+        up="salma ines",
+        saves="amira",
+    ),
+    DemoPost(
+        "tiktok_returns",
+        "tiktok-shops",
+        "mehdi",
+        "discussion",
+        "Retour d'un article acheté en live : ça se passe comment chez vous ?",
+        "Chrit casque men live, jani fih mochkla fel son. El page 9alet retour possible "
+        "ama el livraison 3liya. C'est normal ?",
+        48,
+        [
+            talk(
+                "karim",
+                "Ça dépend de la page. Demande-leur d'écrire les conditions de retour dans "
+                "le chat et garde la capture.",
+                up="mehdi",
+            ),
+            talk(
+                "salma",
+                "Ken el mochkla men 3andhom, el livraison mte3 el retour 3lihom. 7ott el "
+                "captures fel chat.",
+                up="mehdi",
+            ),
+        ],
+        up="karim youssef",
+    ),
+    DemoPost(
+        "ask_tips",
+        "ask-before-you-buy",
+        "ines",
+        "discussion",
+        "Vos astuces pour vérifier une boutique avant de commander ?",
+        "Moi je regarde l'ancienneté de la page, si elle a changé de nom, les avis avec "
+        "photos, et si la boutique est vérifiée ici. Vous faites quoi d'autre ?",
+        44,
+        [
+            talk(
+                "amira",
+                "N7ott el lien mte3 el page fel recherche mte3 TrustLink: tchouf ken fama "
+                "réclamations w chnowa sar fihom.",
+                up="ines karim",
+            ),
+            talk(
+                "karim",
+                "W dima paiement à la livraison ki tnajjem: ma nkhallas avance l page ma "
+                "na3rafhech.",
+                talk(
+                    "youssef",
+                    "Ena khallast avance mara w ndemt. Taw ma n3awedhech.",
+                    talk(
+                        "karim",
+                        "Barcha sar m3ahom. El mouhem khallit el preuves (captures, reçu).",
+                    ),
+                ),
+                up="ines",
+            ),
+        ],
+        up="amira karim youssef salma",
+        saves="salma",
+    ),
+    DemoPost(
+        "beauty_perfume_q",
+        "beauty",
+        "ines",
+        "question",
+        "Parfum b 45 DT w fel magasin b 280: kifech na3ref ken original?",
+        "Lgit page 3al Instagram ti3redh nafs el parfum b 45 DT. Chnowa nthabbet 9bal ma nechri?",
+        40,
+        [
+            talk(
+                "salma",
+                "Talbi taswira mte3 el code batch elli ta7t el flacon w thabtih 3al site "
+                "mte3 el marque. W chouf el cellophane w el ktiba 3al boîte.",
+                key="perfume_answer",
+                up="ines",
+                helpful="ines amira",
+            ),
+            talk(
+                "amira",
+                "Ken el soum a9al mel nos, ghaleb el dhann mouch original. 9ra les avis w "
+                "chouf ken el page badlet esmha.",
+                up="ines",
+            ),
+        ],
+        up="amira salma mehdi",
+        accepted="perfume_answer",
+    ),
+    DemoPost(
+        "fashion_sizes",
+        "fashion",
+        "amira",
+        "discussion",
+        "Kifech na3ref taille mte3i ki nechri men Instagram?",
+        "Kol marra nechri robe men page, tji sghira wala kbira. Chnowa ta3mlou enti? "
+        "Tatalbou mesures bel cm?",
+        30,
+        [
+            talk(
+                "salma",
+                "Dima nitlob el mesures bel cm (poitrine, taille, longueur). Page elli ma "
+                "ta3tich mesures, ma nechrich menha.",
+                talk(
+                    "amira",
+                    "Fekra behya, merci !",
+                    talk(
+                        "salma",
+                        "3la chnowa. W itlob video mte3 el 9at3a ken tnajjem.",
+                        talk("amira", "Behi, taw na3mel hakka."),
+                    ),
+                ),
+                up="amira ines",
+                helpful="amira",
+            ),
+            talk(
+                "ines",
+                "Ena nkhayer les pages elli ta3mel échange. Chic Store 3malouli échange bla "
+                "mochkla.",
+                up="amira",
+            ),
+            talk(
+                "chic",
+                "Chez nous : guide des tailles en cm sur chaque article, et échange sous 3 jours.",
+                as_store=True,
+            ),
+        ],
+        up="salma ines karim newshop",
+    ),
+    DemoPost(
+        "tiktok_preorder",
+        "tiktok-shops",
+        "youssef",
+        "discussion",
+        "Précommande fel live: 9adech testannaw 3adatan?",
+        "Chrit montre men live TikTok, 9aloli précommande 10 jours. Normal? 9adech tstannaw enti?",
+        26,
+        [
+            talk(
+                "salma",
+                "Ena stannit 3 jem3at w ma jatni chay. 3malt réclamation b el captures mte3 "
+                "el chat.",
+                talk(
+                    "youssef",
+                    "Ya3tik essa7a. W jawbouk?",
+                    talk("salma", "Mazel, el délai mte3 el réponse ma wfech."),
+                ),
+                up="youssef",
+            ),
+            talk(
+                "karim",
+                "Ken men l'étranger, 7 l 15 jours normal. Talbou numéro de suivi.",
+            ),
+        ],
+        up="salma karim amira",
+    ),
+    DemoPost(
+        "delivery_cod",
+        "delivery",
+        "mode",
+        "discussion",
+        "COD: flous el colis tji ba3d 3 jem3at, kifech tsayrou?",
+        "Les sociétés de livraison yraj3ouna el contre-remboursement ba3d 3 jem3at w "
+        "akther, w marrat ne9sin colis fel relevé. Kifech tsayrou el paiements enti? "
+        "Tableau? Relevé kol jem3a?",
+        22,
+        [
+            talk(
+                "chic",
+                "Na3mlou tableau: kol colis livré, el montant w nhar el reversement. Ki "
+                "ifout 10 jours bla flous, nab3thou réclamation b el relevé w les numéros "
+                "de suivi.",
+                talk(
+                    "mode",
+                    "Behi. W ki ma yjawbouch?",
+                    talk(
+                        "chic",
+                        "3malna signalement livraison 3al site b el relevés. El société "
+                        "jawbet w khalset fi jem3a.",
+                        as_store=True,
+                    ),
+                ),
+                as_store=True,
+                up="mode karim newshop",
+            ),
+            talk(
+                "rep",
+                "Côté société de livraison : les reversements sont hebdomadaires après "
+                "rapprochement des colis livrés. Envoyez votre relevé avec les numéros de "
+                "suivi, ça accélère le traitement.",
+                up="mode chic",
+            ),
+            talk(
+                "newshop",
+                "Ena boutique jdida, merci 3al conseils. Nesta3mel paiement à la livraison "
+                "barka taw.",
+                up="mode",
+            ),
+        ],
+        up="chic rep amira karim youssef newshop promo",
+        saves="chic newshop",
+        shares="chic",
+    ),
+    DemoPost(
+        "chic_bag",
+        "fashion",
+        "chic",
+        "store_post",
+        "Sac cuir camel — nouvelle collection",
+        "Cuir véritable, 30 x 22 cm, fermeture éclair, bandoulière réglable. Livraison "
+        "48 h partout en Tunisie, paiement à la livraison. Photos prises dans notre "
+        "atelier.",
+        20,
+        [
+            talk(
+                "amira",
+                "Famma lon ak7el?",
+                talk("chic", "Ey, ak7el w camel disponibles.", as_store=True),
+                up="ines",
+            ),
+            talk(
+                "ines",
+                "Chrit menkom sac el 3am elli fet, el jeld mazel kif ma howa. Merci!",
+                up="amira salma",
+            ),
+        ],
+        price="89.000",
+        photos=[(0, "SAC CUIR")],
+        up="amira youssef salma karim ines mehdi",
+        saves="amira salma ines",
+        shares="karim ines",
+    ),
+    DemoPost(
+        "ask_chic",
+        "ask-before-you-buy",
+        "amira",
+        "question",
+        "Chic Store (Instagram): chkoun chra menhom?",
+        f"Nheb nechri sac men {CHIC} — chkoun jarrab? El livraison 9adech t5ou?",
+        14,
+        [
+            talk(
+                "ines",
+                "Chrit menhom zouz marrat. Mara jatni couleur okhra, 7kit m3ahom w "
+                "rajja3ouli flousi. Tnajjem tchouf zeda kifech tsakkret el réclamation fel "
+                "fiche mte3hom.",
+                talk(
+                    "chic",
+                    "Merci Ines ! Ay mochkla, ahna houni.",
+                    talk("ines", "3al sa77a !"),
+                    as_store=True,
+                ),
+                key="chic_answer",
+                helpful="amira karim salma youssef",
+            ),
+            talk(
+                "karim",
+                "Ena zeda: livraison 3 jours l Sousse w conforme lel taswira.",
+                up="amira",
+                helpful="salma",
+            ),
+            talk(
+                "mehdi",
+                "Chouf zeda el fiche mte3 el boutique: vérifiée, 9dima, w 3andha avis m3a "
+                "commandes confirmées.",
+                up="youssef",
+            ),
+        ],
+        up="youssef salma karim mehdi ines",
+        saves="salma mehdi",
+        accepted="chic_answer",
+    ),
+    DemoPost(
+        "promo_nike",
+        "fashion",
+        "promo",
+        "store_post",
+        "NIKE AIR 42 — promo -60 %",
+        "Stock limité, livraison gratuite partout en Tunisie. Paiement à la livraison.",
+        10,
+        [
+            talk(
+                "karim",
+                "Nafs el taswira elli 3and Chic Store. 3andkom taswira okhra mte3 el sabbat?",
+            ),
+        ],
+        price="79.000",
+        photos=[(1, "NIKE AIR 42")],
+        reposted=True,
+        up="mehdi",
+    ),
+    DemoPost(
+        "tiktok_advance",
+        "tiktok-shops",
+        "karim",
+        "discussion",
+        "Live TikTok: nkhallas avance wala lé?",
+        "Ba3dh les lives ytalbou avance 30 % 3al D17 9bal ma yab3thou. Chnowa ra2yekom?",
+        8,
+        [
+            talk(
+                "amira",
+                "Ena ma nkhallas chay 9bal ma nchouf el colis. Paiement à la livraison barka.",
+                talk(
+                    "karim",
+                    "3andek 7a9. Ama ken el page vérifiée w 9dima, tnajjem tfakker.",
+                ),
+                up="karim salma",
+            ),
+            talk(
+                "newshop",
+                "Ziyarou page mte3na 3al Instagram, promo -50 % 3al kol chay lyoum barka !!",
+                key="spam",
+            ),
+            talk(
+                "youssef",
+                "Khallast avance mara l live w ma jani chay. Taw nthabbet el page 9bal.",
+                up="karim",
+            ),
+        ],
+        up="salma youssef",
+    ),
+    DemoPost(
+        "ask_iphone",
+        "ask-before-you-buy",
+        "salma",
+        "question",
+        "Page TikTok ti3redh iPhone 13 b 900 DT, logique?",
+        "Lgit page 3al TikTok ti3redh iPhone 13 b 900 DT w ytalbou avance 100 DT 3al D17. "
+        "El soum hedha logique?",
+        5,
+        [
+            talk(
+                "youssef",
+                "El soum b3id 3al marché barcha. 9bal ma tkhallsi avance, 7ott el lien mte3 "
+                "el page fel recherche mte3 el site w chouf chnowa yetla3.",
+                talk(
+                    "mehdi",
+                    "W thabbet ken el page badlet esmha: ba3dh les pages ybadlou esmhom "
+                    "ba3d les réclamations.",
+                    up="salma",
+                ),
+                up="salma",
+            ),
+        ],
+        up="youssef mehdi",
+    ),
+    DemoPost(
+        "ask_tayara",
+        "ask-before-you-buy",
+        "karim",
+        "question",
+        "Tayara: telephone occasion, chnowa nthabbet 9bal ma nkhalles?",
+        "Nheb nechri telephone occasion men annonce 3al Tayara. IMEI, facture, test fel "
+        "blasa... chnowa zeda?",
+        3,
+    ),
+]
+
+
 class Seeder:
     def __init__(self, session, redis, s3, bucket, s3_public=None):
         self.s, self.redis, self.s3, self.bucket = session, redis, s3, bucket
+        self.s3_public = s3_public or s3
         self.crypto = get_crypto()
         self.identity = IdentityService(session, self.crypto)
         self.redaction = RedactionService(session, s3, s3_public or s3, bucket)
@@ -376,6 +1071,7 @@ class Seeder:
         "scene_delivery",
         "scene_live_queues",
         "scene_moderation_stages",
+        "scene_community",
     )
 
     async def scene_chic(self) -> None:
@@ -974,6 +1670,187 @@ class Seeder:
         self.cheat.append(("Step 7: answered claim waiting for a decision", str(answered.id)))
         await self.s.flush()
 
+    async def scene_community(self) -> None:
+        """8. Communities: buyers and stores talk (Derja in Arabic script, Arabizi,
+        French), store posts with prices and photos (Promo Nabeul reposts Chic's
+        registered photo: public fact on the post + AI flag for moderators), questions
+        with accepted answers, a COD payback thread, a member report, follows, saves and
+        notifications. Everything goes through the community services (counters, scores
+        and notifications as in the app); afterwards the posts are spread over the last
+        days, so Hot and Top differ from Latest."""
+        u = self.users
+        await self.verified_store(u["promo_owner"], PROMO, days_ago=20)
+        self.stores = {name: await self.profile(url) for name, url in STORE_OF.items()}
+        media = MediaService(self.s, None, self.s3, self.s3_public, self.bucket)
+        # No Redis: no posting limits while seeding, and no counters left for the demo.
+        posts = PostService(self.s, None, media)
+        comments = CommentService(self.s, None, media)
+        reactions = ReactionService(self.s, None)
+        communities = CommunityService(self.s)
+        for slug, name, icon, category, description in COMMUNITIES:
+            await communities.create(
+                u["moderator"], slug, name, icon=icon, category=category, description=description
+            )
+        members: dict[str, set[str]] = defaultdict(set)
+        for who, slugs in COMMUNITY_FOLLOWS.items():
+            for slug in slugs.split():
+                await communities.follow(self.who(who), slug)
+                members[slug].add(who)
+
+        self.posts: dict[str, Post] = {}
+        self.talks: dict[str, Comment] = {}
+        threads: dict[str, list[Comment]] = {}
+        for spec in sorted(DEMO_POSTS, key=lambda p: -p.hours_ago):  # oldest first
+            post = await self.demo_post(posts, media, spec)
+            made: list[tuple[Talk, Comment]] = []
+            await self.demo_talks(comments, post, spec.comments, None, made)
+            threads[spec.key] = [c for _, c in made]
+            active = {spec.who}
+            for kind, names in (("upvote", spec.up), ("save", spec.saves), ("share", spec.shares)):
+                for who in names.split():
+                    await reactions.react(self.who(who), "post", post.id, kind)
+                    active.add(who)
+            for t, c in made:
+                active.add(t.who)
+                for kind, names in (("upvote", t.up), ("helpful", t.helpful)):
+                    for who in names.split():
+                        await reactions.react(self.who(who), "comment", c.id, kind)
+                        active.add(who)
+            for who in sorted(members[spec.community] | active):  # readers: one view each
+                await posts.record_view(post, self.who(who))
+            if spec.accepted:
+                await comments.accept(self.who(spec.who), post.id, self.talks[spec.accepted].id)
+
+        discovery = DiscoveryService(self.s, self.redis, self.crypto)
+        for store, names in STORE_FOLLOWS.items():
+            for who in names.split():
+                await discovery.set_follow(self.who(who), self.stores[store].id, True)
+        # Content queue: one member report (a promo dropped under a question) and the AI
+        # flag the worker files for the reposted photo (the seed clears the outbox, so the
+        # handler runs here; with the AI switched off, the same flag is filed directly).
+        await ContentModerationService(self.s).report(
+            self.who("salma"),
+            "comment",
+            self.talks["spam"].id,
+            "spam",
+            "Publicité pour une autre page, sans rapport avec la question.",
+        )
+        promo = self.posts["promo_nike"]
+        photo = await self.s.scalar(select(Media.id).where(Media.post_id == promo.id))
+        if await analyze_media(self.s, photo) != "done":
+            await report_from_ai(
+                self.s,
+                "post",
+                promo.id,
+                "scam_ad",
+                "AI: 1 photo(s) registered as another store's original (instagram chic.store.demo)",
+            )
+        await self.spread_in_time(threads)
+
+        p = self.posts
+        self.report.append(
+            f"Communities: {len(COMMUNITIES)} communities, {len(p)} posts, "
+            f"{sum(len(t) for t in threads.values())} comments; Promo Nabeul (verified) "
+            "reposts Chic's registered photo (fact on the post + AI flag in the queue)"
+        )
+        self.cheat += [
+            ("Step 12: feed tabs (Hot / Top differ from Latest)", "GET /api/v1/feed?tab=hot"),
+            ("Step 12: question with an accepted answer + Chic fact card", str(p["ask_chic"].id)),
+            ("Step 12: Promo Nabeul post reusing Chic's registered photo", str(p["promo_nike"].id)),
+            ("Step 12: Chic store post (price + photo)", str(p["chic_bag"].id)),
+            ("Step 12: COD payback thread (Delivery, nested replies)", str(p["delivery_cod"].id)),
+            ("Step 12: sizes thread (replies 3 levels deep)", str(p["fashion_sizes"].id)),
+            ("Step 12: unanswered question (tab=unanswered)", str(p["ask_tayara"].id)),
+            (
+                "Step 12: content queue as moderator (1 member report + 1 AI flag)",
+                "GET /api/v1/moderation/content",
+            ),
+            (
+                "Step 12: notifications: buyer_ines (answer accepted), buyer_amira (replies)",
+                "GET /api/v1/me/notifications",
+            ),
+            ("Step 12: saved posts (buyer_amira) + following tab", "GET /api/v1/me/saved"),
+        ]
+
+    def who(self, name: str) -> User:
+        return self.users[WHO[name]]
+
+    async def community_photo(self, media: MediaService, owner: User, data: bytes) -> uuid.UUID:
+        """A picture uploaded the way the app does it: ticket, bytes to storage, complete."""
+        ticket = await media.create_upload(owner, "image/jpeg", len(data))
+        await asyncio.to_thread(
+            self.s3.put_object,
+            Bucket=self.bucket,
+            Key=ticket.media.storage_key,
+            Body=data,
+            ContentType="image/jpeg",
+        )
+        return (await media.complete(owner, ticket.media.id)).id
+
+    async def demo_post(self, posts: PostService, media: MediaService, spec: DemoPost) -> Post:
+        author = self.who(spec.who)
+        photos = [art.product_photo(seed, label) for seed, label in spec.photos]
+        if spec.reposted:
+            photos = [art.reposted(data) for data in photos]
+        store = self.stores[spec.who] if spec.kind == "store_post" else None
+        post = await posts.create(
+            author,
+            PostInput(
+                community=spec.community,
+                kind=spec.kind,
+                title=spec.title,
+                body=spec.body,
+                media_ids=[await self.community_photo(media, author, data) for data in photos],
+                price=Decimal(spec.price) if spec.price else None,
+                store_profile_id=store.id if store else None,
+            ),
+        )
+        self.posts[spec.key] = post
+        return post
+
+    async def demo_talks(
+        self,
+        comments: CommentService,
+        post: Post,
+        talks: list[Talk],
+        parent: Comment | None,
+        made: list[tuple[Talk, Comment]],
+    ) -> None:
+        """Comments and their replies, depth first (made: in creation order)."""
+        for t in talks:
+            comment = await comments.create(
+                self.who(t.who),
+                post.id,
+                t.body,
+                parent_id=parent.id if parent else None,
+                store_profile_id=self.stores[t.who].id if t.as_store else None,
+            )
+            made.append((t, comment))
+            if t.key:
+                self.talks[t.key] = comment
+            await self.demo_talks(comments, post, t.replies, comment, made)
+
+    async def spread_in_time(self, threads: dict[str, list[Comment]]) -> None:
+        """Posts at their hours_ago, comments minutes apart after them (and their
+        notifications with them), then scores again: the hot score depends on age."""
+        now = datetime.now(UTC)
+        weights = await load_weights(self.s)
+        for spec in DEMO_POSTS:
+            post, made = self.posts[spec.key], threads[spec.key]
+            at = now - timedelta(hours=spec.hours_ago)
+            step = min(timedelta(minutes=50), (now - at) / (len(made) + 1))
+            post.created_at = post.last_activity_at = at
+            for i, comment in enumerate(made, 1):
+                comment.created_at = post.last_activity_at = at + step * i
+                await self.s.execute(
+                    update(Notification)
+                    .where(Notification.payload["comment_id"].astext == str(comment.id))
+                    .values(created_at=comment.created_at)
+                )
+            rescore_post(post, weights)
+        await self.s.execute(update(Community).values(created_at=now - timedelta(days=120)))
+        await self.s.flush()
+
     async def buyer_received(self, orders: OrderService, buyer: User, order: Order) -> None:
         """The buyer answered "received" on their order page."""
         await orders.mark_received(buyer, order_id=order.id)
@@ -1109,7 +1986,9 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
         if not p.role:
             print(f"  {p.key:17} {p.phone:12} {p.label}")
     print("\nStores: chic.store.demo (Instagram), bestdeals.tn.demo (TikTok, ex bestdeals.demo),")
-    print("        mode.sfax.demo (Facebook), electro.bizerte.demo (Facebook, unverified)")
+    print("        mode.sfax.demo (Facebook), electro.bizerte.demo (Facebook, unverified),")
+    print("        promo.nabeul.demo (Facebook, verified, reposts a Chic photo in Fashion)")
+    print("Communities:", ", ".join(slug for slug, *_ in COMMUNITIES))
     for line in report:
         print(" -", line)
     print("\nCheat sheet (ids for docs/demo-script.md):")

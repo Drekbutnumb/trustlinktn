@@ -36,6 +36,19 @@ async def startup(ctx: dict) -> None:
         logger.warning(
             "image model unavailable: run `uv run python -m app.services.embeddings` once online"
         )
+    # Same for OCR: the first evidence would otherwise pay the model load (~1 s).
+    try:
+        await asyncio.to_thread(_warm_up_ocr)
+    except Exception as exc:
+        logger.warning("OCR engine unavailable (evidence is processed without text): %r", exc)
+
+
+def _warm_up_ocr() -> None:
+    from PIL import Image as PILImage
+
+    from app.services.ocr import get_ocr_engine
+
+    get_ocr_engine().read(PILImage.new("RGB", (64, 32), "white"))
 
 
 async def shutdown(ctx: dict) -> None:

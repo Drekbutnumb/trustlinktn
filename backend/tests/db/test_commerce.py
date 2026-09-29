@@ -465,7 +465,8 @@ async def test_my_orders_received_then_rating_by_token(api, shop, signup, sessio
         f"/api/v1/ratings/{rating_id}/reply", json={"text": "Merci beaucoup"}, headers=owner
     )
     assert r.status_code == 200
-    [pub] = (await api.get("/api/v1/public/stores/ratings", params={"url": store.url})).json()
+    page = await api.get("/api/v1/public/stores/ratings", params={"url": store.url})
+    [pub] = page.json()["items"]
     assert pub["comment"] == "Colis conforme, merci" and pub["store_reply"] == "Merci beaucoup"
     assert pub["scores"] == SCORES and "rater" not in str(pub)
     kinds = set(await session.scalars(select(Notification.kind)))
@@ -483,7 +484,8 @@ async def test_rating_comment_with_label_word_is_hidden(api, shop, signup):
     buyer = await buyer_confirms(api, signup, token_of(created))
     body = {"order_token": token_of(created), **SCORES, "comment": "Vrai arnaqueur"}
     assert (await api.post("/api/v1/ratings", json=body, headers=buyer)).status_code == 201
-    [pub] = (await api.get("/api/v1/public/stores/ratings", params={"url": store.url})).json()
+    page = await api.get("/api/v1/public/stores/ratings", params={"url": store.url})
+    [pub] = page.json()["items"]
     assert pub["comment"] is None and pub["comment_hidden"] is True
     assert pub["scores"] == SCORES
 

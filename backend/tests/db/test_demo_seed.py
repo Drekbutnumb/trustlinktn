@@ -3,15 +3,19 @@
 Runs Seeder.run on the test DB (not main(), which wipes the dev DB).
 """
 
+from datetime import UTC, datetime
+from decimal import Decimal
+
 from sqlalchemy import func, select
 
 from app.demo.personas import PERSONAS
-from app.demo.seed import BESTDEALS, BESTDEALS_OLD, CHIC, MODE, Seeder
+from app.demo.seed import BESTDEALS, BESTDEALS_OLD, CHIC, COMMUNITIES, DEMO_POSTS, MODE, Seeder
 from app.models.claims import Claim
 from app.models.commerce import TrustCard
 from app.models.credibility import TrustScore
 from app.models.images import Notification
 from app.models.users import User
+from app.services.ai.watcher import detect_vote_rings
 from app.storage import create_s3_client
 
 EXTRA_MODERATOR = "20 111 222"
@@ -28,6 +32,10 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _identity_graph_and_carrier(api, signup)
     await _queues_card_and_links(api, signup, session, seeder)
     await _notifications_and_scores(session)
+    await _community_feed(api, seeder)
+    await _community_threads(api, seeder)
+    await _community_store_posts(api, seeder)
+    await _community_moderation_and_members(api, signup, session, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -138,3 +146,119 @@ async def _notifications_and_scores(session):
     # Every side with reviewed claims is scored (buyers and delivery too, not only stores).
     sides = set(await session.scalars(select(TrustScore.side).distinct()))
     assert {"seller", "buyer", "delivery"} <= sides
+
+
+# ---------- community world (step 12) ----------
+
+
+async def _feed(api, tab: str, headers=None) -> list[dict]:
+    r = await api.get(f"/api/v1/feed?tab={tab}&limit=50", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()["items"]
+
+
+async def _community_feed(api, seeded):
+    r = await api.get("/api/v1/communities")
+    assert r.status_code == 200, r.text
+    communities = r.json()
+    assert {c["slug"] for c in communities} == {slug for slug, *_ in COMMUNITIES}
+    assert all(c["icon"] and c["description"] and c["member_count"] > 0 for c in communities)
+    assert sum(c["post_count"] for c in communities) == len(DEMO_POSTS)
+
+    latest, hot = await _feed(api, "latest"), await _feed(api, "hot")
+    top = await _feed(api, "top")
+    ids = [p["id"] for p in latest]
+    assert len(ids) == len(DEMO_POSTS) and sorted(ids) == sorted(p["id"] for p in hot)
+    created = [p["created_at"] for p in latest]
+    assert created == sorted(created, reverse=True)  # spread over the last days
+    newest = str(seeded.posts["ask_tayara"].id)
+    assert ids[0] == newest
+    # Interactions rank older posts higher: Hot and Top differ from Latest.
+    assert hot[0]["id"] != newest and [p["id"] for p in hot] != ids
+    assert top[0]["id"] != newest and [p["id"] for p in top] != ids
+    unanswered = [p["id"] for p in await _feed(api, "unanswered")]
+    assert newest in unanswered and str(seeded.posts["ask_chic"].id) not in unanswered
+    assert {p["language"] for p in latest} >= {"ar", "derja", "fr"}
+
+
+def _depth(items: list[dict]) -> int:
+    return max((max(c["depth"], _depth(c["replies"])) for c in items), default=-1)
+
+
+async def _community_threads(api, seeded):
+    question = seeded.posts["ask_chic"]
+    r = await api.get(f"/api/v1/posts/{question.id}")
+    assert r.status_code == 200, r.text
+    post = r.json()
+    accepted = str(seeded.talks["chic_answer"].id)
+    assert post["has_accepted_answer"] and post["accepted_comment_id"] == accepted
+    assert post["counts"]["upvotes"] >= 5 and post["counts"]["comments"] >= 5
+    # The store link in the question shows as Chic's fact card (verified store).
+    assert any(m["handle"] == "chic.store.demo" and m["verified"] for m in post["mentions"])
+    r = await api.get(f"/api/v1/posts/{question.id}/comments")
+    tree = r.json()["items"]
+    assert tree[0]["id"] == accepted and tree[0]["is_accepted"]
+    assert tree[0]["counts"]["helpful"] == 4
+    reply = tree[0]["replies"][0]
+    assert reply["author"]["kind"] == "store"  # Chic answers as the store
+
+    r = await api.get(f"/api/v1/posts/{seeded.posts['fashion_sizes'].id}/comments")
+    assert _depth(r.json()["items"]) == 3  # replies nested 3 levels deep
+    r = await api.get(f"/api/v1/posts/{seeded.posts['delivery_cod'].id}/comments")
+    assert _depth(r.json()["items"]) == 2
+
+
+async def _community_store_posts(api, seeded):
+    r = await api.get(f"/api/v1/posts/{seeded.posts['chic_bag'].id}")
+    chic = r.json()
+    assert chic["kind"] == "store_post" and chic["author"]["kind"] == "store"
+    assert chic["author"]["store"]["handle"] == "chic.store.demo"
+    assert chic["author"]["store"]["verified"] is True
+    assert Decimal(str(chic["price"])) == Decimal("89")
+    assert chic["media"][0]["url"] and chic["media"][0]["thumb_url"]
+    assert chic["media"][0]["facts"] is None  # Chic's own registered photo: no fact
+
+    r = await api.get(f"/api/v1/posts/{seeded.posts['promo_nike'].id}")
+    promo = r.json()
+    assert promo["author"]["store"]["handle"] == "promo.nabeul.demo"
+    assert promo["author"]["store"]["verified"] is True
+    assert Decimal(str(promo["price"])) == Decimal("79")
+    fact = promo["media"][0]["facts"]["registered_original_of"]
+    assert fact["handle"] == "chic.store.demo" and fact["platform"] == "instagram"
+
+
+async def _community_moderation_and_members(api, signup, session, seeded):
+    moderator, _ = await signup("20 400 100")
+    r = await api.get("/api/v1/moderation/content", headers=moderator)
+    assert r.status_code == 200, r.text
+    items = {i["target_id"]: i for i in r.json()["items"]}
+    flagged = items[str(seeded.posts["promo_nike"].id)]
+    assert flagged["ai_flagged"] and flagged["report_count"] == 0
+    reported = items[str(seeded.talks["spam"].id)]
+    assert reported["target_type"] == "comment" and reported["report_count"] == 1
+    assert reported["status"] == "visible"  # one report doesn't hide anything
+
+    for kind in ("community.reply", "community.comment", "community.answer_accepted"):
+        n = await session.scalar(
+            select(func.count(Notification.id)).where(Notification.kind == kind)
+        )
+        assert n >= 1, kind
+    ines = seeded.users["buyer_ines"]
+    accepted = await session.scalar(
+        select(func.count(Notification.id)).where(
+            Notification.user_id == ines.id, Notification.kind == "community.answer_accepted"
+        )
+    )
+    assert accepted == 1
+
+    amira, _ = await signup("22 510 101")
+    r = await api.get("/api/v1/me/saved", headers=amira)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["items"]) == 2
+    following = await _feed(api, "following", headers=amira)
+    assert any(p["author"]["kind"] == "store" for p in following)
+    r = await api.get(f"/api/v1/stores/{seeded.stores['chic'].id}/page", headers=amira)
+    assert r.status_code == 200, r.text
+
+    # Demo votes come from many accounts spread over many authors: no vote-ring alert.
+    assert await detect_vote_rings(session, datetime.now(UTC)) == []

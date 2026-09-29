@@ -3,3 +3,195 @@
 from typing import Any
 
 DEFAULTS: dict[str, Any] = {}
+
+# ---------- a1: external providers, assistant, helpers ----------
+DEFAULTS.update(
+    {
+        # Runtime switch for external providers (internal models + rules keep working).
+        "ai_external_enabled": True,
+        # Tried in this order; a provider without a key is skipped. Known: gemini, groq,
+        # openrouter (adapters in app/services/ai/provider.py).
+        "ai_provider_order": ["gemini", "groq", "openrouter"],
+        # Our own budget per provider, kept under the free quotas (Redis counters).
+        "ai_provider_limits": {
+            "gemini": {"per_minute": 8, "per_day": 200},
+            "groq": {"per_minute": 25, "per_day": 900},
+            "openrouter": {"per_minute": 15, "per_day": 45},
+        },
+        "ai_provider_timeout_seconds": 20,
+        "ai_total_timeout_seconds": 30,  # all providers of one request together
+        # A provider that failed (429, 5xx, timeout) is skipped this long.
+        "ai_provider_cooldown_seconds": 60,
+        # Gemini counts its "thinking" in the output budget: room on top of max_tokens.
+        "ai_gemini_extra_output_tokens": 1024,
+        # Pin a prompt version, e.g. {"assistant": "v1"}; default = latest version.
+        "ai_prompt_versions": {},
+        # Assistant
+        "ai_assistant_per_hour": 40,  # signed-in user
+        "ai_assistant_anon_per_hour": 15,  # per IP, signed out
+        "ai_assistant_history_turns": 6,  # earlier messages given to the model
+        "ai_assistant_intent_threshold": 0.6,  # internal help_intent confidence
+        "ai_assistant_rules_min_score": 1.0,  # keyword score for a rules answer
+        # Helpers (translate, claim helper, reply draft, caption, claim summary)
+        "ai_translate_per_hour": 60,
+        "ai_helpers_per_hour": 30,
+        "ai_evidence_text_chars": 700,  # OCR text per evidence given to the model
+    }
+)
+
+# ---------- a2: internal models / dashboard ----------
+DEFAULTS.update(
+    {
+        # No active model yet: train it from the seed files on first use (a few seconds).
+        "ai_models_autotrain": True,
+        # Nightly retrain (03:30) when new real labels arrived (moderators, examples).
+        "ai_nightly_retrain": True,
+        "ai_holdout_fraction": 0.2,  # share of examples kept aside to measure a version
+        "ai_min_samples_per_class": 6,  # rarer classes are left out of training
+        # A new version is activated unless its holdout macro-F1 drops more than this
+        # below the active version's (else it stays inactive, visible on the dashboard).
+        "ai_activation_tolerance": 0.02,
+        # Real labels (moderator decisions, staff examples) count more than seed examples.
+        "ai_real_label_weight": 2.0,
+        "ai_explanation_terms": 5,  # words / phrases returned as the "why"
+        # Similarity search (TF-IDF, claims + posts)
+        "ai_similar_max_items": 5000,  # most recent items indexed per kind
+        "ai_similar_min_score": 0.12,  # cosine below this isn't "similar"
+        "ai_prediction_preview_chars": 160,  # input preview kept in the predictions log
+        # Teacher / student: the external AI's answers train the local models as silver
+        # labels, weighing this share of a gold (human) label; gold wins on the same item.
+        "ai_silver_label_weight": 0.5,
+        # Quota saving: skip the external AI when the local model agreed with it on at
+        # least this share of the last N days' items (and enough items), and is at least
+        # this confident on the current one.
+        "ai_teacher_trust_agreement": 0.9,
+        "ai_teacher_trust_confidence": 0.9,
+        "ai_teacher_trust_min_items": 20,
+        "ai_teacher_window_days": 14,
+    }
+)
+
+# ---------- a3: fast-track, checks, community AI, watcher ----------
+DEFAULTS.update(
+    {
+        # Fast-track: a submitted claim whose evidence checks pass goes live "under final
+        # review" before a moderator (who still does the final review). Never blocks,
+        # dismisses or sets outcomes.
+        "ai_fast_track_enabled": True,
+        "ai_fast_track_threshold": 0.9,  # weighted share of passed checks
+        # These must pass (not just weigh): the reported side will see the evidence.
+        "ai_fast_track_required_checks": [
+            "target_in_evidence",
+            "required_evidence",
+            "evidence_not_reused",
+            "reporter_in_good_standing",
+            "facts_only_wording",
+        ],
+        # Weight of each check in the confidence (checks that can't run don't count).
+        "ai_check_weights": {
+            "target_in_evidence": 3.0,
+            "required_evidence": 2.0,
+            "evidence_not_reused": 2.0,
+            "reporter_in_good_standing": 1.5,
+            "facts_only_wording": 1.0,
+            "dates_consistent": 1.0,
+            "no_edit_signs": 1.0,
+            "type_confident": 1.0,
+        },
+        "ai_type_confidence_min": 0.7,  # internal claim_type model
+        "ai_dates_window_days": 30,  # dates in the screenshots vs the incident date
+        "ai_min_reporter_credibility": 0.5,
+        # Image editors in EXIF "Software" (lowercase substrings): a sign, not a proof.
+        "ai_edit_software": [
+            "photoshop",
+            "lightroom",
+            "snapseed",
+            "picsart",
+            "gimp",
+            "canva",
+            "pixlr",
+            "facetune",
+            "meitu",
+            "fotor",
+            "affinity",
+            "inshot",
+        ],
+        "ai_evidence_wait_minutes": 10,  # wait this long for evidence processing
+        # Community AI
+        "ai_accusation_flag_threshold": 0.8,  # internal accusation model -> AI report
+        "ai_price_min_comparables": 3,  # similar store posts with a price
+        "ai_price_similar_limit": 20,  # similar posts looked at
+        "ai_price_fact_min_pct": 30,  # shown only when at least this much below
+        # Platform watcher (hourly)
+        "ai_watch_spike_min_claims": 3,  # claims on one target in 24 h
+        "ai_watch_spike_factor": 3.0,  # x the daily average of the baseline
+        "ai_watch_baseline_days": 14,
+        "ai_watch_ring_days": 14,  # reactions looked at
+        "ai_watch_ring_min_accounts": 3,
+        "ai_watch_ring_min_votes": 3,  # per account, on the same author / store
+        "ai_watch_ring_concentration": 0.8,  # share of the account's upvotes
+        "ai_watch_sybil_account_days": 7,
+        "ai_watch_sybil_window_hours": 48,
+        "ai_watch_sybil_min_accounts": 3,
+        "ai_watch_stuck_minutes": 15,  # outbox job not dispatched for this long
+        "ai_watch_backlog_hours": 48,  # claims waiting for review longer than this
+        "ai_watch_final_review_hours": 24,  # fast-tracked claims waiting for final review
+        "ai_watch_content_reports_hours": 24,
+        "ai_watch_cooldown_hours": 24,  # a resolved finding isn't raised again sooner
+    }
+)
+
+# ---------- ai-vision: evidence reading by the external AI (LATE ADDITION 1) ----------
+DEFAULTS.update(
+    {
+        # Model used for calls with images, per provider: "" = the provider's own model
+        # (config; Gemini Flash reads images); a provider missing here (or null) is skipped
+        # for image calls. Free vision models checked 2026-09.
+        "ai_vision_models": {
+            "gemini": "",
+            "groq": "qwen/qwen3.8-27b",
+            "openrouter": "openrouter/free",  # routes to a free model that reads images
+        },
+        # Image evidence is read by the vision model (merged with the local OCR) when a
+        # provider is configured. Off = local OCR only.
+        "ai_evidence_read_enabled": True,
+        "ai_evidence_read_max_side": 1600,  # px; the image is re-encoded (no metadata)
+        "ai_evidence_read_jpeg_quality": 85,
+        "ai_evidence_read_max_terms": 10,  # Derja terms suggested per file (pending)
+        # amount_in_evidence: the claim's amount matches an amount read in the evidence
+        # within this share (a listing price vs the paid amount with small fees).
+        "ai_amount_tolerance_pct": 5,
+    }
+)
+# The amount check weighs like the other secondary checks (admins can change it).
+DEFAULTS["ai_check_weights"] = {**DEFAULTS["ai_check_weights"], "amount_in_evidence": 1.0}
+
+# ---------- ai-router: risk levels (app/services/ai/router.py) ----------
+# Who may act on a task: low = the local model acts at once (the teacher re-checks a
+# sample); medium = the local model acts only when confident AND its recent agreement
+# with the teacher is high (a2's ai_teacher_trust_* settings), else the teacher;
+# high = the teacher + rules + a human, never the local model alone. A task missing
+# from the map counts as high. The local model always runs and is logged.
+DEFAULTS.update(
+    {
+        "ai_task_risk": {
+            "community_suggest": "low",  # community + tags when posting
+            "similar_question": "low",  # "a similar question was answered"
+            "help_answer": "low",  # assistant quick answers
+            "claim_type_prefill": "low",  # claim form type (the user can change it)
+            "label_hint": "low",  # label words while typing
+            "derja_normalize": "low",
+            "queue_priority": "low",  # moderator queue order
+            "feed_personalize": "low",
+            "accusation_flag": "medium",  # flag to the content queue, never removal
+            "claim_type_record": "medium",  # the type recorded on a claim
+            "evidence_summary": "medium",
+            "fast_track": "high",  # changes what the public sees
+            "outcome": "high",
+            "sanction": "high",
+        },
+        # low-risk tasks: share of calls the teacher re-checks (to keep the local
+        # model learning); 0 = never, 1 = always.
+        "ai_teacher_sample_rate": 0.2,
+    }
+)
