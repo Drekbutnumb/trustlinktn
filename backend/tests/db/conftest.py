@@ -24,6 +24,10 @@ ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 # Data tables only; lookup tables keep their migration seed rows.
 DATA_TABLES = [
+    "trust_cards",
+    "store_ratings",
+    "order_events",
+    "orders",
     "notifications",
     "images",
     "trust_score_history",

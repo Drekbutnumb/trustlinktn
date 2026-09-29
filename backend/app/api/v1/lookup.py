@@ -56,6 +56,8 @@ class BuyerReportOut(BaseModel):
     distinct_stores: int
     items: list[BuyerReportItemOut]
     tier: str
+    orders_delivered_confirmed: int  # positive history: delivered + confirmed by the buyer
+    stores_delivered: int
     # Shown on screen with the result; traces leaked screenshots back to the store.
     watermark: str
 
@@ -67,6 +69,8 @@ class BuyerReportOut(BaseModel):
             distinct_stores=r.distinct_stores,
             items=[BuyerReportItemOut(**i.__dict__) for i in r.items],
             tier=r.tier,
+            orders_delivered_confirmed=r.orders_delivered_confirmed,
+            stores_delivered=r.stores_delivered,
             watermark=r.watermark,
         )
 
@@ -75,6 +79,17 @@ class PhotosOut(BaseModel):
     photos_indexed: int  # store photos we have seen and fingerprinted
     also_on_other_stores: int  # of those, how many also appear on other stores
     originals_registered: int  # photos this store registered as its own originals
+
+
+class RatingsOut(BaseModel):
+    count: int
+    averages: dict[str, float] | None  # 1-5 per criterion
+
+
+class CommerceOut(BaseModel):
+    orders_delivered_confirmed: int  # delivered and confirmed by the buyer
+    distinct_buyers: int
+    ratings: RatingsOut
 
 
 class LookupOut(BaseModel):
@@ -88,6 +103,7 @@ class LookupOut(BaseModel):
     buyer_report: BuyerReportOut | None
     is_self: bool
     photos: PhotosOut | None
+    commerce: CommerceOut | None
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
@@ -99,6 +115,13 @@ class LookupOut(BaseModel):
             buyer_report=BuyerReportOut.of(r.buyer_report) if r.buyer_report else None,
             is_self=r.is_self,
             photos=PhotosOut(**r.photos.__dict__) if r.photos else None,
+            commerce=CommerceOut(
+                orders_delivered_confirmed=r.commerce.orders_delivered_confirmed,
+                distinct_buyers=r.commerce.distinct_buyers,
+                ratings=RatingsOut(**r.commerce.ratings.__dict__),
+            )
+            if r.commerce
+            else None,
         )
 
 

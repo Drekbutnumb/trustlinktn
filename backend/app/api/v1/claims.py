@@ -41,6 +41,7 @@ class ClaimIn(BaseModel):
     amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
     text: str = Field(min_length=20, max_length=2000)
     evidence_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    order_id: uuid.UUID | None = None  # from the store's order book (refused parcel...)
 
 
 class ClaimSummaryOut(BaseModel):
@@ -129,6 +130,7 @@ async def file_claim(body: ClaimIn, user: CurrentUser, svc: Service) -> ClaimDet
         amount=body.amount,
         text=body.text,
         evidence_ids=body.evidence_ids,
+        order_id=body.order_id,
     )
     await svc.s.commit()
     return ClaimDetailOut.of_detail(await svc.detail(user, claim.id))

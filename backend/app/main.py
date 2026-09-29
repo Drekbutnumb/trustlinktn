@@ -9,6 +9,7 @@ from app.api.v1 import (
     appeals,
     auth,
     claims,
+    commerce,
     evidence,
     images,
     internal_identity,
@@ -19,6 +20,7 @@ from app.api.v1 import (
     moderation_scores,
     moderation_users,
     outcomes,
+    public,
     stores,
 )
 from app.core.errors import install_error_handlers
@@ -54,4 +56,6 @@ app.include_router(admin.router)
 app.include_router(appeals.router)
 app.include_router(moderation_scores.router)
 app.include_router(images.router)
+app.include_router(commerce.router)
+app.include_router(public.router)
 app.include_router(internal_identity.router)

@@ -136,6 +136,8 @@ class Claim(UUIDPk, Timestamps, Base):
         ForeignKey("identifier_periods.id")
     )
     platform_code: Mapped[str | None] = mapped_column(ForeignKey("platforms.code"))
+    # Claim filed from an order in the store's order book (e.g. refused parcel).
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
     incident_date: Mapped[date] = mapped_column(Date)
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))  # TND has millimes
     currency: Mapped[str] = mapped_column(String(3), server_default="TND")

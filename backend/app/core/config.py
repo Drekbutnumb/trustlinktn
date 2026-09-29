@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     sms_provider: str = "console"
+    # Where people open public pages (order confirmation, receipts, trust cards): the
+    # web app. Used in links, WhatsApp messages and QR codes.
+    public_base_url: str = "http://127.0.0.1:3000"
     # WhatsApp Cloud API (Meta). Empty token = WhatsApp off (SMS only).
     whatsapp_token: SecretStr = SecretStr("")
     whatsapp_phone_number_id: str = ""

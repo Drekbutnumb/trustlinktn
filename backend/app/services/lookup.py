@@ -76,6 +76,8 @@ class BuyerReport:
     items: list[BuyerReportItem]
     watermark: str
     tier: str = "no_reports"
+    orders_delivered_confirmed: int = 0  # delivered to this number, buyer confirmed
+    stores_delivered: int = 0
 
 
 @dataclass
@@ -88,6 +90,8 @@ class LookupResult:
     # Verified stores checking a buyer. None = not applicable.
     buyer_report: BuyerReport | None = None
     photos: PhotoFacts | None = None
+    # Positive history (confirmed orders, ratings): facts, separate from claims.
+    commerce: "StoreCommerce | None" = None
 
 
 class LookupService:
@@ -112,7 +116,12 @@ class LookupService:
         facts = await self._facts(cluster_id, "buyer_to_seller")
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
         return LookupResult(
-            "store", parsed.display, facts, None, photos=await photo_facts(self.s, cluster_id)
+            "store",
+            parsed.display,
+            facts,
+            None,
+            photos=await photo_facts(self.s, cluster_id),
+            commerce=await store_commerce(self.s, self.crypto, cluster_id),
         )
 
     async def phone(self, raw: str, *, user: User, ip: str | None) -> LookupResult:
@@ -149,6 +158,7 @@ class LookupService:
             is_self,
             buyer_report,
             photos=await photo_facts(self.s, cluster_id),
+            commerce=await store_commerce(self.s, self.crypto, cluster_id),
         )
 
     # ---------- internals ----------
@@ -269,7 +279,17 @@ class LookupService:
         ]
         stores = {row[4] for row in rows}
         facts = await self._facts(cluster_id, "seller_to_buyer")
-        return BuyerReport(bool(items), len(items), len(stores), items, watermark, tier=facts.tier)
+        positive = await buyer_commerce(self.s, cluster_id)
+        return BuyerReport(
+            bool(items),
+            len(items),
+            len(stores),
+            items,
+            watermark,
+            tier=facts.tier,
+            orders_delivered_confirmed=positive.orders_delivered_confirmed,
+            stores_delivered=positive.stores,
+        )
 
     async def _log(
         self,
@@ -293,3 +313,11 @@ class LookupService:
             )
         )
         await self.s.flush()
+
+
+# After LookupService on purpose: commerce_facts imports modules that import lookup.
+from app.services.commerce_facts import (  # noqa: E402
+    StoreCommerce,
+    buyer_commerce,
+    store_commerce,
+)

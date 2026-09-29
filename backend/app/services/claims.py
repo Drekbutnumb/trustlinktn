@@ -34,6 +34,7 @@ from app.models.claims import (
     ClaimType,
     Evidence,
 )
+from app.models.commerce import Order
 from app.models.identity import IdentifierLink, Platform, Profile
 from app.models.system import OutboxJob
 from app.models.users import User
@@ -88,6 +89,7 @@ class ClaimsService:
         amount: Decimal | None,
         text: str,
         evidence_ids: list[uuid.UUID],
+        order_id: uuid.UUID | None = None,
     ) -> Claim:
         if "filing_suspended" in await active_kinds(self.s, user.id):
             raise ForbiddenError(
@@ -124,6 +126,14 @@ class ClaimsService:
                 "you already have an active claim against this target", code="duplicate_claim"
             )
 
+        if order_id is not None:
+            order = await self.s.get(Order, order_id)
+            if (
+                order is None
+                or order.seller_user_id != user.id
+                or order.buyer_identifier_id != target.id
+            ):
+                raise ValidationFailedError("order not found for this buyer", code="invalid_order")
         platform = platform or await self._platform_of(target.id)
         if platform and await self.s.get(Platform, platform) is None:
             raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
@@ -139,6 +149,7 @@ class ClaimsService:
             platform_code=platform,
             incident_date=incident_date,
             amount=amount,
+            order_id=order_id,
             visibility="pending_public" if await self._is_established(user) else "private",
         )
         self.s.add(claim)
