@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     sms_provider: str = "console"
+    # WhatsApp Cloud API (Meta). Empty token = WhatsApp off (SMS only).
+    whatsapp_token: SecretStr = SecretStr("")
+    whatsapp_phone_number_id: str = ""
+    whatsapp_api_version: str = "v23.0"
+    whatsapp_template_claim: str = "claim_published"
+    whatsapp_template_lang: str = "fr"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
 

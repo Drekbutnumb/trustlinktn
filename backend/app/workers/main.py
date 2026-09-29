@@ -13,9 +13,9 @@ from app.services import maintenance, outbox
 from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
+from app.services.messaging import get_notifier
 from app.services.notifications import notify_claim_approved
 from app.services.sanctions import end_expired_account_suspensions
-from app.services.sms import get_sms_sender
 from app.services.store_check import StoreCheckService
 from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
@@ -51,7 +51,7 @@ async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
         await TrustScoreService(session).recompute_for_claim(uuid.UUID(claim_id))
         await session.commit()
         return await notify_claim_approved(
-            session, get_sms_sender(), get_crypto(), uuid.UUID(claim_id)
+            session, get_notifier(), get_crypto(), uuid.UUID(claim_id)
         )
 
 

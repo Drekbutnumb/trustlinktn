@@ -10,10 +10,14 @@ from sqlalchemy import select
 
 from app.api.deps import DbSession, RedisDep, require_role
 from app.core.crypto import get_crypto
+from app.core.errors import AppError
 from app.models.claims import ClaimOutcome, ClaimType, EvidenceKind
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User, UserSanction
 from app.services.admin import AdminService, UserProfile
+from app.services.audit import audit
+from app.services.identity.normalize import normalize_phone
+from app.services.messaging import get_whatsapp_sender
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 Admin = Annotated[User, Depends(require_role("admin"))]
@@ -389,3 +393,34 @@ async def reprocess_evidence(evidence_id: uuid.UUID, admin: Admin, svc: Service)
     ev = await svc.reprocess_evidence(admin, evidence_id)
     await svc.s.commit()
     return {"processing_status": ev.processing_status}
+
+
+# ---------- WhatsApp setup check ----------
+
+
+class WhatsAppTestIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32)
+    template: str = Field(default="hello_world", max_length=64)
+    lang: str = Field(default="en_US", max_length=10)
+
+
+@router.post("/whatsapp/test")
+async def whatsapp_test(body: WhatsAppTestIn, admin: Admin, session: DbSession) -> dict:
+    """Send a WhatsApp template to a number (default: Meta's ready-made hello_world).
+    In test mode the number must be one of the 5 registered recipients."""
+    sender = get_whatsapp_sender()
+    if sender is None:
+        raise AppError(
+            "set WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in .env", code="not_configured"
+        )
+    delivery = await sender.send_template(normalize_phone(body.phone), body.template, body.lang)
+    audit(
+        session,
+        admin.id,
+        "whatsapp.test",
+        "whatsapp",
+        body.template,
+        {"ok": delivery.ok, "detail": delivery.detail},
+    )
+    await session.commit()
+    return {"ok": delivery.ok, "detail": delivery.detail}

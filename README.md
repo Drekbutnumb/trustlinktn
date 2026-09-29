@@ -45,6 +45,21 @@ uv run python -m app.cli create-admin --phone "22 123 456"
 ```
 Then sign in normally with that number. Admin endpoints: `/api/v1/admin/*` (stats, users, roles, settings, claim types, outcomes, evidence kinds, audit log, jobs).
 
+## WhatsApp notifications (free test mode, for the demo)
+1. developers.facebook.com → create an app (type Business) → add **WhatsApp**.
+2. WhatsApp → API Setup: copy the **access token** and **Phone number ID** into `.env`
+   (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`). Add up to 5 recipient numbers (your phone).
+3. Check it: `POST /api/v1/admin/whatsapp/test` with your number (sends Meta's `hello_world`).
+4. WhatsApp Manager → Message templates → create `claim_published`, category **Utility**,
+   language **French**, body:
+   `TrustLinkTN : une réclamation concernant {{1}} a été publiée. Connectez-vous pour la consulter et répondre avec vos preuves.`
+   (example for {{1}}: `votre numéro`).
+5. Now when a moderator approves a claim, the reported number (or the verified store owner)
+   gets it on WhatsApp; if not possible, by SMS.
+
+The quick token expires after 24 h: regenerate it the morning of the demo, or create a
+permanent System User token in Business Settings.
+
 ## Try the API
 Open http://127.0.0.1:8000/docs.
 - Sign in: `POST /api/v1/auth/otp/request` → the code is printed in the server log (`[DEV SMS]`) → `POST /api/v1/auth/otp/verify` → use `access_token` with the **Authorize** button.

@@ -7,6 +7,7 @@ from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User
+from app.services.messaging import Notifier
 from app.services.notifications import notify_claim_approved
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 
@@ -183,7 +184,9 @@ async def test_reported_number_is_notified(api, signup, mods, session, sms):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer)
     await api.post(f"/api/v1/moderation/claims/{claim_id}/approve", json={}, headers=mod)
-    assert await notify_claim_approved(session, sms, get_crypto(), claim_id) == "sent"
+    assert (
+        await notify_claim_approved(session, Notifier(sms, None), get_crypto(), claim_id) == "sms"
+    )
     phone, message = sms.sent[-1]
     assert phone == "+21698765432"
     assert "réclamation" in message and "arnaque" not in message.lower()
@@ -196,7 +199,9 @@ async def test_verified_store_owner_is_notified(api, signup, mods, session, sms,
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer, target={"type": "profile", "value": profile.url})
     await api.post(f"/api/v1/moderation/claims/{claim_id}/approve", json={}, headers=mod)
-    assert await notify_claim_approved(session, sms, get_crypto(), claim_id) == "sent"
+    assert (
+        await notify_claim_approved(session, Notifier(sms, None), get_crypto(), claim_id) == "sms"
+    )
     assert sms.sent[-1][0] == "+21698765432"
 
 
@@ -205,4 +210,7 @@ async def test_unverified_store_has_no_contact(api, signup, mods, session, sms):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer, target={"type": "profile", "value": STORE})
     await api.post(f"/api/v1/moderation/claims/{claim_id}/approve", json={}, headers=mod)
-    assert await notify_claim_approved(session, sms, get_crypto(), claim_id) == "no_contact"
+    assert (
+        await notify_claim_approved(session, Notifier(sms, None), get_crypto(), claim_id)
+        == "no_contact"
+    )
