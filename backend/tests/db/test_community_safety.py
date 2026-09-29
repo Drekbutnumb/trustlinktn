@@ -695,9 +695,7 @@ async def test_author_delete_does_not_escape_a_removal(api, signup, session, red
         )
     )
     assert log.detail["author_deleted"] is True
-    assert not await session.scalar(
-        select(func.count()).where(ContentReport.status == "open")
-    )
+    assert not await session.scalar(select(func.count()).where(ContentReport.status == "open"))
 
     # The two removals count toward the pause (3 by default): one more and it's on.
     other = await make_post(session, community, author, title="Another")

@@ -773,9 +773,7 @@ async def test_assistant_page_route_is_a_path_only(api, providers):
         r = await api.post(ASSISTANT, json={"message": "hi", "page": {"route": route}})
         assert r.status_code == 422, route
     providers.answers["gemini"] = {"answer": "Open your claim.", "sources": []}
-    r = await api.post(
-        ASSISTANT, json={"message": "zzz qqq", "page": {"route": "/claims/abc-1_2"}}
-    )
+    r = await api.post(ASSISTANT, json={"message": "zzz qqq", "page": {"route": "/claims/abc-1_2"}})
     assert r.status_code == 200 and r.json()["engine"] == "external"
     system = providers.requests[0][1]["systemInstruction"]["parts"][0]["text"]
     assert "The page the user is on: /claims/abc-1_2" in system
@@ -920,9 +918,7 @@ async def test_predictions_log_hides_evidence_and_private_texts(api, signup, ses
         "data": {"action_ids": ["my_claims"], "sources": ["my_status"]},
         "prompt_version": "v1",
     }
-    assert items[("claim_helper", "external")]["output"] == {
-        "data": {"type_code": "not_delivered"}
-    }
+    assert items[("claim_helper", "external")]["output"] == {"data": {"type_code": "not_delivered"}}
     assert items[("draft_reply", "external")]["output"] == {}
     assert items[("translate", "external")]["output"] == {"data": {"source_language": "ar"}}
     typed = items[("claim_type", "internal")]

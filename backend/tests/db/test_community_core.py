@@ -613,7 +613,7 @@ async def test_store_post_photo_fact(api, member, session, verified_stores, comm
 async def test_seen_earlier_names_only_public_stores(
     api, member, session, verified_stores, community
 ):
-    """"Seen earlier on" names a store only when it is public on the site (verified or
+    """ "Seen earlier on" names a store only when it is public on the site (verified or
     posting as a store). A profile we only crawled (looked up, reported) is kept for
     staff: naming it would confirm it is in our records."""
     from app.core.crypto import get_crypto
@@ -622,7 +622,7 @@ async def test_seen_earlier_names_only_public_stores(
     from app.services.identity.service import IdentityService
 
     copier, copier_id = await member()
-    shown, shown_id = await member()
+    _, shown_id = await member()
     copier_store = await verified_stores.add(uuid.UUID(copier_id))
     public_store = await verified_stores.add(uuid.UUID(shown_id))
     ident, _ = await IdentityService(session, get_crypto()).add(

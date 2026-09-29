@@ -1241,9 +1241,7 @@ async def test_display_name_follows_the_community_text_rules(api, signup, sessio
 
     # A name saved before the rule (or a word added to label_words since).
     await session.execute(
-        update(User)
-        .where(User.id == uuid.UUID(member_id))
-        .values(display_name="Nassab 22 123 456")
+        update(User).where(User.id == uuid.UUID(member_id)).values(display_name="Nassab 22 123 456")
     )
     await session.commit()
     await make_community(api, admin)

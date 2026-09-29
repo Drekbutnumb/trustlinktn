@@ -662,7 +662,9 @@ async def test_model_predictions_run_off_the_event_loop(api, signup, session, mo
     from app.services.ai.textmodel import LoadedModel
 
     mod, _ = await as_role(signup, session, MOD, "moderator")
-    r = await api.post(f"{AI}/models/accusation/predict", json={"text": "hetha nassab!"}, headers=mod)
+    r = await api.post(
+        f"{AI}/models/accusation/predict", json={"text": "hetha nassab!"}, headers=mod
+    )
     assert r.status_code == 200 and r.json()["version"] == 1
 
     threads: list[bool] = []
