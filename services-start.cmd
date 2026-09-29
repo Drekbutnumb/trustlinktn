@@ -1,4 +1,3 @@
 @echo off
-REM Start Postgres, Redis and storage in Ubuntu (Docker Engine, no Docker Desktop).
-cd /d "%~dp0"
-wsl -d Ubuntu docker compose up -d
+REM Start Postgres, Redis and storage (Ubuntu, Docker Engine) and keep them up.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\services.ps1" start
