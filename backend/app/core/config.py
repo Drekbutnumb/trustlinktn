@@ -84,6 +84,15 @@ class Settings(BaseSettings):
     serpapi_key: SecretStr = SecretStr("")
     face_detection: bool = True
 
+    # Modules
+    community_enabled: bool = True
+    ai_enabled: bool = True
+    # Free external AI providers (empty = that provider is skipped). Tried in order;
+    # without any key the AI module runs on internal models + rules only.
+    gemini_api_key: SecretStr = SecretStr("")
+    groq_api_key: SecretStr = SecretStr("")
+    openrouter_api_key: SecretStr = SecretStr("")
+
     @property
     def is_prod(self) -> bool:
         return self.app_env == "prod"

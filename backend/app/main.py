@@ -7,10 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import health
 from app.api.v1 import (
     admin,
+    ai,
     appeals,
     auth,
     claims,
     commerce,
+    community,
+    community_feed,
+    community_moderation,
     dev,
     evidence,
     images,
@@ -73,5 +77,12 @@ app.include_router(commerce.router)
 app.include_router(public.router)
 app.include_router(internal_identity.router)
 app.include_router(reference.router)
+# Modules (switchable in .env).
+if get_settings().community_enabled:
+    app.include_router(community.router)
+    app.include_router(community_feed.router)
+    app.include_router(community_moderation.router)
+if get_settings().ai_enabled:
+    app.include_router(ai.router)
 # Demo tools: every route 404s (and is hidden from the docs) unless APP_ENV=dev + DEMO_TOOLS.
 app.include_router(dev.router, include_in_schema=get_settings().demo_tools_enabled)

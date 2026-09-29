@@ -5,6 +5,8 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.system import Setting
+from app.services.ai.settings import DEFAULTS as _AI_DEFAULTS
+from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
 
 DEFAULTS: dict[str, Any] = {
     # A reporter's pending claims show publicly as "under review" only if established.
@@ -98,6 +100,10 @@ DEFAULTS: dict[str, Any] = {
         "تحيل",
     ],
 }
+
+# Module settings (each module owns its defaults).
+DEFAULTS.update(_COMMUNITY_DEFAULTS)
+DEFAULTS.update(_AI_DEFAULTS)
 
 
 async def get_setting(session: AsyncSession, key: str) -> Any:

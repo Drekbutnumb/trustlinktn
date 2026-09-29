@@ -63,6 +63,21 @@ from app.services.trust_score import SIDES, TrustScoreService
 from app.storage import create_s3_client
 
 DATA_TABLES = [
+    "assistant_messages",
+    "ai_feedback",
+    "ai_predictions",
+    "ai_models",
+    "ai_cache",
+    "watcher_alerts",
+    "content_reports",
+    "post_views",
+    "reactions",
+    "media",
+    "comments",
+    "posts",
+    "store_follows",
+    "community_follows",
+    "communities",
     "carrier_representatives",
     "trust_cards",
     "store_ratings",

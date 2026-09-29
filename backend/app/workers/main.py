@@ -12,6 +12,8 @@ from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.services import embeddings, maintenance, outbox
+from app.services.ai import jobs as ai_jobs
+from app.services.community import jobs as community_jobs
 from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
@@ -182,6 +184,8 @@ class WorkerSettings:
         recompute_clusters_job,
         index_image_job,
         snapshot_profile_job,
+        *community_jobs.FUNCTIONS,
+        *ai_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -191,6 +195,8 @@ class WorkerSettings:
         cron(expire_ownership_challenges, minute={17}),
         cron(end_expired_suspensions, minute={27}),
         cron(recompute_all_scores, hour={3}, minute={0}),  # daily: age decay
+        *community_jobs.CRONS,
+        *ai_jobs.CRONS,
     ]
     on_startup = startup
     on_shutdown = shutdown

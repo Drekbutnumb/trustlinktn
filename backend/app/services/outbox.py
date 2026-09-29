@@ -24,6 +24,8 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.system import OutboxJob
+from app.services.ai.events import OUTBOX as _AI_OUTBOX
+from app.services.community.events import OUTBOX as _COMMUNITY_OUTBOX
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,10 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
         lambda p: {"cluster_ids": p["cluster_ids"], "dropped": p.get("dropped", [])},
     ),
 }
+
+# Module events (each module owns its job types).
+HANDLERS.update(_COMMUNITY_OUTBOX)
+HANDLERS.update(_AI_OUTBOX)
 
 Enqueue = Callable[..., Awaitable[Any]]
 
