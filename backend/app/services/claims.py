@@ -34,7 +34,7 @@ from app.models.claims import (
     ClaimType,
     Evidence,
 )
-from app.models.commerce import Order
+from app.models.commerce import Carrier, Order
 from app.models.identity import IdentifierLink, Platform, Profile
 from app.models.system import OutboxJob
 from app.models.users import User
@@ -42,7 +42,7 @@ from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
 from app.services.parties import owned_profile_identifiers, party_role
-from app.services.permissions import can_report_buyers, is_staff
+from app.services.permissions import can_report_buyers, has_verified_store, is_staff
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
@@ -90,6 +90,10 @@ class ClaimsService:
         text: str,
         evidence_ids: list[uuid.UUID],
         order_id: uuid.UUID | None = None,
+        carrier_code: str | None = None,
+        as_store: bool = False,
+        timeline: list[dict] | None = None,
+        related_claim_id: uuid.UUID | None = None,
     ) -> Claim:
         if "filing_suspended" in await active_kinds(self.s, user.id):
             raise ForbiddenError(
@@ -98,7 +102,15 @@ class ClaimsService:
         direction = direction or "buyer_to_seller"
         if direction == "seller_to_buyer" and not await can_report_buyers(self.s, user):
             raise ForbiddenError("only verified stores can report buyers", code="store_required")
+        reporter_role = None
+        if direction == "to_delivery":
+            reporter_role = await self._delivery_reporter(user, as_store)
+            await self._check_delivery_target(target_type, target_value, carrier_code)
         ctype = await self._claim_type(type_code, direction) if type_code else None
+        if ctype and ctype.reporter_roles and reporter_role not in ctype.reporter_roles:
+            who = " or ".join(ctype.reporter_roles)
+            raise ValidationFailedError(f"this report is for {who}s", code="invalid_reporter")
+        timeline = self._clean_timeline(timeline)
         if incident_date > datetime.now(UTC).date():
             raise ValidationFailedError("incident date is in the future", code="invalid_date")
 
@@ -121,19 +133,29 @@ class ClaimsService:
             raise ValidationFailedError(
                 "you can't file a claim against yourself", code="self_claim"
             )
-        if await self._has_active_claim_on_cluster(user.id, target_cluster):
+        company_report = direction == "to_delivery" and target_type == "carrier"
+        if not company_report and await self._has_active_claim_on_cluster(user.id, target_cluster):
             raise ConflictError(
                 "you already have an active claim against this target", code="duplicate_claim"
             )
 
         if order_id is not None:
             order = await self.s.get(Order, order_id)
-            if (
-                order is None
-                or order.seller_user_id != user.id
-                or order.buyer_identifier_id != target.id
-            ):
-                raise ValidationFailedError("order not found for this buyer", code="invalid_order")
+            fits = (
+                order is not None
+                and order.seller_user_id == user.id
+                and (
+                    order.carrier_code == carrier_code
+                    if direction == "to_delivery"
+                    else order.buyer_identifier_id == target.id
+                )
+            )
+            if not fits:
+                raise ValidationFailedError("order not found for this target", code="invalid_order")
+        if related_claim_id is not None:
+            related = await self.s.get(Claim, related_claim_id)
+            if related is None or await party_role(self.s, user, related) is None:
+                raise ValidationFailedError("related claim not found", code="invalid_related")
         platform = platform or await self._platform_of(target.id)
         if platform and await self.s.get(Platform, platform) is None:
             raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
@@ -150,6 +172,10 @@ class ClaimsService:
             incident_date=incident_date,
             amount=amount,
             order_id=order_id,
+            carrier_code=carrier_code if direction == "to_delivery" else None,
+            reporter_role=reporter_role,
+            related_claim_id=related_claim_id,
+            timeline=timeline,
             visibility="pending_public" if await self._is_established(user) else "private",
         )
         self.s.add(claim)
@@ -178,6 +204,49 @@ class ClaimsService:
         await self.s.flush()
         await self.s.refresh(claim)
         return claim
+
+    async def _delivery_reporter(self, user: User, as_store: bool) -> str:
+        if as_store and not await has_verified_store(self.s, user):
+            raise ForbiddenError("verify your store to report as a store", code="store_required")
+        return "store" if as_store else "buyer"
+
+    async def _check_delivery_target(
+        self, target_type: str, target_value: str, carrier_code: str | None
+    ) -> None:
+        """Against the company (target = carrier) or one of its agents (target = phone)."""
+        carrier = await self.s.get(Carrier, carrier_code) if carrier_code else None
+        if carrier is None or not carrier.active:
+            raise ValidationFailedError("which delivery company?", code="invalid_carrier")
+        if target_type == "carrier":
+            if target_value.strip().lower() != carrier.code:
+                raise ValidationFailedError("target must be that company", code="invalid_target")
+        elif target_type != "phone":
+            raise ValidationFailedError(
+                "report the company or the agent's phone number", code="invalid_target"
+            )
+
+    @staticmethod
+    def _clean_timeline(timeline: list[dict] | None) -> list[dict] | None:
+        """The storyline: dated events in the reporter's words, sorted."""
+        if not timeline:
+            return None
+        if len(timeline) > 30:
+            raise ValidationFailedError("30 events at most", code="invalid_timeline")
+        out = []
+        for item in timeline:
+            try:
+                at = datetime.fromisoformat(str(item["at"]))
+            except (KeyError, ValueError) as exc:
+                raise ValidationFailedError(
+                    "each event needs a date", code="invalid_timeline"
+                ) from exc
+            event = " ".join(str(item.get("event", "")).split())
+            if not 1 <= len(event) <= 300:
+                raise ValidationFailedError(
+                    "each event needs a short text", code="invalid_timeline"
+                )
+            out.append({"at": at.isoformat(timespec="minutes"), "event": event})
+        return sorted(out, key=lambda e: e["at"])
 
     async def _claim_type(self, code: str, direction: str) -> ClaimType:
         ctype = await self.s.get(ClaimType, code)

@@ -23,7 +23,7 @@ from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
 from app.models.claims import Claim, Evidence
-from app.models.commerce import Order
+from app.models.commerce import CarrierRepresentative, Order
 from app.models.identity import Profile
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.users import User
@@ -99,6 +99,8 @@ PHONES = {
     "buyer_ines": "26 510 105",
     "buyer_mehdi": "27 510 106",
     "buyer_problem": "29 510 107",
+    "intigo_rep": "20 700 900",
+    "agent_intigo": "53 700 301",
     "bestdeals_chat": "50 610 201",
     "bestdeals_parcel": "52 610 202",
 }
@@ -465,6 +467,11 @@ class Seeder:
             await orders.confirm(u[key], o.confirm_token)
             for st in ("shipped", "delivered"):
                 await orders.set_status(u["chic_owner"], o.id, st, None, f"AR{1000 + i}")
+            await self.s.execute(  # realistic delivery time for the carrier stats
+                update(Order)
+                .where(Order.id == o.id)
+                .values(created_at=datetime.now(UTC) - timedelta(days=2 + i % 3))
+            )
             await ratings.rate(
                 u[key],
                 store_url=None,
@@ -523,6 +530,87 @@ class Seeder:
                 .values(response_deadline=datetime.now(UTC) - timedelta(hours=1))
             )
         await maintenance.close_unanswered(self.s)
+
+        # 5b. Delivery: the refused-parcel buyer shows the agent never called; a store's
+        #     COD cash not paid back; the company's representative settles another one.
+        last_refusal = await self.s.scalar(
+            select(Claim)
+            .where(Claim.claim_type_code == "refused_on_delivery")
+            .order_by(Claim.created_at.desc())
+        )
+        agent_report = await self.delivery_claim(
+            u["buyer_problem"],
+            {"type": "phone", "value": PHONES["agent_intigo"]},
+            "fake_delivery_attempt",
+            "Livreur n'a jamais appelé",
+            "Colis marqué 'client injoignable' mais aucun appel reçu ce jour-là.",
+            [
+                (
+                    "call_log",
+                    art.chat_screenshot(
+                        "Journal d'appels", [("them", "Aucun appel entrant le 19/09")]
+                    ),
+                ),
+                (
+                    "tracking_screenshot",
+                    art.tracking_screenshot(
+                        "Intigo", "IN-44102", "Client injoignable (19/09 10:05)"
+                    ),
+                ),
+            ],
+            timeline=[
+                {"at": "2026-09-19T09:40", "event": "Colis en livraison selon le suivi"},
+                {"at": "2026-09-19T10:05", "event": "Marqué 'injoignable'"},
+                {"at": "2026-09-19T18:00", "event": "Aucun appel dans mon journal"},
+            ],
+            related=last_refusal.id if last_refusal else None,
+        )
+        await self.approve(agent_report)
+        unpaid = await self.delivery_claim(
+            u["chic_owner"],
+            {"type": "carrier", "value": "intigo"},
+            "cod_not_remitted",
+            "Contre-remboursement non reversé (3 colis)",
+            "3 colis livrés en août, 267 DT encaissés, toujours pas reversés.",
+            [
+                ("remittance_statement", art.receipt_photo("Relevé Intigo", "0.000", "AOUT-2026")),
+                ("tracking_screenshot", art.tracking_screenshot("Intigo", "IN-3301", "Livré")),
+            ],
+            as_store=True,
+            amount="267.000",
+        )
+        await self.approve(unpaid)
+        rep_user = await self.user("intigo_rep", age_days=90)
+        self.s.add(
+            CarrierRepresentative(user_id=rep_user.id, carrier_code="intigo", granted_by=None)
+        )
+        await self.s.flush()
+        settled = await self.delivery_claim(
+            u["mode_owner"],
+            {"type": "carrier", "value": "intigo"},
+            "cod_not_remitted",
+            "Paiement COD en retard",
+            "Paiement de septembre en retard de 3 semaines.",
+            [
+                ("remittance_statement", art.receipt_photo("Relevé Intigo", "0.000", "SEPT-2026")),
+                ("tracking_screenshot", art.tracking_screenshot("Intigo", "IN-3390", "Livré")),
+            ],
+            as_store=True,
+            amount="95.000",
+        )
+        await self.approve(settled)
+        outcomes = OutcomeService(self.s)
+        proposal = await outcomes.propose(
+            rep_user, settled.id, "cash_remitted", "Virement effectué"
+        )
+        await outcomes.accept(u["mode_owner"], settled.id, proposal.id)
+        await self.close(settled)
+        await TrustScoreService(self.s).recompute_for_claim(unpaid.id)
+        report.append(
+            "Delivery: buyer_problem reported the Intigo agent (linked to the refused "
+            "parcel claim); Intigo has 1 open COD report + 1 settled "
+            "(representative: 20 700 900)"
+        )
 
         # 6. Queues for the live demo: a claim to review, a store to verify, a pending
         #    rating, an open appeal.
@@ -588,6 +676,42 @@ class Seeder:
         await self.s.flush()
         return report
 
+    async def delivery_claim(
+        self,
+        reporter,
+        target,
+        type_code,
+        title,
+        text_,
+        kinds,
+        *,
+        timeline=None,
+        related=None,
+        as_store=False,
+        amount=None,
+    ):
+        ev_ids = [await self.evidence(reporter, k, data) for k, data in kinds]
+        claim = await ClaimsService(self.s, self.redis, self.crypto).file_claim(
+            reporter,
+            title=title,
+            type_code=type_code,
+            direction="to_delivery",
+            target_type=target["type"],
+            target_value=target["value"],
+            target_provider=None,
+            platform=None,
+            incident_date=date.today() - timedelta(days=9),
+            amount=Decimal(amount) if amount else None,
+            text=text_,
+            evidence_ids=ev_ids,
+            carrier_code="intigo",
+            as_store=as_store,
+            timeline=timeline,
+            related_claim_id=related,
+        )
+        await self.s.flush()
+        return claim
+
     async def profile(self, url: str) -> Profile:
         ident, _ = await self.identity.add("profile", url, source="demo")
         return await self.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
@@ -632,7 +756,7 @@ class Seeder:
             buyer_phone=PHONES[buyer_key],
             items=[{"name": item, "qty": 1, "unit_price": price}],
             payment_method="cod",
-            delivery_company="Aramex",
+            delivery_company="Intigo",
             tracking_number=None,
             city="Tunis",
             note=None,

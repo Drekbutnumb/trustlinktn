@@ -37,6 +37,8 @@ uv run arq app.workers.main.WorkerSettings   # terminal 2 (background jobs)
 9. **Admin** (your number): `/admin/stats` dashboard, `/admin/settings` (change a threshold live), `/admin/audit` (every moderator action logged).
 10. **TikTok ownership, live** (if you have a TikTok account): `POST /stores/ownership` with your TikTok link, put the code in your bio, `POST .../check` → verified automatically by browser automation.
 
+11. **Delivery problems** (the Tunisian pain point): `POST /lookup/carrier` `{"carrier": "intigo"}` → public reports (COD not paid back, one settled "cash paid back" by Intigo's representative) + stats from real orders (delivery rate, average days). Then, as `moderator`, open the "refused parcel" claim against `buyer_problem`: the **linked claim** shows the buyer reported the Intigo agent with call logs and a storyline. As a verified store, `POST /lookup/phone` with the agent `53 700 301` → private agent report; as a regular buyer → nothing (agents are never public).
+
 ## Talking points
 - Facts, never labels: tiers describe the evidence, not the person; outcomes say what happened.
 - One report changes nothing: independent reporters, moderator review, credibility, strikes for fake evidence.

@@ -85,7 +85,7 @@ class TrustScore(Base):
     public sees the tier."""
 
     __tablename__ = "trust_scores"
-    __table_args__ = (CheckConstraint("side IN ('seller', 'buyer')", name="side"),)
+    __table_args__ = (CheckConstraint("side IN ('seller', 'buyer', 'delivery')", name="side"),)
 
     cluster_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clusters.id"), primary_key=True)
     side: Mapped[str] = mapped_column(String(8), primary_key=True)

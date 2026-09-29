@@ -47,6 +47,8 @@ DEFAULTS: dict[str, Any] = {
     "image_similarity_public": 0.97,  # CLIP cosine: counts in the public photo fact
     "store_photos_per_snapshot": 12,
     "store_snapshot_min_hours": 24,  # don't re-fetch the same store more often
+    # Delivery companies
+    "carrier_stats_min_orders": 5,  # below: no delivery rates shown
 }
 
 

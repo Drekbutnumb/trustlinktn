@@ -26,9 +26,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
-from app.core.errors import AppError
+from app.core.errors import AppError, NotFoundError
 from app.core.rate_limit import hit
 from app.models.claims import Claim, ClaimEntry
+from app.models.commerce import Carrier
 from app.models.credibility import TrustScore
 from app.models.identity import Identifier, IdentifierLink
 from app.models.system import Lookup
@@ -82,7 +83,7 @@ class BuyerReport:
 
 @dataclass
 class LookupResult:
-    kind: str  # store | phone
+    kind: str  # store | phone | carrier
     display: str
     seller_side: SideFacts  # claims filed by buyers (against a seller)
     buyer_side: SideFacts | None  # claims filed by sellers; None = not allowed to see
@@ -92,6 +93,11 @@ class LookupResult:
     photos: PhotoFacts | None = None
     # Positive history (confirmed orders, ratings): facts, separate from claims.
     commerce: "StoreCommerce | None" = None
+    # Delivery: claims against a company (public) / against a number as a delivery
+    # agent (facts for the agent and staff; a report for verified stores).
+    delivery_side: SideFacts | None = None
+    delivery_report: BuyerReport | None = None
+    delivery_stats: "CarrierStats | None" = None
 
 
 class LookupService:
@@ -124,6 +130,29 @@ class LookupService:
             commerce=await store_commerce(self.s, self.crypto, cluster_id),
         )
 
+    async def carrier(self, code: str, *, user: User | None, ip: str | None) -> LookupResult:
+        """Public: reports against a delivery company + its stats from the order book."""
+        limit = await get_setting(self.s, "store_lookups_per_ip_per_hour")
+        if ip:
+            await hit(
+                self.redis, f"lookup:store:{self.crypto.hmac('ip', ip).hex()[:32]}", limit, 3600
+            )
+        carrier = await self.s.get(Carrier, code.strip().lower())
+        if carrier is None or not carrier.active:
+            raise NotFoundError("unknown delivery company")
+        value_hmac = self.crypto.hmac("carrier", carrier.code)
+        cluster_id = await self._cluster_for(value_hmac, "carrier")
+        facts = await self._facts(cluster_id, "to_delivery")
+        await self._log(user, "carrier", value_hmac, cluster_id, "carrier_check", ip)
+        return LookupResult(
+            "carrier",
+            carrier.name,
+            SideFacts(),
+            None,
+            delivery_side=facts,
+            delivery_stats=await carrier_stats(self.s, carrier.code),
+        )
+
     async def phone(self, raw: str, *, user: User, ip: str | None) -> LookupResult:
         phone = normalize_phone(raw)
         value_hmac = self.crypto.hmac("phone", phone)
@@ -137,10 +166,13 @@ class LookupService:
         cluster_id = await self._cluster_for(value_hmac, "phone")
         seller_side = await self._facts(cluster_id, "buyer_to_seller")
         buyer_side, buyer_report = None, None
+        delivery_side, delivery_report = None, None
         if is_self or is_staff(user):
             buyer_side = await self._facts(cluster_id, "seller_to_buyer")
+            delivery_side = await self._facts(cluster_id, "to_delivery")
         elif await can_check_buyers(self.s, user):
             buyer_report = await self._buyer_report(cluster_id)
+            delivery_report = await self._buyer_report(cluster_id, "to_delivery")
 
         if is_self:
             purpose = "self_check"
@@ -159,6 +191,8 @@ class LookupService:
             buyer_report,
             photos=await photo_facts(self.s, cluster_id),
             commerce=await store_commerce(self.s, self.crypto, cluster_id),
+            delivery_side=delivery_side,
+            delivery_report=delivery_report,
         )
 
     # ---------- internals ----------
@@ -217,7 +251,9 @@ class LookupService:
         return facts
 
     async def _tier(self, cluster_id: uuid.UUID, direction: str, facts: SideFacts) -> str:
-        side = "seller" if direction == "buyer_to_seller" else "buyer"
+        side = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}[
+            direction
+        ]
         stored = await self.s.scalar(
             select(TrustScore.tier).where(
                 TrustScore.cluster_id == cluster_id, TrustScore.side == side
@@ -230,7 +266,11 @@ class LookupService:
             return "single_report"
         return "under_review" if facts.under_review else "no_reports"
 
-    async def _buyer_report(self, cluster_id: uuid.UUID | None) -> BuyerReport:
+    async def _buyer_report(
+        self, cluster_id: uuid.UUID | None, direction: str = "seller_to_buyer"
+    ) -> BuyerReport:
+        """Private report for verified stores: about a buyer, or about a delivery agent
+        (direction to_delivery). Reviewed claims only; never who reported."""
         watermark = secrets.token_hex(4).upper()
         if cluster_id is None:
             return BuyerReport(False, 0, 0, [], watermark)
@@ -260,7 +300,7 @@ class LookupService:
                 )
                 .where(
                     IdentifierLink.cluster_id == cluster_id,
-                    Claim.direction == "seller_to_buyer",
+                    Claim.direction == direction,
                     Claim.visibility == "public",
                     Claim.status != "removed_by_moderation",
                 )
@@ -278,8 +318,10 @@ class LookupService:
             for incident, type_code, status, outcome, _, has_reply in rows
         ]
         stores = {row[4] for row in rows}
-        facts = await self._facts(cluster_id, "seller_to_buyer")
-        positive = await buyer_commerce(self.s, cluster_id)
+        facts = await self._facts(cluster_id, direction)
+        positive = await buyer_commerce(
+            self.s, cluster_id if direction == "seller_to_buyer" else None
+        )
         return BuyerReport(
             bool(items),
             len(items),
@@ -316,6 +358,7 @@ class LookupService:
 
 
 # After LookupService on purpose: commerce_facts imports modules that import lookup.
+from app.services.carrier_stats import CarrierStats, carrier_stats  # noqa: E402
 from app.services.commerce_facts import (  # noqa: E402
     StoreCommerce,
     buyer_commerce,

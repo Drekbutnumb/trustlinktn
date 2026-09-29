@@ -38,6 +38,8 @@ from app.services.audit import audit
 from app.services.settings import get_setting
 
 SCORE_VERSION = "v1"
+# Claim direction -> score side.
+SIDES = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}
 STRENGTH_FACTOR = {1: 0.6, 2: 0.8, 3: 1.0}
 OPEN_WEIGHT = {"awaiting_response": 1.0, "disputed": 0.6}
 TOP_TIER = "corroborated"
@@ -147,7 +149,7 @@ class TrustScoreService:
         cluster = await self.s.get_one(Cluster, cluster_id)
         while cluster.status == "merged" and cluster.merged_into_id:
             cluster = await self.s.get_one(Cluster, cluster.merged_into_id)
-        direction = "buyer_to_seller" if side == "seller" else "seller_to_buyer"
+        direction = {v: k for k, v in SIDES.items()}[side]
         claims = list(
             await self.s.scalars(
                 select(Claim)
@@ -224,7 +226,7 @@ class TrustScoreService:
                 IdentifierLink.removed_at.is_(None),
             )
         )
-        side = "seller" if claim.direction == "buyer_to_seller" else "buyer"
+        side = SIDES[claim.direction]
         return await self.recompute(cluster_id, side)
 
     async def confirm_top_tier(
@@ -267,9 +269,7 @@ class TrustScoreService:
             )
         ).all()
         for cluster_id, direction in targets:
-            await self.recompute(
-                cluster_id, "seller" if direction == "buyer_to_seller" else "buyer"
-            )
+            await self.recompute(cluster_id, SIDES[direction])
         return len(targets)
 
     # ---------- facts ----------

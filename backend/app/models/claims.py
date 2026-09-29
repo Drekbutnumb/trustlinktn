@@ -52,7 +52,8 @@ class ClaimType(Base):
     __tablename__ = "claim_types"
     __table_args__ = (
         CheckConstraint(
-            "direction IN ('buyer_to_seller', 'seller_to_buyer', 'either')", name="direction"
+            "direction IN ('buyer_to_seller', 'seller_to_buyer', 'either', 'to_delivery')",
+            name="direction",
         ),
     )
 
@@ -62,6 +63,8 @@ class ClaimType(Base):
     # List of groups; at least one evidence kind from EVERY group is required.
     # e.g. [["listing_screenshot"], ["item_photo", "unboxing_video"], ["chat_screenshot"]]
     required_evidence: Mapped[list[list[str]]] = mapped_column(JSONB)
+    # Delivery reports: who may file this type ("buyer", "store"); None = anyone.
+    reporter_roles: Mapped[list[str] | None] = mapped_column(JSONB)
     weight: Mapped[float] = mapped_column(Float, server_default=text("1.0"))
     response_window_days: Mapped[int] = mapped_column(SmallInteger, server_default=text("14"))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
@@ -77,7 +80,8 @@ class ClaimOutcome(Base):
         ),
         CheckConstraint("set_by IN ('both_parties', 'moderator', 'system')", name="set_by"),
         CheckConstraint(
-            "applies_to IN ('buyer_to_seller', 'seller_to_buyer', 'either')", name="applies_to"
+            "applies_to IN ('buyer_to_seller', 'seller_to_buyer', 'either', 'to_delivery')",
+            name="applies_to",
         ),
     )
 
@@ -97,7 +101,12 @@ class ClaimOutcome(Base):
 class Claim(UUIDPk, Timestamps, Base):
     __tablename__ = "claims"
     __table_args__ = (
-        CheckConstraint("direction IN ('buyer_to_seller', 'seller_to_buyer')", name="direction"),
+        CheckConstraint(
+            "direction IN ('buyer_to_seller', 'seller_to_buyer', 'to_delivery')", name="direction"
+        ),
+        CheckConstraint(
+            "reporter_role IS NULL OR reporter_role IN ('buyer', 'store')", name="reporter_role"
+        ),
         CheckConstraint(
             "status IN ('submitted', 'awaiting_response', 'disputed', "
             "'resolved_by_agreement', 'unanswered', 'closed_by_moderation', "
@@ -116,7 +125,11 @@ class Claim(UUIDPk, Timestamps, Base):
             "claimant_user_id",
             "target_identifier_id",
             unique=True,
-            postgresql_where=text("status IN ('submitted', 'awaiting_response', 'disputed')"),
+            # Companies can have several open reports from one store (several parcels).
+            postgresql_where=text(
+                "status IN ('submitted', 'awaiting_response', 'disputed') "
+                "AND (carrier_code IS NULL OR direction <> 'to_delivery')"
+            ),
         ),
         Index("ix_claims_target_identifier", "target_identifier_id"),
         Index("ix_claims_target_cluster", "target_cluster_id"),
@@ -138,6 +151,14 @@ class Claim(UUIDPk, Timestamps, Base):
     platform_code: Mapped[str | None] = mapped_column(ForeignKey("platforms.code"))
     # Claim filed from an order in the store's order book (e.g. refused parcel).
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
+    # Delivery reports: the company involved (also for reports against an agent).
+    carrier_code: Mapped[str | None] = mapped_column(ForeignKey("carriers.code"))
+    reporter_role: Mapped[str | None] = mapped_column(String(8))  # buyer | store
+    # Another claim about the same incident (e.g. a buyer blamed for a "refused parcel"
+    # reports the agent who never called).
+    related_claim_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("claims.id"))
+    # The storyline: [{"at": "2026-09-01T10:02", "event": "..."}], in the reporter's words.
+    timeline: Mapped[list[dict] | None] = mapped_column(JSONB)
     incident_date: Mapped[date] = mapped_column(Date)
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))  # TND has millimes
     currency: Mapped[str] = mapped_column(String(3), server_default="TND")

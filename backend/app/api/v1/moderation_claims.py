@@ -60,6 +60,8 @@ class CaseOut(BaseModel):
     entries: list[EntryOut]  # includes hidden entries and staff notes
     reporter: ReporterOut
     target: TargetOut
+    timeline: list[dict] | None  # the reporter's storyline
+    linked_claims: list[ClaimSummaryOut]  # same incident, other side
 
     @classmethod
     def of(cls, c: Case) -> "CaseOut":
@@ -70,6 +72,8 @@ class CaseOut(BaseModel):
             entries=[EntryOut.of(e, c.evidence.get(e.id, [])) for e in c.entries],
             reporter=ReporterOut(**c.reporter.__dict__),
             target=TargetOut(**c.target.__dict__),
+            timeline=c.claim.timeline,
+            linked_claims=[ClaimSummaryOut.of(x) for x in c.linked],
         )
 
 

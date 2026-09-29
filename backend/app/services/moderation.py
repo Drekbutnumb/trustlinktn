@@ -12,7 +12,7 @@ Everything is written to the audit log.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
@@ -72,6 +72,9 @@ class Case:
     evidence: dict[uuid.UUID, list[Evidence]]
     reporter: ReporterSummary
     target: TargetSummary
+    # Claims about the same incident (e.g. a buyer's report against the delivery agent
+    # linked to a store's "refused parcel" claim), in both directions.
+    linked: list[Claim] = field(default_factory=list)
 
 
 class ModerationService:
@@ -179,7 +182,15 @@ class ModerationService:
             .where(IdentifierLink.cluster_id == cluster_id, IdentifierLink.removed_at.is_(None))
         )
         await self.s.flush()
+        linked = list(
+            await self.s.scalars(
+                select(Claim).where(
+                    (Claim.related_claim_id == claim.id) | (Claim.id == claim.related_claim_id)
+                )
+            )
+        )
         return Case(
+            linked=linked,
             claim=claim,
             entries=entries,
             evidence=evidence,

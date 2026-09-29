@@ -23,7 +23,7 @@ from app.core.config import get_settings
 from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import ClaimType
-from app.models.commerce import Order, OrderEvent
+from app.models.commerce import Carrier, Order, OrderEvent
 from app.models.identity import Identifier, Profile
 from app.models.users import User
 from app.services.auth import ForbiddenError
@@ -96,6 +96,7 @@ class OrderService:
         city: str | None,
         note: str | None,
         ip: str | None,
+        carrier_code: str | None = None,
     ) -> CreatedOrder:
         store = await self._my_store(user, store_url)
         phone = normalize_phone(buyer_phone)
@@ -104,15 +105,17 @@ class OrderService:
         if buyer.id == user.phone_identifier_id:
             raise ValidationFailedError("that's your own number", code="own_number")
 
+        carrier = await self._carrier(carrier_code, delivery_company)
         order = Order(
             reference=new_reference(),
+            carrier_code=carrier.code if carrier else None,
             store_profile_id=store.id,
             seller_user_id=user.id,
             buyer_identifier_id=buyer.id,
             items=clean_items,
             total=total,
             payment_method=payment_method,
-            delivery_company=delivery_company,
+            delivery_company=delivery_company or (carrier.name if carrier else None),
             tracking_number=tracking_number,
             city=city,
             note=note,
@@ -126,6 +129,25 @@ class OrderService:
         await self.s.flush()
         await self.s.refresh(order)
         return CreatedOrder(order, check)
+
+    async def _carrier(self, code: str | None, name: str | None) -> Carrier | None:
+        """Explicit code, or recognized from the free-text delivery company."""
+        if code:
+            carrier = await self.s.get(Carrier, code)
+            if carrier is None or not carrier.active:
+                raise ValidationFailedError("unknown delivery company", code="invalid_carrier")
+            return carrier
+        if not name:
+            return None
+        wanted = "".join(ch for ch in name.lower() if ch.isalnum())
+        for carrier in await self.s.scalars(select(Carrier).where(Carrier.active)):
+            keys = {
+                "".join(ch for ch in k.lower() if ch.isalnum())
+                for k in (carrier.code, carrier.name)
+            }
+            if any(k and (k in wanted or wanted in k) for k in keys):
+                return carrier
+        return None
 
     @staticmethod
     def _validate_items(items: list[dict]) -> tuple[list[dict], Decimal]:
@@ -262,6 +284,40 @@ class OrderService:
             )
             await self.s.flush()
         return order
+
+    # ---------- delivery report draft ----------
+
+    async def delivery_report_draft(self, user: User, order_id: uuid.UUID) -> dict:
+        """A problem with the delivery company on this order: pre-filled report."""
+        order = await self.get_for_store(user, order_id)
+        await self.s.refresh(order)
+        if order.carrier_code is None:
+            raise AppError("no delivery company on this order", code="no_carrier")
+        suggestion = {
+            "delivered": "cod_not_remitted",
+            "refused": "return_lost",
+            "returned": "return_lost",
+            "shipped": "parcel_lost",
+        }.get(order.status, "no_communication")
+        ctype = await self.s.get(ClaimType, suggestion)
+        carrier = await self.s.get_one(Carrier, order.carrier_code)
+        incident = order.delivered_at or order.updated_at or datetime.now(UTC)
+        return {
+            "title": f"{carrier.name} : commande {order.reference}",
+            "type": suggestion,
+            "direction": "to_delivery",
+            "as_store": True,
+            "carrier_code": carrier.code,
+            "target": {"type": "carrier", "value": carrier.code},
+            "incident_date": incident.date().isoformat(),
+            "amount": f"{order.total:.3f}",
+            "order_id": str(order.id),
+            "required_evidence": ctype.required_evidence if ctype else [],
+            "text": (
+                f"Commande {order.reference} confiée à {carrier.name} "
+                f"(suivi : {order.tracking_number or '-'})."
+            ),
+        }
 
     # ---------- claim draft ----------
 

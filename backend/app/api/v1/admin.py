@@ -1,7 +1,7 @@
 """Admin-only endpoints. Every change is audited."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -12,6 +12,7 @@ from app.api.deps import DbSession, RedisDep, require_role
 from app.core.crypto import get_crypto
 from app.core.errors import AppError
 from app.models.claims import ClaimOutcome, ClaimType, EvidenceKind
+from app.models.commerce import Carrier, CarrierRepresentative
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User, UserSanction
 from app.services.admin import AdminService, UserProfile
@@ -424,3 +425,87 @@ async def whatsapp_test(body: WhatsAppTestIn, admin: Admin, session: DbSession) 
     )
     await session.commit()
     return {"ok": delivery.ok, "detail": delivery.detail}
+
+
+# ---------- delivery companies ----------
+
+
+class CarrierIn(BaseModel):
+    name: str | None = Field(default=None, max_length=64)
+    website: str | None = Field(default=None, max_length=300)
+    active: bool | None = None
+
+
+class RepresentativeIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32)
+
+
+@router.get("/carriers")
+async def list_carriers(_: Admin, session: DbSession) -> list[dict]:
+    rows = await session.scalars(select(Carrier).order_by(Carrier.code))
+    return [
+        {"code": c.code, "name": c.name, "website": c.website, "active": c.active} for c in rows
+    ]
+
+
+@router.put("/carriers/{code}")
+async def upsert_carrier(code: str, body: CarrierIn, admin: Admin, session: DbSession) -> dict:
+    code = code.strip().lower()
+    carrier = await session.get(Carrier, code)
+    if carrier is None:
+        if not body.name:
+            raise AppError("name required", code="invalid_input")
+        carrier = Carrier(code=code, name=body.name)
+        session.add(carrier)
+    for k, v in body.model_dump(exclude_none=True).items():
+        setattr(carrier, k, v)
+    audit(session, admin.id, "carrier.upsert", "carrier", code, body.model_dump(exclude_none=True))
+    await session.commit()
+    return {
+        "code": carrier.code,
+        "name": carrier.name,
+        "website": carrier.website,
+        "active": carrier.active,
+    }
+
+
+@router.post("/carriers/{code}/representatives", status_code=201)
+async def add_representative(
+    code: str, body: RepresentativeIn, admin: Admin, session: DbSession, redis: RedisDep
+) -> dict:
+    """The company's official account: it can answer claims against the company."""
+    if await session.get(Carrier, code) is None:
+        raise AppError("unknown delivery company", code="invalid_carrier")
+    user = await AdminService(session, redis, get_crypto()).find_user(body.phone)
+    rep = await session.scalar(
+        select(CarrierRepresentative).where(
+            CarrierRepresentative.user_id == user.id,
+            CarrierRepresentative.carrier_code == code,
+            CarrierRepresentative.revoked_at.is_(None),
+        )
+    )
+    if rep is None:
+        rep = CarrierRepresentative(user_id=user.id, carrier_code=code, granted_by=admin.id)
+        session.add(rep)
+        audit(session, admin.id, "carrier.add_representative", "user", user.id, {"carrier": code})
+        await session.commit()
+    return {"id": str(rep.id), "carrier": code, "user_id": str(user.id)}
+
+
+@router.delete("/carriers/{code}/representatives/{user_id}", status_code=204)
+async def remove_representative(
+    code: str, user_id: uuid.UUID, admin: Admin, session: DbSession
+) -> None:
+    rep = await session.scalar(
+        select(CarrierRepresentative).where(
+            CarrierRepresentative.user_id == user_id,
+            CarrierRepresentative.carrier_code == code,
+            CarrierRepresentative.revoked_at.is_(None),
+        )
+    )
+    if rep is not None:
+        rep.revoked_at = datetime.now(UTC)
+        audit(
+            session, admin.id, "carrier.remove_representative", "user", user_id, {"carrier": code}
+        )
+        await session.commit()

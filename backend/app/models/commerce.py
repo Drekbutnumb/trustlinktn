@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -76,6 +77,7 @@ class Order(UUIDPk, Timestamps, Base):
     receipt_number: Mapped[str | None] = mapped_column(String(24), unique=True)
     receipt_key: Mapped[str | None] = mapped_column(String(256))
     receipt_issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    carrier_code: Mapped[str | None] = mapped_column(ForeignKey("carriers.code"))
 
 
 class OrderEvent(UUIDPk, CreatedAt, Base):
@@ -130,4 +132,35 @@ class TrustCard(UUIDPk, CreatedAt, Base):
     profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), index=True)
     owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     views: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Carrier(Base):
+    """Delivery companies (a lookup table: admins add new ones)."""
+
+    __tablename__ = "carriers"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    website: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class CarrierRepresentative(UUIDPk, CreatedAt, Base):
+    """A company's official account (set by an admin): replies to claims against it."""
+
+    __tablename__ = "carrier_representatives"
+    __table_args__ = (
+        Index(
+            "uq_carrier_reps_active",
+            "user_id",
+            "carrier_code",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    carrier_code: Mapped[str] = mapped_column(ForeignKey("carriers.code"))
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

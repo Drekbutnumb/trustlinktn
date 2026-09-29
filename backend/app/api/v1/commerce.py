@@ -53,6 +53,7 @@ class OrderIn(BaseModel):
     items: list[ItemIn] = Field(min_length=1, max_length=50)
     payment_method: Literal["cod", "d17", "flouci", "transfer", "mandat", "other"] = "cod"
     delivery_company: str | None = Field(default=None, max_length=64)
+    carrier_code: str | None = Field(default=None, max_length=32, description="e.g. intigo")
     tracking_number: str | None = Field(default=None, max_length=64)
     city: str | None = Field(default=None, max_length=64)
     note: str | None = Field(default=None, max_length=1000)
@@ -75,6 +76,7 @@ class OrderOut(BaseModel):
     currency: str
     payment_method: str
     delivery_company: str | None
+    carrier_code: str | None
     tracking_number: str | None
     city: str | None
     note: str | None
@@ -109,6 +111,7 @@ async def order_out(session, order: Order) -> OrderOut:
         currency=order.currency,
         payment_method=order.payment_method,
         delivery_company=order.delivery_company,
+        carrier_code=order.carrier_code,
         tracking_number=order.tracking_number,
         city=order.city,
         note=order.note,
@@ -137,6 +140,7 @@ async def create_order(
         city=body.city,
         note=body.note,
         ip=_ip(request),
+        carrier_code=body.carrier_code,
     )
     text, link = await svc.whatsapp_message(created.order)
     await svc.s.commit()
@@ -185,6 +189,13 @@ async def set_status(
 async def whatsapp(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> dict[str, str]:
     text, link = await svc.whatsapp_message(await svc.get_for_store(user, order_id))
     return {"message": text, "link": link}
+
+
+@router.get("/orders/{order_id}/delivery-report-draft")
+async def delivery_report_draft(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> dict:
+    """Problem with the delivery company (COD not paid back, lost parcel or return...):
+    a pre-filled report (add the evidence, then POST /claims)."""
+    return await svc.delivery_report_draft(user, order_id)
 
 
 @router.get("/orders/{order_id}/claim-draft")

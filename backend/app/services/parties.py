@@ -1,8 +1,9 @@
 """Who is a party to a claim.
 
 - claimant: filed it
-- respondent: owns the exact target: it's the user's own verified phone, or a store
-  profile the user currently owns (active, valid ownership period).
+- respondent: owns the exact target: it's the user's own verified phone, a store
+  profile the user currently owns (active, valid ownership period), or a delivery
+  company the user officially represents.
 Only the exact target counts, never the whole cluster: a wrong graph link must not
 give someone access to another person's claims.
 """
@@ -14,7 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.claims import Claim
-from app.models.identity import Profile
+from app.models.commerce import CarrierRepresentative
+from app.models.identity import Identifier, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
 
@@ -42,4 +44,20 @@ async def party_role(session: AsyncSession, user: User, claim: Claim) -> str | N
             Profile.identifier_id == claim.target_identifier_id
         )
     )
-    return "respondent" if owned else None
+    if owned:
+        return "respondent"
+    if claim.carrier_code:  # the company's official representative (set by an admin)
+        target_type = await session.scalar(
+            select(Identifier.type_code).where(Identifier.id == claim.target_identifier_id)
+        )
+        if target_type == "carrier":
+            rep = await session.scalar(
+                select(CarrierRepresentative.id).where(
+                    CarrierRepresentative.user_id == user.id,
+                    CarrierRepresentative.carrier_code == claim.carrier_code,
+                    CarrierRepresentative.revoked_at.is_(None),
+                )
+            )
+            if rep:
+                return "respondent"
+    return None

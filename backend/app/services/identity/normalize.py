@@ -106,5 +106,10 @@ def normalize(type_code: str, raw: str, provider: str | None = None) -> Normaliz
         case "name":
             name = normalize_name(raw)
             return Normalized("name", name, mask_name(name))
+        case "carrier":
+            code = raw.strip().lower()
+            if not re.fullmatch(r"[a-z0-9_]{2,32}", code):
+                raise NormalizationError("unknown delivery company")
+            return Normalized("carrier", code, f"delivery company: {code}")
         case _:
             raise NormalizationError(f"unsupported identifier type: {type_code}")
