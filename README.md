@@ -3,7 +3,14 @@
 Evidence-backed scam and abuse reporting for Tunisian online commerce. See `docs/project-context.md`.
 
 ## Requirements
-Docker Desktop, [uv](https://docs.astral.sh/uv/).
+Docker (Engine on Linux / WSL2 Ubuntu; Docker Desktop not needed), [uv](https://docs.astral.sh/uv/).
+
+Browser automation (store checks) needs Chromium + its system libraries once:
+```bash
+cd backend
+uv run playwright install chromium
+sudo .venv/bin/playwright install-deps chromium
+```
 
 ## Setup
 ```bash

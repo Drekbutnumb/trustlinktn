@@ -2,6 +2,13 @@
 
 Read `docs/project-context.md` and `docs/proposal.md` at the start of every session. The proposal is validated and can't change: everything in it must be delivered (mapping in project-context section 13). It holds the full vision, principles, schema and build order, agreed in earlier brainstorming.
 
+## Working with the user
+- Short, direct answers, no fluff. Plain words (the user isn't a native English speaker).
+- Think ahead: raise gaps, risks and better ideas yourself; discuss product/rule changes before building them.
+- The PFE is **not deployed**: a jury judges a live local demo. Functionality and demonstrability first; free tiers/local tools are fine; core logic is never mocked.
+- Never type passwords (sudo, GitHub...). Give the user the command to run instead.
+- Before committing, check the real test exit code (not just the last output line).
+
 ## One-line summary
 Evidence-backed scam and abuse reporting platform for Tunisian online commerce (FB, IG, TikTok, Tayara). Two-sided: buyers report sellers, sellers report buyers. Claims are controlled dispute threads, not accusations.
 
@@ -40,6 +47,8 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Write tests for every service; run `ruff` and `pytest` before committing.
 
 ## Dev notes
+- Main dev environment: **Ubuntu (WSL2) + Docker Engine**, project in `~/trustlinktn` (not `/mnt/...`: slow). Docker Desktop is not used (RAM).
+- Git auth from WSL uses Windows' Git Credential Manager (`credential.helper` set globally).
 - Windows: use 127.0.0.1, not localhost (IPv6 stall). Use asyncpg, not psycopg async (Proactor loop unsupported).
 - Commands: see README.md.
 
