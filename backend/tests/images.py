@@ -25,3 +25,39 @@ def make_image(seed: int = 1, size=(320, 240), exif: bool = False, fmt: str = "J
     else:
         img.save(buf, format=fmt)
     return buf.getvalue()
+
+
+# Visually distinct test images (AI similarity between them 0.5-0.78; a crop of the
+# same image stays ~0.98). Returned as JPEG bytes.
+def _jpeg(img) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92)
+    return buf.getvalue()
+
+
+def circles(crop: bool = False) -> bytes:
+    img = Image.new("RGB", (320, 320), (20, 90, 200))
+    draw = ImageDraw.Draw(img)
+    for r in range(150, 0, -25):
+        draw.ellipse((160 - r, 160 - r, 160 + r, 160 + r), fill=(255, 200 - r, r))
+    if crop:
+        img = img.crop((30, 30, 300, 300)).resize((320, 320))
+    return _jpeg(img)
+
+
+def checker() -> bytes:
+    img = Image.new("RGB", (320, 320), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    for i in range(8):
+        for j in range(8):
+            if (i + j) % 2:
+                draw.rectangle((i * 40, j * 40, i * 40 + 40, j * 40 + 40), fill=(0, 0, 0))
+    return _jpeg(img)
+
+
+def text_banner() -> bytes:
+    img = Image.new("RGB", (320, 320), (250, 250, 240))
+    draw = ImageDraw.Draw(img)
+    for k in range(8):
+        draw.text((10, 20 + k * 35), "SOLDES -50% CHAUSSURES NIKE 42", fill=(0, 0, 0))
+    return _jpeg(img)

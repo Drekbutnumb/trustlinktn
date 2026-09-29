@@ -41,6 +41,12 @@ DEFAULTS: dict[str, Any] = {
     "corroboration_min_reporters": 2,  # independent reporters for "corroborated"
     "corroborated_score_enter": 40.0,
     "corroborated_score_stay": 30.0,  # hysteresis: no flapping around the threshold
+    # Image matching (calibrate on real photos; see project-context)
+    "image_phash_max_distance": 6,  # of 64 bits: same photo resized / recompressed
+    "image_similarity_staff": 0.93,  # CLIP cosine: shown to moderators as "similar"
+    "image_similarity_public": 0.97,  # CLIP cosine: counts in the public photo fact
+    "store_photos_per_snapshot": 12,
+    "store_snapshot_min_hours": 24,  # don't re-fetch the same store more often
 }
 
 

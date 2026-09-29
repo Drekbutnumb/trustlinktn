@@ -29,6 +29,8 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
     "claim.closed": ("apply_claim_closed_job", lambda p: {"claim_id": p["claim_id"]}),
     "claim.reopened": ("recompute_score_job", lambda p: {"claim_id": p["claim_id"]}),
     "claim.entry_added": ("recompute_score_job", lambda p: {"claim_id": p["claim_id"]}),
+    "image.index": ("index_image_job", lambda p: {"image_id": p["image_id"]}),
+    "profile.snapshot": ("snapshot_profile_job", lambda p: {"profile_id": p["profile_id"]}),
 }
 
 Enqueue = Callable[..., Awaitable[Any]]

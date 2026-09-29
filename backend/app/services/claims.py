@@ -157,6 +157,13 @@ class ClaimsService:
         for ev in evidence:
             ev.entry_id = entry.id
         self.s.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": str(claim.id)}))
+        reported_store = await self.s.scalar(
+            select(Profile.id).where(Profile.identifier_id == target.id)
+        )
+        if reported_store:  # snapshot the store + index its photos (proof, photo facts)
+            self.s.add(
+                OutboxJob(job_type="profile.snapshot", payload={"profile_id": str(reported_store)})
+            )
         await self.s.flush()
         await self.s.refresh(claim)
         return claim

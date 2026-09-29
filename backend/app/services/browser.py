@@ -10,7 +10,7 @@ import contextlib
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from playwright.async_api import Error as PlaywrightError
@@ -38,6 +38,8 @@ class PageFetch:
     title: str | None = None
     description: str | None = None  # og:description / meta description (often the bio)
     image_url: str | None = None  # og:image (often the profile picture)
+    # Photos on the page worth indexing (product photos, profile picture).
+    image_urls: list[str] = field(default_factory=list)
     text: str = ""
     html: bytes | None = None
     screenshot: bytes | None = None
@@ -91,6 +93,16 @@ def extract_profile_data(html: str) -> tuple[str | None, dict | None]:
     }
 
 
+def _photo_urls(meta: dict, profile: dict | None, limit: int = 30) -> list[str]:
+    urls = [meta.get("image"), (profile or {}).get("avatar_url"), *(meta.get("photos") or [])]
+    seen, out = set(), []
+    for url in urls:
+        if url and url.startswith("http") and url not in seen:
+            seen.add(url)
+            out.append(url)
+    return out[:limit]
+
+
 def classify(
     status: int | None,
     final_url: str,
@@ -136,6 +148,13 @@ async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
                       || m('meta[name="description"]'),
                     image: m('meta[property="og:image"]'),
                     ogTitle: m('meta[property="og:title"]'),
+                    // Big enough to be a product photo, not an icon; largest first.
+                    photos: [...document.images]
+                      .filter(i => i.naturalWidth >= 200 && i.naturalHeight >= 200
+                                   && /^https?:/.test(i.currentSrc || i.src))
+                      .sort((a, b) => b.naturalWidth * b.naturalHeight
+                                      - a.naturalWidth * a.naturalHeight)
+                      .map(i => i.currentSrc || i.src),
                   };
                 }"""
             )
@@ -165,6 +184,7 @@ async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
                 html=html.encode(),
                 screenshot=await page.screenshot(full_page=False, type="png"),
                 profile=profile,
+                image_urls=_photo_urls(meta, profile),
             )
             return fetch
         finally:

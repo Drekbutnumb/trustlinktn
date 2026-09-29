@@ -12,7 +12,7 @@
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +27,9 @@ from app.services.browser import PageFetch, fetch_page
 from app.services.identity.normalize import NormalizationError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
 from app.services.identity.service import IdentityService
+from app.services.image_index import ImageIndexService
 from app.services.ownership import OwnershipService
+from app.services.settings import get_setting
 
 Fetcher = Callable[[str], Awaitable[PageFetch]]
 MAX_CHECKS_PER_CHALLENGE = 10
@@ -46,6 +48,7 @@ class StoreCheckService:
         self.s3 = s3
         self.bucket = bucket
         self.fetch = fetcher
+        self.crypto = crypto
         self.identity = IdentityService(session, crypto)
         self.ownership = OwnershipService(session, crypto)
 
@@ -75,6 +78,7 @@ class StoreCheckService:
             content_hash=page.content_hash,
             html_key=html_key,
             screenshot_key=screenshot_key,
+            image_urls=page.image_urls or None,
         )
         self.s.add(snapshot)
         profile.last_checked_at = datetime.now(UTC)
@@ -83,7 +87,26 @@ class StoreCheckService:
             await self._resolve(profile, page.final_url)
         if page.result == "ok" and page.profile:
             await self._apply_account(profile, page.profile)
+        if page.result == "ok":
+            for image in await ImageIndexService(
+                self.s, self.s3, self.bucket, self.crypto
+            ).queue_snapshot_photos(snapshot):
+                self.s.add(OutboxJob(job_type="image.index", payload={"image_id": str(image.id)}))
+            await self.s.flush()
         return snapshot, page
+
+    async def snapshot_if_stale(self, profile_id: uuid.UUID) -> str:
+        """Worker: refresh a store's snapshot + photos, at most once per N hours."""
+        profile = await self.s.get(Profile, profile_id, with_for_update=True)
+        if profile is None:
+            return "ignored"
+        hours = int(await get_setting(self.s, "store_snapshot_min_hours"))
+        if profile.last_checked_at and profile.last_checked_at > datetime.now(UTC) - timedelta(
+            hours=hours
+        ):
+            return "fresh"
+        snapshot, _ = await self.snapshot_profile(profile)
+        return snapshot.result
 
     async def _apply_account(self, profile: Profile, data: dict) -> None:
         account_id, handle = data["internal_id"], data.get("handle")

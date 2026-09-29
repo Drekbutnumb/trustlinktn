@@ -37,6 +37,7 @@ from app.services.auth import ForbiddenError
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
 from app.services.identity.service import IdentityService
+from app.services.image_match import PhotoFacts, photo_facts
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
@@ -86,6 +87,7 @@ class LookupResult:
     is_self: bool = False
     # Verified stores checking a buyer. None = not applicable.
     buyer_report: BuyerReport | None = None
+    photos: PhotoFacts | None = None
 
 
 class LookupService:
@@ -109,7 +111,9 @@ class LookupService:
         cluster_id = await self._cluster_for(value_hmac, "profile")
         facts = await self._facts(cluster_id, "buyer_to_seller")
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
-        return LookupResult("store", parsed.display, facts, None)
+        return LookupResult(
+            "store", parsed.display, facts, None, photos=await photo_facts(self.s, cluster_id)
+        )
 
     async def phone(self, raw: str, *, user: User, ip: str | None) -> LookupResult:
         phone = normalize_phone(raw)
@@ -138,7 +142,13 @@ class LookupService:
         watermark = buyer_report.watermark if buyer_report else None
         await self._log(user, "phone", value_hmac, cluster_id, purpose, ip, watermark)
         return LookupResult(
-            "phone", mask_phone(phone), seller_side, buyer_side, is_self, buyer_report
+            "phone",
+            mask_phone(phone),
+            seller_side,
+            buyer_side,
+            is_self,
+            buyer_report,
+            photos=await photo_facts(self.s, cluster_id),
         )
 
     # ---------- internals ----------

@@ -59,6 +59,11 @@ class Settings(BaseSettings):
 
     # Evidence processing
     ocr_engine: str = "none"  # "paddle" later (final touches)
+    # Image similarity (CLIP via ONNX, runs in the worker). Model downloads once (~340 MB).
+    image_embedding_model: str = "Qdrant/clip-ViT-B-32-vision"
+    image_embeddings_enabled: bool = True
+    # Optional automatic web search for public store photos (SerpApi free quota).
+    serpapi_key: SecretStr = SecretStr("")
     face_detection: bool = True
 
     @property

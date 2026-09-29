@@ -10,6 +10,7 @@ from app.api.v1 import (
     auth,
     claims,
     evidence,
+    images,
     internal_identity,
     lookup,
     me,
@@ -52,4 +53,5 @@ app.include_router(moderation_claims.router)
 app.include_router(admin.router)
 app.include_router(appeals.router)
 app.include_router(moderation_scores.router)
+app.include_router(images.router)
 app.include_router(internal_identity.router)

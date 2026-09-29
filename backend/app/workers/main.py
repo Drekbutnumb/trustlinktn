@@ -12,6 +12,7 @@ from app.db import SessionLocal, engine
 from app.services import maintenance, outbox
 from app.services.credibility import apply_claim_closed
 from app.services.evidence_processing import process_evidence
+from app.services.image_index import ImageIndexService
 from app.services.notifications import notify_claim_approved
 from app.services.sanctions import end_expired_account_suspensions
 from app.services.sms import get_sms_sender
@@ -76,6 +77,22 @@ async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
         return result
 
 
+async def index_image_job(ctx: dict, image_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        svc = ImageIndexService(session, ctx["s3"], ctx["bucket"], get_crypto())
+        result = await svc.index(uuid.UUID(image_id))
+        await session.commit()
+        return result
+
+
+async def snapshot_profile_job(ctx: dict, profile_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        svc = StoreCheckService(session, ctx["s3"], ctx["bucket"], get_crypto())
+        result = await svc.snapshot_if_stale(uuid.UUID(profile_id))
+        await session.commit()
+        return result
+
+
 async def dispatch_outbox(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         sent = await outbox.dispatch(session, ctx["redis"].enqueue_job)
@@ -128,6 +145,8 @@ class WorkerSettings:
         notify_claim_approved_job,
         apply_claim_closed_job,
         recompute_score_job,
+        index_image_job,
+        snapshot_profile_job,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),

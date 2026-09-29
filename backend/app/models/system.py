@@ -103,3 +103,5 @@ class Snapshot(UUIDPk, CreatedAt, Base):
     content_hash: Mapped[str | None] = mapped_column(String(64))
     html_key: Mapped[str | None] = mapped_column(String(256))
     screenshot_key: Mapped[str | None] = mapped_column(String(256))
+    # Product / profile photo URLs seen on the page (indexed by the worker).
+    image_urls: Mapped[list[str] | None] = mapped_column(JSONB)

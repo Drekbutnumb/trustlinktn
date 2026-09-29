@@ -55,7 +55,7 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Commands: see README.md.
 
 ## Current step
-Steps 1-4, 8, 9 done (skeleton, identity core, accounts/claims/evidence/lookup/outcomes, evidence pipeline + worker, replies + store ownership + browser automation incl. TikTok, admin/moderation/credibility/appeals/trust score). Step 5 (AI evidence analysis) is **postponed by the user** — come back to it later (needs an AI provider key + Derja/Arabizi sample chats and scam glossary from the user). Scope when resumed: provider interface, classification of free-form claims, extraction, Derja/Arabizi normalization, deterministic checks, reasoning, redaction labels on OCR words. `claim.submitted` outbox jobs wait until then.
+Steps 1-4, 8, 9 done (skeleton, identity core, accounts/claims/evidence/lookup/outcomes, evidence pipeline + worker, replies + store ownership + browser automation incl. TikTok, admin/moderation/credibility/appeals/trust score, reverse image: index + registry + photo facts). Step 12 dropped. Next: step 10 (order book, receipts, WhatsApp confirmation, ratings, positive reports, trust card/share links), demo seed data, step 11 (delivery tracking). Step 5 (AI evidence analysis) is **postponed by the user** — come back to it later (needs an AI provider key + Derja/Arabizi sample chats and scam glossary from the user). Scope when resumed: provider interface, classification of free-form claims, extraction, Derja/Arabizi normalization, deterministic checks, reasoning, redaction labels on OCR words. `claim.submitted` outbox jobs wait until then.
 
 ## Final-touches list
 - PaddleOCR engine behind `services/ocr.py` + benchmark on 20-30 real Tunisian screenshots (vs EasyOCR / Tesseract)

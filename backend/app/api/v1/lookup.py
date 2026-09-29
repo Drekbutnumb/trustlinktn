@@ -71,6 +71,12 @@ class BuyerReportOut(BaseModel):
         )
 
 
+class PhotosOut(BaseModel):
+    photos_indexed: int  # store photos we have seen and fingerprinted
+    also_on_other_stores: int  # of those, how many also appear on other stores
+    originals_registered: int  # photos this store registered as its own originals
+
+
 class LookupOut(BaseModel):
     kind: str
     display: str
@@ -81,6 +87,7 @@ class LookupOut(BaseModel):
     # Verified stores checking a buyer's full number. null = not applicable.
     buyer_report: BuyerReportOut | None
     is_self: bool
+    photos: PhotosOut | None
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
@@ -91,6 +98,7 @@ class LookupOut(BaseModel):
             claims_by_sellers=SideOut.of(r.buyer_side) if r.buyer_side else None,
             buyer_report=BuyerReportOut.of(r.buyer_report) if r.buyer_report else None,
             is_self=r.is_self,
+            photos=PhotosOut(**r.photos.__dict__) if r.photos else None,
         )
 
 

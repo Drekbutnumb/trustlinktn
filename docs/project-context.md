@@ -439,7 +439,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 9. Moderation dashboard, appeals, reporter credibility, corroboration, trust score + tiers
 10. Order book + receipt generator + WhatsApp confirmation, seller cards, share links, store ratings
 11. Delivery-partner tracking verification
-12. Buyer request & suggestions (section 14)
+12. ~~Buyer request & suggestions~~ — **dropped by the user** (2026-09-29)
 13. Follow-ups: price anomaly, text classifier, full lookup agent, extension, local business ratings
 
 ### Parallel tracks (start early)
@@ -500,7 +500,7 @@ Multi-computer workflow: everything through Git; lock files; `.env` never commit
 
 The order book replaces "transaction links" as the per-order record. The OTP confirm link is optional; nothing depends on buyers using it.
 
-### Buyer request & suggestions (after core)
+### Buyer request & suggestions — DROPPED (not built)
 Buyer writes what they want, even in Derja ("nheb sabbat Nike 42, budget 150dt, Sfax"). AI parses it into fields (product, size, budget, city, category).
 
 Sources of suggestions:
@@ -543,6 +543,11 @@ Watch a store, safe-order tips, impersonation alerts, trust card + QR, response 
 - **Reporter credibility** (0..1, start 0.5), applied by the worker when a claim closes (`claim.closed`, idempotent per claim + outcome): held up +0.05, settled +0.02, outcome penalty otherwise; "manipulated evidence" = strike; 3 strikes → filing suspended 90 days automatically. Established reporter also needs credibility ≥ 0.4. All values are settings.
 - **Appeals:** one per person per decision, within 30 days: moderator outcomes on claims (either party), ownership rejections, sanctions. Decided by a different moderator (never the original decider or a party). Overturn = claim reopened (back to the queue if dismissed at intake, fresh response window otherwise) and credibility effect reversed / ownership granted / sanction lifted.
 - **Trust score v1 (implemented):** per cluster and side. Claim weight = type weight × evidence strength (1: 0.6, 2: 0.8, 3: 1.0) × (0.5 + reporter credibility) × outcome weight (open: 1.0, disputed: 0.6) × age decay (half-life 365 days, twice as fast once settled). Reporters sharing a phone cluster, a device or an evidence file form one independence group, counted once (strongest claim). Score = 100 × (1 − e^(−Σ/2)). Corroborated = ≥ 2 independent groups and score ≥ 40 (stays until < 30), shown only after a moderator confirms. Recomputed by the worker after approval, closing, reopening and replies, and nightly for decay. Breakdown stored with every computation (`trust_score_history`) — staff see it, the public only sees the tier.
+- **Image index (step 6, free):** one `images` table for evidence, store photos and registered originals, each with pHash (resized / recompressed copies) + CLIP ViT-B/32 embedding via ONNX/fastembed (cropped, filtered, watermarked copies; pgvector HNSW). Calibration on distinct images: different 0.50-0.78, same photo cropped 0.985 (pHash missed it: 30 bits), grayscale 0.83. Thresholds (settings): staff "similar" ≥ 0.93, public fact ≥ 0.97, pHash ≤ 6 bits. ~25-30 ms per image, model loads once in the worker.
+- **Store photos:** every store snapshot collects the page's photos (og:image, TikTok avatar, `<img>` ≥ 200 px, up to 12), the worker downloads them (≤ 8 MB, images only), keeps a 640 px copy, fingerprints them. Live check 2026-09-29: Tayara 26 photos, Instagram 13, TikTok 1 (profile picture). A claim against a store schedules a snapshot (at most once per 24 h).
+- **Original photo registry:** verified stores register their own photos (upload kind `original_photo`); first to register owns it; the same photo (even cropped) can't be registered by another store. When a copy shows up on another store: the owner gets a notification, the stores get a *suggested* `phash_match` link (never auto-merged).
+- **Public photo fact** (store and phone lookups): photos indexed / also on other stores / originals registered. Facts only.
+- **Moderators:** similar images across everything (identical / same photo / similar with scores), one-click Google Lens / TinEye / Bing / Yandex links for public photos (never for private evidence), optional automatic Google Lens via SerpApi (`SERPAPI_KEY`, free quota).
 - **Face detection:** OpenCV Haar cascade for now (OpenCV 4 pinned); YuNet later.
 - **Right of reply:** parties only, after moderation. Respondent: response (→ disputed), then rebuttals; claimant: correction anytime, rebuttal once answered; max 3 per side (setting); each entry has its own evidence.
 - **Respondent = owner of the exact target** (own phone, or a store with an active, valid ownership period), never the whole cluster.
