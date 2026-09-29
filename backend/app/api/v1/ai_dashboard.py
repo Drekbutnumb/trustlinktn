@@ -16,6 +16,7 @@ from app.api.v1.community_schemas import Page
 from app.models.ai import AiFeedback, AiModel, AiPrediction, DerjaTerm
 from app.models.users import User
 from app.services.ai import dashboard, metrics
+from app.services.ai.helpers import mask_phones
 from app.services.ai.internal import Prediction
 
 router = APIRouter(prefix="/admin")
@@ -228,6 +229,59 @@ class AiExampleOut(BaseModel):
         )
 
 
+# The log is open to every moderator, including one who is a party to a claim: evidence
+# readings and users' private texts (assistant answers, claim drafts...) never go out.
+_EVIDENCE_TASKS = {"evidence_read"}
+_PRIVATE_TEXT_TASKS = {"assistant", "claim_helper", "draft_reply", "translate", "summarize_claim"}
+# metadata kept from a private-text answer (ids, codes, languages; never free text)
+_PRIVATE_TEXT_META = {"action_ids", "sources", "type_code", "source_language", "language"}
+
+
+def _masked(value: Any) -> Any:
+    if isinstance(value, str):
+        return mask_phones(value)
+    if isinstance(value, list):
+        return [_masked(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _masked(v) for k, v in value.items()}
+    return value
+
+
+def _evidence_counts(reading: dict[str, Any]) -> dict[str, Any]:
+    """A reading of evidence: counts only, plus the model's neutral description."""
+    out: dict[str, Any] = {}
+    for key, value in reading.items():
+        if key == "description" and isinstance(value, str):
+            out[key] = value
+        elif key == "text" and isinstance(value, str):
+            out["chars"] = len(value)
+        elif isinstance(value, list):
+            out[key] = len(value)
+        elif isinstance(value, (int, float, bool)) or value is None:
+            out[key] = value
+    return out
+
+
+def _redacted(task: str, output: dict[str, Any]) -> dict[str, Any]:
+    out = dict(output)
+    if task in _EVIDENCE_TASKS:
+        data = out.pop("data", None)
+        text = out.pop("text", None)
+        out = _evidence_counts(out)
+        if isinstance(data, dict):
+            out["data"] = _evidence_counts(data)
+        elif isinstance(text, str):
+            out["chars"] = len(text)
+    elif task in _PRIVATE_TEXT_TASKS:
+        data = out.pop("data", None)
+        out.pop("text", None)
+        for key in ("summary", "missing", "input_preview", "explanation"):
+            out.pop(key, None)
+        if isinstance(data, dict):
+            out["data"] = {k: v for k, v in data.items() if k in _PRIVATE_TEXT_META}
+    return _masked(out)
+
+
 class AiPredictionLogOut(BaseModel):
     id: uuid.UUID
     task: str  # claim_type | accusation | help_intent | assistant | ...
@@ -245,7 +299,7 @@ class AiPredictionLogOut(BaseModel):
 
     @classmethod
     def of(cls, p: AiPrediction) -> "AiPredictionLogOut":
-        out = p.output or {}
+        out = _redacted(p.task, p.output or {})
         label = out.get("label")
         explanation = out.get("explanation")
         return cls(

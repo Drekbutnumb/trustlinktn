@@ -17,6 +17,7 @@ The knowledge base is data: app/services/ai/data/help_kb.json.
 
 import hashlib
 import logging
+import re
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -49,13 +50,15 @@ from app.services.ai.internal import HELP_INTENT, record_teacher
 from app.services.ai.provider import log_prediction, new_id
 from app.services.ai.router import TeacherResult
 from app.services.claims import ClaimsService, content_hidden_for
+from app.services.community.present import active_staff
 from app.services.ownership import OwnershipService
-from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
 KB_FILE = "help_kb.json"
+# the page route (AssistantPageIn): a path only, it is placed in the system prompt
+_ROUTE = re.compile(r"/[\w\-/]*")
 MY_STATUS = "my_status"
 MAX_ACTIONS = 3
 
@@ -385,7 +388,12 @@ class AssistantService:
                 self.s, self.redis, f"assistant:ip:{client_key}", "ai_assistant_anon_per_hour"
             )
         message = message.strip()
-        history = await self._history(user, conversation_id) if conversation_id else []
+        history: list[AssistantMessage] = []
+        if conversation_id is not None:
+            try:
+                history = await self._history(user, conversation_id)
+            except NotFoundError:  # not the caller's (e.g. asked before signing in): new one
+                conversation_id = None
         conversation_id = conversation_id or new_id()
         detected = detect_language(message)
         # Arabizi / unclear: the app's language, else the user's setting, else French.
@@ -393,6 +401,8 @@ class AssistantService:
         if ui_language and detected == "derja":
             lang = ui_language
         route = str((page or {}).get("route") or "")[:200] or None
+        if route is not None and not _ROUTE.fullmatch(route):  # goes into the system prompt
+            route = None
         states: list[UserState | None] = []
 
         async def state() -> UserState | None:
@@ -577,7 +587,7 @@ class AssistantService:
         for action_id in dict.fromkeys(ids):
             if action_id == "sign_in" and user is not None:
                 continue
-            if action_id == "moderation" and (user is None or not is_staff(user)):
+            if action_id == "moderation" and not active_staff(user):
                 continue
             action = self.kb.action(action_id, lang)
             if action is not None:
@@ -621,7 +631,7 @@ class AssistantService:
         actions_text = "\n".join(
             f"{aid}: {a['label']['en']}"
             for aid, a in self.kb.actions.items()
-            if aid != "moderation" or (user is not None and is_staff(user))
+            if aid != "moderation" or active_staff(user)
         )
         state_lines = state.lines("en") if state is not None else []
         state_text = (
@@ -764,7 +774,7 @@ class AssistantService:
             )
             or 0
         )
-        if is_staff(user):
+        if active_staff(user):
             state.staff_queue = (
                 await s.scalar(
                     select(func.count()).select_from(Claim).where(Claim.status == "submitted")

@@ -121,6 +121,11 @@ DEFAULTS.update(
         "ai_accusation_flag_threshold": 0.8,  # internal accusation model -> AI report
         "ai_price_min_comparables": 3,  # similar store posts with a price
         "ai_price_similar_limit": 20,  # similar posts looked at
+        # Public fact: stricter than ai_similar_min_score (TF-IDF cosine).
+        "ai_price_min_similarity": 0.35,
+        # Comparables priced more than this many times above (or below 1/x) the post's
+        # price are other products, not comparables.
+        "ai_price_band_factor": 5,
         "ai_price_fact_min_pct": 30,  # shown only when at least this much below
         # Platform watcher (hourly)
         "ai_watch_spike_min_claims": 3,  # claims on one target in 24 h

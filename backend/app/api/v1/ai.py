@@ -50,7 +50,10 @@ def _ip_key(request: Request) -> str:
 
 
 class AssistantPageIn(BaseModel):
-    route: str = Field(max_length=200, description="web app route, e.g. /claims/123")
+    # a path only: it is shown to the model as "the page the user is on"
+    route: str = Field(
+        max_length=200, pattern=r"^/[\w\-/]*$", description="web app route, e.g. /claims/123"
+    )
     entity_id: uuid.UUID | None = None  # e.g. the claim shown on that page
 
 

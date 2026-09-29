@@ -28,13 +28,13 @@ from botocore.exceptions import ClientError
 from PIL import Image as PILImage
 from PIL import ImageOps
 from redis.asyncio import Redis
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import get_crypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
-from app.models.community import Media
+from app.models.community import Media, Post
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Image
 from app.models.ownership import OwnershipPeriod
@@ -51,6 +51,9 @@ logger = logging.getLogger(__name__)
 DISPLAY_MAX_PX = 2048
 THUMB_MAX_PX = 480
 JPEG_QUALITY = 85
+# media.facts key of a "seen earlier" match on a profile that isn't public (staff only,
+# never shown on the post).
+STAFF_SEEN_EARLIER = "seen_earlier_on_staff"
 
 
 @dataclass
@@ -294,7 +297,8 @@ class MediaService:
         await self.s.flush()
         store = await self.s.get(Profile, image.profile_id) if image.profile_id else None
         user = await self.s.get(User, media.uploader_user_id)
-        if media.facts is None and store is not None and user is not None:
+        public_fact = bool((media.facts or {}).keys() - {STAFF_SEEN_EARLIER})
+        if not public_fact and store is not None and user is not None:
             own_profiles = await self._own_profiles(store, user)
             seen_earlier = bool(await get_setting(self.s, "community_photo_fact_seen_earlier"))
             media.facts = await self._photo_fact(image, user, own_profiles, seen_earlier)
@@ -365,17 +369,39 @@ class MediaService:
         if registered is not None:
             return {"registered_original_of": await self._fact(registered)}
         if seen_earlier:
-            earlier = next(
-                (
-                    m
-                    for m in others
-                    if m.image.source == "store_photo" and m.image.created_at < image.created_at
-                ),
-                None,
-            )
-            if earlier is not None:
-                return {"seen_earlier_on": await self._fact(earlier)}
+            earlier = [
+                m
+                for m in others
+                if m.image.source == "store_photo" and m.image.created_at < image.created_at
+            ]
+            # Only a store that is public on the site is named: a profile we only
+            # crawled (looked up or reported) must not be confirmed as "in our records".
+            # Otherwise the match is kept for staff only (never shown on the post).
+            public = await self._public_profiles({m.image.profile_id for m in earlier})
+            shown = next((m for m in earlier if m.image.profile_id in public), None)
+            if shown is not None:
+                return {"seen_earlier_on": await self._fact(shown)}
+            if earlier:
+                return {STAFF_SEEN_EARLIER: await self._fact(earlier[0])}
         return None
+
+    async def _public_profiles(self, profile_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+        """Profiles public on the site: verified by an owner now, or posting as a store."""
+        if not profile_ids:
+            return set()
+        verified = await self.s.scalars(
+            select(OwnershipPeriod.profile_id).where(
+                OwnershipPeriod.profile_id.in_(profile_ids),
+                OwnershipPeriod.ended_at.is_(None),
+                OwnershipPeriod.valid_until > func.now(),
+            )
+        )
+        posting = await self.s.scalars(
+            select(Post.store_profile_id).where(
+                Post.store_profile_id.in_(profile_ids), Post.status == "visible"
+            )
+        )
+        return set(verified) | set(posting)
 
     async def _fact(self, match) -> dict[str, Any]:
         store = await self.s.get_one(Profile, match.image.profile_id)

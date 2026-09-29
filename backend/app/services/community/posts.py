@@ -99,7 +99,7 @@ def detect_language(text: str) -> str | None:
 
 
 def _staff_or_author(post: Post, viewer: User | None) -> bool:
-    return viewer is not None and (is_staff(viewer) or post.author_user_id == viewer.id)
+    return viewer is not None and (active_staff(viewer) or post.author_user_id == viewer.id)
 
 
 async def adjust_community_posts(session: AsyncSession, community_id: uuid.UUID, delta: int):

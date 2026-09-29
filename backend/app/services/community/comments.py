@@ -30,10 +30,9 @@ from app.services.claims import ConflictError
 from app.services.community import filters, limits
 from app.services.community.media import MediaService
 from app.services.community.posts import AUTHOR_DELETED, owned_store
-from app.services.community.present import paginate
+from app.services.community.present import active_staff, paginate
 from app.services.community.ranking import Weights, load_weights, rescore_comment, rescore_post
 from app.services.inbox import notify_user
-from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
 MAX_DEPTH = 8  # also a DB check constraint
@@ -118,7 +117,7 @@ class CommentService:
             raise NotFoundError("comment not found", code="comment_not_found")
         post = await self.s.get_one(Post, comment.post_id)
         staff_or_author = viewer is not None and (
-            is_staff(viewer) or post.author_user_id == viewer.id
+            active_staff(viewer) or post.author_user_id == viewer.id
         )
         if post.status != "visible" and not staff_or_author:
             raise NotFoundError("comment not found", code="comment_not_found")
@@ -180,7 +179,7 @@ class CommentService:
     def _shown(viewer: User | None):
         """Visible comments, own ones, and non-visible ones that still have replies
         (placeholders). Staff see everything."""
-        if viewer is not None and is_staff(viewer):
+        if active_staff(viewer):
             return Comment.id.is_not(None)
         conds = [Comment.status == "visible", Comment.reply_count > 0]
         if viewer is not None:

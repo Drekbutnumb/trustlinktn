@@ -34,6 +34,7 @@ from app.models.community import (
     Post,
 )
 from app.models.identity import Profile
+from app.models.system import AuditLog
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
@@ -559,7 +560,9 @@ class ContentModerationService:
         outcome = "actioned"
         match action:
             case "remove":
-                if previous != "removed":
+                # The author's own delete doesn't escape a removal: the moderator takes it
+                # over (who/why), so it is told and counts toward the posting pause.
+                if previous != "removed" or by_author:
                     await self._set_status(target_type, target, "removed", moderator.id, reason)
                     await notify_user(
                         self.s,
@@ -578,7 +581,7 @@ class ContentModerationService:
                     {**ref, "reason_code": reason_code, "auto": False},
                 )
             case "restore":
-                if previous == "visible" or by_author:
+                if previous == "visible" or by_author or await self._author_deleted(ref):
                     raise ConflictError(
                         "only hidden content or content removed by a moderator can be restored",
                         code="not_restorable",
@@ -621,6 +624,7 @@ class ContentModerationService:
                 "previous_status": previous,
                 "status": target.status,
                 "reports_closed": len(open_reports),
+                **({"author_deleted": True} if action == "remove" and by_author else {}),
             },
         )
         await self.s.flush()
@@ -632,6 +636,22 @@ class ContentModerationService:
     def _staff(user: User) -> None:
         if not is_staff(user):
             raise ForbiddenError("moderators only")
+
+    async def _author_deleted(self, ref: dict[str, str]) -> bool:
+        """The author had deleted it before a moderator's removal took it over: restoring
+        would publish what the author deleted."""
+        return bool(
+            await self.s.scalar(
+                select(AuditLog.id)
+                .where(
+                    AuditLog.action == "content.remove",
+                    AuditLog.target_type == ref["target_type"],
+                    AuditLog.target_id == ref["target_id"],
+                    AuditLog.detail["author_deleted"].as_boolean().is_(True),
+                )
+                .limit(1)
+            )
+        )
 
     @staticmethod
     def _ref(target_type: str, target: Post | Comment) -> dict[str, str]:

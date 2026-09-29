@@ -7,7 +7,8 @@ comment_edited / media_ready (worker functions in jobs.py):
   insult -> an AI report in the moderators' content queue (reason "accusation", or
   "offensive" for insults). Never hidden or removed by the AI.
 - Price fact on store posts: price vs the median price of similar store posts of OTHER
-  stores (TF-IDF similarity, a2), only with >= ai_price_min_comparables of them and when
+  stores (TF-IDF similarity, a2, cosine >= ai_price_min_similarity; prices within
+  ai_price_band_factor x of the post's), only with >= ai_price_min_comparables of them and when
   it is at least ai_price_fact_min_pct below -> posts.ai_facts.price (public fact, shown
   on the post: "60 % below similar posts").
 - Stolen-photo flag: a store-post photo registered as another store's original, or seen
@@ -132,6 +133,9 @@ async def price_fact(session: AsyncSession, post: Post) -> dict | None:
 
     if post.kind != "store_post" or post.price is None or post.price <= 0:
         return None
+    # Public fact: a stricter similarity than the generic ai_similar_min_score (a phone
+    # case must not be compared with the phone itself).
+    min_similarity = float(await get_setting(session, "ai_price_min_similarity"))
     similar = await internal.similar(
         session,
         "posts",
@@ -139,8 +143,9 @@ async def price_fact(session: AsyncSession, post: Post) -> dict | None:
         limit=int(await get_setting(session, "ai_price_similar_limit")),
         exclude_id=post.id,
         post_kind="store_post",
+        min_score=min_similarity,
     )
-    ids = [s.id for s in similar]
+    ids = [s.id for s in similar if s.score >= min_similarity]
     if not ids:
         return None
     # The rows themselves (not the search metadata): visible posts, current prices.
@@ -155,7 +160,11 @@ async def price_fact(session: AsyncSession, post: Post) -> dict | None:
             Post.store_profile_id.is_distinct_from(post.store_profile_id),
         )
     )
-    prices = [Decimal(p) for (p,) in rows]
+    # Sanity band: a price far off the post's is another product (or a typo), not a
+    # comparable.
+    band = Decimal(str(await get_setting(session, "ai_price_band_factor")))
+    own = Decimal(post.price)
+    prices = [Decimal(p) for (p,) in rows if own / band <= Decimal(p) <= own * band]
     if len(prices) < int(await get_setting(session, "ai_price_min_comparables")):
         return None
     median = Decimal(statistics.median(prices))
