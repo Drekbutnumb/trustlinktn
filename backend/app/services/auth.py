@@ -160,11 +160,16 @@ class AuthService:
         if challenge is None:
             raise AuthError("code expired or not requested", code="otp_invalid")
         if challenge.attempts >= challenge.max_attempts:
-            raise AuthError("too many attempts, request a new code", code="otp_locked")
+            err = AuthError("too many attempts, request a new code", code="otp_locked")
+            err.extra = {"attempts_left": 0}
+            raise err
         challenge.attempts += 1
         if not hmac.compare_digest(challenge.code_hash, self._code_hash(phone_hmac, code)):
             await self.s.commit()  # keep the attempt count even though we fail
-            raise AuthError("wrong code", code="otp_invalid")
+            err = AuthError("wrong code", code="otp_invalid")
+            # The screen shows "4 essais restants"; 0 means the next try is refused (otp_locked).
+            err.extra = {"attempts_left": max(0, challenge.max_attempts - challenge.attempts)}
+            raise err
         challenge.consumed_at = now
         return phone
 
@@ -249,6 +254,21 @@ class AuthService:
         pair.is_new_user = is_new
         return pair
 
+    async def _sign_in_user(
+        self,
+        user: User,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+    ) -> TokenPair:
+        """A new session for an account already proven (password sign-in, password reset)."""
+        if user.status not in SIGN_IN_STATUSES:
+            raise ForbiddenError("account not active", code="account_inactive")
+        user.last_active_at = datetime.now(UTC)
+        device = await self._upsert_device(user.id, device_key, platform, user_agent, ip)
+        return await self._new_session(user, device.id if device else None, uuid.uuid4())
+
     # ---------- sessions ----------
 
     async def _upsert_device(
@@ -315,6 +335,33 @@ class AuthService:
             if session.revoked_reason == "rotated":
                 grace = await get_setting(self.s, "refresh_reuse_grace_seconds")
                 if now - session.revoked_at < timedelta(seconds=grace):
+                    replacement = (
+                        await self.s.get(Session, session.replaced_by_id)
+                        if session.replaced_by_id
+                        else None
+                    )
+                    if (
+                        replacement is not None
+                        and replacement.revoked_at is None
+                        and replacement.last_used_at is None
+                    ):
+                        # The rotated token never reached its client (a reload aborted the
+                        # response, so the browser kept the old cookie). Hand out a fresh
+                        # one in the same family instead of signing the user out; the lost
+                        # replacement is retired (its access token simply expires).
+                        user = await self.s.get_one(User, session.user_id)
+                        if user.status not in SIGN_IN_STATUSES:
+                            raise ForbiddenError("account not active", code="account_inactive")
+                        pair = await self._new_session(user, session.device_id, session.family_id)
+                        replacement.revoked_at = now
+                        replacement.revoked_reason = "superseded"
+                        session.replaced_by_id = await self.s.scalar(
+                            select(Session.id).where(
+                                Session.refresh_token_hash == _sha256(pair.refresh_token)
+                            )
+                        )
+                        user.last_active_at = now
+                        return pair
                     # Two tabs / parallel retries refreshed at once: the other request
                     # won. Not theft; the client retries with the token it just got.
                     raise AuthError("refresh token already used", code="refresh_superseded")

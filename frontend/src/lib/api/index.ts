@@ -67,19 +67,32 @@ export {
 } from "./reference";
 export {
   getMe,
+  loginWithPassword,
   logout,
+  nicknameAvailable,
+  passwordReset,
+  passwordResetStart,
+  passwordResetVerify,
   refresh,
   requestOtp,
   restoreSession,
   signInWithOtp,
+  signup,
+  signupStart,
+  signupVerifyPhone,
   updateMe,
   verifyOtp,
   type AuthCallOptions,
   type Language,
   type Me,
   type MeUpdate,
+  type NicknameAvailability,
   type OtpRequestResult,
+  type ResetToken,
   type SignInResult,
+  type SignupChallenge,
+  type SignupForm,
+  type SignupResult,
 } from "./auth";
 export {
   assistantAsk,
@@ -99,6 +112,14 @@ export {
   type HelpTopic,
 } from "./assistant";
 export { checkHealth, checkLiveness, type Health, type HealthReport } from "./health";
+export {
+  devInbox,
+  devLoginAs,
+  devPersonas,
+  type DevInboxOptions,
+  type DevMessage,
+  type DevPersona,
+} from "./dev";
 // Client only: `hooks.ts` is the `"use client"` boundary of this barrel. A server component
 // may import the barrel (`serverApi`, `unwrap`, the helpers) but never calls these.
 export {

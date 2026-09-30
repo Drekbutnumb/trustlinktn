@@ -16,6 +16,67 @@
   background: var(--red-gradient);
 }
 
+/*
+ * NavigationPendingLine: the red scan line at the very top of the viewport while a navigation
+ * is pending. Above the scroll-progress line and the toasts, below the skip link.
+ *
+ * Out of the render tree while idle (`display: none`: the sweep does not loop in the
+ * background). Pending: after `--dur-fast` (a fast navigation shows nothing) it fades in from
+ * `@starting-style`. Done: it fades out, and `display` flips back to `none` only at the end of
+ * the fade (`allow-discrete`). A browser without discrete transitions hides it at once.
+ */
+.navLine {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 75;
+  display: none;
+  height: 2px;
+  overflow-x: clip;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    display var(--dur) allow-discrete;
+}
+
+.navLine[data-pending="true"] {
+  display: block;
+  opacity: 1;
+  transition-delay: var(--dur-fast);
+}
+
+@starting-style {
+  .navLine[data-pending="true"] {
+    opacity: 0;
+  }
+}
+
+/* Right-to-left pages: the beam sweeps from the right, head first. */
+[dir="rtl"] .navLine {
+  scale: -1 1;
+}
+
+/* The beam: a 40 % comet (faint tail, red body, bright head) crossing the line, then again. */
+.navSweep {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--red) 75%, var(--red-hi));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--red) 65%, transparent);
+  animation: nav-sweep var(--dur-sweep) linear infinite;
+}
+
+@keyframes nav-sweep {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+
 /* Spotlight: the drawing's .tl-spot, with the centre driven by --mx / --my. */
 .spotHost {
   position: relative;
@@ -68,11 +129,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .caret {
-    animation: none;
-  }
+  :root:not([data-motion="on"]) {
+    .caret {
+      animation: none;
+    }
 
-  .spot {
-    transition: none;
+    .spot {
+      transition: none;
+    }
+
+    .navLine {
+      display: none;
+    }
   }
+}
+
+:root[data-motion="off"] .navLine {
+  display: none;
 }

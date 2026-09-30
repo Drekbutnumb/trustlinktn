@@ -18,7 +18,35 @@ function subscribe(onChange: () => void): () => void {
   return () => mq.removeEventListener("change", onChange);
 }
 
+/*
+ * Hidden override (no UI): open any page once with `?motion=on` (animations on even when
+ * the OS asks for reduced motion), `?motion=off`, or `?motion=auto` (back to the OS).
+ * Remembered in localStorage and mirrored as `data-motion` on <html> for the CSS
+ * (globals.css `motion-reduce` variant and the `@media (prefers-reduced-motion)` blocks).
+ */
+const STORAGE_KEY = "tl-motion";
+type MotionOverride = "on" | "off" | null;
+let override: MotionOverride = null;
+
+function initOverride(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const asked = new URLSearchParams(window.location.search).get("motion");
+    if (asked === "on" || asked === "off") window.localStorage.setItem(STORAGE_KEY, asked);
+    else if (asked === "auto") window.localStorage.removeItem(STORAGE_KEY);
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    override = saved === "on" || saved === "off" ? saved : null;
+  } catch {
+    override = null;
+  }
+  if (override) document.documentElement.dataset.motion = override;
+  else delete document.documentElement.dataset.motion;
+}
+initOverride();
+
 function getSnapshot(): boolean {
+  if (override === "on") return false;
+  if (override === "off") return true;
   return mediaQuery()?.matches ?? false;
 }
 

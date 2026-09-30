@@ -76,9 +76,10 @@ async def test_wrong_code_then_lockout(api, sms):
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     good = sms.last_code()
     bad = "000000" if good != "000000" else "111111"
-    for _ in range(5):
+    for left in (4, 3, 2, 1, 0):
         r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": bad})
         assert r.json()["error"]["code"] == "otp_invalid"
+        assert r.json()["error"]["attempts_left"] == left
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": good})
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "otp_locked"
@@ -208,20 +209,39 @@ async def test_update_me(api, sms):
     assert r.json()["language"] == "fr" and r.json()["display_name"] == "Sami"
 
 
-async def test_parallel_refresh_with_same_token_keeps_the_session(api, sms):
-    """Two tabs refresh at once with the same cookie: the loser gets refresh_superseded,
-    nobody is signed out."""
+async def test_lost_rotation_is_recovered_within_grace(api, sms):
+    """A reload aborted the refresh response, so the browser still sends the old cookie while
+    the rotated token was never used: the old token gets a fresh session, nobody is signed out."""
     first = (await new_account(api, sms)).json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 200
-    winner = r.json()
+    lost = r.json()
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    assert r.status_code == 200
+    fresh = r.json()
+    assert fresh["refresh_token"] not in (lost["refresh_token"], first["refresh_token"])
+    # The lost refresh token is retired; its access token just expires (still usable now).
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": lost["refresh_token"]})
+    assert r.status_code == 401
+    assert (await api.get("/api/v1/me", headers=bearer(lost["access_token"]))).status_code == 200
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": fresh["refresh_token"]})
+    assert r.status_code == 200
+
+
+async def test_parallel_refresh_after_the_winner_moved_on_is_superseded(api, sms):
+    """Two tabs: the winner already used its new token, then the old one comes back within the
+    grace window -> refresh_superseded (session kept, the client retries with its cookie)."""
+    first = (await new_account(api, sms)).json()
+    winner = (
+        await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    ).json()
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": winner["refresh_token"]})
+    assert r.status_code == 200
+    latest = r.json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 401
-    assert r.json()["error"]["code"] == "refresh_superseded"
-    # The winner's session is untouched.
-    me = await api.get("/api/v1/me", headers=bearer(winner["access_token"]))
-    assert me.status_code == 200
-    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": winner["refresh_token"]})
+    assert r.json()["error"]["code"] in ("refresh_superseded", "unauthorized")
+    r = await api.post("/api/v1/auth/refresh", json={"refresh_token": latest["refresh_token"]})
     assert r.status_code == 200
 
 

@@ -1,0 +1,68 @@
+{
+  "fr": {
+    "demo": {
+      "label": "Outils de démo",
+      "chip": "DÉMO",
+      "localOnly": "en local seulement",
+      "move": "Déplacer la démo (flèches : changer de coin)",
+      "fold": "Replier la démo",
+      "unfold": "Ouvrir la démo",
+      "lastSms": "Dernier SMS · <phone>{number}</phone>",
+      "fillCode": "Remplir le code",
+      "reset": "Recommencer depuis le début",
+      "signInAs": "Se connecter en tant que",
+      "errors": {
+        "persona_not_found": "Ce compte de démo n'existe plus : relancez le seed.",
+        "no_account": "Ce numéro de démo n'a pas de compte.",
+        "account_inactive": "Ce compte de démo est suspendu.",
+        "rate_limited": "Trop de tentatives. Réessayez plus tard.",
+        "network_error": "Serveur injoignable : vérifiez que l'API tourne.",
+        "unknown": "Connexion impossible ({code})."
+      }
+    }
+  },
+  "ar": {
+    "demo": {
+      "label": "أدوات العرض التجريبي",
+      "chip": "تجريبي",
+      "localOnly": "محليًا فقط",
+      "move": "نقل العرض التجريبي (الأسهم: تغيير الزاوية)",
+      "fold": "طيّ العرض التجريبي",
+      "unfold": "فتح العرض التجريبي",
+      "lastSms": "آخر رسالة SMS · <phone>{number}</phone>",
+      "fillCode": "ملء الرمز",
+      "reset": "البدء من جديد",
+      "signInAs": "تسجيل الدخول باسم",
+      "errors": {
+        "persona_not_found": "حساب العرض هذا لم يعد موجودًا: أعد تشغيل البيانات التجريبية.",
+        "no_account": "رقم العرض هذا ليس له حساب.",
+        "account_inactive": "حساب العرض هذا موقوف.",
+        "rate_limited": "محاولات كثيرة. أعد المحاولة لاحقًا.",
+        "network_error": "تعذّر الوصول إلى الخادم: تأكّد من أن الـ API يعمل.",
+        "unknown": "تعذّر تسجيل الدخول ({code})."
+      }
+    }
+  },
+  "en": {
+    "demo": {
+      "label": "Demo tools",
+      "chip": "DEMO",
+      "localOnly": "local only",
+      "move": "Move the demo (arrow keys: change corner)",
+      "fold": "Fold the demo",
+      "unfold": "Open the demo",
+      "lastSms": "Last SMS · <phone>{number}</phone>",
+      "fillCode": "Fill in the code",
+      "reset": "Start over from the beginning",
+      "signInAs": "Sign in as",
+      "errors": {
+        "persona_not_found": "This demo account no longer exists: run the seed again.",
+        "no_account": "This demo number has no account.",
+        "account_inactive": "This demo account is suspended.",
+        "rate_limited": "Too many attempts. Try again later.",
+        "network_error": "Server unreachable: check that the API is running.",
+        "unknown": "Could not sign in ({code})."
+      }
+    }
+  }
+}

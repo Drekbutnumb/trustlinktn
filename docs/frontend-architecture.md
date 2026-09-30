@@ -155,6 +155,15 @@ composes the others. An `index.ts` exports the components a page or another feat
 (with their props types) and the few types / ids they need, nothing else: lists (`data.ts`), hooks
 and helpers stay internal (tests import them by relative path) until a second importer exists.
 
+**Sign-up (2026-09-30):** `src/features/signup/` = one flow state for the page
+(`hooks/useSignupFlow.tsx`: every action calls the real API; `rules.ts` mirrors the backend's rules
+for the live hints), `components/steps/` (accordion, phone, code), `components/profile/` (form and
+endings), `components/monitor/` (the glass monitor and its scenes). `src/features/demo/` = the
+dev-only demo box (shown only when `GET /dev/personas` answers). **Texts of a feature** live in
+`src/features/<name>/messages/*.json` (`{fr, ar, en}`) and are merged into `messages/*.json` by
+`node scripts/merge-messages.mjs` (run it after editing a part file; parallel builders never edit the
+same JSON).
+
 ## 3. Layers and the dependency rule
 
 ```
@@ -365,6 +374,20 @@ Rules:
   `whileInView`); with JavaScript off those blocks stay invisible. Acceptable for the demo.
 - Motion never carries meaning alone: the scan result is readable as text (log lines, chip, tiles).
 - Touch: Lenis keeps touch scrolling native (`syncTouch: false`); `Spotlight` ignores touch pointers.
+
+**Page transitions.** Browser View Transitions driven by React's `<ViewTransition>` (bundled by Next 16's
+App Router, no config; browsers without the API switch pages at once). Every `page.tsx` wraps its `<main>`
+in `<PageTransition>` (never a layout: a layout never enters or exits): the old page fades out rising, the
+new one fades in rising by `--page-rise` in `--dur-page` with `--ease-out`. The header and footer carry
+their own `view-transition-name` (header still, footer arrives with the new page). A `SharedElement
+name kind` pair morphs across two pages: the header's "Créer un compte" (`trigger`) opens into the
+sign-up `StepCard` (`panel`) and closes back into it (only when the target renders in the navigation's
+commit, and never on phones, where the button is hidden). Names and classes live in
+`viewTransitions.ts`, the CSS in `globals.css` "Page transitions" (a test keeps them in sync). While a
+`Link` navigation is pending, `NavigationPendingLine` (once, in the locale layout) sweeps a 2 px `--red`
+beam across the top, shown only after `--dur-fast`: each `Link` of `@/i18n/navigation` carries an
+invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/navigation-pending`;
+`router.push()` shows no line. Reduced motion (unless `?motion=on`): no transition, no morph, no line.
 
 ## 7. Languages (next-intl 4)
 
@@ -713,6 +736,7 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
    the title (the root template appends ` · TrustLinkTN`) and description. Put the strings under the
    page's namespace in the three JSON files.
 4. The page only composes: import `@/features/<name>` and shared components; no logic in the page.
+   Its `<main>` sits inside `<PageTransition>` from `@/components/motion` (section 6, "Page transitions").
 5. **Route constant, then header active item:** add the path to `ROUTES` in `src/lib/routes.ts` (the
    only file that spells a path: every link, gate and guard reads it) and to `BUILT_ROUTES` just below
    it (the routes that have a page: `routes.test.ts` fails until it matches the page folders; the
@@ -867,7 +891,7 @@ page lands.
 | Route | Linked from | Api map |
 |---|---|---|
 | `/sign-in` | header and menu sheet "Se connecter", number gate and store gate (visitors only: both gates read the session), role card "Vérifier un numéro" (`/sign-in?next=/`), phone tab "Compte" for visitors | 2.1, 4.1 |
-| `/sign-up` | header and menu sheet "Créer un compte", the marker link under the paste box, both gates | 2.1, 4.1 |
+| ~~`/sign-up`~~ **built** (`src/features/signup`, drawing `docs/design/signup-desktop.dc.html`) | header and menu sheet "Créer un compte", the marker link under the paste box, both gates | 4.0 |
 | `/account` | phone tab bar "Compte", account menu "Mon espace" | 5.1 |
 | `/delivery` | header "Livraison", role card "Voir les sociétés", phone tab bar | 3.2 |
 | `/communities` | header "Communautés", phone tab bar | 3.7 |

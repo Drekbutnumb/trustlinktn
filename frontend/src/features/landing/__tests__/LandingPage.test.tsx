@@ -73,6 +73,7 @@ const CORROBORATED: StoreLookup = {
     current_handle: "bestdeals.tn.demo",
     previous_handles: ["bestdeals.demo"],
     name_changes: 1,
+    business_phone: null,
     reviewed_claims: 3,
     answered: 0,
     settled: 0,

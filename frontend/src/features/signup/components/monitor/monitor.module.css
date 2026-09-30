@@ -1,0 +1,306 @@
+/*
+ * The sign-up monitor (docs/design/signup-desktop.dc.html, the right-hand <aside>).
+ * Colours from src/styles/tokens.css only: the screen is dark in both themes (--screen-*),
+ * translucent whites are --screen-text mixed with transparent, red tints mix --red / --red-hi.
+ * Timings and keyframes are the drawing's (tl-led, tl-flow, tl-fly, tl-print, tl-shake,
+ * tl-flash, tl-sweep, tl-beam, tl-l1..3 of the sign-up drawing differ from the landing's).
+ */
+
+/* ---------- glass frame ---------- */
+
+.frame {
+  background: linear-gradient(180deg, var(--frame-sheen), transparent 38%), var(--frame);
+  box-shadow:
+    inset 0 1px 0 var(--frame-hi),
+    var(--shadow-lg),
+    0 40px 80px -40px color-mix(in srgb, var(--red) 45%, transparent);
+  backdrop-filter: blur(10px) saturate(1.15);
+  /* --tilt-x / --tilt-y / --glare-x are written by the mouse handler (Monitor.tsx) */
+  transform: perspective(1400px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s ease-out;
+}
+
+/* ---------- the screen ---------- */
+
+.screen {
+  /* screen-only tints without a token of their own */
+  --m-red-soft: color-mix(in srgb, var(--red-hi) 80%, var(--screen-text));
+  --m-soft-text: color-mix(in srgb, var(--screen-text) 62%, var(--screen-muted));
+  --m-caption: color-mix(in srgb, var(--screen-faint) 92%, var(--screen));
+  --m-deep: color-mix(in srgb, var(--screen-panel) 48%, var(--screen));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--screen) 70%, transparent),
+    0 1px 0 1px var(--frame-hi),
+    inset 0 0 0 1px color-mix(in srgb, var(--screen-text) 6%, transparent),
+    inset 0 20px 60px color-mix(in srgb, var(--screen) 75%, transparent);
+}
+
+/* red glow top right + scan lines */
+.overlay {
+  background:
+    radial-gradient(
+      420px 220px at 80% -10%,
+      color-mix(in srgb, var(--red) 22%, transparent),
+      transparent 65%
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 3px,
+      color-mix(in srgb, var(--screen-text) 2.2%, transparent) 3px 4px
+    );
+}
+
+/* the glass reflection, following the tilt */
+.glare {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -40%;
+  width: 60%;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    color-mix(in srgb, var(--screen-text) 6%, transparent) 45%,
+    color-mix(in srgb, var(--screen-text) 1.5%, transparent) 55%,
+    transparent 70%
+  );
+  transform: translateX(var(--glare-x, 0px));
+  transition: transform 0.25s ease-out;
+}
+
+.led {
+  animation: led 1.2s ease-in-out infinite;
+}
+
+/* wrong code: red flash over the whole screen */
+.flash {
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--red) 35%, transparent),
+    color-mix(in srgb, var(--red) 8%, transparent) 70%
+  );
+  animation: flash 1.2s ease both;
+}
+
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+/* ---------- scenes ---------- */
+
+.phoneFocus {
+  box-shadow: 0 0 24px color-mix(in srgb, var(--red) 18%, transparent);
+}
+
+.flow {
+  animation: flow 1.4s ease-in-out infinite;
+}
+.flow2 {
+  animation-delay: 0.2s;
+}
+.flow3 {
+  animation-delay: 0.4s;
+}
+
+.fly {
+  animation: fly 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* the drawing's sign-up tl-pop starts after .1s (the landing's after .2s) */
+.pop {
+  animation: pop 0.45s 0.1s var(--ease-pop) both;
+}
+
+.cardFocus {
+  box-shadow: 0 0 26px color-mix(in srgb, var(--screen-text) 8%, transparent);
+}
+
+.avatar {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--screen-text) 18%, transparent);
+}
+
+/* a privacy row while its field has the focus: red tint + red edge on the start side */
+.rowActive {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--red-hi);
+}
+:global([dir="rtl"]) .rowActive {
+  box-shadow: inset -3px 0 0 var(--red-hi);
+}
+
+.ticket {
+  background: linear-gradient(160deg, var(--screen-panel), var(--m-deep));
+  border: 1px solid color-mix(in srgb, var(--screen-text) 12%, transparent);
+  animation: print 1.1s 0.2s steps(12) both;
+}
+
+.storeAvatar {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--red) 16%, var(--screen-panel)),
+    var(--screen-panel)
+  );
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--screen-text) 12%, transparent);
+}
+
+.beam {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--red) 22%, transparent),
+    transparent
+  );
+  animation: beam 1.6s linear infinite;
+}
+
+/* ---------- system log ---------- */
+
+.sweep {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--red) 24%, transparent),
+    transparent
+  );
+  animation: sweep 1.4s linear both;
+}
+
+.l1 {
+  animation: up 0.3s 0.05s ease both;
+}
+.l2 {
+  animation: up 0.3s 0.4s ease both;
+}
+.l3 {
+  animation: up 0.3s 0.8s ease both;
+}
+
+/* ---------- keyframes (the sign-up drawing's) ---------- */
+
+@keyframes led {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes up {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes flow {
+  0% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes beam {
+  0% {
+    top: -30%;
+  }
+  100% {
+    top: 110%;
+  }
+}
+@keyframes fly {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes print {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sweep {
+  0% {
+    top: -20%;
+  }
+  100% {
+    top: 115%;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+
+/* No tilt, no moving glare (the global kill-switch in globals.css stops the animations; the
+   flash then stays visible, still, while the wrong code is on screen). */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) {
+    .frame,
+    .glare {
+      transform: none;
+    }
+  }
+}
+:root[data-motion="off"] .frame,
+:root[data-motion="off"] .glare {
+  transform: none;
+}

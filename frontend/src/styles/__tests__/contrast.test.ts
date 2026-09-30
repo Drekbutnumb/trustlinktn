@@ -115,7 +115,7 @@ function ink(name: string, vars: Vars, on: Rgb): Rgb {
 }
 
 const TEXT = ["--text", "--muted", "--faint", "--red-text"];
-const SURFACES = ["--bg", "--panel", "--panel2", "--input", "--console"];
+const SURFACES = ["--bg", "--panel", "--panel2", "--input", "--console", "--paper", "--strip", "--frame"];
 
 describe.each([
   ["dark", dark],

@@ -1,0 +1,356 @@
+{
+  "fr": {
+    "signup": {
+      "monitor": {
+        "label": "Aperçu en direct",
+        "live": "EN DIRECT",
+        "step": "ÉTAPE {step}/{total}",
+        "done": "TERMINÉ",
+        "footer": "Scanner une boutique reste gratuit, sans compte.",
+        "wrongFlash": "CODE INCORRECT · {count, plural, one {# ESSAI RESTANT} other {# ESSAIS RESTANTS}}",
+        "phone": {
+          "title": "Votre numéro,<br></br>chiffré.",
+          "typing": "Vous tapez",
+          "kept": "Nous gardons",
+          "encrypted": "chiffré",
+          "facts": {
+            "profile": { "label": "Sur votre profil", "value": "jamais" },
+            "communities": { "label": "Dans les communautés", "value": "jamais" },
+            "usedFor": { "label": "Sert à", "value": "vous connecter · vos signalements" }
+          },
+          "caption": "Illustration : le vrai chiffrement se fait sur nos serveurs (AES-256 + HMAC)."
+        },
+        "code": {
+          "title": "Un SMS est<br></br>en route.",
+          "sender": "TrustLinkTN",
+          "now": "maintenant",
+          "body": "TrustLinkTN: <b>{code}</b>",
+          "status": {
+            "idle": "En attente du code",
+            "checking": "Vérification…",
+            "wrong": "Code incorrect",
+            "ok": "Code confirmé",
+            "locked": "Bloqué : nouveau code nécessaire"
+          },
+          "note": "Le code ne marche qu'une fois, pour ce numéro, pendant 5 minutes. 5 essais au maximum. Personne d'autre ne le voit."
+        },
+        "profile": {
+          "title": "Ce que les autres<br></br>verront.",
+          "nicknamePlaceholder": "votre.pseudo",
+          "taken": "déjà pris",
+          "type": {
+            "buyer": "Acheteur",
+            "store": "Boutique · vérification à faire"
+          },
+          "memberSince": "membre depuis aujourd'hui",
+          "public": "public",
+          "rows": {
+            "name": "Nom complet",
+            "email": "E-mail",
+            "phone": "Numéro",
+            "password": "Mot de passe"
+          },
+          "tags": {
+            "private": "privé",
+            "neverShown": "jamais affiché",
+            "nobody": "personne"
+          },
+          "levels": {
+            "too_short": "trop court",
+            "refused": "refusé",
+            "medium": "moyen",
+            "strong": "solide",
+            "very_strong": "très solide"
+          }
+        },
+        "doneBuyer": {
+          "title": "Votre accès<br></br>est prêt.",
+          "brand": "TrustLink<tn>TN</tn>",
+          "member": "MEMBRE",
+          "phoneConfirmed": "téléphone confirmé",
+          "emailPending": "e-mail à confirmer",
+          "emailNotSent": "e-mail : lien non envoyé",
+          "next": "Prochaine étape : collez un lien de boutique ou un numéro dans le scanner."
+        },
+        "doneStore": {
+          "title": "Votre page,<br></br>vue par notre robot.",
+          "platforms": {
+            "instagram": "Instagram",
+            "facebook": "Facebook",
+            "tiktok": "TikTok",
+            "tayara": "Tayara",
+            "other": "Page"
+          },
+          "publicPage": "{platform} · page publique",
+          "verified": "Propriétaire vérifié",
+          "bio": "Livraison partout en Tunisie · paiement à la livraison",
+          "bioLabel": "Bio :",
+          "bioWaiting": "en attente du code",
+          "status": {
+            "idle": "En attente : collez le code dans la bio",
+            "checking": "Lecture de votre page publique…",
+            "verified": "Code trouvé : boutique vérifiée",
+            "failed": "Code pas encore trouvé : vérifiez la bio, puis relancez.",
+            "pending_review": "Capture reçue : un modérateur vérifie."
+          },
+          "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé."
+        },
+        "log": {
+          "code": {
+            "received": "numéro reçu : <mono>{phone}</mono>",
+            "sent": "code envoyé par SMS",
+            "waiting": "en attente du code"
+          },
+          "profile": {
+            "verified": "code vérifié",
+            "confirmed": "numéro confirmé et chiffré",
+            "fill": "profil à remplir"
+          },
+          "done": {
+            "saved": "profil enregistré",
+            "emailSent": "e-mail : lien de confirmation envoyé",
+            "emailNotSent": "e-mail : lien non envoyé",
+            "storeCode": "code de boutique créé",
+            "ready": "accès prêt"
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "signup": {
+      "monitor": {
+        "label": "معاينة مباشرة",
+        "live": "مباشر",
+        "step": "الخطوة {step}/{total}",
+        "done": "اكتمل",
+        "footer": "فحص متجر يبقى مجانيًا، دون حساب.",
+        "wrongFlash": "رمز خاطئ · {count, plural, zero {لم تبقَ أي محاولة} one {بقيت محاولة واحدة} two {بقيت محاولتان} few {بقيت # محاولات} many {بقيت # محاولة} other {بقيت # محاولة}}",
+        "phone": {
+          "title": "رقمك،<br></br>مشفَّر.",
+          "typing": "ما تكتبه",
+          "kept": "ما نحتفظ به",
+          "encrypted": "مشفَّر",
+          "facts": {
+            "profile": { "label": "على ملفك الشخصي", "value": "أبدًا" },
+            "communities": { "label": "في المجتمعات", "value": "أبدًا" },
+            "usedFor": { "label": "يُستخدم في", "value": "تسجيل دخولك · بلاغاتك" }
+          },
+          "caption": "توضيح: التشفير الحقيقي يتم على خوادمنا (AES-256 + HMAC)."
+        },
+        "code": {
+          "title": "رسالة SMS<br></br>في الطريق.",
+          "sender": "TrustLinkTN",
+          "now": "الآن",
+          "body": "TrustLinkTN: <b>{code}</b>",
+          "status": {
+            "idle": "في انتظار الرمز",
+            "checking": "جارٍ التحقق…",
+            "wrong": "رمز خاطئ",
+            "ok": "تم تأكيد الرمز",
+            "locked": "مقفل: يلزم رمز جديد"
+          },
+          "note": "الرمز يعمل مرة واحدة، لهذا الرقم، لمدة 5 دقائق. 5 محاولات كحد أقصى. لا أحد غيرك يراه."
+        },
+        "profile": {
+          "title": "ما سيراه<br></br>الآخرون.",
+          "nicknamePlaceholder": "your.nickname",
+          "taken": "مستخدم مسبقًا",
+          "type": {
+            "buyer": "مشترٍ",
+            "store": "متجر · التحقق مطلوب"
+          },
+          "memberSince": "عضو منذ اليوم",
+          "public": "عام",
+          "rows": {
+            "name": "الاسم الكامل",
+            "email": "البريد الإلكتروني",
+            "phone": "الرقم",
+            "password": "كلمة المرور"
+          },
+          "tags": {
+            "private": "خاص",
+            "neverShown": "لا يُعرض أبدًا",
+            "nobody": "لا أحد"
+          },
+          "levels": {
+            "too_short": "قصيرة جدًا",
+            "refused": "مرفوضة",
+            "medium": "متوسطة",
+            "strong": "قوية",
+            "very_strong": "قوية جدًا"
+          }
+        },
+        "doneBuyer": {
+          "title": "دخولك<br></br>جاهز.",
+          "brand": "TrustLink<tn>TN</tn>",
+          "member": "عضو",
+          "phoneConfirmed": "الهاتف مؤكَّد",
+          "emailPending": "البريد في انتظار التأكيد",
+          "emailNotSent": "البريد: لم يُرسل الرابط",
+          "next": "الخطوة التالية: الصق رابط متجر أو رقمًا في الماسح."
+        },
+        "doneStore": {
+          "title": "صفحتك،<br></br>كما يراها روبوتنا.",
+          "platforms": {
+            "instagram": "Instagram",
+            "facebook": "Facebook",
+            "tiktok": "TikTok",
+            "tayara": "Tayara",
+            "other": "صفحة"
+          },
+          "publicPage": "{platform} · صفحة عامة",
+          "verified": "مالك موثَّق",
+          "bio": "توصيل إلى كل أنحاء تونس · الدفع عند الاستلام",
+          "bioLabel": "النبذة:",
+          "bioWaiting": "في انتظار الرمز",
+          "status": {
+            "idle": "في الانتظار: الصق الرمز في النبذة",
+            "checking": "جارٍ قراءة صفحتك العامة…",
+            "verified": "تم العثور على الرمز: المتجر موثَّق",
+            "failed": "لم يُعثر على الرمز بعد: تحقق من النبذة ثم أعد المحاولة.",
+            "pending_review": "وصلت لقطة الشاشة: مشرف يتحقق منها."
+          },
+          "note": "الصفحة العامة فقط: لا دخول إلى حسابك، ولا يُطلب منك أي كلمة مرور."
+        },
+        "log": {
+          "code": {
+            "received": "تم استلام الرقم: <mono>{phone}</mono>",
+            "sent": "أُرسل الرمز عبر SMS",
+            "waiting": "في انتظار الرمز"
+          },
+          "profile": {
+            "verified": "تم التحقق من الرمز",
+            "confirmed": "الرقم مؤكَّد ومشفَّر",
+            "fill": "الملف في انتظار التعبئة"
+          },
+          "done": {
+            "saved": "تم حفظ الملف",
+            "emailSent": "البريد: أُرسل رابط التأكيد",
+            "emailNotSent": "البريد: لم يُرسل الرابط",
+            "storeCode": "تم إنشاء رمز المتجر",
+            "ready": "الدخول جاهز"
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "signup": {
+      "monitor": {
+        "label": "Live preview",
+        "live": "LIVE",
+        "step": "STEP {step}/{total}",
+        "done": "DONE",
+        "footer": "Scanning a store stays free, no account needed.",
+        "wrongFlash": "WRONG CODE · {count, plural, one {# ATTEMPT LEFT} other {# ATTEMPTS LEFT}}",
+        "phone": {
+          "title": "Your number,<br></br>encrypted.",
+          "typing": "You type",
+          "kept": "We keep",
+          "encrypted": "encrypted",
+          "facts": {
+            "profile": { "label": "On your profile", "value": "never" },
+            "communities": { "label": "In communities", "value": "never" },
+            "usedFor": { "label": "Used for", "value": "signing in · your reports" }
+          },
+          "caption": "Illustration: the real encryption happens on our servers (AES-256 + HMAC)."
+        },
+        "code": {
+          "title": "An SMS is<br></br>on its way.",
+          "sender": "TrustLinkTN",
+          "now": "now",
+          "body": "TrustLinkTN: <b>{code}</b>",
+          "status": {
+            "idle": "Waiting for the code",
+            "checking": "Checking…",
+            "wrong": "Wrong code",
+            "ok": "Code confirmed",
+            "locked": "Locked: a new code is needed"
+          },
+          "note": "The code works once, for this number, for 5 minutes. 5 attempts at most. Nobody else sees it."
+        },
+        "profile": {
+          "title": "What others<br></br>will see.",
+          "nicknamePlaceholder": "your.nickname",
+          "taken": "already taken",
+          "type": {
+            "buyer": "Buyer",
+            "store": "Store · verification to do"
+          },
+          "memberSince": "member since today",
+          "public": "public",
+          "rows": {
+            "name": "Full name",
+            "email": "E-mail",
+            "phone": "Number",
+            "password": "Password"
+          },
+          "tags": {
+            "private": "private",
+            "neverShown": "never shown",
+            "nobody": "nobody"
+          },
+          "levels": {
+            "too_short": "too short",
+            "refused": "refused",
+            "medium": "medium",
+            "strong": "strong",
+            "very_strong": "very strong"
+          }
+        },
+        "doneBuyer": {
+          "title": "Your access<br></br>is ready.",
+          "brand": "TrustLink<tn>TN</tn>",
+          "member": "MEMBER",
+          "phoneConfirmed": "phone confirmed",
+          "emailPending": "e-mail to confirm",
+          "emailNotSent": "e-mail: link not sent",
+          "next": "Next step: paste a store link or a number into the scanner."
+        },
+        "doneStore": {
+          "title": "Your page,<br></br>as our robot sees it.",
+          "platforms": {
+            "instagram": "Instagram",
+            "facebook": "Facebook",
+            "tiktok": "TikTok",
+            "tayara": "Tayara",
+            "other": "Page"
+          },
+          "publicPage": "{platform} · public page",
+          "verified": "Verified owner",
+          "bio": "Delivery all over Tunisia · cash on delivery",
+          "bioLabel": "Bio:",
+          "bioWaiting": "waiting for the code",
+          "status": {
+            "idle": "Waiting: paste the code in your bio",
+            "checking": "Reading your public page…",
+            "verified": "Code found: store verified",
+            "failed": "Code not found yet: check your bio, then try again.",
+            "pending_review": "Screenshot received: a moderator is checking."
+          },
+          "note": "Public page only: no access to your account, never a password asked."
+        },
+        "log": {
+          "code": {
+            "received": "number received: <mono>{phone}</mono>",
+            "sent": "code sent by SMS",
+            "waiting": "waiting for the code"
+          },
+          "profile": {
+            "verified": "code verified",
+            "confirmed": "number confirmed and encrypted",
+            "fill": "profile to fill in"
+          },
+          "done": {
+            "saved": "profile saved",
+            "emailSent": "e-mail: confirmation link sent",
+            "emailNotSent": "e-mail: link not sent",
+            "storeCode": "store code created",
+            "ready": "access ready"
+          }
+        }
+      }
+    }
+  }
+}

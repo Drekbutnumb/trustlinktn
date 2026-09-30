@@ -386,27 +386,29 @@
 /* ---------- reduced motion: everything static ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .liveRing,
-  .liveDot,
-  .brackets,
-  .sweep,
-  .blip,
-  .beam,
-  .ledBlink {
-    animation: none;
-  }
-
-  .liveRing {
-    opacity: 0.35;
-  }
-
-  .beam {
-    display: none;
-  }
-
-  .brackets,
-  .seg,
-  .led {
-    transition: none;
+  :root:not([data-motion="on"]) {
+    .liveRing,
+    .liveDot,
+    .brackets,
+    .sweep,
+    .blip,
+    .beam,
+    .ledBlink {
+      animation: none;
+    }
+  
+    .liveRing {
+      opacity: 0.35;
+    }
+  
+    .beam {
+      display: none;
+    }
+  
+    .brackets,
+    .seg,
+    .led {
+      transition: none;
+    }
   }
 }

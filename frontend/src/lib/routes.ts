@@ -109,7 +109,11 @@ function barePath(pathname: string): string {
  * When a page lands, add its route here: one line. `src/lib/__tests__/routes.test.ts` compares
  * this list with the page folders and fails while the two differ, in either direction.
  */
-export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([ROUTES.home]);
+export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
+  ROUTES.home,
+  ROUTES.signIn,
+  ROUTES.signUp,
+]);
 
 /** Does this app path (locale-free, no query, no hash) have a page today? */
 export function isBuiltRoute(pathname: string): boolean {

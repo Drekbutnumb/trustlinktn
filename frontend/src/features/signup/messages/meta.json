@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "signup": {
+      "meta": {
+        "title": "Créer un compte",
+        "description": "Créez votre compte TrustLinkTN : votre numéro, un code SMS, votre profil. Votre numéro n'est jamais affiché."
+      }
+    }
+  },
+  "ar": {
+    "signup": {
+      "meta": {
+        "title": "إنشاء حساب",
+        "description": "أنشئ حسابك في TrustLinkTN: رقمك، رمز عبر SMS، ثم ملفك. رقمك لا يُعرض أبدًا."
+      }
+    }
+  },
+  "en": {
+    "signup": {
+      "meta": {
+        "title": "Create an account",
+        "description": "Create your TrustLinkTN account: your number, an SMS code, your profile. Your number is never shown."
+      }
+    }
+  }
+}

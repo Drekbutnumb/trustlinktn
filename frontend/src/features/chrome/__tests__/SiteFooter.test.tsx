@@ -2,6 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { FOOTER_TRANSITION_NAME } from "@/components/motion";
+
 import { renderChrome } from "./helpers";
 import { SiteFooter } from "../components/SiteFooter";
 
@@ -29,5 +31,10 @@ describe("SiteFooter", () => {
     // desktop row layout; the end text reserves one extra gutter so it is never covered.
     const principles = screen.getByText(/Droit de réponse pour tous/);
     expect(principles).toHaveClass("xl:pe-16");
+  });
+
+  it("comes in with the new page during a page transition (named apart)", () => {
+    renderChrome(<SiteFooter />);
+    expect(screen.getByRole("contentinfo").style.viewTransitionName).toBe(FOOTER_TRANSITION_NAME);
   });
 });

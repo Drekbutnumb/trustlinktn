@@ -31,6 +31,13 @@
   --panel2: #1e2530;
   --input: #0b0e13;
   --console: rgba(21, 25, 32, 0.9);
+  /* sign-up: paper cards, folded step strips, the monitor's glass frame (docs/design/signup-desktop.dc.html) */
+  --paper: #12161d;
+  --strip: rgba(21, 25, 32, 0.72);
+  --frame: rgba(22, 27, 35, 0.62);
+  --frame-line: rgba(255, 255, 255, 0.1);
+  --frame-hi: rgba(255, 255, 255, 0.09);
+  --frame-sheen: rgba(255, 255, 255, 0.05);
   --header: rgba(10, 12, 16, 0.72);
 
   /* lines */
@@ -88,6 +95,12 @@
   --panel2: #eaedf2;
   --input: #ffffff;
   --console: rgba(240, 243, 248, 0.94);
+  --paper: #ffffff;
+  --strip: rgba(255, 255, 255, 0.75);
+  --frame: rgba(214, 220, 229, 0.58);
+  --frame-line: rgba(18, 21, 26, 0.1);
+  --frame-hi: rgba(255, 255, 255, 0.75);
+  --frame-sheen: rgba(255, 255, 255, 0.45);
   --header: rgba(244, 245, 248, 0.78);
 
   --line: #d7dce4;
@@ -133,6 +146,14 @@
 /* Theme-independent tokens                                            */
 /* ------------------------------------------------------------------ */
 :root {
+  /* The sign-up monitor's screen: dark in both themes (a device, not a surface of the page). */
+  --screen: #07090c;
+  --screen-panel: #1b222c;
+  --screen-text: #e8ecf2;
+  --screen-muted: #9aa5b4;
+  --screen-faint: #8a95a5;
+  --screen-line: rgba(255, 255, 255, 0.08);
+
   /* the only accent: Tunisian flag red, and the lighter red of gradients,
      the scanning viewfinder and the axis arrow head */
   --red: #e70013;
@@ -204,4 +225,11 @@
   --dur-fast: 120ms;
   --dur: 250ms;
   --dur-slow: 500ms;
+  /* page transitions (not in the drawing; globals.css "Page transitions"): the page content
+     crossfades while rising by --page-rise, the header button morphs into the sign-up card,
+     the red scan line sweeps the top of the viewport while a navigation is pending */
+  --dur-page: 280ms;
+  --page-rise: 12px;
+  --dur-morph: 420ms;
+  --dur-sweep: 1100ms;
 }

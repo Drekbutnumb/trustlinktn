@@ -1,0 +1,172 @@
+/*
+ * Sign-up page (docs/design/signup-desktop.dc.html). Colours, radii and easing from
+ * src/styles/tokens.css only; timings are the drawing's. The rules Tailwind cannot say: the
+ * fold / unfold of the step accordion, the connector line, the code boxes and their states,
+ * the translucent rings. Keyframes are local (a module renames animation names), and the
+ * global reduced-motion switch of globals.css stops every one of them.
+ *
+ * Shared by the step stack (part A, first) and the profile / ending cards (part B, added at
+ * the end of the file).
+ */
+
+/* ---------- accordion ---------- */
+
+/* A finished step folds into its green strip (drawing .tl-fold). */
+.fold {
+  transform-origin: top;
+  animation: fold 0.5s var(--ease-out) both;
+}
+
+@keyframes fold {
+  0% {
+    opacity: 0.4;
+    transform: scaleY(1.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* The current step opens from a strip's height (drawing .tl-unfold). The clip keeps 1px of
+   margin so the gradient border (tl-gb, inset -1px) stays drawn; `backwards` so the height
+   limit is gone once open (a long profile card is never cut). */
+.unfold {
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
+  animation: unfold 0.65s var(--ease-out) backwards;
+}
+
+@keyframes unfold {
+  0% {
+    opacity: 0.3;
+    max-height: 54px;
+  }
+  100% {
+    opacity: 1;
+    max-height: 1400px;
+  }
+}
+
+/* Folded strips: the border lights up on hover (drawing .tl-strip). */
+.strip {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .strip:hover {
+    border-color: var(--line-hi);
+  }
+}
+
+/* The line between two items: green once the step above is done, dashed grey before. */
+.connector {
+  position: absolute;
+  inset-inline-start: 44px;
+  top: -15px;
+  width: 2px;
+  height: 15px;
+  background: repeating-linear-gradient(180deg, var(--line-hi) 0 3px, transparent 3px 6px);
+}
+
+.connector[data-done="true"] {
+  background: var(--green);
+}
+
+/* Number dot of the open card (red) and check dots (green: ending card, folded strips). */
+.dotActive {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 16%, transparent);
+}
+
+.dotEnding {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--mint) 14%, transparent);
+}
+
+.dotStrip {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 12%, transparent);
+}
+
+/* ---------- code step ---------- */
+
+.box {
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.box[data-filled="true"] {
+  border-color: var(--line-hi);
+}
+
+.box[data-active="true"] {
+  border: 2px solid var(--red);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+.box[data-state="wrong"] {
+  border: 1px solid var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 16%, transparent);
+}
+
+.box[data-state="locked"] {
+  border: 1px solid var(--red);
+}
+
+.box[data-state="ok"] {
+  border: 1px solid var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 12%, transparent);
+}
+
+/* Wrong code: the six boxes shake (drawing .tl-shake). */
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- small parts ---------- */
+
+/* Status lines that pop in ("Numéro complet", "Code incorrect", "Numéro confirmé"). */
+.pop {
+  animation: pop 0.45s 0.1s var(--ease-pop) both;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Round red badge behind the cross of an error line. */
+.badgeError {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+}

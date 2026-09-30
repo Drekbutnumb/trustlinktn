@@ -59,6 +59,14 @@
 /* Theme variants follow the data-theme attribute, not the OS. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+/* Reduced motion unless the hidden `?motion=on` override is set (usePrefersReducedMotion.ts). */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    &:where(:root:not([data-motion="on"]) *) {
+      @slot;
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Token -> Tailwind                                                   */
@@ -75,6 +83,16 @@
   --color-panel2: var(--panel2);
   --color-input: var(--input);
   --color-console: var(--console);
+  --color-paper: var(--paper);
+  --color-strip: var(--strip);
+  --color-frame: var(--frame);
+  --color-frame-line: var(--frame-line);
+  --color-screen: var(--screen);
+  --color-screen-panel: var(--screen-panel);
+  --color-screen-text: var(--screen-text);
+  --color-screen-muted: var(--screen-muted);
+  --color-screen-faint: var(--screen-faint);
+  --color-screen-line: var(--screen-line);
   --color-header: var(--header);
 
   --color-line: var(--line);
@@ -328,13 +346,23 @@
 
 /* Motion off: nothing moves, nothing fades. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+  :root:not([data-motion="on"]) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
   }
+}
+/* Hidden `?motion=off` override: same, whatever the OS says. */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }
 
 /* ------------------------------------------------------------------ */
@@ -849,4 +877,163 @@
   pointer-events: none;
   user-select: none;
   opacity: 0.7;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page transitions (browser View Transitions, started by React)       */
+/* ------------------------------------------------------------------ */
+/*
+ * Every navigation runs one view transition (components/motion/PageTransition.tsx, names in
+ * components/motion/viewTransitions.ts). What takes part:
+ *   .tl-page     the old and the new page content: crossfade while rising by --page-rise;
+ *   tl-header    the site header: still (the new header shows at once, nothing fades);
+ *   tl-footer    the site footer: comes in with the new page (the old one is not drawn);
+ *   .tl-morph    a shared element (SharedElement): the header's "Créer un compte" button opens
+ *                into the first card of the sign-up page (.tl-morph-panel) and the card closes
+ *                back into the button on the way back (.tl-morph-trigger);
+ *   root         the rest (footer, fixed widgets, background): a crossfade on the same timing.
+ * Browsers without the API switch pages at once. Reduced motion: no animation at all (end).
+ */
+
+/* Clicks during a transition reach the live page (the overlay would swallow them). */
+::view-transition {
+  pointer-events: none;
+}
+
+/* React shrinks the overlay to 0 × 0 when only named parts move (the rest of the page stays
+   live). A fixed box with both `left: 0` and `right: 0` then keeps `right` in a right-to-left
+   page: the overlay lands on the right edge and every snapshot, positioned from its left, is
+   drawn off screen. Pin it to the left. */
+:root[dir="rtl"]::view-transition {
+  right: auto;
+  left: 0;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-page);
+  animation-timing-function: var(--ease-out);
+}
+
+/* The old page leaves in half the time, so the two pages are never both legible. */
+::view-transition-old(.tl-page) {
+  animation: tl-page-out calc(var(--dur-page) / 2) var(--ease-out) both;
+}
+
+::view-transition-new(.tl-page) {
+  animation: tl-page-in var(--dur-page) var(--ease-out) both;
+}
+
+@keyframes tl-page-out {
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--page-rise) * -1);
+  }
+}
+
+@keyframes tl-page-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--page-rise);
+  }
+}
+
+/* The header does not move or fade; above the page content while it rises under it. */
+::view-transition-group(tl-header) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(tl-header) {
+  display: none;
+}
+
+::view-transition-new(tl-header) {
+  animation: none;
+}
+
+/* The footer is part of the page for the eye: it rises in with the new content, at its new
+   place (the old footer is usually far below the fold, or the same). */
+::view-transition-group(tl-footer) {
+  animation: none;
+}
+
+::view-transition-old(tl-footer) {
+  display: none;
+}
+
+::view-transition-new(tl-footer) {
+  animation: tl-page-in var(--dur-page) var(--ease-out) both;
+}
+
+/* A shared element flies above the header (it leaves from it or lands in it). */
+::view-transition-group(.tl-morph) {
+  z-index: 101;
+  animation-duration: var(--dur-morph);
+  animation-timing-function: var(--ease-out);
+}
+
+/* The box grows from the button to the card: the button stays sharp at its own size in the
+   middle of the box and fades out early; the card fades in at the box's width. */
+::view-transition-old(.tl-morph-panel) {
+  block-size: 100%;
+  object-fit: none;
+  animation: tl-morph-out calc(var(--dur-morph) / 2) var(--ease-out) both;
+}
+
+::view-transition-new(.tl-morph-panel) {
+  animation: tl-morph-in var(--dur-morph) var(--ease-out) both;
+}
+
+/* Back: the card shrinks at the box's width and fades out early; the button fades in, sharp. */
+::view-transition-old(.tl-morph-trigger) {
+  animation: tl-morph-out calc(var(--dur-morph) / 2) var(--ease-out) both;
+}
+
+::view-transition-new(.tl-morph-trigger) {
+  block-size: 100%;
+  object-fit: none;
+  animation: tl-morph-in var(--dur-morph) var(--ease-out) both;
+}
+
+/* No partner on screen (the button is hidden below xl): it moves like the page content. */
+::view-transition-old(.tl-morph):only-child {
+  block-size: auto;
+  object-fit: fill;
+  animation: tl-page-out calc(var(--dur-page) / 2) var(--ease-out) both;
+}
+
+::view-transition-new(.tl-morph):only-child {
+  block-size: auto;
+  object-fit: fill;
+  animation: tl-page-in var(--dur-page) var(--ease-out) both;
+}
+
+@keyframes tl-morph-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tl-morph-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Motion off (OS setting without the `?motion=on` override, or `?motion=off`): instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"])::view-transition-group(*),
+  :root:not([data-motion="on"])::view-transition-old(*),
+  :root:not([data-motion="on"])::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+:root[data-motion="off"]::view-transition-group(*),
+:root[data-motion="off"]::view-transition-old(*),
+:root[data-motion="off"]::view-transition-new(*) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
 }

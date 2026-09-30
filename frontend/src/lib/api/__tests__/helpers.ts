@@ -3,7 +3,11 @@ import { vi } from "vitest";
 
 import type { components } from "../schema";
 
-export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+export function json(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json", ...headers },
@@ -37,6 +41,12 @@ export const ME: components["schemas"]["MeOut"] = {
   role: "user",
   status: "active",
   display_name: "Amira B.",
+  nickname: null,
+  full_name: null,
+  email: null,
+  email_verified: false,
+  account_type: null,
+  has_password: false,
   language: "fr",
   verified_store: false,
   represented_carriers: [],
@@ -64,7 +74,11 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
   buyer_report: null,
   is_self: false,
   photos: { photos_indexed: 12, also_on_other_stores: 3, originals_registered: 0, examples: [] },
-  commerce: { orders_delivered_confirmed: 4, distinct_buyers: 3, ratings: { count: 0, averages: null } },
+  commerce: {
+    orders_delivered_confirmed: 4,
+    distinct_buyers: 3,
+    ratings: { count: 0, averages: null },
+  },
   store: {
     owner_verified: true,
     verified_since: "2026-08-01",
@@ -72,6 +86,7 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
     current_handle: "demo.store",
     previous_handles: ["old.store"],
     name_changes: 1,
+    business_phone: null,
     reviewed_claims: 2,
     answered: 1,
     settled: 1,

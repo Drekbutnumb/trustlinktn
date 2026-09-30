@@ -68,8 +68,10 @@ export interface MotionProviderProps extends SmoothScrollProps {
  * {@link SmoothScroll}.
  */
 export function MotionProvider({ children, lenis, options }: MotionProviderProps) {
+  // The hook also follows the hidden `?motion=` override (usePrefersReducedMotion.ts).
+  const reduced = usePrefersReducedMotion();
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reduced ? "always" : "never"}>
       <SmoothScroll options={lenis ?? options}>{children}</SmoothScroll>
     </MotionConfig>
   );

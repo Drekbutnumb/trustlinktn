@@ -1,0 +1,386 @@
+{
+  "fr": {
+    "signup": {
+      "profile": {
+        "accountType": {
+          "label": "Vous êtes",
+          "buyer": {
+            "title": "Acheteur",
+            "text": "Je vérifie avant de payer."
+          },
+          "store": {
+            "title": "Boutique",
+            "text": "Je vends en ligne et je vérifie mes acheteurs."
+          }
+        },
+        "store": {
+          "label": "Lien de votre boutique",
+          "placeholder": "instagram.com/votre.boutique",
+          "hint": "Facebook, Instagram, TikTok ou Tayara. Juste après : un code à coller dans votre bio."
+        },
+        "privacy": {
+          "private": "privé",
+          "public": "public"
+        },
+        "fullName": {
+          "label": "Nom complet",
+          "placeholder": "Prénom et nom"
+        },
+        "nickname": {
+          "label": "Pseudo",
+          "placeholder": "amira.tn",
+          "hint": "3 à 20 caractères : lettres, chiffres, point, tiret bas.",
+          "noPhone": "Pas de numéro de téléphone dans le pseudo.",
+          "checking": "Vérification…",
+          "available": "Disponible",
+          "takenNow": "Ce pseudo vient d'être pris.",
+          "suggest": "Prendre <ltr>@{suggestion}</ltr>"
+        },
+        "email": {
+          "label": "E-mail",
+          "placeholder": "vous@exemple.tn",
+          "hint": "Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans."
+        },
+        "password": {
+          "label": "Mot de passe",
+          "confirm": "Confirmer",
+          "show": "Afficher le mot de passe",
+          "hide": "Masquer le mot de passe",
+          "match": "Les deux mots de passe correspondent.",
+          "strength": "Solidité du mot de passe",
+          "levels": {
+            "empty": "—",
+            "too_short": "Trop court",
+            "refused": "Refusé",
+            "medium": "Moyen",
+            "strong": "Solide",
+            "very_strong": "Très solide"
+          },
+          "rules": {
+            "length": "Au moins {min} caractères",
+            "common": "Pas un mot de passe courant (123456789, azerty…)",
+            "personal": "Ne contient ni votre pseudo ni votre numéro",
+            "met": "respecté",
+            "unmet": "pas encore respecté"
+          },
+          "compact": "Mot de passe {level, select, medium {moyen} strong {solide} other {très solide}}"
+        },
+        "submit": "Créer mon compte",
+        "submitting": "Création du compte…",
+        "missing": "{count, plural, one {# champ à compléter} other {# champs à compléter}}"
+      },
+      "done": {
+        "buyer": {
+          "text": "Vous pouvez vérifier des numéros, suivre vos commandes et répondre à ce qui vous concerne.",
+          "email": {
+            "title": "Confirmez votre e-mail (facultatif)",
+            "sent": "Lien envoyé à <mono>{email}</mono>",
+            "notSent": "Le lien n'a pas pu partir vers <mono>{email}</mono>. Renvoyez-le.",
+            "resent": "Nouveau lien envoyé à <mono>{email}</mono>",
+            "resend": "Renvoyer"
+          },
+          "continue": {
+            "home": "Retour au scan",
+            "checkNumber": "Vérifier ce numéro",
+            "next": "Continuer"
+          },
+          "account": "Mon espace"
+        },
+        "store": {
+          "text": "Collez ce code dans la bio de <b>{platform} · <ltr>@{handle}</ltr></b>, puis vérifiez. On lit votre page publique.",
+          "textNoHandle": "Collez ce code dans la bio de votre boutique <b>{platform}</b>, puis vérifiez. On lit votre page publique.",
+          "codeLabel": "Code à coller dans votre bio",
+          "copy": "Copier",
+          "copied": "Copié",
+          "verify": "Vérifier maintenant",
+          "checking": "Lecture de votre page…",
+          "later": "Plus tard",
+          "verified": "Code trouvé : vous êtes propriétaire vérifié de <ltr>@{handle}</ltr>.",
+          "verifiedNoHandle": "Code trouvé : vous êtes propriétaire vérifié de cette boutique.",
+          "continue": "Continuer vers ma boutique",
+          "failed": "Code pas encore trouvé sur votre page. Vérifiez que la bio est enregistrée et publique, puis réessayez.",
+          "screenshot": "Pas possible ? Envoyez une capture",
+          "pendingReview": "Un modérateur vérifie votre capture.",
+          "continueHome": "Continuer",
+          "footer": "Le code reste valable {hours} h. Pas possible ? Envoyez une capture de votre page : un modérateur vérifie."
+        }
+      },
+      "errors": {
+        "full_name_invalid": "Entre 2 et 80 caractères.",
+        "nickname_invalid": "3 à 20 caractères : lettres, chiffres, point, tiret bas.",
+        "nickname_reserved": "Ce pseudo est réservé.",
+        "nickname_not_allowed": "Pseudo refusé : pas de numéro de téléphone ni de mot qui juge une personne.",
+        "nickname_taken": "Déjà pris.",
+        "email_invalid": "Cette adresse e-mail ne semble pas correcte.",
+        "email_taken": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+        "password_too_short": "Mot de passe trop court.",
+        "password_too_long": "Mot de passe trop long.",
+        "password_too_common": "Ce mot de passe est trop courant : choisissez-en un autre.",
+        "password_contains_personal": "Le mot de passe ne doit contenir ni votre pseudo ni votre numéro.",
+        "store_url_required": "Une boutique a besoin du lien de sa page.",
+        "not_a_store": "Ce lien n'est pas une page de boutique.",
+        "profile_link_needed": "Collez le lien de la page de la boutique, pas celui d'une publication.",
+        "store_already_verified": "Cette boutique est déjà vérifiée par un autre compte. Un modérateur gère les changements de propriétaire.",
+        "email_unavailable": "L'e-mail n'a pas pu partir. Réessayez dans un moment.",
+        "email_already_verified": "Cette adresse e-mail est déjà confirmée.",
+        "no_email": "Aucune adresse e-mail sur ce compte."
+      }
+    }
+  },
+  "ar": {
+    "signup": {
+      "profile": {
+        "accountType": {
+          "label": "أنت",
+          "buyer": {
+            "title": "مشترٍ",
+            "text": "أتحقّق قبل أن أدفع."
+          },
+          "store": {
+            "title": "متجر",
+            "text": "أبيع عبر الإنترنت وأتحقّق من المشترين."
+          }
+        },
+        "store": {
+          "label": "رابط متجرك",
+          "placeholder": "instagram.com/your.store",
+          "hint": "فيسبوك أو إنستغرام أو تيك توك أو تيارة. بعد ذلك مباشرة: رمز تلصقه في النبذة التعريفية."
+        },
+        "privacy": {
+          "private": "خاص",
+          "public": "عام"
+        },
+        "fullName": {
+          "label": "الاسم الكامل",
+          "placeholder": "الاسم واللقب"
+        },
+        "nickname": {
+          "label": "الاسم المستعار",
+          "placeholder": "amira.tn",
+          "hint": "من 3 إلى 20 حرفًا: حروف لاتينية وأرقام ونقطة وشرطة سفلية.",
+          "noPhone": "لا أرقام هواتف في الاسم المستعار.",
+          "checking": "جارٍ التحقق…",
+          "available": "متاح",
+          "takenNow": "أخذ شخص آخر هذا الاسم للتو.",
+          "suggest": "استخدم <ltr>@{suggestion}</ltr>"
+        },
+        "email": {
+          "label": "البريد الإلكتروني",
+          "placeholder": "you@example.tn",
+          "hint": "سنرسل إليك رابط تأكيد. اختياري: حسابك يعمل من دونه."
+        },
+        "password": {
+          "label": "كلمة المرور",
+          "confirm": "تأكيد",
+          "show": "إظهار كلمة المرور",
+          "hide": "إخفاء كلمة المرور",
+          "match": "كلمتا المرور متطابقتان.",
+          "strength": "قوة كلمة المرور",
+          "levels": {
+            "empty": "—",
+            "too_short": "قصيرة جدًا",
+            "refused": "مرفوضة",
+            "medium": "متوسطة",
+            "strong": "قوية",
+            "very_strong": "قوية جدًا"
+          },
+          "rules": {
+            "length": "{min} أحرف على الأقل",
+            "common": "ليست كلمة مرور شائعة (123456789، azerty…)",
+            "personal": "لا تحتوي على اسمك المستعار ولا على رقمك",
+            "met": "مستوفى",
+            "unmet": "غير مستوفى بعد"
+          },
+          "compact": "كلمة المرور {level, select, medium {متوسطة} strong {قوية} other {قوية جدًا}}"
+        },
+        "submit": "إنشاء حسابي",
+        "submitting": "جارٍ إنشاء الحساب…",
+        "missing": "{count, plural, zero {لا حقول متبقية} one {حقل واحد يجب إكماله} two {حقلان يجب إكمالهما} few {# حقول يجب إكمالها} many {# حقلًا يجب إكماله} other {# حقل يجب إكماله}}"
+      },
+      "done": {
+        "buyer": {
+          "text": "يمكنك التحقق من الأرقام ومتابعة طلباتك والرد على ما يخصّك.",
+          "email": {
+            "title": "أكّد بريدك الإلكتروني (اختياري)",
+            "sent": "أُرسل الرابط إلى <mono>{email}</mono>",
+            "notSent": "تعذّر إرسال الرابط إلى <mono>{email}</mono>. أعد إرساله.",
+            "resent": "أُرسل رابط جديد إلى <mono>{email}</mono>",
+            "resend": "إعادة الإرسال"
+          },
+          "continue": {
+            "home": "العودة إلى الفحص",
+            "checkNumber": "التحقق من هذا الرقم",
+            "next": "متابعة"
+          },
+          "account": "مساحتي"
+        },
+        "store": {
+          "text": "الصق هذا الرمز في النبذة التعريفية لـ <b>{platform} · <ltr>@{handle}</ltr></b>، ثم تحقّق. نقرأ صفحتك العامة.",
+          "textNoHandle": "الصق هذا الرمز في النبذة التعريفية لمتجرك على <b>{platform}</b>، ثم تحقّق. نقرأ صفحتك العامة.",
+          "codeLabel": "الرمز الذي تلصقه في النبذة التعريفية",
+          "copy": "نسخ",
+          "copied": "تم النسخ",
+          "verify": "تحقّق الآن",
+          "checking": "جارٍ قراءة صفحتك…",
+          "later": "لاحقًا",
+          "verified": "تم العثور على الرمز: أنت المالك الموثَّق لـ <ltr>@{handle}</ltr>.",
+          "verifiedNoHandle": "تم العثور على الرمز: أنت المالك الموثَّق لهذا المتجر.",
+          "continue": "المتابعة إلى متجري",
+          "failed": "لم نجد الرمز في صفحتك بعد. تأكّد أن النبذة التعريفية محفوظة وعامة، ثم أعد المحاولة.",
+          "screenshot": "غير ممكن؟ أرسل لقطة شاشة",
+          "pendingReview": "يراجع مشرف لقطة الشاشة التي أرسلتها.",
+          "continueHome": "متابعة",
+          "footer": "يبقى الرمز صالحًا لمدة {hours} ساعة. غير ممكن؟ أرسل لقطة شاشة لصفحتك: يتحقق منها مشرف."
+        }
+      },
+      "errors": {
+        "full_name_invalid": "بين 2 و80 حرفًا.",
+        "nickname_invalid": "من 3 إلى 20 حرفًا: حروف لاتينية وأرقام ونقطة وشرطة سفلية.",
+        "nickname_reserved": "هذا الاسم محجوز.",
+        "nickname_not_allowed": "اسم مرفوض: لا أرقام هواتف ولا كلمات تحكم على شخص.",
+        "nickname_taken": "مأخوذ مسبقًا.",
+        "email_invalid": "يبدو أن عنوان البريد الإلكتروني هذا غير صحيح.",
+        "email_taken": "عنوان البريد الإلكتروني هذا مستخدم في حساب آخر.",
+        "password_too_short": "كلمة المرور قصيرة جدًا.",
+        "password_too_long": "كلمة المرور طويلة جدًا.",
+        "password_too_common": "كلمة المرور هذه شائعة جدًا: اختر غيرها.",
+        "password_contains_personal": "يجب ألا تحتوي كلمة المرور على اسمك المستعار ولا على رقمك.",
+        "store_url_required": "يحتاج المتجر إلى رابط صفحته.",
+        "not_a_store": "هذا الرابط ليس صفحة متجر.",
+        "profile_link_needed": "الصق رابط صفحة المتجر، لا رابط منشور.",
+        "store_already_verified": "هذا المتجر موثَّق من حساب آخر. يتولى مشرف تغييرات الملكية.",
+        "email_unavailable": "تعذّر إرسال البريد. أعد المحاولة بعد قليل.",
+        "email_already_verified": "عنوان البريد الإلكتروني هذا مؤكَّد مسبقًا.",
+        "no_email": "لا يوجد بريد إلكتروني في هذا الحساب."
+      }
+    }
+  },
+  "en": {
+    "signup": {
+      "profile": {
+        "accountType": {
+          "label": "You are",
+          "buyer": {
+            "title": "Buyer",
+            "text": "I check before I pay."
+          },
+          "store": {
+            "title": "Store",
+            "text": "I sell online and I check my buyers."
+          }
+        },
+        "store": {
+          "label": "Your store's link",
+          "placeholder": "instagram.com/your.store",
+          "hint": "Facebook, Instagram, TikTok or Tayara. Right after: a code to paste in your bio."
+        },
+        "privacy": {
+          "private": "private",
+          "public": "public"
+        },
+        "fullName": {
+          "label": "Full name",
+          "placeholder": "First and last name"
+        },
+        "nickname": {
+          "label": "Nickname",
+          "placeholder": "amira.tn",
+          "hint": "3 to 20 characters: letters, digits, dot, underscore.",
+          "noPhone": "No phone number in the nickname.",
+          "checking": "Checking…",
+          "available": "Available",
+          "takenNow": "This nickname was just taken.",
+          "suggest": "Take <ltr>@{suggestion}</ltr>"
+        },
+        "email": {
+          "label": "Email",
+          "placeholder": "you@example.tn",
+          "hint": "We'll send you a confirmation link. Optional: your account works without it."
+        },
+        "password": {
+          "label": "Password",
+          "confirm": "Confirm",
+          "show": "Show password",
+          "hide": "Hide password",
+          "match": "Both passwords match.",
+          "strength": "Password strength",
+          "levels": {
+            "empty": "—",
+            "too_short": "Too short",
+            "refused": "Refused",
+            "medium": "Fair",
+            "strong": "Strong",
+            "very_strong": "Very strong"
+          },
+          "rules": {
+            "length": "At least {min} characters",
+            "common": "Not a common password (123456789, qwerty…)",
+            "personal": "Contains neither your nickname nor your number",
+            "met": "met",
+            "unmet": "not met yet"
+          },
+          "compact": "{level, select, medium {Fair} strong {Strong} other {Very strong}} password"
+        },
+        "submit": "Create my account",
+        "submitting": "Creating your account…",
+        "missing": "{count, plural, one {# field to complete} other {# fields to complete}}"
+      },
+      "done": {
+        "buyer": {
+          "text": "You can check numbers, follow your orders and answer what concerns you.",
+          "email": {
+            "title": "Confirm your email (optional)",
+            "sent": "Link sent to <mono>{email}</mono>",
+            "notSent": "The link couldn't be sent to <mono>{email}</mono>. Send it again.",
+            "resent": "New link sent to <mono>{email}</mono>",
+            "resend": "Resend"
+          },
+          "continue": {
+            "home": "Back to the scan",
+            "checkNumber": "Check this number",
+            "next": "Continue"
+          },
+          "account": "My space"
+        },
+        "store": {
+          "text": "Paste this code in the bio of <b>{platform} · <ltr>@{handle}</ltr></b>, then check. We read your public page.",
+          "textNoHandle": "Paste this code in your store's <b>{platform}</b> bio, then check. We read your public page.",
+          "codeLabel": "Code to paste in your bio",
+          "copy": "Copy",
+          "copied": "Copied",
+          "verify": "Check now",
+          "checking": "Reading your page…",
+          "later": "Later",
+          "verified": "Code found: you are the verified owner of <ltr>@{handle}</ltr>.",
+          "verifiedNoHandle": "Code found: you are the verified owner of this store.",
+          "continue": "Continue to my store",
+          "failed": "Code not found on your page yet. Check that the bio is saved and public, then try again.",
+          "screenshot": "Not possible? Send a screenshot",
+          "pendingReview": "A moderator is checking your screenshot.",
+          "continueHome": "Continue",
+          "footer": "The code stays valid for {hours} h. Not possible? Send a screenshot of your page: a moderator checks it."
+        }
+      },
+      "errors": {
+        "full_name_invalid": "Between 2 and 80 characters.",
+        "nickname_invalid": "3 to 20 characters: letters, digits, dot, underscore.",
+        "nickname_reserved": "This nickname is reserved.",
+        "nickname_not_allowed": "Nickname refused: no phone number and no word that judges a person.",
+        "nickname_taken": "Already taken.",
+        "email_invalid": "This email address doesn't look right.",
+        "email_taken": "This email address is already used by another account.",
+        "password_too_short": "Password too short.",
+        "password_too_long": "Password too long.",
+        "password_too_common": "This password is too common: pick another one.",
+        "password_contains_personal": "The password must contain neither your nickname nor your number.",
+        "store_url_required": "A store needs the link to its page.",
+        "not_a_store": "This link is not a store page.",
+        "profile_link_needed": "Paste the link to the store's page, not to a post.",
+        "store_already_verified": "This store is already verified by another account. A moderator handles ownership changes.",
+        "email_unavailable": "The email couldn't be sent. Try again in a moment.",
+        "email_already_verified": "This email address is already confirmed.",
+        "no_email": "No email address on this account."
+      }
+    }
+  }
+}

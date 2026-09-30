@@ -72,12 +72,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word::after {
-    animation: none;
-    transform: scaleX(1);
-  }
-
-  .marker {
-    transition: none;
+  :root:not([data-motion="on"]) {
+    .word::after {
+      animation: none;
+      transform: scaleX(1);
+    }
+  
+    .marker {
+      transition: none;
+    }
   }
 }

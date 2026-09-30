@@ -1,0 +1,254 @@
+{
+  "fr": {
+    "signup": {
+      "stack": {
+        "eyebrow": "Créer un compte",
+        "stepsLabel": "Étapes de l'inscription",
+        "headline": {
+          "phone": "Créez votre compte.",
+          "code": "Presque là.",
+          "profile": "Plus qu'une étape.",
+          "doneBuyer": "Bienvenue, <handle>@{nickname}</handle>.",
+          "doneStore": "Dernière étape : votre boutique."
+        },
+        "stepOf": "étape {n} / {total}",
+        "finished": "terminé",
+        "steps": {
+          "phone": {
+            "name": "Téléphone",
+            "title": "Votre numéro"
+          },
+          "code": {
+            "name": "Code SMS",
+            "title": "Le code reçu par SMS",
+            "hint": "après votre numéro",
+            "done": "confirmé"
+          },
+          "profile": {
+            "name": "Profil",
+            "title": "Votre profil",
+            "hint": "nom, pseudo, e-mail, mot de passe",
+            "done": "<handle>@{nickname}</handle> · {type, select, store {boutique} other {acheteur}}"
+          }
+        },
+        "ending": {
+          "buyer": "Compte créé",
+          "store": "Vérifiez votre boutique"
+        },
+        "encrypted": "chiffré",
+        "edit": "Modifier",
+        "editLabel": "Modifier le numéro",
+        "retryIn": "Trop de demandes. Réessayez dans <clock>{time}</clock>."
+      },
+      "phone": {
+        "intro": "Un code SMS confirme que c'est bien vous. Votre numéro n'est jamais affiché, pas même masqué.",
+        "label": "Numéro de téléphone",
+        "placeholder": "22 123 456",
+        "hint": "Numéros tunisiens uniquement (8 chiffres).",
+        "complete": "Numéro complet",
+        "submit": "Recevoir le code par SMS",
+        "sending": "Envoi du code…"
+      },
+      "code": {
+        "sentTo": "Envoyé au <num>{phone}</num>.",
+        "notMine": "Ce n'est pas mon numéro",
+        "label": "Code reçu par SMS",
+        "hint": "Collez ou tapez le code : il part tout seul au 6e chiffre.",
+        "checking": "Vérification…",
+        "wrong": "Code incorrect · {count, plural, one {# essai restant} other {# essais restants}}",
+        "locked": "Trop d'essais : demandez un nouveau code.",
+        "ok": "Numéro confirmé",
+        "expired": "Code expiré : demandez-en un nouveau.",
+        "expiresIn": "Expire dans <mono>{time}</mono>",
+        "resend": "Renvoyer le code",
+        "resendIn": "Renvoyer ({time})",
+        "resending": "Envoi…",
+        "exists": {
+          "title": "Ce numéro a déjà un compte",
+          "text": "Connectez-vous avec ce numéro pour retrouver votre compte.",
+          "signIn": "Se connecter",
+          "change": "Utiliser un autre numéro"
+        }
+      },
+      "errors": {
+        "phone_not_tunisian": "Numéros tunisiens uniquement (+216).",
+        "invalid_identifier": "Numéro ou lien non reconnu : vérifiez-le.",
+        "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+        "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+        "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+        "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+        "signup_token_invalid": "Session expirée, recommencez.",
+        "unknown": "Une erreur est survenue. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "signup": {
+      "stack": {
+        "eyebrow": "إنشاء حساب",
+        "stepsLabel": "مراحل التسجيل",
+        "headline": {
+          "phone": "أنشئ حسابك.",
+          "code": "أوشكت على الانتهاء.",
+          "profile": "بقيت خطوة واحدة.",
+          "doneBuyer": "مرحبًا، <handle>@{nickname}</handle>.",
+          "doneStore": "الخطوة الأخيرة: متجرك."
+        },
+        "stepOf": "الخطوة {n} / {total}",
+        "finished": "اكتمل",
+        "steps": {
+          "phone": {
+            "name": "الهاتف",
+            "title": "رقمك"
+          },
+          "code": {
+            "name": "رمز SMS",
+            "title": "الرمز المستلَم عبر SMS",
+            "hint": "بعد إدخال رقمك",
+            "done": "مؤكَّد"
+          },
+          "profile": {
+            "name": "الملف الشخصي",
+            "title": "ملفك الشخصي",
+            "hint": "الاسم، الاسم المستعار، البريد الإلكتروني، كلمة المرور",
+            "done": "<handle>@{nickname}</handle> · {type, select, store {متجر} other {مشترٍ}}"
+          }
+        },
+        "ending": {
+          "buyer": "تم إنشاء الحساب",
+          "store": "تحقَّق من متجرك"
+        },
+        "encrypted": "مشفَّر",
+        "edit": "تعديل",
+        "editLabel": "تعديل الرقم",
+        "retryIn": "طلبات كثيرة. أعد المحاولة بعد <clock>{time}</clock>."
+      },
+      "phone": {
+        "intro": "رمز عبر SMS يؤكد أنك صاحب الرقم. رقمك لا يُعرض أبدًا، ولا حتى مخفيًا جزئيًا.",
+        "label": "رقم الهاتف",
+        "placeholder": "22 123 456",
+        "hint": "أرقام تونسية فقط (8 أرقام).",
+        "complete": "الرقم مكتمل",
+        "submit": "استلام الرمز عبر SMS",
+        "sending": "جارٍ إرسال الرمز…"
+      },
+      "code": {
+        "sentTo": "أُرسل إلى <num>{phone}</num>.",
+        "notMine": "هذا ليس رقمي",
+        "label": "الرمز المستلَم عبر SMS",
+        "hint": "الصق الرمز أو اكتبه: يُرسَل تلقائيًا عند الرقم السادس.",
+        "checking": "جارٍ التحقق…",
+        "wrong": "رمز غير صحيح · {count, plural, zero {لم تتبقَّ أي محاولة} one {تبقّت محاولة واحدة} two {تبقّت محاولتان} few {تبقّت # محاولات} many {تبقّت # محاولة} other {تبقّت # محاولة}}",
+        "locked": "محاولات كثيرة: اطلب رمزًا جديدًا.",
+        "ok": "تم تأكيد الرقم",
+        "expired": "انتهت صلاحية الرمز: اطلب رمزًا جديدًا.",
+        "expiresIn": "تنتهي صلاحيته خلال <mono>{time}</mono>",
+        "resend": "إعادة إرسال الرمز",
+        "resendIn": "إعادة الإرسال ({time})",
+        "resending": "جارٍ الإرسال…",
+        "exists": {
+          "title": "لهذا الرقم حساب بالفعل",
+          "text": "سجِّل الدخول بهذا الرقم لتصل إلى حسابك.",
+          "signIn": "تسجيل الدخول",
+          "change": "استخدام رقم آخر"
+        }
+      },
+      "errors": {
+        "phone_not_tunisian": "أرقام تونسية فقط (+216).",
+        "invalid_identifier": "رقم أو رابط غير معروف: تحقَّق منه.",
+        "rate_limited": "طلبات كثيرة. أعد المحاولة بعد بضع دقائق.",
+        "network_error": "تعذّر الاتصال. تحقَّق من الشبكة وأعد المحاولة.",
+        "service_unavailable": "الخدمات قيد التشغيل. أعد المحاولة بعد بضع ثوانٍ.",
+        "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
+        "invalid_input": "تم رفض المعلومات: تحقَّق منها وأعد المحاولة.",
+        "signup_token_invalid": "انتهت الجلسة، ابدأ من جديد.",
+        "unknown": "حدث خطأ. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "signup": {
+      "stack": {
+        "eyebrow": "Create an account",
+        "stepsLabel": "Sign-up steps",
+        "headline": {
+          "phone": "Create your account.",
+          "code": "Almost there.",
+          "profile": "One more step.",
+          "doneBuyer": "Welcome, <handle>@{nickname}</handle>.",
+          "doneStore": "Last step: your store."
+        },
+        "stepOf": "step {n} / {total}",
+        "finished": "done",
+        "steps": {
+          "phone": {
+            "name": "Phone",
+            "title": "Your number"
+          },
+          "code": {
+            "name": "SMS code",
+            "title": "The code sent by SMS",
+            "hint": "after your number",
+            "done": "confirmed"
+          },
+          "profile": {
+            "name": "Profile",
+            "title": "Your profile",
+            "hint": "name, nickname, e-mail, password",
+            "done": "<handle>@{nickname}</handle> · {type, select, store {store} other {buyer}}"
+          }
+        },
+        "ending": {
+          "buyer": "Account created",
+          "store": "Verify your store"
+        },
+        "encrypted": "encrypted",
+        "edit": "Change",
+        "editLabel": "Change the number",
+        "retryIn": "Too many requests. Try again in <clock>{time}</clock>."
+      },
+      "phone": {
+        "intro": "An SMS code confirms it's really you. Your number is never shown, not even masked.",
+        "label": "Phone number",
+        "placeholder": "22 123 456",
+        "hint": "Tunisian numbers only (8 digits).",
+        "complete": "Number complete",
+        "submit": "Get the code by SMS",
+        "sending": "Sending the code…"
+      },
+      "code": {
+        "sentTo": "Sent to <num>{phone}</num>.",
+        "notMine": "That's not my number",
+        "label": "Code received by SMS",
+        "hint": "Paste or type the code: it goes out on its own at the 6th digit.",
+        "checking": "Checking…",
+        "wrong": "Wrong code · {count, plural, one {# attempt left} other {# attempts left}}",
+        "locked": "Too many attempts: ask for a new code.",
+        "ok": "Number confirmed",
+        "expired": "Code expired: ask for a new one.",
+        "expiresIn": "Expires in <mono>{time}</mono>",
+        "resend": "Resend the code",
+        "resendIn": "Resend ({time})",
+        "resending": "Sending…",
+        "exists": {
+          "title": "This number already has an account",
+          "text": "Sign in with this number to get back to your account.",
+          "signIn": "Sign in",
+          "change": "Use another number"
+        }
+      },
+      "errors": {
+        "phone_not_tunisian": "Tunisian numbers only (+216).",
+        "invalid_identifier": "Number or link not recognised: check it.",
+        "rate_limited": "Too many requests. Try again in a few minutes.",
+        "network_error": "Can't connect. Check your network and try again.",
+        "service_unavailable": "The services are starting. Try again in a few seconds.",
+        "internal_error": "Something went wrong on our side. Try again.",
+        "invalid_input": "Information refused: check it and try again.",
+        "signup_token_invalid": "Session expired, start again.",
+        "unknown": "Something went wrong. Try again."
+      }
+    }
+  }
+}

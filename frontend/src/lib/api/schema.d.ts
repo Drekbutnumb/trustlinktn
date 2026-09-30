@@ -57,8 +57,8 @@ export interface paths {
         put?: never;
         /**
          * Send a sign-in code by SMS
-         * @description Anyone. Sends a 6-digit code to the number (sign-up and sign-in are the same flow).
-         *     Returns how long the code stays valid.
+         * @description Anyone. Sends a 6-digit sign-in code to the number (same answer whether or not it
+         *     has an account). Returns how long the code stays valid. New accounts use `/signup/*`.
          *
          *     Errors: `422 invalid_identifier` (not a phone number), `429 rate_limited`.
          */
@@ -80,11 +80,12 @@ export interface paths {
         put?: never;
         /**
          * Sign in with the SMS code
-         * @description Anyone with the code. The first verified sign-in creates the account (`is_new`).
+         * @description Anyone with the code, for an existing account (sign-up never happens here).
          *     Returns the access token (and the refresh token: body for mobile, cookie for web).
          *
          *     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
-         *     codes), `403 account_inactive`, `422 invalid_identifier`.
+         *     codes), `404 no_account` (the number has no account: sign up; said only after the
+         *     code is proven), `403 account_inactive`, `422 invalid_identifier`.
          */
         post: operations["verifyOtp"];
         delete?: never;
@@ -141,6 +142,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/signup/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign-up step 1: text a code to the phone
+         * @description Anyone. Sends a 6-digit code to a Tunisian number. Same answer whether or not the
+         *     number has an account. Returns how long the code stays valid.
+         *
+         *     Errors: `422 phone_not_tunisian`, `422 invalid_identifier`, `429 rate_limited`.
+         */
+        post: operations["signupStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup/verify-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign-up step 2: confirm the phone with the code
+         * @description Anyone with the code. Returns a single-use sign-up token for the form (valid
+         *     `expires_in` seconds).
+         *
+         *     Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
+         *     already has an account: sign in; said only after the code is proven), `422
+         *     invalid_identifier`.
+         */
+        post: operations["signupVerifyPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign-up step 3: create the account
+         * @description Anyone holding a sign-up token. Creates the account and signs in (`is_new`: true;
+         *     web gets the refresh cookie). Store accounts also get their store verification code
+         *     (`store_challenge`). A confirmation email is sent; the account works before it.
+         *
+         *     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
+         *     account_exists`, `409 nickname_taken`, `409 email_taken`, `409
+         *     store_already_verified`, `422 full_name_invalid`, `422 nickname_invalid`, `422
+         *     nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
+         *     email_invalid`, `422 password_too_short`, `422 password_too_long`, `422
+         *     password_too_common`, `422 password_contains_personal` (nickname or phone digits),
+         *     `422 store_url_required`, `422 not_a_store`, `422 profile_link_needed`, `422
+         *     invalid_identifier` (store link not understood).
+         */
+        post: operations["signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/nickname-available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Can I take this nickname?
+         * @description Anyone (the sign-up form, while typing). `reason` says why not.
+         *
+         *     Errors: `429 rate_limited`.
+         */
+        get: operations["nicknameAvailable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a password
+         * @description Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
+         *     password. Returns the tokens like `/otp/verify` (refresh cookie for web).
+         *
+         *     Errors: `401 invalid_credentials`, `429 rate_limited` (too many failures for this
+         *     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password: send a code by SMS
+         * @description Anyone. Tunisian numbers only. Same answer whether the number has an account.
+         *
+         *     Errors: `422 phone_not_tunisian` / `invalid_identifier`, `429 rate_limited`.
+         */
+        post: operations["resetStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password: check the code
+         * @description Anyone with the code. Returns a single-use reset token (15 min).
+         *
+         *     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
+         *     after the code is proven).
+         */
+        post: operations["resetVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password: set it
+         * @description Anyone with a reset token. Sets the new password (sign-up rules), signs every other
+         *     session out and signs this device in.
+         *
+         *     Errors: `401 reset_token_invalid`, `422 password_too_short` / `password_too_long` /
+         *     `password_too_common` / `password_contains_personal`, `403 account_inactive`.
+         */
+        post: operations["resetComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the email address
+         * @description Anyone with the link (no sign-in needed): the web page `/verify-email?token=...`
+         *     posts the token. Opening a link again after the address is confirmed answers
+         *     success too.
+         *
+         *     Errors: `400 email_token_invalid` (unknown, used, expired or replaced by a newer
+         *     link, or the account's email changed since).
+         */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a new email confirmation link
+         * @description Signed in (suspended accounts too). Emails a new link; older links stop working.
+         *
+         *     Errors: `400 no_email`, `409 email_already_verified`, `429 rate_limited` (setting
+         *     `email_resend_per_user_hour`), `503 email_unavailable` (the email server did not
+         *     accept it).
+         */
+        post: operations["resendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -150,9 +394,9 @@ export interface paths {
         };
         /**
          * My account
-         * @description Signed-in user (a suspended account too). Returns the profile (masked phone),
-         *     status and what the app should show: store tools, represented delivery companies,
-         *     unread notifications.
+         * @description Signed-in user (a suspended account too). Returns the profile (masked phone; my
+         *     own full name and email in full), status and what the app should show: store tools,
+         *     represented delivery companies, unread notifications. Never the phone in clear.
          */
         get: operations["getMe"];
         put?: never;
@@ -997,6 +1241,80 @@ export interface paths {
          */
         post: operations["decideOwnership"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{profile_id}/business-phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code to the store's business number
+         * @description The store's verified owner (valid ownership). Texts a 6-digit code to the number
+         *     the store wants to show publicly. Your own account phone stays private: the
+         *     business number is a separate, public one.
+         *
+         *     Errors: `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
+         *     invalid_identifier`, `429 rate_limited`.
+         */
+        post: operations["startBusinessPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{profile_id}/business-phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm and publish the store's business number
+         * @description The store's verified owner. Checks the code and makes the number the store's
+         *     public one (store lookup, trust card), replacing the previous one (kept in history).
+         *     The number is linked to the store in the identity graph.
+         *
+         *     Errors: `401 otp_invalid` (wrong, expired or not requested), `401 otp_locked`,
+         *     `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
+         *     invalid_identifier`.
+         */
+        post: operations["verifyBusinessPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{profile_id}/business-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the store's business number
+         * @description The store's owner (also after the verification lapsed). The number stops showing
+         *     publicly and is unlinked from the store (kept in history).
+         *
+         *     Errors: `403 not_store_owner`, `404 not_found` (unknown store or no number).
+         */
+        delete: operations["removeBusinessPhone"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2811,8 +3129,9 @@ export interface paths {
         /**
          * A store's trust card
          * @description Anyone, no sign-in (page /c/{slug}). Live facts about a verified store: owner
-         *     verified since, other stores of the same owner, name changes, claims by buyers
-         *     (evidence-state tier, no score), photos, delivered orders, ratings. Counts a view.
+         *     verified since, its business number, other stores of the same owner, name changes,
+         *     claims by buyers (evidence-state tier, no score), photos, delivered orders, ratings.
+         *     Counts a view.
          *
          *     Errors: `404 not_found` (unknown, revoked, or the store's verification lapsed).
          */
@@ -2860,7 +3179,8 @@ export interface paths {
         /**
          * Check it's really this store
          * @description Anyone, no sign-in. "Check it's really them": does this number or link belong to
-         *     the card's store? Match / no match, never which number it is.
+         *     the card's store (its links, its business number, numbers linked to it)? Match /
+         *     no match, never which number it is.
          *
          *     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP).
          */
@@ -5953,6 +6273,44 @@ export interface components {
              */
             generated_at: string;
         };
+        /** BusinessPhoneOut */
+        BusinessPhoneOut: {
+            /** Business Phone */
+            business_phone: string;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
+        /** BusinessPhoneStartIn */
+        BusinessPhoneStartIn: {
+            /**
+             * Phone
+             * @description Tunisian number (+216) to show on the store and its trust card
+             * @example +216 22 123 456
+             */
+            phone: string;
+        };
+        /** BusinessPhoneStartOut */
+        BusinessPhoneStartOut: {
+            /** Expires In */
+            expires_in: number;
+        };
+        /** BusinessPhoneVerifyIn */
+        BusinessPhoneVerifyIn: {
+            /**
+             * Phone
+             * @description Tunisian number (+216) to show on the store and its trust card
+             * @example +216 22 123 456
+             */
+            phone: string;
+            /**
+             * Code
+             * @description 6-digit code sent by SMS
+             */
+            code: string;
+        };
         /** BuyerReportItemOut */
         BuyerReportItemOut: {
             /** Month */
@@ -7058,6 +7416,30 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** EmailResendOut */
+        EmailResendOut: {
+            /**
+             * Sent
+             * @default true
+             */
+            sent: boolean;
+        };
+        /** EmailVerifyIn */
+        EmailVerifyIn: {
+            /**
+             * Token
+             * @description the `token` query value of the email link
+             */
+            token: string;
+        };
+        /** EmailVerifyOut */
+        EmailVerifyOut: {
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
+        };
         /** EntryIn */
         EntryIn: {
             /**
@@ -7475,6 +7857,26 @@ export interface components {
              */
             key: string;
         };
+        /** LoginIn */
+        LoginIn: {
+            /**
+             * Identifier
+             * @description phone number (Tunisian by default) or e-mail address
+             * @example 22 510 101
+             * @example amira@exemple.tn
+             */
+            identifier: string;
+            /** Password */
+            password: string;
+            /** Device Key */
+            device_key?: string | null;
+            /**
+             * Platform
+             * @default web
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+        };
         /** LookupOut */
         LookupOut: {
             /** Kind */
@@ -7550,6 +7952,18 @@ export interface components {
             status: string;
             /** Display Name */
             display_name: string | null;
+            /** Nickname */
+            nickname: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Email Verified */
+            email_verified: boolean;
+            /** Account Type */
+            account_type: string | null;
+            /** Has Password */
+            has_password: boolean;
             /** Language */
             language: string;
             /** Verified Store */
@@ -8024,6 +8438,11 @@ export interface components {
         };
         /** MyStoreOut */
         MyStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
             store: components["schemas"]["StoreOut"];
             /**
              * Verified Since
@@ -8039,6 +8458,18 @@ export interface components {
             active: boolean;
             /** Badge */
             badge: string;
+            /** Business Phone */
+            business_phone: string | null;
+        };
+        /** NicknameAvailableOut */
+        NicknameAvailableOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Reason
+             * @description null | nickname_invalid | nickname_reserved | nickname_not_allowed | nickname_taken
+             */
+            reason?: string | null;
         };
         /** NotInterestedIn */
         NotInterestedIn: {
@@ -8940,8 +9371,8 @@ export interface components {
              * Format: date-time
              */
             verified_until: string;
-            /** Owner Phone */
-            owner_phone: string;
+            /** Business Phone */
+            business_phone: string | null;
             /** Other Stores */
             other_stores: components["schemas"]["StoreOut"][];
             /** Name Changes */
@@ -9402,6 +9833,49 @@ export interface components {
              */
             note: string;
         };
+        /** ResetIn */
+        ResetIn: {
+            /** Reset Token */
+            reset_token: string;
+            /** Password */
+            password: string;
+            /** Device Key */
+            device_key?: string | null;
+            /**
+             * Platform
+             * @default web
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+        };
+        /** ResetStartIn */
+        ResetStartIn: {
+            /**
+             * Phone
+             * @description Phone number, any usual writing (Tunisian by default: +216 is added)
+             */
+            phone: string;
+        };
+        /** ResetTokenOut */
+        ResetTokenOut: {
+            /**
+             * Reset Token
+             * @description single use; send it with the new password
+             */
+            reset_token: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** ResetVerifyIn */
+        ResetVerifyIn: {
+            /**
+             * Phone
+             * @description Phone number, any usual writing (Tunisian by default: +216 is added)
+             */
+            phone: string;
+            /** Code */
+            code: string;
+        };
         /** ResolutionOut */
         ResolutionOut: {
             /**
@@ -9683,6 +10157,156 @@ export interface components {
             /** Tier */
             tier: string;
         };
+        /**
+         * SignupChallengeOut
+         * @description Store ownership verification started with the account (see /stores/ownership).
+         */
+        SignupChallengeOut: {
+            /** Challenge Id */
+            challenge_id: string;
+            /**
+             * Code
+             * @description put it in the store's bio, then run the check
+             */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+        };
+        /** SignupIn */
+        SignupIn: {
+            /** Signup Token */
+            signup_token: string;
+            /**
+             * Full Name
+             * @description private: only you and staff see it
+             */
+            full_name: string;
+            /**
+             * Nickname
+             * @description public name: 3-20 characters, a-z 0-9 . _ (stored lowercase), unique; no phone number, label word or reserved name
+             */
+            nickname: string;
+            /**
+             * Email
+             * @description private; confirming it is optional
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /**
+             * Account Type
+             * @enum {string}
+             */
+            account_type: "buyer" | "store";
+            /**
+             * Store Url
+             * @description store accounts: the store's profile link (verification starts now)
+             */
+            store_url?: string | null;
+            /**
+             * Language
+             * @default fr
+             * @enum {string}
+             */
+            language: "ar" | "fr" | "en";
+            /**
+             * Device Key
+             * @description stable random id the app keeps per device (sessions list per device)
+             */
+            device_key?: string | null;
+            /**
+             * Platform
+             * @default web
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+        };
+        /** SignupOut */
+        SignupOut: {
+            /**
+             * Access Token
+             * @description send as `Authorization: Bearer <token>`
+             */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /**
+             * Expires In
+             * @description seconds before the access token expires
+             */
+            expires_in: number;
+            /**
+             * Refresh Token
+             * @description null for web clients (httpOnly cookie instead)
+             */
+            refresh_token?: string | null;
+            /** User Id */
+            user_id: string;
+            /**
+             * Role
+             * @description user | moderator | admin
+             */
+            role: string;
+            /**
+             * Is New
+             * @description true: this request created the account
+             * @default false
+             */
+            is_new: boolean;
+            /**
+             * Email Verification Sent
+             * @description a confirmation link is on its way
+             */
+            email_verification_sent: boolean;
+            store_challenge?: components["schemas"]["SignupChallengeOut"] | null;
+        };
+        /** SignupStartIn */
+        SignupStartIn: {
+            /**
+             * Phone
+             * @description Tunisian phone number (+216), any usual writing
+             * @example +216 20 123 456
+             */
+            phone: string;
+        };
+        /** SignupTokenOut */
+        SignupTokenOut: {
+            /**
+             * Signup Token
+             * @description send it with the form (single use)
+             */
+            signup_token: string;
+            /**
+             * Expires In
+             * @description seconds left to send the form
+             */
+            expires_in: number;
+        };
+        /** SignupVerifyIn */
+        SignupVerifyIn: {
+            /**
+             * Phone
+             * @description Tunisian phone number (+216), any usual writing
+             * @example +216 20 123 456
+             */
+            phone: string;
+            /**
+             * Code
+             * @description the 6-digit code sent by SMS
+             * @example 123456
+             */
+            code: string;
+        };
         /** SimilarOut */
         SimilarOut: {
             /**
@@ -9943,6 +10567,8 @@ export interface components {
             previous_handles: string[];
             /** Name Changes */
             name_changes: number;
+            /** Business Phone */
+            business_phone: string | null;
             /** Reviewed Claims */
             reviewed_claims: number;
             /** Answered */
@@ -10200,7 +10826,7 @@ export interface components {
             role: string;
             /**
              * Is New
-             * @description true: this sign-in created the account
+             * @description true: this request created the account
              * @default false
              */
             is_new: boolean;
@@ -10696,6 +11322,430 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    signupStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    signupVerifyPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupTokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    signup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    nicknameAvailable: {
+        parameters: {
+            query: {
+                /** @description public name: 3-20 characters, a-z 0-9 . _ (stored lowercase), unique; no phone number, label word or reserved name */
+                nickname: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NicknameAvailableOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resetStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpRequestOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resetVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetTokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resetComplete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailVerifyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resendEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailResendOut"];
+                };
             };
             /** @description Error: see `error.code` */
             "4XX": {
@@ -12164,6 +13214,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ChallengeOut"];
                 };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    startBusinessPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessPhoneStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPhoneStartOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    verifyBusinessPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessPhoneVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPhoneOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeBusinessPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error: see `error.code` */
             "4XX": {

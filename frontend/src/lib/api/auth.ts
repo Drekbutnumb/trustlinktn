@@ -34,7 +34,10 @@ export interface AuthCallOptions {
  * Errors: `invalid_identifier` 422, `rate_limited` 429 (3 codes / 10 min, 10 / day
  * per number, 20 / hour per IP).
  */
-export function requestOtp(phone: string, options: AuthCallOptions = {}): Promise<OtpRequestResult> {
+export function requestOtp(
+  phone: string,
+  options: AuthCallOptions = {},
+): Promise<OtpRequestResult> {
   return unwrap(
     api.POST("/api/v1/auth/otp/request", { body: { phone: phone.trim() }, signal: options.signal }),
   );
@@ -150,4 +153,172 @@ export async function logout(options: AuthCallOptions = {}): Promise<void> {
   } finally {
     store.markSignedOut();
   }
+}
+
+// ---------- sign-up (api map 4.0) ----------
+
+export type SignupForm = Omit<Schemas["SignupIn"], "signup_token" | "device_key" | "platform">;
+export type SignupResult = Schemas["SignupOut"];
+export type SignupChallenge = Schemas["SignupChallengeOut"];
+export type NicknameAvailability = Schemas["NicknameAvailableOut"];
+
+/**
+ * `POST /auth/signup/start {phone}` -> 202 `{expires_in}`. Tunisian numbers only. Same answer
+ * whether the number has an account (no enumeration before the code is proven).
+ *
+ * Errors: `phone_not_tunisian` / `invalid_identifier` 422, `rate_limited` 429.
+ */
+export function signupStart(
+  phone: string,
+  options: AuthCallOptions = {},
+): Promise<OtpRequestResult> {
+  return unwrap(
+    api.POST("/api/v1/auth/signup/start", {
+      body: { phone: phone.trim() },
+      signal: options.signal,
+    }),
+  );
+}
+
+/**
+ * `POST /auth/signup/verify-phone {phone, code}` -> `{signup_token, expires_in}` (single use).
+ *
+ * Errors: `otp_invalid` 401 (`details.attempts_left`), `otp_locked` 401, `account_exists` 409
+ * (only after the code is proven: offer sign-in).
+ */
+export function signupVerifyPhone(
+  phone: string,
+  code: string,
+  options: AuthCallOptions = {},
+): Promise<Schemas["SignupTokenOut"]> {
+  return unwrap(
+    api.POST("/api/v1/auth/signup/verify-phone", {
+      body: { phone: phone.trim(), code: code.replace(/\s+/g, "") },
+      signal: options.signal,
+    }),
+  );
+}
+
+/**
+ * `POST /auth/signup` -> 201 signed in (refresh cookie for web) + `email_verification_sent`,
+ * `store_challenge` (store accounts). Stores the access token; `getMe()` fills the user.
+ * A refused form can be fixed and resent with the same token.
+ *
+ * Errors: `signup_token_invalid` 401; 409 `account_exists` / `nickname_taken` / `email_taken` /
+ * `store_already_verified`; 422 `full_name_invalid`, `nickname_invalid` / `nickname_reserved` /
+ * `nickname_not_allowed`, `email_invalid`, `password_too_short` / `password_too_long` /
+ * `password_too_common` / `password_contains_personal`, `store_url_required`, `not_a_store`,
+ * `profile_link_needed`, `invalid_identifier`.
+ */
+export async function signup(
+  signupToken: string,
+  form: SignupForm,
+  options: AuthCallOptions = {},
+): Promise<SignupResult> {
+  const store = options.store ?? authStore;
+  const result = await unwrap(
+    api.POST("/api/v1/auth/signup", {
+      body: { ...form, signup_token: signupToken, device_key: getDeviceKey(), platform: "web" },
+      signal: options.signal,
+    }),
+  );
+  store.setToken(result.access_token);
+  return result;
+}
+
+/** `GET /auth/nickname-available?nickname=` -> `{available, reason}` (30 / min per IP). */
+export function nicknameAvailable(
+  nickname: string,
+  options: AuthCallOptions = {},
+): Promise<NicknameAvailability> {
+  return unwrap(
+    api.GET("/api/v1/auth/nickname-available", {
+      params: { query: { nickname } },
+      signal: options.signal,
+    }),
+  );
+}
+
+// ---------- password sign-in + reset (sign-in page) ----------
+
+export type ResetToken = Schemas["ResetTokenOut"];
+
+/**
+ * `POST /auth/login {identifier, password}` (phone or e-mail) -> tokens + the refresh cookie
+ * (web). Stores the access token; call `getMe()` after.
+ *
+ * Errors: `invalid_credentials` 401 (same for an unknown account and a wrong password),
+ * `rate_limited` 429 (`retryAfterSeconds`: too many failures for this identifier),
+ * `account_inactive` 403, `invalid_identifier` 422.
+ */
+export async function loginWithPassword(
+  identifier: string,
+  password: string,
+  options: AuthCallOptions = {},
+): Promise<TokenOut> {
+  const store = options.store ?? authStore;
+  const tokens = await unwrap(
+    api.POST("/api/v1/auth/login", {
+      body: {
+        identifier: identifier.trim(),
+        password,
+        device_key: getDeviceKey(),
+        platform: "web",
+      },
+      signal: options.signal,
+    }),
+  );
+  store.setToken(tokens.access_token);
+  return tokens;
+}
+
+/** `POST /auth/password/reset/start {phone}` -> 202 `{expires_in}` (same answer for any number). */
+export function passwordResetStart(
+  phone: string,
+  options: AuthCallOptions = {},
+): Promise<OtpRequestResult> {
+  return unwrap(
+    api.POST("/api/v1/auth/password/reset/start", {
+      body: { phone: phone.trim() },
+      signal: options.signal,
+    }),
+  );
+}
+
+/**
+ * `POST /auth/password/reset/verify {phone, code}` -> `{reset_token, expires_in}`.
+ * Errors: `otp_invalid` (`details.attempts_left`), `otp_locked`, `no_account` 404.
+ */
+export function passwordResetVerify(
+  phone: string,
+  code: string,
+  options: AuthCallOptions = {},
+): Promise<ResetToken> {
+  return unwrap(
+    api.POST("/api/v1/auth/password/reset/verify", {
+      body: { phone: phone.trim(), code: code.replace(/\s+/g, "") },
+      signal: options.signal,
+    }),
+  );
+}
+
+/**
+ * `POST /auth/password/reset {reset_token, password}` -> signed in (other sessions signed out).
+ * Errors: `reset_token_invalid` 401, `password_too_short` / `password_too_long` /
+ * `password_too_common` / `password_contains_personal` 422.
+ */
+export async function passwordReset(
+  resetToken: string,
+  password: string,
+  options: AuthCallOptions = {},
+): Promise<TokenOut> {
+  const store = options.store ?? authStore;
+  const tokens = await unwrap(
+    api.POST("/api/v1/auth/password/reset", {
+      body: { reset_token: resetToken, password, device_key: getDeviceKey(), platform: "web" },
+      signal: options.signal,
+    }),
+  );
+  store.setToken(tokens.access_token);
+  return tokens;
 }

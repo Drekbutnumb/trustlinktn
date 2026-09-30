@@ -24,12 +24,17 @@ export interface MobileTabBarProps {
  * on screen while scrolling and never covers the end of the page. "Compte" goes to the
  * account home when signed in, to the sign-in page otherwise. "Communautés" is a link only
  * once the communities module answered, and is left out when it is off (`useModules()`).
+ *
+ * Not on the sign-up page: a sticky bar under a form (and over the phone keyboard) only gets
+ * in the way; the header keeps the menu and the way back.
  */
 export function MobileTabBar({ className }: MobileTabBarProps) {
   const t = useTranslations("header");
   const pathname = usePathname();
   const { isSignedIn } = useAuth();
   const modules = useModules();
+
+  if (pathname === ROUTES.signUp || pathname === ROUTES.signIn) return null;
 
   return (
     <nav

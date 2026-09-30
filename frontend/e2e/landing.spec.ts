@@ -920,10 +920,10 @@ test.describe("session restored from the refresh cookie (desktop)", () => {
     ).toBeVisible();
   });
 
-  // Known issue (2026-09-30): a reload pressed while the start-up refresh is in flight loses the
-  // rotated refresh cookie and signs the account out. The fix is in the backend's refresh grace
-  // logic (backend/app/services/auth), to decide when the sign-in pages are built. See HANDOFF.
-  test.fixme("the session survives a reload pressed while the app is starting", async ({
+  // Fixed 2026-09-30: a reload pressed while the start-up refresh is in flight used to lose the
+  // rotated refresh cookie. The backend now hands the old token a fresh session when its
+  // replacement was never used (refresh grace, backend/app/services/auth.py).
+  test("the session survives a reload pressed while the app is starting", async ({
     page,
     landing,
     backend,

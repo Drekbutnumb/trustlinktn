@@ -1,0 +1,144 @@
+/*
+ * Sign-in page, part B: the "Code SMS" tab and "Mot de passe oublié"
+ * (docs/design/signin-desktop.dc.html). Colours, radii and easing from src/styles/tokens.css
+ * only; timings are the drawing's. The code boxes and their states are the sign-up page's
+ * (src/features/signup/components/signup.module.css), at the sign-in drawing's size. Keyframes
+ * are local (a module renames animation names), and the global reduced-motion switch of
+ * globals.css stops every one of them.
+ */
+
+/* ---------- entrances ---------- */
+
+/* The code step and the "Mot de passe oublié" view slide in from the reading direction
+   (drawing .tl-in). */
+.in {
+  animation: in 0.4s var(--ease-out) both;
+}
+
+@keyframes in {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+:global([dir="rtl"]) .in {
+  animation-name: in-rtl;
+}
+
+@keyframes in-rtl {
+  0% {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Status lines that pop in ("Code incorrect", "Code confirmé"; drawing .tl-pop). */
+.pop {
+  animation: pop 0.45s 0.1s var(--ease-pop) both;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- code boxes ---------- */
+
+.box {
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.box[data-filled="true"] {
+  border-color: var(--line-hi);
+}
+
+/* The box the next digit goes to (drawing: 2px red), with the sign-up page's soft halo. */
+.box[data-active="true"] {
+  border: 2px solid var(--red);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+.box[data-state="wrong"] {
+  border: 1px solid var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 16%, transparent);
+}
+
+.box[data-state="locked"] {
+  border: 1px solid var(--red);
+}
+
+.box[data-state="ok"] {
+  border: 1px solid var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 12%, transparent);
+}
+
+/* Wrong code: the six boxes shake (drawing .tl-shake). */
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- small parts ---------- */
+
+/* Round red badge behind the cross of an error line. */
+.badgeError {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+}
+
+/* ---------- new password ---------- */
+
+/* Strength bar fill: width = the score (inline); red until every rule passes, then amber to
+   green (drawing npwBar). */
+.strength {
+  background: var(--red);
+  transition:
+    width 0.4s ease,
+    background 0.4s ease;
+}
+
+.strength[data-ok="true"] {
+  background: linear-gradient(90deg, var(--amber), var(--mint));
+}
+
+:global([dir="rtl"]) .strength[data-ok="true"] {
+  background: linear-gradient(270deg, var(--amber), var(--mint));
+}

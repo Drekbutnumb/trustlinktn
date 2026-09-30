@@ -66,6 +66,10 @@ DEFAULTS: dict[str, Any] = {
     # Sign-up form: phone confirmed by SMS first, then the form within this window
     "signup_token_ttl_seconds": 900,
     "password_min_length": 8,
+    # Password sign-in: failures per phone / e-mail before a short lock (the screen counts down)
+    "login_max_failures": 5,
+    "login_failure_window_seconds": 900,
+    "login_lock_seconds": 300,
     # Nicknames nobody may take (lowercase; also refused as a prefix, e.g. "admin_tn")
     "nickname_reserved": [
         "admin",

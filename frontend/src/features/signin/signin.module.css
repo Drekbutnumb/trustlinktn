@@ -1,0 +1,474 @@
+/*
+ * Sign-in page (docs/design/signin-desktop.dc.html). Colours come from src/styles/tokens.css
+ * only: the drawing's own sign-in variables (--card, --card-sheen, --spot, --moon...) have no
+ * token, so each one is rebuilt below from existing tokens with color-mix(), per theme, as the
+ * sign-up monitor does (--m-*). Radii and easing are tokens; timings and keyframes are the
+ * drawing's (a module renames keyframe names, so they are local). The global reduced-motion
+ * switch of globals.css stops every animation and transition here; the mouse parallax and the
+ * cursor spotlight are also switched off in JavaScript.
+ */
+
+/* ---------- the drawing's sign-in variables, from tokens ---------- */
+
+.page {
+  --si-glow: color-mix(in srgb, var(--red) 16%, transparent);
+  --si-drift: color-mix(in srgb, var(--red) 10%, transparent);
+  --si-moon: color-mix(in srgb, var(--text) 7%, transparent);
+  --si-moon-fill: color-mix(in srgb, var(--red) 7%, transparent);
+  --si-card: color-mix(in srgb, var(--paper) 86%, transparent);
+  --si-card-hi: color-mix(in srgb, var(--text) 10%, transparent);
+  --si-sheen: color-mix(in srgb, var(--text) 5.5%, transparent);
+  --si-card-glow: color-mix(in srgb, var(--red) 16%, transparent);
+  --si-grain: color-mix(in srgb, var(--text) 90%, transparent);
+  --si-grain-opacity: 0.035;
+  --si-spot: color-mix(in srgb, var(--text) 6%, transparent);
+  --si-card-moon: color-mix(in srgb, var(--text) 3.5%, transparent);
+  /* --screen is the near-black of the sign-up monitor, the same in both themes */
+  --si-shadow-sm: 0 4px 12px color-mix(in srgb, var(--screen) 35%, transparent);
+  /* the parallax offset of the big crescent, written by the page's pointer handler */
+  --si-mx: 0;
+  --si-my: 0;
+  /* +1 left to right, -1 right to left: the slide-ins come from the reading start */
+  --si-dir: 1;
+
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(760px 480px at 50% 42%, var(--si-glow), transparent 64%), var(--bg-grid);
+  background-size: auto, var(--bg-grid-size);
+  background-repeat: no-repeat, repeat;
+}
+
+:global([data-theme="light"]) .page {
+  --si-glow: color-mix(in srgb, var(--red) 10%, transparent);
+  --si-drift: color-mix(in srgb, var(--red) 6%, transparent);
+  --si-moon-fill: color-mix(in srgb, var(--red) 5%, transparent);
+  --si-card: color-mix(in srgb, var(--paper) 82%, transparent);
+  --si-card-hi: color-mix(in srgb, var(--paper) 90%, transparent);
+  --si-sheen: color-mix(in srgb, var(--paper) 60%, transparent);
+  --si-card-glow: color-mix(in srgb, var(--red) 8%, transparent);
+  --si-grain-opacity: 0.03;
+  --si-spot: color-mix(in srgb, var(--red) 5%, transparent);
+  --si-shadow-sm: 0 3px 10px color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+:global([dir="rtl"]) .page {
+  --si-dir: -1;
+}
+
+/* ---------- page background ---------- */
+
+/* The red glow drifting slowly behind the card (drawing .tl-drift). */
+.drift {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 900px;
+  height: 600px;
+  margin: -300px 0 0 -450px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--si-drift), transparent);
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite;
+}
+
+/* The big faint crescent bottom right: breathes, and moves against the mouse. */
+.moon {
+  position: absolute;
+  right: -120px;
+  bottom: -160px;
+  opacity: 0.5;
+  pointer-events: none;
+  transform: translate(calc(var(--si-mx) * -26px), calc(var(--si-my) * -20px));
+  transition: transform 0.6s ease-out;
+  animation: breathe 5s ease-in-out infinite;
+}
+
+/* ---------- top frame ---------- */
+
+.back {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .back:hover {
+    color: var(--text);
+    border-color: var(--line-hi);
+  }
+}
+
+/* The shared theme button, as drawn on this page: 40px, on the panel colour. */
+.themeToggle {
+  background: var(--panel);
+}
+
+@media (hover: hover) {
+  .themeToggle:hover {
+    background: var(--panel2);
+  }
+}
+
+@media (width >= 48rem) {
+  .themeToggle {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* The logo of this page is drawn a size under the header's (mark 32, wordmark 21, flag 26). */
+.logo > svg:first-child {
+  width: 32px;
+  height: 32px;
+}
+
+.logo > svg:last-child {
+  width: 26px;
+  height: auto;
+}
+
+/* ---------- the card ---------- */
+
+.rise {
+  animation: rise 0.7s var(--ease-out) both;
+}
+
+.card {
+  background: var(--si-card);
+  box-shadow:
+    inset 0 1px 0 var(--si-card-hi),
+    var(--shadow-lg),
+    0 50px 90px -40px color-mix(in srgb, var(--red) 50%, transparent);
+  backdrop-filter: blur(16px) saturate(1.15);
+  /* the gradient border sits 1px outside the padding box: keep it inside the clip */
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    height 0.38s var(--ease-out);
+}
+
+/* A refused sign-in: while an error box marked `data-card-error` is shown, the border flashes
+   red and the card shakes once (drawing .tl-card.err + .tl-shake). Each new error box starts
+   the shake again. */
+.card:has([data-card-error]) {
+  border-color: color-mix(in srgb, var(--red) 75%, transparent);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 4px color-mix(in srgb, var(--red) 18%, transparent);
+  animation: shake 0.45s ease both;
+}
+
+/* Success: the gradient border turns green (drawing .tl-gb.ok). */
+.gbOk {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mint) 95%, transparent),
+    transparent 45%,
+    var(--hi) 100%
+  );
+}
+
+/* One light running along the top edge at the entrance (drawing .tl-edge). */
+.edge {
+  position: absolute;
+  top: -1px;
+  left: -35%;
+  height: 2px;
+  width: 35%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--red-hi), transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: edge 1.6s 0.5s ease-in-out both;
+}
+
+.sheen {
+  background: linear-gradient(180deg, var(--si-sheen), transparent 42%);
+}
+
+.glow {
+  background: radial-gradient(340px 220px at 100% 0%, var(--si-card-glow), transparent 70%);
+}
+
+:global([dir="rtl"]) .glow {
+  background: radial-gradient(340px 220px at 0% 0%, var(--si-card-glow), transparent 70%);
+}
+
+.grain {
+  opacity: var(--si-grain-opacity);
+  background-image:
+    radial-gradient(var(--si-grain) 0.6px, transparent 0.8px),
+    radial-gradient(var(--si-grain) 0.6px, transparent 0.8px);
+  background-size:
+    3px 3px,
+    5px 5px;
+  background-position:
+    0 0,
+    1px 2px;
+}
+
+/* The cursor spotlight: --spot-x / --spot-y written by the card's pointer handler. */
+.spot {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 0px),
+    var(--si-spot),
+    transparent 65%
+  );
+}
+
+.card[data-spot="on"] .spot {
+  opacity: 1;
+}
+
+.cornerMoon {
+  position: absolute;
+  right: -34px;
+  bottom: -40px;
+  pointer-events: none;
+}
+
+:global([dir="rtl"]) .cornerMoon {
+  right: auto;
+  left: -34px;
+  transform: scaleX(-1);
+}
+
+/* Success: a green wash rising from the bottom (drawing .tl-okwash). */
+.okWash {
+  background: radial-gradient(
+    400px 260px at 50% 100%,
+    color-mix(in srgb, var(--mint) 22%, transparent),
+    transparent 70%
+  );
+  animation: okwash 1.4s ease both;
+}
+
+/* ---------- tabs ---------- */
+
+.pill {
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1px var(--line-hi),
+    var(--si-shadow-sm);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.pill[data-tab="sms"] {
+  transform: translateX(calc(var(--si-dir) * 100%));
+}
+
+/* ---------- fields and small parts ---------- */
+
+.up {
+  animation: up 0.45s ease both;
+}
+
+.up2 {
+  animation: up 0.45s 0.1s ease both;
+}
+
+.pop {
+  animation: pop 0.45s 0.1s var(--ease-pop) both;
+}
+
+.slide {
+  animation: slide 0.32s var(--ease-out) both;
+}
+
+.ident {
+  transition:
+    padding 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* The drawing's text link: a thick red underline, red text on hover (.tl-link). */
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--red-text);
+  }
+}
+
+/* "Créer un compte": the soft red button under the card (drawing .tl-soft). */
+.soft {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 38%, transparent);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .soft:hover {
+    background: color-mix(in srgb, var(--red) 16%, transparent);
+    border-color: color-mix(in srgb, var(--red) 60%, transparent);
+  }
+}
+
+.errorBox {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+}
+
+.errorBadge {
+  background: color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+/* ---------- success ---------- */
+
+.doneCheck {
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--mint) 14%, transparent);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--red);
+  transform-origin: left;
+  animation: bar 2.4s linear both;
+}
+
+:global([dir="rtl"]) .bar {
+  transform-origin: right;
+}
+
+/* ---------- keyframes (the sign-in drawing's) ---------- */
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes edge {
+  0% {
+    left: -35%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(40px, -26px);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes up {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--si-dir) * -14px));
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes okwash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* width 0 -> 100% in the drawing; scaleX draws the same bar without a layout per frame */
+@keyframes bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

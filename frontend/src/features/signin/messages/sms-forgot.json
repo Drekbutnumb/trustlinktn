@@ -1,0 +1,251 @@
+{
+  "fr": {
+    "signin": {
+      "sms": {
+        "label": "Numéro de téléphone",
+        "placeholder": "22 123 456",
+        "submit": "Recevoir le code",
+        "sending": "Envoi…",
+        "sentTo": "Code envoyé au <num>{phone}</num> · <change>changer</change>",
+        "changeLabel": "Changer de numéro",
+        "codeLabel": "Code reçu par SMS",
+        "hint": "Collez ou tapez le code : la connexion part au 6e chiffre.",
+        "checking": "Connexion…",
+        "wrong": "Code incorrect · {count, plural, one {# essai restant} other {# essais restants}}",
+        "locked": "Trop d'essais : demandez un nouveau code.",
+        "expired": "Code expiré : demandez-en un nouveau.",
+        "ok": "Code confirmé",
+        "resend": "Recevoir un nouveau code",
+        "resendIn": "Nouveau code dans {time}",
+        "resending": "Envoi…",
+        "retryIn": "Trop de demandes. Réessayez dans <clock>{time}</clock>.",
+        "noAccount": {
+          "title": "Ce numéro n'a pas de compte",
+          "text": "Créez un compte avec ce numéro pour vous connecter.",
+          "signUp": "Créer un compte",
+          "change": "Utiliser un autre numéro"
+        }
+      },
+      "forgot": {
+        "back": "Retour à la connexion",
+        "eyebrow": "Mot de passe oublié · étape {n}/{total}",
+        "steps": {
+          "phone": {
+            "title": "Votre numéro",
+            "sub": "Le numéro de votre compte. On vous envoie un code par SMS."
+          },
+          "code": {
+            "title": "Le code reçu par SMS",
+            "sub": "Envoyé au <num>{phone}</num> · <change>changer</change>. Il ne marche qu'une fois, {minutes, plural, one {# minute} other {# minutes}}."
+          },
+          "new": {
+            "title": "Un nouveau mot de passe",
+            "sub": "Au moins {min} caractères, pas un mot de passe courant. Vous serez connecté juste après."
+          }
+        },
+        "phoneLabel": "Numéro de téléphone du compte",
+        "phonePlaceholder": "22 123 456",
+        "submit": "Recevoir un code",
+        "sending": "Envoi…",
+        "codeLabel": "Code reçu par SMS",
+        "checking": "Vérification…",
+        "passwordLabel": "Nouveau mot de passe",
+        "passwordPlaceholder": "Nouveau mot de passe",
+        "save": "Enregistrer et me connecter",
+        "saving": "Enregistrement…",
+        "rules": {
+          "length": "Au moins {min} caractères",
+          "common": "Pas un mot de passe courant",
+          "personal": "Ni votre pseudo ni votre numéro",
+          "met": "respecté",
+          "unmet": "pas encore respecté"
+        }
+      },
+      "errors": {
+        "otp_invalid": "Code incorrect.",
+        "otp_locked": "Trop d'essais : demandez un nouveau code.",
+        "no_account": "Ce numéro n'a pas de compte.",
+        "phone_not_tunisian": "Numéros tunisiens uniquement (+216).",
+        "invalid_identifier": "Numéro non reconnu : vérifiez-le.",
+        "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+        "account_inactive": "Ce compte n'est pas actif.",
+        "reset_token_invalid": "Session expirée, recommencez.",
+        "password_too_short": "Mot de passe trop court.",
+        "password_too_long": "Mot de passe trop long (128 caractères au plus).",
+        "password_too_common": "Mot de passe trop courant : choisissez-en un autre.",
+        "password_contains_personal": "Le mot de passe contient votre pseudo ou votre numéro.",
+        "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+        "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+        "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+        "unknown": "Une erreur est survenue. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "signin": {
+      "sms": {
+        "label": "رقم الهاتف",
+        "placeholder": "22 123 456",
+        "submit": "استلام الرمز",
+        "sending": "جارٍ الإرسال…",
+        "sentTo": "أُرسل الرمز إلى <num>{phone}</num> · <change>تغيير</change>",
+        "changeLabel": "تغيير الرقم",
+        "codeLabel": "الرمز المستلَم عبر SMS",
+        "hint": "الصق الرمز أو اكتبه: يبدأ تسجيل الدخول عند الرقم السادس.",
+        "checking": "جارٍ تسجيل الدخول…",
+        "wrong": "رمز غير صحيح · {count, plural, zero {لم تتبقَّ أي محاولة} one {تبقّت محاولة واحدة} two {تبقّت محاولتان} few {تبقّت # محاولات} many {تبقّت # محاولة} other {تبقّت # محاولة}}",
+        "locked": "محاولات كثيرة: اطلب رمزًا جديدًا.",
+        "expired": "انتهت صلاحية الرمز: اطلب رمزًا جديدًا.",
+        "ok": "تم تأكيد الرمز",
+        "resend": "استلام رمز جديد",
+        "resendIn": "رمز جديد بعد {time}",
+        "resending": "جارٍ الإرسال…",
+        "retryIn": "طلبات كثيرة. أعد المحاولة بعد <clock>{time}</clock>.",
+        "noAccount": {
+          "title": "لا يوجد حساب لهذا الرقم",
+          "text": "أنشئ حسابًا بهذا الرقم لتتمكّن من تسجيل الدخول.",
+          "signUp": "إنشاء حساب",
+          "change": "استخدام رقم آخر"
+        }
+      },
+      "forgot": {
+        "back": "العودة إلى تسجيل الدخول",
+        "eyebrow": "نسيت كلمة المرور · الخطوة {n}/{total}",
+        "steps": {
+          "phone": {
+            "title": "رقمك",
+            "sub": "رقم هاتف حسابك. سنرسل إليك رمزًا عبر SMS."
+          },
+          "code": {
+            "title": "الرمز المستلَم عبر SMS",
+            "sub": "أُرسل إلى <num>{phone}</num> · <change>تغيير</change>. يصلح مرة واحدة فقط، لمدة {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}."
+          },
+          "new": {
+            "title": "كلمة مرور جديدة",
+            "sub": "{min} أحرف على الأقل، وليست كلمة مرور شائعة. سيتم تسجيل دخولك مباشرة بعد ذلك."
+          }
+        },
+        "phoneLabel": "رقم هاتف الحساب",
+        "phonePlaceholder": "22 123 456",
+        "submit": "استلام رمز",
+        "sending": "جارٍ الإرسال…",
+        "codeLabel": "الرمز المستلَم عبر SMS",
+        "checking": "جارٍ التحقق…",
+        "passwordLabel": "كلمة المرور الجديدة",
+        "passwordPlaceholder": "كلمة المرور الجديدة",
+        "save": "حفظ وتسجيل الدخول",
+        "saving": "جارٍ الحفظ…",
+        "rules": {
+          "length": "{min} أحرف على الأقل",
+          "common": "ليست كلمة مرور شائعة",
+          "personal": "لا تحتوي على اسمك المستعار ولا على رقمك",
+          "met": "مستوفى",
+          "unmet": "غير مستوفى بعد"
+        }
+      },
+      "errors": {
+        "otp_invalid": "رمز غير صحيح.",
+        "otp_locked": "محاولات كثيرة: اطلب رمزًا جديدًا.",
+        "no_account": "لا يوجد حساب لهذا الرقم.",
+        "phone_not_tunisian": "أرقام تونسية فقط (+216).",
+        "invalid_identifier": "رقم غير معروف: تحقَّق منه.",
+        "rate_limited": "طلبات كثيرة. أعد المحاولة بعد بضع دقائق.",
+        "account_inactive": "هذا الحساب غير نشط.",
+        "reset_token_invalid": "انتهت الجلسة، ابدأ من جديد.",
+        "password_too_short": "كلمة المرور قصيرة جدًا.",
+        "password_too_long": "كلمة المرور طويلة جدًا (128 حرفًا كحد أقصى).",
+        "password_too_common": "كلمة المرور شائعة جدًا: اختر كلمة أخرى.",
+        "password_contains_personal": "كلمة المرور تحتوي على اسمك المستعار أو رقمك.",
+        "network_error": "تعذّر الاتصال. تحقَّق من الشبكة وأعد المحاولة.",
+        "service_unavailable": "الخدمات قيد التشغيل. أعد المحاولة بعد بضع ثوانٍ.",
+        "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
+        "invalid_input": "تم رفض المعلومات: تحقَّق منها وأعد المحاولة.",
+        "unknown": "حدث خطأ. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "signin": {
+      "sms": {
+        "label": "Phone number",
+        "placeholder": "22 123 456",
+        "submit": "Get the code",
+        "sending": "Sending…",
+        "sentTo": "Code sent to <num>{phone}</num> · <change>change</change>",
+        "changeLabel": "Change number",
+        "codeLabel": "Code received by SMS",
+        "hint": "Paste or type the code: you're signed in at the 6th digit.",
+        "checking": "Signing in…",
+        "wrong": "Wrong code · {count, plural, one {# attempt left} other {# attempts left}}",
+        "locked": "Too many attempts: ask for a new code.",
+        "expired": "Code expired: ask for a new one.",
+        "ok": "Code confirmed",
+        "resend": "Get a new code",
+        "resendIn": "New code in {time}",
+        "resending": "Sending…",
+        "retryIn": "Too many requests. Try again in <clock>{time}</clock>.",
+        "noAccount": {
+          "title": "This number has no account",
+          "text": "Create an account with this number to sign in.",
+          "signUp": "Create an account",
+          "change": "Use another number"
+        }
+      },
+      "forgot": {
+        "back": "Back to sign-in",
+        "eyebrow": "Forgot password · step {n}/{total}",
+        "steps": {
+          "phone": {
+            "title": "Your number",
+            "sub": "The number of your account. We send you a code by SMS."
+          },
+          "code": {
+            "title": "The code received by SMS",
+            "sub": "Sent to <num>{phone}</num> · <change>change</change>. It works only once, for {minutes, plural, one {# minute} other {# minutes}}."
+          },
+          "new": {
+            "title": "A new password",
+            "sub": "At least {min} characters, not a common password. You'll be signed in right after."
+          }
+        },
+        "phoneLabel": "Phone number of the account",
+        "phonePlaceholder": "22 123 456",
+        "submit": "Get a code",
+        "sending": "Sending…",
+        "codeLabel": "Code received by SMS",
+        "checking": "Checking…",
+        "passwordLabel": "New password",
+        "passwordPlaceholder": "New password",
+        "save": "Save and sign me in",
+        "saving": "Saving…",
+        "rules": {
+          "length": "At least {min} characters",
+          "common": "Not a common password",
+          "personal": "Neither your nickname nor your number",
+          "met": "met",
+          "unmet": "not met yet"
+        }
+      },
+      "errors": {
+        "otp_invalid": "Wrong code.",
+        "otp_locked": "Too many attempts: ask for a new code.",
+        "no_account": "This number has no account.",
+        "phone_not_tunisian": "Tunisian numbers only (+216).",
+        "invalid_identifier": "Number not recognised: check it.",
+        "rate_limited": "Too many requests. Try again in a few minutes.",
+        "account_inactive": "This account is not active.",
+        "reset_token_invalid": "Session expired, start again.",
+        "password_too_short": "Password too short.",
+        "password_too_long": "Password too long (128 characters at most).",
+        "password_too_common": "Password too common: pick another one.",
+        "password_contains_personal": "The password contains your nickname or your number.",
+        "network_error": "Can't connect. Check your network and try again.",
+        "service_unavailable": "The services are starting. Try again in a few seconds.",
+        "internal_error": "Something went wrong on our side. Try again.",
+        "invalid_input": "Information refused: check it and try again.",
+        "unknown": "Something went wrong. Try again."
+      }
+    }
+  }
+}

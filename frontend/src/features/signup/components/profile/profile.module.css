@@ -1,0 +1,140 @@
+/*
+ * Sign-up, part B: step 3 (the profile form) and the ending card (docs/design/signup-desktop.dc.html).
+ * Colours from src/styles/tokens.css only; timings are the drawing's. Only what Tailwind cannot
+ * say: keyframes (local names), the strength bar's gradients and glows. The global
+ * reduced-motion switch of globals.css stops every animation and transition here.
+ */
+
+/* A block sliding open under what it depends on: the store link under the choice cards, the
+   password panel under the password fields (drawing .tl-open). `backwards` so the height
+   limit is gone once open; the clip keeps 8px of margin so the input's 6px focus halo shows. */
+.open {
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+  animation: open 0.35s var(--ease-out) backwards;
+}
+
+@keyframes open {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    max-height: 0;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 300px;
+  }
+}
+
+/* The nickname the server refused ("Ce pseudo vient d'être pris."): the field shakes
+   (drawing .tl-shake). */
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- password strength ---------- */
+
+/* The bar's fill: width = the score (inline), colour and glow follow the level (drawing
+   pwBarBg / pwBarGlow: red while refused, red -> amber -> green once the rules pass). */
+.bar {
+  background: var(--line);
+  transition:
+    width 0.45s var(--ease-out),
+    background 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.bar[data-level="too_short"],
+.bar[data-level="refused"] {
+  background: var(--red);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--red) 45%, transparent);
+}
+
+.bar[data-level="medium"] {
+  background: linear-gradient(90deg, var(--red), var(--amber));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mint) 45%, transparent);
+}
+
+.bar[data-level="strong"] {
+  background: linear-gradient(90deg, var(--amber), var(--mint));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mint) 45%, transparent);
+}
+
+.bar[data-level="very_strong"] {
+  background: linear-gradient(90deg, var(--mint), color-mix(in srgb, var(--mint) 80%, var(--blue)));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mint) 45%, transparent);
+}
+
+:global([dir="rtl"]) .bar[data-level="medium"] {
+  background: linear-gradient(270deg, var(--red), var(--amber));
+}
+
+:global([dir="rtl"]) .bar[data-level="strong"] {
+  background: linear-gradient(270deg, var(--amber), var(--mint));
+}
+
+:global([dir="rtl"]) .bar[data-level="very_strong"] {
+  background: linear-gradient(
+    270deg,
+    var(--mint),
+    color-mix(in srgb, var(--mint) 80%, var(--blue))
+  );
+}
+
+/* The light running through the bar (drawing .tl-barshine). */
+.barShine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  left: -30%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--on-red) 35%, transparent),
+    transparent
+  );
+  animation: bar-shine 1.8s ease-in-out infinite;
+}
+
+@keyframes bar-shine {
+  0% {
+    left: -30%;
+  }
+  100% {
+    left: 110%;
+  }
+}
+
+/* ---------- ending card ---------- */
+
+/* The store code once found in the bio: the dashed frame turns green (drawing codeCardLine). */
+.codeCard {
+  border: 1px dashed var(--line-hi);
+  transition: border-color 0.3s ease;
+}
+
+.codeCard[data-verified="true"] {
+  border-color: var(--green);
+}

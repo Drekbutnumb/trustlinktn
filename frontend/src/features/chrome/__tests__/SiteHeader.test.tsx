@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HEADER_TRANSITION_NAME } from "@/components/motion";
 import { THEME_ATTRIBUTE, THEME_STORAGE_KEY } from "@/components/theme";
 import { ROUTER_LINK_ATTRIBUTE } from "@/test/router-link";
 
@@ -164,6 +165,12 @@ describe("SiteHeader (desktop)", () => {
       "/sign-up",
     );
     expect(screen.queryByText("Mon espace")).not.toBeInTheDocument();
+  });
+
+  it("stays still during a page transition: the header is named apart from the page", () => {
+    renderChrome(<SiteHeader progress={false} />);
+    // globals.css "Page transitions" keeps this name still while the page under it crossfades.
+    expect(screen.getByRole("banner").style.viewTransitionName).toBe(HEADER_TRANSITION_NAME);
   });
 
   it("shows the account menu when signed in, with 'Mon espace' and 'Se déconnecter'", async () => {

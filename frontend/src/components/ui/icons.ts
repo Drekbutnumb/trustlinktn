@@ -90,6 +90,16 @@ export const ICONS = {
   /** Scroll hint, account menu caret. */
   chevronDown: "M6 9l6 6 6-6",
   signOut: "M15 17l5-5-5-5M20 12H8M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5",
+  /* Sign-up (docs/design/signup-desktop.dc.html) */
+  mail: { rects: [{ x: 3, y: 5, width: 18, height: 14, rx: 2 }], d: "M3 7l9 6 9-6" },
+  eye: { circles: [{ cx: 12, cy: 12, r: 3 }], d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" },
+  bag: "M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0",
+  arrowRight: "M5 12h14M13 6l6 6-6 6",
+  arrowLeft: "M15 18l-6-6 6-6",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  reset: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+  timer: { circles: [{ cx: 12, cy: 13, r: 8 }], d: "M12 9v4l2.5 2.5M9 2h6" },
 } as const satisfies Record<string, IconDef>;
 
 export type IconName = keyof typeof ICONS;

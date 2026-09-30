@@ -296,6 +296,24 @@ Follow these exactly:
 - Demo day: real codes possible by WhatsApp (already integrated, 5 registered numbers) or an Android phone as
   SMS gateway; not built yet.
 
+## Sign-up page design (2026-09-30, locked with the user on a live drawing)
+- **Reference:** `docs/design/signup-desktop.dc.html` (working drawing; its "Tester les erreurs" switches are
+  drawing-only: the real page shows the real API errors).
+- **Layout:** left = "paper" step cards as an accordion (all 3 steps always visible: done = folded green
+  strip, current = open card with the red gradient border, upcoming = dashed locked strip; one connector
+  line). Right = the **monitor**: medium-glass frame (not heavy), dark screen in both themes, mouse tilt +
+  glare, and scenes that follow the step: number "chiffré" (illustration + honesty caption), SMS and code,
+  "Ce que les autres verront" (public nickname only, private rows light up with the focused field),
+  member ticket / store bio check. A short system log plays between steps.
+- **Profile:** Acheteur / Boutique choice cards first (store link opens under them), privacy pills
+  (privé / public) and icons in fields, password panel while typing (each rule red until met, strength
+  bar), the valid password folds to "Mot de passe solide".
+- **Header on /sign-up:** "Retour au scan", language, theme, "Déjà un compte ?" + a soft red "Se connecter".
+- **Demo box (dev only):** draggable, snaps to corners, folds into a pill; last SMS code from the dev inbox,
+  "Remplir le code", persona sign-in, "Recommencer". Hidden when the demo tools are off.
+- **Wrong code:** the API returns `attempts_left` (5 tries), shown as "Code incorrect · 4 essais restants".
+- Not decided yet: the phone drawing (a simple stacked layout for now).
+
 ## Frontend design (2026-09-30, locked with the user on a live drawing)
 - **Reference:** `docs/design/landing-desktop.dc.html` and `landing-mobile.dc.html` are the approved landing
   page (interactive drawing). Build from them, don't reinterpret.

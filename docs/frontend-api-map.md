@@ -411,7 +411,7 @@ UX:
 | Step | Call | Gets / errors |
 |---|---|---|
 | 1. Phone | `POST /auth/signup/start {phone}` | 202 `{expires_in}`. Tunisian numbers only: 422 `phone_not_tunisian`; `invalid_identifier`; 429 `rate_limited`. Same answer whether the number has an account. |
-| 2. Code | `POST /auth/signup/verify-phone {phone, code}` | `{signup_token, expires_in}` (single-use, 15 min). 401 `otp_invalid` / `otp_locked`; 409 `account_exists` (only after the code is proven: offer sign-in). |
+| 2. Code | `POST /auth/signup/verify-phone {phone, code}` | `{signup_token, expires_in}` (single-use, 15 min). 401 `otp_invalid` (with `attempts_left`, 5 tries per code) / `otp_locked`; 409 `account_exists` (only after the code is proven: offer sign-in). |
 | Live nickname check | `GET /auth/nickname-available?nickname=` | `{available, reason}` (`reason` = a nickname error code below). 30 / min per IP. |
 | 3. Form | `POST /auth/signup {signup_token, full_name, nickname, email, password, account_type: buyer\|store, store_url?, language?, device_key?, platform}` + `X-Client-Type: web` | **201** `TokenOut` (signed in, `is_new: true`, refresh cookie) + `email_verification_sent`, `store_challenge` (null, or `{challenge_id, code, expires_at, platform, handle}` for stores → go to 6.1 with it). 401 `signup_token_invalid` (start again); 409 `account_exists` / `nickname_taken` / `email_taken` / `store_already_verified`; 422 `full_name_invalid`, `nickname_invalid` / `nickname_reserved` / `nickname_not_allowed` (phone number or label word), `email_invalid`, `password_too_short` / `password_too_long` / `password_too_common` / `password_contains_personal`, `store_url_required`, `not_a_store`, `profile_link_needed`, `invalid_identifier`. A refused form can be fixed and resent with the same token. |
 | Confirm email (optional) | `POST /auth/email/verify {token}` (no sign-in; token from the link `/verify-email?token=`) | `{verified: true}`; 400 `email_token_invalid`. |
@@ -420,6 +420,15 @@ UX:
 `GET /me` also returns `nickname`, `full_name`, `email`, `email_verified`, `account_type`, `has_password` (own data only; the phone stays masked). Public author names show the nickname. Demo accounts: the password and emails are in `backend/app/demo/personas.py`; emails appear in `GET /dev/inbox` (channel `email`).
 
 ### 4.1 Sign-in — Built
+**Password sign-in (2026-09-30):** `POST /auth/login {identifier, password, device_key?, platform}` + `X-Client-Type: web`
+(identifier = phone, Tunisian by default, or e-mail) -> `TokenOut` + refresh cookie. `401 invalid_credentials` (same for an
+unknown account, a wrong password and an account without a password: those use the SMS code), `429 rate_limited` after 5
+failures in 15 min for that identifier (`retry_after_seconds`, lock 5 min; settings `login_max_failures`,
+`login_failure_window_seconds`, `login_lock_seconds`), `403 account_inactive`, `422 invalid_identifier`.
+**Forgot password:** `POST /auth/password/reset/start {phone}` -> 202 (same answer for any number; Tunisian only) ->
+`POST /auth/password/reset/verify {phone, code}` -> `{reset_token, expires_in}` (`otp_invalid` + `attempts_left`, `otp_locked`,
+`404 no_account` after the code) -> `POST /auth/password/reset {reset_token, password}` -> signed in (`TokenOut`), every
+other session signed out; `401 reset_token_invalid`, password rule errors as in sign-up.
 Screens: phone -> code (6 boxes, resend after cooldown, `expires_in` countdown) -> optional name /
 language if `is_new`. Calls: 2.1. Keep a `next` path to return to (order link, card, claim).
 

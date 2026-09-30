@@ -46,7 +46,11 @@
     "primaryNav": "Navigation principale",
     "tabBar": "Navigation",
     "mySpace": "Mon espace",
-    "accountMenu": "Menu du compte"
+    "accountMenu": "Menu du compte",
+    "signup": {
+      "back": "Retour au scan",
+      "haveAccount": "Déjà un compte ?"
+    }
   },
   "hero": {
     "live": "En direct",
@@ -718,6 +722,497 @@
       "too_many_checks": "Trop de vérifications. Réessayez plus tard.",
       "posting_paused": "Publication en pause pour le moment.",
       "content_blocked": "Ce texte contient un numéro ou un mot non autorisé. Décrivez les faits, pas la personne."
+    }
+  },
+  "signup": {
+    "meta": {
+      "title": "Créer un compte",
+      "description": "Créez votre compte TrustLinkTN : votre numéro, un code SMS, votre profil. Votre numéro n'est jamais affiché."
+    },
+    "stack": {
+      "eyebrow": "Créer un compte",
+      "stepsLabel": "Étapes de l'inscription",
+      "headline": {
+        "phone": "Créez votre compte.",
+        "code": "Presque là.",
+        "profile": "Plus qu'une étape.",
+        "doneBuyer": "Bienvenue, <handle>@{nickname}</handle>.",
+        "doneStore": "Dernière étape : votre boutique."
+      },
+      "stepOf": "étape {n} / {total}",
+      "finished": "terminé",
+      "steps": {
+        "phone": {
+          "name": "Téléphone",
+          "title": "Votre numéro"
+        },
+        "code": {
+          "name": "Code SMS",
+          "title": "Le code reçu par SMS",
+          "hint": "après votre numéro",
+          "done": "confirmé"
+        },
+        "profile": {
+          "name": "Profil",
+          "title": "Votre profil",
+          "hint": "nom, pseudo, e-mail, mot de passe",
+          "done": "<handle>@{nickname}</handle> · {type, select, store {boutique} other {acheteur}}"
+        }
+      },
+      "ending": {
+        "buyer": "Compte créé",
+        "store": "Vérifiez votre boutique"
+      },
+      "encrypted": "chiffré",
+      "edit": "Modifier",
+      "editLabel": "Modifier le numéro",
+      "retryIn": "Trop de demandes. Réessayez dans <clock>{time}</clock>."
+    },
+    "phone": {
+      "intro": "Un code SMS confirme que c'est bien vous. Votre numéro n'est jamais affiché, pas même masqué.",
+      "label": "Numéro de téléphone",
+      "placeholder": "22 123 456",
+      "hint": "Numéros tunisiens uniquement (8 chiffres).",
+      "complete": "Numéro complet",
+      "submit": "Recevoir le code par SMS",
+      "sending": "Envoi du code…"
+    },
+    "code": {
+      "sentTo": "Envoyé au <num>{phone}</num>.",
+      "notMine": "Ce n'est pas mon numéro",
+      "label": "Code reçu par SMS",
+      "hint": "Collez ou tapez le code : il part tout seul au 6e chiffre.",
+      "checking": "Vérification…",
+      "wrong": "Code incorrect · {count, plural, one {# essai restant} other {# essais restants}}",
+      "locked": "Trop d'essais : demandez un nouveau code.",
+      "ok": "Numéro confirmé",
+      "expired": "Code expiré : demandez-en un nouveau.",
+      "expiresIn": "Expire dans <mono>{time}</mono>",
+      "resend": "Renvoyer le code",
+      "resendIn": "Renvoyer ({time})",
+      "resending": "Envoi…",
+      "exists": {
+        "title": "Ce numéro a déjà un compte",
+        "text": "Connectez-vous avec ce numéro pour retrouver votre compte.",
+        "signIn": "Se connecter",
+        "change": "Utiliser un autre numéro"
+      }
+    },
+    "errors": {
+      "phone_not_tunisian": "Numéros tunisiens uniquement (+216).",
+      "invalid_identifier": "Numéro ou lien non reconnu : vérifiez-le.",
+      "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+      "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+      "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+      "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+      "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+      "signup_token_invalid": "Session expirée, recommencez.",
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "full_name_invalid": "Entre 2 et 80 caractères.",
+      "nickname_invalid": "3 à 20 caractères : lettres, chiffres, point, tiret bas.",
+      "nickname_reserved": "Ce pseudo est réservé.",
+      "nickname_not_allowed": "Pseudo refusé : pas de numéro de téléphone ni de mot qui juge une personne.",
+      "nickname_taken": "Déjà pris.",
+      "email_invalid": "Cette adresse e-mail ne semble pas correcte.",
+      "email_taken": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+      "password_too_short": "Mot de passe trop court.",
+      "password_too_long": "Mot de passe trop long.",
+      "password_too_common": "Ce mot de passe est trop courant : choisissez-en un autre.",
+      "password_contains_personal": "Le mot de passe ne doit contenir ni votre pseudo ni votre numéro.",
+      "store_url_required": "Une boutique a besoin du lien de sa page.",
+      "not_a_store": "Ce lien n'est pas une page de boutique.",
+      "profile_link_needed": "Collez le lien de la page de la boutique, pas celui d'une publication.",
+      "store_already_verified": "Cette boutique est déjà vérifiée par un autre compte. Un modérateur gère les changements de propriétaire.",
+      "account_exists": "Ce numéro a déjà un compte.",
+      "email_unavailable": "L'e-mail n'a pas pu partir. Réessayez dans un moment.",
+      "email_already_verified": "Cette adresse e-mail est déjà confirmée.",
+      "no_email": "Aucune adresse e-mail sur ce compte."
+    },
+    "profile": {
+      "accountType": {
+        "label": "Vous êtes",
+        "buyer": {
+          "title": "Acheteur",
+          "text": "Je vérifie avant de payer."
+        },
+        "store": {
+          "title": "Boutique",
+          "text": "Je vends en ligne et je vérifie mes acheteurs."
+        }
+      },
+      "store": {
+        "label": "Lien de votre boutique",
+        "placeholder": "instagram.com/votre.boutique",
+        "hint": "Facebook, Instagram, TikTok ou Tayara. Juste après : un code à coller dans votre bio."
+      },
+      "privacy": {
+        "private": "privé",
+        "public": "public"
+      },
+      "fullName": {
+        "label": "Nom complet",
+        "placeholder": "Prénom et nom"
+      },
+      "nickname": {
+        "label": "Pseudo",
+        "placeholder": "amira.tn",
+        "hint": "3 à 20 caractères : lettres, chiffres, point, tiret bas.",
+        "noPhone": "Pas de numéro de téléphone dans le pseudo.",
+        "checking": "Vérification…",
+        "available": "Disponible",
+        "takenNow": "Ce pseudo vient d'être pris.",
+        "suggest": "Prendre <ltr>@{suggestion}</ltr>"
+      },
+      "email": {
+        "label": "E-mail",
+        "placeholder": "vous@exemple.tn",
+        "hint": "Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans."
+      },
+      "password": {
+        "label": "Mot de passe",
+        "confirm": "Confirmer",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe",
+        "match": "Les deux mots de passe correspondent.",
+        "strength": "Solidité du mot de passe",
+        "levels": {
+          "empty": "—",
+          "too_short": "Trop court",
+          "refused": "Refusé",
+          "medium": "Moyen",
+          "strong": "Solide",
+          "very_strong": "Très solide"
+        },
+        "rules": {
+          "length": "Au moins {min} caractères",
+          "common": "Pas un mot de passe courant (123456789, azerty…)",
+          "personal": "Ne contient ni votre pseudo ni votre numéro",
+          "met": "respecté",
+          "unmet": "pas encore respecté"
+        },
+        "compact": "Mot de passe {level, select, medium {moyen} strong {solide} other {très solide}}"
+      },
+      "submit": "Créer mon compte",
+      "submitting": "Création du compte…",
+      "missing": "{count, plural, one {# champ à compléter} other {# champs à compléter}}",
+      "signIn": "Se connecter"
+    },
+    "done": {
+      "buyer": {
+        "text": "Vous pouvez vérifier des numéros, suivre vos commandes et répondre à ce qui vous concerne.",
+        "email": {
+          "title": "Confirmez votre e-mail (facultatif)",
+          "sent": "Lien envoyé à <mono>{email}</mono>",
+          "notSent": "Le lien n'a pas pu partir vers <mono>{email}</mono>. Renvoyez-le.",
+          "resent": "Nouveau lien envoyé à <mono>{email}</mono>",
+          "resend": "Renvoyer"
+        },
+        "continue": {
+          "home": "Retour au scan",
+          "checkNumber": "Vérifier ce numéro",
+          "next": "Continuer"
+        },
+        "account": "Mon espace"
+      },
+      "store": {
+        "text": "Collez ce code dans la bio de <b>{platform} · <ltr>@{handle}</ltr></b>, puis vérifiez. On lit votre page publique.",
+        "textNoHandle": "Collez ce code dans la bio de votre boutique <b>{platform}</b>, puis vérifiez. On lit votre page publique.",
+        "codeLabel": "Code à coller dans votre bio",
+        "copy": "Copier",
+        "copied": "Copié",
+        "verify": "Vérifier maintenant",
+        "checking": "Lecture de votre page…",
+        "later": "Plus tard",
+        "verified": "Code trouvé : vous êtes propriétaire vérifié de <ltr>@{handle}</ltr>.",
+        "verifiedNoHandle": "Code trouvé : vous êtes propriétaire vérifié de cette boutique.",
+        "continue": "Continuer vers ma boutique",
+        "failed": "Code pas encore trouvé sur votre page. Vérifiez que la bio est enregistrée et publique, puis réessayez.",
+        "screenshot": "Pas possible ? Envoyez une capture",
+        "pendingReview": "Un modérateur vérifie votre capture.",
+        "continueHome": "Continuer",
+        "footer": "Le code reste valable {hours} h. Pas possible ? Envoyez une capture de votre page : un modérateur vérifie."
+      }
+    },
+    "monitor": {
+      "label": "Aperçu en direct",
+      "live": "EN DIRECT",
+      "step": "ÉTAPE {step}/{total}",
+      "done": "TERMINÉ",
+      "footer": "Scanner une boutique reste gratuit, sans compte.",
+      "wrongFlash": "CODE INCORRECT · {count, plural, one {# ESSAI RESTANT} other {# ESSAIS RESTANTS}}",
+      "phone": {
+        "title": "Votre numéro,<br></br>chiffré.",
+        "typing": "Vous tapez",
+        "kept": "Nous gardons",
+        "encrypted": "chiffré",
+        "facts": {
+          "profile": {
+            "label": "Sur votre profil",
+            "value": "jamais"
+          },
+          "communities": {
+            "label": "Dans les communautés",
+            "value": "jamais"
+          },
+          "usedFor": {
+            "label": "Sert à",
+            "value": "vous connecter · vos signalements"
+          }
+        },
+        "caption": "Illustration : le vrai chiffrement se fait sur nos serveurs (AES-256 + HMAC)."
+      },
+      "code": {
+        "title": "Un SMS est<br></br>en route.",
+        "sender": "TrustLinkTN",
+        "now": "maintenant",
+        "body": "TrustLinkTN: <b>{code}</b>",
+        "status": {
+          "idle": "En attente du code",
+          "checking": "Vérification…",
+          "wrong": "Code incorrect",
+          "ok": "Code confirmé",
+          "locked": "Bloqué : nouveau code nécessaire"
+        },
+        "note": "Le code ne marche qu'une fois, pour ce numéro, pendant 5 minutes. 5 essais au maximum. Personne d'autre ne le voit."
+      },
+      "profile": {
+        "title": "Ce que les autres<br></br>verront.",
+        "nicknamePlaceholder": "votre.pseudo",
+        "taken": "déjà pris",
+        "type": {
+          "buyer": "Acheteur",
+          "store": "Boutique · vérification à faire"
+        },
+        "memberSince": "membre depuis aujourd'hui",
+        "public": "public",
+        "rows": {
+          "name": "Nom complet",
+          "email": "E-mail",
+          "phone": "Numéro",
+          "password": "Mot de passe"
+        },
+        "tags": {
+          "private": "privé",
+          "neverShown": "jamais affiché",
+          "nobody": "personne"
+        },
+        "levels": {
+          "too_short": "trop court",
+          "refused": "refusé",
+          "medium": "moyen",
+          "strong": "solide",
+          "very_strong": "très solide"
+        }
+      },
+      "doneBuyer": {
+        "title": "Votre accès<br></br>est prêt.",
+        "brand": "TrustLink<tn>TN</tn>",
+        "member": "MEMBRE",
+        "phoneConfirmed": "téléphone confirmé",
+        "emailPending": "e-mail à confirmer",
+        "emailNotSent": "e-mail : lien non envoyé",
+        "next": "Prochaine étape : collez un lien de boutique ou un numéro dans le scanner."
+      },
+      "doneStore": {
+        "title": "Votre page,<br></br>vue par notre robot.",
+        "platforms": {
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "tayara": "Tayara",
+          "other": "Page"
+        },
+        "publicPage": "{platform} · page publique",
+        "verified": "Propriétaire vérifié",
+        "bio": "Livraison partout en Tunisie · paiement à la livraison",
+        "bioLabel": "Bio :",
+        "bioWaiting": "en attente du code",
+        "status": {
+          "idle": "En attente : collez le code dans la bio",
+          "checking": "Lecture de votre page publique…",
+          "verified": "Code trouvé : boutique vérifiée",
+          "failed": "Code pas encore trouvé : vérifiez la bio, puis relancez.",
+          "pending_review": "Capture reçue : un modérateur vérifie."
+        },
+        "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé."
+      },
+      "log": {
+        "code": {
+          "received": "numéro reçu : <mono>{phone}</mono>",
+          "sent": "code envoyé par SMS",
+          "waiting": "en attente du code"
+        },
+        "profile": {
+          "verified": "code vérifié",
+          "confirmed": "numéro confirmé et chiffré",
+          "fill": "profil à remplir"
+        },
+        "done": {
+          "saved": "profil enregistré",
+          "emailSent": "e-mail : lien de confirmation envoyé",
+          "emailNotSent": "e-mail : lien non envoyé",
+          "storeCode": "code de boutique créé",
+          "ready": "accès prêt"
+        }
+      }
+    }
+  },
+  "demo": {
+    "label": "Outils de démo",
+    "chip": "DÉMO",
+    "localOnly": "en local seulement",
+    "move": "Déplacer la démo (flèches : changer de coin)",
+    "fold": "Replier la démo",
+    "unfold": "Ouvrir la démo",
+    "lastSms": "Dernier SMS · <phone>{number}</phone>",
+    "fillCode": "Remplir le code",
+    "reset": "Recommencer depuis le début",
+    "signInAs": "Se connecter en tant que",
+    "errors": {
+      "persona_not_found": "Ce compte de démo n'existe plus : relancez le seed.",
+      "no_account": "Ce numéro de démo n'a pas de compte.",
+      "account_inactive": "Ce compte de démo est suspendu.",
+      "rate_limited": "Trop de tentatives. Réessayez plus tard.",
+      "network_error": "Serveur injoignable : vérifiez que l'API tourne.",
+      "unknown": "Connexion impossible ({code})."
+    }
+  },
+  "signin": {
+    "meta": {
+      "title": "Se connecter",
+      "description": "Connectez-vous à TrustLinkTN avec votre mot de passe ou un code SMS."
+    },
+    "page": {
+      "home": "TrustLinkTN — accueil",
+      "flag": "Tunisie",
+      "back": "Retour",
+      "theme": "Changer de mode clair / sombre",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "Créer un compte",
+      "storage": "Mot de passe stocké haché · session de 30 jours sur cet appareil"
+    },
+    "card": {
+      "eyebrow": "Se connecter",
+      "title": "Bon retour.",
+      "tabs": {
+        "label": "Méthode",
+        "password": "Mot de passe",
+        "sms": "Code SMS"
+      },
+      "lastUsed": "Dernière méthode utilisée sur cet appareil",
+      "lastUsedDot": "Dernière méthode utilisée"
+    },
+    "password": {
+      "identifier": {
+        "label": "Téléphone ou e-mail",
+        "placeholder": "22 123 456 ou vous@exemple.tn",
+        "phone": "téléphone",
+        "email": "e-mail"
+      },
+      "label": "Mot de passe",
+      "forgot": "Mot de passe oublié ?",
+      "show": "Afficher le mot de passe",
+      "hide": "Masquer le mot de passe",
+      "caps": "Majuscules activées",
+      "submit": "Se connecter",
+      "retryIn": "Réessayer dans {time}",
+      "neutral": "Pour votre sécurité, on ne précise pas lequel des deux.",
+      "locked": {
+        "title": "Trop d'essais pour le moment.",
+        "text": "Attendez la fin du compte à rebours, ou <sms>connectez-vous par code SMS</sms>."
+      }
+    },
+    "done": {
+      "title": "Bon retour, <nick>@{nickname}</nick>.",
+      "titleNoName": "Bon retour.",
+      "unread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
+      "via": {
+        "password": "connecté par mot de passe",
+        "sms": "connecté par code SMS",
+        "reset": "connecté par nouveau mot de passe"
+      },
+      "backTo": "Retour à la page d'où vous veniez…",
+      "backHome": "Retour à l'accueil…"
+    },
+    "errors": {
+      "invalid_credentials": "Identifiant ou mot de passe incorrect.",
+      "otp_invalid": "Code incorrect.",
+      "otp_locked": "Trop d'essais : demandez un nouveau code.",
+      "no_account": "Ce numéro n'a pas de compte.",
+      "phone_not_tunisian": "Numéros tunisiens uniquement (+216).",
+      "invalid_identifier": "Numéro non reconnu : vérifiez-le.",
+      "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+      "account_inactive": "Ce compte n'est pas actif.",
+      "reset_token_invalid": "Session expirée, recommencez.",
+      "password_too_short": "Mot de passe trop court.",
+      "password_too_long": "Mot de passe trop long (128 caractères au plus).",
+      "password_too_common": "Mot de passe trop courant : choisissez-en un autre.",
+      "password_contains_personal": "Le mot de passe contient votre pseudo ou votre numéro.",
+      "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+      "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+      "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+      "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+      "unknown": "Une erreur est survenue. Réessayez."
+    },
+    "sms": {
+      "label": "Numéro de téléphone",
+      "placeholder": "22 123 456",
+      "submit": "Recevoir le code",
+      "sending": "Envoi…",
+      "sentTo": "Code envoyé au <num>{phone}</num> · <change>changer</change>",
+      "changeLabel": "Changer de numéro",
+      "codeLabel": "Code reçu par SMS",
+      "hint": "Collez ou tapez le code : la connexion part au 6e chiffre.",
+      "checking": "Connexion…",
+      "wrong": "Code incorrect · {count, plural, one {# essai restant} other {# essais restants}}",
+      "locked": "Trop d'essais : demandez un nouveau code.",
+      "expired": "Code expiré : demandez-en un nouveau.",
+      "ok": "Code confirmé",
+      "resend": "Recevoir un nouveau code",
+      "resending": "Envoi…",
+      "retryIn": "Trop de demandes. Réessayez dans <clock>{time}</clock>.",
+      "noAccount": {
+        "title": "Ce numéro n'a pas de compte",
+        "text": "Créez un compte avec ce numéro pour vous connecter.",
+        "signUp": "Créer un compte",
+        "change": "Utiliser un autre numéro"
+      },
+      "resendIn": "Nouveau code dans {time}"
+    },
+    "forgot": {
+      "back": "Retour à la connexion",
+      "eyebrow": "Mot de passe oublié · étape {n}/{total}",
+      "steps": {
+        "phone": {
+          "title": "Votre numéro",
+          "sub": "Le numéro de votre compte. On vous envoie un code par SMS."
+        },
+        "code": {
+          "title": "Le code reçu par SMS",
+          "sub": "Envoyé au <num>{phone}</num> · <change>changer</change>. Il ne marche qu'une fois, {minutes, plural, one {# minute} other {# minutes}}."
+        },
+        "new": {
+          "title": "Un nouveau mot de passe",
+          "sub": "Au moins {min} caractères, pas un mot de passe courant. Vous serez connecté juste après."
+        }
+      },
+      "phoneLabel": "Numéro de téléphone du compte",
+      "phonePlaceholder": "22 123 456",
+      "submit": "Recevoir un code",
+      "sending": "Envoi…",
+      "codeLabel": "Code reçu par SMS",
+      "checking": "Vérification…",
+      "passwordLabel": "Nouveau mot de passe",
+      "passwordPlaceholder": "Nouveau mot de passe",
+      "save": "Enregistrer et me connecter",
+      "saving": "Enregistrement…",
+      "rules": {
+        "length": "Au moins {min} caractères",
+        "common": "Pas un mot de passe courant",
+        "personal": "Ni votre pseudo ni votre numéro",
+        "met": "respecté",
+        "unmet": "pas encore respecté"
+      }
     }
   }
 }

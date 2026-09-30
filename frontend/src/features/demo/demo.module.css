@@ -1,0 +1,62 @@
+/*
+ * Demo box — the corners of docs/design/signup-desktop.dc.html (24px from the sides; top
+ * corners 96px down, under the 76px header; bottom end 96px up, above the assistant button).
+ * Fixed to the viewport so it stays on screen while the page scrolls. Corners are logical
+ * (start / end): in Arabic the assistant button is bottom-left and the box mirrors with it.
+ * Below xl the phone tab bar takes the bottom: `--assistant-offset` (set on <body>) lifts
+ * the bottom corners by its height.
+ */
+.box {
+  position: fixed;
+  --demo-gap: 24px;
+  /* Phone header: 60px + the 3px progress line, plus the same air as the drawing. */
+  --demo-top: 80px;
+  --demo-bottom: calc(var(--demo-gap) + var(--assistant-offset, 0px));
+  /* The assistant button: 28px from the bottom, 50px high, then 18px of air. */
+  --demo-bottom-end: calc(96px + var(--assistant-offset, 0px));
+}
+
+@media (min-width: 80rem) {
+  .box {
+    --demo-top: 96px;
+  }
+}
+
+/* Below md there is no floating assistant button: nothing to keep clear of. */
+@media (max-width: 47.99rem) {
+  .box {
+    --demo-bottom-end: var(--demo-bottom);
+  }
+}
+
+.box[data-corner="ts"] {
+  top: var(--demo-top);
+  inset-inline-start: var(--demo-gap);
+}
+
+.box[data-corner="te"] {
+  top: var(--demo-top);
+  inset-inline-end: var(--demo-gap);
+}
+
+.box[data-corner="bs"] {
+  bottom: var(--demo-bottom);
+  inset-inline-start: var(--demo-gap);
+}
+
+.box[data-corner="be"] {
+  bottom: var(--demo-bottom-end);
+  inset-inline-end: var(--demo-gap);
+}
+
+/* The drawing's .tl-grip: the header row is the handle. */
+.handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.handle:active,
+.box[data-dragging] .handle {
+  cursor: grabbing;
+}

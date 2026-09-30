@@ -17,6 +17,7 @@ from app.api.deps import AppSettings, Claims, get_auth_service
 from app.core.config import Settings
 from app.core.rate_limit import hit
 from app.services.auth import AuthError, AuthService, TokenPair
+from app.services.login import LoginService
 from app.services.nicknames import availability
 from app.services.signup import SignupForm, SignupResult, SignupService
 
@@ -390,3 +391,121 @@ async def nickname_available(
     await hit(auth.redis, f"nickname:ip:{tag}", NICKNAME_CHECKS_PER_IP_MINUTE, 60)
     reason = await availability(auth.s, nickname)
     return NicknameAvailableOut(available=reason is None, reason=reason)
+
+
+# ---------- password sign-in + reset (sign-in page) ----------
+
+
+class LoginIn(BaseModel):
+    identifier: str = Field(
+        min_length=3,
+        max_length=254,
+        description="phone number (Tunisian by default) or e-mail address",
+        examples=["22 510 101", "amira@exemple.tn"],
+    )
+    password: str = Field(min_length=1, max_length=128)
+    device_key: str | None = Field(default=None, min_length=16, max_length=128)
+    platform: Literal["web", "android", "ios", "other"] = "web"
+
+
+class ResetStartIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32, description=PHONE_DESCRIPTION)
+
+
+class ResetVerifyIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32, description=PHONE_DESCRIPTION)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class ResetTokenOut(BaseModel):
+    reset_token: str = Field(description="single use; send it with the new password")
+    expires_in: int
+
+
+class ResetIn(BaseModel):
+    reset_token: str = Field(min_length=10, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
+    device_key: str | None = Field(default=None, min_length=16, max_length=128)
+    platform: Literal["web", "android", "ios", "other"] = "web"
+
+
+@router.post("/login", response_model=TokenOut, summary="Sign in with a password")
+async def login(
+    body: LoginIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    settings: AppSettings,
+    x_client_type: ClientType = None,
+) -> TokenOut:
+    """Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
+    password. Returns the tokens like `/otp/verify` (refresh cookie for web).
+
+    Errors: `401 invalid_credentials`, `429 rate_limited` (too many failures for this
+    identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`."""
+    pair = await LoginService(auth).login(
+        body.identifier,
+        body.password,
+        device_key=body.device_key,
+        platform=body.platform,
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request),
+    )
+    await auth.s.commit()
+    return respond_with_tokens(pair, response, x_client_type == "web", settings)
+
+
+@router.post(
+    "/password/reset/start",
+    response_model=OtpRequestOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Forgot password: send a code by SMS",
+)
+async def reset_start(body: ResetStartIn, request: Request, auth: Auth) -> OtpRequestOut:
+    """Anyone. Tunisian numbers only. Same answer whether the number has an account.
+
+    Errors: `422 phone_not_tunisian` / `invalid_identifier`, `429 rate_limited`."""
+    ttl = await LoginService(auth).reset_start(body.phone, client_ip(request))
+    await auth.s.commit()
+    return OtpRequestOut(expires_in=ttl)
+
+
+@router.post(
+    "/password/reset/verify",
+    response_model=ResetTokenOut,
+    summary="Forgot password: check the code",
+)
+async def reset_verify(body: ResetVerifyIn, auth: Auth) -> ResetTokenOut:
+    """Anyone with the code. Returns a single-use reset token (15 min).
+
+    Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
+    after the code is proven)."""
+    token, ttl = await LoginService(auth).reset_verify(body.phone, body.code)
+    await auth.s.commit()
+    return ResetTokenOut(reset_token=token, expires_in=ttl)
+
+
+@router.post("/password/reset", response_model=TokenOut, summary="Forgot password: set it")
+async def reset_complete(
+    body: ResetIn,
+    request: Request,
+    response: Response,
+    auth: Auth,
+    settings: AppSettings,
+    x_client_type: ClientType = None,
+) -> TokenOut:
+    """Anyone with a reset token. Sets the new password (sign-up rules), signs every other
+    session out and signs this device in.
+
+    Errors: `401 reset_token_invalid`, `422 password_too_short` / `password_too_long` /
+    `password_too_common` / `password_contains_personal`, `403 account_inactive`."""
+    pair = await LoginService(auth).reset_complete(
+        body.reset_token,
+        body.password,
+        device_key=body.device_key,
+        platform=body.platform,
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request),
+    )
+    await auth.s.commit()
+    return respond_with_tokens(pair, response, x_client_type == "web", settings)

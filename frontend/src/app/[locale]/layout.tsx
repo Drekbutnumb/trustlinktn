@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import "@/app/globals.css";
-import { MotionProvider } from "@/components/motion";
+import { MotionProvider, NavigationPendingLine } from "@/components/motion";
 import { DEFAULT_THEME, ThemeProvider, ThemeScript } from "@/components/theme";
 import { Toaster } from "@/components/ui";
 import { AssistantBubble, AssistantMenuEntry } from "@/features/assistant";
@@ -25,10 +25,12 @@ import { THEME_COLOR } from "@/styles/theme-color";
  * motion (Framer Motion's `reducedMotion="user"` + Lenis smooth scrolling, off under reduced
  * motion).
  *
- * The site chrome is mounted here once for every page: skip link, header (with the scroll
- * progress line), the page, footer, the phone tab bar (sticky bottom, last in the flow), then
- * the fixed widgets (assistant bubble, toasts). Phones have no floating assistant button (the
- * phone drawing has none): the header's menu sheet gets the assistant's row instead.
+ * The site chrome is mounted here once for every page: skip link, the red scan line of a
+ * pending navigation, header (with the scroll progress line), the page, footer, the phone tab
+ * bar (sticky bottom, last in the flow), then the fixed widgets (assistant bubble, toasts).
+ * Phones have no floating assistant button (the phone drawing has none): the header's menu
+ * sheet gets the assistant's row instead. Each page wraps its `<main>` in `<PageTransition>`
+ * (the layout itself never enters or exits, so it cannot carry the page transition).
  */
 
 type Params = Promise<{ locale: string }>;
@@ -118,6 +120,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                 >
                   {tCommon("skipToContent")}
                 </a>
+                <NavigationPendingLine />
                 <SiteHeader menuExtra={<AssistantMenuEntry />} />
                 {children}
                 <SiteFooter />

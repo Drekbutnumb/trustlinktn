@@ -113,6 +113,7 @@ describe("mapLookup", () => {
       current_handle: null,
       previous_handles: [],
       name_changes: 0,
+      business_phone: null,
       reviewed_claims: 0,
       answered: 0,
       settled: 0,

@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "header": {
+      "signup": {
+        "back": "Retour au scan",
+        "haveAccount": "Déjà un compte ?"
+      }
+    }
+  },
+  "ar": {
+    "header": {
+      "signup": {
+        "back": "العودة إلى الفحص",
+        "haveAccount": "لديك حساب بالفعل؟"
+      }
+    }
+  },
+  "en": {
+    "header": {
+      "signup": {
+        "back": "Back to scan",
+        "haveAccount": "Already have an account?"
+      }
+    }
+  }
+}

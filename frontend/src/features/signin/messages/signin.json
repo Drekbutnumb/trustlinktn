@@ -1,0 +1,191 @@
+{
+  "fr": {
+    "signin": {
+      "meta": {
+        "title": "Se connecter",
+        "description": "Connectez-vous à TrustLinkTN avec votre mot de passe ou un code SMS."
+      },
+      "page": {
+        "home": "TrustLinkTN — accueil",
+        "flag": "Tunisie",
+        "back": "Retour",
+        "theme": "Changer de mode clair / sombre",
+        "noAccount": "Pas encore de compte ?",
+        "signUp": "Créer un compte",
+        "storage": "Mot de passe stocké haché · session de 30 jours sur cet appareil"
+      },
+      "card": {
+        "eyebrow": "Se connecter",
+        "title": "Bon retour.",
+        "tabs": {
+          "label": "Méthode",
+          "password": "Mot de passe",
+          "sms": "Code SMS"
+        },
+        "lastUsed": "Dernière méthode utilisée sur cet appareil",
+        "lastUsedDot": "Dernière méthode utilisée"
+      },
+      "password": {
+        "identifier": {
+          "label": "Téléphone ou e-mail",
+          "placeholder": "22 123 456 ou vous@exemple.tn",
+          "phone": "téléphone",
+          "email": "e-mail"
+        },
+        "label": "Mot de passe",
+        "forgot": "Mot de passe oublié ?",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe",
+        "caps": "Majuscules activées",
+        "submit": "Se connecter",
+        "retryIn": "Réessayer dans {time}",
+        "neutral": "Pour votre sécurité, on ne précise pas lequel des deux.",
+        "locked": {
+          "title": "Trop d'essais pour le moment.",
+          "text": "Attendez la fin du compte à rebours, ou <sms>connectez-vous par code SMS</sms>."
+        }
+      },
+      "done": {
+        "title": "Bon retour, <nick>@{nickname}</nick>.",
+        "titleNoName": "Bon retour.",
+        "unread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
+        "via": {
+          "password": "connecté par mot de passe",
+          "sms": "connecté par code SMS",
+          "reset": "connecté par nouveau mot de passe"
+        },
+        "backTo": "Retour à la page d'où vous veniez…",
+        "backHome": "Retour à l'accueil…"
+      },
+      "errors": {
+        "invalid_credentials": "Identifiant ou mot de passe incorrect."
+      }
+    }
+  },
+  "ar": {
+    "signin": {
+      "meta": {
+        "title": "تسجيل الدخول",
+        "description": "سجّل الدخول إلى TrustLinkTN بكلمة المرور أو برمز عبر SMS."
+      },
+      "page": {
+        "home": "TrustLinkTN — الصفحة الرئيسية",
+        "flag": "تونس",
+        "back": "رجوع",
+        "theme": "التبديل بين الوضع الفاتح والداكن",
+        "noAccount": "ليس لديك حساب بعد؟",
+        "signUp": "إنشاء حساب",
+        "storage": "كلمة المرور محفوظة مُجزّأة · جلسة لمدة 30 يومًا على هذا الجهاز"
+      },
+      "card": {
+        "eyebrow": "تسجيل الدخول",
+        "title": "مرحبًا بعودتك.",
+        "tabs": {
+          "label": "طريقة الدخول",
+          "password": "كلمة المرور",
+          "sms": "رمز SMS"
+        },
+        "lastUsed": "آخر طريقة استُعملت على هذا الجهاز",
+        "lastUsedDot": "آخر طريقة مستعملة"
+      },
+      "password": {
+        "identifier": {
+          "label": "الهاتف أو البريد الإلكتروني",
+          "placeholder": "22 123 456 أو vous@exemple.tn",
+          "phone": "هاتف",
+          "email": "بريد إلكتروني"
+        },
+        "label": "كلمة المرور",
+        "forgot": "نسيت كلمة المرور؟",
+        "show": "إظهار كلمة المرور",
+        "hide": "إخفاء كلمة المرور",
+        "caps": "الأحرف الكبيرة مفعّلة",
+        "submit": "تسجيل الدخول",
+        "retryIn": "أعد المحاولة بعد {time}",
+        "neutral": "حفاظًا على أمانك، لا نحدّد أيّهما غير صحيح.",
+        "locked": {
+          "title": "محاولات كثيرة في الوقت الحالي.",
+          "text": "انتظر نهاية العدّ التنازلي، أو <sms>سجّل الدخول برمز SMS</sms>."
+        }
+      },
+      "done": {
+        "title": "مرحبًا بعودتك، <nick>@{nickname}</nick>.",
+        "titleNoName": "مرحبًا بعودتك.",
+        "unread": "{count, plural, one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {# إشعارات غير مقروءة} many {# إشعارًا غير مقروء} other {# إشعار غير مقروء}}",
+        "via": {
+          "password": "دخول بكلمة المرور",
+          "sms": "دخول برمز SMS",
+          "reset": "دخول بكلمة مرور جديدة"
+        },
+        "backTo": "العودة إلى الصفحة التي جئت منها…",
+        "backHome": "العودة إلى الصفحة الرئيسية…"
+      },
+      "errors": {
+        "invalid_credentials": "المعرّف أو كلمة المرور غير صحيحة."
+      }
+    }
+  },
+  "en": {
+    "signin": {
+      "meta": {
+        "title": "Sign in",
+        "description": "Sign in to TrustLinkTN with your password or an SMS code."
+      },
+      "page": {
+        "home": "TrustLinkTN — home",
+        "flag": "Tunisia",
+        "back": "Back",
+        "theme": "Switch light / dark mode",
+        "noAccount": "No account yet?",
+        "signUp": "Create an account",
+        "storage": "Password stored hashed · 30-day session on this device"
+      },
+      "card": {
+        "eyebrow": "Sign in",
+        "title": "Welcome back.",
+        "tabs": {
+          "label": "Method",
+          "password": "Password",
+          "sms": "SMS code"
+        },
+        "lastUsed": "Last method used on this device",
+        "lastUsedDot": "Last method used"
+      },
+      "password": {
+        "identifier": {
+          "label": "Phone or e-mail",
+          "placeholder": "22 123 456 or you@example.tn",
+          "phone": "phone",
+          "email": "e-mail"
+        },
+        "label": "Password",
+        "forgot": "Forgot your password?",
+        "show": "Show the password",
+        "hide": "Hide the password",
+        "caps": "Caps Lock is on",
+        "submit": "Sign in",
+        "retryIn": "Try again in {time}",
+        "neutral": "For your security, we don't say which of the two.",
+        "locked": {
+          "title": "Too many attempts for now.",
+          "text": "Wait for the countdown to end, or <sms>sign in with an SMS code</sms>."
+        }
+      },
+      "done": {
+        "title": "Welcome back, <nick>@{nickname}</nick>.",
+        "titleNoName": "Welcome back.",
+        "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
+        "via": {
+          "password": "signed in with password",
+          "sms": "signed in with SMS code",
+          "reset": "signed in with a new password"
+        },
+        "backTo": "Back to the page you came from…",
+        "backHome": "Back to the home page…"
+      },
+      "errors": {
+        "invalid_credentials": "Wrong identifier or password."
+      }
+    }
+  }
+}
