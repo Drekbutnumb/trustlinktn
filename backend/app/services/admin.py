@@ -41,7 +41,7 @@ from app.services.identity.service import IdentityService
 from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
 from app.services.sanctions import SanctionService, active_kinds, revoke_all_sessions
-from app.services.settings import DEFAULTS
+from app.services.settings import DEFAULTS, default_of
 
 ROLES = ("user", "moderator", "admin")
 
@@ -295,7 +295,7 @@ class AdminService:
                 "overridden": key in rows,
                 "updated_at": rows[key].updated_at if key in rows else None,
             }
-            for key, default in sorted(DEFAULTS.items())
+            for key, default in sorted((key, default_of(key)) for key in DEFAULTS)
         ]
 
     async def set_setting(self, admin: User, key: str, value: Any) -> None:

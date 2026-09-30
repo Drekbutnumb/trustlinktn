@@ -75,7 +75,8 @@ When the access token expires (401 `token_expired`), call `POST /api/v1/auth/ref
 - `403 forbidden`: staff routes (moderator / admin) called by someone else.
 - `404 not_found`: unknown id, or an object the caller may not see.
 - `409 conflict`: a double submit raced another request; reload and retry.
-- `429 rate_limited`: too many requests, try again later.
+- `429 rate_limited`: too many requests; `error.retry_after_seconds` and the `Retry-After`
+  header say how long to wait (the end of the current window).
 - `500 internal_error`: a bug, logged on the server.
 
 Each route's description lists the other codes it can answer.

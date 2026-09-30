@@ -53,7 +53,10 @@ class PostingPausedError(ForbiddenError):
 
 class CommunityRateLimitedError(RateLimitedError):
     def __init__(self, action: str, window: str, limit: int, retry_after: int):
-        super().__init__(f"you reached the limit of {limit} {_PLURAL[action]} per {window}")
+        super().__init__(
+            f"you reached the limit of {limit} {_PLURAL[action]} per {window}",
+            retry_after_seconds=retry_after,
+        )
         self.extra = {
             "action": action,
             "window": window,

@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.system import Setting
 from app.services.ai.settings import DEFAULTS as _AI_DEFAULTS
 from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
@@ -105,9 +106,28 @@ DEFAULTS: dict[str, Any] = {
 DEFAULTS.update(_COMMUNITY_DEFAULTS)
 DEFAULTS.update(_AI_DEFAULTS)
 
+# Demo defaults (only with the demo tools on: APP_ENV=dev and DEMO_TOOLS). On demo day
+# everything reaches the backend from one laptop and one IP (the web app's proxy, the
+# e2e runs, the screenshot script, the rehearsal, then the jury demo), so the hourly
+# per-IP limits were used up by a rehearsal alone and locked the scanner on stage.
+# Same keys, wider defaults; a `settings` row still wins; production keeps DEFAULTS.
+DEMO_DEFAULTS: dict[str, Any] = {
+    "store_lookups_per_ip_per_hour": 1000,
+    "card_checks_per_ip_per_hour": 1000,
+    "otp_per_ip_hour": 500,
+    "ai_assistant_anon_per_hour": 500,
+}
+
+
+def default_of(key: str) -> Any:
+    """The default in force: DEMO_DEFAULTS with the demo tools on, else DEFAULTS."""
+    if key in DEMO_DEFAULTS and get_settings().demo_tools_enabled:
+        return DEMO_DEFAULTS[key]
+    return DEFAULTS[key]
+
 
 async def get_setting(session: AsyncSession, key: str) -> Any:
     row = await session.get(Setting, key)
     if row is not None:
         return row.value
-    return DEFAULTS[key]
+    return default_of(key)

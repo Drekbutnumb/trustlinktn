@@ -238,6 +238,10 @@ async def test_rate_limit_counter_always_expires(redis):
 
     await hit(redis, "t", limit=2, window_seconds=60)
     await hit(redis, "t", limit=2, window_seconds=60)
-    with pytest.raises(RateLimitedError):
+    with pytest.raises(RateLimitedError) as err:
         await hit(redis, "t", limit=2, window_seconds=60)
-    assert 0 < await redis.ttl("rl:t:60") <= 60
+    ttl = await redis.ttl("rl:t:60")
+    assert 0 < ttl <= 60
+    # The refusal says how long the window has left (what the 429 sends as Retry-After).
+    assert err.value.retry_after_seconds == err.value.extra["retry_after_seconds"]
+    assert ttl <= err.value.retry_after_seconds <= 60  # read before `ttl`, so never smaller

@@ -3,13 +3,16 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 
+from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.credibility import TrustScore
 from app.models.identity import ProfileHandleHistory
 from app.models.system import Lookup, Setting
 from app.models.users import User
+from app.services import settings as settings_module
 from app.services.identity.service import IdentityService
+from app.services.settings import DEFAULTS, DEMO_DEFAULTS, get_setting
 from app.services.trust_score import TrustScoreService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 from tests.db.test_moderation import fast_tracked, staff
@@ -258,7 +261,28 @@ async def test_store_lookup_rate_limit(api, session):
         await store_lookup(api)
     r = await api.post("/api/v1/lookup/store", json={"url": STORE})
     assert r.status_code == 429
+    # The scanner shows a countdown: the wait is in the body and the standard header.
+    err = r.json()["error"]
+    assert err["code"] == "rate_limited"
+    assert 0 < err["retry_after_seconds"] <= 3600
+    assert r.headers["retry-after"] == str(err["retry_after_seconds"])
     assert await session.scalar(select(func.count()).select_from(Lookup)) == 2
+
+
+async def test_per_ip_limits_are_wider_with_the_demo_tools(session, monkeypatch):
+    """One laptop (web proxy, e2e, rehearsal, jury) = one IP: the demo default keeps the
+    scanner open; a settings row still wins; production keeps the real default."""
+    key = "store_lookups_per_ip_per_hour"
+    assert set(DEMO_DEFAULTS) <= set(DEFAULTS)  # same keys, no invented setting
+    assert DEMO_DEFAULTS[key] > DEFAULTS[key] == 60
+    for demo, expected in ((True, DEMO_DEFAULTS[key]), (False, DEFAULTS[key])):
+        conf = get_settings().model_copy(update={"app_env": "dev", "demo_tools": demo})
+        monkeypatch.setattr(settings_module, "get_settings", lambda conf=conf: conf)
+        assert await get_setting(session, key) == expected
+        assert await get_setting(session, "phone_lookups_per_user_per_day") == 30  # not per IP
+    session.add(Setting(key=key, value=2))
+    await session.commit()
+    assert await get_setting(session, key) == 2
 
 
 async def test_share_link_is_flagged_unresolved(api):

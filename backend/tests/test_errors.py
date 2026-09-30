@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 
 from app.core.errors import NotFoundError, install_error_handlers
+from app.core.rate_limit import RateLimitedError
 
 app = FastAPI()
 install_error_handlers(app)
@@ -31,6 +32,11 @@ async def http_error() -> dict:
     raise HTTPException(401, "invalid internal key")
 
 
+@app.get("/rate-limited")
+async def rate_limited(wait: int | None = None) -> dict:
+    raise RateLimitedError("too many requests", retry_after_seconds=wait)
+
+
 @app.get("/integrity")
 async def integrity() -> dict:
     raise IntegrityError("INSERT ...", {}, Exception("duplicate key"))
@@ -52,6 +58,27 @@ async def test_app_error():
         r = await c.get("/app-error")
     assert r.status_code == 404
     assert r.json() == {"error": {"code": "not_found", "message": "claim not found"}}
+    assert "retry-after" not in r.headers
+
+
+async def test_rate_limited_says_when_to_retry():
+    """429 carries the wait in the body and as the standard header (clients show a
+    countdown); without a known wait, neither is sent."""
+    async with client() as c:
+        r = await c.get("/rate-limited", params={"wait": 42})
+        assert r.status_code == 429
+        assert r.headers["retry-after"] == "42"
+        assert r.json() == {
+            "error": {
+                "code": "rate_limited",
+                "message": "too many requests",
+                "retry_after_seconds": 42,
+            }
+        }
+        r = await c.get("/rate-limited")
+        assert r.status_code == 429
+        assert "retry-after" not in r.headers
+        assert r.json() == {"error": {"code": "rate_limited", "message": "too many requests"}}
 
 
 async def test_validation_error_lists_fields_without_echoing_input():

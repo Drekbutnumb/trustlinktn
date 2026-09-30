@@ -59,8 +59,15 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
         extra = getattr(exc, "extra", None) or {}  # e.g. evidence_ids on evidence_not_reviewed
+        headers = None
+        # Rate limits (429) also say it the HTTP way: `Retry-After: <seconds>`.
+        retry_after = getattr(exc, "retry_after_seconds", None)
+        if isinstance(retry_after, int) and not isinstance(retry_after, bool):
+            headers = {"Retry-After": str(max(retry_after, 0))}
         return JSONResponse(
-            status_code=exc.status_code, content=error_body(exc.code, exc.message, **extra)
+            status_code=exc.status_code,
+            content=error_body(exc.code, exc.message, **extra),
+            headers=headers,
         )
 
     @app.exception_handler(RequestValidationError)
