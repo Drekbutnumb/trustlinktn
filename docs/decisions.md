@@ -284,6 +284,18 @@ Follow these exactly:
   30 min unused (`docs/dev-setup.md`).
 - Secrets only in `.env` (never committed); `.env.example` kept up to date.
 
+## Accounts: full sign-up form (2026-09-30, user decision)
+- Replaces "phone + SMS code only, first code creates the account". Sign-up = phone (Tunisian only, SMS code
+  first) + full name + nickname + email + password + account type. Email confirmation optional (user's first
+  choice; resets go by SMS anyway). SMS code sign-in keeps working for existing accounts but never creates one.
+- Nickname unique and public; passwords ≥ 8, common ones refused; no 2-step sign-in for now.
+- Privacy: a normal user's phone is never shown to anyone (not even masked). Stores publish a separate,
+  SMS-confirmed business number; the trust card's masked owner phone was removed.
+- Store at sign-up: store link required, the TL-XXXXXX ownership challenge starts right away.
+- Later (with the sign-in page): password sign-in (phone or email), forgot password (SMS), the reload/refresh bug.
+- Demo day: real codes possible by WhatsApp (already integrated, 5 registered numbers) or an Android phone as
+  SMS gateway; not built yet.
+
 ## Frontend design (2026-09-30, locked with the user on a live drawing)
 - **Reference:** `docs/design/landing-desktop.dc.html` and `landing-mobile.dc.html` are the approved landing
   page (interactive drawing). Build from them, don't reinterpret.

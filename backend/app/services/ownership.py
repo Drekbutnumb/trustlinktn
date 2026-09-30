@@ -29,6 +29,7 @@ from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
+from app.services.business_phone import BusinessPhoneService
 from app.services.claims import ConflictError
 from app.services.identity.service import IdentityService
 from app.services.permissions import is_staff
@@ -85,6 +86,7 @@ class ReviewItem:
 class OwnershipService:
     def __init__(self, session: AsyncSession, crypto: IdentifierCrypto):
         self.s = session
+        self.crypto = crypto
         self.identity = IdentityService(session, crypto)
 
     async def active_period(self, profile_id: uuid.UUID) -> OwnershipPeriod | None:
@@ -307,7 +309,11 @@ class OwnershipService:
         self, previous_owner_id: uuid.UUID, profile: Profile, actor_id: uuid.UUID | None
     ) -> None:
         """Store changed hands: the previous owner's phone is no longer this store, so
-        the two people are never merged into one identity (splits the cluster)."""
+        the two people are never merged into one identity (splits the cluster). The
+        store's public business number goes with the previous owner too."""
+        await BusinessPhoneService(self.s, self.crypto).end_for_store(
+            profile.id, "owner_changed", actor_id=actor_id
+        )
         previous = await self.s.get_one(User, previous_owner_id)
         a, b = sorted((previous.phone_identifier_id, profile.identifier_id))
         edge = await self.s.scalar(

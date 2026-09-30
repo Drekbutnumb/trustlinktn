@@ -207,12 +207,13 @@ def check_display_name(name: str, label_words: Sequence[str]) -> TextCheck:
 
 
 def member_name(user: User | None, label_words: Sequence[str] = ()) -> str:
-    """Display name, or a stable pseudonym. Never a phone number or a label word: a
-    name that breaks the display-name rules (saved before they were checked, or a word
-    added to label_words since) shows as the pseudonym."""
+    """Nickname (the public name from the sign-up form), else the older display name, or
+    a stable pseudonym. Never a phone number or a label word: a name that breaks the
+    display-name rules (saved before they were checked, or a word added to label_words
+    since) shows as the pseudonym."""
     if user is None:
         return "Member"
-    name = (user.display_name or "").strip()
+    name = (user.nickname or user.display_name or "").strip()
     if name and not check_display_name(name, label_words).blocked:
         return name
     return f"Member {user.id.hex[-5:].upper()}"

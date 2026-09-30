@@ -13,6 +13,7 @@ from app.models.users import User
 from app.services.identity.service import IdentityService
 from app.services.trust_score import TrustScoreService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
+from tests.signup_flow import sign_in, signup_flow
 
 STORE = "https://www.instagram.com/chic.store.tn/"
 REPORTERS = ["22111111", "22222222", "22333333"]
@@ -29,12 +30,8 @@ async def mod(signup, session):
 
 
 async def signup_on_device(api, sms, phone, device_key):
-    await api.post("/api/v1/auth/otp/request", json={"phone": phone})
-    r = await api.post(
-        "/api/v1/auth/otp/verify",
-        json={"phone": phone, "code": sms.last_code(), "device_key": device_key},
-    )
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    body = await signup_flow(api, sms, phone, device_key=device_key)
+    return {"Authorization": f"Bearer {body['access_token']}"}
 
 
 async def report_and_approve(api, mod, session, headers, store=STORE):
@@ -152,7 +149,8 @@ async def test_moderator_involved_in_the_claims_cannot_confirm(api, sms, mod, se
         .values(role_code="moderator")
     )
     await session.commit()
-    involved = await signup_on_device(api, sms, REPORTERS[2], "independent-device-000002")
+    body = await sign_in(api, sms, REPORTERS[2], device_key="independent-device-000002")
+    involved = {"Authorization": f"Bearer {body['access_token']}"}
     r = await api.post(
         f"/api/v1/moderation/scores/{row.cluster_id}/seller/confirm", headers=involved
     )

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 
 from app.api.deps import get_current_user, get_current_user_allow_suspended
 from app.core.config import get_settings
@@ -10,20 +10,21 @@ from app.models.system import Setting
 from app.models.users import Session, User
 from app.services.auth import ForbiddenError, decode_access_token
 from app.services.identity.service import IdentityService
+from tests.signup_flow import sign_in, signup_form_for, signup_token
 
 PHONE = "22 123 456"
 DEVICE = "device-key-0123456789abcdef"
 
 
-async def login(api, sms, phone=PHONE, **headers):
-    r = await api.post("/api/v1/auth/otp/request", json={"phone": phone})
-    assert r.status_code == 202, r.text
+async def new_account(api, sms, phone=PHONE, **headers):
+    """Sign-up form (signed in right away, like a sign-in). Returns the response."""
+    token = await signup_token(api, sms, phone)
     r = await api.post(
-        "/api/v1/auth/otp/verify",
-        json={"phone": phone, "code": sms.last_code(), "device_key": DEVICE},
+        "/api/v1/auth/signup",
+        json={"signup_token": token, **signup_form_for(phone, device_key=DEVICE)},
         headers=headers,
     )
-    assert r.status_code == 200, r.text
+    assert r.status_code == 201, r.text
     return r
 
 
@@ -32,7 +33,7 @@ def bearer(token):
 
 
 async def test_signup_then_me(api, sms):
-    r = await login(api, sms)
+    r = await new_account(api, sms)
     body = r.json()
     assert body["is_new"] is True and body["role"] == "user"
     assert sms.sent[-1][0] == "+21622123456"
@@ -43,9 +44,22 @@ async def test_signup_then_me(api, sms):
     assert "22123456" not in me.text
 
 
+async def test_sms_sign_in_never_creates_accounts(api, sms, session):
+    """Unknown number: the code works, then `404 no_account` (never before the code)."""
+    r = await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
+    assert r.status_code == 202
+    code = sms.last_code()
+    r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": code})
+    assert r.status_code == 404 and r.json()["error"]["code"] == "no_account"
+    assert await session.scalar(select(func.count()).select_from(User)) == 0
+    # The code was used up: replaying it is just a wrong code.
+    r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": code})
+    assert r.json()["error"]["code"] == "otp_invalid"
+
+
 async def test_second_login_is_same_user(api, sms):
-    first = (await login(api, sms)).json()
-    second = (await login(api, sms, phone="+21622123456")).json()
+    first = (await new_account(api, sms)).json()
+    second = await sign_in(api, sms, "+21622123456", device_key=DEVICE)
     assert second["is_new"] is False
     assert second["user_id"] == first["user_id"]
 
@@ -53,7 +67,7 @@ async def test_second_login_is_same_user(api, sms):
 async def test_user_phone_is_the_same_node_others_report(api, sms, session):
     reported, _ = await IdentityService(session, get_crypto()).add("phone", "22123456")
     await session.commit()
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     user = await session.get(User, body["user_id"])
     assert user.phone_identifier_id == reported.id
 
@@ -102,7 +116,7 @@ async def test_invalid_phone(api):
 
 
 async def test_refresh_rotates_and_reuse_kills_family(api, sms, session):
-    first = (await login(api, sms)).json()
+    first = (await new_account(api, sms)).json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 200
     second = r.json()
@@ -124,7 +138,7 @@ async def test_refresh_rotates_and_reuse_kills_family(api, sms, session):
 
 
 async def test_logout_revokes_access_token(api, sms):
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     r = await api.post("/api/v1/auth/logout", headers=bearer(body["access_token"]))
     assert r.status_code == 204
     me = await api.get("/api/v1/me", headers=bearer(body["access_token"]))
@@ -132,7 +146,7 @@ async def test_logout_revokes_access_token(api, sms):
 
 
 async def test_web_client_gets_cookie_not_body_token(api, sms):
-    r = await login(api, sms, **{"X-Client-Type": "web"})
+    r = await new_account(api, sms, **{"X-Client-Type": "web"})
     assert r.json()["refresh_token"] is None
     cookie = r.cookies.get("tl_refresh")
     assert cookie
@@ -143,7 +157,7 @@ async def test_web_client_gets_cookie_not_body_token(api, sms):
 
 
 async def test_suspended_user_signs_in_but_only_keeps_reply_and_appeal_routes(api, sms, session):
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     await session.execute(update(User).where(User.id == body["user_id"]).values(status="suspended"))
     await session.commit()
     # Right of reply + appeals: a suspended account still gets a session...
@@ -166,7 +180,7 @@ async def test_suspended_user_signs_in_but_only_keeps_reply_and_appeal_routes(ap
 
 
 async def test_deleted_user_cannot_login(api, sms, session):
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     await session.execute(update(User).where(User.id == body["user_id"]).values(status="deleted"))
     await session.commit()
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
@@ -179,13 +193,13 @@ async def test_deleted_user_cannot_login(api, sms, session):
 
 async def test_me_requires_valid_token(api, sms):
     assert (await api.get("/api/v1/me")).status_code == 401
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     tampered = body["access_token"][:-4] + "abcd"
     assert (await api.get("/api/v1/me", headers=bearer(tampered))).status_code == 401
 
 
 async def test_update_me(api, sms):
-    body = (await login(api, sms)).json()
+    body = (await new_account(api, sms)).json()
     r = await api.patch(
         "/api/v1/me",
         json={"language": "fr", "display_name": "Sami"},
@@ -197,7 +211,7 @@ async def test_update_me(api, sms):
 async def test_parallel_refresh_with_same_token_keeps_the_session(api, sms):
     """Two tabs refresh at once with the same cookie: the loser gets refresh_superseded,
     nobody is signed out."""
-    first = (await login(api, sms)).json()
+    first = (await new_account(api, sms)).json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 200
     winner = r.json()

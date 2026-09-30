@@ -44,6 +44,7 @@ from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids, ex
 from tests.db.test_commerce import SCORES, order_body, token_of
 from tests.db.test_moderation import approve as moderator_approves
 from tests.db.test_threads import reply
+from tests.signup_flow import signup_flow
 
 API = "/api/v1"
 TODAY = date.today().isoformat()
@@ -598,9 +599,11 @@ async def test_no_public_response_contains_a_full_phone_number(
         "POST /api/v1/lookup/store",
         "POST /api/v1/lookup/carrier",
     } <= ok_routes(seen)
-    masked = mask_phone(normalize_phone(OWNER))
     card = next(s for s in seen if s.route == "GET /api/v1/public/cards/{slug}" and s.status == 200)
-    assert card.data["owner_phone"] == masked  # the hint is there, masked
+    # The owner's own phone is never shown, not even masked (a store publishes a
+    # separate business number; none here).
+    assert "owner_phone" not in card.data and card.data["business_phone"] is None
+    assert mask_phone(normalize_phone(OWNER)) not in card.text
 
     # Members can't put a number in public text either.
     post_id = w.ids["post_id"][0]
@@ -910,15 +913,9 @@ async def test_reactions_never_change_trust(api, signup, sms, session, verified_
     voters = 12
     for i in range(voters):  # established accounts, each on its own device
         phone = f"2{6100000 + i:07d}"
-        r = await api.post(f"{API}/auth/otp/request", json={"phone": phone})
-        assert r.status_code == 202, r.text
-        r = await api.post(
-            f"{API}/auth/otp/verify",
-            json={"phone": phone, "code": sms.last_code(), "device_key": f"guarantee-dev-{i:04d}"},
-        )
-        assert r.status_code == 200, r.text
-        await age(session, r.json()["user_id"])
-        headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        body = await signup_flow(api, sms, phone, device_key=f"guarantee-dev-{i:04d}")
+        await age(session, body["user_id"])
+        headers = {"Authorization": f"Bearer {body['access_token']}"}
         for kind in ("upvote", "save", "share"):
             r = await api.put(f"{API}/posts/{store_post['id']}/reactions/{kind}", headers=headers)
             assert r.status_code == 200, r.text
@@ -1235,13 +1232,16 @@ async def test_display_name_follows_the_community_text_rules(api, signup, sessio
         err = r.json()["error"]
         assert (err["code"], err["field"]) == (code, "display_name"), (name, err)
     user = await session.get(User, uuid.UUID(member_id), populate_existing=True)
-    assert user.display_name is None  # nothing stored
+    assert user.display_name == user.nickname  # nothing stored (still the sign-up nickname)
     r = await api.patch(f"{API}/me", json={"display_name": "Amira 2024"}, headers=member)
     assert r.status_code == 200 and r.json()["display_name"] == "Amira 2024"
 
-    # A name saved before the rule (or a word added to label_words since).
+    # A name saved before the rule (or a word added to label_words since), on an account
+    # from before the sign-up form (no nickname).
     await session.execute(
-        update(User).where(User.id == uuid.UUID(member_id)).values(display_name="Nassab 22 123 456")
+        update(User)
+        .where(User.id == uuid.UUID(member_id))
+        .values(display_name="Nassab 22 123 456", nickname=None)
     )
     await session.commit()
     await make_community(api, admin)

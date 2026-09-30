@@ -43,3 +43,23 @@ PERSONAS: list[Persona] = [
 ]
 
 PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS}
+
+# Sign-up form fields of the demo accounts (fictional). Every demo account signs in with
+# its phone or email and this password (dev demo only; real accounts pick their own).
+DEMO_PASSWORD = "TrustDemo#2026"
+DEMO_EMAIL_DOMAIN = "demo.trustlink.test"
+# Nicknames must not start with a reserved word (setting nickname_reserved: "moderator"...).
+NICKNAMES: dict[str, str] = {
+    "moderator": "sana.team",
+    "moderator2": "hedi.team",
+    "newshop_owner": "new.shop",
+    "buyer_problem": "rami.b",
+    "colisexpress_rep": "colisexpress.rep",
+}
+
+
+def nickname(key: str) -> str:
+    """Public name of a demo account: buyer_amira -> amira, chic_owner -> chic.shop."""
+    if key in NICKNAMES:
+        return NICKNAMES[key]
+    return key.removeprefix("buyer_").replace("_owner", ".shop")

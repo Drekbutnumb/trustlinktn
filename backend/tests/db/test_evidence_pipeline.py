@@ -24,6 +24,7 @@ from app.storage import create_s3_client
 from tests.db.conftest import TEST_REDIS_DB
 from tests.db.test_claims import claim_body, upload
 from tests.images import make_image
+from tests.signup_flow import clear_signup_jobs
 
 BUYER, SELLER, MOD, STRANGER = "22111111", "98765432", "55123456", "22333333"
 
@@ -58,6 +59,7 @@ async def test_upload_queues_processing_job(api, signup, session):
 
 async def test_dispatch_sends_known_jobs_once(api, signup, session):
     headers, _ = await signup(BUYER)
+    await clear_signup_jobs(session)
     ev_id = await uploaded(api, headers)
     session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))  # AI analysis
     session.add(OutboxJob(job_type="test.no_handler", payload={}))  # no handler: parked
@@ -99,6 +101,7 @@ async def test_dispatch_retries_when_queue_is_down(api, signup, session):
 
 async def test_dispatch_into_real_arq_queue_is_deduplicated(api, signup, session, redis):
     headers, _ = await signup(BUYER)
+    await clear_signup_jobs(session)
     await uploaded(api, headers)
     s = get_settings()
     pool = await create_pool(

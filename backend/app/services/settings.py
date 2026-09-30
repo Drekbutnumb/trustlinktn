@@ -63,6 +63,29 @@ DEFAULTS: dict[str, Any] = {
     # A rotated refresh token reused within this window = parallel refresh (two tabs),
     # not theft: refused without killing the session family.
     "refresh_reuse_grace_seconds": 30,
+    # Sign-up form: phone confirmed by SMS first, then the form within this window
+    "signup_token_ttl_seconds": 900,
+    "password_min_length": 8,
+    # Nicknames nobody may take (lowercase; also refused as a prefix, e.g. "admin_tn")
+    "nickname_reserved": [
+        "admin",
+        "administrator",
+        "moderator",
+        "modo",
+        "staff",
+        "support",
+        "help",
+        "trustlink",
+        "trustlinktn",
+        "official",
+        "officiel",
+        "root",
+        "system",
+        "security",
+    ],
+    # Email confirmation links (optional step)
+    "email_token_ttl_hours": 48,
+    "email_resend_per_user_hour": 3,
     # Claims
     "claim_deadline_reminder_days": 2,  # in-app reminder before the reply deadline
     # Label words: never how we describe people. Flagged in the moderation queue and

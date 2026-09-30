@@ -49,6 +49,7 @@ from app.models.ownership import OwnershipPeriod
 from app.models.system import Lookup
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.business_phone import BusinessPhoneService
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
 from app.services.identity.service import IdentityService
@@ -119,6 +120,9 @@ class StoreFacts:
     first_seen: datetime | None = None  # first time TrustLinkTN saw this store
     current_handle: str | None = None
     previous_handles: list[str] = field(default_factory=list)  # name-change history
+    # The number the verified owner chose to publish (SMS-confirmed), in full. Never
+    # the owner's own phone. None while unverified / lapsed or none published.
+    business_phone: str | None = None
     # Response record on reviewed claims filed by buyers.
     reviewed_claims: int = 0
     answered: int = 0  # the store replied in the thread
@@ -503,6 +507,10 @@ class LookupService:
             )
         )
         facts.owner_verified = facts.verified_since is not None
+        if facts.owner_verified:
+            facts.business_phone = await BusinessPhoneService(self.s, self.crypto).public_number(
+                [profile.id] + [p.id for p in group if p.id != profile.id]
+            )
         facts.current_handle = profile.current_handle
         handles = await self.s.execute(
             select(ProfileHandleHistory.handle, func.min(ProfileHandleHistory.seen_from))

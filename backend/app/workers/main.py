@@ -11,10 +11,11 @@ from arq.connections import RedisSettings
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
-from app.services import embeddings, maintenance, outbox
+from app.services import email_verification, embeddings, maintenance, outbox
 from app.services.ai import jobs as ai_jobs
 from app.services.community import jobs as community_jobs
 from app.services.credibility import apply_claim_closed
+from app.services.email import get_email_sender
 from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
 from app.services.messaging import get_notifier
@@ -135,6 +136,20 @@ async def snapshot_profile_job(ctx: dict, profile_id: str) -> str:
         return result
 
 
+@outbox.track_failures
+async def send_email_verification_job(ctx: dict, user_id: str) -> str:
+    async with ctx["session_factory"]() as session:
+        svc = email_verification.EmailVerificationService(
+            session, get_crypto(), get_email_sender(), get_settings()
+        )
+        result = await svc.run_job(uuid.UUID(user_id))
+        await session.commit()
+        return result
+
+
+# Email job types ("email.verify": first confirmation link, written at sign-up).
+
+
 async def dispatch_outbox(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         sent = await outbox.dispatch(session, ctx["redis"].enqueue_job)
@@ -197,6 +212,7 @@ class WorkerSettings:
         recompute_clusters_job,
         index_image_job,
         snapshot_profile_job,
+        send_email_verification_job,
         *community_jobs.FUNCTIONS,
         *ai_jobs.FUNCTIONS,
     ]

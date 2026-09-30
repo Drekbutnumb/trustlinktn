@@ -312,6 +312,11 @@ def phone_forms(local: str) -> list[str]:
 def no_phone_keys(value, path="") -> None:
     if isinstance(value, dict):
         for key, inner in value.items():
+            # The one exception: the number a verified store chose to publish (user
+            # decision 2026-09-30). Personal numbers never appear (checked by value below).
+            if key == "business_phone":
+                assert inner is None or isinstance(inner, str), f"key {path}.{key}"
+                continue
             assert "phone" not in key.lower(), f"key {path}.{key}"
             no_phone_keys(inner, f"{path}.{key}")
     elif isinstance(value, list):

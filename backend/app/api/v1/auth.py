@@ -1,17 +1,24 @@
-"""Phone OTP sign-in (sign-up is the same flow: first verified login creates the account).
+"""Sign-up form (phone confirmed by SMS first) and phone OTP sign-in.
+
+Sign-up: `/signup/start` -> `/signup/verify-phone` -> `/signup`. The SMS sign-in
+(`/otp/*`) only signs in existing accounts.
 
 Refresh token: returned in the body (mobile). Web clients send `X-Client-Type: web`
 and get it as an httpOnly cookie instead, never readable by JS.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Cookie, Depends, Header, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import AppSettings, Claims, get_auth_service
 from app.core.config import Settings
+from app.core.rate_limit import hit
 from app.services.auth import AuthError, AuthService, TokenPair
+from app.services.nicknames import availability
+from app.services.signup import SignupForm, SignupResult, SignupService
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -63,7 +70,85 @@ class TokenOut(BaseModel):
     )
     user_id: str
     role: str = Field(description="user | moderator | admin")
-    is_new: bool = Field(default=False, description="true: this sign-in created the account")
+    is_new: bool = Field(default=False, description="true: this request created the account")
+
+
+NICKNAME_DESCRIPTION = (
+    "public name: 3-20 characters, a-z 0-9 . _ (stored lowercase), unique; no phone "
+    "number, label word or reserved name"
+)
+# Nickname checks while typing: per IP, fixed (enough for a debounced field).
+NICKNAME_CHECKS_PER_IP_MINUTE = 30
+
+
+class SignupStartIn(BaseModel):
+    phone: str = Field(
+        min_length=6,
+        max_length=32,
+        description="Tunisian phone number (+216), any usual writing",
+        examples=["+216 20 123 456"],
+    )
+
+
+class SignupVerifyIn(SignupStartIn):
+    code: str = Field(
+        pattern=r"^\d{6}$", description="the 6-digit code sent by SMS", examples=["123456"]
+    )
+
+
+class SignupTokenOut(BaseModel):
+    signup_token: str = Field(description="send it with the form (single use)")
+    expires_in: int = Field(description="seconds left to send the form")
+
+
+class SignupIn(BaseModel):
+    signup_token: str = Field(min_length=16, max_length=128)
+    full_name: str = Field(
+        min_length=2, max_length=80, description="private: only you and staff see it"
+    )
+    nickname: str = Field(min_length=1, max_length=40, description=NICKNAME_DESCRIPTION)
+    email: str = Field(
+        min_length=3, max_length=254, description="private; confirming it is optional"
+    )
+    password: str = Field(min_length=1, max_length=256)
+    account_type: Literal["buyer", "store"]
+    store_url: str | None = Field(
+        default=None,
+        max_length=2048,
+        description="store accounts: the store's profile link (verification starts now)",
+    )
+    language: Literal["ar", "fr", "en"] = "fr"
+    device_key: str | None = Field(
+        default=None,
+        min_length=16,
+        max_length=128,
+        description="stable random id the app keeps per device (sessions list per device)",
+    )
+    platform: Literal["web", "android", "ios", "other"] = "web"
+
+
+class SignupChallengeOut(BaseModel):
+    """Store ownership verification started with the account (see /stores/ownership)."""
+
+    challenge_id: str
+    code: str = Field(description="put it in the store's bio, then run the check")
+    expires_at: datetime
+    platform: str
+    handle: str | None
+
+
+class SignupOut(TokenOut):
+    email_verification_sent: bool = Field(description="a confirmation link is on its way")
+    store_challenge: SignupChallengeOut | None = None
+
+
+class NicknameAvailableOut(BaseModel):
+    available: bool
+    reason: str | None = Field(
+        default=None,
+        description="null | nickname_invalid | nickname_reserved | nickname_not_allowed "
+        "| nickname_taken",
+    )
 
 
 def client_ip(request: Request) -> str | None:
@@ -106,8 +191,8 @@ ClientType = Annotated[
     summary="Send a sign-in code by SMS",
 )
 async def request_otp(body: OtpRequestIn, request: Request, auth: Auth) -> OtpRequestOut:
-    """Anyone. Sends a 6-digit code to the number (sign-up and sign-in are the same flow).
-    Returns how long the code stays valid.
+    """Anyone. Sends a 6-digit sign-in code to the number (same answer whether or not it
+    has an account). Returns how long the code stays valid. New accounts use `/signup/*`.
 
     Errors: `422 invalid_identifier` (not a phone number), `429 rate_limited`."""
     ttl = await auth.request_otp(body.phone, client_ip(request))
@@ -124,11 +209,12 @@ async def verify_otp(
     settings: AppSettings,
     x_client_type: ClientType = None,
 ) -> TokenOut:
-    """Anyone with the code. The first verified sign-in creates the account (`is_new`).
+    """Anyone with the code, for an existing account (sign-up never happens here).
     Returns the access token (and the refresh token: body for mobile, cookie for web).
 
     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
-    codes), `403 account_inactive`, `422 invalid_identifier`."""
+    codes), `404 no_account` (the number has no account: sign up; said only after the
+    code is proven), `403 account_inactive`, `422 invalid_identifier`."""
     pair = await auth.verify_otp(
         body.phone,
         body.code,
@@ -175,3 +261,132 @@ async def logout(claims: Claims, response: Response, auth: Auth) -> None:
     await auth.logout(claims.session_id)
     await auth.s.commit()
     response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth")
+
+
+# ---------- sign-up ----------
+
+
+def get_signup_service(auth: Auth) -> SignupService:
+    return SignupService(auth)
+
+
+Signup = Annotated[SignupService, Depends(get_signup_service)]
+
+
+@router.post(
+    "/signup/start",
+    response_model=OtpRequestOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Sign-up step 1: text a code to the phone",
+)
+async def signup_start(body: SignupStartIn, request: Request, svc: Signup) -> OtpRequestOut:
+    """Anyone. Sends a 6-digit code to a Tunisian number. Same answer whether or not the
+    number has an account. Returns how long the code stays valid.
+
+    Errors: `422 phone_not_tunisian`, `422 invalid_identifier`, `429 rate_limited`."""
+    ttl = await svc.start(body.phone, client_ip(request))
+    await svc.s.commit()
+    return OtpRequestOut(expires_in=ttl)
+
+
+@router.post(
+    "/signup/verify-phone",
+    response_model=SignupTokenOut,
+    summary="Sign-up step 2: confirm the phone with the code",
+)
+async def signup_verify_phone(body: SignupVerifyIn, svc: Signup) -> SignupTokenOut:
+    """Anyone with the code. Returns a single-use sign-up token for the form (valid
+    `expires_in` seconds).
+
+    Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
+    already has an account: sign in; said only after the code is proven), `422
+    invalid_identifier`."""
+    token, ttl = await svc.verify_phone(body.phone, body.code)
+    await svc.s.commit()
+    return SignupTokenOut(signup_token=token, expires_in=ttl)
+
+
+def _signup_out(
+    result: SignupResult, response: Response, is_web: bool, settings: Settings
+) -> SignupOut:
+    tokens = respond_with_tokens(result.tokens, response, is_web, settings)
+    challenge = None
+    if result.challenge is not None and result.store is not None:
+        challenge = SignupChallengeOut(
+            challenge_id=str(result.challenge.id),
+            code=result.challenge.code,
+            expires_at=result.challenge.expires_at,
+            platform=result.store.platform_code,
+            handle=result.store.current_handle,
+        )
+    return SignupOut(
+        **tokens.model_dump(),
+        email_verification_sent=result.email_verification_sent,
+        store_challenge=challenge,
+    )
+
+
+@router.post(
+    "/signup",
+    response_model=SignupOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Sign-up step 3: create the account",
+)
+async def signup(
+    body: SignupIn,
+    request: Request,
+    response: Response,
+    svc: Signup,
+    settings: AppSettings,
+    x_client_type: ClientType = None,
+) -> SignupOut:
+    """Anyone holding a sign-up token. Creates the account and signs in (`is_new`: true;
+    web gets the refresh cookie). Store accounts also get their store verification code
+    (`store_challenge`). A confirmation email is sent; the account works before it.
+
+    Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
+    account_exists`, `409 nickname_taken`, `409 email_taken`, `409
+    store_already_verified`, `422 full_name_invalid`, `422 nickname_invalid`, `422
+    nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
+    email_invalid`, `422 password_too_short`, `422 password_too_long`, `422
+    password_too_common`, `422 password_contains_personal` (nickname or phone digits),
+    `422 store_url_required`, `422 not_a_store`, `422 profile_link_needed`, `422
+    invalid_identifier` (store link not understood)."""
+    result = await svc.signup(
+        SignupForm(
+            signup_token=body.signup_token,
+            full_name=body.full_name,
+            nickname=body.nickname,
+            email=body.email,
+            password=body.password,
+            account_type=body.account_type,
+            store_url=body.store_url,
+            language=body.language,
+        ),
+        device_key=body.device_key,
+        platform=body.platform,
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request),
+    )
+    await svc.s.commit()
+    return _signup_out(result, response, x_client_type == "web", settings)
+
+
+@router.get(
+    "/nickname-available",
+    response_model=NicknameAvailableOut,
+    summary="Can I take this nickname?",
+)
+async def nickname_available(
+    request: Request,
+    auth: Auth,
+    nickname: Annotated[str, Query(max_length=40, description=NICKNAME_DESCRIPTION)],
+) -> NicknameAvailableOut:
+    """Anyone (the sign-up form, while typing). `reason` says why not.
+
+    Errors: `429 rate_limited`."""
+    ip = client_ip(request)
+    tag = auth.crypto.hmac("ip", ip).hex()[:32] if ip else "none"
+    await hit(auth.redis, f"nickname:ip:{tag}", NICKNAME_CHECKS_PER_IP_MINUTE, 60)
+    reason = await availability(auth.s, nickname)
+    return NicknameAvailableOut(available=reason is None, reason=reason)

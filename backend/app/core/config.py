@@ -74,6 +74,15 @@ class Settings(BaseSettings):
     whatsapp_template_lang: str = "fr"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
+    # Email (confirmation links). "console": dev only (server log + demo inbox);
+    # "smtp": any SMTP server (port 465 = TLS, otherwise STARTTLS when enabled).
+    email_provider: str = "console"
+    email_from: str = "TrustLinkTN <no-reply@trustlinktn.test>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_starttls: bool = True
 
     # Evidence processing
     ocr_engine: str = "rapid"  # rapid (RapidOCR, CPU) | none; "paddle" later (final touches)

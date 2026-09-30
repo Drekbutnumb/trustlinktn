@@ -172,6 +172,9 @@ class StoreFactsOut(BaseModel):
     current_handle: str | None
     previous_handles: list[str]  # name-change history, oldest first
     name_changes: int
+    # The store's public business number, in full ("+216 22 123 456"), SMS-confirmed
+    # by the verified owner. Never the owner's own phone. null = none published.
+    business_phone: str | None
     # Response record, on reviewed claims filed by buyers.
     reviewed_claims: int
     answered: int  # the store replied in the thread

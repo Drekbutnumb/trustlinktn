@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.system import OutboxJob
 from app.services.ai.events import OUTBOX as _AI_OUTBOX
 from app.services.community.events import OUTBOX as _COMMUNITY_OUTBOX
+from app.services.email_verification import OUTBOX as _EMAIL_OUTBOX
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
 # Module events (each module owns its job types).
 HANDLERS.update(_COMMUNITY_OUTBOX)
 HANDLERS.update(_AI_OUTBOX)
+HANDLERS.update(_EMAIL_OUTBOX)
 
 Enqueue = Callable[..., Awaitable[Any]]
 

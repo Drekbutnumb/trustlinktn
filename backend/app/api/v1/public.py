@@ -280,7 +280,9 @@ class PublicCardOut(BaseModel):
     badge: str = "owner verified"  # never "trusted"
     verified_since: datetime
     verified_until: datetime
-    owner_phone: str  # masked
+    # The store's business number in full ("+216 22 123 456"), published by the
+    # verified owner (SMS-confirmed). Never the owner's own phone. null = none.
+    business_phone: str | None
     other_stores: list[StoreOut]
     name_changes: int
     claims_by_buyers: SideOut
@@ -308,8 +310,9 @@ PNG = {200: {"content": {"image/png": {"schema": {"type": "string", "format": "b
 @router.get("/cards/{slug}", response_model=PublicCardOut, summary="A store's trust card")
 async def get_trust_card(slug: str, session: DbSession, redis: RedisDep) -> PublicCardOut:
     """Anyone, no sign-in (page /c/{slug}). Live facts about a verified store: owner
-    verified since, other stores of the same owner, name changes, claims by buyers
-    (evidence-state tier, no score), photos, delivered orders, ratings. Counts a view.
+    verified since, its business number, other stores of the same owner, name changes,
+    claims by buyers (evidence-state tier, no score), photos, delivered orders, ratings.
+    Counts a view.
 
     Errors: `404 not_found` (unknown, revoked, or the store's verification lapsed)."""
     v = await TrustCardService(session, redis, get_crypto()).view(slug)
@@ -318,7 +321,7 @@ async def get_trust_card(slug: str, session: DbSession, redis: RedisDep) -> Publ
         store=StoreOut.of(v.store),
         verified_since=v.verified_since,
         verified_until=v.valid_until,
-        owner_phone=v.owner_phone,
+        business_phone=v.business_phone,
         other_stores=[StoreOut.of(o) for o in v.other_stores],
         name_changes=v.name_changes,
         claims_by_buyers=SideOut.of(v.claims),
@@ -362,7 +365,8 @@ async def check_trust_card(
     slug: str, body: CheckIn, request: Request, session: DbSession, redis: RedisDep
 ) -> CheckOut:
     """Anyone, no sign-in. "Check it's really them": does this number or link belong to
-    the card's store? Match / no match, never which number it is.
+    the card's store (its links, its business number, numbers linked to it)? Match /
+    no match, never which number it is.
 
     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP)."""
     ip = request.client.host if request.client else "unknown"

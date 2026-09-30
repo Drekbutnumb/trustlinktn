@@ -21,8 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.crypto import IdentifierCrypto
-from app.core.errors import AppError
+from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
+from app.models.identity import Identifier
 from app.models.users import Device, OtpChallenge, Session, User
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
@@ -90,9 +91,16 @@ class AuthService:
         return self.crypto.hmac("otp", challenge_phone_hmac.hex() + ":" + code)
 
     # ---------- OTP ----------
+    # One code flow for every purpose: "login", "signup", "business_phone" (a store's
+    # public number). A code only works for the purpose it was sent for.
 
-    async def request_otp(self, raw_phone: str, ip: str | None) -> int:
+    async def send_phone_code(
+        self, raw_phone: str, purpose: str, ip: str | None, *, tunisian_only: bool = False
+    ) -> tuple[str, int]:
+        """Rate-limit, store and text a 6-digit code. Returns (E.164 phone, seconds valid)."""
         phone = normalize_phone(raw_phone)
+        if tunisian_only and not phone.startswith("+216"):
+            raise ValidationFailedError("only Tunisian numbers (+216)", code="phone_not_tunisian")
         phone_hmac = self.crypto.hmac("phone", phone)
         tag = phone_hmac.hex()[:32]
         # Limits are settings rows: an admin can raise them live (e.g. demo from one laptop).
@@ -105,11 +113,12 @@ class AuthService:
             await hit(self.redis, f"otp:ip:{self._ip_hash(ip).hex()[:32]}", per_ip, 3600)
 
         now = datetime.now(UTC)
-        # Only the newest code is valid.
+        # Only the newest code of a purpose is valid.
         await self.s.execute(
             update(OtpChallenge)
             .where(
                 OtpChallenge.phone_hmac == phone_hmac,
+                OtpChallenge.purpose == purpose,
                 OtpChallenge.consumed_at.is_(None),
                 OtpChallenge.expires_at > now,
             )
@@ -120,7 +129,7 @@ class AuthService:
             OtpChallenge(
                 phone_hmac=phone_hmac,
                 code_hash=self._code_hash(phone_hmac, code),
-                purpose="login",
+                purpose=purpose,
                 max_attempts=self.settings.otp_max_attempts,
                 expires_at=now + timedelta(seconds=self.settings.otp_ttl_seconds),
                 ip_hash=self._ip_hash(ip),
@@ -128,18 +137,11 @@ class AuthService:
         )
         await self.s.flush()
         await self.sms.send(phone, f"TrustLinkTN: {code}")
-        return self.settings.otp_ttl_seconds
+        return phone, self.settings.otp_ttl_seconds
 
-    async def verify_otp(
-        self,
-        raw_phone: str,
-        code: str,
-        *,
-        device_key: str | None,
-        platform: str,
-        user_agent: str | None,
-        ip: str | None,
-    ) -> TokenPair:
+    async def check_phone_code(self, raw_phone: str, code: str, purpose: str) -> str:
+        """Consume the newest code of this purpose. Returns the E.164 phone.
+        Errors: `otp_invalid` (wrong / expired / not requested), `otp_locked`."""
         phone = normalize_phone(raw_phone)
         phone_hmac = self.crypto.hmac("phone", phone)
         now = datetime.now(UTC)
@@ -147,6 +149,7 @@ class AuthService:
             select(OtpChallenge)
             .where(
                 OtpChallenge.phone_hmac == phone_hmac,
+                OtpChallenge.purpose == purpose,
                 OtpChallenge.consumed_at.is_(None),
                 OtpChallenge.expires_at > now,
             )
@@ -163,6 +166,36 @@ class AuthService:
             await self.s.commit()  # keep the attempt count even though we fail
             raise AuthError("wrong code", code="otp_invalid")
         challenge.consumed_at = now
+        return phone
+
+    async def request_otp(self, raw_phone: str, ip: str | None) -> int:
+        _, ttl = await self.send_phone_code(raw_phone, "login", ip)
+        return ttl
+
+    async def verify_otp(
+        self,
+        raw_phone: str,
+        code: str,
+        *,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+    ) -> TokenPair:
+        phone = await self.check_phone_code(raw_phone, code, "login")
+        # Accounts are created only by the sign-up form (services/signup.py). Said only
+        # after the code is proven, so the code request never reveals who has an account.
+        known = await self.s.scalar(
+            select(User.id)
+            .join(Identifier, User.phone_identifier_id == Identifier.id)
+            .where(
+                Identifier.type_code == "phone",
+                Identifier.value_hmac == self.crypto.hmac("phone", phone),
+            )
+        )
+        if known is None:
+            await self.s.commit()  # the code is used up
+            raise NotFoundError("no account for this number, sign up first", code="no_account")
         return await self._sign_in(phone, device_key, platform, user_agent, ip)
 
     async def dev_sign_in(

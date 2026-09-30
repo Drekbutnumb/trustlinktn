@@ -205,6 +205,20 @@ def sms():
     return FakeSms()
 
 
+class FakeEmail:
+    def __init__(self):
+        self.sent: list[tuple[str, str, str]] = []
+
+    async def send(self, to: str, subject: str, text: str) -> None:
+        self.sent.append((to, subject, text))
+
+
+@pytest.fixture
+def mail():
+    """Emails the API sent during the test (never the dev inbox)."""
+    return FakeEmail()
+
+
 @pytest.fixture(scope="session")
 def test_bucket():
     from app.storage import create_s3_client
@@ -218,13 +232,14 @@ def test_bucket():
 
 
 @pytest.fixture
-async def api(session, redis, sms, test_bucket):
+async def api(session, redis, sms, mail, test_bucket):
     """HTTP client wired to the test DB, test Redis, test bucket and fake SMS."""
     from httpx import ASGITransport, AsyncClient
 
     from app.api.deps import get_redis
     from app.db import get_session
     from app.main import app
+    from app.services.email import get_email_sender
     from app.services.sms import get_sms_sender
     from app.storage import create_s3_client
 
@@ -237,6 +252,7 @@ async def api(session, redis, sms, test_bucket):
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_redis] = lambda: redis
     app.dependency_overrides[get_sms_sender] = lambda: sms
+    app.dependency_overrides[get_email_sender] = lambda: mail
     app.dependency_overrides[get_settings] = lambda: settings
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
@@ -244,18 +260,23 @@ async def api(session, redis, sms, test_bucket):
 
 
 @pytest.fixture
-def signup(api, sms):
-    """signup(phone) -> (headers with bearer token, user id)."""
+def signup(api, sms, session):
+    """signup(phone, **form overrides) -> (headers with bearer token, user id).
 
-    async def _signup(phone: str) -> tuple[dict[str, str], str]:
-        r = await api.post("/api/v1/auth/otp/request", json={"phone": phone})
-        assert r.status_code == 202, r.text
-        r = await api.post(
-            "/api/v1/auth/otp/verify", json={"phone": phone, "code": sms.last_code()}
-        )
-        assert r.status_code == 200, r.text
-        body = r.json()
-        return {"Authorization": f"Bearer {body['access_token']}"}, body["user_id"]
+    A new number goes through the sign-up form (start -> verify-phone -> signup, form
+    from tests/signup_flow.py); a number that already has an account (called twice,
+    demo seed) signs in by SMS code instead."""
+    from app.core.crypto import get_crypto
+    from app.services.identity.normalize import normalize_phone
+    from app.services.signup import find_user_by_phone
+    from tests.signup_flow import bearer, sign_in, signup_flow
+
+    async def _signup(phone: str, **overrides) -> tuple[dict[str, str], str]:
+        if await find_user_by_phone(session, get_crypto(), normalize_phone(phone)):
+            body = await sign_in(api, sms, phone)
+        else:
+            body = await signup_flow(api, sms, phone, **overrides)
+        return bearer(body), body["user_id"]
 
     return _signup
 

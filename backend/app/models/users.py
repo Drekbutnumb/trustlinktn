@@ -38,6 +38,21 @@ class User(UUIDPk, Timestamps, Base):
     __table_args__ = (
         CheckConstraint("status IN ('active', 'suspended', 'deleted')", name="status"),
         CheckConstraint("language IN ('ar', 'fr', 'en')", name="language"),
+        CheckConstraint("nickname ~ '^[a-z0-9._]{3,20}$'", name="nickname_format"),
+        CheckConstraint("account_type IN ('buyer', 'store')", name="account_type"),
+        # Accounts created before the sign-up form (0022) have none of the new fields.
+        Index(
+            "uq_users_nickname",
+            "nickname",
+            unique=True,
+            postgresql_where=text("nickname IS NOT NULL"),
+        ),
+        Index(
+            "uq_users_email_hmac",
+            "email_hmac",
+            unique=True,
+            postgresql_where=text("email_hmac IS NOT NULL"),
+        ),
     )
 
     phone_identifier_id: Mapped[uuid.UUID] = mapped_column(
@@ -50,6 +65,58 @@ class User(UUIDPk, Timestamps, Base):
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # e.g. {"personalization": true, "tour_done": ["buyer"], "theme": "dark"}
     preferences: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # Sign-up form (0022). Full name and email are private (the user + staff): encrypted,
+    # email also HMAC'd for sign-in lookup and uniqueness. Nickname is the public name,
+    # stored lowercase. The phone stays private for everyone (stores publish a separate
+    # business number, see StoreBusinessPhone).
+    full_name_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    nickname: Mapped[str | None] = mapped_column(String(20))
+    email_hmac: Mapped[bytes | None] = mapped_column(LargeBinary(32))
+    email_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    password_hash: Mapped[str | None] = mapped_column(String(255))  # argon2id
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    account_type: Mapped[str | None] = mapped_column(String(8))  # picked at sign-up
+
+
+class EmailToken(UUIDPk, CreatedAt, Base):
+    """Single-use email link (confirm the address; later: password reset). Stored hashed."""
+
+    __tablename__ = "email_tokens"
+    __table_args__ = (
+        CheckConstraint("purpose IN ('verify_email')", name="purpose"),
+        Index("ix_email_tokens_user", "user_id", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    email_hmac: Mapped[bytes] = mapped_column(LargeBinary(32))  # the address it was sent to
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
+    purpose: Mapped[str] = mapped_column(String(16), server_default="verify_email")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StoreBusinessPhone(UUIDPk, CreatedAt, Base):
+    """The number a verified store chooses to show publicly (store page, trust card),
+    confirmed by SMS code. Separate from the owner's own phone, which stays private.
+    One active number per store; replacing or removing keeps the old row (removed_at)."""
+
+    __tablename__ = "store_business_phones"
+    __table_args__ = (
+        Index(
+            "uq_store_business_phones_active",
+            "profile_id",
+            unique=True,
+            postgresql_where=text("removed_at IS NULL"),
+        ),
+    )
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"))
+    identifier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"))
+    added_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_reason: Mapped[str | None] = mapped_column(String(32))
 
 
 class OtpChallenge(UUIDPk, CreatedAt, Base):

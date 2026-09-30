@@ -21,6 +21,7 @@ from app.services.community.ranking import hot_score, interaction_score
 from app.services.community.reactions import recount
 from app.storage import create_s3_client
 from tests.images import make_image
+from tests.signup_flow import signup_flow
 
 API = "/api/v1"
 PHONES = iter(f"2{n:07d}" for n in range(3100000, 3200000))
@@ -48,14 +49,7 @@ def member(api, sms, session):
 
     async def _member(age_days: int = 10, role: str | None = None, device: str | None = None):
         phone = next(PHONES)
-        r = await api.post(f"{API}/auth/otp/request", json={"phone": phone})
-        assert r.status_code == 202, r.text
-        body = {"phone": phone, "code": sms.last_code()}
-        if device:
-            body["device_key"] = device
-        r = await api.post(f"{API}/auth/otp/verify", json=body)
-        assert r.status_code == 200, r.text
-        data = r.json()
+        data = await signup_flow(api, sms, phone, **({"device_key": device} if device else {}))
         values = {"created_at": datetime.now(UTC) - timedelta(days=age_days)}
         if role:
             values["role_code"] = role
@@ -220,7 +214,8 @@ async def test_post_lifecycle(api, member, session, community):
     reader, _ = await member()
     post = await new_post(api, author)
     assert post["author"]["kind"] == "user"
-    assert post["author"]["display_name"].startswith("Member ")
+    nickname = (await session.get(User, uuid.UUID(author_id))).nickname
+    assert nickname and post["author"]["display_name"] == nickname  # the public name
     assert post["author"]["user_id"] == author_id and post["author"]["store"] is None
     assert post["viewer"]["is_author"] is True and post["status"] == "visible"
     assert post["community"]["slug"] == "fashion" and post["language"] == "en"
@@ -370,7 +365,8 @@ async def test_comment_tree_notifications_and_accepted_answer(api, member, sessi
     assert root["id"] == cb["id"] and root["counts"]["replies"] == 1
     assert root["replies"][0]["id"] == cc["id"]
     assert root["replies"][0]["replies"][0]["id"] == ca["id"]
-    assert root["author"]["display_name"].startswith("Member ")
+    b_nickname = (await session.get(User, uuid.UUID(b_id))).nickname
+    assert b_nickname and root["author"]["display_name"] == b_nickname
     r = await api.get(f"{API}/posts/{pid}")
     assert r.json()["counts"]["comments"] == 3
 

@@ -14,6 +14,7 @@ from app.api.v1 import (
     ai,
     appeals,
     auth,
+    auth_email,
     claims,
     commerce,
     community,
@@ -259,6 +260,7 @@ app.add_middleware(
 )
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(auth_email.router)
 app.include_router(me.router)
 app.include_router(evidence.router)
 app.include_router(claims.router)

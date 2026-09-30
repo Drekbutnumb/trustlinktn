@@ -19,6 +19,8 @@ from app.services.auth import (
     decode_access_token,
     revoked_key,
 )
+from app.services.email import EmailSender, get_email_sender
+from app.services.email_verification import EmailVerificationService
 from app.services.sms import SmsSender, get_sms_sender
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -39,6 +41,15 @@ def get_auth_service(
     sms: Annotated[SmsSender, Depends(get_sms_sender)],
 ) -> AuthService:
     return AuthService(session, redis, get_crypto(), sms, settings)
+
+
+EmailSenderDep = Annotated[EmailSender, Depends(get_email_sender)]
+
+
+def get_email_verification_service(
+    session: DbSession, settings: AppSettings, sender: EmailSenderDep
+) -> EmailVerificationService:
+    return EmailVerificationService(session, get_crypto(), sender, settings)
 
 
 _bearer = HTTPBearer(auto_error=False)

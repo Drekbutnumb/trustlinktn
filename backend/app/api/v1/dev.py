@@ -126,8 +126,8 @@ async def dev_login_as(
 
 class DevMessageOut(BaseModel):
     at: datetime
-    channel: str  # sms | whatsapp
-    to: str
+    channel: str  # sms | whatsapp | email
+    to: str  # E.164 phone, or the email address (channel email)
     persona: str | None  # persona key when the number is a demo persona
     text: str
 

@@ -35,7 +35,7 @@ from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
-from app.demo.personas import PERSONAS, PHONES
+from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
 from app.models.ai import AiModel, WatcherAlert
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.commerce import Carrier, CarrierRepresentative, Order
@@ -63,6 +63,7 @@ from app.services.community.posts import PostInput, PostService
 from app.services.community.ranking import load_weights, rescore_post
 from app.services.community.reactions import ReactionService
 from app.services.credibility import apply_claim_closed
+from app.services.email import email_hmac, encrypt_email
 from app.services.evidence_processing import process_evidence
 from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
@@ -72,6 +73,7 @@ from app.services.orders import OrderService
 from app.services.originals import OriginalsService
 from app.services.outcomes import OutcomeService
 from app.services.ownership import new_code
+from app.services.passwords import hash_password
 from app.services.ratings import RatingService
 from app.services.redaction import RedactionService
 from app.services.store_check import StoreCheckService
@@ -855,6 +857,7 @@ class Seeder:
         self.s, self.redis, self.s3, self.bucket = session, redis, s3, bucket
         self.s3_public = s3_public or s3
         self.crypto = get_crypto()
+        self.demo_password_hash = hash_password(DEMO_PASSWORD)  # once: argon2 is slow on purpose
         self.identity = IdentityService(session, self.crypto)
         self.redaction = RedactionService(session, s3, s3_public or s3, bucket)
         self.users: dict[str, User] = {}
@@ -875,8 +878,22 @@ class Seeder:
 
     async def user(self, key: str, role: str, age_days: int, label: str) -> User:
         ident, _ = await self.identity.add("phone", PHONES[key], source="demo")
+        persona = next(p for p in PERSONAS if p.key == key)
+        nick = nickname(key)
+        email = f"{nick}@{DEMO_EMAIL_DOMAIN}"
+        now = datetime.now(UTC)
         user = User(
-            phone_identifier_id=ident.id, role_code=role, display_name=label.split(" (")[0][:64]
+            phone_identifier_id=ident.id,
+            role_code=role,
+            display_name=nick,
+            nickname=nick,
+            full_name_encrypted=self.crypto.encrypt(label.split(" (")[0], aad="full_name"),
+            email_hmac=email_hmac(self.crypto, email),
+            email_encrypted=encrypt_email(self.crypto, email),
+            email_verified_at=now,
+            password_hash=self.demo_password_hash,
+            password_changed_at=now,
+            account_type={"store": "store", "buyer": "buyer"}.get(persona.kind),
         )
         self.s.add(user)
         await self.s.flush()

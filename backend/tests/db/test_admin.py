@@ -10,6 +10,7 @@ from app.models.users import User, UserSanction
 from app.services import outbox
 from app.services.sanctions import end_expired_account_suspensions
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
+from tests.signup_flow import clear_signup_jobs
 
 ADMIN, MOD, USER, OTHER = "22000001", "22000002", "22111111", "98765432"
 
@@ -43,6 +44,7 @@ async def test_admin_only(api, signup, mod):
 
 
 async def test_stats(api, admin, session):
+    await clear_signup_jobs(session)
     # claim.submitted has a handler now (AI analysis): waiting like claim.approved.
     # A job type without a handler is parked, not a stuck worker.
     session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))
@@ -348,6 +350,7 @@ async def test_jobs(api, admin, session):
 
 
 async def test_worker_failures_are_recorded_and_retried(api, admin, session):
+    await clear_signup_jobs(session)
     job = OutboxJob(job_type="claim.approved", payload={"claim_id": "x"})
     session.add(job)
     await session.commit()

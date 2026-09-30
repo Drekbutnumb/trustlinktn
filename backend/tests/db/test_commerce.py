@@ -306,7 +306,8 @@ async def test_trust_card(api, shop, signup, session):
     assert again["slug"] == slug  # one card per store
 
     page = (await api.get(f"/api/v1/public/cards/{slug}")).json()
-    assert page["badge"] == "owner verified" and page["owner_phone"] == "+216 •••••432"
+    assert page["badge"] == "owner verified" and page["business_phone"] is None
+    assert "owner_phone" not in page and "•••" not in str(page)  # never even masked
     assert page["claims_by_buyers"]["tier"] == "no_reports" and page["views"] == 1
     assert "98765432" not in str(page)
 

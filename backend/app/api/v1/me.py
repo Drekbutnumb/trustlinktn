@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
+from app.core.crypto import get_crypto
 from app.models.identity import Identifier
 from app.services.community.filters import raise_if_blocked
 from app.services.community.present import check_display_name
@@ -14,6 +15,7 @@ from app.services.parties import represented_carriers
 from app.services.permissions import has_verified_store
 from app.services.sanctions import OwnSanction, SanctionService
 from app.services.settings import get_setting
+from app.services.signup import decrypt_full_name, user_email
 
 router = APIRouter(prefix="/api/v1/me", tags=["me"])
 
@@ -36,6 +38,14 @@ class MeOut(BaseModel):
     role: str
     status: str  # active | suspended (a suspended account can still reply and appeal)
     display_name: str | None
+    # Sign-up form fields (null for accounts made before it). Nickname is public; full
+    # name and email are private (only here, and for staff).
+    nickname: str | None
+    full_name: str | None
+    email: str | None
+    email_verified: bool
+    account_type: str | None  # buyer | store
+    has_password: bool
     language: str
     # What the app shows this person (menus, bell).
     verified_store: bool  # store tools: order book, buyer checks, report a buyer
@@ -58,12 +68,19 @@ class MeUpdateIn(BaseModel):
 
 async def _out(user, session) -> MeOut:
     phone = await session.get_one(Identifier, user.phone_identifier_id)
+    crypto = get_crypto()
     return MeOut(
         id=user.id,
         phone=phone.display_hint,
         role=user.role_code,
         status=user.status,
         display_name=user.display_name,
+        nickname=user.nickname,
+        full_name=decrypt_full_name(crypto, user),
+        email=user_email(crypto, user),
+        email_verified=user.email_verified_at is not None,
+        account_type=user.account_type,
+        has_password=user.password_hash is not None,
         language=user.language,
         verified_store=await has_verified_store(session, user),
         represented_carriers=await represented_carriers(session, user.id),
@@ -74,9 +91,9 @@ async def _out(user, session) -> MeOut:
 
 @router.get("", response_model=MeOut, summary="My account")
 async def get_me(user: CurrentUserAllowSuspended, session: DbSession) -> MeOut:
-    """Signed-in user (a suspended account too). Returns the profile (masked phone),
-    status and what the app should show: store tools, represented delivery companies,
-    unread notifications."""
+    """Signed-in user (a suspended account too). Returns the profile (masked phone; my
+    own full name and email in full), status and what the app should show: store tools,
+    represented delivery companies, unread notifications. Never the phone in clear."""
     return await _out(user, session)
 
 

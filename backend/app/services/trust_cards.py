@@ -3,8 +3,10 @@
 Opt-in by the owner, but not curatable: claims, outcomes, tier, ratings, confirmed
 orders and photo facts come straight from the data. Live (generated on every view).
 "Check it's really them": a buyer types the number or link they're talking to and
-learns match / no match, without the card revealing the full number. This counters
-scammers who send a real store's card while chatting from another number.
+learns match / no match (the store's links, its business number, numbers linked to
+it), never which one. This counters scammers who send a real store's card while
+chatting from another number. The card shows the store's business number (published
+by the owner, SMS-confirmed) in full; the owner's own phone never appears.
 The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card).
 """
 
@@ -26,6 +28,7 @@ from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.business_phone import BusinessPhoneService
 from app.services.commerce_facts import StoreCommerce, store_commerce
 from app.services.identity.normalize import NormalizationError, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
@@ -45,7 +48,7 @@ class CardView:
     store: Profile
     verified_since: datetime
     valid_until: datetime
-    owner_phone: str  # masked
+    business_phone: str | None  # the store's public number, formatted; None = none
     other_stores: list[Profile]
     name_changes: int
     claims: SideFacts
@@ -138,7 +141,6 @@ class TrustCardService:
             )
             await self.s.refresh(card)
         owner = await self.s.get_one(User, card.owner_user_id)
-        phone = await self.s.get_one(Identifier, owner.phone_identifier_id)
         other = [
             v.profile
             for v in await OwnershipService(self.s, self.crypto).my_stores(owner)
@@ -158,7 +160,9 @@ class TrustCardService:
             store=store,
             verified_since=period.started_at,
             valid_until=period.valid_until,
-            owner_phone=phone.display_hint,
+            business_phone=await BusinessPhoneService(self.s, self.crypto).public_number(
+                [store.id]
+            ),
             other_stores=other,
             name_changes=max(0, (changes or 0) - 1),
             claims=await lookup._facts(cluster_id, "buyer_to_seller"),
@@ -184,6 +188,9 @@ class TrustCardService:
         )
         if ident is None:
             return False
+        business = await BusinessPhoneService(self.s, self.crypto).public_identifier([store.id])
+        if business is not None and business.id == ident.id:
+            return True
         return await self.identity.cluster_id_of(ident.id) == await self.identity.cluster_id_of(
             store.identifier_id
         )

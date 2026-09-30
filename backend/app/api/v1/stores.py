@@ -1,10 +1,10 @@
-"""Store owners: verify ownership of a store profile."""
+"""Store owners: verify ownership of a store profile, publish a business number."""
 
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -13,14 +13,17 @@ from app.api.deps import (
     CurrentUser,
     CurrentUserAllowSuspended,
     DbSession,
+    get_auth_service,
     require_role,
 )
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError, ValidationFailedError
-from app.models.identity import Profile
+from app.models.identity import Identifier, Profile
 from app.models.ownership import OwnershipChallenge
 from app.models.system import Snapshot
 from app.models.users import User
+from app.services.auth import AuthService
+from app.services.business_phone import BusinessPhoneService, format_phone
 from app.services.ownership import OwnChallenge, OwnershipService, ReviewItem
 from app.services.store_check import StoreCheckService
 
@@ -148,11 +151,14 @@ class ScreenshotIn(BaseModel):
 
 
 class MyStoreOut(BaseModel):
+    profile_id: uuid.UUID  # the store's id (business number routes, store page)
     store: StoreOut
     verified_since: datetime
     valid_until: datetime
     active: bool  # False: verification lapsed, verify again to keep store features
     badge: str  # "owner verified" | "verification expired", never "trusted"
+    # Your published business number (shown publicly while the store is verified).
+    business_phone: str | None
 
 
 class OwnershipDecisionIn(BaseModel):
@@ -378,16 +384,23 @@ async def list_my_store_verifications(
 async def list_my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
     """Signed-in, active user. Stores you verified. Lapsed verifications are listed too
     (active=false) so the owner can re-verify."""
-    return [
-        MyStoreOut(
-            store=StoreOut.of(v.profile),
-            verified_since=v.period.started_at,
-            valid_until=v.period.valid_until,
-            active=v.active,
-            badge="owner verified" if v.active else "verification expired",
+    phones = BusinessPhoneService(svc.s, get_crypto())
+    out = []
+    for v in await svc.my_stores(user, active_only=False):
+        row = await phones.owner_view(v.profile.id)
+        ident = await svc.s.get(Identifier, row.identifier_id) if row else None
+        out.append(
+            MyStoreOut(
+                profile_id=v.profile.id,
+                store=StoreOut.of(v.profile),
+                verified_since=v.period.started_at,
+                valid_until=v.period.valid_until,
+                active=v.active,
+                badge="owner verified" if v.active else "verification expired",
+                business_phone=phones.display(ident) if ident else None,
+            )
         )
-        for v in await svc.my_stores(user, active_only=False)
-    ]
+    return out
 
 
 @router.get(
@@ -419,3 +432,97 @@ async def decide_ownership(
     challenge = await svc.decide(mod, challenge_id, body.decision == "approve", body.reason)
     await svc.s.commit()
     return ChallengeOut.of(challenge)
+
+
+# ---------- business number (a store's public phone) ----------
+
+
+def get_business_phone_service(
+    session: DbSession, auth: Annotated[AuthService, Depends(get_auth_service)]
+) -> BusinessPhoneService:
+    return BusinessPhoneService(session, get_crypto(), auth)
+
+
+Phones = Annotated[BusinessPhoneService, Depends(get_business_phone_service)]
+
+
+class BusinessPhoneStartIn(BaseModel):
+    phone: str = Field(
+        min_length=6,
+        max_length=32,
+        description="Tunisian number (+216) to show on the store and its trust card",
+        examples=["+216 22 123 456"],
+    )
+
+
+class BusinessPhoneStartOut(BaseModel):
+    expires_in: int  # seconds the SMS code is valid
+
+
+class BusinessPhoneVerifyIn(BusinessPhoneStartIn):
+    code: str = Field(pattern=r"^\d{6}$", description="6-digit code sent by SMS")
+
+
+class BusinessPhoneOut(BaseModel):
+    business_phone: str  # "+216 22 123 456", shown in full publicly
+    verified_at: datetime
+
+
+@router.post(
+    "/stores/{profile_id}/business-phone/start",
+    response_model=BusinessPhoneStartOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a code to the store's business number",
+)
+async def start_business_phone(
+    profile_id: uuid.UUID,
+    body: BusinessPhoneStartIn,
+    request: Request,
+    user: CurrentUser,
+    phones: Phones,
+) -> BusinessPhoneStartOut:
+    """The store's verified owner (valid ownership). Texts a 6-digit code to the number
+    the store wants to show publicly. Your own account phone stays private: the
+    business number is a separate, public one.
+
+    Errors: `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
+    invalid_identifier`, `429 rate_limited`."""
+    ip = request.client.host if request.client else None
+    ttl = await phones.start(user, profile_id, body.phone, ip)
+    await phones.s.commit()
+    return BusinessPhoneStartOut(expires_in=ttl)
+
+
+@router.post(
+    "/stores/{profile_id}/business-phone/verify",
+    response_model=BusinessPhoneOut,
+    summary="Confirm and publish the store's business number",
+)
+async def verify_business_phone(
+    profile_id: uuid.UUID, body: BusinessPhoneVerifyIn, user: CurrentUser, phones: Phones
+) -> BusinessPhoneOut:
+    """The store's verified owner. Checks the code and makes the number the store's
+    public one (store lookup, trust card), replacing the previous one (kept in history).
+    The number is linked to the store in the identity graph.
+
+    Errors: `401 otp_invalid` (wrong, expired or not requested), `401 otp_locked`,
+    `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
+    invalid_identifier`."""
+    row, phone = await phones.verify(user, profile_id, body.phone, body.code)
+    await phones.s.commit()
+    return BusinessPhoneOut(business_phone=format_phone(phone), verified_at=row.verified_at)
+
+
+@router.delete(
+    "/stores/{profile_id}/business-phone",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Remove the store's business number",
+)
+async def remove_business_phone(profile_id: uuid.UUID, user: CurrentUser, phones: Phones) -> None:
+    """The store's owner (also after the verification lapsed). The number stops showing
+    publicly and is unlinked from the store (kept in history).
+
+    Errors: `403 not_store_owner`, `404 not_found` (unknown store or no number)."""
+    await phones.remove(user, profile_id)
+    await phones.s.commit()

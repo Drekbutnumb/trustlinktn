@@ -106,8 +106,9 @@ while the API process runs (checks nothing else).
 ### 2.1 Auth (phone OTP, Bearer + refresh cookie)
 | Step | Call | Notes |
 |---|---|---|
-| Ask for a code | `POST /auth/otp/request {phone}` | 202 `{expires_in}` (300 s). Same answer whether the number has an account (no enumeration). |
-| Verify | `POST /auth/otp/verify {phone, code, device_key?, platform:"web"}` + header `X-Client-Type: web` | 200 `{access_token, token_type, expires_in, user_id, role, is_new}` + `Set-Cookie tl_refresh`. `refresh_token` is null for web. |
+| Ask for a code (sign-in) | `POST /auth/otp/request {phone}` | 202 `{expires_in}` (300 s). Same answer whether the number has an account (no enumeration). |
+| Verify (sign-in) | `POST /auth/otp/verify {phone, code, device_key?, platform:"web"}` + header `X-Client-Type: web` | 200 `{access_token, token_type, expires_in, user_id, role, is_new}` + `Set-Cookie tl_refresh`. `refresh_token` is null for web. **Never creates an account**: unknown number → 404 `no_account` (send to sign-up). |
+| Sign-up | see 4.0 | phone code → sign-up token → form. |
 | Call the API | header `Authorization: Bearer <access_token>` | Keep the token **in memory**, never localStorage. |
 | Refresh | `POST /auth/refresh` (no body) + `X-Client-Type: web` + cookie | New access token + rotated cookie. Call on app load (restore session) and on 401 `token_expired`. |
 | Sign out | `POST /auth/logout` (Bearer) | 204, cookie cleared. |
@@ -299,7 +300,7 @@ UX: companies only. **Individual delivery agents are never public** (no agent se
 ### 3.3 Public trust card `/c/{slug}` — Built
 | Endpoint | Sends | Gets |
 |---|---|---|
-| `GET /public/cards/{slug}` | | `{store, badge, verified_since, verified_until, owner_phone (masked), other_stores[], name_changes, claims_by_buyers: SideOut, photos, commerce, recent_ratings[3], views, generated_at, url, story_url}` |
+| `GET /public/cards/{slug}` | | `{store, badge, verified_since, verified_until, business_phone (null or full number), other_stores[], name_changes, claims_by_buyers: SideOut, photos, commerce, recent_ratings[3], views, generated_at, url, story_url}` |
 | `POST /public/cards/{slug}/check` | `{value}` number or link the buyer is chatting with | `{match: true | false | null}` (null = unreadable input) |
 | `GET /public/cards/{slug}/qr.png` | | PNG |
 | `GET /public/cards/{slug}/story.png` | | 1080x1920 PNG |
@@ -405,6 +406,18 @@ UX:
 ---
 
 ## 4. Sign-in and demo tools
+
+### 4.0 Sign-up — Built (2026-09-30)
+| Step | Call | Gets / errors |
+|---|---|---|
+| 1. Phone | `POST /auth/signup/start {phone}` | 202 `{expires_in}`. Tunisian numbers only: 422 `phone_not_tunisian`; `invalid_identifier`; 429 `rate_limited`. Same answer whether the number has an account. |
+| 2. Code | `POST /auth/signup/verify-phone {phone, code}` | `{signup_token, expires_in}` (single-use, 15 min). 401 `otp_invalid` / `otp_locked`; 409 `account_exists` (only after the code is proven: offer sign-in). |
+| Live nickname check | `GET /auth/nickname-available?nickname=` | `{available, reason}` (`reason` = a nickname error code below). 30 / min per IP. |
+| 3. Form | `POST /auth/signup {signup_token, full_name, nickname, email, password, account_type: buyer\|store, store_url?, language?, device_key?, platform}` + `X-Client-Type: web` | **201** `TokenOut` (signed in, `is_new: true`, refresh cookie) + `email_verification_sent`, `store_challenge` (null, or `{challenge_id, code, expires_at, platform, handle}` for stores → go to 6.1 with it). 401 `signup_token_invalid` (start again); 409 `account_exists` / `nickname_taken` / `email_taken` / `store_already_verified`; 422 `full_name_invalid`, `nickname_invalid` / `nickname_reserved` / `nickname_not_allowed` (phone number or label word), `email_invalid`, `password_too_short` / `password_too_long` / `password_too_common` / `password_contains_personal`, `store_url_required`, `not_a_store`, `profile_link_needed`, `invalid_identifier`. A refused form can be fixed and resent with the same token. |
+| Confirm email (optional) | `POST /auth/email/verify {token}` (no sign-in; token from the link `/verify-email?token=`) | `{verified: true}`; 400 `email_token_invalid`. |
+| Resend the link | `POST /auth/email/resend` (signed in) | 202 `{sent: true}`; 400 `no_email`, 409 `email_already_verified`, 429 `rate_limited`, 503 `email_unavailable`. |
+
+`GET /me` also returns `nickname`, `full_name`, `email`, `email_verified`, `account_type`, `has_password` (own data only; the phone stays masked). Public author names show the nickname. Demo accounts: the password and emails are in `backend/app/demo/personas.py`; emails appear in `GET /dev/inbox` (channel `email`).
 
 ### 4.1 Sign-in — Built
 Screens: phone -> code (6 boxes, resend after cooldown, `expires_in` countdown) -> optional name /
@@ -612,6 +625,8 @@ UX: result screen shows the number **masked** (`display`). Don't keep a history 
 Store menus show when `/me.verified_store = true`. Buyer checks unlock **7 days** after verification.
 
 ### 6.1 Store verification — Built
+Business number (shown publicly on the store lookup `store.business_phone` and the trust card; the owner's own phone never is): `POST /stores/{profile_id}/business-phone/start {phone}` → 202 `{expires_in}`; `POST /stores/{profile_id}/business-phone/verify {phone, code}` → `{business_phone, verified_at}`; `DELETE /stores/{profile_id}/business-phone` → 204. Owner of the store's active ownership period only (403 `not_store_owner`); Tunisian numbers only. `GET /stores/mine` gives `profile_id` + `business_phone`.
+
 | Endpoint | Sends | Gets |
 |---|---|---|
 | `POST /stores/ownership` | `{url}` | 201 `{challenge, store {platform, handle, url}}` |
