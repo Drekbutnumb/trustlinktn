@@ -1,0 +1,119 @@
+/*
+ * Scan console — the few styles Tailwind's token utilities cannot express:
+ * the red glow whose alpha follows the scan (`--tl-glow`), the micro-bars
+ * filling to a variable width, the dashed identity tree, the log caret.
+ * Colours come only from the tokens (src/styles/tokens.css).
+ */
+
+.aside {
+  --tl-glow: 0%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 500px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--console);
+  color: var(--text);
+  /* standard property only: the build adds the -webkit- prefix (see tl-glass in globals.css) */
+  backdrop-filter: blur(14px);
+  box-shadow:
+    var(--shadow-lg),
+    0 34px 70px -26px color-mix(in srgb, var(--red) var(--tl-glow), transparent);
+  transition: box-shadow 0.6s ease;
+}
+
+/*
+ * Phones (Tailwind's max-md, the widths of landing-mobile.dc.html): the idle console is as
+ * tall as its checks and examples, not the desktop's 500px. Unlayered module CSS beats the
+ * utilities layer, so the override lives here, next to the rule it relaxes.
+ */
+@media (width < 48rem) {
+  .aside[data-phase="idle"] {
+    min-height: 0;
+  }
+}
+
+/* fact tile micro-bar: 3px track, fill animates 0 -> --tl-fill (drawing: .6s ease) */
+.bar {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--r-bar);
+  background: var(--line2);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  width: var(--tl-fill, 0%);
+  border-radius: inherit;
+  animation: fill 0.6s 0.25s ease both;
+}
+
+@keyframes fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--tl-fill, 0%);
+  }
+}
+
+/* identity tree: store on top, dashed vertical line, one tick per row */
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-inline-start: 14px;
+  padding-inline-start: 14px;
+  border-inline-start: 1.5px dashed var(--line-hi);
+}
+
+.treeTick {
+  flex-shrink: 0;
+  width: 12px;
+  height: 1.5px;
+  margin-inline-start: -14px;
+  background: var(--line-hi);
+}
+
+/* blinking block caret at the end of the mono log */
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-top: 2px;
+  background: var(--red-text);
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* blurred demo report behind the lock (never real evidence) */
+.blur {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aside {
+    transition: none;
+  }
+  .barFill,
+  .caret {
+    animation: none;
+  }
+}

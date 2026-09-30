@@ -1,0 +1,15 @@
+# Build and tool output
+.next
+out
+build
+coverage
+playwright-report
+test-results
+node_modules
+
+# Generated from docs/design/openapi.json (pnpm gen:api)
+src/lib/api/schema.d.ts
+
+# Lock file and env files
+pnpm-lock.yaml
+.env*

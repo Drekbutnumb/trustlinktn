@@ -31,6 +31,25 @@ Background worker (evidence processing, outbox, scheduled jobs): `uv run arq app
 
 Backend + worker in Docker instead: `docker compose --profile app up -d --build` (run migrations from the host as above).
 
+## Web app (`frontend/`, Next.js)
+Needs Node LTS (24 on the first PC) and pnpm 12 (`winget install OpenJS.NodeJS.LTS`, then `npm install -g pnpm`).
+Start the backend first (above, or the demo seed below), then:
+```bash
+cd frontend
+pnpm install
+cp .env.example .env.local     # optional: API_ORIGIN, default http://127.0.0.1:8000
+pnpm dev                       # http://127.0.0.1:3000  (127.0.0.1, never localhost)
+```
+- The dev server proxies `/api/v1/*` and `/health*` to the backend (`next.config.ts`), so the app and the
+  API share one origin and the `SameSite=Strict` refresh cookie works.
+- `/` is French, `/ar` Arabic (right-to-left), `/en` English. Dark by default, sun/moon toggle in the header.
+- Checks: `pnpm check` (typecheck + lint + unit tests) before a commit; `pnpm e2e` runs Playwright against
+  the real backend with the demo seed (skipped with a message when the backend is down).
+- From the Claude desktop app: the browser pane launch configs `backend` (port 8000) and `web` (port 3000)
+  are in `.claude/launch.json`.
+- How the code is organised (tokens, i18n, API client, features, tests): `docs/frontend-architecture.md`.
+  Screens → endpoints: `docs/frontend-api-map.md`. Design: `docs/design/`.
+
 ## Checks
 ```bash
 cd backend

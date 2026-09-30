@@ -8,7 +8,8 @@ Mapped from the code (OpenAPI of `app.main`) on 2026-09-29. Every route below ex
 (open backend asks: section 12). Names like `listFeed` next to a path are the typed-client functions
 (the OpenAPI `operationId`). Two modules can be switched off in `.env`: communities
 (`COMMUNITY_ENABLED`) and AI (`AI_ENABLED`, both on by default). **Feature-detect**: a 404 on
-`GET /community/reference` or `POST /ai/assistant` = hide that module.
+`GET /community/reference` or `POST /ai/assistant` = hide that module (the web app probes the AI module
+before offering it with `GET /ai/help/topics`, the cheapest `/ai` route; none exists when the module is off).
 
 All paths below start with `/api/v1` unless shown otherwise.
 
@@ -136,8 +137,10 @@ Every error, whatever raised it:
 - **Translate by `code`** (ar/fr/en in the app). `message` is English, for logs and fallback only.
 - Branch on `code`, not on the HTTP status: many business errors are plain 400.
 - 422 `invalid_input` carries `fields: [{loc, msg, type}]` (never echoes the input): map `loc` to form fields.
-- Extras: community `ContentBlockedError` adds `suggest, field, spans, label_words`; community
-  `rate_limited` adds `action, window, limit, retry_after_seconds`; `posting_paused` adds `until`.
+- Extras: every `rate_limited` adds `retry_after_seconds` (seconds left in the current window; also sent
+  as the `Retry-After` header): show a countdown, then re-enable the button. Community `rate_limited`
+  also adds `action, window, limit`; community `ContentBlockedError` adds `suggest, field, spans,
+  label_words`; `posting_paused` adds `until`.
 
 Cross-cutting codes:
 | Status | Codes | UI |
@@ -147,7 +150,7 @@ Cross-cutting codes:
 | 404 | `not_found` | also used on purpose to **hide that something exists** (claims, evidence you can't see): show a neutral "not found" |
 | 409 | `conflict` (double submit / race: reload and retry), `duplicate_claim`, `claim_not_open`, `assigned_to_other`, `newer_claim_open` | reload the object |
 | 422 | `invalid_input`, `invalid_identifier` (bad phone / link) | field errors |
-| 429 | `rate_limited` | "try again later"; disable the button |
+| 429 | `rate_limited` | countdown from `retry_after_seconds` / `Retry-After`; disable the button until then |
 | 500 | `internal_error` | generic error + retry |
 
 ### 2.3 Pagination
@@ -272,7 +275,10 @@ check a number"), `rate_limited`.
 UX:
 - Unknown store = all zeros, same as a store with only private claims (the API never confirms existence).
   Say "No reports on record", not "clean".
-- `link_unresolved = true`: we couldn't open that share link: ask for the page address.
+- `link_unresolved = true`: nothing matched this link, and it is a kind the backend cannot match offline
+  (a share link: fb.me, vm.tiktok.com, tiktok.com/t/…; or a Tayara listing `tayara.tn/item/…`, not tied
+  to a seller). Ask for the store / seller-profile address or a screenshot. Never say "private" or
+  "unreachable": the API does not state that.
 - Show facts as cards: tier, under-review counts (count + type only), outcomes, name-change history
   ("renaming doesn't erase history"), "X of Y photos also on other stores" with side-by-side examples,
   owner verified since, response record, buyer-confirmed orders, ratings (link to 3.4).
@@ -1109,6 +1115,12 @@ UX:
 - Assistant: show `actions` as buttons (open `route`), `suggestions` as chips, `sources` as "From the
   help center: ..."; keep `conversation_id` for the tab (restore with `assistantConversation`). Send
   `page` so it can answer "what do I do here?". A thumbs up/down under each answer.
+  `actions[].route` values are the help base's names (`backend/app/services/ai/data/help_kb.json`:
+  `/check`, `/check?tab=phone`, `/signin`, `/me`, `/me/orders`, `/stores/verify`, `/help/tiers`...),
+  not the web app's English route names: the web app translates them (`src/features/assistant/data.ts`
+  `ACTION_ROUTES`, listed in docs/frontend-architecture.md section 15) and hides an action whose page
+  does not exist yet. The `page.route` the app sends back is its own route (`/`, `/claims/new`...), so
+  the help base's per-topic `routes` (`/check`, `/me`...) only match where the two coincide.
 - Drafts are always editable text, never posted automatically. Reply draft: `[placeholders]` are the
   user's to fill (the AI never admits or denies for them); `attach_evidence_ids` pre-select the files in
   the reply form; `can_post = false` = nothing can be posted right now (explain with `entry_type` null).
@@ -1154,3 +1166,4 @@ sets outcomes; external providers can be off (the app must work without AI answe
 | 11 | ~~The evidence reading is stored but no route returns it~~ Fixed: `GET /moderation/evidence/{id}` returns `reading` (text, description, sources, phones, handles, links, dates, amounts; staff only) (8.x) | | moderation evidence |
 | 12 | ~~The low-risk AI helpers of the composer have no route~~ Fixed: `POST /community/composer-hints` (suggested communities + similar posts, answered first; logged as AI tasks `community_suggest` / `similar_question`). Posts have no tags, so no tag hints (10) | | community / AI |
 | 13 | ~~Teacher / student metrics route not registered~~ Fixed: `GET /ai/admin/router?days=14` (`getAiRouterOverview`): `{days, since, settings, totals, tasks[] {task, risk, calls, engines {local, teacher, rules}, local_share, teacher_calls, saved_calls, compared, agreed, agreement, local_trusted}, daily[] {...}}` | | AI dashboard |
+| 14 | `GET /reference` `limits` does not return `corroboration_min_reporters` (default 2) nor `ai_fast_track_threshold` (default 0.9); both are admin settings. Ask: add them to `FORM_LIMITS` in `api/v1/reference.py` | The landing copy states the defaults as text: `levels.tiers.multiple_reports` / `corroborated` (« ≥ 2 indépendants », « ≥ 2 · confirmés ») and `journey.steps.review.text` (« Voie rapide ≥ 90 % »), as in the drawing. If an admin changes either setting, the page states the old rule. Once exposed: pass them as ICU arguments (`{min}`, `{percent}`) from `useReference()` | reference / settings |

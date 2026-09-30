@@ -16,6 +16,12 @@
      works:** internal models + rules, and fast-track = deterministic evidence checks + moderator final
      review. Rehearse once with the key: answers are cached, so the same questions replay on stage.
    - `COMMUNITY_ENABLED=true` and `AI_ENABLED=true` (default) for steps 12-17.
+   - Scan limits: with `DEMO_TOOLS=true` the per-IP hourly limits (store scans, card checks, OTP
+     requests, signed-out assistant) default to 500-1000 instead of 20-60, because the web app's proxy,
+     the e2e runs, the rehearsal and the jury demo all reach the backend from the laptop's own IP (a
+     rehearsal alone used up 60 scans). Production keeps the real defaults; an admin can still set any
+     value (`PUT /api/v1/admin/settings/{key}`). A 429 now says how long to wait (`retry_after_seconds`
+     + `Retry-After`) and the console counts it down.
 2. Seed and start:
 ```bash
 cd backend

@@ -1,0 +1,83 @@
+/*
+ * Hero — TrustLinkTN. Colours, radii and easing from src/styles/tokens.css only.
+ * Timings are the drawing's (docs/design/landing-desktop.dc.html, .tl-underline and .tl-su).
+ */
+
+/* Self-drawing red underline under "payer" / "expédier". Kept here (not the
+   global tl-underline utility) so that it stays visible under reduced motion:
+   the global kill-switch would freeze the utility at scaleX(0). */
+.word {
+  position: relative;
+  display: inline-block;
+}
+
+.word::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 4px;
+  height: 5px;
+  border-radius: var(--r-bar);
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: underline 0.7s 0.5s var(--ease-out) forwards;
+}
+
+:global([dir="rtl"]) .word::after {
+  transform-origin: right;
+}
+
+/* The second word draws itself half a second after the first. */
+.wordB::after {
+  animation-delay: 1s;
+}
+
+@keyframes underline {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* "Créer un compte →": the marker link (decisions.md "marker style"). The
+   drawing's markup hard-codes the look in both themes — body text on the
+   --su-hl highlighter with a red 2px underline, 2px 6px padding, no border —
+   and only --su-hl / --su-hover change per theme. The --su-text/--su-line/
+   --su-pad/--su-ul tokens are defined in the drawing's vars but never used by
+   its markup, so they are not used here either (in light mode they would turn
+   the link into a red-text bordered pill, which is not what the drawing renders). */
+.marker {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: var(--r-tag);
+  color: var(--text);
+  background: var(--su-hl);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .marker:hover {
+    background: var(--su-hover);
+    text-decoration-color: var(--red-hi);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .marker {
+    transition: none;
+  }
+}

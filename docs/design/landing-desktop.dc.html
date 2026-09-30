@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TrustLinkTN — accueil scanner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#0A0C10;overflow-x:hidden;scroll-behavior:smooth}
+a{color:inherit;text-decoration:none}
+input::placeholder{color:var(--faint)}
+input:focus{outline:2px solid #E70013;outline-offset:0;box-shadow:0 0 0 6px rgba(231,0,19,.16)}
+button{transition:transform .12s ease,box-shadow .2s ease,background .2s ease,color .2s ease}
+button:active{transform:scale(.97)}
+.tl-help:hover{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(231,0,19,.55),var(--shadow-md)}
+.tl-cta:hover{box-shadow:0 0 0 4px rgba(231,0,19,.18),0 14px 34px rgba(231,0,19,.38)}
+.tl-card{position:relative;transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s ease,box-shadow .28s ease}
+.tl-card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--hi),transparent);pointer-events:none}
+.tl-card:hover{transform:translateY(-6px) scale(1.01);border-color:var(--line-hi)!important;box-shadow:var(--shadow-hover),0 0 0 1px rgba(231,0,19,.15)}
+.tl-card:hover .tl-arrow{transform:translateX(6px)}
+.tl-arrow{transition:transform .25s ease}
+.tl-spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(520px circle at 30% 20%,rgba(231,0,19,.18),transparent 62%)}
+.tl-card:hover .tl-spot{opacity:1}
+.tl-gb{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(231,0,19,.85),rgba(231,0,19,0) 42%,var(--hi) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.tl-su{transition:background .2s ease,color .2s ease,text-decoration-color .2s ease}
+.tl-su:hover{background:var(--su-hover);text-decoration-color:#FF4D57}
+.tl-nav a{transition:background .2s ease,color .2s ease}
+.tl-nav a:hover{background:var(--panel2);color:var(--text)}
+.tl-demo{position:relative;height:118px;border-radius:10px;background:var(--input);border:1px solid var(--line2);padding:10px;box-sizing:border-box;overflow:hidden}
+.tl-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.tl-glass{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@keyframes tl-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+@keyframes tl-ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+@keyframes tl-spin{to{transform:rotate(360deg)}}
+@keyframes tl-beam{0%{top:-40%}100%{top:120%}}
+@keyframes tl-up{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes tl-pop{0%{opacity:0;transform:scale(.7)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes tl-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes tl-draw{to{stroke-dashoffset:0}}
+@keyframes tl-underline{to{transform:scaleX(1)}}
+@keyframes tl-caret{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes tl-travel{0%{left:10%;opacity:0}4%{opacity:1}14%{left:10%}24%{left:30%}38%{left:30%}48%{left:50%}62%{left:50%}72%{left:70%}86%{left:70%}96%{left:90%;opacity:1}100%{left:90%;opacity:0}}
+@keyframes tl-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes tl-flip{0%,40%{transform:rotateY(0)}55%,100%{transform:rotateY(180deg)}}
+@keyframes tl-fill{from{width:0}to{width:92%}}
+@keyframes tl-shine{0%{left:-60%}100%{left:130%}}
+@keyframes tl-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes tl-radar{to{transform:rotate(360deg)}}
+@keyframes tl-led{0%,100%{opacity:1}50%{opacity:.35}}
+.tl-pulse{animation:tl-pulse 1.4s ease-in-out infinite}
+.tl-ring{animation:tl-ring 1.4s ease-out infinite}
+.tl-spin{animation:tl-spin .9s linear infinite}
+.tl-beam{animation:tl-beam 1.3s linear infinite}
+.tl-up{animation:tl-up .5s ease both}
+.tl-up2{animation:tl-up .5s .12s ease both}
+.tl-up3{animation:tl-up .5s .24s ease both}
+.tl-up4{animation:tl-up .5s .36s ease both}
+.tl-pop{animation:tl-pop .45s .2s cubic-bezier(.2,.9,.3,1.3) both}
+.tl-bounce{animation:tl-bounce 1.6s ease-in-out infinite}
+.tl-draw{stroke-dasharray:60;stroke-dashoffset:60;animation:tl-draw 1s .6s ease forwards}
+.tl-underline{display:inline-block;position:relative}
+.tl-underline::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:5px;background:#E70013;border-radius:3px;transform:scaleX(0);transform-origin:left;animation:tl-underline .7s .5s cubic-bezier(.2,.8,.2,1) forwards}
+.tl-underline.b::after{animation-delay:1s}
+.tl-caret{animation:tl-caret 1s steps(1) infinite}
+.tl-travel{animation:tl-travel 8s ease-in-out infinite}
+@keyframes tl-breathe{0%,100%{transform:scale(1);opacity:.28}50%{transform:scale(1.55);opacity:.12}}
+.tl-breathe{animation:tl-breathe 2.6s ease-in-out infinite}
+@keyframes tl-dash{to{stroke-dashoffset:-20}}
+.tl-dash{animation:tl-dash 1.6s linear infinite}
+.tl-grow{transform-origin:bottom;animation:tl-grow 1s .3s cubic-bezier(.2,.8,.2,1) both}
+.tl-grow2{animation-delay:.5s}.tl-grow3{animation-delay:.7s}
+.tl-flip{animation:tl-flip 6s ease-in-out infinite;transform-style:preserve-3d}
+.tl-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tl-back{transform:rotateY(180deg)}
+.tl-fill{animation:tl-fill 1.6s .4s ease-out both}
+.tl-shine{position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);animation:tl-shine 2.6s 1s ease-in-out infinite}
+.tl-nudge{animation:tl-nudge 2.2s ease-in-out infinite}
+.tl-radar{animation:tl-radar 3.2s linear infinite}
+.tl-led{animation:tl-led 1.8s ease-in-out infinite}
+@keyframes tl-brk{0%,100%{opacity:1}50%{opacity:.35}}
+.tl-brk-pulse{animation:tl-brk .9s ease-in-out infinite}
+@keyframes tl-brkok{0%,55%{color:#3DDC97}100%{color:rgba(231,0,19,.55)}}
+.tl-brk-ok{animation:tl-brkok 1.8s ease forwards}
+.tl-stamp{transform:rotate(-4deg);display:inline-flex}
+.tl-blur{filter:blur(7px);pointer-events:none;user-select:none;opacity:.7}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="{{themeStyle}}">
+<div style="width: 100%; max-width: 1440px; min-height: 1660px; margin: 0 auto; box-sizing: border-box; position: relative; display: flex; flex-direction: column">
+
+  <div style="position: sticky; top: 0; z-index: 5; height: 3px; background: linear-gradient(90deg, #E70013, #FF4D57); width: 22%"></div>
+
+  <header class="tl-glass" style="position: sticky; top: 3px; z-index: 5; height: 76px; flex-shrink: 0; box-sizing: border-box; padding: 0 64px; display: flex; align-items: center; justify-content: space-between; background: var(--header); border-bottom: 1px solid var(--line2)">
+    <a href="#" style="display: flex; align-items: center; gap: 12px">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.6"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.6"></rect></svg>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em">TrustLink<span style="color: var(--red-text)">TN</span></span>
+      <svg width="28" height="19" viewBox="0 0 300 200" aria-label="Tunisie" role="img" style="border-radius: 3px"><rect width="300" height="200" fill="#E70013"></rect><circle cx="150" cy="100" r="50" fill="#FFFFFF"></circle><circle cx="150" cy="100" r="38" fill="#E70013"></circle><circle cx="160" cy="100" r="30" fill="#FFFFFF"></circle><polygon points="164,84 167.8,94.8 179.2,95.1 170.1,102 173.4,112.9 164,106.4 154.6,112.9 157.9,102 148.8,95.1 160.2,94.8" fill="#E70013"></polygon></svg>
+    </a>
+    <nav class="tl-nav" style="display: flex; gap: 6px; font-size: 14.5px; font-weight: 600; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line)">
+      <a href="#" style="height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line-hi)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #E70013"></span>Scanner</a>
+      <a href="#" style="height: 36px; padding: 0 14px; display: flex; align-items: center; border-radius: 9px; color: var(--muted)">Livraison</a>
+      <a href="#" style="height: 36px; padding: 0 14px; display: flex; align-items: center; border-radius: 9px; color: var(--muted)">Communautés</a>
+      <a href="#verif" style="height: 36px; padding: 0 14px; display: flex; align-items: center; border-radius: 9px; color: var(--muted)">Comment on vérifie</a>
+    </nav>
+    <div style="display: flex; gap: 10px; align-items: center">
+      <div style="display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 700">
+        <a href="#" style="height: 36px; padding: 0 12px; display: flex; align-items: center; background: var(--panel2)">FR</a>
+        <a href="#" style="height: 36px; padding: 0 12px; display: flex; align-items: center; color: var(--muted); font-family: 'IBM Plex Sans Arabic', sans-serif">ع</a>
+        <a href="#" style="height: 36px; padding: 0 12px; display: flex; align-items: center; color: var(--muted)">EN</a>
+      </div>
+      <button type="button" onClick="{{toggleTheme}}" aria-label="Changer de mode clair / sombre" style="width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{true}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></sc-if>
+      </button>
+      <a href="#" style="height: 44px; padding: 0 16px; display: flex; align-items: center; font-size: 15px; font-weight: 600">Se connecter</a>
+      <a href="#" style="height: 44px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; font-weight: 700; border: 1px solid var(--line-hi); border-radius: 10px">Créer un compte</a>
+    </div>
+  </header>
+  <div aria-hidden="true" style="height: 1px; margin: 0 64px; background: linear-gradient(90deg, rgba(231,0,19,.7), rgba(231,0,19,.12) 40%, transparent)"></div>
+
+  <section style="flex-shrink: 0; box-sizing: border-box; height: 720px; padding: 60px 64px 0 64px; display: flex; gap: 56px; position: relative; overflow: hidden">
+    <svg width="760" height="760" viewBox="0 0 640 640" aria-hidden="true" style="position: absolute; right: -220px; top: -200px; opacity: 0.08"><circle cx="320" cy="320" r="300" fill="#E70013"></circle><circle cx="400" cy="320" r="250" style="fill: var(--bg)"></circle></svg>
+    <div style="position: absolute; left: 64px; right: 64px; bottom: 0; height: 110px; background: linear-gradient(180deg, transparent, var(--bg)); pointer-events: none"></div>
+
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; position: relative">
+      <div class="tl-up" style="display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--red-text); text-transform: uppercase">
+        <span style="position: relative; width: 10px; height: 10px; display: flex; align-items: center; justify-content: center"><span class="tl-ring" style="position: absolute; width: 10px; height: 10px; border-radius: 5px; background: #E70013"></span><span class="tl-pulse" style="width: 8px; height: 8px; border-radius: 4px; background: #E70013"></span></span>
+        En direct · <span style="color: var(--text)">{{platform}}</span>
+      </div>
+      <h1 class="tl-up2" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 62px; line-height: 1.06; letter-spacing: -0.035em; max-width: 720px">Vérifiez avant de <span class="tl-underline">payer</span>.<br>Vérifiez avant d'<span class="tl-underline b">expédier</span>.</h1>
+      <div class="tl-up3" style="display: flex; align-items: center; gap: 18px">
+        <span class="tl-stamp" style="align-items: center; padding: 8px 14px; border: 2px solid var(--red-text); border-radius: 8px; color: var(--red-text); box-shadow: 0 0 0 3px rgba(231,0,19,.08)"><span dir="rtl" lang="ar" style="font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 600; font-size: 20px">ثبّت قبل ما تحصل</span></span>
+        <span style="font-size: 15px; color: var(--muted); font-weight: 500">Thabet 9bal ma tohsel.</span>
+      </div>
+
+      <div class="tl-up3" style="max-width: 720px; display: flex; flex-direction: column; gap: 12px">
+        <div style="position: relative; display: flex; gap: 4px; padding: 4px; align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px">
+          <span style="position: absolute; top: 4px; bottom: 4px; width: {{pillW}}; left: {{pillX}}; border-radius: 9px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line-hi); transition: left .3s cubic-bezier(.2,.8,.2,1), width .3s ease"></span>
+          <button type="button" onClick="{{setBuyer}}" style="position: relative; height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: {{buyerColor}}; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">Je suis acheteur</button>
+          <button type="button" onClick="{{setStore}}" style="position: relative; height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: {{storeColor}}; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">Je suis une boutique</button>
+        </div>
+
+        <div class="tl-glass" style="position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px; display: flex; gap: 8px; box-shadow: var(--shadow-lg)">
+          <span class="tl-gb"></span>
+          <div style="position: relative; flex-grow: 1">
+            <label for="scan" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Lien de boutique ou numéro</label>
+            <input id="scan" type="text" value="{{text}}" onChange="{{onInput}}" onKeyDown="{{onKey}}" style="width: 100%; height: 60px; box-sizing: border-box; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 0 92px 0 18px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 16px">
+            <sc-if value="{{showTyper}}" hint-placeholder-val="{{true}}">
+              <span aria-hidden="true" style="position: absolute; left: 19px; top: 0; height: 60px; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--faint); pointer-events: none">{{typed}}<span class="tl-caret" style="display: inline-block; width: 2px; height: 20px; margin-left: 2px; background: var(--red-text)"></span></span>
+            </sc-if>
+            <span aria-hidden="true" style="position: absolute; right: 12px; top: 0; height: 60px; display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--faint); pointer-events: none"><span style="padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; font-family: 'JetBrains Mono', monospace">Ctrl</span>+<span style="padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; font-family: 'JetBrains Mono', monospace">V</span></span>
+          </div>
+          <button type="button" class="tl-cta" onClick="{{scan}}" style="position: relative; overflow: hidden; height: 60px; padding: 0 28px; border: 0; border-radius: 10px; background: #E70013; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; cursor: pointer"><span class="tl-shine"></span>{{scanLabel}}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px; font-size: 13px; color: var(--muted)">
+          <span>{{helper}}</span>
+          <sc-if value="{{hasDetected}}" hint-placeholder-val="{{false}}">
+            <span class="tl-pop" style="display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 700; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--green)"></span>Détecté : {{detectedLabel}}</span>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="margin: 2px 0 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); max-width: 680px">
+        <span>Scanner une boutique : gratuit, sans compte. Un compte (30 s) sert à vérifier un numéro, signaler avec preuves et suivre vos commandes. <a href="#" class="tl-su" style="color: var(--text); font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--su-hl); text-decoration: underline; text-decoration-color: #E70013; text-decoration-thickness: 2px; text-underline-offset: 4px; white-space: nowrap">Créer un compte →</a></span>
+        <span style="color: var(--faint)">Nouvelle plateforme : elle grandit avec vos vrais signalements. <a href="#" style="text-decoration: underline; text-underline-offset: 3px">Pourquoi ?</a></span>
+      </div>
+    </div>
+
+    <aside class="tl-glass" style="width: 520px; flex-shrink: 0; align-self: flex-start; background: var(--console); border: 1px solid var(--line); border-radius: 18px; box-sizing: border-box; display: flex; flex-direction: column; position: relative; overflow: hidden; min-height: 500px; box-shadow: var(--shadow-lg), 0 34px 70px -26px rgba(231,0,19,{{glowA}}); transition: box-shadow .6s ease">
+      <span class="tl-gb"></span>
+      <span class="{{brkClass}}" aria-hidden="true" style="position: absolute; inset: 9px; pointer-events: none; color: {{brkColor}}; transition: color .4s ease; z-index: 2">
+        <span style="position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-top: 2px solid currentColor; border-left: 2px solid currentColor; border-top-left-radius: 4px"></span>
+        <span style="position: absolute; right: 0; top: 0; width: 14px; height: 14px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; border-top-right-radius: 4px"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; border-bottom: 2px solid currentColor; border-left: 2px solid currentColor; border-bottom-left-radius: 4px"></span>
+        <span style="position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; border-bottom-right-radius: 4px"></span>
+      </span>
+      <div style="display: flex; gap: 4px; height: 3px">
+        <sc-for list="{{segs}}" as="sg" hint-placeholder-count="4"><span style="flex-grow: 1; background: {{sg.c}}; transition: background .35s ease"></span></sc-for>
+      </div>
+      <sc-if value="{{isScanning}}" hint-placeholder-val="{{false}}">
+        <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 3px, rgba(255,255,255,.025) 3px 4px)"></div>
+        <div class="tl-beam" aria-hidden="true" style="position: absolute; left: 0; right: 0; height: 90px; background: linear-gradient(180deg, transparent, rgba(231,0,19,.18), transparent); pointer-events: none"></div>
+      </sc-if>
+
+      <div style="padding: 16px 24px 0 24px; display: flex; justify-content: space-between; align-items: center">
+        <span style="display: flex; align-items: center; gap: 10px">
+          <span style="display: flex; gap: 4px"><span class="tl-led" style="width: 7px; height: 7px; border-radius: 4px; background: var(--green)"></span><span style="width: 7px; height: 7px; border-radius: 4px; background: {{led2}}; transition: background .3s ease"></span><span style="width: 7px; height: 7px; border-radius: 4px; background: {{led3}}; transition: background .3s ease"></span></span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: -0.01em">{{consoleTitle}}</span>
+        </span>
+        <span style="display: flex; align-items: center; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint)">
+          <sc-if value="{{isDone}}" hint-placeholder-val="{{false}}"><span style="color: var(--muted)">#7f3k9</span></sc-if>
+          <span>{{clock}}</span>
+          <sc-if value="{{isScanning}}" hint-placeholder-val="{{false}}">
+            <span style="display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; color: var(--red-text); font-weight: 700"><svg class="tl-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"></path></svg>Analyse</span>
+          </sc-if>
+          <sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+            <button type="button" onClick="{{reset}}" style="height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer">Nouveau scan</button>
+          </sc-if>
+        </span>
+      </div>
+
+      <sc-if value="{{isIdle}}" hint-placeholder-val="{{true}}">
+        <div class="tl-up" style="position: relative; padding: 16px 24px 20px 24px; display: flex; gap: 18px; flex-grow: 1">
+          <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+            <sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+              <div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); align-items: flex-start">
+                <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg></span>
+                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14.5px; font-weight: 700">{{c.title}}</span><span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">{{c.text}}</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div aria-hidden="true" style="width: 150px; flex-shrink: 0; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px">
+            <div style="position: relative; width: 150px; height: 150px; border-radius: 75px; border: 1px solid var(--line-hi); overflow: hidden; background: radial-gradient(circle, transparent 0 40%, var(--line2) 40% 41%, transparent 41% 66%, var(--line2) 66% 67%, transparent 67%)">
+              <span style="position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line2)"></span>
+              <span style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--line2)"></span>
+              <span class="tl-radar" style="position: absolute; inset: 0; border-radius: 75px; background: conic-gradient(from 0deg, rgba(231,0,19,.34), rgba(231,0,19,.05) 24%, transparent 30%)"></span>
+              <span class="tl-pulse" style="position: absolute; left: 96px; top: 44px; width: 5px; height: 5px; border-radius: 3px; background: var(--red-text)"></span>
+              <span class="tl-pulse" style="position: absolute; left: 52px; top: 98px; width: 5px; height: 5px; border-radius: 3px; background: var(--red-text); animation-delay: .5s"></span>
+              <span class="tl-pulse" style="position: absolute; left: 110px; top: 104px; width: 4px; height: 4px; border-radius: 2px; background: var(--muted); animation-delay: .9s"></span>
+              <span style="position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 3px; background: var(--text)"></span>
+            </div>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint); letter-spacing: .06em">EN ATTENTE</span>
+          </div>
+        </div>
+        <div class="tl-up2" style="position: relative; padding: 0 24px 20px 24px; display: flex; gap: 8px; align-items: center; font-size: 12.5px; white-space: nowrap">
+          <span style="color: var(--muted); font-weight: 600">Essayer :</span>
+          <sc-for list="{{examples}}" as="x" hint-placeholder-count="2">
+            <button type="button" onClick="{{x.run}}" style="height: 32px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 8px; background: var(--panel2); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer">{{x.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isScanning}}" hint-placeholder-val="{{false}}">
+        <div class="tl-up" style="padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 12px; position: relative">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; word-break: break-all; font-weight: 600">{{text}}</span>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); font-family: 'JetBrains Mono', monospace; font-size: 12px; min-height: 96px">
+            <sc-for list="{{logs}}" as="l" hint-placeholder-count="2">
+              <span class="tl-up" style="display: flex; gap: 10px"><span style="color: var(--faint)">{{l.t}}</span><span style="color: var(--red-text)">→</span><span style="color: var(--text)">{{l.m}}</span></span>
+            </sc-for>
+            <span class="tl-caret" style="display: inline-block; width: 7px; height: 13px; background: var(--red-text); margin-top: 2px"></span>
+          </div>
+          <div style="display: flex; flex-direction: column">
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+              <sc-if value="{{s.done}}" hint-placeholder-val="{{false}}">
+                <div class="tl-up" style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span style="font-size: 14px; color: var(--muted); font-weight: 500">{{s.label}}</span></div>
+              </sc-if>
+              <sc-if value="{{s.active}}" hint-placeholder-val="{{true}}">
+                <div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); align-items: center"><svg class="tl-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red-text)" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"></path></svg><span style="font-size: 14px; font-weight: 700">{{s.label}}</span></div>
+              </sc-if>
+              <sc-if value="{{s.todo}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); align-items: center"><span style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line-hi)"></span><span style="font-size: 14px; color: var(--faint)">{{s.label}}</span></div>
+              </sc-if>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{doneReport}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 12px">
+          <div class="tl-up" style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #2A3140, #151A22); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; color: #F5F7FA">B</span>
+            <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex-grow: 1">
+              <span style="display: flex; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{text}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg></span>
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)"><span style="padding: 2px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line-hi); color: var(--text); font-weight: 600">{{detectedLabel}}</span><span>ancien nom bestdeals.demo · vue depuis 4 mois</span></span>
+            </div>
+          </div>
+          <div class="tl-up" style="display: flex; gap: 4px; border-bottom: 1px solid var(--line2); font-size: 13px; font-weight: 700">
+            <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+              <button type="button" onClick="{{tb.pick}}" style="height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid {{tb.line}}; background: transparent; color: {{tb.color}}; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">{{tb.label}}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{tabFacts}}" hint-placeholder-val="{{true}}">
+          <div class="tl-up2" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--red-bg); border: 1px solid var(--red-line)">
+            <span class="tl-pop" style="display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 8px; background: #E70013; color: #FFFFFF; font-size: 13px; font-weight: 700; box-shadow: 0 6px 18px rgba(231,0,19,.38); white-space: nowrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>Signalements corroborés</span>
+            <span style="font-size: 13.5px; line-height: 1.4">{{n3}} indépendants, confirmés par un modérateur</span>
+          </div>
+          <div class="tl-up3" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div style="padding: 10px 12px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; justify-content: space-between"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">0/{{n3}}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path></svg></span><span style="font-size: 12px; color: var(--muted)">réponses de la boutique</span><span style="height: 3px; border-radius: 2px; background: var(--line2)"><span style="display: block; height: 100%; width: 2%; border-radius: 2px; background: var(--muted)"></span></span></div>
+            <div style="padding: 10px 12px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; justify-content: space-between"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">{{n2}}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg></span><span style="font-size: 12px; color: var(--muted)">numéros liés (chat, colis)</span><span style="height: 3px; border-radius: 2px; background: var(--line2)"><span style="display: block; height: 100%; width: {{bar2}}; border-radius: 2px; background: #FF8A3D; transition: width .6s ease"></span></span></div>
+            <div style="padding: 10px 12px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; justify-content: space-between"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">{{n1}}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"></path></svg></span><span style="font-size: 12px; color: var(--muted)">changement de nom</span><span style="height: 3px; border-radius: 2px; background: var(--line2)"><span style="display: block; height: 100%; width: {{bar1}}; border-radius: 2px; background: #FFB547; transition: width .6s ease"></span></span></div>
+            <div style="padding: 10px 12px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 4px"><span style="display: flex; align-items: center; justify-content: space-between"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">Oui</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg></span><span style="font-size: 12px; color: var(--muted)">photos vues sur d'autres boutiques</span><span style="height: 3px; border-radius: 2px; background: var(--line2)"><span style="display: block; height: 100%; width: 100%; border-radius: 2px; background: #E70013"></span></span></div>
+          </div>
+          <div class="tl-up4" style="border-radius: 12px; background: var(--input); border: 1px solid var(--line2); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+              <span class="tl-pop" style="padding: 6px 12px; border-radius: 8px; background: #E70013; color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 16px rgba(231,0,19,.4)">bestdeals.tn.demo</span>
+              <span style="font-size: 10.5px; color: var(--faint); text-align: right">Identité liée : même boutique, plusieurs identifiants</span>
+            </div>
+            <div style="margin-left: 14px; padding-left: 14px; border-left: 1.5px dashed var(--line-hi); display: flex; flex-direction: column; gap: 6px">
+              <div class="tl-pop" style="display: flex; align-items: center; gap: 10px; animation-delay: .4s"><span style="width: 12px; height: 1.5px; margin-left: -14px; background: var(--line-hi)"></span><span style="padding: 4px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; white-space: nowrap">50 610 201</span><span style="font-size: 11.5px; color: var(--muted)">numéro du chat WhatsApp</span></div>
+              <div class="tl-pop" style="display: flex; align-items: center; gap: 10px; animation-delay: .6s"><span style="width: 12px; height: 1.5px; margin-left: -14px; background: var(--line-hi)"></span><span style="padding: 4px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; white-space: nowrap">52 610 202</span><span style="font-size: 11.5px; color: var(--muted)">numéro sur l'étiquette du colis</span></div>
+              <div class="tl-pop" style="display: flex; align-items: center; gap: 10px; animation-delay: .8s"><span style="width: 12px; height: 1.5px; margin-left: -14px; background: var(--line-hi)"></span><span style="padding: 4px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; white-space: nowrap">bestdeals.demo</span><span style="font-size: 11.5px; color: var(--muted)">ancien nom de la page</span></div>
+            </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{tabReplies}}" hint-placeholder-val="{{false}}">
+            <div class="tl-up" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--input); border: 1px solid var(--line2); min-height: 230px; box-sizing: border-box">
+              <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px">0 réponse sur {{n3}}</span>
+              <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Fenêtre de réponse de 14 jours, fermée le 28/09 pour le dernier signalement.</span>
+              <span style="font-size: 13.5px; line-height: 1.5">La boutique peut encore répondre : une réponse tardive avec preuves rouvre le dossier et le passe en <span style="font-weight: 700">Contesté</span>.</span>
+              <span style="margin-top: auto; font-size: 12px; color: var(--faint)">Les réponses restent visibles à côté des signalements. Les deux versions, toujours.</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{tabHistory}}" hint-placeholder-val="{{false}}">
+            <div class="tl-up" style="display: flex; flex-direction: column; padding: 6px 16px; border-radius: 12px; background: var(--input); border: 1px solid var(--line2); min-height: 230px; box-sizing: border-box; font-size: 13.5px">
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2)"><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 74px; flex-shrink: 0">Mai 2026</span><span>Première fois vue sur TrustLinkTN</span></div>
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2)"><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 74px; flex-shrink: 0">Juin 2026</span><span>1er signalement examiné · produit différent</span></div>
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2)"><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 74px; flex-shrink: 0">Juil. 2026</span><span>Renommée : <span style="font-family: 'JetBrains Mono', monospace">bestdeals.demo → bestdeals.tn.demo</span></span></div>
+              <div style="display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2)"><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 74px; flex-shrink: 0">Août 2026</span><span>2e signalement · numéro colis lié</span></div>
+              <div style="display: flex; gap: 12px; padding: 11px 0"><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted); width: 74px; flex-shrink: 0">Sept. 2026</span><span>3e signalement · niveau <span style="font-weight: 700">Corroborés</span> confirmé par un modérateur</span></div>
+            </div>
+          </sc-if>
+          <div class="tl-up4" style="display: flex; gap: 8px; align-items: center">
+            <a href="#" class="tl-cta" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 10px; background: #E70013; color: #FFFFFF; font-weight: 700; font-size: 14px">Rapport complet <span class="tl-arrow" style="margin-left: 8px">→</span></a>
+            <a href="#" aria-label="Partager sur WhatsApp" title="Partager sur WhatsApp" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 10px; background: #14803F; color: #FFFFFF; font-weight: 700; font-size: 14px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z"></path></svg>Partager</a>
+          </div>
+          <span class="tl-up4" style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint)"><span>trustlink.tn/s/7f3k9 · faits seulement</span><span>scan #7f3k9 · {{clock}}</span></span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{doneEmpty}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 12px">
+          <div class="tl-up" style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 42px; height: 42px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">N</span>
+            <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{text}}</span><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)"><span style="padding: 2px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line-hi); color: var(--text); font-weight: 600">{{detectedLabel}}</span><span>première fois vue : aujourd'hui</span></span></div>
+          </div>
+          <div class="tl-up2" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line)">
+            <span class="tl-pop" style="align-self: flex-start; padding: 5px 11px; border-radius: 8px; background: var(--faint); color: #FFFFFF; font-size: 13px; font-weight: 700">Aucun signalement pour l'instant</span>
+            <span style="font-size: 14.5px; line-height: 1.45; font-weight: 700">Nouvelle sur notre radar — ça ne veut pas dire sans risque.</span>
+            <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">Page enregistrée, photos indexées : le prochain scan saura si elle change de nom ou réutilise des photos.</span>
+          </div>
+          <a href="#" class="tl-card tl-up3" style="display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 16px; border-radius: 10px; background: var(--panel2); border: 1px solid transparent; font-weight: 700; font-size: 14px">Vous avez commandé ici ? Ajoutez votre reçu <span class="tl-arrow">→</span></a>
+          <a href="#" class="tl-card tl-up4" style="display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 16px; border-radius: 10px; background: var(--panel2); border: 1px solid transparent; font-weight: 700; font-size: 14px">Un problème ? Déposez une réclamation <span class="tl-arrow">→</span></a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{doneBuyer}}" hint-placeholder-val="{{false}}">
+        <div style="position: relative; padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 12px; min-height: 420px">
+          <div class="tl-blur" aria-hidden="true" style="display: flex; flex-direction: column; gap: 12px">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600">{{text}}</span>
+            <div style="display: flex; gap: 10px">
+              <div style="flex-grow: 1; flex-basis: 0; padding: 12px 14px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px">2</span><span style="font-size: 12px; color: var(--muted)">signalements, 2 boutiques</span></div>
+              <div style="flex-grow: 1; flex-basis: 0; padding: 12px 14px; border-radius: 10px; background: var(--input); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px">3</span><span style="font-size: 12px; color: var(--muted)">commandes livrées</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; font-size: 14px">
+              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line2)"><span>Sept. 2026</span><span>Colis refusé</span><span>sans réponse</span></div>
+              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line2)"><span>Juil. 2026</span><span>Colis refusé</span><span>réglé · a répondu</span></div>
+              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line2)"><span>Mai 2026</span><span>Livré</span><span>confirmé</span></div>
+            </div>
+          </div>
+          <div class="tl-pop tl-glass" style="position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line-hi); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 10px">
+            <span style="display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Réservé aux boutiques vérifiées</span>
+            <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Le rapport acheteur (mois, type, résultat, réponse, filigrane) s'ouvre en deux étapes : un compte (30 s), puis la vérification de votre boutique par un code dans votre bio (48 h).</span>
+            <div style="display: flex; gap: 8px; margin-top: 4px">
+              <a href="#" class="tl-cta" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 10px; background: #E70013; color: #FFFFFF; font-weight: 700; font-size: 14px">Créer un compte</a>
+              <a href="#" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 10px; border: 1px solid var(--line-hi); font-weight: 700; font-size: 14px">Se connecter</a>
+            </div>
+            <span style="font-size: 12px; color: var(--faint)">Aperçu flouté d'un rapport de démonstration.</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{donePhone}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 12px">
+          <span class="tl-up" style="font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 600">{{text}}</span>
+          <div class="tl-up2" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: var(--input); border: 1px solid var(--line)">
+            <span style="display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Vérifier un numéro demande un compte</span>
+            <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">Pour protéger les particuliers, la recherche par numéro est réservée aux comptes vérifiés par code SMS. Gratuit, 30 secondes. Votre propre numéro ? Vous verrez tout ce qui le concerne.</span>
+          </div>
+          <a href="#" class="tl-cta tl-up3" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; background: #E70013; color: #FFFFFF; font-weight: 700; font-size: 15px">Créer un compte · 30 s</a>
+          <span class="tl-up4" style="font-size: 13px; color: var(--muted); text-align: center">Déjà un compte ? <a href="#" style="color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px">Se connecter</a></span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{doneUnknown}}" hint-placeholder-val="{{false}}">
+        <div class="tl-up" style="padding: 14px 24px 20px 24px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px">{{unknownTitle}}</span>
+          <span style="font-size: 13.5px; color: var(--muted); line-height: 1.5">{{unknownText}}</span>
+        </div>
+      </sc-if>
+    </aside>
+
+    <a href="#verif" style="position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase">
+      Comment on vérifie
+      <svg class="tl-bounce" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--red-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </a>
+  </section>
+
+  <section id="verif" style="flex-shrink: 0; box-sizing: border-box; margin: 0 64px; padding: 44px 0 48px 0; border-top: 1px solid var(--line2); display: flex; flex-direction: column; gap: 10px">
+    <div class="tl-glass" style="display: flex; align-items: center; gap: 20px; padding: 14px 20px 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow-md)">
+      <span aria-hidden="true" style="width: 4px; align-self: stretch; border-radius: 2px; background: linear-gradient(180deg, #FF4D57, #E70013)"></span>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--red-text); text-transform: uppercase">Comment on vérifie</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.02em; line-height: 1.1">De la preuve au résultat public, en cinq étapes</span>
+      </div>
+      <span aria-hidden="true" style="flex-grow: 1; height: 1px; background: linear-gradient(90deg, var(--line-hi), transparent)"></span>
+      <span style="font-size: 14px; color: var(--muted); font-weight: 500; white-space: nowrap">L'IA prépare le dossier. <span style="color: var(--text); font-weight: 700">Une personne décide.</span> Toujours.</span>
+    </div>
+
+    <div style="position: relative; height: 26px; margin-top: 8px">
+      <div style="position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--line-hi)"></div>
+      <span class="tl-travel" aria-hidden="true" style="position: absolute; top: 5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 8px; background: #FF4D57; box-shadow: 0 0 0 6px rgba(231,0,19,.22), 0 0 24px rgba(231,0,19,.9)"></span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+
+      <div class="tl-card tl-glass" style="padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><span class="tl-spot"></span>
+        <div class="tl-demo">
+          <div class="tl-up" style="position: absolute; left: 12px; top: 22px; width: 96px; height: 70px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; flex-direction: column; gap: 5px; padding: 8px; box-sizing: border-box"><span style="font-size: 8.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em">CAPTURE CHAT</span><span style="height: 5px; width: 62%; border-radius: 3px; background: var(--line-hi)"></span><span style="height: 5px; width: 82%; border-radius: 3px; background: var(--line-hi)"></span><span style="height: 5px; width: 44%; border-radius: 3px; background: var(--red-text)"></span></div>
+          <div class="tl-up3" style="position: absolute; left: 76px; top: 8px; width: 84px; height: 88px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line-hi); display: flex; flex-direction: column; gap: 5px; padding: 8px; box-sizing: border-box; box-shadow: var(--shadow-md)"><span style="font-size: 8.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em">REÇU</span><span style="height: 5px; width: 80%; border-radius: 3px; background: var(--line-hi)"></span><span style="height: 5px; width: 60%; border-radius: 3px; background: var(--line-hi)"></span><span style="margin-top: auto; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600">89,500 DT</span></div>
+          <span class="tl-chip tl-up4" style="position: absolute; right: 8px; bottom: 8px; background: var(--acc-bg); border: 1px solid var(--acc-line); color: var(--red-text)">obligatoire</span>
+        </div>
+        <span style="font-weight: 700; font-size: 16px">Preuves obligatoires</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">Capture, reçu, vidéo ou suivi de colis. Sans preuve, rien ne part.</span>
+      </div>
+
+      <div class="tl-card tl-glass" style="padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--red-line); display: flex; flex-direction: column; gap: 10px"><span class="tl-spot"></span><span class="tl-gb"></span>
+        <div class="tl-demo" style="display: flex; gap: 8px; padding: 8px">
+          <div style="position: relative; width: 76px; flex-shrink: 0; border-radius: 7px; background: var(--panel2); border: 1px solid var(--line-hi); padding: 7px 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; overflow: hidden">
+            <span style="height: 4px; width: 70%; border-radius: 2px; background: var(--line-hi)"></span>
+            <span style="align-self: flex-start; padding: 1px 4px; border-radius: 3px; background: rgba(231,0,19,.28); font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700">22 123 456</span>
+            <span style="height: 4px; width: 85%; border-radius: 2px; background: var(--line-hi)"></span>
+            <span style="align-self: flex-end; padding: 1px 4px; border-radius: 3px; background: rgba(231,0,19,.28); font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700">89,500 DT</span>
+            <span style="height: 4px; width: 55%; border-radius: 2px; background: var(--line-hi)"></span>
+            <span style="align-self: flex-start; padding: 1px 4px; border-radius: 3px; background: rgba(231,0,19,.28); font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700">12/09</span>
+            <div class="tl-beam" aria-hidden="true" style="position: absolute; left: 0; right: 0; height: 26px; background: linear-gradient(180deg, transparent, rgba(231,0,19,.35), transparent); pointer-events: none"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; flex-grow: 1">
+            <span style="font-size: 10.5px; color: var(--muted); line-height: 1.3">« ba3athli produit 8alet »</span>
+            <span style="font-size: 11px; font-weight: 700; line-height: 1.2">→ produit différent</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px">
+              <span class="tl-chip tl-up" style="background: rgba(61,220,151,.16); color: var(--green)">✓ numéro</span>
+              <span class="tl-chip tl-up2" style="background: rgba(61,220,151,.16); color: var(--green)">✓ montant</span>
+              <span class="tl-chip tl-up3" style="background: rgba(61,220,151,.16); color: var(--green)">✓ jamais réutilisée</span>
+            </div>
+            <div style="margin-top: auto; display: flex; align-items: center; gap: 6px"><span style="flex-grow: 1; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden"><span class="tl-fill" style="display: block; height: 100%; background: linear-gradient(90deg, #E70013, #FF4D57)"></span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--muted)">92 %</span></div>
+          </div>
+        </div>
+        <span style="font-weight: 700; font-size: 16px">L'IA lit et vérifie</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">Derja, arabizi, français. Elle extrait, compare, prépare. <span style="color: var(--text); font-weight: 700">Ne décide jamais.</span></span>
+      </div>
+
+      <div class="tl-card tl-glass" style="padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><span class="tl-spot"></span>
+        <div class="tl-demo" style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path><path class="tl-draw" d="M8.5 12.5l2.5 2.5 4.5-5" stroke="var(--green)" stroke-width="2.4"></path></svg>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 12px; font-weight: 700">Dossier IA reçu</span><span style="font-size: 10.5px; color: var(--muted); line-height: 1.3">3 contrôles ✓ · confiance 92 % · boutique présente dans les preuves</span></div>
+          </div>
+          <div style="display: flex; gap: 6px; margin-top: auto">
+            <span class="tl-chip tl-up3" style="flex-grow: 1; justify-content: center; height: 26px; background: rgba(61,220,151,.16); color: var(--green); border: 1px solid rgba(61,220,151,.35)">Confirmer</span>
+            <span class="tl-chip tl-up4" style="flex-grow: 1; justify-content: center; height: 26px; background: var(--panel2); border: 1px solid var(--line-hi); color: var(--muted)">Demander des preuves</span>
+          </div>
+        </div>
+        <span style="font-weight: 700; font-size: 16px">Une personne examine</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">Le modérateur confirme que la boutique ou le numéro apparaît dans les preuves. Voie rapide ≥ 90 % : « en examen final », toujours confirmé.</span>
+      </div>
+
+      <div class="tl-card tl-glass" style="padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><span class="tl-spot"></span>
+        <div class="tl-demo" style="display: flex; flex-direction: column; justify-content: center; gap: 6px">
+          <span class="tl-up" style="align-self: flex-start; max-width: 84%; padding: 6px 9px; border-radius: 10px 10px 10px 2px; background: var(--panel2); border: 1px solid var(--line-hi); font-size: 11px; line-height: 1.35">Colis reçu ≠ photos. <span style="color: var(--muted)">2 preuves</span></span>
+          <span class="tl-up3" style="align-self: flex-end; max-width: 84%; padding: 6px 9px; border-radius: 10px 10px 2px 10px; background: rgba(231,0,19,.18); border: 1px solid var(--red-line); font-size: 11px; line-height: 1.35">Voici le suivi et la photo d'envoi.</span>
+          <span class="tl-chip tl-up4" style="align-self: flex-end; background: var(--panel2); border: 1px solid var(--line-hi); color: var(--muted)">preuve jointe · suivi + photo</span>
+        </div>
+        <span style="font-weight: 700; font-size: 16px">Droit de réponse</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">La partie signalée répond avec ses preuves. Les deux versions restent visibles.</span>
+      </div>
+
+      <div class="tl-card tl-glass" style="padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px"><span class="tl-spot"></span>
+        <div class="tl-demo" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; perspective: 600px">
+          <div class="tl-flip" style="position: relative; width: 176px; height: 34px">
+            <span class="tl-face" style="display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); font-size: 12.5px; font-weight: 700; color: var(--muted)">En cours d'examen</span>
+            <span class="tl-face tl-back" style="display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #E70013; color: #FFFFFF; font-size: 12.5px; font-weight: 700; box-shadow: 0 6px 18px rgba(231,0,19,.35)">Signalements corroborés</span>
+          </div>
+          <div style="display: flex; gap: 6px">
+            <span class="tl-chip" style="background: var(--panel2); border: 1px solid var(--line-hi); color: var(--muted)">3 · produit différent</span>
+            <span class="tl-chip" style="background: var(--panel2); border: 1px solid var(--line-hi); color: var(--muted)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>preuves privées</span>
+          </div>
+        </div>
+        <span style="font-weight: 700; font-size: 16px">Public : des faits</span>
+        <span style="font-size: 13.5px; color: var(--muted); line-height: 1.45">Nombre, type, réponses, résolution. Preuves privées. Jamais d'étiquette.</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 22px">
+      <div style="display: flex; justify-content: flex-end">
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--green); box-shadow: 0 0 10px rgba(61,220,151,.7)"></span>Badge « Propriétaire vérifié » à part — jamais « de confiance »</span>
+      </div>
+      <div style="margin-top: 26px; border: 1px solid var(--line); border-radius: 16px; padding: 24px 26px 18px 26px; display: flex; flex-direction: column; gap: 18px">
+        <div onMouseLeave="{{tierLeave}}" style="position: relative; height: 204px; margin-top: 46px">
+          <svg width="1260" height="204" viewBox="0 0 1260 204" aria-hidden="true" style="position: absolute; inset: 0; overflow: visible">
+            <defs><linearGradient id="tl-axis" gradientUnits="userSpaceOnUse" x1="100" y1="34" x2="1196" y2="34"><stop offset="0" style="stop-color: var(--line-hi)"></stop><stop offset="1" style="stop-color: #FF4D57; stop-opacity: .85"></stop></linearGradient></defs>
+            <line x1="100" y1="34" x2="1196" y2="34" stroke="url(#tl-axis)" stroke-width="1.5"></line>
+            <polygon points="1196,29 1206,34 1196,39" fill="#FF4D57" opacity=".85"></polygon>
+            <path class="tl-dash" d="M630,34 C630,90 505,70 505,126" fill="none" stroke="var(--line-hi)" stroke-width="1.5" stroke-dasharray="4 6"></path>
+            <path class="tl-dash" d="M895,34 C895,90 1000,70 1000,126" fill="none" stroke="var(--line-hi)" stroke-width="1.5" stroke-dasharray="4 6"></path>
+          </svg>
+          <span style="position: absolute; left: 100px; top: 56px; font-size: 11px; color: var(--faint); letter-spacing: .06em; text-transform: uppercase">moins de preuves</span>
+          <span style="position: absolute; left: 1160px; top: 56px; transform: translateX(-100%); font-size: 11px; color: var(--faint); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap">plus de preuves indépendantes</span>
+          <span style="position: absolute; left: 536px; top: 82px; font-size: 11.5px; color: var(--faint); white-space: nowrap">réponse avec preuves</span>
+          <span style="position: absolute; left: 928px; top: 82px; font-size: 11.5px; color: var(--faint); white-space: nowrap">accord des deux parties</span>
+          <sc-for list="{{tiers}}" as="t" hint-placeholder-count="7">
+            <button type="button" class="tl-node" onMouseEnter="{{t.hover}}" onFocus="{{t.hover}}" onBlur="{{t.leave}}" aria-label="{{t.label}}" style="position: absolute; left: {{t.x}}; top: {{t.y}}; transform: translate(-50%, -50%); width: 44px; height: 44px; border: 0; padding: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+              <span class="{{t.haloClass}}" style="position: absolute; width: 30px; height: 30px; border-radius: 15px; background: {{t.color}}; opacity: {{t.haloOp}}; transition: opacity .25s ease, transform .25s ease; transform: {{t.haloTf}}"></span>
+              <span style="position: relative; width: 12px; height: 12px; border-radius: 6px; background: {{t.color}}; box-shadow: 0 0 0 3px var(--bg)"></span>
+            </button>
+            <span style="position: absolute; left: {{t.x}}; top: {{t.ly}}; transform: translateX(-50%); font-size: 12.5px; font-weight: {{t.fw}}; color: {{t.tc}}; white-space: nowrap; transition: color .25s ease; pointer-events: none">{{t.label}}</span>
+            <sc-if value="{{t.hasCount}}" hint-placeholder-val="{{false}}">
+              <span style="position: absolute; left: {{t.x}}; top: {{t.cy}}; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint); white-space: nowrap; pointer-events: none">{{t.count}}</span>
+            </sc-if>
+            <sc-if value="{{t.isResult}}" hint-placeholder-val="{{false}}">
+              <span class="tl-pop" style="position: absolute; left: {{t.x}}; top: {{t.tagY}}; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); font-size: 10.5px; font-weight: 700; color: var(--text); white-space: nowrap; pointer-events: none">résultat du scan</span>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{tierHovered}}" hint-placeholder-val="{{false}}">
+            <div class="tl-glass tl-pop" style="position: absolute; left: {{tipX}}; top: {{tipY}}; transform: translateX(-50%); width: 320px; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line-hi); box-shadow: var(--shadow-md); font-size: 13px; line-height: 1.4; text-align: center; pointer-events: none"><span style="font-weight: 700">{{tierLabel}}</span> <span style="color: var(--muted)">— {{tierText}}</span></div>
+          </sc-if>
+        </div>
+        <div style="display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; color: var(--muted); font-weight: 500; border-top: 1px solid var(--line2); padding-top: 14px">
+          <span>Plus de signalements indépendants → vers la droite</span>
+          <span>Réponse avec preuves → <span style="color: var(--text); font-weight: 700">Contesté</span></span>
+          <span>Accord des deux parties → <span style="color: var(--green); font-weight: 700">Résolu</span></span>
+          <span style="margin-left: auto">Aucun mot comme « arnaqueur » n'existe sur ce site.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="flex-grow: 1; box-sizing: border-box; margin: 28px 64px 0 64px; padding: 56px 0 44px 0; border-top: 1px solid var(--line2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+    <a href="#" class="tl-card tl-glass" style="padding: 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px"><span class="tl-spot"></span>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase"><span style="width: 28px; height: 28px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>Acheteurs</span>
+      <div style="position: relative; height: 156px; border-radius: 12px; background: var(--input); border: 1px solid var(--line2); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted)"><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--panel2); border: 1px solid var(--line-hi)"></span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--text)">+216 50 610 201</span><span>· inconnu</span><span style="margin-left: auto; padding: 2px 7px; border-radius: 5px; background: var(--panel2); font-size: 10.5px">WhatsApp</span></div>
+        <span class="tl-up" style="align-self: flex-start; max-width: 85%; padding: 8px 10px; border-radius: 10px 10px 10px 2px; background: var(--panel2); border: 1px solid var(--line-hi); font-size: 12.5px; line-height: 1.4">Salut ! Le sac est dispo, 89 DT + 7 DT livraison. Tu confirmes ?</span>
+        <span class="tl-nudge" style="position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 9px; background: #E70013; color: #FFFFFF; font-size: 12.5px; font-weight: 700; box-shadow: 0 8px 22px rgba(231,0,19,.42)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Scanner ce numéro</span>
+      </div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.25">Scannez la boutique, puis le numéro qui vous écrit.</span>
+      <span style="margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700">Vérifier un numéro <span class="tl-arrow">→</span></span>
+    </a>
+
+    <a href="#" class="tl-card tl-glass" style="padding: 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px"><span class="tl-spot"></span>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase"><span style="width: 28px; height: 28px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1-5h14l1 5M4 9h16v11H4z"></path><path d="M9 20v-6h6v6"></path></svg></span>Boutiques</span>
+      <div style="position: relative; height: 156px; perspective: 800px">
+        <div class="tl-flip" style="position: relative; width: 100%; height: 100%">
+          <div class="tl-face" style="border-radius: 12px; background: var(--input); border: 1px solid var(--line2); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted)"><span>Commande · Sfax</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--text)">+216 29 510 107</span></div>
+            <span style="font-weight: 700; font-size: 14.5px">Sac cuir noir · 89 DT · à la livraison</span>
+            <div style="display: flex; gap: 6px; font-size: 11.5px"><span style="padding: 4px 8px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi)">ColisExpress</span><span style="padding: 4px 8px; border-radius: 6px; background: rgba(31,168,85,.16); color: var(--green); font-weight: 700">confirmé WhatsApp</span></div>
+            <span style="margin-top: auto; font-size: 11.5px; color: var(--muted)">Vérification acheteur automatique…</span>
+          </div>
+          <div class="tl-face tl-back" style="border-radius: 12px; background: var(--input); border: 1px solid var(--red-line); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted)"><span>Rapport acheteur</span><span style="font-family: 'JetBrains Mono', monospace">filigrane TL-7F3K9</span></div>
+            <span style="font-weight: 700; font-size: 14.5px">2 colis refusés · 2 boutiques différentes</span>
+            <span style="font-size: 12.5px; color: var(--muted)">3 commandes livrées et confirmées</span>
+            <span style="margin-top: auto; align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px; background: rgba(61,220,151,.16); color: var(--green); font-size: 11.5px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Propriétaire vérifié</span>
+          </div>
+        </div>
+      </div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.25">Vérifiez l'acheteur avant d'expédier. Signalez colis refusés et retours abusifs, avec preuves.</span>
+      <span style="margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700">Vérifier ma boutique <span class="tl-arrow">→</span></span>
+    </a>
+
+    <a href="#" class="tl-card tl-glass" style="padding: 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px"><span class="tl-spot"></span>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase"><span style="width: 28px; height: 28px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line-hi); display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5z"></path><circle cx="7" cy="18" r="1.5"></circle><circle cx="18" cy="18" r="1.5"></circle></svg></span>Livraison</span>
+      <div style="position: relative; height: 156px; border-radius: 12px; background: var(--input); border: 1px solid var(--line2); padding: 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 7px; overflow: hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted)"><span>Signalement livraison · <span style="color: var(--text); font-weight: 600">ColisExpress</span></span><span style="padding: 2px 7px; border-radius: 5px; background: var(--warn-bg); color: var(--warn-text); font-weight: 700; font-size: 10.5px">Un signalement</span></div>
+        <div class="tl-up" style="display: flex; gap: 8px; align-items: baseline; font-size: 12px"><span style="width: 7px; height: 7px; border-radius: 4px; background: var(--line-hi); flex-shrink: 0; position: relative; top: -1px"></span><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted)">12/09</span><span>Commandé · confirmé WhatsApp</span></div>
+        <div class="tl-up2" style="display: flex; gap: 8px; align-items: baseline; font-size: 12px"><span style="width: 7px; height: 7px; border-radius: 4px; background: #E70013; box-shadow: 0 0 10px rgba(231,0,19,.8); flex-shrink: 0; position: relative; top: -1px"></span><span style="font-family: 'JetBrains Mono', monospace; color: var(--muted)">15/09</span><span style="font-weight: 600">« Livré » sur le suivi — jamais reçu, aucun appel</span></div>
+        <div class="tl-up3" style="display: flex; gap: 6px; font-size: 10.5px; padding-left: 15px"><span style="padding: 3px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line-hi)">journal d'appels</span><span style="padding: 3px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line-hi)">suivi du colis</span></div>
+        <span class="tl-up4" style="align-self: flex-end; max-width: 78%; padding: 6px 10px; border-radius: 10px 10px 2px 10px; background: rgba(231,0,19,.16); border: 1px solid var(--red-line); font-size: 11.5px; line-height: 1.35"><span style="color: var(--muted)">ColisExpress · </span>Colis au dépôt, relivraison demain.</span>
+      </div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.25">Signalez une livraison qui s'est mal passée. Avec preuves.</span>
+      <span style="font-size: 12.5px; color: var(--muted); line-height: 1.45">Sociétés publiques, livreurs jamais exposés. Taux de livraison et délais calculés sur des commandes confirmées.</span>
+      <span style="margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700">Voir les sociétés <span class="tl-arrow">→</span></span>
+    </a>
+  </section>
+
+  <footer style="height: 76px; flex-shrink: 0; box-sizing: border-box; margin: 0 64px; border-top: 1px solid var(--line2); display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: var(--muted)">
+    <span style="display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="15" viewBox="0 0 300 200" aria-hidden="true" style="border-radius: 2px"><rect width="300" height="200" fill="#E70013"></rect><circle cx="150" cy="100" r="50" fill="#FFFFFF"></circle><circle cx="150" cy="100" r="38" fill="#E70013"></circle><circle cx="160" cy="100" r="30" fill="#FFFFFF"></circle><polygon points="164,84 167.8,94.8 179.2,95.1 170.1,102 173.4,112.9 164,106.4 154.6,112.9 157.9,102 148.8,95.1 160.2,94.8" fill="#E70013"></polygon></svg>
+      Fait en Tunisie · TrustLinkTN
+    </span>
+    <span>Preuves privées · Réclamations immuables · Droit de réponse pour tous</span>
+  </footer>
+
+  <button type="button" class="tl-help" aria-label="Assistant" title="Assistant" style="position: fixed; right: 28px; bottom: 28px; z-index: 6; width: 50px; height: 50px; border: 1px solid var(--line-hi); border-radius: 25px; background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 0 2px rgba(231,0,19,.35), var(--shadow-md)">
+    <svg width="24" height="24" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.8"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.8"></rect></svg>
+    <span style="position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 5px; background: var(--green); border: 2px solid var(--panel)"></span>
+  </button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"$preview":{"width":1440,"height":1420}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { text: '', phase: 'idle', step: 0, kind: null, platform: null, theme: null, who: 'buyer', typed: '', typeI: 0, typePos: 0, typeDel: false, plat: 0, counts: [0, 0, 0], delay: 0, logs: [], tierResult: null, tierHover: null, tab: 'faits', clock: '' };
+    this.timers = [];
+    this.PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'Tayara', 'numéros tunisiens', 'IA qui lit le derja'];
+    this.SAMPLES = ['instagram.com/chic.store.demo', '+216 22 123 456', 'vm.tiktok.com/ZMabc123', 'tayara.tn/item/…'];
+  }
+  componentDidMount() {
+    this.tick = setInterval(() => this.typeStep(), 70);
+    const clock = () => { const d = new Date(); const z = (n) => (n < 10 ? '0' : '') + n; this.setState({ clock: z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) }); };
+    clock(); this.clockTimer = setInterval(clock, 1000);
+    this.platTimer = setInterval(() => this.setState({ plat: (this.state.plat + 1) % this.PLATFORMS.length }), 2200);
+  }
+  componentWillUnmount() {
+    this.timers.forEach(clearTimeout);
+    clearInterval(this.tick); clearInterval(this.platTimer); clearInterval(this.clockTimer); 
+  }
+  typeStep() {
+    const s = this.state;
+    if (s.text || s.phase !== 'idle') return;
+    const sample = s.who === 'store' ? '+216 29 510 107' : this.SAMPLES[s.typeI % this.SAMPLES.length];
+    if (!s.typeDel) {
+      if (s.typePos < sample.length) this.setState({ typed: sample.slice(0, s.typePos + 1), typePos: s.typePos + 1 });
+      else { this.pauseT = (this.pauseT || 0) + 1; if (this.pauseT > 18) { this.pauseT = 0; this.setState({ typeDel: true }); } }
+    } else {
+      if (s.typePos > 0) this.setState({ typed: sample.slice(0, s.typePos - 1), typePos: s.typePos - 1 });
+      else this.setState({ typeDel: false, typeI: s.typeI + 1 });
+    }
+  }
+  detect(text) {
+    const t = (text || '').trim().toLowerCase();
+    if (!t) return null;
+    const digits = t.replace(/\D/g, '');
+    const isPhone = /^[\d\s+().-]+$/.test(t) && digits.length >= 8 && digits.length <= 12;
+    if (this.state.who === 'store') return isPhone ? { kind: 'phone', platform: 'numéro tunisien' } : { kind: 'unknown', platform: null };
+    if (t.indexOf('instagram') >= 0) return { kind: 'link', platform: 'Instagram' };
+    if (t.indexOf('tiktok') >= 0) return { kind: 'link', platform: t.indexOf('vm.tiktok') >= 0 ? 'lien de partage TikTok' : 'TikTok' };
+    if (t.indexOf('fb.me') >= 0 || t.indexOf('fb.com') >= 0) return { kind: 'link', platform: 'lien de partage Facebook' };
+    if (t.indexOf('facebook') >= 0) return { kind: 'link', platform: 'Facebook' };
+    if (t.indexOf('tayara') >= 0) return { kind: 'link', platform: 'annonce Tayara' };
+    if (isPhone) return { kind: 'phone', platform: 'numéro tunisien' };
+    if (t.indexOf('.') >= 0 || t.indexOf('/') >= 0) return { kind: 'link', platform: 'lien' };
+    return { kind: 'unknown', platform: null };
+  }
+  clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; }
+  countUp() {
+    [1, 2, 3].forEach((target, i) => {
+      for (let v = 1; v <= target; v++) this.timers.push(setTimeout(() => { const c = this.state.counts.slice(); c[i] = v; this.setState({ counts: c }); }, 220 * v + 250));
+    });
+  }
+  startScan(text) {
+    const d = this.detect(text);
+    if (!d) return;
+    this.clearTimers();
+    const store = this.state.who === 'store';
+    let kind;
+    if (d.kind === 'unknown') kind = 'unknown';
+    else if (d.kind === 'phone') kind = store ? 'buyer' : 'phone';
+    else kind = text.toLowerCase().indexOf('bestdeals') >= 0 ? 'report' : 'empty';
+    if (kind === 'unknown' || kind === 'phone' || kind === 'buyer') { this.setState({ text: text, phase: 'done', step: 4, kind: kind, platform: d.platform }); return; }
+    const plat = d.platform;
+    const lines = kind === 'report'
+      ? [plat + ' reconnu · identifiant permanent lu', '2 numéros liés · 1 ancien nom trouvé', 'IA : 3 preuves lues · photos comparées · 3 examinées', 'rapport prêt · faits seulement']
+      : [plat + ' reconnu · identifiant permanent lu', 'aucun numéro lié · aucun ancien nom', 'IA : page enregistrée · 12 photos indexées', 'rapport prêt · rien à signaler pour l\'instant'];
+    this.setState({ text: text, phase: 'scanning', step: 0, kind: kind, platform: plat, counts: [0, 0, 0], logs: [] });
+    for (let n = 1; n <= 4; n++) {
+      this.timers.push(setTimeout(() => {
+        const logs = this.state.logs.concat([{ t: '00:0' + n + '.' + ((n * 3) % 10), m: lines[n - 1] }]);
+        this.setState({ step: Math.min(n, 3), logs: logs });
+      }, 520 * n));
+    }
+    this.timers.push(setTimeout(() => { this.setState({ phase: 'done', step: 4, tierResult: kind === 'report' ? 4 : 0 }); this.countUp(); }, 520 * 4 + 400));
+  }
+  renderVals() {
+    const s = this.state;
+    const TIERS = [
+      { label: 'Aucun signalement', color: '#8792A2', x: 100, y: 34, count: '0', text: 'rien sur le dossier pour l\'instant' },
+      { label: 'En examen', color: '#B4BDC9', x: 365, y: 34, count: 'en attente', text: 'signalements reçus, pas encore examinés : compte et type seulement' },
+      { label: 'Un signalement', color: '#FFB547', x: 630, y: 34, count: '1 indépendant', text: '1 signalement indépendant, examiné par un modérateur' },
+      { label: 'Plusieurs signalements', color: '#FF8A3D', x: 895, y: 34, count: '≥ 2 indépendants', text: '≥ 2 signalements indépendants, sous le seuil' },
+      { label: 'Corroborés', color: '#E70013', x: 1160, y: 34, count: '≥ 2 · confirmés', text: '≥ 2 signalements indépendants, confirmés par un modérateur' },
+      { label: 'Contesté', color: '#7C9CFF', x: 505, y: 126, branch: true, text: 'la partie signalée a répondu avec des preuves : les deux versions sont visibles' },
+      { label: 'Résolu à l\'amiable', color: '#3DDC97', x: 1000, y: 126, branch: true, text: 'réglé par accord des deux parties, jamais par une seule' },
+    ];
+    const store = s.who === 'store';
+    const theme = s.theme || this.props.mode || 'dark';
+    const dark = theme === 'dark';
+    const vars = dark ? {
+      '--bg': '#0A0C10', '--panel': 'rgba(21,25,32,.9)', '--panel2': '#1E2530', '--input': '#0B0E13',
+      '--line': '#2A323E', '--line2': '#1E252E', '--line-hi': '#3E4856', '--text': '#F5F7FA', '--muted': '#AAB4C2', '--faint': '#8792A2',
+      '--red-text': '#FF4D57', '--red-bg': '#221419', '--red-line': '#552028', '--green': '#3DDC97',
+      '--acc-bg': 'rgba(231,0,19,.14)', '--acc-line': 'rgba(255,77,87,.45)', '--console': 'rgba(21,25,32,.9)',
+      '--su-bg': 'transparent', '--su-line': 'transparent', '--su-text': 'var(--text)', '--su-ul': '#E70013', '--su-pad': '0 6px', '--su-hover': 'rgba(231,0,19,.22)', '--su-hl': 'rgba(231,0,19,.12)',
+      '--warn-bg': 'rgba(255,181,71,.18)', '--warn-text': '#FFB547',
+      '--hi': 'rgba(255,255,255,.22)', '--ring': 'rgba(255,255,255,.08)', '--header': 'rgba(10,12,16,.72)',
+      '--bg-glow': 'radial-gradient(900px 420px at 74% -6%, rgba(231,0,19,.16), transparent 62%)',
+      '--bg-grid': 'radial-gradient(circle at 1px 1px, rgba(255,255,255,.05) 1px, transparent 1.6px)',
+      '--shadow-lg': '0 30px 70px rgba(0,0,0,.45)', '--shadow-md': '0 14px 34px rgba(0,0,0,.4)', '--shadow-hover': '0 30px 60px rgba(0,0,0,.45)',
+    } : {
+      '--bg': '#F4F5F8', '--panel': 'rgba(255,255,255,.92)', '--panel2': '#EAEDF2', '--input': '#FFFFFF',
+      '--line': '#D7DCE4', '--line2': '#E4E8EE', '--line-hi': '#AEB6C3', '--text': '#12151A', '--muted': '#3D4553', '--faint': '#59626F',
+      '--red-text': '#C4000F', '--red-bg': '#FFF0F1', '--red-line': '#F0B9BE', '--green': '#0B7A5C',
+      '--acc-bg': '#FFE9EB', '--acc-line': '#F3B3B9', '--console': 'rgba(240,243,248,.94)',
+      '--su-bg': '#FFE9EB', '--su-line': '#F3B3B9', '--su-text': '#C4000F', '--su-ul': 'transparent', '--su-pad': '0 16px', '--su-hover': '#FFD3D8', '--su-hl': '#FFE9EB',
+      '--warn-bg': '#FFF1D6', '--warn-text': '#8A5A00',
+      '--hi': 'rgba(18,21,26,.06)', '--ring': 'rgba(18,21,26,.06)', '--header': 'rgba(244,245,248,.78)',
+      '--bg-glow': 'radial-gradient(900px 420px at 74% -6%, rgba(231,0,19,.10), transparent 62%)',
+      '--bg-grid': 'radial-gradient(circle at 1px 1px, rgba(18,21,26,.07) 1px, transparent 1.6px)',
+      '--shadow-lg': '0 24px 60px rgba(18,21,26,.14)', '--shadow-md': '0 12px 30px rgba(18,21,26,.12)', '--shadow-hover': '0 26px 50px rgba(18,21,26,.16)',
+    };
+    const themeStyle = Object.assign({
+      width: '100%', minHeight: '1660px', boxSizing: 'border-box',
+      backgroundColor: 'var(--bg)', backgroundImage: 'var(--bg-glow), var(--bg-grid)', backgroundSize: 'auto, 28px 28px',
+      color: 'var(--text)', fontFamily: "'IBM Plex Sans', sans-serif",
+    }, vars);
+    const d = this.detect(s.text);
+    const stepLabels = ['Plateforme et identifiant reconnus', 'Identité résolue : numéros liés, anciens noms', 'IA : preuves lues, photos comparées', 'Rapport prêt'];
+    const isScanning = s.phase === 'scanning';
+    const isDone = s.phase === 'done';
+    const setWho = (who) => { this.clearTimers(); this.setState({ who: who, phase: 'idle', step: 0, text: '', kind: null, platform: null, typed: '', typePos: 0, typeDel: false, logs: [] }); };
+    return {
+      themeStyle: themeStyle,
+      isDark: dark, isLight: !dark,
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      platform: this.PLATFORMS[s.plat],
+      pillX: store ? '143px' : '4px', pillW: store ? '165px' : '139px',
+      buyerColor: store ? 'var(--muted)' : 'var(--text)', storeColor: store ? 'var(--text)' : 'var(--muted)',
+      setBuyer: () => setWho('buyer'), setStore: () => setWho('store'),
+      showTyper: !s.text && s.phase === 'idle',
+      typed: s.typed,
+      scanLabel: store ? 'Vérifier' : 'Scanner',
+      helper: store ? 'Boutiques vérifiées · connexion requise · numéro complet exact · rapport privé et filigrané' : 'Boutiques : sans inscription · Numéros : compte vérifié par code SMS',
+      consoleTitle: store ? 'Rapport acheteur' : 'Console de scan',
+      clock: s.clock,
+      brkClass: isScanning ? 'tl-brk-pulse' : (isDone ? 'tl-brk-ok' : ''),
+      brkColor: isDone && (s.kind === 'buyer' || s.kind === 'phone' || s.kind === 'unknown') ? 'var(--line-hi)' : (isScanning ? '#FF4D57' : 'rgba(231,0,19,.55)'),
+      segs: [0, 1, 2, 3].map((i) => ({ c: (isDone || i < s.step) ? '#E70013' : (isScanning && i === s.step ? '#FF4D57' : 'var(--line2)') })),
+      glowA: isScanning ? (0.15 + s.step * 0.1).toFixed(2) : (isDone && (s.kind === 'report' || s.kind === 'empty') ? '0.45' : '0'),
+      bar1: (s.counts[0] * 33) + '%', bar2: (s.counts[1] * 33) + '%',
+      led2: isScanning || isDone ? 'var(--green)' : 'var(--line-hi)',
+      led3: isDone ? 'var(--green)' : 'var(--line-hi)',
+      text: s.text,
+      hasDetected: !!(d && d.platform),
+      detectedLabel: d && d.platform ? d.platform : '',
+      isIdle: s.phase === 'idle', isScanning: isScanning, isDone: isDone,
+      doneReport: isDone && s.kind === 'report', doneEmpty: isDone && s.kind === 'empty', doneBuyer: isDone && s.kind === 'buyer',
+      donePhone: isDone && s.kind === 'phone', doneUnknown: isDone && s.kind === 'unknown',
+      n1: s.counts[0], n2: s.counts[1], n3: s.counts[2],
+      logs: s.logs,
+      tabs: [['faits', 'Faits'], ['reponses', 'Réponses'], ['historique', 'Historique']].map(([id, label]) => ({
+        label, line: s.tab === id ? '#E70013' : 'transparent', color: s.tab === id ? 'var(--text)' : 'var(--muted)',
+        pick: () => this.setState({ tab: id }),
+      })),
+      tabFacts: s.tab === 'faits', tabReplies: s.tab === 'reponses', tabHistory: s.tab === 'historique',
+      tiers: TIERS.map((x, i) => {
+        const on = i === s.tierHover, res = i === s.tierResult;
+        return {
+          label: x.label, color: x.color, x: x.x + 'px', y: x.y + 'px',
+          ly: (x.y + (x.branch ? 26 : -30)) + 'px', tagY: (x.y + (x.branch ? 44 : -50)) + 'px',
+          hasCount: !!x.count, count: x.count || '', cy: (x.y + 22) + 'px',
+          haloClass: res && !on ? 'tl-breathe' : '',
+          haloOp: on ? '.38' : (res ? '.28' : '.14'), haloTf: on ? 'scale(1.7)' : 'scale(1)',
+          fw: on || res ? '700' : '600', tc: on || res ? 'var(--text)' : 'var(--muted)',
+          isResult: res,
+          hover: () => this.setState({ tierHover: i }),
+          leave: () => this.setState({ tierHover: null }),
+        };
+      }),
+      tierLeave: () => this.setState({ tierHover: null }),
+      tierHovered: s.tierHover !== null,
+      tipX: (s.tierHover === null ? 0 : Math.min(Math.max(TIERS[s.tierHover].x, 170), 1090)) + 'px',
+      tipY: (s.tierHover === null ? 0 : (TIERS[s.tierHover].branch ? TIERS[s.tierHover].y + 44 : TIERS[s.tierHover].y - 100)) + 'px',
+      tierLabel: TIERS[s.tierHover === null ? 0 : s.tierHover].label, tierText: TIERS[s.tierHover === null ? 0 : s.tierHover].text, tierColor: TIERS[s.tierHover === null ? 0 : s.tierHover].color,
+      unknownTitle: store ? 'Entrez le numéro complet' : 'Entrée non reconnue',
+      unknownText: store ? 'La vérification d\'un acheteur demande son numéro exact, à 8 chiffres, jamais une recherche partielle.' : 'Collez un lien Facebook, Instagram, TikTok ou Tayara, un lien de partage, ou un numéro tunisien à 8 chiffres.',
+      progressWidth: s.phase === 'idle' ? '0%' : (Math.min(s.step, 4) / 4 * 100) + '%',
+      steps: stepLabels.map((label, i) => ({ label, done: i < s.step, active: i === s.step, todo: i > s.step })),
+      checks: store ? [
+        { d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z', title: 'Signalements examinés uniquement', text: 'Colis refusés, retours abusifs, injoignable : seulement ce qu\'un modérateur a vérifié.' },
+        { d: 'M4 9l1-5h14l1 5M4 9h16v11H4zM9 20v-6h6v6', title: 'Combien de boutiques différentes', text: '3 refus chez 3 boutiques pèsent plus que 3 refus chez une seule.' },
+        { d: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', title: 'Mois, type, statut, résultat, réponse', text: 'Jamais le jour exact, jamais qui a signalé, jamais les preuves.' },
+        { d: 'M4 11h16v10H4zM8 11V7a4 4 0 0 1 8 0v4', title: 'Connexion et boutique vérifiée', text: 'Réservé aux propriétaires vérifiés. Chaque rapport porte le code de votre boutique.' },
+      ] : [
+        { d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4', title: 'Signalements vérifiés', text: 'Seules les réclamations examinées par un modérateur comptent, avec leurs preuves.' },
+        { d: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1', title: 'Identité liée', text: 'Numéro du chat, numéro sur le colis, ancienne page : la même boutique sous plusieurs noms.' },
+        { d: 'M3 4h18v16H3zM8 10a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M21 16l-5-5-8 8', title: 'Photos réutilisées', text: 'Photos déjà vues sur d\'autres boutiques ou copiées d\'un vendeur vérifié.' },
+        { d: 'M4 5h16v11H8l-4 4z', title: 'Réponses et résolutions', text: 'La boutique a-t-elle répondu ? Le litige a-t-il été réglé ?' },
+      ],
+      examples: store
+        ? [{ label: 'un numéro d\'acheteur', run: () => this.startScan('+216 29 510 107') }]
+        : [{ label: 'boutique signalée', run: () => this.startScan('instagram.com/bestdeals.tn.demo') }, { label: 'sans signalement', run: () => this.startScan('instagram.com/nouvelle.boutique.demo') }, { label: 'un numéro', run: () => this.startScan('+216 22 123 456') }],
+      onInput: (e) => this.setState({ text: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter') this.startScan(this.state.text); },
+      scan: () => this.startScan(this.state.text),
+      reset: () => { this.clearTimers(); this.setState({ phase: 'idle', step: 0, text: '', kind: null, platform: null, counts: [0, 0, 0], typed: '', typePos: 0, typeDel: false, logs: [], tab: 'faits' }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

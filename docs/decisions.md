@@ -278,3 +278,152 @@ Follow these exactly:
   project, code, uv and Claude stay on Windows. Services start automatically when needed and stop after
   30 min unused (`docs/dev-setup.md`).
 - Secrets only in `.env` (never committed); `.env.example` kept up to date.
+
+## Frontend design (2026-09-30, locked with the user on a live drawing)
+- **Reference:** `docs/design/landing-desktop.dc.html` and `landing-mobile.dc.html` are the approved landing
+  page (interactive drawing). Build from them, don't reinterpret.
+- **Look:** a dark "scanner" page like a virus/scam checker, with a full **light mode** (own values for
+  shadows, chips, secondary text; secondary text darker on light). The only accent colour is the Tunisian
+  flag red `#E70013` (`#FF4D57` for red text on dark, `#C4000F` on light); red only on the scan button,
+  the "TN", the flag, the corroborated chip and small marks. **The Tunisian touch = the flag, the crescent
+  watermark, French + one Derja line, local details (Tayara, +216, COD). Never folklore or tiles.**
+- **Fonts:** Space Grotesk (headings, numbers), IBM Plex Sans (text), JetBrains Mono (scanned data, logs,
+  ids), IBM Plex Sans Arabic (Arabic).
+- **Languages:** French default, Arabic (right-to-left) and English switch in the header (`FR · ع · EN`).
+  Derja line: **ثبّت قبل ما تحصل / "Thabet 9bal ma tohsel."** as a rotated stamp. URLs in English.
+- **Hero is two-sided:** "Vérifiez avant de payer. Vérifiez avant d'expédier." with a *Je suis acheteur /
+  Je suis une boutique* switch. One paste box that detects links, share links, Tayara ads and numbers.
+  Store mode asks for the buyer's full number and shows a **blurred buyer report behind a lock**:
+  account first, then store verification (48 h). Buyer mode + number → sign-up gate. Scanning a store
+  needs no account.
+- **Console de scan** = the star: viewfinder corners, 4-segment progress, LEDs + live clock, radar in
+  idle, scan beam + mono log while scanning, then the report: level chip, 4 fact tiles with micro-bars,
+  identity tree (store → chat number, parcel number, old name), tabs Faits / Réponses / Historique,
+  "Rapport complet" + WhatsApp share + permalink. Empty result says "nouvelle sur notre radar, pas sans
+  risque" with "ajoutez votre reçu" / "déposez une réclamation". No evidence ever, not even blurred.
+  Deviation from the drawing (facts-only rule, review of 2026-09-30): the empty state does not print
+  "première fois vue : aujourd'hui" nor "Page enregistrée, photos indexées", because a lookup registers
+  nothing (api map 3.1); it shows "vue depuis {date}" only when the API returns `first_seen`, and the
+  text says what would change the report (a report, an order receipt, a photo seen on another store).
+  Open product question: should a lookup register `first_seen`? Not done; decision for the user.
+- **Sign-up:** one door for everyone (`Se connecter · Créer un compte` in the header, phone + SMS code);
+  store verification happens inside the account. Under the paste box: one sentence + a highlighted
+  "Créer un compte →" link (marker style).
+- **Sections after the hero (3 scrolls total):** "COMMENT ON VÉRIFIE — De la preuve au résultat public,
+  en cinq étapes" (title strip with a red edge; straight line with a glowing dot pausing at the centre of
+  each of the 5 cards: preuves obligatoires → **l'IA lit et vérifie** (extracts phone/amount/date, reads
+  Derja, ticks checks, confidence bar; "ne décide jamais") → une personne examine (dossier IA, confirmer /
+  demander des preuves; voie rapide ≥ 90 %) → droit de réponse → public : des faits); the **level map**
+  (a thin line Aucun → En examen → Un → Plusieurs → Corroborés with an arrow, two dotted branches to
+  Contesté and Résolu à l'amiable, soft halos, hover-only explanations, "résultat du scan" after a scan,
+  in an outlined box with the 4 legend lines); three role cards with mini-demos (WhatsApp chat + "Scanner
+  ce numéro"; order card flipping to the buyer report; **delivery = reporting a bad delivery with a dated
+  storyline and the company's reply**, stats as one line); footer with the flag.
+- **Header:** glass, sticky, pill nav with a red dot on the active item, red hairline under it; language
+  switch, sun/moon toggle that remembers. **Background:** faint dot grid + soft red glow top-right.
+- **Motion (medium energy):** live eyebrow with pulsing dot and rotating platform names, self-drawing red
+  underlines under "payer"/"expédier", typewriter placeholder, sliding mode switch, scan theatre with
+  count-up numbers, hover lift + spotlight on cards, scroll hint with bouncing chevron, real scroll
+  progress line. In code also: Lenis smooth scrolling, scroll-linked reveals and parallax, cursor-following
+  spotlight, animated icons (Framer Motion). `prefers-reduced-motion` respected everywhere.
+- **Assistant:** a small round glass button bottom-right (two-links icon, thin red ring, green online dot),
+  no sentence. Nothing "vulgar": no big red pills, no loud text.
+  **On phones (below 768 px) there is no floating button (2026-09-30, design + a11y review; awaiting the
+  design owner's sign-off):** the phone drawing has none, and at 390 px the 50 px button sat on the end of
+  « Partager » in the "Dernier scan" card (and on the gate's button in Arabic). The assistant is a row
+  « Assistant » in the menu sheet, under the links; it opens the chat as a bottom sheet. Rejected: a
+  smaller button (still covers a control), end padding in the result card (changes the drawn card), a fifth
+  item in the tab bar (the drawing has four).
+- **Rejected on the way:** cream backgrounds, italic accent words, 01/02/03 labels, a rainbow tier bar, a
+  stats-first delivery card, red-tinted sign-up buttons in dark mode, section titles in cards (except the
+  "Comment on vérifie" strip), an assistant pill with a sentence.
+- **Two wording deviations from the drawing (2026-09-30, review):** (1) the last legend line of the level
+  map no longer quotes a label word (the drawing had « Aucun mot comme « arnaqueur » n'existe sur ce
+  site. »): the hard rule "never display labels" and the e2e guard `expectNoLabels` apply to the whole
+  public page with no escape hatch; the copy is « Aucune étiquette sur ce site : des faits, jamais un
+  jugement. » (ar/en in `frontend/messages/`). (2) The rate-limit detail of the scan console names no
+  limit number (« limité par heure et par connexion »): the limit is the admin setting
+  `store_lookups_per_ip_per_hour` (60 / h by default, 1000 / h with the demo tools on, any value an
+  admin sets) and the 429 response does not return it, so a hard-coded "60" could drift from the
+  truth. The wait is different, it is a fact the API gives: every `rate_limited` error carries
+  `retry_after_seconds` in the envelope and the `Retry-After` header (seconds left in the current
+  fixed window, api map 2.2), and the console counts down from it with the retry button disabled
+  until zero. A one-hour window can leave a long wait, so above 60 s the console says whole minutes,
+  rounded up (« Réessayez dans 57 minutes. », « Réessayer (57 min) »), then seconds for the last
+  minute; « Réessayez dans un instant. » only when the response gives no delay.
+- **Third wording deviation from the drawing (2026-09-30, review round 2; awaiting the user's sign-off):**
+  the owner-badge line above the level map no longer quotes a never-shown word. The drawing had « Badge
+  « Propriétaire vérifié » à part — jamais « de confiance » » (“trusted”, «موثوق»); "trusted" is on the
+  no-labels list above and in api map 2.7, and deviation (1) already settled that quoting a word to deny
+  it is not an escape hatch. Copy: « Badge « Propriétaire vérifié » à part — un fait, pas un avis sur la
+  boutique » / “Owner verified” badge kept apart — a fact, not an opinion on the store / «شارة «مالك
+  موثَّق» على حدة — واقعة، لا رأي في المتجر». Guards: `e2e/fixtures.ts` `LABEL_WORDS` gained `de confiance`,
+  `trusted`, `موثوق` (not `موثَّق` = verified); `levels/__tests__/data.test.ts` checks the whole `levels`
+  namespace in the three languages. If the user prefers the drawing's line: restore `levels.badge` in
+  `frontend/messages/{fr,ar,en}.json`, remove those three guard entries, and write the exception here.
+- **Scan console, two facts-only wording fixes (2026-09-30, review round 2; neither text is in the
+  drawing):** (1) `link_unresolved` (a share link, or a Tayara listing the backend cannot tie to a seller)
+  shows « Lien non relié à une boutique » and asks for the store / seller-profile address or a screenshot;
+  it no longer says « Page inaccessible ou privée … ce lien de partage », which the API does not state and
+  which is wrong for a listing. (2) The scan log of a report with `photos_indexed = 0` says « aucune photo
+  indexée » instead of « photos comparées ».
+- **WhatsApp share button colour (2026-09-30, a11y review):** the drawing's filled « Partager » button was
+  `#1FA855` with white 14 px bold text = 3.09:1, below the hard rule (text ≥ 4.5:1 in both themes). The
+  fill is now `#14803F` (white on it 5.0:1) in both drawings and as the token `--whatsapp-surface`; the
+  brand green `#1FA855` stays as `--whatsapp` for accents only (the 16 % « confirmé WhatsApp » chip tint,
+  icons, borders), never under white text. `contrast.test.ts` asserts the pair.
+- **"Aucun signalement" chip colour (2026-09-30, a11y review):** the drawing's chip « Aucun signalement
+  pour l'instant » is white 13 px bold text on `var(--faint)`: 6.2:1 in light mode but 3.15:1 in dark
+  mode (`--faint` dark = `#8792A2`), below the hard rule. The chip is now black on the constant grey
+  `--tier-none` (`#8792A2`, the colour of the same tier's dot on the level map): 6.7:1 in both themes,
+  like the other light-hue tier chips. In dark mode the fill is unchanged, only the text turns black;
+  in light mode the fill is that lighter grey. One table holds tier → colour + text colour for the
+  level map and the console (`src/lib/tiers.ts`); `contrast.test.ts` asserts every tier chip. The
+  drawing itself (`landing-desktop.dc.html`, the empty-result chip) still has the old pair: to update
+  on the design owner's sign-off (`background: #8792A2; color: #000000`).
+- **Example chips that name a seeded reported party say "démo" (2026-09-30, rules review):** the
+  drawing's « Essayer : » chips « boutique signalée » (buyer mode) and « un numéro d'acheteur » (store
+  mode) put a party with reports in the paste box. Reported parties are never suggested and a full
+  number the visitor did not type is never shown (api map 2.7), so both labels carry the word
+  (« boutique signalée (démo) », « un numéro d'acheteur (démo) », ar/en too) and their inputs are
+  fictional seed data. « un numéro » (a number nobody reported, it opens the sign-up gate) stays as drawn.
+- **One layout deviation from the drawing (2026-09-30, review; awaiting the design owner's sign-off):**
+  the level map's axis captions (« moins de preuves » / « plus de preuves indépendantes ») sit at
+  top 70 px instead of the drawing's 56 px. At 56 px they share the row of the mono counts, and with the
+  real fonts that row overlaps: « 0 » (centred under the first dot) sits on the M of « moins », and
+  « ≥ 2 · confirmés » covers the last ≈ 48 px of « plus de preuves indépendantes » (measured on the built
+  page with a 1243 px map; ≈ 49 px on the drawing's 1260 px canvas). Nudging the captions sideways only
+  moves the clash onto « ≥ 2 indépendants »; lowering the two end counts breaks the count row. One line
+  lower keeps the drawing's anchoring (left edge under the first dot, right edge under the last dot),
+  its copy and its two other rows (counts at 56, branch hints at 82). On sign-off, the two `top: 56px`
+  of these captions in `docs/design/landing-desktop.dc.html` become `top: 70px`; if the owner prefers
+  the literal drawing, `src/features/levels/components/LevelDiagram.tsx` is the one place to change.
+- **Scan report vs drawing (2026-09-30, review of the console):** the drawing was drawn with placeholder
+  data; `POST /lookup/store` gives per-code counts, not the dated per-claim rows it shows. So: (1) the
+  Facts tab adds one neutral chip per claim type (`by_type`, "produit différent · 2") under the level
+  strip: the type the drawing puts in its history rows ("1er signalement examiné · produit différent"),
+  which the API cannot date. (2) The Réponses tab adds the `by_status` / `by_outcome` counts as two short
+  lists ("Statuts", "Résultats", "3 · sans réponse"); status and outcome labels are lower-case after the
+  count, like the drawing's "· produit différent". (3) The tier sentence counts what the API gives
+  (`reviewed_total` = claims) and names the reporter fact in words: « 3 signalements examinés, de sources
+  indépendantes, confirmés par un modérateur » (the drawing's « 3 indépendants » read the claim count as
+  reporters; `SideOut` has no independent-reporter count, the backend derives the tier from one) and
+  « 2 signalements examinés par un modérateur, une seule source » for `single_report`. (4) The history row
+  says "niveau Corroborés" (the level map's short label, as drawn), the meta line joins its facts with
+  « · », and when the visitor pasted a former handle the identifier line shows the current one
+  (`tiktok: @bestdeals.tn.demo`) with « vous avez collé l'ancien nom bestdeals.demo » under it, so the
+  line never names the store by the handle it then calls its former name. Tile 2 ("commandes confirmées
+  par des acheteurs" instead of linked numbers) and "4/4" instead of "Oui" are API-driven as well
+  (`console/data.ts` `REPORT_TILES`). Removing (1) or (2) is one block each in
+  `console/components/ConsoleReport.tsx` if the design owner prefers the drawing verbatim.
+- **Sizes follow the drawing's box model (2026-09-30, design review):** the drawing leaves `line-height`
+  at the font's own value (about 1.3) and most of its boxes are content-box; the first build inherited
+  Tailwind's 1.5 and read the drawn sizes as border-box, so rows were 2-8 px off and the page 34 px too
+  tall. Decided once, no tolerance list: (1) the default line height is `normal` in `globals.css`
+  (texts that need air keep their own `leading-*`, as drawn); (2) a drawn size gets its padding and
+  border added: icon boxes 30 px, « Confirmer » / « Demander des preuves » 34 px, scan log 122 px
+  minimum, level-map card 350 px, header « Créer un compte » 46 px, Ctrl / V keys 22 px. Page at 1440:
+  2347 px (drawing 2346). Rules for new screens: `docs/frontend-architecture.md` ("Base rules").
+- **Stack:** Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + shadcn/ui + Framer Motion (`motion`)
+  + Lenis + next-intl + Lucide + openapi-typescript/openapi-fetch client + Vitest + Playwright, pnpm. One
+  folder per feature; tokens in one CSS file; copy in JSON per language.

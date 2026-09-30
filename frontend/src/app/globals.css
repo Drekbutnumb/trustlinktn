@@ -1,0 +1,852 @@
+/*
+ * TrustLinkTN global stylesheet.
+ *
+ * Tokens live in src/styles/tokens.css (values from the approved drawing).
+ * This file wires them to Tailwind 4 and adds the base styles + the `tl-*`
+ * motion utilities of the drawing (docs/design/landing-desktop.dc.html).
+ *
+ * TAILWIND UTILITIES DEFINED HERE (theme is `inline reference`: utilities
+ * point at the raw token, nothing is duplicated; Tailwind's default palette,
+ * shadows and radii are removed so a colour can only come from a token).
+ *
+ *  Colours  (prefixes bg-, text-, border-, ring-, fill-, stroke-, shadow-;
+ *            opacity modifiers work: bg-red/18, bg-green/16, border-red/15)
+ *    bg, panel, panel2, input, console, header
+ *    line, line2, line-hi, hi, ring
+ *    text, muted, faint
+ *    red, red-hi, red-text, red-bg, red-line, acc-bg, acc-line, on-red
+ *    green, green-bg, warn-bg, warn-text, whatsapp (accents, tints),
+ *    whatsapp-surface (filled share button, carries white text)
+ *    amber, orange, blue, mint
+ *    tier-none, tier-review, tier-one, tier-several, tier-corroborated,
+ *    tier-contested, tier-resolved
+ *    su-bg, su-line, su-text, su-ul, su-hover, su-hl
+ *    avatar-text, white, black            (+ transparent / current / inherit)
+ *
+ *  Backgrounds (bg-*)         bg-glow, bg-grid, bg-red-gradient,
+ *                             bg-red-gradient-v, bg-scanlines, bg-beam,
+ *                             bg-shine, bg-avatar
+ *  Shadows (shadow-*)         lg, md, hover, focus, cta-hover, chip, dot,
+ *                             help, help-hover, green-dot   (+ shadow-none)
+ *  Radii (rounded-*)          bar 3, tag 5, xs 6, sm 8, pill 9, md 10,
+ *                             tile 12, strip 14, lg 16, xl 18  (+ rounded-full)
+ *  Fonts (font-*)             display (Space Grotesk), sans (IBM Plex Sans),
+ *                             mono (JetBrains Mono), arabic (IBM Plex Sans
+ *                             Arabic). In [dir="rtl"] the Arabic face comes
+ *                             first in sans and display automatically.
+ *  Easing (ease-*)            out = cubic-bezier(.2,.8,.2,1), pop (overshoot)
+ *  Duration                   duration-fast 120ms, duration-normal 250ms,
+ *                             duration-slow 500ms
+ *  Variants                   dark:  light:   (data-theme on <html>)
+ *
+ *  Drawing helpers (tl-*, also usable with variants, e.g. hover:tl-nudge)
+ *    animation: tl-pulse tl-ring tl-spin tl-beam tl-up tl-up2 tl-up3 tl-up4
+ *               tl-pop tl-bounce tl-draw tl-underline (+ .b for the 2nd word)
+ *               tl-caret tl-travel tl-breathe tl-dash tl-grow tl-grow2
+ *               tl-grow3 tl-flip tl-face tl-back tl-fill tl-shine tl-nudge
+ *               tl-radar tl-led tl-brk-pulse tl-brk-ok
+ *    surfaces:  tl-glass tl-card tl-spot tl-gb tl-arrow tl-cta tl-help
+ *               tl-su tl-nav tl-demo tl-chip tl-stamp tl-blur
+ *
+ * Anything else still works through Tailwind's variable shorthand, for
+ * example bg-(--panel), duration-(--dur-slow), rounded-(--r-pill).
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../styles/tokens.css";
+
+/* Theme variants follow the data-theme attribute, not the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* ------------------------------------------------------------------ */
+/* Token -> Tailwind                                                   */
+/* ------------------------------------------------------------------ */
+@theme inline reference {
+  /* wipe the defaults first: a colour, shadow or radius must be a token */
+  --color-*: initial;
+  --shadow-*: initial;
+  --radius-*: initial;
+  --font-*: initial;
+
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel2);
+  --color-input: var(--input);
+  --color-console: var(--console);
+  --color-header: var(--header);
+
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-line-hi: var(--line-hi);
+  --color-hi: var(--hi);
+  --color-ring: var(--ring);
+
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  --color-red: var(--red);
+  --color-red-hi: var(--red-hi);
+  --color-red-text: var(--red-text);
+  --color-red-bg: var(--red-bg);
+  --color-red-line: var(--red-line);
+  --color-acc-bg: var(--acc-bg);
+  --color-acc-line: var(--acc-line);
+  --color-on-red: var(--on-red);
+
+  --color-green: var(--green);
+  --color-green-bg: var(--green-bg);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-text: var(--warn-text);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-surface: var(--whatsapp-surface);
+
+  --color-amber: var(--amber);
+  --color-orange: var(--orange);
+  --color-blue: var(--blue);
+  --color-mint: var(--mint);
+  --color-tier-none: var(--tier-none);
+  --color-tier-review: var(--tier-review);
+  --color-tier-one: var(--tier-one);
+  --color-tier-several: var(--tier-several);
+  --color-tier-corroborated: var(--tier-corroborated);
+  --color-tier-contested: var(--tier-contested);
+  --color-tier-resolved: var(--tier-resolved);
+
+  --color-su-bg: var(--su-bg);
+  --color-su-line: var(--su-line);
+  --color-su-text: var(--su-text);
+  --color-su-ul: var(--su-ul);
+  --color-su-hover: var(--su-hover);
+  --color-su-hl: var(--su-hl);
+
+  --color-avatar-text: var(--avatar-text);
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --background-image-glow: var(--bg-glow);
+  --background-image-grid: var(--bg-grid);
+  --background-image-red-gradient: var(--red-gradient);
+  --background-image-red-gradient-v: var(--red-gradient-v);
+  --background-image-scanlines: var(--scanlines);
+  --background-image-beam: var(--beam);
+  --background-image-shine: var(--shine);
+  --background-image-avatar: var(--avatar-bg);
+
+  --shadow-lg: var(--shadow-lg);
+  --shadow-md: var(--shadow-md);
+  --shadow-hover: var(--shadow-hover);
+  --shadow-focus: var(--shadow-focus);
+  --shadow-cta-hover: var(--shadow-cta-hover);
+  --shadow-chip: var(--shadow-chip);
+  --shadow-dot: var(--shadow-dot);
+  --shadow-help: var(--shadow-help);
+  --shadow-help-hover: var(--shadow-help-hover);
+  --shadow-green-dot: var(--shadow-green-dot);
+
+  --radius-bar: var(--r-bar);
+  --radius-tag: var(--r-tag);
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-pill: var(--r-pill);
+  --radius-md: var(--r-md);
+  --radius-tile: var(--r-tile);
+  --radius-strip: var(--r-strip);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-arabic: var(--font-arabic);
+
+  --ease-out: var(--ease-out);
+  --ease-pop: var(--ease-pop);
+}
+
+@utility duration-fast {
+  --tw-duration: var(--dur-fast);
+  transition-duration: var(--dur-fast);
+}
+@utility duration-normal {
+  --tw-duration: var(--dur);
+  transition-duration: var(--dur);
+}
+@utility duration-slow {
+  --tw-duration: var(--dur-slow);
+  transition-duration: var(--dur-slow);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fonts: faces come from src/styles/fonts.ts (next/font, on <html>)   */
+/* ------------------------------------------------------------------ */
+:root {
+  --font-display:
+    var(--font-face-display, "Space Grotesk"), var(--font-face-arabic, "IBM Plex Sans Arabic"),
+    ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-face-sans, "IBM Plex Sans"), var(--font-face-arabic, "IBM Plex Sans Arabic"),
+    ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-face-mono, "JetBrains Mono"), var(--font-face-arabic, "IBM Plex Sans Arabic"),
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-arabic:
+    var(--font-face-arabic, "IBM Plex Sans Arabic"), var(--font-face-sans, "IBM Plex Sans"),
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Right-to-left (Arabic): the Arabic face comes first for text and headings. */
+[dir="rtl"] {
+  --font-display:
+    var(--font-face-arabic, "IBM Plex Sans Arabic"), var(--font-face-display, "Space Grotesk"),
+    ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-face-arabic, "IBM Plex Sans Arabic"), var(--font-face-sans, "IBM Plex Sans"),
+    ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    /*
+     * `min-height`, never `height`: <html> is as tall as the page, with or without Lenis (its
+     * CSS sets `height: auto`). The page background is painted in the <html> box, so the red
+     * glow sits at the same place (top right of the whole page, as drawn) before hydration,
+     * with Lenis and under reduced motion.
+     */
+    min-height: 100%;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    /*
+     * The drawing never sets a default line-height: every text without its own `line-height`
+     * uses the font's natural one (about 1.3 for IBM Plex Sans), not Tailwind's 1.5. Texts that
+     * need more air carry their own `leading-*`, as in the drawing.
+     */
+    line-height: normal;
+    /*
+     * Sticky chrome: nothing scrolled into view (keyboard focus, `#verif`, the skip link) may
+     * end under the header or the phone tab bar. Phone / tablet: progress line 3 + header 60,
+     * tab bar 64, plus air. Lenis reads the same value for its anchor glide.
+     */
+    scroll-padding-top: 72px;
+    scroll-padding-bottom: 72px;
+  }
+
+  /* From xl (Tailwind's 80rem): progress line 3 + header 76 + hairline, no tab bar. */
+  @media (width >= 80rem) {
+    html {
+      scroll-padding-top: 92px;
+      scroll-padding-bottom: auto;
+    }
+  }
+
+  /* Lenis (components/motion/SmoothScroll) drives the scroll when active. */
+  html.lenis.lenis-smooth {
+    scroll-behavior: auto;
+  }
+
+  body {
+    /* A length, not a percentage: <html> has no fixed height to take a percentage of. */
+    min-height: 100svh;
+    background-color: var(--bg);
+    background-image: var(--bg-glow), var(--bg-grid);
+    background-size: auto, var(--bg-grid-size);
+    /* One glow (drawing: soft red, top right); only the dot grid tiles. */
+    background-repeat: no-repeat, repeat;
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  [dir="rtl"] body {
+    font-family: var(--font-arabic), var(--font-sans);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--text);
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 0;
+    box-shadow: var(--shadow-focus);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+    border-radius: var(--r-tag);
+  }
+
+  button {
+    cursor: pointer;
+    transition:
+      transform var(--dur-fast) ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--red) 28%, transparent);
+    color: var(--text);
+  }
+}
+
+/* Motion off: nothing moves, nothing fades. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes of the drawing (names kept verbatim)                      */
+/* ------------------------------------------------------------------ */
+@keyframes tl-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+@keyframes tl-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes tl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tl-beam {
+  0% {
+    top: -40%;
+  }
+  100% {
+    top: 120%;
+  }
+}
+@keyframes tl-up {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes tl-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tl-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+@keyframes tl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tl-underline {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes tl-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes tl-travel {
+  0% {
+    left: 10%;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  14% {
+    left: 10%;
+  }
+  24% {
+    left: 30%;
+  }
+  38% {
+    left: 30%;
+  }
+  48% {
+    left: 50%;
+  }
+  62% {
+    left: 50%;
+  }
+  72% {
+    left: 70%;
+  }
+  86% {
+    left: 70%;
+  }
+  96% {
+    left: 90%;
+    opacity: 1;
+  }
+  100% {
+    left: 90%;
+    opacity: 0;
+  }
+}
+@keyframes tl-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes tl-flip {
+  0%,
+  40% {
+    transform: rotateY(0);
+  }
+  55%,
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes tl-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 92%;
+  }
+}
+@keyframes tl-shine {
+  0% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+@keyframes tl-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes tl-radar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tl-led {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes tl-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scale(1.55);
+    opacity: 0.12;
+  }
+}
+@keyframes tl-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@keyframes tl-brk {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes tl-brkok {
+  0%,
+  55% {
+    color: var(--mint);
+  }
+  100% {
+    color: color-mix(in srgb, var(--red) 55%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* tl-* animation utilities (timings verbatim from the drawing)        */
+/* ------------------------------------------------------------------ */
+@utility tl-pulse {
+  animation: tl-pulse 1.4s ease-in-out infinite;
+}
+@utility tl-ring {
+  animation: tl-ring 1.4s ease-out infinite;
+}
+@utility tl-spin {
+  animation: tl-spin 0.9s linear infinite;
+}
+@utility tl-beam {
+  animation: tl-beam 1.3s linear infinite;
+}
+@utility tl-up {
+  animation: tl-up 0.5s ease both;
+}
+@utility tl-up2 {
+  animation: tl-up 0.5s 0.12s ease both;
+}
+@utility tl-up3 {
+  animation: tl-up 0.5s 0.24s ease both;
+}
+@utility tl-up4 {
+  animation: tl-up 0.5s 0.36s ease both;
+}
+@utility tl-pop {
+  animation: tl-pop 0.45s 0.2s var(--ease-pop) both;
+}
+@utility tl-bounce {
+  animation: tl-bounce 1.6s ease-in-out infinite;
+}
+@utility tl-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: tl-draw 1s 0.6s ease forwards;
+}
+/* self-drawing red underline under a word; add `b` on the second word */
+@utility tl-underline {
+  display: inline-block;
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    height: 5px;
+    background: var(--red);
+    border-radius: var(--r-bar);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: tl-underline 0.7s 0.5s var(--ease-out) forwards;
+  }
+  &.b::after {
+    animation-delay: 1s;
+  }
+  &:where([dir="rtl"], [dir="rtl"] *)::after {
+    transform-origin: right;
+  }
+}
+@utility tl-caret {
+  animation: tl-caret 1s steps(1) infinite;
+}
+@utility tl-travel {
+  animation: tl-travel 8s ease-in-out infinite;
+}
+@utility tl-breathe {
+  animation: tl-breathe 2.6s ease-in-out infinite;
+}
+@utility tl-dash {
+  animation: tl-dash 1.6s linear infinite;
+}
+@utility tl-grow {
+  transform-origin: bottom;
+  animation: tl-grow 1s 0.3s var(--ease-out) both;
+}
+@utility tl-grow2 {
+  animation-delay: 0.5s;
+}
+@utility tl-grow3 {
+  animation-delay: 0.7s;
+}
+/* 3D card flip: parent tl-flip (inside a `perspective`), children tl-face
+   and tl-face tl-back */
+@utility tl-flip {
+  animation: tl-flip 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+@utility tl-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+@utility tl-back {
+  transform: rotateY(180deg);
+}
+@utility tl-fill {
+  animation: tl-fill 1.6s 0.4s ease-out both;
+}
+/* light sweep across a red CTA (parent: relative + overflow hidden) */
+@utility tl-shine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: -60%;
+  background: var(--shine);
+  animation: tl-shine 2.6s 1s ease-in-out infinite;
+}
+@utility tl-nudge {
+  animation: tl-nudge 2.2s ease-in-out infinite;
+}
+@utility tl-radar {
+  animation: tl-radar 3.2s linear infinite;
+}
+@utility tl-led {
+  animation: tl-led 1.8s ease-in-out infinite;
+}
+/* viewfinder corners: pulsing while scanning, green flash then red at rest */
+@utility tl-brk-pulse {
+  animation: tl-brk 0.9s ease-in-out infinite;
+}
+@utility tl-brk-ok {
+  animation: tl-brkok 1.8s ease forwards;
+}
+
+/* ------------------------------------------------------------------ */
+/* tl-* surface helpers of the drawing                                 */
+/* ------------------------------------------------------------------ */
+/*
+ * Only the standard property: Lightning CSS adds `-webkit-backdrop-filter` for the browsers
+ * that need it. A hand-written `-webkit-` line AFTER the standard one makes it drop the
+ * standard line, and Chromium then shows no blur at all.
+ */
+@utility tl-glass {
+  backdrop-filter: blur(14px);
+}
+/* hover lift + top hairline; pair with tl-spot and tl-arrow children */
+@utility tl-card {
+  position: relative;
+  transition:
+    transform 0.28s var(--ease-out),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 0;
+    height: 1px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--hi), transparent);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-6px) scale(1.01);
+      border-color: var(--line-hi);
+      box-shadow:
+        var(--shadow-hover),
+        0 0 0 1px color-mix(in srgb, var(--red) 15%, transparent);
+    }
+    &:hover .tl-arrow {
+      transform: translateX(6px);
+    }
+    &:hover .tl-spot {
+      opacity: 1;
+    }
+  }
+}
+@utility tl-arrow {
+  display: inline-block;
+  transition: transform 0.25s ease;
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    transform: scaleX(-1);
+  }
+}
+/* red spotlight overlay revealed on card hover (position: absolute inset) */
+@utility tl-spot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    520px circle at 30% 20%,
+    color-mix(in srgb, var(--red) 18%, transparent),
+    transparent 62%
+  );
+}
+/* 1px gradient border (red -> transparent -> hi) drawn with a mask */
+@utility tl-gb {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--red) 85%, transparent),
+    transparent 42%,
+    var(--hi) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* red CTA glow on hover */
+@utility tl-cta {
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-cta-hover);
+    }
+  }
+}
+/* assistant bubble */
+@utility tl-help {
+  box-shadow: var(--shadow-help);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-help-hover);
+    }
+  }
+}
+/* "Créer un compte →" marker link */
+@utility tl-su {
+  color: var(--su-text);
+  background: var(--su-hl);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+  @media (hover: hover) {
+    &:hover {
+      background: var(--su-hover);
+      text-decoration-color: var(--red-hi);
+    }
+  }
+}
+/* header pill nav: children get the hover state */
+@utility tl-nav {
+  & a {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  @media (hover: hover) {
+    & a:hover {
+      background: var(--panel2);
+      color: var(--text);
+    }
+  }
+}
+/* mini demo frame inside the "Comment on vérifie" cards */
+@utility tl-demo {
+  position: relative;
+  height: 118px;
+  border-radius: var(--r-md);
+  background: var(--input);
+  border: 1px solid var(--line2);
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+@utility tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--r-xs);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* the Derja stamp, slightly rotated */
+@utility tl-stamp {
+  transform: rotate(-4deg);
+  display: inline-flex;
+}
+/* blurred demo preview behind a lock (never real evidence) */
+@utility tl-blur {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.7;
+}

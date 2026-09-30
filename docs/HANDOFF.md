@@ -134,3 +134,54 @@ Two Windows-only bugs found and fixed (with tests):
   exit once a thread that ran `detectMultiScale` has ended (the seed hung after finishing; the worker would
   too). Face detection now runs on one long-lived daemon thread (`imaging.find_faces`).
 LEFT: merge into `main` + push, then the design discussion, then the frontend (step 7).
+
+## Frontend (2026-09-30, step 7 in progress)
+Design locked with the user on a live drawing (`docs/design/landing-desktop.dc.html` + `landing-mobile.dc.html`,
+decisions in `docs/decisions.md` "Frontend design"). `frontend/` (Next.js 16, pnpm) was built by parallel
+agents in one session; nothing is committed yet.
+
+**What exists** (read `docs/frontend-architecture.md` first: folder map, tokens, motion, i18n, API client,
+the data-array pattern, how to add a page / language / tier, tests, running, open routes):
+- Foundation: `src/styles/tokens.css` (dark + light, contrast-tested), `src/components/{ui,brand,motion,theme}`,
+  `src/lib/api` (typed client, error envelope, refresh, uploads) + `src/lib/auth` (session in memory, guard),
+  `src/i18n` (fr default, `/ar` RTL, `/en`), root layout with every provider, ESLint architecture rules,
+  Vitest + Playwright fixtures (`e2e/landing.spec.ts`: the 8 landing scenarios, all active; its header says how to add one).
+- Landing features under `src/features/`: `chrome` (header, footer, tab bar, scroll hint), `hero`, `console`
+  (scan console), `journey`, `levels`, `roles`, `assistant`; `messages/{fr,ar,en}.json` filled for all of them.
+- Integrated (05:30): `src/features/landing` composes the page, `src/app/[locale]/page.tsx` renders it, the
+  layout mounts the chrome, the assistant bubble and the toaster once; the temporary preview pages are gone.
+  Checked in the browser against the real API (screenshots in `docs/design/screenshots/`): the corroborated
+  demo store is `tiktok.com/@bestdeals.tn.demo` (the drawing placeholder `instagram.com/bestdeals.tn.demo`
+  is not in the seed and answers "no reports"), `instagram.com/nouvelle.boutique.demo` gives the empty state,
+  a number the sign-up gate, store mode + number the store gate; theme toggle, `/ar` (rtl) and `/en` work.
+
+**State of the checks (2026-09-30, 10:30, committed):** after integration, 6 reviewers found 46 issues and
+33 fix agents handled them (the second review round was stopped by the usage limit, then by the user).
+`pnpm typecheck` 0 errors, `pnpm lint` clean, `pnpm test` 96 files / 921 tests green, `pnpm e2e` 20 passed
+(language switch now keeps `?q=`; signed-in gates/hero/buyers card follow the session), 1 `fixme`, the rest
+skipped (sign-in scenarios: pages not built). Backend: ruff clean, 172 unit + 534 DB tests green.
+- **Known issue (fixme in `e2e/landing.spec.ts`):** a reload pressed while the start-up `POST /auth/refresh`
+  is in flight loses the rotated refresh cookie and signs the account out. Fix = backend refresh grace logic;
+  decide it when building the sign-in pages.
+- **Backend changes made by agents (separate commit, revert it alone if unwanted):** 429 answers carry
+  `retry_after_seconds` + `Retry-After`; with the demo tools on (`APP_ENV=dev`, `DEMO_TOOLS`), wider per-IP
+  hourly defaults (`DEMO_DEFAULTS` in `services/settings.py`: store lookups, card checks, OTP, assistant) so a
+  rehearsal from one laptop doesn't lock the scanner; a `settings` row still wins; production unchanged.
+- **Not done yet:** a second design review against the drawing after the fixes (checked by eye: desktop dark
+  + light OK), and the design-critic notes for the user.
+
+**Then, in order**
+1. `cd frontend && pnpm check` green; `pnpm e2e` with the backend + seed running; commit.
+2. Backend + web app (root `README.md`, "Web app"; or the `backend` / `web` configs of `.claude/launch.json`),
+   demo seed, open http://127.0.0.1:3000 (never `localhost`). Check the drawing side by side once more with
+   the user: dark, light (sun/moon), `/ar` right-to-left, `/en`, the phone layout (Pixel 7), reduced motion.
+3. Decide the open points of the integration report (the label word in the level-map legend vs
+   `expectNoLabels`, the duplicate message keys, `instagram.com/bestdeals.tn.demo` absent from the seed).
+4. Build the routes the landing links to (`docs/frontend-architecture.md`, section 15): `/sign-in` and
+   `/sign-up` first (every gate points there; phone OTP, api map 2.1 / 4.1), then `/account`, `/delivery`,
+   `/communities`, `/scan`, `/check-number`, `/orders`, `/claims/new`, `/store/verification`, and the
+   backend-linked `/c/{slug}`, `/r/{number}`, `/o/{token}`. Then the screens of `docs/frontend-api-map.md`
+   section 0, one folder per screen, with tests.
+5. Keep the rules: every colour from the tokens, every string in `messages/*.json`, facts never labels,
+   evidence never public, lookups in POST bodies, no new packages without a decision, update
+   `docs/frontend-architecture.md` when the structure changes.

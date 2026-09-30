@@ -1,0 +1,78 @@
+/*
+ * Motion helpers — TrustLinkTN.
+ * Colours from src/styles/tokens.css only; timings from the drawing.
+ */
+
+/* ScrollProgress: the 3 px red line at the top of the page (drawing: sticky bar). */
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 3px;
+  transform-origin: left;
+  pointer-events: none;
+  background: var(--red-gradient);
+}
+
+/* Spotlight: the drawing's .tl-spot, with the centre driven by --mx / --my. */
+.spotHost {
+  position: relative;
+}
+
+.spot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    var(--tl-spot-r, 520px) circle at var(--mx, 30%) var(--my, 20%),
+    color-mix(in srgb, var(--red) var(--tl-spot-a, 18%), transparent),
+    transparent 62%
+  );
+}
+
+.spotHost:hover .spot,
+.spotHost:focus-visible .spot,
+.spotHost:focus-within .spot {
+  opacity: 1;
+}
+
+/* Typewriter caret: 2 × 20 px, red text colour, blinking in steps (1 s). */
+.typewriter {
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  margin-left: 2px;
+  background: var(--red-text);
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+
+  .spot {
+    transition: none;
+  }
+}

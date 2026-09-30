@@ -1,0 +1,723 @@
+{
+  "common": {
+    "appName": "TrustLinkTN",
+    "meta": {
+      "title": "TrustLinkTN — Vérifiez avant de payer. Vérifiez avant d'expédier.",
+      "titleTemplate": "%s · TrustLinkTN",
+      "description": "Scannez une boutique Facebook, Instagram, TikTok ou Tayara, ou un numéro tunisien, avant de payer ou d'expédier. Signalements avec preuves, droit de réponse, faits seulement : jamais d'étiquette."
+    },
+    "locales": {
+      "fr": "Français",
+      "ar": "العربية",
+      "en": "English"
+    },
+    "demo": "démo",
+    "separator": "·",
+    "skipToContent": "Aller au contenu",
+    "actions": {
+      "backHome": "Retour à l'accueil",
+      "close": "Fermer",
+      "retry": "Réessayer"
+    },
+    "status": {
+      "loading": "Chargement…"
+    }
+  },
+  "header": {
+    "home": "TrustLinkTN — accueil",
+    "flag": "Tunisie",
+    "nav": {
+      "scanner": "Scanner",
+      "delivery": "Livraison",
+      "communities": "Communautés",
+      "howWeVerify": "Comment on vérifie",
+      "account": "Compte"
+    },
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "signOut": "Se déconnecter",
+    "language": "Langue",
+    "theme": {
+      "toggle": "Changer de mode clair / sombre"
+    },
+    "menu": "Menu",
+    "closeMenu": "Fermer le menu",
+    "notifications": "Notifications",
+    "primaryNav": "Navigation principale",
+    "tabBar": "Navigation",
+    "mySpace": "Mon espace",
+    "accountMenu": "Menu du compte"
+  },
+  "hero": {
+    "live": "En direct",
+    "platforms": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "tayara": "Tayara",
+      "numbers": "numéros tunisiens",
+      "ai": "IA qui lit le derja"
+    },
+    "title": {
+      "line1": "Vérifiez avant de <nb><u>payer</u>.</nb>",
+      "line2": "Vérifiez avant <nb>d''<u>expédier</u>.</nb>"
+    },
+    "derja": {
+      "stamp": "ثبّت قبل ما تحصل",
+      "latin": "Thabet 9bal ma tohsel."
+    },
+    "mode": {
+      "label": "Je scanne en tant que",
+      "buyer": "Je suis acheteur",
+      "store": "Je suis une boutique"
+    },
+    "account": {
+      "text": "Scanner une boutique : gratuit, sans compte. Un compte (30 s) sert à vérifier un numéro, signaler avec preuves et suivre vos commandes.",
+      "cta": "Créer un compte →"
+    },
+    "newPlatform": {
+      "text": "Nouvelle plateforme : elle grandit avec vos vrais signalements.",
+      "why": "Pourquoi ?"
+    },
+    "scrollHint": "Comment on vérifie"
+  },
+  "scanner": {
+    "label": "Lien de boutique ou numéro",
+    "placeholder": "Collez un lien ou un numéro",
+    "submit": {
+      "buyer": "Scanner",
+      "store": "Vérifier"
+    },
+    "helper": {
+      "buyer": "Boutiques : sans inscription · Numéros : compte vérifié par code SMS",
+      "buyerShort": "Boutiques : sans inscription · Numéros : code SMS",
+      "store": "Boutiques vérifiées · connexion requise · numéro complet exact · rapport privé et filigrané"
+    },
+    "detected": {
+      "label": "Détecté : {platform}",
+      "kinds": {
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "tiktokShare": "lien de partage TikTok",
+        "facebook": "Facebook",
+        "facebookShare": "lien de partage Facebook",
+        "tayara": "annonce Tayara",
+        "phone": "numéro tunisien",
+        "link": "lien"
+      }
+    }
+  },
+  "console": {
+    "title": {
+      "buyer": "Console de scan",
+      "store": "Rapport acheteur"
+    },
+    "status": {
+      "waiting": "EN ATTENTE",
+      "analysing": "Analyse",
+      "newScan": "Nouveau scan",
+      "scanLine": "scan #{id} · {time}",
+      "clock": "Heure locale",
+      "try": "Essayer :",
+      "announce": {
+        "scanning": "Scan en cours : {input}",
+        "step": "Scan en cours — {step}",
+        "report": "Rapport prêt : {level}",
+        "empty": "Rapport prêt : aucun signalement pour l'instant",
+        "gate": "Un compte est nécessaire pour continuer",
+        "unknown": "Entrée non reconnue",
+        "error": "Le scan n'a pas abouti",
+        "gateSignedIn": "Suite dans votre compte"
+      }
+    },
+    "examples": {
+      "reportedStore": "boutique signalée (démo)",
+      "newStore": "sans signalement",
+      "aNumber": "un numéro",
+      "buyerNumber": "un numéro d'acheteur (démo)"
+    },
+    "checks": {
+      "buyer": {
+        "verified": {
+          "title": "Signalements vérifiés",
+          "text": "Seules les réclamations examinées par un modérateur comptent, avec leurs preuves."
+        },
+        "identity": {
+          "title": "Identité liée",
+          "text": "Numéro du chat, numéro sur le colis, ancienne page : la même boutique sous plusieurs noms."
+        },
+        "photos": {
+          "title": "Photos réutilisées",
+          "text": "Photos déjà vues sur d'autres boutiques ou copiées d'un vendeur vérifié."
+        },
+        "replies": {
+          "title": "Réponses et résolutions",
+          "text": "La boutique a-t-elle répondu ? Le litige a-t-il été réglé ?"
+        }
+      },
+      "store": {
+        "reviewed": {
+          "title": "Signalements examinés uniquement",
+          "text": "Colis refusés, retours abusifs, injoignable : seulement ce qu'un modérateur a vérifié."
+        },
+        "stores": {
+          "title": "Combien de boutiques différentes",
+          "text": "3 refus chez 3 boutiques pèsent plus que 3 refus chez une seule."
+        },
+        "fields": {
+          "title": "Mois, type, statut, résultat, réponse",
+          "text": "Jamais le jour exact, jamais qui a signalé, jamais les preuves."
+        },
+        "verified": {
+          "title": "Connexion et boutique vérifiée",
+          "text": "Réservé aux propriétaires vérifiés. Chaque rapport porte le code de votre boutique."
+        }
+      }
+    },
+    "steps": {
+      "platform": "Plateforme et identifiant reconnus",
+      "identity": "Identité résolue : numéros liés, anciens noms",
+      "ai": "IA : preuves lues, photos comparées",
+      "ready": "Rapport prêt"
+    },
+    "log": {
+      "recognized": "{platform} reconnu",
+      "identity": "{handles, plural, =0 {aucun ancien nom} one {# ancien nom trouvé} other {# anciens noms trouvés}}",
+      "aiReport": "IA : {photos, plural, =0 {aucune photo indexée} one {# photo comparée} other {# photos comparées}} · {reviewed, plural, =0 {aucun signalement examiné} one {# signalement examiné} other {# signalements examinés}}",
+      "aiEmpty": "IA : {photos, plural, =0 {aucune photo indexée} one {# photo indexée} other {# photos indexées}} · aucun signalement examiné",
+      "readyReport": "rapport prêt · faits seulement",
+      "readyEmpty": "rapport prêt · rien à signaler pour l'instant",
+      "failed": "scan interrompu · {code}"
+    },
+    "tiers": {
+      "no_reports": {
+        "label": "Aucun signalement",
+        "text": "rien sur le dossier pour l'instant"
+      },
+      "under_review": {
+        "label": "En examen",
+        "text": "{count, plural, one {# signalement reçu, pas encore examiné} other {# signalements reçus, pas encore examinés}} : compte et type seulement"
+      },
+      "under_final_review": {
+        "label": "En examen final",
+        "text": "{count, plural, one {# signalement publié après les contrôles automatiques} other {# signalements publiés après les contrôles automatiques}} · un modérateur confirme encore"
+      },
+      "single_report": {
+        "label": "Un signalement",
+        "text": "{count, plural, one {# signalement examiné par un modérateur} other {# signalements examinés par un modérateur}}, une seule source"
+      },
+      "multiple_reports": {
+        "label": "Plusieurs signalements",
+        "text": "{count} signalements examinés, sous le seuil"
+      },
+      "corroborated": {
+        "label": "Signalements corroborés",
+        "text": "{count, plural, one {# signalement examiné} other {# signalements examinés}}, de sources indépendantes, confirmés par un modérateur"
+      },
+      "disputed": {
+        "label": "Contesté",
+        "text": "la partie signalée a répondu avec des preuves : les deux versions sont visibles"
+      },
+      "resolved": {
+        "label": "Résolu à l'amiable",
+        "text": "réglé par accord des deux parties, jamais par une seule"
+      }
+    },
+    "types": {
+      "unclassified": "type à préciser",
+      "count": "{type} · {count}"
+    },
+    "claimTypes": {
+      "different_product": "produit différent",
+      "wrong_variant": "mauvaise taille, couleur ou modèle",
+      "preorder_not_delivered": "précommande jamais livrée",
+      "paid_not_received": "payé, rien reçu",
+      "refused_on_delivery": "colis refusé ou acheteur injoignable",
+      "return_manipulation": "retour d'un article différent ou vide",
+      "fake_listing": "photos prises ailleurs"
+    },
+    "outcomes": {
+      "refunded": "résolu : remboursé",
+      "replaced": "résolu : remplacé ou renvoyé",
+      "returned_refunded": "résolu : retourné et remboursé",
+      "partially_compensated": "résolu : compensation partielle",
+      "delivery_fee_paid": "résolu : frais de livraison payés",
+      "misunderstanding": "résolu : malentendu",
+      "unanswered": "sans réponse",
+      "not_contradicted": "a répondu, réclamation non contredite",
+      "contradicted": "a répondu avec des preuves contradictoires",
+      "dismissed": "non retenu par la modération",
+      "dismissed_insufficient": "non retenu : preuves insuffisantes",
+      "dismissed_out_of_scope": "non retenu : hors périmètre",
+      "dismissed_manipulated": "non retenu : preuves modifiées",
+      "cash_remitted": "résolu : espèces reversées",
+      "parcel_found": "résolu : colis retrouvé ou livré"
+    },
+    "statuses": {
+      "submitted": "en examen",
+      "awaiting_response": "en attente de la réponse de l'autre partie",
+      "disputed": "les deux parties ont répondu",
+      "resolved_by_agreement": "résolu à l'amiable",
+      "unanswered": "sans réponse (pas définitif : une réponse tardive rouvre le dossier)",
+      "closed_by_moderation": "résultat enregistré",
+      "removed_by_moderation": "non publié"
+    },
+    "report": {
+      "copy": "Copier l'identifiant",
+      "copied": "Copié",
+      "meta": {
+        "formerName": "ancien nom {handle}",
+        "typedFormerName": "vous avez collé l'ancien nom {handle}",
+        "seenSince": "vue depuis {date}",
+        "ownerVerified": "propriétaire vérifié"
+      },
+      "tabs": {
+        "label": "Rapport",
+        "facts": "Faits",
+        "replies": "Réponses",
+        "history": "Historique"
+      },
+      "tiles": {
+        "replies": "réponses de la boutique",
+        "noReviewed": "signalement examiné",
+        "orders": "commandes confirmées par des acheteurs",
+        "nameChanges": "{count, plural, one {changement de nom} other {changements de nom}}",
+        "photos": "photos vues sur d'autres boutiques"
+      },
+      "tree": {
+        "eyebrow": "Identité liée : même boutique, plusieurs identifiants",
+        "formerName": "ancien nom de la page"
+      },
+      "settled": "{count, plural, one {# réglé à l'amiable} other {# réglés à l'amiable}}",
+      "replies": {
+        "count": "{answered, plural, =0 {0 réponse} one {# réponse} other {# réponses}} sur {total}",
+        "settled": "{count, plural, one {# signalement réglé à l'amiable} other {# signalements réglés à l'amiable}}, par accord des deux parties.",
+        "noReviewed": "Aucun signalement examiné",
+        "noReviewedText": "Les réponses sont comptées sur les signalements examinés par un modérateur.",
+        "window": "Fenêtre de réponse de {days, plural, one {# jour} other {# jours}} pour chaque signalement.",
+        "windowRange": "Fenêtre de réponse de {min} à {max} jours, selon le type de signalement.",
+        "lateReply": "La boutique peut encore répondre : une réponse tardive avec preuves rouvre le dossier et le passe en <b>Contesté</b>.",
+        "both": "Les réponses restent visibles à côté des signalements. Les deux versions, toujours.",
+        "statuses": "Statuts",
+        "outcomes": "Résultats",
+        "item": "{count} · {label}"
+      },
+      "history": {
+        "firstSeen": "Première fois vue sur TrustLinkTN",
+        "verified": "Propriétaire vérifié",
+        "renamed": "Renommée : <mono><handle>{from}</handle> → <handle>{to}</handle></mono>",
+        "reviewed": "{count, plural, one {# signalement examiné} other {# signalements examinés}} · niveau <b>{tier}</b>",
+        "underReview": "{count, plural, one {# signalement en examen} other {# signalements en examen}}",
+        "undated": "—",
+        "empty": "Rien d'autre pour l'instant."
+      },
+      "fullReport": "Rapport complet",
+      "share": "Partager",
+      "shareLabel": "Partager sur WhatsApp",
+      "shareText": "TrustLinkTN · {handle} · {level} · {facts} · {link}",
+      "shareFacts": {
+        "replies": "{answered}/{total} réponses",
+        "nameChanges": "{count, plural, one {# changement de nom} other {# changements de nom}}",
+        "photos": "{also}/{indexed} photos vues sur d'autres boutiques",
+        "orders": "{count, plural, one {# commande confirmée} other {# commandes confirmées}}"
+      },
+      "factsOnly": "faits seulement"
+    },
+    "compact": {
+      "eyebrow": "Dernier scan",
+      "reviewed": "{count, plural, one {# signalement examiné} other {# signalements examinés}}",
+      "pending": "{count, plural, one {# signalement en examen} other {# signalements en examen}}",
+      "none": "aucun signalement",
+      "replies": "{count, plural, =0 {0 réponse} one {# réponse} other {# réponses}}"
+    },
+    "empty": {
+      "chip": "Aucun signalement pour l'instant",
+      "title": "Nouvelle sur notre radar — ça ne veut pas dire sans risque.",
+      "text": "Rien sur le dossier pour l'instant : un premier signalement, un reçu de commande ou une photo vue sur une autre boutique fera évoluer ce rapport.",
+      "addReceipt": "Vous avez commandé ici ? Ajoutez votre reçu",
+      "fileClaim": "Un problème ? Déposez une réclamation"
+    },
+    "phoneGate": {
+      "title": "Vérifier un numéro demande un compte",
+      "text": "Pour protéger les particuliers, la recherche par numéro est réservée aux comptes vérifiés par code SMS. Gratuit, 30 secondes. Votre propre numéro ? Vous verrez tout ce qui le concerne.",
+      "signUp": "Créer un compte · 30 s",
+      "haveAccount": "Déjà un compte ?",
+      "signIn": "Se connecter",
+      "signedIn": "Vous êtes connecté : la vérification d'un numéro se fait depuis votre compte, jamais depuis un lien.",
+      "check": "Vérifier ce numéro",
+      "titleSignedIn": "Vérifiez ce numéro depuis votre compte"
+    },
+    "storeGate": {
+      "title": "Réservé aux boutiques vérifiées",
+      "text": "Le rapport acheteur (mois, type, résultat, réponse, filigrane) s'ouvre en deux étapes : un compte (30 s), puis la vérification de votre boutique par un code dans votre bio (48 h).",
+      "signUp": "Créer un compte",
+      "signIn": "Se connecter",
+      "signedIn": "Vous êtes connecté : il reste la vérification de votre boutique, par un code dans votre bio (48 h).",
+      "verifyStore": "Vérifier ma boutique",
+      "verified": "Votre boutique est vérifiée : le rapport acheteur s'ouvre depuis votre compte, jamais depuis un lien.",
+      "check": "Vérifier cet acheteur",
+      "demoNote": "Aperçu flouté d'un rapport de démonstration.",
+      "demo": {
+        "reports": "signalements, 2 boutiques",
+        "delivered": "commandes livrées",
+        "rows": {
+          "refusedUnanswered": "Colis refusé",
+          "refusedSettled": "Colis refusé",
+          "delivered": "Livré"
+        },
+        "results": {
+          "unanswered": "sans réponse",
+          "settledReplied": "réglé · a répondu",
+          "confirmed": "confirmé"
+        }
+      }
+    },
+    "unknown": {
+      "buyer": {
+        "title": "Entrée non reconnue",
+        "text": "Collez un lien Facebook, Instagram, TikTok ou Tayara, un lien de partage, ou un numéro tunisien à 8 chiffres."
+      },
+      "store": {
+        "title": "Entrez le numéro complet",
+        "text": "La vérification d'un acheteur demande son numéro exact, à 8 chiffres, jamais une recherche partielle."
+      }
+    },
+    "errors": {
+      "retry": "Réessayer",
+      "retryIn": "Réessayer ({seconds} s)",
+      "retryInMinutes": "Réessayer ({minutes} min)",
+      "code": "code {code}",
+      "rateLimited": {
+        "title": "Trop de scans pour l'instant",
+        "text": "Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}.",
+        "textMinutes": "Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "textNoDelay": "Réessayez dans un instant.",
+        "detail": "Le scan de boutiques est limité par heure et par connexion."
+      },
+      "unreachable": {
+        "title": "Service injoignable",
+        "text": "Impossible de joindre TrustLinkTN. Vérifiez votre connexion, puis réessayez.",
+        "starting": "Les services démarrent (environ 30 s). Réessayez dans un instant."
+      },
+      "blocked": {
+        "title": "Lien non relié à une boutique",
+        "text": "Nous n'avons pas pu relier ce lien à une page de boutique. Collez l'adresse de la boutique ou du profil du vendeur, ou envoyez une capture d'écran : un modérateur vérifie.",
+        "sendScreenshot": "Envoyer une capture"
+      },
+      "generic": {
+        "title": "Le scan n'a pas abouti",
+        "text": "Réessayez dans un instant."
+      }
+    }
+  },
+  "journey": {
+    "label": "Comment on vérifie",
+    "title": "De la preuve au résultat public, en cinq étapes",
+    "note": "L'IA prépare le dossier. <b>Une personne décide.</b> Toujours.",
+    "stepsList": "Les cinq étapes de la vérification",
+    "steps": {
+      "evidence": {
+        "title": "Preuves obligatoires",
+        "text": "Capture, reçu, vidéo ou suivi de colis. Sans preuve, rien ne part."
+      },
+      "ai": {
+        "title": "L'IA lit et vérifie",
+        "text": "Derja, arabizi, français. Elle extrait, compare, prépare. <b>Ne décide jamais.</b>"
+      },
+      "review": {
+        "title": "Une personne examine",
+        "text": "Le modérateur confirme que la boutique ou le numéro apparaît dans les preuves. Voie rapide ≥ 90 % : « en examen final », toujours confirmé."
+      },
+      "reply": {
+        "title": "Droit de réponse",
+        "text": "La partie signalée répond avec ses preuves. Les deux versions restent visibles."
+      },
+      "public": {
+        "title": "Public : des faits",
+        "text": "Nombre, type, réponses, résolution. Preuves privées. Jamais d'étiquette."
+      }
+    },
+    "demo": {
+      "chatCapture": "Capture chat",
+      "receipt": "Reçu",
+      "required": "obligatoire",
+      "quote": "« ba3athli produit 8alet »",
+      "classified": "→ produit différent",
+      "checks": {
+        "number": "✓ numéro",
+        "amount": "✓ montant",
+        "unique": "✓ jamais réutilisée"
+      },
+      "confidence": "{confidence} %",
+      "fileReceived": "Dossier IA reçu",
+      "fileFacts": "3 contrôles ✓ · confiance {confidence} % · boutique présente dans les preuves",
+      "confirm": "Confirmer",
+      "askEvidence": "Demander des preuves",
+      "claimBubble": "Colis reçu ≠ photos. <muted>2 preuves</muted>",
+      "replyBubble": "Voici le suivi et la photo d'envoi.",
+      "replyChip": "preuve jointe · suivi + photo",
+      "underReview": "En cours d'examen",
+      "corroborated": "Signalements corroborés",
+      "count": "3 · produit différent",
+      "privateEvidence": "preuves privées"
+    }
+  },
+  "tiers": {
+    "no_reports": {
+      "label": "Aucun signalement"
+    },
+    "under_review": {
+      "label": "En examen"
+    },
+    "under_final_review": {
+      "label": "En examen final"
+    },
+    "disputed": {
+      "label": "Contesté"
+    },
+    "single_report": {
+      "label": "Un signalement"
+    },
+    "multiple_reports": {
+      "label": "Plusieurs signalements"
+    },
+    "corroborated": {
+      "label": "Corroborés"
+    },
+    "resolved": {
+      "label": "Résolu à l'amiable"
+    }
+  },
+  "levels": {
+    "title": "Carte des niveaux",
+    "badge": "Badge « Propriétaire vérifié » à part — un fait, pas un avis sur la boutique",
+    "scanResult": "résultat du scan",
+    "axis": {
+      "less": "moins de preuves",
+      "more": "plus de preuves indépendantes"
+    },
+    "tiers": {
+      "no_reports": {
+        "count": "0",
+        "text": "rien sur le dossier pour l'instant"
+      },
+      "under_review": {
+        "count": "en attente",
+        "text": "signalements reçus, pas encore examinés : compte et type seulement"
+      },
+      "single_report": {
+        "count": "1 indépendant",
+        "text": "1 signalement indépendant, examiné par un modérateur"
+      },
+      "multiple_reports": {
+        "count": "≥ 2 indépendants",
+        "text": "≥ 2 signalements indépendants, sous le seuil"
+      },
+      "corroborated": {
+        "count": "≥ 2 · confirmés",
+        "text": "≥ 2 signalements indépendants, confirmés par un modérateur"
+      },
+      "disputed": {
+        "hint": "réponse avec preuves",
+        "text": "la partie signalée a répondu avec des preuves : les deux versions sont visibles"
+      },
+      "resolved": {
+        "hint": "accord des deux parties",
+        "text": "réglé par accord des deux parties, jamais par une seule"
+      }
+    },
+    "legend": {
+      "more": "Plus de signalements indépendants → vers la droite",
+      "moreVertical": "Plus de signalements indépendants → vers le bas",
+      "contested": "Réponse avec preuves → <b>Contesté</b>",
+      "resolved": "Accord des deux parties → <g>Résolu</g>",
+      "noLabel": "Aucune étiquette sur ce site : des faits, jamais un jugement."
+    }
+  },
+  "roles": {
+    "sectionLabel": "Acheteurs, boutiques, livraison",
+    "buyers": {
+      "eyebrow": "Acheteurs",
+      "title": "Scannez la boutique, puis le numéro qui vous écrit.",
+      "link": "Vérifier un numéro",
+      "demo": {
+        "unknown": "inconnu",
+        "channel": "WhatsApp",
+        "message": "Salut ! Le sac est dispo, 89 DT + 7 DT livraison. Tu confirmes ?",
+        "nudge": "Scanner ce numéro"
+      }
+    },
+    "stores": {
+      "eyebrow": "Boutiques",
+      "title": "Vérifiez l'acheteur avant d'expédier. Signalez colis refusés et retours abusifs, avec preuves.",
+      "link": "Vérifier ma boutique",
+      "demo": {
+        "order": "Commande · Sfax",
+        "item": "Sac cuir noir · 89 DT · à la livraison",
+        "confirmed": "confirmé WhatsApp",
+        "checking": "Vérification acheteur automatique…",
+        "report": "Rapport acheteur",
+        "watermark": "filigrane {code}",
+        "refused": "{refused, number} colis refusés · {stores, number} boutiques différentes",
+        "delivered": "{count, number} commandes livrées et confirmées",
+        "verified": "Propriétaire vérifié"
+      }
+    },
+    "delivery": {
+      "eyebrow": "Livraison",
+      "title": "Signalez une livraison qui s'est mal passée. Avec preuves.",
+      "note": "Sociétés publiques, livreurs jamais exposés. Taux de livraison et délais calculés sur des commandes confirmées.",
+      "link": "Voir les sociétés",
+      "demo": {
+        "heading": "Signalement livraison · <b>{company}</b>",
+        "count": "Un signalement",
+        "ordered": "Commandé · confirmé WhatsApp",
+        "marked": "« Livré » sur le suivi — jamais reçu, aucun appel",
+        "proofCalls": "journal d'appels",
+        "proofTracking": "suivi du colis",
+        "reply": "<c>{company} · </c>Colis au dépôt, relivraison demain."
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Se connecter",
+      "subtitle": "Numéro tunisien + code SMS. Gratuit, 30 secondes."
+    },
+    "signUp": {
+      "title": "Créer un compte",
+      "subtitle": "Un compte sert à vérifier un numéro, signaler avec preuves et suivre vos commandes.",
+      "why": "Pourquoi un compte ?",
+      "whyText": "Pour protéger les particuliers : vérifier un numéro demande un numéro vérifié par SMS. Scanner une boutique reste gratuit, sans compte."
+    },
+    "phone": {
+      "label": "Numéro de téléphone",
+      "placeholder": "22 123 456",
+      "hint": "8 chiffres, ou avec +216. Un code SMS arrive tout de suite.",
+      "submit": "Recevoir le code",
+      "privacy": "Votre numéro n'est jamais affiché en entier."
+    },
+    "code": {
+      "label": "Code reçu par SMS",
+      "hint": "6 chiffres envoyés au {phone}",
+      "submit": "Confirmer",
+      "sent": "Code envoyé.",
+      "expiresIn": "Le code expire dans {time}",
+      "expired": "Code expiré. Demandez-en un nouveau.",
+      "resend": "Renvoyer le code",
+      "resendIn": "Renvoyer dans {seconds} s",
+      "changeNumber": "Changer de numéro"
+    },
+    "profile": {
+      "title": "Bienvenue sur TrustLinkTN",
+      "text": "Un nom affiché et votre langue. Modifiable à tout moment.",
+      "displayName": "Nom affiché",
+      "displayNameHint": "Jamais votre numéro.",
+      "language": "Langue",
+      "submit": "Terminer",
+      "skip": "Plus tard"
+    },
+    "switch": {
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "Créer un compte",
+      "hasAccount": "Déjà un compte ?",
+      "signIn": "Se connecter"
+    },
+    "storeVerification": "Vous êtes une boutique ? La vérification (code dans votre bio, 48 h) se fait dans le compte.",
+    "signedOut": "Vous êtes déconnecté.",
+    "returnTo": "Après connexion, vous reviendrez sur la page demandée."
+  },
+  "assistant": {
+    "button": "Assistant",
+    "title": "Assistant",
+    "close": "Fermer l'assistant",
+    "greeting": "Besoin d'aide ? Je réponds en derja, en français ou en arabe.",
+    "log": "Conversation avec l'assistant",
+    "you": "Vous",
+    "placeholder": "Posez votre question…",
+    "send": "Envoyer",
+    "thinking": "L'assistant écrit…",
+    "restoring": "Reprise de la conversation…",
+    "suggestion": "Suggestion",
+    "engine": {
+      "internal": "modèle interne",
+      "external": "modèle externe",
+      "rules": "règles"
+    },
+    "actions": "Liens proposés",
+    "suggestions": "Questions suggérées",
+    "sources": "Depuis le centre d'aide :",
+    "feedback": {
+      "question": "Cette réponse vous a aidé ?",
+      "helpful": "Oui, utile",
+      "notHelpful": "Non, pas utile",
+      "thanks": "Merci pour votre retour."
+    },
+    "unavailable": "L'assistant n'est pas disponible pour le moment.",
+    "errors": {
+      "generic": "Je n'ai pas pu répondre. Réessayez.",
+      "rateLimited": "Trop de questions pour l'instant. Réessayez dans quelques minutes.",
+      "network": "Connexion impossible. Vérifiez votre réseau et réessayez."
+    },
+    "retry": "Réessayer",
+    "open": "Ouvrir l'assistant",
+    "disclaimer": "Suggestion seulement : l'assistant ne juge personne et ne décide de rien."
+  },
+  "footer": {
+    "madeIn": "Fait en Tunisie",
+    "principles": {
+      "evidence": "Preuves privées",
+      "claims": "Réclamations immuables",
+      "reply": "Droit de réponse pour tous"
+    }
+  },
+  "errors": {
+    "notFound": {
+      "code": "404",
+      "title": "Page introuvable",
+      "text": "Cette page n'existe pas ou n'est plus disponible."
+    },
+    "generic": {
+      "title": "Une erreur est survenue",
+      "text": "Réessayez dans un instant."
+    },
+    "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+    "codes": {
+      "unauthorized": "Connectez-vous pour continuer.",
+      "token_expired": "Session expirée. Reconnectez-vous.",
+      "auth_required": "Cette action demande un compte.",
+      "forbidden": "Action non autorisée.",
+      "account_inactive": "Compte suspendu : certaines actions sont limitées.",
+      "conflict_of_interest": "Vous ne pouvez pas agir sur ce dossier : vous y êtes partie.",
+      "store_required": "Réservé aux boutiques vérifiées.",
+      "filing_suspended": "Le dépôt de réclamations est suspendu pour votre compte.",
+      "lookups_suspended": "Les vérifications sont suspendues pour votre compte.",
+      "admin_only": "Réservé aux administrateurs.",
+      "not_found": "Introuvable.",
+      "conflict": "Modifié entre-temps. Rechargez et réessayez.",
+      "duplicate_claim": "Une réclamation similaire est déjà ouverte.",
+      "claim_not_open": "Cette réclamation n'est plus ouverte.",
+      "assigned_to_other": "Dossier pris en charge par un autre modérateur.",
+      "newer_claim_open": "Une réclamation plus récente est déjà ouverte.",
+      "invalid_input": "Vérifiez les champs indiqués.",
+      "invalid_identifier": "Lien ou numéro non reconnu.",
+      "rate_limited": "Trop de tentatives. Réessayez plus tard.",
+      "internal_error": "Erreur interne. Réessayez.",
+      "otp_invalid": "Code incorrect.",
+      "otp_locked": "Trop d'essais. Demandez un nouveau code.",
+      "refresh_superseded": "Session mise à jour dans un autre onglet. Réessayez.",
+      "missing_evidence": "Preuve manquante.",
+      "invalid_kind": "Type de preuve non reconnu.",
+      "invalid_file_type": "Type de fichier non accepté.",
+      "file_too_large": "Fichier trop volumineux.",
+      "upload_missing": "Envoi non reçu. Réessayez.",
+      "upload_mismatch": "Le fichier reçu ne correspond pas. Réessayez.",
+      "evidence_rejected": "Preuve refusée.",
+      "not_published": "Non disponible.",
+      "invalid_cursor": "Liste périmée. Rechargez.",
+      "too_many_checks": "Trop de vérifications. Réessayez plus tard.",
+      "posting_paused": "Publication en pause pour le moment.",
+      "content_blocked": "Ce texte contient un numéro ou un mot non autorisé. Décrivez les faits, pas la personne."
+    }
+  }
+}
