@@ -44,8 +44,8 @@ number.
 | # | Technology | Where | Status |
 |---|---|---|---|
 | T1 | Python | Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, arq, uv | done |
-| T2 | Node.js | Web app on Next.js (Node.js runtime, pnpm) | **TODO** (step 7, `frontend/` empty on 2026-09-29) |
-| T3 | React / React Native | React through Next.js; React Native app later. The API is mobile-ready now: `/api/v1`, token auth (refresh in body for mobile), presigned uploads, error codes, `devices` table | web: TODO (step 7); mobile: later |
+| T2 | Node.js | Web app on Next.js 16 (Node.js runtime, pnpm): server rendering, API proxy, i18n routing | started 2026-09-30: foundation + landing page (921 unit + 20 e2e tests); other screens next |
+| T3 | React / React Native | React through Next.js; React Native app later. The API is mobile-ready now: `/api/v1`, token auth (refresh in body for mobile), presigned uploads, error codes, `devices` table | web: started 2026-09-30 (React 19 via Next.js 16, landing page); mobile: later |
 | T4 | NLP | `ai/derja.py` (normalization, Arabizi, glossary `derja_terms`), TF-IDF classifiers (`ai/textmodel.py`: claim type, accusation/insult, help intent), `ai/similarity.py`, label-word filters (`community/filters.py`), language detection | done |
 | T5 | LLM models | `ai/provider.py`: one `complete()` interface, providers Gemini → Groq → OpenRouter (free tiers), cache `ai_cache`, budgets, versioned prompts with guardrails (`ai/prompts.py`) | done |
 | T6 | PostgreSQL | PostgreSQL 18 + pgvector (HNSW index on image embeddings), 65 tables, 11 triggers | done |

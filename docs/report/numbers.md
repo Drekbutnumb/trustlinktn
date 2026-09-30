@@ -84,7 +84,8 @@ Files / all lines / non-blank non-comment lines (docstrings included).
 | `tests/` | 54 | 16,698 | 13,550 |
 | **Total** | **226** | **59,659** | **49,913** |
 
-Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript line count.
+Frontend (2026-09-30, landing page + foundation): ~16,900 non-blank lines of TypeScript/TSX in `frontend/src`
+(not counting the generated API types `schema.d.ts`), 309 source + test files. Re-count when more screens exist.
 
 ## Tests
 
@@ -96,6 +97,8 @@ Frontend: **TODO** (step 7; `frontend/` empty on 2026-09-29). Add its TypeScript
 | Test files | 49 (`tests/` 14 + `tests/db/` 35) |
 | Final run (2026-09-30, Windows 10 + WSL2 services, 3 workers) | 100 % pass, exit code 0: unit 171 in 5.7 s (`uv run pytest -q -n 3`), integration 533 in 3 min 2 s (`uv run pytest -m integration -n 3 -q`) |
 | Coverage | **TODO** (optional: `uv run pytest --cov=app -m "integration or not integration"`, needs `pytest-cov`) |
+| Web app unit tests (Vitest) | 921 in 96 files, all passing (2026-09-30) |
+| Web app end-to-end (Playwright, real backend + demo seed) | 20 passing, 1 known issue (`fixme`), sign-in scenarios skipped until those pages exist |
 
 ## Measured behaviour (from the build notes, `docs/project-context.md` section 15)
 

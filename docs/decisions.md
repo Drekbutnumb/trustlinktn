@@ -30,6 +30,11 @@ Follow these exactly:
 - **Never type passwords** (sudo, GitHub...): give the user the command to run.
 - **Check the real test exit code before committing** (not just the last output line). Commit only when
   asked.
+- **Parallel agents, usage rules (2026-09-30, after a night run hit the 5-hour limit):** the review→fix
+  loop cost ~75 % of that run (69 fixers + 24 reviewers), builders only ~23 %. So: one fixer per feature
+  (never per file), one review round unless high-severity findings, a short shared context (no pasted
+  reports), each agent runs only its own tests, screenshots only in the final check, check the usage
+  limit first and tell the user the real cost before a long run. Model: Fable, unless the user switches.
 - Dev environment: project on Windows, only the services in WSL Ubuntu (see `docs/dev-setup.md`). The
   user got upset when the project was moved into Ubuntu once: never do it.
 
