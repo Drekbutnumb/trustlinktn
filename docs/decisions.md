@@ -784,3 +784,161 @@ its own shape and shows something the feed does not.
   menu line, a thin red border, a red "+" in a ring, the short label "Réclamation" (store: "Signaler"),
   "1 brouillon" with an amber dot when a draft exists. It turns red only under the mouse or keyboard
   focus. It opens the claim window.
+
+## Post page (2026-10-01, first drawing)
+`docs/design/post-desktop.dc.html` (props `role` buyer / store / host, `post` share / question / store /
+mine). It is generated on the home's shell (same head, styles, left menu, top-right controls):
+`make_post.py` was a one-off; from now on edit the file itself.
+- Middle: the whole post (a shared dispute keeps its live card; a store publication keeps photos, price
+  and facts), then the answer box (always there, "Vous répondez en tant que…", the same guard on numbers
+  and label words, "Aidez-moi à rédiger" writes a draft with brackets to fill, Ctrl+Enter), then the
+  answers: sort "Les plus utiles / Les plus récentes", one level of replies, "Utile · n", "Répondre",
+  a "⋯" menu (Signaler, copy the link).
+- What sits on top of the answers, in this order: the store's reply on a shared dispute (pinned, its
+  colour edge, a link to the full answer in the dispute), a reply pinned by the animateur, the answer
+  accepted by the author of the question (green edge).
+- Only the author of a question can accept an answer ("Accepter cette réponse", can be undone).
+- A "moi aussi" keeps its line "sans preuve ne compte pas" + "Déposer ma réclamation".
+- A Derja / Arabizi answer has "Traduire": the translation shows UNDER the original, never in its place.
+- A reply hidden by reports is one line; the animateur (in their own community) can pin a reply or hide
+  it while a moderator decides, from the "⋯" menu.
+- Right side: "Cette discussion" (answers, people, "utile", follow the discussion), "Ce qui compte, ce
+  qui ne compte pas" (per kind of post), the community with its rules, "Dans la même communauté".
+- The home's community feed now opens it ("Ouvrir" and the answers button).
+- BACKEND TO DO: replies one level deep, accepted answer, follow a post, pinned reply by the animateur,
+  translate on demand for replies, the AI reply draft.
+- Post page v2 (user, 2026-10-01; of my design list the user kept 1, 3, 4, 5 and refused "fewer chips",
+  "answers as a conversation with a thread line" and "a seal on the accepted answer"):
+  the post is the hero (a strip "PUBLICATION · #community · when" with the kind on the right, a 25 px
+  title, bigger words for a shared dispute); the answer box is the last row of the post card, one line
+  that opens on click ("Annuler" closes it); colour says who speaks (author = buyer tint, store = seller
+  tint, animateur = amber, everyone else neutral: on the name and as a thin ring around the avatar); on a
+  shared dispute the store's reply sits right under the dispute card, joined to it, not in the list.
+- Post page, replying (user, 2026-10-01): "Répondre" on an answer opens a small box RIGHT UNDER that
+  answer (same guard, Ctrl+Enter, Esc or "Annuler" closes it); the reply lands under it. The box at the
+  bottom of the post is only for an answer to the post itself. A reply to the store's attached reply
+  shows on top of the list with "en réponse à Chic Store".
+- Post page, the basics of an answer box (user, 2026-10-01), in the box of the post and in the small box
+  under an answer: photo (4 at most; sent, then checked: a photo that shows a number is flagged and must
+  be masked or removed before sending), one file (PDF, 5 Mo), emoji, citing a member or a store ("@").
+  An answer shows its photos and its file under its text. BACKEND TO DO: attachments on community
+  replies with the same automatic check as posts (numbers, faces), mentions.
+
+## Marché (shop): decided 2026-10-01 with the user, nothing built
+An extra on top of the validated proposal (the proposal's items still come first). All the backend needs
+of every drawing are now gathered in `docs/backend-todo.md` (block 7 is the shop).
+- **What it is:** verified stores publish products; a signed-in buyer orders on TrustLinkTN. It closes the
+  loop: check the store → order here → the order, the messages and the delivery are recorded → if it goes
+  wrong the proofs already exist → dispute → the store's level.
+- **No money on the site, ever.** Payment at delivery only.
+- **Messages:** only a question on a product before ordering, and the thread of an order. No free chat.
+  A store that asks for money in advance in a message: not blocked, the buyer sees a warning.
+- **Delivery and tracking are the store's:** it connects its own delivery company account (API key);
+  fallback = the store types the tracking number, the buyer confirms reception.
+- **Phone and address:** given to the store for that order only, with the buyer's consent (rule change).
+- **Buyer credibility:** the seller sees it once the order is in an advanced state.
+- **Real names:** the user allows real company names in the demo (it will never be deployed). Used for
+  delivery companies in the delivery connection.
+- **Neutral:** a store's level is computed the same way whether it sells here or not; outside stores stay
+  checkable; sorts are neutral only (newest, price), nothing recommended or paid.
+- **Where:** a third button "Marché" next to Litiges and Communautés at the top of the home.
+- **Feed or boxes (researched 2026-10-01):** both, with a switch, the feed first. A feed is what
+  Tunisian buyers know (Facebook / Instagram) and is good to discover; a grid is good to compare; endless
+  scrolling raises regret and returns (with payment at delivery: refused parcels), so the list ends with
+  "Voir plus", never endless.
+- **Feel:** joyful but still TrustLinkTN: the colour comes from the product photos, small moments (save,
+  flick through photos, "commande passée", parcel received), the parcel as a journey, kind words, the
+  scanner mark on original photos.
+- **Order of the drawings:** 1 the Marché view + the product card, 2 the product page, 3 the order
+  window + the order's page, 4 the store page, 5 the seller's side, 6 the links (share a product in a
+  community, report it, a dispute opened from an order).
+- Products can be shared in a community and reported, like a dispute.
+
+## Marché v2: card, grid, search, product window (2026-10-01, user: "extreme, creative, functional")
+Drawn in `home-desktop.dc.html` (props `feed` = market, `market` = feed / grid). Previews:
+`home-desktop-market.html`, `-market-grid.html`, `-market-store.html`.
+- **Feed card:** the photos keep their real shape (a vertical photo stays vertical) and show as a
+  montage (one big, two small, "+n"); the store floats on the photo as a glass label with its level dot;
+  the name and the price (a price-tag shape) sit on the photo. Under it: "Reçu comme sur la photo : 9
+  acheteurs sur 10" (ten squares), the price history as a fact ("↓ 99 → 89 DT le 28/09"), two lines of
+  description with "… plus", the product sheet as small tags, colour dots, sizes that know the stock
+  (sold out = struck), the real total ("89 + 7 livraison = 96 DT au livreur"). Each card takes a faint
+  light from its photo. A scan line passes on hover (not with reduced motion).
+- **Grid:** every card the same size (user): square photo, two-line name, price tag, store line. Calm
+  until hover: then a glass bar with "Commander" and the question slides up, and moving the mouse across
+  the photo flicks through the photos.
+- **Row of stores on top**, like stories: who published lately, ring = the store's level colour, a click
+  filters. By date, never by rank.
+- **Search:** answers while typing (products, stores), words become filters ("moins de 100", "taille
+  M"), Derja / Arabizi words are understood ("kattan", "sabbat"), search by photo (same product here +
+  where else that photo lives), a filter panel (price, size, 48 h, in stock), active filters as removable
+  chips. The box follows the scroll.
+- **Product window:** a modal with its own address (copy), arrows / ← → for the next product, Esc to
+  close. Left, on black: thumbnails, the photo in its real shape, a zoom under the mouse, and a second
+  tab "Les acheteurs" that shows "annoncé" next to "reçu". Right: store + level, name, price tag, price
+  history, the "comme sur la photo" meter, colours, sizes, delivery to a town (days + fee), the total to
+  give the delivery person, the full description + sheet, the size guide, public questions, the store's
+  numbers, its other products.
+- **Order in two clicks, in the window:** "Commander" → a recap + the consent "je donne mon numéro et mon
+  adresse à cette boutique pour cette commande seulement" → "Confirmer" → "Commande passée". The order's
+  own page (tracking, messages) is still to draw.
+- **A store asking for money first** (drawn on the "Veste en jean" product): its answer stays, with a
+  warning under it.
+- Not drawn yet: comparing products, saved searches, the product card inside a community post.
+
+## Marché v3 (2026-10-01, user decisions)
+- **No real photos in the drawings** (user): pictures come when the real website is coded. The drawings
+  keep coloured placeholders.
+- **The round "stories" row is gone** (user did not like it). In its place: "Arrivés récemment", a strip
+  of small product tiles, each with the shop's small logo and name, its level dot, the price and how long
+  ago. By date, never by rank.
+- **One top zone for the three views:** the scan box (Litiges), the writing box (Communautés) and the
+  product search (Marché) start at the same height. The Marché search is the twin of the scan box: same
+  frame, same mark, typewriter examples, corner marks on focus, a scan line when it understands
+  something, a red "Chercher" that stays off until you type. Three small icons light up for what it
+  understood (a price, a size, a store). Empty and focused, it shows your saved and recent searches.
+- **Saved searches:** "Enregistrer cette recherche" (with an alert) appears when there is something to
+  save; they are listed on the right with a bell and a remove button.
+- **Right side of the Marché:** your order as a journey, your questions, "Enregistrés" as small photo
+  tiles with a "−10 DT" mark when a saved product's price dropped, "Vus récemment", saved searches,
+  "Acheter ici, c'est".
+- **A small message when you save** a product or a search, with "Annuler".
+- **Product window:** the order bar stays at the bottom of the panel (total + the button that follows
+  the step: choose a size → Commander → Confirmer → Suivre la commande).
+- **Comments on products (user):** anyone can comment. One thread holds comments, questions and buyers'
+  words ("Questions" merged into it, my proposal, not refused); filters Tous / Questions / Acheteurs.
+  Each person carries a fact: "a commandé · reçue le 21/09" or nothing. The store's answers are in its
+  colour. A buyer's comment can carry their photo (it feeds "annoncé / reçu"). Same guard on numbers and
+  label words. Comments never change a store's level. The feed card shows the number of comments and the
+  first words of someone who ordered.
+- **A product in a community post:** "En parler dans une communauté" opens the composer with the product
+  joined; the post shows the product's card (photo, name, store, level, "comme sur la photo", price) and
+  a click opens the product window.
+- **Compare:** in the grid, a button on each card picks up to three products; a tray at the bottom, then
+  a table of facts side by side (price, total, delivery, store, level, "comme sur la photo", sizes in
+  stock…). Nothing is ranked or marked "best".
+- Light mode was checked on the Marché feed and the product window.
+- **Header of the home (for the one top zone):** the switch Litiges / Communautés / Marché now sits on
+  the title row, right after "Accueil"; the tabs have their own row under it. So the three views have the
+  same header height and their first box starts at the same place. The small "live" text on the right is
+  shortened ("à jour à l'instant").
+
+## Marché v4 + who sees what (2026-10-01, user decisions)
+- **Who sees what (user):** the Marché is for everyone. A store owner sees it like a buyer and can buy on
+  it. A store gets only small differences there: on the right, its own "À vous" about its orders (to
+  confirm, to prepare, on the way, waiting for the buyer's confirmation) with the buyer's reliability
+  once an order is confirmed on both sides, and the questions waiting. **No numbers or analysis on the
+  Marché.** Everything a store needs lives in its **dashboard** (analysis, order book, products,
+  questions, delivery account…), a page of its own, to draw. Buyers get a **"Mes commandes"** page, to
+  draw. The store's own product on the Marché only carries "Votre produit" and "Modifier".
+- **For everyone, drawn in this pass:**
+  - the product window has save, share (in a community / copy the link) and report in its top bar;
+  - comments on a product work like on the post page: "Utile · n", reply under a comment, report a
+    comment, sort "les plus utiles / les plus récents";
+  - loading shapes for the Marché (each one already in the colour of the photo that is coming) on first
+    load and after a change of order or category; an empty state with "Tout afficher" and "Me prévenir
+    quand ça arrive";
+  - "Reçu comme sur la photo" is explained on a click (who answers, when, from 3 answers, the store can
+    not change it), on the card and in the window;
+  - a sold-out product: greyed photo, "Épuisé", and "Me prévenir quand il revient" in place of
+    "Commander" (card, grid, window).

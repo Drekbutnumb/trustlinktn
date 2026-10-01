@@ -164,7 +164,10 @@ http://127.0.0.1:8765/ — it copies the drawings next to the committed Design-c
 (`docs/design/preview/support.js`), re-reads them on every page load (edit, then refresh), writes the role / viewer / stage variants (`home-desktop-store.html`,
 `dispute-desktop-public.html`, …; the list is `VARIANTS` in the script) and serves them. The generated
 html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not committed.
-**Next:** draw the community post page (one post + its comments), then the store's page, then Enregistrés / Profil, the store screens, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
+- `docs/design/post-desktop.dc.html` (one community post + its answers; props `role`, `post`; first drawing, waiting for the user's feedback).
+- **Backend needs of all the drawings:** `docs/backend-todo.md` (one list, in build order).
+- **Marché (shop)** decided 2026-10-01 (`docs/decisions.md` "Marché (shop)"): drawings in progress, starting with the Marché view of the home.
+**Next:** draw the Marché view and the product card, the product page, the order window, the store's page, then Enregistrés / Profil, the store screens, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 
 ## Frontend (2026-09-30, step 7 in progress)
