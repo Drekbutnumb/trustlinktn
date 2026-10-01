@@ -138,19 +138,33 @@ LEFT: merge into `main` + push, then the design discussion, then the frontend (s
 ## Drawings session (2026-10-01, big PC, `main`)
 Three signed-in screens drawn and revised live with the user; decisions in `docs/decisions.md`
 "Signed-in screens design (2026-10-01)". Nothing of them is built in `frontend/` yet.
-- `docs/design/home-desktop.dc.html` v2 (switch Litiges/Communautés, hub command bar, foldable situation,
-  Twitter-style community composer, right column scrolling, rails per role, saved items, page rules).
+- `docs/design/home-desktop.dc.html` (v6, 2026-10-01: both feeds in one file). Litiges view: the scan box
+  (paste, in-place answer, sticky mini bar), "À vous" v2 (v1 kept behind the prop `avous` = old, the user
+  has not chosen yet), the feed as a thread (day nodes, medium dispute cards that open in place, focus on
+  the border, J / K / O keys, loading shapes, bottom fog), a right side made for the page. Communautés
+  view: composer with the "Litige" mode, post cards, shared disputes, a sidebar. Props `role`, `feed`,
+  `account`, `avous`, `visit`, `load`. Every decision is in `docs/decisions.md`, newest sections last
+  (from "Communautés merged into the home" to the end).
 - `docs/design/verify-desktop.dc.html` (search → scan in place → report as the page; claims list with
   click-through to the thread; En bref with anchors; photo viewer modal).
-- `docs/design/dispute-desktop.dc.html` (the thread; props `viewer` reporter/store/public and `stage`
-  awaiting/contested/resolved/decided).
+- `docs/design/dispute-desktop.dc.html` (the thread, v4: top card that folds the big card, two sides
+  tinted, turns with labelled rules, proposal block, numbered proofs + viewer, ending block; props
+  `viewer` reporter/store/public/guest and `stage` filed/evidence/review/awaiting/unanswered/contested/
+  proposal/resolved/decided). The drawing ↔ backend contract and the versions are in `docs/decisions.md`
+  ("Dispute thread: drawing ↔ backend contract").
+- `docs/design/claim-desktop.dc.html` (the "Déposer une réclamation" window: a modal with its own address;
+  props `role`, `state`) and `docs/design/disputes-desktop.dc.html` (Mes litiges, the list; props `role`,
+  `state`). Both described in `docs/decisions.md`.
+- Communautés: no page of its own. It is the home's Communautés view (`home-desktop.dc.html`, props
+  `feed` disputes / community, `role` buyer / store / host): composer always present, shared disputes,
+  one community open (header + rules), animateur tools. `communities-desktop.dc.html` was merged into it
+  and removed (2026-10-01).
 **Preview locally:** `uv run --no-project python docs/design/preview/serve.py` then open
 http://127.0.0.1:8765/ — it copies the drawings next to the committed Design-canvas runtime
-(`docs/design/preview/support.js`), writes the role / viewer / stage variants (`home-desktop-store.html`,
+(`docs/design/preview/support.js`), re-reads them on every page load (edit, then refresh), writes the role / viewer / stage variants (`home-desktop-store.html`,
 `dispute-desktop-public.html`, …; the list is `VARIANTS` in the script) and serves them. The generated
 html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not committed.
-**Next:** draw the claim wizard ("Déposer une réclamation"), then Mes litiges (list), Communautés full
-page, mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
+**Next:** draw the community post page (one post + its comments), then the store's page, then Enregistrés / Profil, the store screens, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 
 ## Frontend (2026-09-30, step 7 in progress)

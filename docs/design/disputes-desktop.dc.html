@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TrustLinkTN — mes litiges</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#0A0C10}
+a{color:inherit;text-decoration:none}
+input::placeholder{color:var(--faint)}
+a:focus-visible,button:focus-visible{outline:2px solid #E70013;outline-offset:2px}
+button{font-family:inherit;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,background .2s ease,color .2s ease,opacity .2s ease,border-color .2s ease}
+button:active{transform:scale(.99)}
+@keyframes tl-up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes ml-in{0%{opacity:0;transform:translateX(14px)}100%{opacity:1;transform:none}}
+.tl-up{animation:tl-up .35s ease both}
+.ml-pvin{animation:ml-in .28s cubic-bezier(.2,.8,.2,1) both}
+.tl-link{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 6px 0 10px;border-radius:8px;border:1px solid transparent;color:var(--muted)!important;font-size:13px!important;font-weight:600!important;background:transparent;transition:color .2s ease,background .2s ease,border-color .2s ease}
+.tl-link::after{content:"\203A";font-size:17px;line-height:1}
+.tl-link.tl-plain::after{content:none}
+.tl-link:hover{color:var(--text)!important;background:var(--panel2);border-color:var(--line)}
+.hm-wrap{position:relative;max-width:1340px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:36px;box-sizing:border-box}
+.hm-rail{position:sticky;top:0;height:100vh;min-height:720px;max-height:960px;display:flex;flex-direction:column;gap:2px;padding:26px 0 22px;box-sizing:border-box}
+.hm-main{position:relative;min-width:0;padding-bottom:64px;max-width:980px}
+.hm-main::before{content:"";position:absolute;top:0;bottom:0;left:-18px;width:1px;background:linear-gradient(180deg,transparent 0,var(--line) 120px,var(--line) calc(100% - 160px),transparent 100%);pointer-events:none}
+.hm-cta{position:relative;height:52px;border:0;border-radius:14px;background:linear-gradient(160deg,#E70013,#C4000F);color:#FFFFFF;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;display:flex;align-items:center;gap:12px;padding:0 14px 0 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease}
+.hm-cta:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.hm-nav:hover{background:var(--panel2)!important;color:var(--text)!important}
+.hm-ghost:hover{background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line-hi)!important}
+.hm-chip{height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hm-go{background:linear-gradient(160deg,#E70013,#C4000F);border:0;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease}
+.hm-go:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.dp-k{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;color:var(--faint)}
+.dp-rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.dp-vr{width:1px;height:16px;background:var(--line);flex-shrink:0}
+.dp-cell{padding:8px 10px;min-width:0}
+.dp-cell+.dp-cell{border-left:1px solid var(--line2)}
+.dp-val{margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;line-height:1.3;color:var(--text);overflow-wrap:anywhere}
+/* the inbox: a list on the left, the selected dispute on the right */
+.ml-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.ml-btn{display:block;width:100%;border:0;background:transparent;text-align:left;color:var(--text);font-family:inherit}
+.ml-btn:hover{background:var(--band-head)}
+.ml-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:16px;background:var(--card);text-align:left;color:var(--text)}
+.ml-tile:hover{border-color:var(--line-hi)!important}
+.ml-item{display:block;width:100%;text-align:left;color:var(--text);font-family:inherit}
+.ml-item:hover{border-color:var(--line-hi)!important}
+.ml-in{width:100%;box-sizing:border-box;height:38px;padding:0 12px 0 34px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--text);font-family:inherit;font-size:13.5px}
+.ml-in:focus{outline:none;border-color:var(--line-hi);box-shadow:0 0 0 4px rgba(231,0,19,.12)}
+.ml-th{width:20px;height:20px;border-radius:6px;box-sizing:border-box;border:1.5px solid var(--card-solid);background:var(--panel2);margin-left:-7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+@media (max-width:900px){.hm-wrap{grid-template-columns:72px minmax(0,1fr);gap:18px;padding:0 16px}.hm-label{display:none!important}.hm-main::before{left:-9px}.ml-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ml-two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.hm-wrap{grid-template-columns:minmax(0,1fr);padding:0 12px}.hm-rail{display:none}.hm-main::before{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="{{themeStyle}}">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 560px; background: var(--top-glow); pointer-events: none"></div>
+  <div class="hm-wrap">
+    <nav class="hm-rail" aria-label="Menu principal">
+      <a href="#" aria-label="TrustLinkTN — accueil" style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; margin-bottom: 12px; color: var(--text)">
+        <svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true" style="flex-shrink: 0"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.6"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.6"></rect></svg>
+        <span class="hm-label" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">TrustLink<span style="color: var(--red-text)">TN</span></span>
+        <svg class="hm-label" width="24" height="16" viewBox="0 0 300 200" aria-hidden="true" style="border-radius: 3px; flex-shrink: 0"><rect width="300" height="200" fill="#E70013"></rect><circle cx="150" cy="100" r="50" fill="#FFFFFF"></circle><circle cx="150" cy="100" r="38" fill="#E70013"></circle><circle cx="160" cy="100" r="30" fill="#FFFFFF"></circle><polygon points="164,84 167.8,94.8 179.2,95.1 170.1,102 173.4,112.9 164,106.4 154.6,112.9 157.9,102 148.8,95.1 160.2,94.8" fill="#E70013"></polygon></svg>
+      </a>
+      <sc-for list="{{nav}}" as="item" hint-placeholder-count="6">
+        <a href="#" class="hm-nav" aria-current="{{item.current}}" style="{{item.style}}">
+          <span style="position: relative; display: flex; flex-shrink: 0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{item.stroke}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{item.iconStyle}}"><path d="{{item.icon}}"></path></svg>
+            <sc-if value="{{item.hasBadge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -7px; right: -10px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #E70013; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg)">{{item.badge}}</span></sc-if>
+          </span>
+          <span class="hm-label">{{item.label}}</span>
+        </a>
+      </sc-for>
+      <a href="claim-desktop.html" class="hm-cta" aria-label="Déposer une réclamation" style="margin-top: 14px">
+        <span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <span class="hm-label" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Déposer une réclamation</span>
+      </a>
+      <div style="flex-grow: 1; min-height: 16px"></div>
+      <button type="button" class="hm-nav" aria-label="Menu du compte {{nickname}}" style="margin-top: 12px; height: 62px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--text); display: flex; align-items: center; gap: 12px; text-align: left">
+        <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E70013, #7A0010); color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">{{initial}}</span>
+        <span class="hm-label" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; font-size: 14.5px">{{nickname}}</span><span style="font-size: 12.5px; color: var(--muted)">{{roleLabel}}</span></span>
+      </button>
+    </nav>
+
+    <main class="hm-main" id="main">
+      <header style="padding: 26px 0 0">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding-bottom: 14px; background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent) left bottom / 100% 1px no-repeat">
+          <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Mes litiges</h1>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 700; background: var(--panel)">
+              <a href="#" aria-current="true" style="height: 38px; padding: 0 12px; display: flex; align-items: center; background: var(--panel2)">FR</a>
+              <a href="#" lang="ar" style="height: 38px; padding: 0 12px; display: flex; align-items: center; color: var(--muted); font-family: 'IBM Plex Sans Arabic', sans-serif">ع</a>
+              <a href="#" lang="en" style="height: 38px; padding: 0 12px; display: flex; align-items: center; color: var(--muted)">EN</a>
+            </div>
+            <button type="button" onClick="{{toggleTheme}}" aria-label="Changer de mode clair / sombre" style="width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{themeIcon}}"></path></svg></button>
+          </div>
+        </div>
+      </header>
+
+      <!-- four numbers: where everything stands; a click filters the list -->
+      <div class="ml-tiles" role="group" aria-label="Filtrer par état" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px">
+        <sc-for list="{{tiles}}" as="tl" hint-placeholder-count="4">
+          <button type="button" class="ml-tile" aria-pressed="{{tl.on}}" onClick="{{tl.pick}}" style="{{tl.style}}">
+            <span style="display: flex; align-items: baseline; gap: 8px"><span style="{{tl.numStyle}}">{{tl.n}}</span><span style="font-size: 14px; font-weight: 700">{{tl.label}}</span></span>
+            <span style="font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{tl.sub}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <!-- what moved since the last visit -->
+      <sc-if value="{{hasNews}}" hint-placeholder-val="{{true}}">
+        <div class="tl-up" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line2); border-radius: 12px; font-size: 13px">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #E70013; flex-shrink: 0"></span>
+          <strong>Depuis votre dernière visite</strong><span style="color: var(--muted)">{{newsText}}</span>
+          <span style="flex: 1"></span>
+          <button type="button" onClick="{{markSeen}}" class="tl-link tl-plain">Tout marquer comme vu</button>
+        </div>
+      </sc-if>
+
+      <section aria-label="Liste des litiges" style="margin-top: 14px; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <div role="group" aria-label="Lesquels" style="display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel)">
+            <sc-for list="{{scopes}}" as="sc" hint-placeholder-count="4"><button type="button" aria-pressed="{{sc.on}}" onClick="{{sc.pick}}" style="{{sc.style}}">{{sc.label}}</button></sc-for>
+          </div>
+          <div style="position: relative; flex: 1; min-width: 150px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 11px; top: 12px; color: var(--faint)"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg>
+            <input class="ml-in" type="text" value="{{query}}" onChange="{{onQuery}}" placeholder="Une boutique, un titre…" aria-label="Chercher dans mes litiges">
+          </div>
+        </div>
+
+        <!-- one list. A click opens the details right under the row; a second click closes them. -->
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+            <sc-if value="{{r.isHead}}" hint-placeholder-val="{{false}}">
+              <button type="button" onClick="{{r.toggle}}" aria-expanded="{{r.expanded}}" style="display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 0; padding: 0 2px; border: 0; background: transparent; cursor: {{r.cursor}}"><span class="dp-k" style="{{r.kStyle}}">{{r.label}}</span><span aria-hidden="true" class="dp-rule"></span><sc-if value="{{r.foldable}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.chev}}"><path d="M6 9l6 6 6-6"></path></svg></sc-if></button>
+            </sc-if>
+            <sc-if value="{{r.isItem}}" hint-placeholder-val="{{true}}">
+              <div style="{{r.wrap}}">
+                <!-- yours to do: big, with the time left -->
+                <sc-if value="{{r.isBig}}" hint-placeholder-val="{{false}}">
+                  <button type="button" class="ml-btn" aria-expanded="{{r.on}}" aria-label="{{r.aria}}" onClick="{{r.pick}}" style="padding: 12px 12px 10px 16px">
+                    <span style="display: flex; align-items: flex-start; gap: 10px">
+                      <span aria-hidden="true" style="{{r.av34}}"><sc-if value="{{r.isIcon}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.avIcon}}"></path></svg></sc-if><sc-if value="{{r.hasInitials}}" hint-placeholder-val="{{true}}">{{r.initials}}</sc-if></span>
+                      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                        <span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted)"><sc-if value="{{r.unread}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="nouveau" style="width: 7px; height: 7px; border-radius: 50%; background: #E70013; flex-shrink: 0"></span></sc-if><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}} · {{r.scopeTag}}</span></span>
+                        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em">{{r.title}}</span>
+                      </span>
+                      <sc-if value="{{r.hasChip}}" hint-placeholder-val="{{true}}"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 7px; background: var(--warn-bg); color: var(--warn-text); font-weight: 700; font-size: 12px; white-space: nowrap; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.clock}}"></path></svg>{{r.chip}}</span></sc-if>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+                    </span>
+                    <sc-if value="{{r.hasBar}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="display: block; position: relative; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--line2); overflow: hidden"><span style="{{r.barFill}}"></span></span></sc-if>
+                    <span style="display: flex; align-items: center; gap: 10px; margin-top: 8px"><span style="flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.short}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--red-text); white-space: nowrap">{{r.cta}}</span></span>
+                  </button>
+                </sc-if>
+                <!-- running or finished: one slim line -->
+                <sc-if value="{{r.isSlim}}" hint-placeholder-val="{{true}}">
+                  <button type="button" class="ml-btn" aria-expanded="{{r.on}}" aria-label="{{r.aria}}" onClick="{{r.pick}}" style="padding: 9px 12px 9px 12px">
+                    <span style="display: flex; align-items: center; gap: 10px">
+                      <span aria-hidden="true" style="{{r.dotSlot}}"></span>
+                      <span aria-hidden="true" style="{{r.av28}}"><sc-if value="{{r.isIcon}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.avIcon}}"></path></svg></sc-if><sc-if value="{{r.hasInitials}}" hint-placeholder-val="{{true}}">{{r.initials}}</sc-if></span>
+                      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                        <span style="{{r.titleSlim}}">{{r.title}}</span>
+                        <span style="font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}} · {{r.short}}</span>
+                      </span>
+                      <span aria-hidden="true" style="display: inline-flex; align-items: center; padding-left: 7px; flex-shrink: 0"><sc-for list="{{r.thumbs}}" as="th" hint-placeholder-count="2"><span class="ml-th"></span></sc-for></span>
+                      <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0"><sc-for list="{{r.steps}}" as="st" hint-placeholder-count="5"><span style="{{st.mini}}"></span></sc-for></span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+                    </span>
+                  </button>
+                </sc-if>
+                <sc-if value="{{r.isDraft}}" hint-placeholder-val="{{false}}">
+                  <button type="button" class="ml-btn" aria-expanded="{{r.on}}" onClick="{{r.pick}}" style="padding: 12px 12px 12px 16px">
+                    <span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700">{{r.title}}</span><span style="display: block; font-size: 12px; color: var(--muted)">{{r.meta}}</span></span><span aria-hidden="true" style="display: inline-flex; gap: 3px"><sc-for list="{{r.bars}}" as="br" hint-placeholder-count="7"><span style="{{br.style}}"></span></sc-for></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.chev}}"><path d="M6 9l6 6 6-6"></path></svg></span>
+                  </button>
+                </sc-if>
+
+                <!-- the details, right under the row that was clicked -->
+                <sc-if value="{{r.showPv}}" hint-placeholder-val="{{false}}">
+                  <div id="{{r.panelId}}" class="tl-up" style="padding: 12px 14px 14px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                      <span class="hm-chip" style="height: 26px; font-size: 12px"><span aria-hidden="true" style="{{r.pv.dot}}"></span>{{r.pv.status}}</span>
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap"><span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 4px"><sc-for list="{{r.pv.steps}}" as="st" hint-placeholder-count="5"><span style="{{st.style}}"></span></sc-for></span>{{r.pv.stepLabel}}</span>
+                      <span aria-hidden="true" class="dp-vr"></span>
+                      <span style="{{r.pv.badgeStyle}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{r.pv.badgeIconStyle}}"><path d="{{r.pv.badgeIcon}}"></path></svg>{{r.pv.badge}}</span>
+                      <span style="flex: 1"></span>
+                      <sc-if value="{{r.pv.canUnfollow}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{r.pv.unfollow}}" class="tl-link tl-plain">Ne plus suivre</button></sc-if>
+                      <a href="{{r.pv.href}}" class="tl-link">Ouvrir le litige</a>
+                    </div>
+                    <div class="ml-two">
+                      <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+                        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line2); border-radius: 12px"><sc-for list="{{r.pv.facts}}" as="f" hint-placeholder-count="4"><div class="dp-cell"><div class="dp-k">{{f.k}}</div><div class="dp-val">{{f.v}}</div></div></sc-for></div>
+                        <div style="{{r.pv.sidesStyle}}"><sc-for list="{{r.pv.sides}}" as="sd" hint-placeholder-count="2"><div class="dp-cell"><div style="display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: {{sd.color}}"><span aria-hidden="true" style="width: 14px; height: 3px; border-radius: 2px; background: {{sd.color}}"></span>{{sd.name}}</div><div style="margin-top: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sd.v}}</div></div></sc-for></div>
+                        <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k" style="color: var(--muted)">DERNIERS ÉVÉNEMENTS</span><span aria-hidden="true" class="dp-rule"></span></div>
+                        <div style="display: flex; flex-direction: column; gap: 7px">
+                          <sc-for list="{{r.pv.events}}" as="ev" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint); width: 68px; flex-shrink: 0">{{ev.when}}</span><span style="{{ev.textStyle}}">{{ev.text}}</span><sc-if value="{{ev.isNew}}" hint-placeholder-val="{{false}}"><span class="hm-chip" style="height: 19px; font-size: 10.5px; border-color: var(--red-text); color: var(--red-text)">nouveau</span></sc-if></div></sc-for>
+                        </div>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+                        <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k" style="color: var(--muted)">{{r.pv.proofLabel}}</span><span aria-hidden="true" class="dp-rule"></span></div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                          <sc-for list="{{r.pv.proofs}}" as="pf" hint-placeholder-count="4">
+                            <span style="position: relative; flex-shrink: 0; width: 64px; height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); overflow: hidden; color: var(--photo-ink); display: flex; align-items: center; justify-content: center">
+                              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{pf.icon}}"></path></svg>
+                              <span style="position: absolute; left: 3px; top: 3px; height: 15px; padding: 0 4px; border-radius: 4px; background: rgba(0,0,0,.74); color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; display: flex; align-items: center">{{pf.num}}</span>
+                            </span>
+                          </sc-for>
+                        </div>
+                        <!-- what comes next, with its buttons -->
+                        <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--input)">
+                          <div style="display: flex; align-items: flex-start; gap: 12px">
+                            <span aria-hidden="true" style="{{r.pv.ring}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.pv.nextIcon}}"></path></svg></span>
+                            <div style="flex: 1; min-width: 0"><div class="dp-k" style="color: {{r.pv.nextColor}}">{{r.pv.nextK}}</div><div style="{{r.pv.nextStyle}}">{{r.pv.next}}</div></div>
+                          </div>
+                          <sc-if value="{{r.pv.hasActions}}" hint-placeholder-val="{{true}}">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                              <sc-if value="{{r.pv.canAnswer}}" hint-placeholder-val="{{false}}">
+                                <button type="button" onClick="{{r.pv.accept}}" class="hm-go" style="height: 38px; padding: 0 16px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700">Accepter</button>
+                                <button type="button" onClick="{{r.pv.decline}}" class="hm-ghost" style="height: 38px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; background: transparent; color: var(--text); font-size: 13.5px; font-weight: 700">Refuser</button>
+                              </sc-if>
+                              <sc-if value="{{r.pv.hasCta}}" hint-placeholder-val="{{true}}"><a href="{{r.pv.href}}" class="hm-go" style="height: 38px; padding: 0 16px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center">{{r.pv.cta}}</a></sc-if>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{r.showDv}}" hint-placeholder-val="{{false}}">
+                  <div id="{{r.panelId}}" class="tl-up" style="padding: 12px 14px 14px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px">
+                    <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k" style="color: var(--muted)">CE QUI MANQUE ENCORE</span><span aria-hidden="true" class="dp-rule"></span></div>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line2); border-radius: 12px"><sc-for list="{{r.dv.checks}}" as="ck" hint-placeholder-count="4"><div style="{{ck.rowStyle}}"><span aria-hidden="true" style="{{ck.dot}}"></span><span style="{{ck.textStyle}}">{{ck.label}}</span></div></sc-for></div>
+                    <div style="display: flex; gap: 8px"><a href="claim-desktop.html" class="hm-go" style="height: 38px; padding: 0 16px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center">Reprendre</a><button type="button" onClick="{{r.dv.remove}}" class="hm-ghost" style="height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 700">Supprimer</button></div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}">
+          <button type="button" class="hm-ghost" style="margin-top: 10px; width: 100%; height: 40px; border: 1px dashed var(--line-hi); border-radius: 12px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700">Voir 12 litiges terminés plus anciens</button>
+        </sc-if>
+
+        <sc-if value="{{listEmpty}}" hint-placeholder-val="{{false}}">
+          <div class="tl-up" style="margin-top: 16px; padding: 22px 20px; border: 1px dashed var(--line-hi); border-radius: 16px">
+            <span class="dp-k" style="color: var(--muted)">{{emptyK}}</span>
+            <div style="margin-top: 4px; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -0.01em">{{emptyTitle}}</div>
+            <p style="margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); max-width: 560px">{{emptyText}}</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{isNewAccount}}" hint-placeholder-val="{{false}}">
+          <div class="tl-up" style="margin-top: 16px; padding: 28px 24px; border: 1px dashed var(--line-hi); border-radius: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
+            <span class="dp-k" style="color: var(--muted)">AUCUN LITIGE</span>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Rien pour l'instant</div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 560px">Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre. Vous retrouverez ici tous vos litiges, avec ce qui vous attend.</p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px">
+              <a href="claim-desktop-empty.html" class="hm-go" style="height: 42px; padding: 0 16px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center">Déposer une réclamation</a>
+              <a href="verify-desktop.html" class="hm-ghost" style="height: 42px; padding: 0 16px; border: 1px solid var(--line-hi); border-radius: 12px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--text)">Vérifier une boutique</a>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"role":{"editor":"enum","default":"buyer","options":["buyer","store"]},"state":{"editor":"enum","default":"active","options":["active","empty"]},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: null, filter: "all", scope: "all", query: "", sel: null, seen: false, seenIds: [], unfollowed: [], closedOpen: false, dropped: [], answers: {} };
+  }
+  renderVals() {
+    const s = this.state;
+    const dark = (s.theme || this.props.mode || "dark") === "dark";
+    const store = this.props.role === "store";
+    const isNew = this.props.state === "empty";
+    const I = {
+      home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6",
+      verify: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5",
+      claims: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M8.5 13h7M8.5 17h5",
+      users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+      user: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+      book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 0 2 2h13M8 7h7M8 11h5",
+      bookmark: "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z",
+      clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+      sparkles: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z",
+      check: "M5 12.5l4.5 4.5L19 7.5", deal: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5",
+      photo: "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4", chat: "M20 14a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8z", doc: "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h4",
+      sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+      moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+    };
+    const vars = dark ? {
+      "--bg": "#0A0C10", "--panel": "rgba(21,25,32,.9)", "--panel2": "#1E2530", "--input": "#0B0E13", "--card": "rgba(17,21,28,.9)", "--card-solid": "#12161D", "--band-head": "rgba(255,255,255,.05)",
+      "--line": "#2A323E", "--line2": "#1E252E", "--line-hi": "#3E4856", "--text": "#F5F7FA", "--text-soft": "#DCE2EA", "--muted": "#AAB4C2", "--faint": "#8792A2",
+      "--red-text": "#FF4D57", "--green": "#3DDC97", "--blue": "#7C9CFF", "--warn-bg": "rgba(255,181,71,.16)", "--warn-text": "#FFB547", "--ok-line": "rgba(61,220,151,.32)", "--buyer": "#E8B98A", "--seller": "#5CC8DA",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA", "--photo-ink": "rgba(245,247,250,.55)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.14), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(255,255,255,.045) 1px, transparent 1.6px)",
+      "--shadow-md": "0 14px 34px rgba(0,0,0,.4)", "--shadow-sm": "0 4px 12px rgba(0,0,0,.3)",
+    } : {
+      "--bg": "#F4F5F8", "--panel": "rgba(255,255,255,.92)", "--panel2": "#EAEDF2", "--input": "#F7F8FA", "--card": "#FFFFFF", "--card-solid": "#FFFFFF", "--band-head": "rgba(18,21,26,.045)",
+      "--line": "#D7DCE4", "--line2": "#DCE1E8", "--line-hi": "#AEB6C3", "--text": "#12151A", "--text-soft": "#252A33", "--muted": "#3D4553", "--faint": "#59626F",
+      "--red-text": "#C4000F", "--green": "#0B7A5C", "--blue": "#3D57D6", "--warn-bg": "#FFF1D6", "--warn-text": "#8A5A00", "--ok-line": "rgba(11,122,92,.3)", "--buyer": "#8A4B14", "--seller": "#0B6B7C",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA", "--photo-ink": "rgba(18,21,26,.45)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.08), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(18,21,26,.06) 1px, transparent 1.6px)",
+      "--shadow-md": "0 12px 30px rgba(18,21,26,.1)", "--shadow-sm": "0 2px 8px rgba(18,21,26,.06)",
+    };
+    const themeStyle = Object.assign({ position: "relative", minHeight: "100vh", width: "100%", boxSizing: "border-box", backgroundColor: "var(--bg)", backgroundImage: "var(--bg-grid)", backgroundSize: "28px 28px", color: "var(--text)", fontFamily: "'IBM Plex Sans', sans-serif" }, vars);
+
+    // ---------- the disputes of this account ----------
+    const TIER = { amber: "#FFB547", blue: "#7C9CFF", mint: "#3DDC97", review: "#B4BDC9" };
+    const STATUS = { sent: ["Envoyée", TIER.review], proof: ["Preuve demandée", TIER.amber], awaiting: ["En attente de réponse", TIER.review], unanswered: ["Sans réponse", TIER.amber], disputed: ["Contesté", TIER.blue], resolved: ["Résolu", TIER.mint] };
+    const BADGE = {
+      verified: ["Vérifié par un modérateur", I.verify, "var(--green)", "1px solid var(--ok-line)", "var(--text)"],
+      final: ["Revue finale", I.sparkles, "var(--warn-text)", "1px solid var(--warn-text)", "var(--text)"],
+      unverified: ["Non vérifié", I.clock, "var(--muted)", "1px dashed var(--line-hi)", "var(--muted)"],
+      private: ["Privé · jamais public", I.lock, "var(--muted)", "1px dashed var(--line-hi)", "var(--muted)"],
+    };
+    const STEP = ["Déposé", "Vérifié", "Réponse", "Réplique", "Issue"];
+    const SCOPE = { mine: "déposé par vous", about: store ? "sur votre boutique" : "sur vous", followed: "suivi" };
+    const me = (v) => ({ name: "Vous", color: store ? "var(--seller)" : "var(--buyer)", v: v });
+    const ot = (name, v) => ({ name: name, color: store ? "var(--buyer)" : "var(--seller)", v: v });
+    const P = "photo", C = "chat", D = "doc";
+    const buyerItems = [
+      { id: "chic", scope: "mine", group: "need", href: "dispute-desktop.html", ini: "CS", name: "Chic Store", ver: true, title: "Robe reçue dans une autre couleur que la photo", st: "disputed", bd: "verified", step: 3, sides: [me("1 entrée · 4 preuves"), ot("Boutique", "1 réponse · 2 preuves")], chip: "2 j 04 h", gone: 78, short: "À vous de répliquer avant dim. 27 sept.", next: "Répliquez avec vos preuves avant dim. 27 sept., 18:00. Sans réplique, un modérateur tranche.", cta: "Répliquer", unread: true,
+        facts: [["MONTANT", "89 DT"], ["REÇUE", "15/09"], ["TYPE", "Couleur différente"], ["N°", "TL-4F2K"]], events: [["17/09", "La boutique a répondu, avec 2 preuves", true], ["16/09", "Vérifié par un modérateur", false], ["15/09", "Réclamation déposée, 4 preuves", false]], proofs: [P, P, D, C, P, D] },
+      { id: "mode", scope: "mine", group: "need", href: "dispute-desktop-proposal.html", ini: "MX", name: "Mode Sfax", ver: true, title: "Colis marqué « livré », jamais reçu", st: "disputed", bd: "verified", step: 3, sides: [me("1 entrée · 2 preuves"), ot("Boutique", "1 réponse · 1 preuve · 1 proposition")], chip: "4 j 10 h", gone: 56, short: "La boutique propose un accord : échange.", next: "La boutique propose un échange de l'article. N'acceptez qu'après l'avoir reçu : accepter clôt le litige.", cta: "", deal: true, unread: true,
+        facts: [["MONTANT", "64 DT"], ["LIVRAISON", "18/09"], ["TYPE", "Non reçu"], ["N°", "TL-7K2M"]], events: [["24/09", "La boutique propose un accord : échange", true], ["19/09", "La boutique a répondu, avec 1 preuve", false], ["18/09", "Réclamation déposée, 2 preuves", false]], proofs: [C, P, D] },
+      { id: "electro", scope: "mine", group: "need", href: "dispute-desktop-evidence.html", ini: "EB", name: "electro.bizerte.demo", ver: false, title: "Écouteurs jamais livrés", st: "proof", bd: "private", step: 1, sides: [me("1 entrée · 3 preuves")], chip: "", gone: 0, short: "Un modérateur demande une preuve de plus.", next: "Un modérateur demande une capture où la boutique apparaît. Sans elle, la réclamation reste privée.", cta: "Ajouter la preuve", unread: true,
+        facts: [["MONTANT", "45 DT"], ["COMMANDE", "10/09"], ["TYPE", "Non livré"], ["N°", "TL-2H9C"]], events: [["16/09", "Un modérateur demande une preuve de plus", true], ["15/09", "Réclamation déposée, 3 preuves", false]], proofs: [C, D, P] },
+      { id: "montres", scope: "mine", group: "open", href: "dispute-desktop-review.html", ini: "MS", name: "Montres Sousse", ver: false, title: "Précommande payée, montre jamais livrée", st: "awaiting", bd: "final", step: 2, sides: [me("1 entrée · 2 preuves"), ot("Boutique", "pas encore de réponse")], short: "réponse attendue avant le 7 oct.", next: "La boutique a jusqu'au 7 oct. pour répondre avec ses preuves. Un modérateur fait la revue finale.", cta: "",
+        facts: [["MONTANT", "120 DT"], ["PAYÉE", "02/09"], ["TYPE", "Non livré"], ["N°", "TL-9B4T"]], events: [["27/09", "Publié après les vérifications automatiques", false], ["27/09", "Réclamation déposée, 2 preuves", false]], proofs: [C, D] },
+      { id: "promo", scope: "mine", group: "open", href: "dispute-desktop-public.html", ini: "PN", name: "Promo Nabeul", ver: false, title: "Commande annulée, acompte non rendu", st: "awaiting", bd: "unverified", step: 2, sides: [me("1 entrée · 2 preuves"), ot("Boutique", "pas encore de réponse")], short: "réponse attendue avant le 11 oct.", next: "La boutique a jusqu'au 11 oct. pour répondre. Ce litige ne compte pas encore dans son niveau.", cta: "",
+        facts: [["MONTANT", "30 DT"], ["ACOMPTE", "25/09"], ["TYPE", "Non classé"], ["N°", "TL-5Q1D"]], events: [["01/10", "En ligne, non vérifié", false], ["01/10", "Réclamation déposée, 2 preuves", false]], proofs: [C, D] },
+      { id: "num", scope: "mine", group: "open", href: "dispute-desktop-filed.html", ini: "", name: "Numéro •• ••• 202", ver: false, title: "Acompte envoyé, vendeur injoignable", st: "sent", bd: "private", step: 1, sides: [me("1 entrée · 2 preuves")], short: "un modérateur l'examine", next: "Un modérateur examine ce signalement. Un numéro peut être celui d'une personne : il ne sera jamais public.", cta: "",
+        facts: [["MONTANT", "50 DT"], ["ENVOYÉ", "28/09"], ["TYPE", "Non livré"], ["N°", "TL-3M8X"]], events: [["30/09", "Signalement déposé, 2 preuves", false]], proofs: [C, D] },
+      { id: "sport", scope: "mine", group: "closed", href: "dispute-desktop-resolved.html", ini: "SA", name: "Sport Ariana", ver: true, title: "Chaussures reçues dans une autre pointure", st: "resolved", bd: "verified", step: 5, sides: [me("1 entrée · 2 preuves"), ot("Boutique", "1 réponse · 1 preuve")], short: "résolu : échangé · en 4 jours", next: "Résolu : échangé", cta: "", done: true,
+        facts: [["MONTANT", "110 DT"], ["REÇUES", "02/08"], ["TYPE", "Article différent"], ["N°", "TL-1A7R"]], events: [["06/08", "Résolu : échangé, accepté par les deux parties", false], ["03/08", "La boutique a répondu, avec 1 preuve", false], ["02/08", "Réclamation déposée, 2 preuves", false]], proofs: [P, C, D] },
+      { id: "best", scope: "followed", group: "open", href: "dispute-desktop-public.html", ini: "BD", name: "BestDeals TN", ver: false, title: "Montre payée d'avance pendant un live, colis jamais arrivé", st: "unanswered", bd: "verified", step: 2, sides: [ot("Acheteur", "1 entrée · 3 preuves"), ot("Boutique", "pas de réponse")], short: "délai de réponse passé le 22 sept.", next: "La boutique n'a pas répondu dans le délai. Elle peut encore répondre : le litige serait rouvert.", cta: "", unread: true,
+        facts: [["MONTANT", "89 DT"], ["PAYÉE", "12/09"], ["TYPE", "Non livré"], ["N°", "TL-8P3V"]], events: [["23/09", "Vérifié par un modérateur", false], ["22/09", "Délai de réponse passé", true], ["12/09", "Réclamation déposée, 3 preuves", false]], proofs: [C, D, P] },
+    ];
+    const storeItems = [
+      { id: "s1", scope: "about", group: "need", href: "dispute-desktop-store.html", ini: "", name: "Acheteur", ver: false, title: "Robe reçue dans une autre couleur que la photo", st: "awaiting", bd: "verified", step: 2, sides: [ot("Acheteur", "1 entrée · 4 preuves"), me("pas encore de réponse")], chip: "2 j 20 h", gone: 72, short: "À vous de répondre avant sam. 26 sept.", next: "Répondez avec vos preuves avant sam. 26 sept., 12:00. Passé ce délai, une réponse reste possible : elle rouvre le litige.", cta: "Répondre", unread: true,
+        facts: [["MONTANT", "89 DT"], ["LIVRÉE", "15/09"], ["TYPE", "Couleur différente"], ["N°", "TL-4F2K"]], events: [["16/09", "Vérifié par un modérateur : vous avez 10 jours", true], ["15/09", "Réclamation déposée, 4 preuves", false]], proofs: [P, P, D, C] },
+      { id: "s2", scope: "about", group: "open", href: "dispute-desktop-public.html", ini: "", name: "Acheteur", ver: false, title: "Colis jamais reçu, suivi marqué « livré »", st: "disputed", bd: "verified", step: 3, sides: [ot("Acheteur", "1 entrée · 2 preuves"), me("1 réponse · 1 preuve")], short: "réplique de l'acheteur attendue avant le 3 oct.", next: "Vous avez répondu. L'acheteur a jusqu'au 3 oct. pour répliquer ; sans réplique, un modérateur tranche.", cta: "",
+        facts: [["MONTANT", "64 DT"], ["LIVRAISON", "18/09"], ["TYPE", "Non reçu"], ["N°", "TL-7K2M"]], events: [["23/09", "Vous avez répondu, avec 1 preuve", false], ["21/09", "Vérifié par un modérateur", false], ["20/09", "Réclamation déposée, 2 preuves", false]], proofs: [C, P, D] },
+      { id: "s3", scope: "about", group: "closed", href: "dispute-desktop-resolved.html", ini: "", name: "Acheteur", ver: false, title: "Robe reçue dans une autre taille", st: "resolved", bd: "verified", step: 5, sides: [ot("Acheteur", "1 entrée · 3 preuves"), me("1 réponse · 1 preuve")], short: "résolu : remboursé · en 3 jours", next: "Résolu : remboursé", cta: "", done: true,
+        facts: [["MONTANT", "75 DT"], ["LIVRÉE", "21/09"], ["TYPE", "Article différent"], ["N°", "TL-6E5N"]], events: [["24/09", "Résolu : remboursé, accepté par les deux parties", false], ["22/09", "Vous avez répondu, avec 1 preuve", false], ["21/09", "Réclamation déposée, 3 preuves", false]], proofs: [P, P, C, D] },
+      { id: "s4", scope: "mine", group: "open", href: "dispute-desktop-filed.html", ini: "", name: "Acheteur •• ••• 107", ver: false, title: "Colis refusé à la livraison après confirmation", st: "sent", bd: "private", step: 1, sides: [me("1 entrée · 2 preuves")], short: "un modérateur l'examine", next: "Un modérateur examine ce signalement. Il sert aux boutiques vérifiées qui vérifient ce numéro ; il ne sera jamais public.", cta: "",
+        facts: [["FRAIS", "14 DT"], ["REFUSÉ", "20/09"], ["TYPE", "Colis refusé"], ["N°", "TL-0Z4K"]], events: [["20/09", "Signalement déposé, 2 preuves", false]], proofs: [D, C] },
+      { id: "s5", scope: "mine", group: "closed", href: "dispute-desktop-public.html", ini: "CE", name: "ColisExpress", ver: false, title: "Paiements à la livraison encaissés, pas reversés", st: "resolved", bd: "verified", step: 5, sides: [me("1 entrée · 2 preuves"), ot("Société", "1 réponse · 1 preuve")], short: "réglé : montant reversé", next: "Réglé : montant reversé", cta: "", done: true,
+        facts: [["MONTANT", "1 140 DT"], ["PÉRIODE", "01–10/09"], ["TYPE", "Non reversé"], ["N°", "TL-2W6J"]], events: [["25/09", "Réglé : montant reversé, confirmé par vous", false], ["23/09", "La société a répondu, avec 1 preuve", false], ["12/09", "Réclamation déposée, 2 preuves", false]], proofs: [D, C, D] },
+    ];
+    const items = (isNew ? [] : (store ? storeItems : buyerItems)).filter((x) => s.unfollowed.indexOf(x.id) < 0);
+    const draftDefs = isNew || store ? [] : [{ id: "d1", title: "BestDeals TN · sans titre", meta: "tiktok.com/@bestdeals.tn.demo · modifié il y a 2 h", ok: 3 }];
+    const draftList = draftDefs.filter((d) => s.dropped.indexOf(d.id) < 0);
+
+    // ---------- the four numbers, the scope, the search ----------
+    const count = (g) => items.filter((x) => x.group === g).length;
+    const needItems = items.filter((x) => x.group === "need");
+    const soon = needItems.filter((x) => x.chip).map((x) => x.chip)[0];
+    const tileDefs = [
+      ["need", "À vous", count("need"), soon ? "prochain délai : " + soon : count("need") ? "une action vous attend" : "rien ne vous attend", true],
+      ["open", "En cours", count("open"), "en attente de l'autre partie ou d'un modérateur", false],
+      ["closed", "Terminés", count("closed"), "résolus ou décidés", false],
+      ["drafts", "Brouillons", draftList.length, "gardés sur cet appareil", false],
+    ];
+    const tiles = tileDefs.map((t) => { const on = s.filter === t[0]; const hot = t[4] && t[2] > 0; return { n: String(t[2]), label: t[1], sub: t[3], on: on, pick: () => this.setState({ filter: on ? "all" : t[0], sel: on ? null : t[0] === "drafts" && draftList[0] ? draftList[0].id : null }),
+      style: { border: on ? "1px solid var(--text)" : "1px solid var(--line)", boxShadow: hot ? "inset 3px 0 0 #E70013" : "none" },
+      numStyle: { fontFamily: "'Space Grotesk', sans-serif", fontSize: "28px", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: hot ? "var(--red-text)" : "var(--text)" } }; });
+    const scopeDefs = [["all", "Tout"], ["mine", "Déposés par moi"], ["about", store ? "Sur ma boutique" : "Sur moi"], ["followed", "Suivis"]];
+    const scopes = scopeDefs.map((c) => { const on = s.scope === c[0]; return { label: c[1], on: on, pick: () => this.setState({ scope: c[0], sel: null }), style: { height: "30px", padding: "0 10px", border: 0, borderRadius: "7px", fontSize: "12.5px", fontWeight: 700, background: on ? "var(--panel2)" : "transparent", color: on ? "var(--text)" : "var(--muted)", boxShadow: on ? "inset 0 0 0 1px var(--line-hi)" : "none" } }; });
+    const q = s.query.trim().toLowerCase();
+    const visible = items.filter((x) => (s.scope === "all" || x.scope === s.scope) && (!q || (x.name + " " + x.title).toLowerCase().indexOf(q) >= 0));
+    const showGroup = (g) => s.filter === "all" || s.filter === g;
+    const draftsOnly = s.filter === "drafts";
+
+    // ---------- one list; the clicked row opens its details right under it ----------
+    const needList = !draftsOnly && showGroup("need") ? visible.filter((x) => x.group === "need") : [];
+    const openList = !draftsOnly && showGroup("open") ? visible.filter((x) => x.group === "open") : [];
+    const closedList = !draftsOnly && showGroup("closed") ? visible.filter((x) => x.group === "closed") : [];
+    // nothing chosen yet: the first thing that waits for you is open
+    const selId = s.sel === null ? (needList[0] ? needList[0].id : "") : s.sel;
+    const unreadOf = (x) => !!x.unread && !s.seen && s.seenIds.indexOf(x.id) < 0 && x.id !== selId;
+    const openRow = (id) => () => {
+      const closing = selId === id;
+      this.setState({ sel: closing ? "none" : id, seenIds: s.seenIds.concat([id, selId]) });
+      if (!closing) setTimeout(() => { const el = document.getElementById("pv-" + id); if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 90);
+    };
+    const chevOf = (on) => ({ color: "var(--muted)", flexShrink: 0, transition: "transform .25s ease", transform: on ? "rotate(180deg)" : "none" });
+    const av = (x, size) => { const icon = !x.ini; return { width: size + "px", height: size + "px", borderRadius: Math.round(size * 0.3) + "px", flexShrink: 0, boxSizing: "border-box", background: icon ? "transparent" : "var(--avatar-bg)", border: icon ? "1px solid var(--line-hi)" : "0", color: icon ? "var(--muted)" : "var(--avatar-text)", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: size > 30 ? "12px" : "10.5px", display: "flex", alignItems: "center", justifyContent: "center" }; };
+    const stepsOf = (x, edge) => STEP.map((_, i) => ({
+      style: { width: "14px", height: "4px", borderRadius: "2px", background: i < x.step ? "var(--text)" : i === x.step ? edge : "var(--line-hi)" },
+      mini: { width: "9px", height: "3px", borderRadius: "2px", background: i < x.step ? "var(--muted)" : i === x.step ? edge : "var(--line-hi)" } }));
+    const STUB = { steps: [], facts: [], sides: [], events: [], proofs: [], badgeStyle: {}, badgeIconStyle: {}, sidesStyle: {}, ring: {}, nextStyle: {}, dot: {} };
+    const DSTUB = { checks: [], remove: () => {} };
+    const pvOf = (x) => {
+      const need = x.group === "need";
+      const st = STATUS[x.st], bd = BADGE[x.bd];
+      const answered = s.answers[x.id];
+      const closedNow = !!x.done || answered === "accepted";
+      const edge = closedNow ? TIER.mint : need ? "#E70013" : st[1];
+      const nextColor = closedNow ? "var(--green)" : need ? "var(--red-text)" : "var(--muted)";
+      const canAnswer = !!x.deal && !answered;
+      const hasCta = !!x.cta || answered === "declined";
+      return {
+        status: answered === "accepted" ? "Résolu" : st[0], dot: { width: "8px", height: "8px", borderRadius: "50%", background: answered === "accepted" ? TIER.mint : st[1], flexShrink: 0 },
+        steps: stepsOf(closedNow ? Object.assign({}, x, { step: 5 }) : x, edge), stepLabel: closedNow ? "Terminé" : (x.step + 1) + "/5 · " + STEP[x.step],
+        badge: bd[0], badgeIcon: bd[1], badgeIconStyle: { color: bd[2] },
+        badgeStyle: { height: "24px", padding: "0 8px", borderRadius: "7px", boxSizing: "border-box", border: bd[3], color: bd[4], fontSize: "11.5px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "5px", whiteSpace: "nowrap" },
+        href: x.href, facts: x.facts.map((f) => ({ k: f[0], v: f[1] })), sides: x.sides,
+        sidesStyle: { display: "grid", gridTemplateColumns: "repeat(" + x.sides.length + ", minmax(0, 1fr))", border: "1px solid var(--line2)", borderRadius: "12px" },
+        events: (answered === "accepted" ? [["à l'instant", "Accord accepté : litige clos", true]] : answered === "declined" ? [["à l'instant", "Proposition refusée", true]] : []).concat(x.events).slice(0, 3).map((e) => ({ when: e[0], text: e[1], isNew: e[2] && !s.seen, textStyle: { flex: 1, minWidth: 0, color: e[2] && !s.seen ? "var(--text)" : "var(--text-soft)", fontWeight: e[2] && !s.seen ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } })),
+        proofLabel: "PREUVES · " + x.proofs.length, proofs: x.proofs.map((k, i) => ({ num: "P" + (i + 1), icon: I[k] })),
+        nextK: closedNow ? "ISSUE" : need ? "À VOUS" : "EN ATTENTE", nextColor: nextColor, nextIcon: closedNow ? I.check : x.deal && !answered ? I.deal : I.clock,
+        next: answered === "accepted" ? "Résolu : échangé" : answered === "declined" ? "Proposition refusée. Répliquez avec vos preuves ; sans réplique, un modérateur tranche." : x.next,
+        nextStyle: closedNow ? { marginTop: "2px", fontFamily: "'Space Grotesk', sans-serif", fontSize: "20px", fontWeight: 700, letterSpacing: "-0.01em" } : { marginTop: "2px", fontSize: "13.5px", lineHeight: 1.5, color: "var(--text-soft)" },
+        ring: { width: "34px", height: "34px", borderRadius: "50%", flexShrink: 0, boxSizing: "border-box", border: "1.5px solid " + nextColor, color: nextColor, display: "flex", alignItems: "center", justifyContent: "center" },
+        canAnswer: canAnswer, accept: () => this.setState({ answers: Object.assign({}, s.answers, { [x.id]: "accepted" }) }), decline: () => this.setState({ answers: Object.assign({}, s.answers, { [x.id]: "declined" }) }),
+        hasCta: hasCta, cta: answered === "declined" ? "Répliquer" : x.cta, hasActions: canAnswer || hasCta,
+        canUnfollow: x.scope === "followed", unfollow: () => this.setState({ unfollowed: s.unfollowed.concat([x.id]), sel: "none" }),
+      };
+    };
+    const item = (x) => {
+      const need = x.group === "need";
+      const st = STATUS[x.st];
+      const answered = s.answers[x.id];
+      const closedNow = !!x.done || answered === "accepted";
+      const edge = closedNow ? TIER.mint : need ? "#E70013" : st[1];
+      const on = selId === x.id;
+      const unread = unreadOf(x);
+      const shadow = [];
+      if (need || on) shadow.push("inset 3px 0 0 " + edge);
+      if (on) shadow.push("var(--shadow-md)");
+      return {
+        isHead: false, isItem: true, isBig: need, isSlim: !need, isDraft: false, on: on, pick: openRow(x.id), panelId: "pv-" + x.id,
+        aria: x.title + " — " + x.name + " — " + st[0], showPv: on, showDv: false, pv: on ? pvOf(x) : STUB, dv: DSTUB,
+        wrap: { borderRadius: need ? "16px" : "13px", overflow: "hidden", border: on ? "1px solid var(--line-hi)" : need ? "1px solid var(--line)" : "1px solid var(--line2)", background: on ? "var(--card-solid)" : need ? "var(--card)" : "transparent", boxShadow: shadow.join(", ") || "none", transition: "border-color .2s ease, box-shadow .2s ease" },
+        name: x.name, title: x.title, scopeTag: SCOPE[x.scope], short: answered === "accepted" ? "accord accepté : litige clos" : answered === "declined" ? "proposition refusée : à vous de répliquer" : x.short,
+        unread: unread, isIcon: !x.ini, hasInitials: !!x.ini, initials: x.ini, avIcon: x.name.indexOf("•") >= 0 ? I.lock : I.user,
+        av34: av(x, 34), av28: av(x, 28),
+        hasChip: !!x.chip && !answered, chip: x.chip, hasBar: !!x.gone && !answered, cta: on ? "" : answered ? "Voir" : x.deal ? "Voir la proposition" : x.cta,
+        barFill: { position: "absolute", left: 0, top: 0, bottom: 0, width: (x.gone || 0) + "%", borderRadius: "2px", background: (x.gone || 0) >= 70 ? "#E70013" : "var(--warn-text)" },
+        titleSlim: { fontSize: "13.5px", fontWeight: unread || on ? 700 : 600, color: unread || on ? "var(--text)" : "var(--text-soft)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+        dotSlot: { width: "7px", height: "7px", borderRadius: "50%", flexShrink: 0, background: unread ? "#E70013" : "transparent" },
+        thumbs: x.proofs.slice(0, 3).map(() => ({})), steps: stepsOf(x, edge), chev: chevOf(on),
+      };
+    };
+    const head = (label, color, foldable, toggle, isOpen) => ({ isHead: true, isItem: false, label: label, kStyle: { color: color }, foldable: foldable, toggle: toggle, expanded: isOpen, cursor: foldable ? "pointer" : "default", chev: chevOf(isOpen) });
+    const closedOpen = s.closedOpen || s.filter === "closed";
+    const showDrafts = (s.filter === "all" || draftsOnly) && draftList.length > 0 && s.scope === "all" && !q;
+    const rows = [];
+    if (needList.length) { rows.push(head("À VOUS · " + needList.length, "var(--red-text)", false, () => {}, true)); needList.forEach((x) => rows.push(item(x))); }
+    if (openList.length) { rows.push(head("EN COURS · " + openList.length, "var(--muted)", false, () => {}, true)); openList.forEach((x) => rows.push(item(x))); }
+    if (closedList.length) { rows.push(head("TERMINÉS · " + closedList.length, "var(--muted)", s.filter !== "closed", () => this.setState({ closedOpen: !s.closedOpen }), closedOpen)); if (closedOpen) closedList.forEach((x) => rows.push(item(x))); }
+    if (showDrafts) {
+      rows.push(head("BROUILLONS · SUR CET APPAREIL", "var(--muted)", false, () => {}, true));
+      draftList.forEach((d) => { const on = selId === d.id; rows.push({
+        isHead: false, isItem: true, isBig: false, isSlim: false, isDraft: true, on: on, pick: openRow(d.id), panelId: "pv-" + d.id, showPv: false, showDv: on, pv: STUB, title: d.title, meta: d.meta, chev: chevOf(on),
+        wrap: { borderRadius: "14px", overflow: "hidden", border: on ? "1px solid var(--line-hi)" : "1px dashed var(--line-hi)", background: on ? "var(--card-solid)" : "var(--card)", boxShadow: on ? "var(--shadow-md)" : "none" },
+        bars: Array.from({ length: 7 }, (_, i) => ({ style: { width: "10px", height: "3px", borderRadius: "2px", background: i < d.ok ? "var(--green)" : "var(--line-hi)" } })),
+        dv: { remove: () => this.setState({ dropped: s.dropped.concat([d.id]), sel: "none" }),
+          checks: [["La boutique est reconnue", true], ["Un titre et un récit", false], ["Les preuves requises", true], ["La date de l'incident", false], ["Qui verra quoi : compris", true], ["Infos personnelles masquées", false]].map((c, i) => ({ label: c[0], dot: { width: "8px", height: "8px", borderRadius: "50%", flexShrink: 0, background: c[1] ? "var(--green)" : "var(--line-hi)" }, textStyle: { fontSize: "13px", color: c[1] ? "var(--muted)" : "var(--text)", fontWeight: c[1] ? 400 : 600 }, rowStyle: { display: "flex", alignItems: "center", gap: "10px", minHeight: "36px", padding: "0 12px", borderTop: i > 1 ? "1px solid var(--line2)" : "none", borderLeft: i % 2 ? "1px solid var(--line2)" : "none" } })) },
+      }); });
+    }
+    const listEmpty = rows.length === 0;
+    const scopeHas = (c) => items.some((x) => x.scope === c);
+    const em = q ? ["AUCUN RÉSULTAT", "Rien pour « " + s.query.trim() + " »", "Essayez le nom de la boutique ou un mot du titre."]
+      : draftsOnly ? ["AUCUN BROUILLON", "Pas de brouillon en attente", "Une réclamation commencée puis fermée est gardée ici, sur cet appareil."]
+      : s.scope === "about" && !scopeHas("about") ? (store ? ["AUCUN LITIGE", "Aucune réclamation sur votre boutique", "Quand un acheteur en dépose une, elle arrive ici avec votre délai pour répondre."] : ["RIEN SUR VOUS", "Aucune réclamation ne vous concerne", "C'est une bonne nouvelle. Si une boutique vérifiée signale votre numéro, vous le verrez ici et vous pourrez répondre avec vos preuves."])
+      : s.scope === "followed" && !scopeHas("followed") ? ["AUCUN SUIVI", "Vous ne suivez aucun litige", "Sur un litige public, « Suivre » vous prévient à chaque nouvelle entrée."]
+      : s.scope === "mine" && !scopeHas("mine") ? ["AUCUNE RÉCLAMATION", "Vous n'avez rien déposé", "Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre."]
+      : s.filter === "need" ? ["RIEN À FAIRE", "Rien ne vous attend", "Vous serez prévenu dès qu'une réponse, une proposition ou une décision arrive."]
+      : ["RIEN ICI", "Aucun litige pour ce choix", "Changez le filtre, la portée ou la recherche."];
+    // a long history: the older ones come on demand
+    const hasMore = !isNew && !store && closedOpen && closedList.length > 0 && !q;
+
+    const news = items.filter((x) => unreadOf(x)).length;
+    const needAll = count("need");
+    const navStyle = (on) => ({ display: "flex", alignItems: "center", gap: "14px", height: "48px", padding: "0 14px", borderRadius: "12px", fontSize: "16px", fontWeight: on ? 700 : 600, color: on ? "var(--text)" : "var(--muted)", background: on ? "var(--panel2)" : "transparent", position: "relative" });
+    const navDefs = [["Accueil", I.home, 0], ["Vérifier", I.verify, 0], ["Mes litiges", I.claims, needAll]].concat(store ? [["Commandes", I.book, 2], ["Ma boutique", I.verify, 1]] : []).concat([["Communautés", I.users, 0], ["Enregistrés", I.bookmark, 0], ["Profil", I.user, 0]]);
+    const nav = navDefs.map((n) => { const on = n[0] === "Mes litiges"; return { label: n[0], icon: n[1], hasBadge: n[2] > 0, badge: String(n[2]), current: on ? "page" : null, style: navStyle(on), stroke: on ? 2.4 : 2, iconStyle: on ? { color: "#E70013" } : {} }; });
+
+    return {
+      themeStyle: themeStyle, icons: I, nav: nav,
+      nickname: isNew ? "@yassine" : store ? "@chic_owner" : "@amira", initial: isNew ? "Y" : store ? "C" : "A", roleLabel: store ? "Boutique vérifiée" : "Compte acheteur",
+      toggleTheme: () => this.setState({ theme: dark ? "light" : "dark" }), themeIcon: dark ? I.sun : I.moon,
+      tiles: tiles, hasNews: news > 0, newsText: news + (news > 1 ? " litiges ont bougé" : " litige a bougé") + ".", markSeen: () => this.setState({ seen: true }),
+      scopes: scopes, query: s.query, onQuery: (e) => this.setState({ query: e.target.value, sel: null }),
+      rows: rows, listEmpty: listEmpty && !isNew, isNewAccount: isNew, emptyK: em[0], emptyTitle: em[1], emptyText: em[2], hasMore: hasMore,
+    };
+  }
+}
+</script>
+</body>
+</html>

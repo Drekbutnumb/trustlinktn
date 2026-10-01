@@ -14,9 +14,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parent
 VARIANTS = {  # file stem -> {suffix: {prop: value}}
-    "home-desktop": {"store": {"role": "store"}, "new": {"account": "new"}},
+    "home-desktop": {"store": {"role": "store"}, "new": {"account": "new"}, "avous-old": {"avous": "old"}, "again": {"visit": "again"}, "loading": {"load": "loading"}, "community": {"feed": "community"},
+                     "community-host": {"feed": "community", "role": "host"}, "community-store": {"feed": "community", "role": "store"}},
     "verify-desktop": {"store": {"role": "store"}},
-    "dispute-desktop": {"public": {"viewer": "public"}, "store": {"viewer": "store", "role": "store", "stage": "awaiting"},
+    "disputes-desktop": {"store": {"role": "store"}, "empty": {"state": "empty"}},
+    "claim-desktop": {"empty": {"state": "empty"}, "duplicate": {"state": "duplicate"}, "masking": {"state": "masking"},
+                      "ready": {"state": "ready"}, "blocked": {"state": "blocked"}, "sent": {"state": "sent"},
+                      "store": {"role": "store"}, "store-ready": {"role": "store", "state": "ready"}},
+    "dispute-desktop": {"public": {"viewer": "public"}, "guest": {"viewer": "guest"},
+                        "store": {"viewer": "store", "stage": "awaiting"},
+                        "filed": {"stage": "filed"}, "filed-store": {"viewer": "store", "stage": "filed"},
+                        "evidence": {"stage": "evidence"}, "review": {"viewer": "public", "stage": "review"},
+                        "unanswered": {"viewer": "store", "stage": "unanswered"}, "proposal": {"stage": "proposal"},
                         "resolved": {"stage": "resolved"}, "decided": {"stage": "decided"}},
 }
 
@@ -48,10 +57,28 @@ def build() -> list[str]:
     return pages
 
 
+class Handler(SimpleHTTPRequestHandler):
+    """Serves the preview folder; the drawings are re-read on every page load."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(HERE), **kwargs)
+
+    def do_GET(self):
+        if self.path.split("?")[0].endswith((".html", "/")):
+            build()  # edit a .dc.html, refresh the page: no restart
+        super().do_GET()
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, *args):  # quiet
+        pass
+
+
 if __name__ == "__main__":
     pages = build()
     print("\n".join(pages))
     ThreadingHTTPServer.allow_reuse_address = True
-    handler = lambda *a, **k: SimpleHTTPRequestHandler(*a, directory=str(HERE), **k)  # noqa: E731
-    print("serving http://127.0.0.1:8765/  (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", 8765), handler).serve_forever()
+    print("serving http://127.0.0.1:8765/  (Ctrl+C to stop; edit a drawing, then refresh)")
+    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()

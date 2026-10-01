@@ -520,3 +520,267 @@ Same tokens, rail, header controls and components as the landing; build from the
   cards "Même boutique, même problème ? → Déposer ma réclamation" and "Vous êtes cette boutique ? →
   Vérifier ma boutique". Masked version = hatched words + « masqué » chips; the two parties and staff
   see originals.
+
+## Dispute thread: drawing ↔ backend contract (2026-10-01, agreed with the user; TO DO, nothing built)
+Rule of thumb: what the user decided on purpose in the drawing wins and the backend follows; what the
+drawing invented by accident follows the backend; numbers come from settings, never from the page.
+The page never decides anything itself: every button and state comes from an API field.
+- **Turns (drawing wins):** the two parties write in turns. Backend to do: today there are no turns
+  (`entry_types_allowed` in `services/claims.py` only caps entries per side).
+- **2 entries per turn (user, 2026-10-01; first said 3, then lowered to 2):** the first entry of a turn
+  (the claim, a reply) passes the turn at once. The party keeps ONE more entry for that turn, an "ajout",
+  usable even while it is the other side's turn, to add a fact or a proof it forgot (entries can't be
+  edited). Still open: how many turns each side gets (`thread_max_rounds_per_side` = 3 today).
+- **A deadline per turn (drawing wins):** each turn has a clock, also the buyer's; when it runs out a
+  moderator steps in. Backend to do: `response_deadline` exists only for the reported side.
+- **Day counts (settings):** the page shows the date the API sends. Wanted defaults: 10 days to answer
+  (today `default_response_window_days` = 14), 7 days to appeal (today `appeal_window_days` = 30).
+- **Settlement (backend wins):** a proposal is its own block in the thread, no text or proof needed; the
+  other side clicks Accepter / Refuser (`open_resolution.can_answer`). The drawing's "Proposer un accord"
+  button stays as the way in. Redraw: today it sits inside the composer and needs text + proof.
+- **Public masked version (drawing wins):** masked text, masked copies of the files, public thread and
+  feed endpoints. The biggest backend job; the evidence + lookup-only hard rules are rewritten first.
+- **Replies go public like claims:** the other party sees a reply at once; the public sees it at once
+  when nothing sensitive is found (marked "non vérifié"), else after a moderator masked it.
+- **Who reads:** the "public" view is for signed-in people who are not a party (their real profile chip,
+  nothing highlighted in the rail) and for people without an account (read-only, "Se connecter / Créer
+  un compte" instead of the profile chip and the red button).
+- **Drawing v2 (2026-10-01, `dispute-desktop.dc.html`, waiting for the user's review):** the composer is
+  the last block of the thread (no separate "à vous de répondre" line), turn labels on the thread, system
+  lines small (the automatic checks fold into one line), proofs numbered P1, P2… (checks and replies
+  point at them), a proposal block with Accepter / Refuser, the band gets five progress bars and an
+  Originaux / Vue publique switch for the two parties, facts row under the title, proof viewer (same
+  window as the Vérifier photo viewer, with compare), composer: "Aidez-moi à rédiger", numbers shown as
+  "sera masqué" (only label words block), "Aperçu public" before publishing. New props: `viewer`
+  reporter / store / public / guest, `stage` filed / evidence / review / awaiting / unanswered /
+  contested / proposal / resolved / decided (variants in `docs/design/preview/serve.py`).
+- **Drawing v3 (2026-10-01, same file):** the two sides are told apart by a tint (`--buyer` sand,
+  `--seller` teal: name, avatar ring, thread line under their entries; a key under the card header);
+  labelled rules on the thread (VÉRIFICATION, TOUR 1, TOUR 2, ISSUE); facts as a strip with dividers;
+  each entry's proofs in one sunken rail with its label (PREUVES · P1 À P4); thin dividers in the band
+  and the footer; the thread ends with one block (Résolu : remboursé in green, or the moderator's
+  decision in blue with its written reason, the key dates and "Faire appel"), which replaces the last
+  node and the separate "closed" line.
+- **Drawing v4 (2026-10-01, same file): the top card folds the big card.** Open (two rows, sticky):
+  store, dispute title, status, the five progress bars, a chevron; then the state badge, the clock with
+  a short sentence, follow / save / share and the Originaux / Vue publique switch. Folded, the top card
+  grows and stands alone, with no message text and no image: facts (type, amount, order dates, dispute
+  number), one line per side in its tint (entries, proofs, last date), the last event, and what comes
+  next with its button (Répliquer / Répondre opens the thread on the composer; Accepter / Refuser for
+  an open proposal; the outcome in large type once closed) plus "Ouvrir le fil". The big card stays the
+  centre and keeps its own header.
+
+## Claim window: "Déposer une réclamation" (2026-10-01, first drawing, waiting for the user's review)
+`docs/design/claim-desktop.dc.html` (prop `state`: empty / progress / masking / ready / sent).
+- **A modal that is also a page:** it opens over the page where the red button was pressed (dimmed),
+  and has its own address (`/claims/new`), so links, refresh and "back" work. Second modal of the app
+  after the photo viewer (user agreed to try it).
+- The draft saves by itself; closing with something written asks "Garder le brouillon ?".
+- Two columns. Left, one form that grows: 1 Qui (boutique / société de livraison / acheteur, the last
+  one locked for non-stores; the link resolves to the store), 2 Ce qui s'est passé (free story, "Mettre
+  en forme" = the AI helper proposes the factual text, title, date, amount, type; numbers shown as
+  "sera masqué", label words block), 3 Les preuves (what is expected, tiles numbered P1…, a "Masquer"
+  step per sensitive capture), 4 Avant d'envoyer (who will see what: one checkbox).
+- Masking a capture opens **inside the same window** (suggested zones in dashes, click to mask), never
+  a modal on a modal. The reporter masks; the store and staff keep the original.
+- Right: the live public preview of the dispute card, the checklist of what is still missing, and what
+  happens next. Footer: progress bars, "Il manque : …", the red button off until everything is ready.
+- After sending: "En ligne, marquée « non vérifiée »" or "Un modérateur vérifie le masquage", then
+  "Voir le litige" (the dispute page, just-filed state).
+- **Claim window v2 (2026-10-01, user's choices):** four parts, the one being filled open (red edge),
+  a finished one folded to one line with a green check; "Voir mon texte d'origine" / "Reprendre mon
+  texte" after "Mettre en forme"; the helper's missing facts as chips that go to the field; the right
+  side is the real dispute card (tints, facts strip, proof rail); the web address is out of the header;
+  "what happens next" moved to the sent screen; the checklist on the right jumps to the part; the
+  footer keeps the bars, the count and the button. Props: `role` buyer / store, `state` empty /
+  progress / duplicate / masking / ready / blocked / sent.
+- **Who can report whom (user):** a buyer reports a store, a number or wallet, or a delivery company;
+  a store reports a buyer or a delivery company. A number and a buyer are people: the window says "Pas
+  de version publique" and shows who will see what instead of the public card.
+- **An open dispute with the same store is said, never blocked (user):** it may be another order or
+  another problem; the notice links to the open dispute. BACKEND TO DO: today `POST /claims` answers
+  409 `duplicate_claim` (one active claim per reporter and target); it must allow a separate claim for
+  another incident.
+- Also drawn: the proof list changes with the reported side and the type, an upload in progress, a
+  refused file (one line with the reason), the daily limit (banner, draft kept, send off).
+- Not drawn on purpose (user): opening from an order with the fields prefilled; starting from the
+  screenshots.
+- BACKEND TO DO for this window: drafts (saved on the device for the demo), reporter-side masking
+  (today only moderators add redaction boxes), the helper's "missing facts" shown to the reporter.
+
+## Mes litiges: the list (2026-10-01, first drawing, waiting for the user's review)
+`docs/design/disputes-desktop.dc.html` (props `role` buyer / store, `state` active / empty).
+The inbox of one account, not the public feed (Accueil) and not one dispute (Litige).
+- Tabs with counts: Mes réclamations, Sur moi (a store: Sur ma boutique, shown first), Suivis,
+  Brouillons; a red dot on a tab that holds something to do. Search by store or title.
+- Rows in three groups under labelled rules: À VOUS (red edge, the clock, a red button), EN COURS,
+  TERMINÉS; filter chips Tous / À vous / En cours / Terminés.
+- Each row is the folded top card of its dispute: store, title, status, the five progress bars, then
+  the state badge (Vérifié / Revue finale / Non vérifié / Privé), one count per side in its tint, and
+  what comes next. The whole row opens the dispute. A number or a buyer shows a lock and "Privé".
+- Brouillons: kept on the device, with the 7 progress bars, Reprendre and Supprimer.
+- Empty states per tab; a new account gets "Déposer une réclamation" and "Vérifier une boutique".
+- **Mes litiges v2: an inbox (2026-10-01, user asked for a major step; replaces the list of cards).**
+  Four number tiles on top (À vous, En cours, Terminés, Brouillons) that filter on click, in place of
+  the tabs and chips; a line "Depuis votre dernière visite" with "Tout marquer comme vu"; a small scope
+  switch (Tout / Déposés par moi / Sur moi or Sur ma boutique / Suivis) and the search. Two panes:
+  the list on the left in three sizes (À vous: big cards with a bar showing how much of the delay is
+  gone; En cours: one slim line each, with a dot when something is new, small proof squares and mini
+  progress bars; Terminés: folded into one line), and on the right the selected dispute: facts, one
+  count per side, the last three events, the proofs, and what comes next with its buttons (Répliquer,
+  Accepter / Refuser for an open proposal) plus "Ouvrir le litige". A draft shows what is still missing.
+- **Mes litiges v3 (user):** no fixed preview pane. One list; a click opens the details right under the
+  clicked row (one open at a time, a second click closes it, the page scrolls to it). By default the
+  first dispute that waits for you is open.
+- **Mes litiges, last touches:** opening a row marks it as seen (the "new" dot and the count go
+  down); "Ne plus suivre" in the details of a followed dispute; each empty list says why in its own
+  words (Sur moi: "Aucune réclamation ne vous concerne"); a fact wraps on two lines, never cut; "Voir
+  12 litiges terminés plus anciens" under the finished ones; checked in light mode.
+
+## Communautés page + who runs a community (2026-10-01, user decisions; first drawing)
+`docs/design/communities-desktop.dc.html` (props `role` buyer / store / host, `view` one / all / share).
+Same post card, composer surface and right column as the home (Communautés view), so the two stay in sync.
+- **Who creates:** an admin (as today). Members can **propose** one (name + subject); an admin decides,
+  with a reason. BACKEND TO DO: the proposal (today only `createCommunity` for admins).
+- **Who moderates:** the automatic filters, members' reports (hidden after enough of them), and the
+  platform's moderators who decide with a written reason, as today. NEW: an **animateur** per community,
+  a member named by an admin, who can pin a post and hide one until a moderator looks; nothing else (no
+  ban, no private data, no final decision). BACKEND TO DO: the role and its two actions.
+- **Sharing a dispute in a community (user):** any member can share a PUBLIC dispute (stores, delivery
+  companies) as a post; the dispute's card is embedded and stays live (its state changes there when it
+  changes in the dispute). Members and verified stores comment under the post; the dispute thread
+  itself stays for the two parties and moderators. One post per dispute per community. A private
+  report (a number, a buyer) can never be shared. The reported store is told and its reply is pinned
+  first. A "moi aussi" comment gets "Déposer ma réclamation": comments never touch a store's level.
+- **A party who shares its own dispute posts under its own pseudo, no choice (user):** in the dispute
+  it stays "Acheteur"; in the community everybody knows it is theirs. The composer says so before
+  publishing.
+- Also drawn: a line for a post hidden by reports, the composer's way out when a label or a number is
+  typed ("Déposer une réclamation avec ce texte"), the tab "Litiges partagés", "Qui fait quoi".
+- BACKEND TO DO: a post kind that references a claim (needs the public disputes first), the pinned
+  store reply.
+
+## Communautés merged into the home (2026-10-01, user decision)
+One community screen only: the home's Communautés view. `communities-desktop.dc.html` is removed.
+- Kept from the home: the 3 columns, the Litiges / Communautés switch, the composer's shape, "Votre
+  situation" on the right (now one line per item + "Tout voir").
+- Brought from the Communautés page: the post cards (flat buttons with counts, the "⋯" menu, the first
+  replies in the feed, the shared dispute as a live card, role tags, pin, hidden-by-reports line,
+  animateur tools), the tab "Litiges partagés", the header of the picked community, its rules (right
+  column, folded), "Proposer une communauté" (in the Communautés card on the right).
+- Sharing a dispute is a third composer mode ("Litige"): the title field becomes "Choisir un litige"
+  (public / non vérifié / privé greyed / déjà partagé), the picked dispute sits where the title was,
+  the notice "Publié avec votre pseudo" and the button "Partager avec mon pseudo".
+- Composer, before typing: "Vous publiez en tant que…", a teaching placeholder per community, three
+  quick-start chips, labelled tools (Photo, Aperçu), the rule line under the tools, "il manque : …".
+- The rail's "Communautés" opens this same screen with the switch on Communautés.
+- A pin goes first only inside its own community, not in "Toutes".
+- New preview variants: `home-desktop-community`, `-community-host`, `-community-store`.
+
+## Communautés view: the right side (2026-10-01, user: "boring copies")
+A sidebar, not a stack of cards: one raised strip, then open sections under thin rules. Each block has
+its own shape and shows something the feed does not.
+- "À vous": the most urgent item only, its time bar, "Répondre", "+ 2 autres" (opens Mes litiges).
+- One community open: its week in numbers (members, posts, questions answered), a 7-day bar chart
+  (today in red), the rules folded. Its name / about / animateur stay above the feed only.
+- "Pour vous ici": a number + what it is; a click shows it in the feed (shared, unanswered, followed).
+- "Vos communautés": one line each with the week as small bars and today's new posts; "À découvrir"
+  (dashed) for the others with Rejoindre; "Proposer une communauté".
+- "Sujets de la semaine": tags sized by volume; a tag filters the feed. Subjects only, never stores or
+  people (nothing is ranked).
+- "Boutiques à suivre" and the old Communautés card stay on the Litiges view only.
+- BACKEND TO DO: per-community week counts + answered rate, "new since last visit", post subjects
+  (from the AI classification), the "for you" counters.
+
+## Home, Litiges view v3 (2026-10-01, user decisions)
+- "Votre situation" is renamed "À vous" (same name as on the Communautés side) and keeps its card. The
+  thing with a deadline gets a ring that empties + its text + "Répondre"; the other things are one line
+  each, done in place ("Oui, reçue" → confirmed, "Annuler"); news that need nothing sit in a "Pour info"
+  line and are NOT counted. Closed, the header shows the urgent thing as a pill; the bottom edge of the
+  card is its time bar. A store gets small filters (Tout / Litiges / Commandes / Boutique).
+- The claim card stays (the user wants it): three choices "Une boutique / Un numéro ou un portefeuille /
+  Une société de livraison" (store: "Un acheteur / Une société de livraison") open the claim window, the
+  four parts of the window are shown as steps, a draft can be resumed.
+- Dispute cards: a post of medium size (about 520 px, was 700 to 970): store, state, the claim (3 lines),
+  proof tiles, a strip (5 steps, what happens now, one line per side), the fact about the store, the
+  buttons. A click on the text or "Voir plus" opens it in place (full text, bigger tiles, "le fil en
+  bref"); one open at a time. The turns, the writing and the proof viewer stay on the dispute page.
+- Buttons like the community posts: "Suivre · n" (follows THIS dispute), "Enregistrer", "Partager"
+  (in a community / copy the link), "Voir plus", "Ouvrir". The "⋯" menu: Pourquoi je vois ça, Suivre
+  cette boutique, Pas intéressé (one line, can be undone), Signaler.
+- Sharing from the feed: ANYONE can share a public dispute in a community (assumed, to confirm with the
+  user). Not your dispute: no "partie au litige" tag, the notice says it is shown as it is; your own
+  dispute: forced pseudo, as decided before.
+- Right side, made for this page: "Vos échéances" (7 days, a dot per day, red = you, grey = you wait),
+  "Mes litiges" as four numbers, "Lire un litige" (the three states + the four edge colours; a click
+  filters the feed), "Chez les boutiques suivies" (what changed) + stores to follow as chips, "Cette
+  semaine sur TrustLinkTN" (filed, answered in time, resolved + 7-day bars). A store keeps "Ma boutique"
+  and gets "Vérifier un acheteur avant d'expédier". The old lists (my claims, stores to follow,
+  communities) are gone from this view.
+- Also: "3 nouveaux litiges" pill, the masking sentence is now a chip, "Vous avez tout vu".
+- Side colours (buyer / seller) now follow the theme (they were dark-only values in the shared cards).
+- BACKEND TO DO: follow a dispute (not only a store), "why this dispute" reason, "not interested",
+  deadlines of the next 7 days, weekly platform counters, changes at followed stores.
+
+## Home, Litiges view v4: "À vous" v2 + no claim card (2026-10-01, user decisions)
+- "À vous" v2 is the default; v1 stays in the drawing so the user can go back (prop `avous` = old,
+  preview `home-desktop-avous-old.html`). The user is NOT sure about v2 yet: do not delete v1.
+  - Closed: one bar you can act on (small ring, "Répondre à Chic Store · avant jeu. 18:00", "+1" for
+    the other things, the red "Répondre").
+  - Open: the title says the state ("Bonjour @amira. Une réponse avant jeudi."); the urgent thing shows
+    what you answer to (the other side's last entry + its proof); "Commande à confirmer" is a small
+    order card (product, price, number).
+  - It starts closed after the first visit of the day (prop `visit` = again, `home-desktop-again.html`).
+- The claim card under it is removed (the user did not like it). Filing a claim is offered where the
+  need is: (1) the verify box (empty: "Déposer une réclamation"; a store link or a number typed: a
+  claim on it, already filled), (2) a "+ Réclamation" button in the feed title row with the kinds and
+  the draft, (3) "Même problème ?" on each dispute card (store already filled). The red button in the
+  left menu stays.
+- The one filter row (tabs + platforms + states) is postponed by the user.
+
+## Home, Litiges view v5: quieter reds, cards, scan box (2026-10-01, user decisions)
+- Reds: the "Vérifier" button is off (grey) until something is typed or pasted. In "À vous" the red
+  buttons are outlined and turn red only while the mouse (or keyboard focus) is on the card. The "+" of
+  "Réclamation" is an outline.
+- Dispute cards (same card, enhanced): a case strip on top (number, when, type chip, amount chip); a
+  short state badge ("Vérifié", full text on hover); the reporter line shows "1 entrée · 3 preuves";
+  **the other voice** under the proofs (the first words of the store's answer with its colour edge, or a
+  dashed empty slot "n'a pas encore répondu"); the five steps + what happens now; **an ending you can
+  see** for finished disputes (green "Résolu : remboursé", blue for a moderator outcome) in place of the
+  steps; non-verified disputes have slightly dimmer text. Picture tiles for proofs are kept. About
+  555 to 590 px.
+- Scan box (same box, enhanced): a "Coller" button; three small icons (boutique / numéro / produit) that
+  light up with what is recognised (they replace the two chips); a known store answers in place in one
+  line (level, facts, "Voir le rapport"), an unknown one says "Nouvelle sur notre radar", a number never
+  shows anything in place; viewfinder corners on focus and one pass of a scan line when a link or number
+  is recognised (not played with reduced motion); a small scan bar stays at the top of the feed once the
+  big box is out of sight. The help sentence and "Essayer" stay (the user dropped the "less before the
+  feed" idea).
+- BACKEND TO DO: a light "known store" lookup for the in-place answer (public tier + 2 or 3 facts),
+  public case numbers, claim type + amount on the public card.
+
+## Home, Litiges feed v6: thread, focus, keys, loading (2026-10-01, user decisions)
+- The feed is a thread: disputes are grouped by day ("Aujourd'hui", "Hier", "Cette semaine": a node on
+  the thread, the name, the count); between two disputes of the same day a short line with a bead in
+  the colour of the next dispute's state. "Pour vous" keeps its own order inside each day.
+- Focus: the light is ON THE BORDER of the card, never in its middle (the user refused a wash inside the
+  card): on hover the border takes the dispute's state colour with a soft glow around it (the left edge
+  stays). Open or reached with the keyboard: a stronger border glow, four viewfinder corner marks around the
+  card (same idea as the scan box), and the other cards dim (they come back on hover).
+- Keys: J next, K previous, O opens / closes, Esc lets go. Never while typing in a field. The hint sits
+  on the first day line.
+- Loading: grey card shapes (same thread, same card skeleton) on first load and for a moment after a
+  tab or filter change; `home-desktop-loading.html` holds it for 4 seconds, then shows the feed. The count says "chargement…".
+- No dimming in the feed (user, 2026-10-01): non-verified disputes keep full-strength text (the dashed
+  border, the badge and the note say the state), and the cards around an open one are not dimmed.
+- An open dispute card closes when the user clicks anywhere outside it (user, 2026-10-01); a click on
+  another card's text opens that one instead.
+- Feed focus, last word (user, 2026-10-01): NO corner marks around a focused card (border colour + a
+  light glow only); any focus (open, or picked with J / K) goes off on a click anywhere else.
+- A thin fog at the bottom of the screen, over the feed column only: the next dispute comes out of it as
+  the user scrolls (page-colour fade + a 2.5 px blur + two very slow mist layers; still with reduced
+  motion; a card with an open menu rises above it).
+- The rail button (user, 2026-10-01, replaces the "one red CTA" of the locked section): the size of a
+  menu line, a thin red border, a red "+" in a ring, the short label "Réclamation" (store: "Signaler"),
+  "1 brouillon" with an amber dot when a draft exists. It turns red only under the mouse or keyboard
+  focus. It opens the claim window.

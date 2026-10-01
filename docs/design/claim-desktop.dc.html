@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TrustLinkTN — déposer une réclamation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#0A0C10}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:2px solid #E70013;outline-offset:2px}
+button{font-family:inherit;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,background .2s ease,color .2s ease,opacity .2s ease,border-color .2s ease}
+button:active{transform:scale(.98)}
+.tl-link{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 6px 0 10px;border-radius:8px;border:1px solid transparent;color:var(--muted)!important;font-size:13px!important;font-weight:600!important;text-decoration:none;background:transparent;transition:color .2s ease,background .2s ease,border-color .2s ease}
+.tl-link::after{content:"\203A";font-size:17px;line-height:1}
+.tl-link.tl-plain::after{content:none}
+.tl-link:hover{color:var(--text)!important;background:var(--panel2);border-color:var(--line)}
+@keyframes tl-up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes tl-pop{0%{opacity:0;transform:scale(.7)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes cl-rise{0%{opacity:0;transform:translateY(22px) scale(.985)}100%{opacity:1;transform:none}}
+@keyframes cl-seal{0%{opacity:0;transform:scale(.6) rotate(-14deg)}70%{transform:scale(1.06) rotate(0)}100%{opacity:1;transform:scale(1)}}
+@keyframes cl-spin{to{transform:rotate(360deg)}}
+.tl-up{animation:tl-up .35s ease both}
+.tl-pop{animation:tl-pop .45s .05s cubic-bezier(.2,.9,.3,1.3) both}
+.cl-rise{animation:cl-rise .45s cubic-bezier(.2,.8,.2,1) both}
+.cl-seal{animation:cl-seal .6s .1s cubic-bezier(.2,.9,.3,1.3) both}
+.cl-spin{animation:cl-spin .9s linear infinite}
+.hm-ghost:hover{background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line-hi)!important}
+.hm-chip{height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hm-go{position:relative;background:linear-gradient(160deg,#E70013,#C4000F);border:0;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease,opacity .2s ease}
+.hm-go:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.hm-go[aria-disabled="true"]{transform:none;background:var(--panel2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.hm-kbd{height:20px;padding:0 6px;border:1px solid var(--line);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);display:inline-flex;align-items:center}
+.hm-mask{display:inline-block;vertical-align:-2px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--mask) 0 5px,var(--mask2) 5px 8px)}
+.dp-k{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;color:var(--faint)}
+.dp-rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.dp-vr{width:1px;height:16px;background:var(--line);flex-shrink:0}
+.dp-ink{display:inline-block;border-radius:3px;background:var(--paper-ink);opacity:.55}
+.dp-soon{display:inline-block;padding:0 6px;border-radius:5px;border:1px dashed var(--warn-text);color:var(--warn-text);font-family:'JetBrains Mono',monospace;font-size:12px}
+.dp-cell{padding:8px 10px;min-width:0}
+.dp-cell+.dp-cell{border-left:1px solid var(--line2)}
+.dp-val{margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the claim window */
+.cl-in{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--text);font-family:inherit;font-size:15px}
+.cl-in::placeholder,.cl-ta::placeholder{color:var(--faint)}
+.cl-in:focus,.cl-ta:focus{outline:none;border-color:var(--line-hi);box-shadow:0 0 0 4px rgba(231,0,19,.12)}
+.cl-ta{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--text);font-family:inherit;font-size:15px;line-height:1.6;resize:none;display:block}
+.cl-lab{display:block;margin:0 0 6px;font-size:13px;font-weight:700}
+.cl-opt{font-weight:400;color:var(--muted)}
+.cl-col{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.cl-col::-webkit-scrollbar{width:6px}.cl-col::-webkit-scrollbar-thumb{background:var(--line-hi);border-radius:3px}
+.cl-sk{display:block;border-radius:6px;background:var(--line2)}
+.cl-sug{border:0;background:transparent;color:inherit;font:inherit;padding:0 3px;border-radius:4px;outline:1.5px dashed var(--warn-text);outline-offset:1px;cursor:pointer}
+.cl-head{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 12px 0 14px;border:0;background:transparent;color:var(--text);text-align:left}
+.cl-next{align-self:flex-end;height:36px;padding:0 14px;border:1px solid var(--line-hi);border-radius:10px;background:transparent;color:var(--text);font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.cl-row:hover{background:var(--panel2)!important}
+@media (max-width:900px){.cl-body{grid-template-columns:minmax(0,1fr)!important}.cl-side{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="{{themeStyle}}">
+  <!-- the page behind: where the red button was pressed. It stays, dimmed. -->
+  <div aria-hidden="true" style="max-width: 1340px; margin: 0 auto; padding: 26px 32px; display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 36px; box-sizing: border-box">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px">
+        <svg width="30" height="30" viewBox="0 0 34 34" fill="none"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.6"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.6"></rect></svg>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">TrustLink<span style="color: var(--red-text)">TN</span></span>
+      </div>
+      <span class="cl-sk" style="width: 60%; height: 16px; margin: 6px 14px"></span><span class="cl-sk" style="width: 48%; height: 16px; margin: 6px 14px"></span><span class="cl-sk" style="width: 66%; height: 16px; margin: 6px 14px"></span><span class="cl-sk" style="width: 55%; height: 16px; margin: 6px 14px"></span>
+      <span style="height: 52px; border-radius: 14px; background: linear-gradient(160deg,#E70013,#C4000F)"></span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px; max-width: 960px">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">{{behindTitle}}</div>
+      <div style="height: 150px; border: 1px solid var(--line); border-radius: 20px; background: var(--card)"></div>
+      <div style="height: 260px; border: 1px solid var(--line); border-radius: 20px; background: var(--card)"></div>
+      <div style="height: 200px; border: 1px solid var(--line); border-radius: 20px; background: var(--card)"></div>
+    </div>
+  </div>
+
+  <!-- closed in the drawing: a way back -->
+  <sc-if value="{{isClosed}}" hint-placeholder-val="{{false}}">
+    <div class="tl-up" style="position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--line-hi); border-radius: 14px; background: var(--card-solid); box-shadow: var(--shadow-lg); font-size: 13.5px">
+      <span>{{closedText}}</span>
+      <button type="button" onClick="{{reopen}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700">Rouvrir</button>
+    </div>
+  </sc-if>
+
+  <!-- the window: a modal with its own address (/claims/new), so links, refresh and "back" work -->
+  <sc-if value="{{isOpen}}" hint-placeholder-val="{{true}}">
+  <div role="presentation" style="position: fixed; inset: 0; z-index: 60; background: var(--scrim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 24px">
+    <div role="dialog" aria-modal="true" aria-label="Déposer une réclamation" class="cl-rise" style="position: relative; width: 100%; max-width: 1120px; height: min(840px, calc(100vh - 48px)); display: flex; flex-direction: column; border: 1px solid var(--line-hi); border-radius: 20px; background: var(--card-solid); box-shadow: var(--shadow-lg); overflow: hidden">
+      <span aria-hidden="true" style="position: absolute; left: 20px; right: 20px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--hi), transparent)"></span>
+
+      <!-- header strip -->
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; background: var(--band-head); border-bottom: 1px solid var(--line)">
+        <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(160deg,#E70013,#C4000F); color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 6px 16px rgba(231,0,19,.35)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <div style="min-width: 0">
+          <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap">Déposer une réclamation</h1>
+          <div style="font-size: 12px; color: var(--muted); white-space: nowrap">{{headSub}}</div>
+        </div>
+        <span style="flex: 1"></span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: var(--green)"></span>{{draftText}}</span>
+        <button type="button" onClick="{{askClose}}" aria-label="Fermer" title="Fermer · Échap" class="hm-ghost" style="width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+
+      <!-- closing with something written: never lose it -->
+      <sc-if value="{{closing}}" hint-placeholder-val="{{false}}">
+        <div role="alertdialog" aria-label="Garder le brouillon ?" class="tl-up" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); font-size: 13.5px">
+          <strong>Garder le brouillon ?</strong><span style="color: var(--text-soft)">Il reste sur cet appareil, dans « Mes litiges ».</span>
+          <span style="flex: 1"></span>
+          <button type="button" onClick="{{keepClose}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 9px; background: var(--card-solid); color: var(--text); font-size: 13px; font-weight: 700">Garder et fermer</button>
+          <button type="button" onClick="{{dropClose}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700">Supprimer</button>
+          <button type="button" onClick="{{stay}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700">Continuer</button>
+        </div>
+      </sc-if>
+
+      <!-- the account cannot send right now: said at the top, the draft is kept -->
+      <sc-if value="{{blocked}}" hint-placeholder-val="{{false}}">
+        <div role="alert" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); font-size: 13.5px; line-height: 1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--warn-text); flex-shrink: 0; margin-top: 2px"><path d="{{icons.clock}}"></path></svg><span><strong>Limite du jour atteinte : 3 réclamations déposées aujourd'hui.</strong> Votre brouillon est gardé ; vous pourrez l'envoyer demain.</span></div>
+      </sc-if>
+
+      <!-- sent -->
+      <sc-if value="{{isSent}}" hint-placeholder-val="{{false}}">
+        <div class="tl-up" style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center">
+          <span aria-hidden="true" class="cl-seal" style="width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--green); color: var(--green); display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></span>
+          <div class="dp-k" style="color: var(--green)">RÉCLAMATION ENVOYÉE · N° TL-4F2K</div>
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{sentTitle}}</div>
+          <div style="display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; margin-top: 6px"><span class="dp-k" style="color: var(--muted)">ENSUITE</span><span aria-hidden="true" class="dp-rule"></span></div>
+          <div style="display: flex; flex-direction: column; gap: 8px; text-align: left; max-width: 520px">
+            <sc-for list="{{sentSteps}}" as="ss" hint-placeholder-count="3">
+              <div style="display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--text-soft)"><span aria-hidden="true" style="{{ss.dot}}"></span><span><strong style="color: var(--text)">{{ss.k}}</strong> {{ss.v}}</span></div>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 10px">
+            <a href="dispute-desktop-filed.html" class="hm-go" style="height: 44px; padding: 0 18px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center">Voir le litige</a>
+            <button type="button" onClick="{{dropClose}}" class="hm-ghost" style="height: 44px; padding: 0 16px; border: 1px solid var(--line-hi); border-radius: 12px; background: transparent; color: var(--text); font-size: 14px; font-weight: 700">Fermer</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isForm}}" hint-placeholder-val="{{true}}">
+      <div class="cl-body" style="flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr)">
+
+        <!-- left: four parts. The one being filled is open; a finished one folds to one line. -->
+        <sc-if value="{{showForm}}" hint-placeholder-val="{{true}}">
+        <div class="cl-col" style="padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 10px">
+
+          <!-- 1 · who -->
+          <section style="{{s1.wrap}}">
+            <button type="button" class="cl-head" onClick="{{s1.toggle}}" aria-expanded="{{s1.open}}">
+              <span aria-hidden="true" style="{{s1.mark}}"><sc-if value="{{s1.done}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></sc-if><sc-if value="{{s1.todo}}" hint-placeholder-val="{{true}}">1</sc-if></span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15.5px; font-weight: 700">Qui</span>
+              <span style="{{s1.sumStyle}}">{{s1.summary}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{s1.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{s1.open}}" hint-placeholder-val="{{true}}">
+              <div class="tl-up" style="padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+                <div role="group" aria-label="Qui signalez-vous ?" style="display: flex; gap: 6px; flex-wrap: wrap">
+                  <sc-for list="{{kinds}}" as="kd" hint-placeholder-count="3"><button type="button" aria-pressed="{{kd.on}}" onClick="{{kd.pick}}" class="hm-ghost" style="{{kd.style}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{kd.icon}}"></path></svg>{{kd.label}}</button></sc-for>
+                </div>
+                <sc-if value="{{isCompanyKind}}" hint-placeholder-val="{{false}}">
+                  <div><span class="cl-lab">La société de livraison</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{companies}}" as="co" hint-placeholder-count="2"><button type="button" aria-pressed="{{co.on}}" onClick="{{co.pick}}" class="hm-ghost" style="{{co.style}}">{{co.label}}</button></sc-for></div></div>
+                </sc-if>
+                <sc-if value="{{isTypedKind}}" hint-placeholder-val="{{true}}">
+                  <div>
+                    <label class="cl-lab" for="cl-link">{{linkLabel}}</label>
+                    <sc-if value="{{isNumberKind}}" hint-placeholder-val="{{false}}"><div style="display: flex; gap: 6px; margin-bottom: 8px"><sc-for list="{{providers}}" as="pv" hint-placeholder-count="3"><button type="button" aria-pressed="{{pv.on}}" onClick="{{pv.pick}}" class="hm-ghost" style="{{pv.style}}">{{pv.label}}</button></sc-for></div></sc-if>
+                    <input id="cl-link" class="cl-in" type="text" value="{{link}}" onChange="{{onLink}}" placeholder="{{linkPh}}" style="font-family: 'JetBrains Mono', monospace; font-size: 14px">
+                    <sc-if value="{{linkHint}}" hint-placeholder-val="{{false}}"><p style="margin: 6px 2px 0; font-size: 12.5px; color: var(--muted)">{{linkHintText}}</p></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{hasTarget}}" hint-placeholder-val="{{true}}">
+                  <div class="tl-up" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--input)">
+                    <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; background: var(--avatar-bg); color: var(--avatar-text); font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center">{{target.initials}}</span>
+                    <div style="flex: 1; min-width: 0">
+                      <div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700">{{target.name}}<sc-if value="{{target.verified}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Propriétaire vérifié" style="display: flex; color: var(--red-text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.verify}}"></path></svg></span></sc-if><span style="font-weight: 400; font-size: 12.5px; color: var(--muted)">{{target.platform}}</span></div>
+                      <div style="font-size: 12px; color: var(--muted)">{{target.fact}}</div>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--green)"><path d="{{icons.check}}"></path></svg>
+                  </div>
+                </sc-if>
+                <!-- an open dispute with the same store: said, never blocked (it may be another order) -->
+                <sc-if value="{{hasDup}}" hint-placeholder-val="{{false}}">
+                  <div class="tl-up" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 12px; box-shadow: inset 3px 0 0 var(--warn-text)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--warn-text); flex-shrink: 0; margin-top: 2px"><path d="{{icons.info}}"></path></svg>
+                    <div style="flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.5"><strong>Vous avez déjà un litige ouvert avec cette boutique.</strong><div style="color: var(--muted)">« Robe reçue dans une autre couleur que la photo » · contesté. Même commande ? Ajoutez plutôt une entrée dans ce litige. Autre commande ou autre problème ? Continuez ici : ce sera une réclamation séparée.</div></div>
+                    <a href="dispute-desktop.html" class="tl-link" style="flex-shrink: 0">Ouvrir ce litige</a>
+                  </div>
+                </sc-if>
+                <sc-if value="{{isPrivateKind}}" hint-placeholder-val="{{false}}">
+                  <p style="margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.5; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="{{icons.lock}}"></path></svg><span>{{privateNote}}</span></p>
+                </sc-if>
+                <button type="button" class="cl-next hm-ghost" onClick="{{go2}}">Continuer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+              </div>
+            </sc-if>
+          </section>
+
+          <!-- 2 · what happened -->
+          <section style="{{s2.wrap}}">
+            <button type="button" class="cl-head" onClick="{{s2.toggle}}" aria-expanded="{{s2.open}}">
+              <span aria-hidden="true" style="{{s2.mark}}"><sc-if value="{{s2.done}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></sc-if><sc-if value="{{s2.todo}}" hint-placeholder-val="{{true}}">2</sc-if></span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15.5px; font-weight: 700; white-space: nowrap">Ce qui s'est passé</span>
+              <span style="{{s2.sumStyle}}">{{s2.summary}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{s2.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{s2.open}}" hint-placeholder-val="{{false}}">
+              <div class="tl-up" style="padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+                <div>
+                  <label class="cl-lab" for="cl-story">Racontez avec vos mots <span class="cl-opt">· derja, français, arabe</span></label>
+                  <textarea id="cl-story" class="cl-ta" rows="4" value="{{story}}" onChange="{{onStory}}" placeholder="Ce que vous avez commandé, ce que vous avez reçu, ce qu'on vous a répondu. Les dates si vous les avez." style="height: 112px"></textarea>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                    <button type="button" onClick="{{format}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.sparkles}}"></path></svg>Mettre en forme</button>
+                    <sc-if value="{{hasOriginal}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{toggleOriginal}}" aria-expanded="{{showOriginal}}" class="tl-link tl-plain">{{originalLabel}}</button></sc-if>
+                    <span style="flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted)">{{formatNote}}</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint)">{{storyCount}}</span>
+                  </div>
+                  <!-- your own words are kept: one click brings them back -->
+                  <sc-if value="{{showOriginal}}" hint-placeholder-val="{{false}}">
+                    <div class="tl-up" style="margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--input)">
+                      <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k">VOTRE TEXTE D'ORIGINE</span><span aria-hidden="true" class="dp-rule"></span><button type="button" onClick="{{restore}}" class="tl-link tl-plain">Reprendre mon texte</button></div>
+                      <p style="margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text-soft)">{{original}}</p>
+                    </div>
+                  </sc-if>
+                  <!-- what the helper could not find: one click goes to the field -->
+                  <sc-if value="{{hasAsks}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; color: var(--muted)"><span>L'aide n'a pas trouvé :</span><sc-for list="{{asks}}" as="aq" hint-placeholder-count="1"><button type="button" onClick="{{aq.go}}" class="hm-ghost" style="height: 28px; padding: 0 10px; border: 1px dashed var(--line-hi); border-radius: 999px; background: transparent; color: var(--text); font-size: 12.5px; font-weight: 700">{{aq.label}}</button></sc-for></div></sc-if>
+                  <sc-if value="{{hasNums}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; color: var(--muted)"><span>{{numsLabel}}</span><sc-for list="{{nums}}" as="nm" hint-placeholder-count="1"><span class="dp-soon">{{nm.t}}</span></sc-for></div></sc-if>
+                  <sc-if value="{{hasBad}}" hint-placeholder-val="{{false}}"><div role="alert" class="tl-up" style="margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--red-text)">Pas d'étiquette : <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600">{{badText}}</span>. Décrivez les faits ; les preuves parlent.</div></sc-if>
+                </div>
+                <div>
+                  <label class="cl-lab" for="cl-title">Titre <span class="cl-opt">· le fait, en une ligne</span></label>
+                  <input id="cl-title" class="cl-in" type="text" value="{{title}}" onChange="{{onTitle}}" placeholder="{{titlePh}}">
+                </div>
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px">
+                  <div><label class="cl-lab" for="cl-date">Date de l'incident</label><input id="cl-date" class="cl-in" type="text" value="{{date}}" onChange="{{onDate}}" placeholder="jj/mm/aaaa" style="font-family: 'JetBrains Mono', monospace; font-size: 14px"></div>
+                  <div><label class="cl-lab" for="cl-amount">Montant <span class="cl-opt">· facultatif</span></label><div style="position: relative"><input id="cl-amount" class="cl-in" type="text" value="{{amount}}" onChange="{{onAmount}}" placeholder="0" style="font-family: 'JetBrains Mono', monospace; font-size: 14px; padding-right: 44px"><span aria-hidden="true" style="position: absolute; right: 12px; top: 14px; font-size: 13px; font-weight: 700; color: var(--muted)">DT</span></div></div>
+                </div>
+                <div>
+                  <span class="cl-lab">Type <span class="cl-opt">· facultatif ; il choisit les preuves demandées</span></span>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{types}}" as="ty" hint-placeholder-count="4"><button type="button" aria-pressed="{{ty.on}}" onClick="{{ty.pick}}" class="hm-ghost" style="{{ty.style}}">{{ty.label}}</button></sc-for></div>
+                </div>
+                <button type="button" class="cl-next hm-ghost" onClick="{{go3}}">Continuer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+              </div>
+            </sc-if>
+          </section>
+
+          <!-- 3 · proofs -->
+          <section style="{{s3.wrap}}">
+            <button type="button" class="cl-head" onClick="{{s3.toggle}}" aria-expanded="{{s3.open}}">
+              <span aria-hidden="true" style="{{s3.mark}}"><sc-if value="{{s3.done}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></sc-if><sc-if value="{{s3.todo}}" hint-placeholder-val="{{true}}">3</sc-if></span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15.5px; font-weight: 700; white-space: nowrap">Les preuves</span>
+              <span style="{{s3.sumStyle}}">{{s3.summary}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{s3.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{s3.open}}" hint-placeholder-val="{{false}}">
+              <div class="tl-up" style="padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k">{{wantedTitle}}</span><span aria-hidden="true" class="dp-rule"></span></div>
+                <div style="display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 12px">
+                  <sc-for list="{{wanted}}" as="wt" hint-placeholder-count="3">
+                    <div style="{{wt.rowStyle}}">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{wt.iconStyle}}"><path d="{{wt.icon}}"></path></svg>
+                      <span style="flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600">{{wt.label}}</span>
+                      <span class="hm-chip" style="{{wt.tagStyle}}">{{wt.tag}}</span>
+                      <sc-if value="{{wt.missing}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{wt.add}}" class="hm-ghost" style="height: 30px; padding: 0 10px; border: 1px dashed var(--line-hi); border-radius: 8px; background: transparent; color: var(--text); font-size: 12.5px; font-weight: 700">Ajouter</button></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+                <sc-if value="{{hasProofs}}" hint-placeholder-val="{{true}}">
+                  <div style="padding: 10px 10px 8px; border: 1px solid var(--line2); border-radius: 14px; background: var(--input)">
+                    <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px">
+                      <sc-for list="{{proofs}}" as="ev" hint-placeholder-count="2">
+                        <div class="tl-pop" style="flex-shrink: 0; width: 168px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-solid); overflow: hidden">
+                          <div style="position: relative; height: 92px; overflow: hidden; background: var(--panel2)">
+                            <sc-if value="{{ev.loading}}" hint-placeholder-val="{{false}}"><div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted)"><span aria-hidden="true" class="cl-spin" style="width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--line-hi); border-top-color: var(--text)"></span>Envoi…</div></sc-if>
+                            <sc-if value="{{ev.isChat}}" hint-placeholder-val="{{true}}">
+                              <div style="position: absolute; inset: 0; padding: 26px 9px 9px; display: flex; flex-direction: column; gap: 6px">
+                                <div style="display: flex; align-items: center; gap: 6px"><span class="{{ev.mk}}" style="width: 14px; height: 14px; border-radius: 50%"></span><span class="{{ev.mk}}" style="width: 54px; height: 8px"></span></div>
+                                <span style="align-self: flex-start; width: 72%; height: 11px; border-radius: 7px; background: var(--bubble)"></span>
+                                <span style="align-self: flex-end; width: 52%; height: 11px; border-radius: 7px; background: rgba(231,0,19,.5)"></span>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ev.isReceipt}}" hint-placeholder-val="{{false}}">
+                              <div style="position: absolute; left: 30px; right: 30px; top: 12px; bottom: 0; padding: 10px 10px 0; border-radius: 4px 4px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 14px rgba(0,0,0,.25)">
+                                <span style="width: 60%; height: 5px; border-radius: 3px; background: var(--paper-ink)"></span>
+                                <span class="{{ev.mk}}" style="width: 70%; height: 6px"></span>
+                                <span style="margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: #12151A">{{receiptAmount}}</span>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ev.isPhoto}}" hint-placeholder-val="{{false}}"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -25px 0 0 -25px; color: var(--photo-ink)"><path d="{{icons.dress}}"></path></svg></sc-if>
+                            <span style="position: absolute; left: 6px; top: 6px; height: 19px; padding: 0 6px; border-radius: 5px; background: rgba(0,0,0,.74); color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; display: flex; align-items: center">{{ev.num}}</span>
+                            <button type="button" onClick="{{ev.remove}}" aria-label="{{ev.removeAria}}" style="position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; border: 0; border-radius: 6px; background: rgba(0,0,0,.74); color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                          </div>
+                          <div style="padding: 7px 9px 9px">
+                            <div style="font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ev.label}}</div>
+                            <div style="{{ev.statusStyle}}">{{ev.status}}</div>
+                            <sc-if value="{{ev.canMask}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{ev.mask}}" class="hm-ghost" style="{{ev.maskStyle}}">{{ev.maskLabel}}</button></sc-if>
+                          </div>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+                <!-- a file that was refused: said in one line, with the reason -->
+                <sc-if value="{{hasRefused}}" hint-placeholder-val="{{false}}">
+                  <div role="alert" style="display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border: 1px solid var(--line-hi); border-radius: 12px; box-shadow: inset 3px 0 0 #E70013; font-size: 13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="color: var(--red-text); flex-shrink: 0"><path d="{{icons.warn}}"></path></svg><span style="flex: 1; min-width: 0"><span style="font-family: 'JetBrains Mono', monospace; font-weight: 600">capture_ecran.heic</span> n'a pas été ajoutée : format non accepté. JPG, PNG, PDF ou MP4, 20 Mo au plus.</span><button type="button" onClick="{{dismissRefused}}" aria-label="Fermer ce message" class="hm-ghost" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+                </sc-if>
+                <button type="button" onClick="{{addAny}}" class="hm-ghost" style="height: 60px; border: 1px dashed var(--line-hi); border-radius: 14px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13.5px; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.upload}}"></path></svg>Glissez vos captures ici, ou cliquez<span class="hm-kbd">Ctrl V</span><span style="font-weight: 400; color: var(--faint)">pour coller</span></button>
+                <button type="button" class="cl-next hm-ghost" onClick="{{go4}}">Continuer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+              </div>
+            </sc-if>
+          </section>
+
+          <!-- 4 · before sending -->
+          <section style="{{s4.wrap}}">
+            <button type="button" class="cl-head" onClick="{{s4.toggle}}" aria-expanded="{{s4.open}}">
+              <span aria-hidden="true" style="{{s4.mark}}"><sc-if value="{{s4.done}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></sc-if><sc-if value="{{s4.todo}}" hint-placeholder-val="{{true}}">4</sc-if></span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 15.5px; font-weight: 700; white-space: nowrap">Avant d’envoyer</span>
+              <span style="{{s4.sumStyle}}">{{s4.summary}}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{s4.chev}}"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{s4.open}}" hint-placeholder-val="{{false}}">
+              <div class="tl-up" style="padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k">QUI VERRA QUOI</span><span aria-hidden="true" class="dp-rule"></span></div>
+                <div style="display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 12px">
+                  <sc-for list="{{sees}}" as="se" hint-placeholder-count="3"><div style="{{se.rowStyle}}"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; border: 1px solid var(--line); color: var(--muted); display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{se.icon}}"></path></svg></span><span style="font-size: 13.5px; line-height: 1.45"><strong>{{se.k}}</strong> <span style="color: var(--muted)">{{se.v}}</span></span></div></sc-for>
+                </div>
+                <!-- what happens after the click: it follows what the form holds -->
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 2px"><span class="dp-k">CE QUI SE PASSE ENSUITE</span><span aria-hidden="true" class="dp-rule"></span></div>
+                <div style="display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 12px">
+                  <sc-for list="{{nexts}}" as="nx" hint-placeholder-count="3"><div style="{{nx.rowStyle}}"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--line-hi); color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{nx.n}}</span><span style="font-size: 13.5px; line-height: 1.45"><strong>{{nx.k}}</strong> <span style="color: var(--muted)">{{nx.v}}</span></span></div></sc-for>
+                </div>
+                <button type="button" role="checkbox" aria-checked="{{consent}}" onClick="{{toggleConsent}}" class="hm-ghost" style="display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 12px; background: transparent; color: var(--text); text-align: left; font-size: 14px; font-weight: 700">
+                  <span aria-hidden="true" style="{{consentBox}}"><sc-if value="{{consent}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.check}}"></path></svg></sc-if></span>
+                  J'ai compris qui verra quoi
+                </button>
+              </div>
+            </sc-if>
+          </section>
+        </div>
+        </sc-if>
+
+        <!-- left, instead of the form: masking one screenshot. Same window, no second modal. -->
+        <sc-if value="{{showMask}}" hint-placeholder-val="{{false}}">
+        <div class="cl-col tl-up" style="padding: 18px 20px 24px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button type="button" onClick="{{maskDone}}" class="hm-ghost" style="height: 34px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Retour au formulaire</button>
+            <span class="dp-k" style="color: var(--muted)">MASQUER · {{mk.num}}</span>
+            <span style="font-size: 13.5px; color: var(--text-soft)">{{mk.label}}</span>
+          </div>
+          <p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted)">Les zones en pointillé sont proposées automatiquement. Cliquez sur une zone pour la masquer ou la laisser. L'autre partie et les modérateurs gardent l'original ; le public ne voit que la version masquée.</p>
+          <div style="position: relative; border-radius: 14px; background: var(--panel2); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5">
+            <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line)"><span class="dp-ink" style="width: 30px; height: 30px; border-radius: 50%"></span><strong>{{mk.head}}</strong></div>
+            <sc-for list="{{mk.msgs}}" as="mg" hint-placeholder-count="4">
+              <span style="{{mg.style}}"><sc-for list="{{mg.segs}}" as="sg" hint-placeholder-count="1"><sc-if value="{{sg.plain}}" hint-placeholder-val="{{true}}">{{sg.t}}</sc-if><sc-if value="{{sg.sug}}" hint-placeholder-val="{{false}}"><button type="button" class="cl-sug" title="Proposé : cliquer pour masquer" onClick="{{sg.toggle}}">{{sg.t}}</button></sc-if><sc-if value="{{sg.hid}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Zone masquée : cliquer pour afficher" title="Masqué : cliquer pour afficher" onClick="{{sg.toggle}}" style="border: 0; background: transparent; padding: 0; vertical-align: middle"><span class="hm-mask" style="{{sg.style}}"></span></button></sc-if></sc-for></span>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{maskAll}}" class="hm-ghost" style="height: 36px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700">Tout masquer</button>
+            <button type="button" class="hm-ghost" style="height: 36px; padding: 0 12px; border: 1px dashed var(--line-hi); border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700">Dessiner une zone</button>
+            <span style="font-size: 12.5px; color: var(--muted)">{{mk.count}}</span>
+            <span style="flex: 1"></span>
+            <button type="button" onClick="{{maskDone}}" class="hm-go" style="height: 38px; padding: 0 16px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700">Terminé</button>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- right: the dispute card exactly as it will be published, live; then what is still missing -->
+        <aside class="cl-col cl-side" aria-label="Aperçu" style="padding: 16px 18px 22px; border-left: 1px solid var(--line); background: var(--side); display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px"><span class="dp-k" style="color: var(--muted)">{{pvK}}</span><span aria-hidden="true" class="dp-rule"></span><span style="font-size: 12px; color: var(--faint)">en direct</span></div>
+
+          <sc-if value="{{isPublicKind}}" hint-placeholder-val="{{true}}">
+          <div style="position: relative; padding: 14px 14px 12px 16px; border: 1px dashed var(--line-hi); border-radius: 18px; background: var(--card-solid); box-shadow: inset 3px 0 0 var(--line-hi)">
+            <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line2)">
+              <span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; background: var(--avatar-bg); color: var(--avatar-text); font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{target.initials}}</span>
+              <div style="flex: 1; min-width: 0"><div style="display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{target.name}}<sc-if value="{{target.verified}}" hint-placeholder-val="{{true}}"><span style="display: flex; color: var(--red-text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.verify}}"></path></svg></span></sc-if></div><div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{target.handle}}</div></div>
+              <span style="height: 26px; padding: 0 9px; border-radius: 8px; border: 1px dashed var(--line-hi); color: var(--muted); font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.clock}}"></path></svg>Non vérifié</span>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 12px">
+              <div style="display: flex; flex-direction: column; align-items: center; width: 30px; flex-shrink: 0">
+                <span aria-hidden="true" style="{{pvAvatar}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{{pvIcon}}"></path></svg></span>
+                <span aria-hidden="true" style="{{pvLine}}"></span>
+              </div>
+              <div style="flex: 1; min-width: 0">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 30px"><strong style="{{pvWho}}">{{pvName}}</strong><span style="font-size: 12px; color: var(--faint)">{{pvSub}}</span></div>
+                <sc-if value="{{pvHasTitle}}" hint-placeholder-val="{{true}}"><div style="margin-top: 2px; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; line-height: 1.22; letter-spacing: -0.015em">{{title}}</div></sc-if>
+                <sc-if value="{{pvNoTitle}}" hint-placeholder-val="{{false}}"><span class="cl-sk" style="margin-top: 6px; width: 78%; height: 17px"></span></sc-if>
+                <sc-if value="{{pvHasFacts}}" hint-placeholder-val="{{false}}"><div style="{{pvFactsStyle}}"><sc-for list="{{pvFacts}}" as="pf" hint-placeholder-count="2"><div class="dp-cell"><div class="dp-k">{{pf.k}}</div><div class="dp-val">{{pf.v}}</div></div></sc-for></div></sc-if>
+                <sc-if value="{{pvHasText}}" hint-placeholder-val="{{true}}"><p style="margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--text-soft)"><sc-for list="{{pvText}}" as="seg" hint-placeholder-count="1"><sc-if value="{{seg.isText}}" hint-placeholder-val="{{true}}">{{seg.t}}</sc-if><sc-if value="{{seg.isMask}}" hint-placeholder-val="{{false}}"><span class="hm-mask" role="img" aria-label="Numéro masqué" style="width: 84px"></span></sc-if></sc-for></p></sc-if>
+                <sc-if value="{{pvNoText}}" hint-placeholder-val="{{false}}"><span class="cl-sk" style="margin-top: 12px; width: 100%; height: 10px"></span><span class="cl-sk" style="margin-top: 7px; width: 92%; height: 10px"></span><span class="cl-sk" style="margin-top: 7px; width: 60%; height: 10px"></span></sc-if>
+                <sc-if value="{{hasProofs}}" hint-placeholder-val="{{true}}">
+                  <div style="margin-top: 10px; padding: 8px 8px 6px; border: 1px solid var(--line2); border-radius: 12px; background: var(--input)">
+                    <div style="display: flex; align-items: center; gap: 8px; margin: 0 2px 6px"><span class="dp-k">{{pvProofLabel}}</span><span aria-hidden="true" class="dp-rule"></span></div>
+                    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
+                      <sc-for list="{{proofs}}" as="ev" hint-placeholder-count="2">
+                        <div style="flex-shrink: 0; width: 92px; border: 1px solid var(--line); border-radius: 9px; background: var(--card-solid); overflow: hidden">
+                          <div style="position: relative; height: 54px; background: var(--panel2); overflow: hidden">
+                            <sc-if value="{{ev.isChat}}" hint-placeholder-val="{{true}}"><div style="position: absolute; inset: 0; padding: 22px 7px 5px; display: flex; flex-direction: column; gap: 4px"><span class="{{ev.pmk}}" style="width: 40px; height: 6px"></span><span style="align-self: flex-start; width: 70%; height: 7px; border-radius: 4px; background: var(--bubble)"></span><span style="align-self: flex-end; width: 50%; height: 7px; border-radius: 4px; background: rgba(231,0,19,.5)"></span></div></sc-if>
+                            <sc-if value="{{ev.isReceipt}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 20px; right: 20px; top: 10px; bottom: 0; padding: 7px 7px 0; border-radius: 3px 3px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 4px"><span style="width: 60%; height: 4px; border-radius: 2px; background: var(--paper-ink)"></span><span class="{{ev.pmk}}" style="width: 70%; height: 5px"></span></div></sc-if>
+                            <sc-if value="{{ev.isPhoto}}" hint-placeholder-val="{{false}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -15px 0 0 -15px; color: var(--photo-ink)"><path d="{{icons.dress}}"></path></svg></sc-if>
+                            <span style="position: absolute; left: 4px; top: 4px; height: 16px; padding: 0 5px; border-radius: 4px; background: rgba(0,0,0,.74); color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; display: flex; align-items: center">{{ev.num}}</span>
+                            <sc-if value="{{ev.pubMasked}}" hint-placeholder-val="{{false}}"><span style="position: absolute; right: 4px; bottom: 4px; width: 18px; height: 16px; border-radius: 4px; background: rgba(0,0,0,.74); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="masqué"><path d="{{icons.eyeOff}}"></path></svg></span></sc-if>
+                          </div>
+                          <div style="padding: 4px 6px 5px; font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ev.short}}</div>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line2)"><span style="height: 24px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #B4BDC9"></span>En attente de réponse</span><span aria-hidden="true" class="dp-vr" style="height: 12px"></span><span style="font-size: 11.5px; color: var(--muted)">ne compte pas encore dans le niveau</span></div>
+          </div>
+          </sc-if>
+
+          <!-- a number or a buyer: a person, so nothing is ever public -->
+          <sc-if value="{{isPrivateKind}}" hint-placeholder-val="{{false}}">
+          <div style="padding: 16px; border: 1px dashed var(--line-hi); border-radius: 18px; background: var(--card-solid)">
+            <div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-hi); color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.lock}}"></path></svg></span><div><div class="dp-k">SIGNALEMENT PRIVÉ</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em">Pas de version publique</div></div></div>
+            <div style="display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--line2)"><sc-for list="{{privLines}}" as="pl" hint-placeholder-count="3"><div style="padding: 9px 0; border-bottom: 1px solid var(--line2); font-size: 13px; line-height: 1.5"><strong>{{pl.k}}</strong> <span style="color: var(--muted)">{{pl.v}}</span></div></sc-for></div>
+          </div>
+          </sc-if>
+
+          <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px"><span class="dp-k" style="color: var(--muted)">AVANT L'ENVOI · {{readyText}}</span><span aria-hidden="true" class="dp-rule"></span></div>
+          <div style="display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 12px; background: var(--card-solid); overflow: hidden">
+            <sc-for list="{{checks}}" as="ck" hint-placeholder-count="6"><button type="button" onClick="{{ck.go}}" class="cl-row" style="{{ck.rowStyle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ck.iconStyle}}"><path d="{{ck.icon}}"></path></svg><span style="{{ck.textStyle}}">{{ck.label}}</span></button></sc-for>
+          </div>
+        </aside>
+      </div>
+
+      <!-- footer: progress, then send -->
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px 10px 16px; border-top: 1px solid var(--line); background: var(--band-head)">
+        <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 4px"><sc-for list="{{bars}}" as="br" hint-placeholder-count="7"><span style="{{br.style}}"></span></sc-for></span>
+        <span style="font-size: 13px; font-weight: 600; color: var(--text-soft)">{{footText}}</span>
+        <span style="flex: 1"></span>
+        <!-- what the click will do to this claim, live -->
+        <sc-if value="{{hasOutcome}}" hint-placeholder-val="{{true}}"><span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap"><span aria-hidden="true" style="{{outcomeDot}}"></span>{{outcome}}</span></sc-if>
+        <span aria-hidden="true" class="hm-kbd">Ctrl ↵</span>
+        <button type="button" onClick="{{send}}" aria-disabled="{{sendBlocked}}" class="hm-go" style="height: 44px; padding: 0 20px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: {{sendCursor}}">Envoyer la réclamation<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"role":{"editor":"enum","default":"buyer","options":["buyer","store"]},"state":{"editor":"enum","default":"progress","options":["empty","progress","duplicate","masking","ready","blocked","sent"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const p = props.state || "progress";
+    const store = props.role === "store";
+    const filled = p !== "empty";
+    const ready = p === "ready" || p === "sent" || p === "blocked";
+    // the same story at every state: what the person typed, and what the helper makes of it
+    this.RAW = store ? "Commande confirmée sur WhatsApp le 18/09. Le livreur est passé le 20/09, l'acheteur a refusé le colis sans raison. On a payé la livraison aller et retour."
+      : "J'ai commandé une robe beige le 12/09, je l'ai reçue le 15/09 en marron foncé. J'ai écrit à la boutique sur 98 100 200, ils disent que c'est la lumière.";
+    this.FACTUAL = store ? "Commande confirmée par l'acheteur sur WhatsApp le 18/09. Colis présenté le 20/09 et refusé à la livraison, sans motif. Frais de livraison aller et retour à la charge de la boutique."
+      : "Commandée le 12/09 en beige d'après la photo de l'annonce, reçue le 15/09 en marron foncé. J'ai écrit à la boutique sur 98 100 200 le jour même. Réponse : « c'est la lumière ».";
+    this.FILL = store ? { title: "Colis refusé à la livraison après confirmation", date: "20/09/2026", type: "Colis refusé" } : { title: "Robe reçue dans une autre couleur que la photo", date: "15/09/2026", type: "Couleur différente de la photo" };
+    const proofs = !filled ? [] : store ? (ready ? [{ id: 1, kind: "receipt", st: "done" }, { id: 2, kind: "chat", st: "done" }] : [{ id: 1, kind: "receipt", st: "done" }])
+      : ready ? [{ id: 1, kind: "photo", st: "done" }, { id: 2, kind: "chat", st: "done" }, { id: 3, kind: "receipt", st: "done" }] : [{ id: 1, kind: "photo", st: "done" }, { id: 2, kind: "chat", st: "done" }];
+    this.state = {
+      theme: null, kind: store ? "buyer" : "store", provider: "phone", company: "ColisExpress",
+      link: !filled ? "" : store ? "29 510 107" : "instagram.com/chic.store.demo",
+      story: ready ? this.FACTUAL : filled ? this.RAW : "", original: ready ? this.RAW : null, showOriginal: false,
+      title: ready ? this.FILL.title : "", date: ready ? this.FILL.date : "", amount: ready ? (store ? "14" : "89") : "", type: ready ? this.FILL.type : "", formatted: ready,
+      proofs: proofs, refused: p === "progress" && !store, hidden: ready ? (store ? { 1: [0], 2: [0, 1] } : { 2: [0, 1], 3: [0] }) : {}, seq: 4,
+      masking: p === "masking" ? 2 : null, consent: ready, closing: false, closed: "", sent: p === "sent", dirty: false,
+      open: !filled ? 1 : ready ? 0 : p === "duplicate" ? 1 : p === "masking" ? 3 : 2,
+    };
+    this.timers = [];
+    this.canSend = false;
+  }
+  componentDidMount() {
+    this.onKey = (e) => {
+      if (e.key === "Escape") { if (this.state.masking !== null) this.setState({ masking: null }); else if (!this.state.closed && !this.state.sent) this.setState({ closing: true }); }
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && this.canSend && !this.state.sent) this.setState({ sent: true, closing: false });
+    };
+    document.addEventListener("keydown", this.onKey);
+  }
+  componentWillUnmount() { document.removeEventListener("keydown", this.onKey); this.timers.forEach(clearTimeout); }
+  phoneRe() { return /(?:\+?216[\s.-]?)?\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/g; }
+  guard(text) {
+    const nums = []; const re = this.phoneRe(); let m;
+    while ((m = re.exec(text))) nums.push(m[0].trim());
+    const words = ["arnaque", "arnaqueur", "arnaqueuse", "voleur", "voleuse", "escroc", "fraude", "fraudeur", "scammer", "scam", "menteur", "menteuse", "nassab", "nasab", "sarraq", "sare9", "7arami", "harami"];
+    const lower = text.toLowerCase(); const bad = [];
+    words.forEach((w) => { if (new RegExp("(^|[^a-z0-9])" + w + "($|[^a-z0-9])").test(lower)) bad.push(w); });
+    return { nums: nums, bad: bad };
+  }
+  maskSegs(text) {
+    const out = []; const re = this.phoneRe(); let last = 0, m;
+    while ((m = re.exec(text))) { if (m.index > last) out.push({ isText: true, isMask: false, t: text.slice(last, m.index) }); out.push({ isText: false, isMask: true, t: "" }); last = m.index + m[0].length; }
+    if (last < text.length) out.push({ isText: true, isMask: false, t: text.slice(last) });
+    return out;
+  }
+  // zones a screenshot holds that the public must not see (what the automatic pass proposes)
+  sens(kind) { return kind === "chat" ? 2 : kind === "receipt" ? 1 : 0; }
+  renderVals() {
+    const s = this.state;
+    const dark = (s.theme || this.props.mode || "dark") === "dark";
+    const roleStore = this.props.role === "store";
+    const I = {
+      verify: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5",
+      user: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+      store: "M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 5.3 1.9A3 3 0 0 0 12 12a3 3 0 0 0 2.7-1.1A3 3 0 0 0 20 9M9 20v-5h6v5",
+      truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+      phone: "M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+      lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+      sparkles: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z",
+      upload: "M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M8 8l4-4 4 4M12 4v12",
+      eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+      eyeOff: "M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+      dress: "M9 3h6l-1 4 4 14H6l4-14-1-4z", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+      info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5h.01", deal: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5",
+      check: "M5 12.5l4.5 4.5L19 7.5", warn: "M12 8v5M12 16.5h.01", dotI: "M12 12h.01",
+    };
+    const vars = dark ? {
+      "--bg": "#0A0C10", "--panel2": "#1E2530", "--input": "#0B0E13", "--card": "rgba(17,21,28,.9)", "--card-solid": "#12161D", "--side": "#0E1218", "--band-head": "rgba(255,255,255,.05)", "--scrim": "rgba(4,6,10,.72)",
+      "--line": "#2A323E", "--line2": "#1E252E", "--line-hi": "#3E4856", "--text": "#F5F7FA", "--text-soft": "#DCE2EA", "--muted": "#AAB4C2", "--faint": "#8792A2", "--hi": "rgba(255,255,255,.22)",
+      "--red-text": "#FF4D57", "--green": "#3DDC97", "--warn-bg": "rgba(255,181,71,.16)", "--warn-text": "#FFB547", "--buyer": "#E8B98A", "--seller": "#5CC8DA",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#000000", "--mask2": "#2E3642", "--bubble": "#343D4B", "--paper": "#E8EBF0", "--paper-ink": "#3D4553", "--photo-ink": "rgba(245,247,250,.55)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(255,255,255,.045) 1px, transparent 1.6px)", "--shadow-lg": "0 30px 70px rgba(0,0,0,.5)",
+    } : {
+      "--bg": "#F4F5F8", "--panel2": "#EAEDF2", "--input": "#F7F8FA", "--card": "#FFFFFF", "--card-solid": "#FFFFFF", "--side": "#F4F5F8", "--band-head": "rgba(18,21,26,.045)", "--scrim": "rgba(18,21,26,.42)",
+      "--line": "#D7DCE4", "--line2": "#DCE1E8", "--line-hi": "#AEB6C3", "--text": "#12151A", "--text-soft": "#252A33", "--muted": "#3D4553", "--faint": "#59626F", "--hi": "rgba(18,21,26,.06)",
+      "--red-text": "#C4000F", "--green": "#0B7A5C", "--warn-bg": "#FFF1D6", "--warn-text": "#8A5A00", "--buyer": "#8A4B14", "--seller": "#0B6B7C",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#12151A", "--mask2": "#3D4553", "--bubble": "#D7DCE4", "--paper": "#FFFFFF", "--paper-ink": "#3D4553", "--photo-ink": "rgba(18,21,26,.4)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(18,21,26,.06) 1px, transparent 1.6px)", "--shadow-lg": "0 24px 60px rgba(18,21,26,.2)",
+    };
+    const themeStyle = Object.assign({ position: "relative", minHeight: "100vh", width: "100%", boxSizing: "border-box", backgroundColor: "var(--bg)", backgroundImage: "var(--bg-grid)", backgroundSize: "28px 28px", color: "var(--text)", fontFamily: "'IBM Plex Sans', sans-serif" }, vars);
+    const touch = (patch) => this.setState(Object.assign({ dirty: true }, patch));
+    const pill = (on, h) => ({ height: (h || 36) + "px", padding: "0 13px", borderRadius: "999px", fontSize: h ? "12.5px" : "13px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "7px", border: on ? "1px solid var(--text)" : "1px solid var(--line)", background: on ? "var(--text)" : "transparent", color: on ? "var(--bg)" : "var(--muted)" });
+    const focus = (id) => () => setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 60);
+
+    // ---------- 1 · who (it depends on the account: a buyer reports stores, numbers and delivery companies; a store reports buyers and delivery companies) ----------
+    const kindDefs = roleStore
+      ? [["buyer", "Un acheteur", I.user], ["delivery", "Une société de livraison", I.truck]]
+      : [["store", "Une boutique", I.store], ["number", "Un numéro ou un portefeuille", I.phone], ["delivery", "Une société de livraison", I.truck]];
+    const kinds = kindDefs.map((k) => ({ label: k[1], icon: k[2], on: s.kind === k[0], style: pill(s.kind === k[0]), pick: () => touch({ kind: k[0], link: "", type: "" }) }));
+    const kind = s.kind;
+    const isCompanyKind = kind === "delivery", isNumberKind = kind === "number", isBuyerKind = kind === "buyer";
+    const isPrivateKind = isNumberKind || isBuyerKind;
+    const link = s.link.trim();
+    const digits = link.replace(/\D/g, "");
+    const known = kind === "store" && /chic\.store/i.test(link);
+    const looksLink = kind === "store" && /[a-z0-9]\.[a-z]{2,}\/.+/i.test(link);
+    const shortLink = /fb\.me|vm\.tiktok|tiktok\.com\/t\//i.test(link);
+    const numOk = isPrivateKind && (digits.length >= 8 || (isNumberKind && s.provider !== "phone" && link.length >= 4));
+    const hasTarget = isCompanyKind ? !!s.company : isPrivateKind ? numOk : (known || looksLink) && !shortLink;
+    const tail = digits.slice(-3);
+    const provLabel = { phone: "numéro", d17: "portefeuille D17", flouci: "portefeuille Flouci" }[s.provider];
+    const target = known ? { initials: "CS", name: "Chic Store", platform: "· Instagram", verified: true, handle: "instagram.com/chic.store.demo", fact: "Propriétaire vérifié · elle pourra répondre avec ses preuves" }
+      : isCompanyKind ? { initials: "CE", name: s.company, platform: "· société de livraison", verified: false, handle: "société de livraison", fact: "Son représentant répond · les livreurs ne sont jamais nommés publiquement" }
+      : isNumberKind && numOk ? { initials: "#", name: digits.length >= 8 ? "•• ••• " + tail : link, platform: "· " + provLabel, verified: false, handle: "", fact: "Jamais affiché en entier · signalement privé" }
+      : isBuyerKind && numOk ? { initials: "#", name: "Acheteur •• ••• " + tail, platform: "", verified: false, handle: "", fact: "Jamais affiché en entier · signalement privé" }
+      : looksLink ? { initials: link.replace(/^.*\//, "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase(), name: link.replace(/^.*\//, ""), platform: "· " + link.split(".")[0], verified: false, handle: link, fact: "Première réclamation sur cette boutique" }
+      : { initials: "?", name: isCompanyKind ? "La société signalée" : "La boutique signalée", platform: "", verified: false, handle: "son adresse apparaîtra ici", fact: "" };
+    const companies = ["ColisExpress", "Autre société"].map((c) => ({ label: c, on: s.company === c, pick: () => touch({ company: c }), style: pill(s.company === c) }));
+    const providers = [["phone", "Numéro"], ["d17", "D17"], ["flouci", "Flouci"]].map((p) => ({ label: p[1], on: s.provider === p[0], pick: () => touch({ provider: p[0] }), style: pill(s.provider === p[0], 30) }));
+    const isPublicKind = !isPrivateKind;
+    const hasDup = known && this.props.state === "duplicate";
+
+    // ---------- 2 · what happened ----------
+    const g = this.guard(s.story + " " + s.title);
+    const typeDefs = isCompanyKind ? ["Paiement à la livraison non reversé", "Colis marqué livré, non reçu", "Colis perdu ou abîmé", "Je ne sais pas"]
+      : isBuyerKind ? ["Colis refusé", "Injoignable à la livraison", "Commande non confirmée", "Je ne sais pas"]
+      : ["Couleur différente de la photo", "Non livré", "Article différent", "Je ne sais pas"];
+    const types = typeDefs.map((t) => ({ label: t, on: s.type === t, pick: () => touch({ type: s.type === t ? "" : t }), style: pill(s.type === t, 32) }));
+    const dateOk = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s.date.trim());
+    const asks = s.formatted ? [[!s.amount.trim(), "Quel montant ?", "cl-amount"], [!dateOk, "Quel jour ?", "cl-date"]].filter((a) => a[0]).map((a) => ({ label: a[1], go: focus(a[2]) })) : [];
+
+    // ---------- 3 · proofs (what is asked depends on who is reported and on the type) ----------
+    const wantedDefs = isCompanyKind ? [["receipt", "Le bordereau ou le relevé des livraisons", true], ["chat", "L'échange avec l'agence", false]]
+      : isBuyerKind ? [["receipt", "Le bon de livraison retourné", true], ["chat", "La confirmation de commande (WhatsApp)", false]]
+      : s.type === "Non livré" ? [["chat", "Une capture de la conversation où le vendeur apparaît", true], ["receipt", "La preuve de paiement", true]]
+      : [["chat", "Une capture de la conversation où le vendeur apparaît", true], ["receipt", "Une preuve de paiement ou le reçu de livraison", false], ["photo", "Une photo de ce que vous avez reçu", false]];
+    const SHORT = { photo: "Photo", chat: "Conversation", receipt: isCompanyKind || isBuyerKind ? "Bordereau" : "Reçu" };
+    const LABEL = { photo: "Photo de l'article reçu", chat: isBuyerKind ? "Confirmation de commande" : isCompanyKind ? "Échange avec l'agence" : "Conversation avec le vendeur", receipt: isBuyerKind ? "Bon de livraison retourné" : isCompanyKind ? "Relevé des livraisons" : "Reçu de livraison" };
+    const has = (k) => s.proofs.some((p) => p.kind === k);
+    const addKind = (k) => {
+      if (s.proofs.length >= 6) return;
+      const id = s.seq;
+      touch({ proofs: s.proofs.concat([{ id: id, kind: k, st: "loading" }]), seq: id + 1 });
+      this.timers.push(setTimeout(() => this.setState((st) => ({ proofs: st.proofs.map((x) => (x.id === id ? Object.assign({}, x, { st: "done" }) : x)) })), 900));
+    };
+    const proofs = s.proofs.map((p, i) => {
+      const loading = p.st === "loading";
+      const need = this.sens(p.kind);
+      const done = (s.hidden[p.id] || []).length;
+      const masked = need > 0 && done >= need;
+      return {
+        num: "P" + (i + 1), label: LABEL[p.kind], short: SHORT[p.kind], loading: loading, isChat: p.kind === "chat" && !loading, isReceipt: p.kind === "receipt" && !loading, isPhoto: p.kind === "photo" && !loading,
+        mk: masked ? "hm-mask" : "dp-ink", pmk: need > 0 ? "hm-mask" : "dp-ink", pubMasked: need > 0, needsMask: need > 0 && !masked && !loading, pending: loading,
+        status: loading ? "Envoi en cours…" : need === 0 ? "Rien de sensible détecté" : masked ? done + (done > 1 ? " zones masquées" : " zone masquée") : need + (need > 1 ? " zones à masquer" : " zone à masquer"),
+        statusStyle: { marginTop: "2px", fontSize: "11.5px", color: loading || need === 0 || masked ? "var(--muted)" : "var(--warn-text)", fontWeight: need > 0 && !masked && !loading ? 700 : 400 },
+        canMask: need > 0 && !loading, mask: () => this.setState({ masking: p.id }), maskLabel: masked ? "Revoir le masquage" : "Masquer",
+        maskStyle: { marginTop: "7px", width: "100%", height: "30px", border: masked ? "1px solid var(--line)" : "1px solid var(--warn-text)", borderRadius: "8px", background: "transparent", color: masked ? "var(--muted)" : "var(--text)", fontSize: "12.5px", fontWeight: 700 },
+        removeAria: "Retirer P" + (i + 1), remove: () => touch({ proofs: s.proofs.filter((x) => x.id !== p.id) }),
+      };
+    });
+    const wanted = wantedDefs.map((w, i) => { const ok = has(w[0]); return { label: w[1], tag: w[2] ? "requis" : "recommandé", tagStyle: { height: "21px", fontSize: "11px", borderColor: w[2] && !ok ? "var(--warn-text)" : "var(--line)", color: w[2] && !ok ? "var(--warn-text)" : "var(--muted)" }, missing: !ok, add: () => addKind(w[0]), icon: ok ? I.check : I.dotI, iconStyle: { color: ok ? "var(--green)" : "var(--faint)", flexShrink: 0 }, rowStyle: { display: "flex", alignItems: "center", gap: "10px", minHeight: "44px", padding: "0 10px 0 12px", borderTop: i ? "1px solid var(--line2)" : "none" } }; });
+    const requiredOk = wantedDefs.filter((w) => w[2]).every((w) => has(w[0]));
+    const nextMissing = wantedDefs.find((w) => !has(w[0]));
+    const sensLeft = proofs.filter((p) => p.needsMask).length;
+    const anyLoading = proofs.some((p) => p.pending);
+
+    // ---------- masking one screenshot ----------
+    const mp = s.masking !== null ? s.proofs.find((p) => p.id === s.masking) : null;
+    const mIdx = mp ? s.proofs.indexOf(mp) : -1;
+    const hid = mp ? (s.hidden[mp.id] || []) : [];
+    const setHid = (list) => this.setState({ hidden: Object.assign({}, s.hidden, { [mp.id]: list }), dirty: true });
+    const tog = (n) => () => setHid(hid.indexOf(n) >= 0 ? hid.filter((x) => x !== n) : hid.concat([n]));
+    const P = (t) => ({ plain: true, sug: false, hid: false, t: t, toggle: () => {}, style: {} });
+    const S = (n, t, w) => ({ plain: false, sug: hid.indexOf(n) < 0, hid: hid.indexOf(n) >= 0, t: t, toggle: tog(n), style: { width: w + "px", height: "16px", cursor: "pointer" } });
+    const bubble = (me) => ({ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "80%", padding: "8px 11px", borderRadius: "12px", background: me ? "#C4000F" : "var(--bubble)", color: me ? "#FFFFFF" : "var(--text)" });
+    const mkMsgs = !mp ? [] : mp.kind === "chat" ? (roleStore ? [
+      { style: bubble(true), segs: [P("Bonjour "), S(0, "Sonia", 46), P(", vous confirmez la commande ?")] },
+      { style: bubble(false), segs: [P("Oui, livrez à "), S(1, "Cité Ennasr 2, Ariana · 29 510 107", 230)] },
+    ] : [
+      { style: bubble(false), segs: [P("Bonjour "), S(0, "Amira", 48), P(", à quelle adresse on livre ?")] },
+      { style: bubble(true), segs: [S(1, "Rue des Jasmins 12, Ariana · 22 510 101", 250)] },
+      { style: bubble(true), segs: [P("La robe reçue est marron foncé, pas beige comme sur la photo.")] },
+      { style: bubble(false), segs: [P("C'est la lumière, madame.")] },
+    ]) : [
+      { style: bubble(false), segs: [P("ColisExpress · bordereau · " + (roleStore ? "colis refusé le 20/09/2026" : "89,000 DT · 15/09/2026"))] },
+      { style: bubble(false), segs: [P("Destinataire : "), S(0, roleStore ? "Sonia M., Ariana" : "Amira B., Ariana", 130)] },
+    ];
+    const need = mp ? this.sens(mp.kind) : 0;
+
+    // ---------- what is ready ----------
+    const storyOk = s.story.trim().length >= 20 && s.title.trim().length >= 5;
+    const factsOnly = g.bad.length === 0 && s.story.trim().length > 0;
+    const maskOk = proofs.length > 0 && sensLeft === 0 && !anyLoading;
+    const done1 = hasTarget, done2 = storyOk && dateOk && factsOnly, done3 = requiredOk && maskOk, done4 = s.consent;
+    const jump = (n) => () => this.setState({ open: n, masking: null });
+    const checkDefs = [
+      [hasTarget, isCompanyKind ? "La société est choisie" : isPrivateKind ? "Le numéro est saisi" : "La boutique est reconnue", 1],
+      [storyOk, "Un titre et un récit", 2],
+      [dateOk, "La date de l'incident", 2],
+      [factsOnly, "Des faits, pas d'étiquette", 2],
+      [requiredOk, "Les preuves requises", 3],
+      [maskOk, sensLeft ? "Infos personnelles à masquer : " + sensLeft + (sensLeft > 1 ? " captures" : " capture") : "Infos personnelles masquées", 3],
+      [s.consent, "Qui verra quoi : compris", 4],
+    ];
+    const checks = checkDefs.map((c, i) => { const warn = !c[0] && i === 5 && proofs.length > 0; return { label: c[1], go: jump(c[2]), icon: c[0] ? I.check : warn ? I.warn : I.dotI, iconStyle: { color: c[0] ? "var(--green)" : warn ? "var(--warn-text)" : "var(--faint)", flexShrink: 0 }, textStyle: { fontSize: "13px", fontWeight: c[0] ? 400 : 600, color: c[0] ? "var(--muted)" : "var(--text)" }, rowStyle: { display: "flex", alignItems: "center", gap: "9px", width: "100%", minHeight: "36px", padding: "0 12px", border: 0, borderTop: i ? "1px solid var(--line2)" : "none", background: "transparent", textAlign: "left", color: "var(--text)" } }; });
+    const okCount = checkDefs.filter((c) => c[0]).length;
+    const blocked = this.props.state === "blocked";
+    const ready = okCount === checkDefs.length && !blocked;
+    this.canSend = ready;
+    const bars = checkDefs.map((c) => ({ style: { width: "18px", height: "4px", borderRadius: "2px", background: c[0] ? "var(--green)" : "var(--line-hi)" } }));
+    const sensitive = g.nums.length > 0;
+
+    // ---------- the four parts: open, or folded to one line ----------
+    const sec = (n, done, summary, warn) => {
+      const open = s.open === n;
+      return {
+        open: open, done: done, todo: !done, toggle: () => this.setState({ open: open ? 0 : n }),
+        summary: open ? "" : summary,
+        wrap: { borderRadius: "14px", border: open ? "1px solid var(--line-hi)" : "1px solid var(--line2)", background: open ? "var(--card-solid)" : "transparent", boxShadow: open ? "inset 3px 0 0 #E70013, 0 8px 22px rgba(0,0,0,.18)" : "none", transition: "border-color .2s ease, box-shadow .2s ease" },
+        mark: { width: "24px", height: "24px", borderRadius: "50%", flexShrink: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", fontWeight: 600,
+          border: done ? "0" : open ? "1.5px solid #E70013" : "1.5px solid var(--line-hi)", background: done ? "var(--green)" : "transparent", color: done ? (dark ? "#06140E" : "#FFFFFF") : open ? "var(--red-text)" : "var(--muted)" },
+        chev: { color: "var(--muted)", flexShrink: 0, transition: "transform .25s ease", transform: open ? "rotate(180deg)" : "none" },
+        sumStyle: { flex: 1, minWidth: 0, fontSize: "13px", color: warn && !open ? "var(--warn-text)" : "var(--muted)", fontWeight: warn && !open ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      };
+    };
+    const sum1 = hasTarget ? target.name + (target.platform ? " " + target.platform : "") : "à qui s'adresse la réclamation";
+    const sum2 = s.title.trim() ? s.title.trim() + (dateOk ? " · " + s.date.trim() : "") + (s.amount.trim() ? " · " + s.amount.trim() + " DT" : "") : s.story.trim() ? "récit écrit · titre et date à compléter" : "le récit, la date, le montant";
+    const sum3 = !proofs.length ? "sans preuve, pas de réclamation" : proofs.length + (proofs.length > 1 ? " preuves" : " preuve") + (sensLeft ? " · " + sensLeft + (sensLeft > 1 ? " captures à masquer" : " capture à masquer") : !requiredOk ? " · il en manque une requise" : " · tout est masqué");
+    const sum4 = s.consent ? "compris" : "qui verra quoi, et la suite";
+
+    const sees = (isPublicKind ? [
+      [I.eye, (isCompanyKind ? "La société" : "La boutique") + " voit tout.", "Votre réclamation et vos originaux, pour retrouver la commande."],
+      [I.eyeOff, "Le public voit la version masquée.", "Sans votre nom, votre numéro, ni les visages."],
+      [I.deal, "Une réclamation ne se supprime pas.", "On la clôt à deux, par un accord."],
+    ] : [
+      [I.lock, "Jamais public.", isBuyerKind ? "Les boutiques vérifiées qui vérifient ce numéro voient un résumé : nombre, type, mois, issue." : "Ceux qui vérifient ce numéro voient un compte, jamais le détail."],
+      [I.eye, "La personne signalée voit la réclamation", "une fois examinée par un modérateur, et peut répondre avec ses preuves."],
+      [I.deal, "Une réclamation ne se supprime pas.", "On la clôt à deux, par un accord."],
+    ]).map((r, i) => ({ icon: r[0], k: r[1], v: r[2], rowStyle: { display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderTop: i ? "1px solid var(--line2)" : "none" } }));
+
+    // ---------- the preview: the dispute card as it will be ----------
+    const reporterSide = roleStore ? "seller" : "buyer";
+    const tint = (pct) => "color-mix(in srgb, var(--" + reporterSide + ") " + pct + "%, transparent)";
+    const story = s.story.trim();
+    const pvFactsRaw = [[s.amount.trim(), "MONTANT", s.amount.trim() + " DT"], [dateOk, "DATE", s.date.trim()], [s.type && s.type !== "Je ne sais pas", "TYPE", s.type]].filter((f) => f[0]).map((f) => ({ k: f[1], v: f[2] }));
+
+    return {
+      themeStyle: themeStyle, icons: I,
+      behindTitle: roleStore ? "Commandes · Chic Store" : "Vérifier · Chic Store",
+      isOpen: !s.closed, isClosed: !!s.closed, closedText: s.closed === "kept" ? "Brouillon gardé dans « Mes litiges »." : "Fenêtre fermée.", reopen: () => this.setState({ closed: "", closing: false }),
+      headSub: roleStore ? "en tant que Chic Store, boutique vérifiée" : known ? "depuis le rapport de Chic Store" : "des faits, avec vos preuves",
+      draftText: s.dirty ? "Brouillon enregistré · à l'instant" : "Brouillon enregistré",
+      askClose: () => this.setState({ closing: true }), closing: s.closing && !s.sent, keepClose: () => this.setState({ closed: "kept", closing: false }), dropClose: () => this.setState({ closed: "dropped", closing: false }), stay: () => this.setState({ closing: false }),
+      blocked: blocked && !s.sent,
+      isSent: s.sent, isForm: !s.sent, showForm: s.masking === null, showMask: s.masking !== null,
+      sentTitle: isPrivateKind ? "Privée : elle ne sera jamais publique" : sensitive ? "Un modérateur vérifie le masquage" : "En ligne, marquée « non vérifiée »",
+      sentSteps: (isPrivateKind ? [
+        ["Vérifications automatiques :", "réussies. Un modérateur l'examine.", "var(--green)"],
+        ["Après l'examen :", "la personne signalée la voit et peut répondre avec ses preuves.", "var(--line-hi)"],
+        ["Pour les autres :", isBuyerKind ? "un résumé visible seulement par les boutiques vérifiées qui vérifient ce numéro." : "un compte sur ce numéro, jamais le détail.", "var(--line-hi)"],
+      ] : [
+        ["Vérifications automatiques :", "réussies.", "var(--green)"],
+        [sensitive ? "Privée pour l'instant :" : "Publique :", sensitive ? "un numéro figure dans le récit ; un modérateur confirme le masquage avant la mise en ligne." : "tout le monde voit la version masquée. Un modérateur la vérifiera.", sensitive ? "var(--warn-text)" : "var(--green)"],
+        [(isCompanyKind ? "La société" : "La boutique") + " est prévenue :", "10 jours pour répondre avec ses preuves. Vous serez prévenu à chaque étape.", "var(--line-hi)"],
+      ]).map((r) => ({ k: r[0], v: r[1], dot: { width: "8px", height: "8px", borderRadius: "50%", background: r[2], marginTop: "7px", flexShrink: 0 } })),
+      // sections
+      s1: sec(1, done1, sum1, false), s2: sec(2, done2, sum2, false), s3: sec(3, done3, sum3, proofs.length > 0 && !done3), s4: sec(4, done4, sum4, false),
+      go2: jump(2), go3: jump(3), go4: jump(4),
+      // 1
+      kinds: kinds, isCompanyKind: isCompanyKind, isTypedKind: !isCompanyKind, isNumberKind: isNumberKind, isPrivateKind: isPrivateKind, isPublicKind: isPublicKind,
+      companies: companies, providers: providers,
+      linkLabel: kind === "store" ? "Le lien de la boutique" : isBuyerKind ? "Le numéro de l'acheteur" : "Le numéro ou l'identifiant du portefeuille",
+      linkPh: kind === "store" ? "instagram.com/… · facebook.com/… · tiktok.com/@… · tayara.tn/…" : "ex. 22 123 456",
+      link: s.link, onLink: (e) => touch({ link: e.target.value }), hasTarget: hasTarget, target: target,
+      linkHint: link.length > 0 && !hasTarget && !isCompanyKind, linkHintText: kind === "store" ? "Collez l'adresse de la page ou du profil. Un lien court (fb.me, vm.tiktok.com) ne suffit pas." : "Le numéro complet, 8 chiffres.",
+      hasDup: hasDup,
+      privateNote: isBuyerKind ? "Un acheteur est une personne : ce signalement n'est jamais public. Il sert aux boutiques vérifiées qui vérifient ce numéro avant d'expédier." : "Un numéro peut être celui d'une personne : ce signalement n'est jamais public. Il compte quand quelqu'un vérifie ce numéro.",
+      // 2
+      story: s.story, onStory: (e) => touch({ story: e.target.value, formatted: false }), storyCount: s.story.length + " / 2000",
+      format: () => touch(Object.assign({ original: s.original !== null && s.formatted ? s.original : s.story, story: this.FACTUAL, formatted: true }, this.FILL)),
+      formatNote: s.formatted ? "Proposé à partir de votre récit. Corrigez ce qui est faux." : "L'aide en tire un récit factuel, un titre, la date. Vous relisez tout.",
+      hasOriginal: s.formatted && s.original !== null, showOriginal: s.showOriginal && s.formatted && s.original !== null, original: s.original || "",
+      originalLabel: s.showOriginal ? "Cacher mon texte d'origine" : "Voir mon texte d'origine", toggleOriginal: () => this.setState({ showOriginal: !s.showOriginal }),
+      restore: () => touch({ story: s.original || "", formatted: false, showOriginal: false }),
+      hasAsks: asks.length > 0, asks: asks,
+      hasNums: g.nums.length > 0, nums: g.nums.map((n) => ({ t: n })), numsLabel: isPublicKind ? "Sera masqué au public :" : "Restera privé :", hasBad: g.bad.length > 0, badText: g.bad.join(", "),
+      title: s.title, onTitle: (e) => touch({ title: e.target.value }), titlePh: roleStore ? "Ex. : Colis refusé à la livraison après confirmation" : "Ex. : Robe reçue dans une autre couleur que la photo",
+      date: s.date, onDate: (e) => touch({ date: e.target.value }), amount: s.amount, onAmount: (e) => touch({ amount: e.target.value }), types: types,
+      // 3
+      wantedTitle: s.type && s.type !== "Je ne sais pas" ? "DEMANDÉ POUR « " + s.type.toUpperCase() + " »" : "CE QUI EST DEMANDÉ",
+      wanted: wanted, hasProofs: proofs.length > 0, proofs: proofs, addAny: () => addKind(nextMissing ? nextMissing[0] : "photo"), receiptAmount: roleStore ? "refusé" : "89,000 DT",
+      hasRefused: s.refused, dismissRefused: () => this.setState({ refused: false }),
+      // masking
+      mk: { num: mIdx >= 0 ? "P" + (mIdx + 1) : "", label: mp ? LABEL[mp.kind] : "", head: mp && mp.kind === "chat" ? (roleStore ? "Acheteur" : "Chic Store") : "ColisExpress", msgs: mkMsgs, count: hid.length + " sur " + need + (need > 1 ? " zones masquées" : " zone masquée") },
+      maskAll: () => { if (mp) setHid(Array.from({ length: need }, (_, i) => i)); }, maskDone: () => this.setState({ masking: null }),
+      // 4
+      nexts: (isPrivateKind ? [
+        ["Vérifications automatiques, tout de suite.", "Preuves non réutilisées, faits uniquement."],
+        ["Un modérateur l'examine.", "Elle reste privée : jamais de version publique."],
+        ["La personne signalée peut répondre.", "Après l'examen, avec ses preuves. Vous êtes prévenu."],
+      ] : [
+        ["Vérifications automatiques, tout de suite.", (isCompanyKind ? "Société" : "Boutique") + " visible dans une capture, preuves non réutilisées, faits uniquement."],
+        sensitive ? ["Un modérateur vérifie le masquage d'abord.", "Un numéro figure dans votre récit : la réclamation reste privée jusque-là."] : ["En ligne, marquée « non vérifiée ».", "Tout le monde voit la version masquée ; un modérateur la vérifie ensuite."],
+        [(isCompanyKind ? "La société" : "La boutique") + " a 10 jours pour répondre.", "Avec ses preuves. Vous êtes prévenu à chaque étape."],
+      ]).map((r, i) => ({ n: String(i + 1), k: r[0], v: r[1], rowStyle: { display: "flex", alignItems: "center", gap: "12px", padding: "10px 12px", borderTop: i ? "1px solid var(--line2)" : "none" } })),
+      hasOutcome: !blocked,
+      outcome: isPrivateKind ? "Restera privée" : sensitive ? "Un modérateur vérifiera le masquage d'abord" : "Sera en ligne tout de suite, non vérifiée",
+      outcomeDot: { width: "7px", height: "7px", borderRadius: "50%", flexShrink: 0, background: isPrivateKind ? "var(--line-hi)" : sensitive ? "var(--warn-text)" : "var(--green)" },
+      sees: sees, consent: s.consent, toggleConsent: () => touch({ consent: !s.consent }),
+      consentBox: { width: "20px", height: "20px", borderRadius: "6px", flexShrink: 0, boxSizing: "border-box", border: s.consent ? "0" : "1.5px solid var(--line-hi)", background: s.consent ? "var(--green)" : "transparent", color: dark ? "#06140E" : "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" },
+      // preview
+      pvK: isPublicKind ? "APERÇU PUBLIC · LA CARTE DU LITIGE" : "QUI VERRA QUOI",
+      pvAvatar: { width: "30px", height: "30px", borderRadius: "50%", boxSizing: "border-box", border: "1px solid " + tint(60), background: tint(12), color: "var(--" + reporterSide + ")", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
+      pvLine: { flex: 1, width: "2px", minHeight: "14px", marginTop: "6px", borderRadius: "2px", background: tint(55) },
+      pvIcon: roleStore ? I.store : I.user, pvName: roleStore ? "Boutique vérifiée" : "Acheteur", pvWho: { fontSize: "13.5px", color: "var(--" + reporterSide + ")" },
+      pvSub: roleStore ? "cliente de la société" : "numéro vérifié · membre depuis 2025",
+      pvHasTitle: s.title.trim().length > 0, pvNoTitle: s.title.trim().length === 0,
+      pvHasText: story.length > 0, pvNoText: story.length === 0, pvText: this.maskSegs(story.length > 220 ? story.slice(0, 220) + "…" : story),
+      pvHasFacts: pvFactsRaw.length > 0, pvFacts: pvFactsRaw,
+      pvFactsStyle: { display: "grid", gridTemplateColumns: "repeat(" + (pvFactsRaw.length || 1) + ", minmax(0, 1fr))", marginTop: "10px", border: "1px solid var(--line2)", borderRadius: "10px" },
+      pvProofLabel: proofs.length > 1 ? "PREUVES · P1 À P" + proofs.length : "PREUVE · P1",
+      privLines: (isBuyerKind ? [["Vous et les modérateurs", "voyez tout, avec les originaux."], ["L'acheteur", "voit la réclamation après l'examen d'un modérateur, et peut répondre."], ["Les boutiques vérifiées", "qui vérifient ce numéro avant d'expédier voient un résumé : nombre, type, mois, issue. Jamais vos preuves ni votre nom."]]
+        : [["Vous et les modérateurs", "voyez tout, avec les originaux."], ["La personne signalée", "voit la réclamation après l'examen d'un modérateur, et peut répondre."], ["Ceux qui vérifient ce numéro", "voient un compte et un type : « 1 signalement ». Jamais le détail."]]).map((r) => ({ k: r[0], v: r[1] })),
+      checks: checks, readyText: okCount + " SUR " + checkDefs.length,
+      // footer
+      bars: bars, footText: blocked ? "Limite du jour atteinte" : ready ? "Tout est prêt" : okCount + " sur " + checkDefs.length + " prêts",
+      send: () => { if (ready) this.setState({ sent: true, closing: false }); }, sendBlocked: !ready, sendCursor: ready ? "pointer" : "not-allowed",
+    };
+  }
+}
+</script>
+</body>
+</html>
