@@ -144,10 +144,11 @@ Three signed-in screens drawn and revised live with the user; decisions in `docs
   click-through to the thread; En bref with anchors; photo viewer modal).
 - `docs/design/dispute-desktop.dc.html` (the thread; props `viewer` reporter/store/public and `stage`
   awaiting/contested/resolved/decided).
-**Preview locally:** the drawings need the Design-canvas runtime (`support.js` = the artifact type's
-`dc-runtime.js`) next to them; serve the folder with `python -m http.server 8765 --bind 127.0.0.1` and
-open the html. Role / viewer / stage come from the `data-props` defaults on the `<script type="text/x-dc">`
-tag (change `"default"` in a copy to preview the store or public variants). Screenshots are not committed.
+**Preview locally:** `uv run --no-project python docs/design/preview/serve.py` then open
+http://127.0.0.1:8765/ — it copies the drawings next to the committed Design-canvas runtime
+(`docs/design/preview/support.js`), writes the role / viewer / stage variants (`home-desktop-store.html`,
+`dispute-desktop-public.html`, …; the list is `VARIANTS` in the script) and serves them. The generated
+html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not committed.
 **Next:** draw the claim wizard ("Déposer une réclamation"), then Mes litiges (list), Communautés full
 page, mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
