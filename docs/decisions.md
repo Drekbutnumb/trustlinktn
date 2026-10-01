@@ -942,3 +942,62 @@ Drawn in `home-desktop.dc.html` (props `feed` = market, `market` = feed / grid).
     not change it), on the card and in the window;
   - a sold-out product: greyed photo, "Épuisé", and "Me prévenir quand il revient" in place of
     "Commander" (card, grid, window).
+
+## Orders: "Mes commandes" and the order's page (2026-10-01, drawing `orders-desktop.dc.html`)
+- **One file, two screens, two roles:** the list ("Mes commandes" for a buyer, "Commandes reçues" for a
+  store) and the page of one order. Props: `role` buyer/store, `view` order/list, `stage` placed /
+  confirmed / shipped / arrived / received / done / problem.
+- **Buyers now have "Mes commandes" in the left menu** (after "Mes litiges"). This replaces the old idea
+  that only stores have orders. A store keeps "Commandes" (its order book, in the dashboard).
+- **The order's page, top to bottom:**
+  1. the journey card: one plain sentence ("Elle arrive jeudi."), the product, five steps (Passée,
+     Confirmée, Remise au livreur, En route, Chez vous) with their times, and the tracking line that opens
+     the carrier's events. The tracking is "fourni par le compte de la boutique", never ours;
+  2. "what to do now": one block that changes with the step and with who looks.
+     Buyer: cancel freely while the store has not confirmed; "Le suivi dit livré. L'avez-vous reçue ?"
+     (Oui / Non, automatic "reçue" after 3 days without answer); then the only question asked, "Est-ce
+     comme sur la photo ?" (oui / non, optional photo of the parcel); not received → "Ouvrir un litige avec
+     ces preuves" (the order, the messages, the tracking and the answer are already attached).
+     Store: confirm within 24 h or refuse; then "Créer l'expédition" with the connected delivery account,
+     or type a tracking number; then wait for the buyer's answer;
+  3. the messages of this order only (same guard as everywhere: no other number, no label words; a
+     warning shows under a message that asks to pay before delivery). Steps of the order appear in the
+     thread as thin lines. Kept as proof if a dispute opens.
+- **Right side:** the amount to give the delivery person (the only money, never through us), the other
+  side (the store's facts for a buyer; for a store, the buyer's reliability, hidden until the order is
+  confirmed on both sides), "Vos données, pour cette commande" (phone and address: this order only, every
+  view logged, access closes 14 days after delivery), "Un problème ?".
+- **The list:** tabs Toutes / À vous / En route / Terminées; each row has the same plain sentence, a
+  small five-step meter, and a red button only when something waits for the user.
+- **My assumptions, to confirm:** 24 h for the store to confirm; 3 days for the buyer to answer before
+  the order passes to "reçue"; 14 days of access to the buyer's phone and address; a buyer can cancel only
+  before the store confirms.
+
+## Orders v2: the list (2026-10-01, user: "keep the second page too", enhance the cards)
+- **No right side on the list.** The cards take the full width. Four facts in one line replace it: à vous,
+  en route (next parcel), the cash to prepare for the delivery people (for a store: to be collected), and
+  terminées. The order's page keeps its right side.
+- **Cards shaped like a parcel label**, in three sizes: "À vous" (biggest, red edge), "En route" (normal),
+  "Terminées" (one calm line with a stamp: "comme sur la photo" or "litige ouvert").
+  - left: the picture, the store (or the buyer, for a store), the order number and date, one plain
+    sentence, the product, the route (solid line = done, dots = left, moving dashes where the parcel is),
+    then two small boxes: the carrier's last word and the last message (red dot when unread);
+  - right, after a dashed tear line: the day in big, the amount for the delivery person on a price tag,
+    the tracking number under a small barcode (a click copies it);
+  - bottom: one main button only when something waits, then quiet ones: Messages, Trajet du colis,
+    Un problème (or "Non, pas reçu" / "Annuler" when they apply), and "Ouvrir la commande".
+- **A card opens in place** (one at a time, closes on a click elsewhere or Esc): the whole trip of the
+  parcel and "what to do now" with its buttons. The question "comme sur la photo ?" can be answered
+  there. The order's page stays for the messages and the details.
+- **The picture and the product's name open the product's window** (the same one as on the Marché), on
+  the list and on the order's page. In the drawing the link goes to the Marché with the window open
+  (`home-desktop-market.html#p=p6`); in the real site it opens on top of the page.
+- **Group lines** "À VOUS · n", "EN ROUTE · n", "TERMINÉES · n" (like the day lines of the Litiges feed),
+  tabs to filter, and a search by product, store (or buyer) and order number.
+- **Finished orders:** "Commander à nouveau" (opens the product), "Noter" (five stars, sent once), or
+  "Voir le litige" when one is open. A store has no "order again" and no rating there.
+- **The order's page:** same route line; a day stub in the top card; the dates of the demo now match the
+  real calendar (1 October 2026 is a Thursday).
+- A store's list shows the orders it received (several buyers); the full order book stays in its
+  dashboard.
+

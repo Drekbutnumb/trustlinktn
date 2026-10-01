@@ -166,8 +166,15 @@ http://127.0.0.1:8765/ — it copies the drawings next to the committed Design-c
 html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not committed.
 - `docs/design/post-desktop.dc.html` (one community post + its answers; props `role`, `post`; first drawing, waiting for the user's feedback).
 - **Backend needs of all the drawings:** `docs/backend-todo.md` (one list, in build order).
-- **Marché (shop)** decided 2026-10-01 (`docs/decisions.md` "Marché (shop)"): drawings in progress, starting with the Marché view of the home.
-**Next:** draw the Marché view and the product card, the product page, the order window, the store's page, then Enregistrés / Profil, the store screens, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
+- **Marché (shop)** decided 2026-10-01 (`docs/decisions.md` "Marché (shop)" … "Marché v4"): drawn inside the home (`home-desktop-market.html`,
+  `-market-grid`, `-market-store`): search, feed and grid, product window (a link `#p=p6` opens it), comments, compare.
+- `docs/design/orders-desktop.dc.html` (2026-10-01): "Mes commandes" (`orders-desktop-list.html`: full width, parcel-label cards in three sizes
+  that open in place) and the page of one order (`orders-desktop.html`: the route, what to do now, the order's messages, right side with the
+  amount for the delivery person). Props `role` buyer/store, `view` order/list, `stage` placed … problem. Buyers now have "Mes commandes" in
+  the left menu. Decisions: `docs/decisions.md` "Orders" and "Orders v2". Waiting for the user's answer on four delays (24 h for the store to
+  confirm, 3 days for the buyer to say "received", 14 days of access to the phone and address, cancel only before confirmation).
+**Next:** draw the store's dashboard (today, order book, products, analysis, questions inbox, delivery account, reviews and level; the user has
+not said "go" on that list yet), then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 
 ## Frontend (2026-09-30, step 7 in progress)

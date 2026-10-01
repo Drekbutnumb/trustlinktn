@@ -1422,7 +1422,7 @@ button:active{transform:scale(.97)}
                     <span aria-hidden="true" class="pm-stamp" style="position: absolute; right: 14px; top: 12px; padding: 5px 10px; border: 2px solid var(--green); border-radius: 8px; color: var(--green); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .1em; transform: rotate(-4deg)">COMMANDE PASSÉE</span>
                     <div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">C'est noté.</div>
                     <div style="margin-top: 4px; max-width: 78%; font-size: 13px; line-height: 1.5; color: var(--muted)">{{pm.shop}} confirme sous 24 heures. Vous suivez le colis ici, et vous ne payez qu'au livreur.</div>
-                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--faint)">#CS-1053</span><span style="flex: 1"></span><a href="#" class="tl-link">Suivre la commande</a></div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--faint)">#CS-1053</span><span style="flex: 1"></span><a href="orders-desktop-placed.html" class="tl-link">Suivre la commande</a></div>
                   </div>
                 </sc-if>
                 <div style="display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted)"><sc-for list="{{pm.promises}}" as="pr" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: flex; color: var(--green)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></span>{{pr.t}}</span></sc-for></div>
@@ -1664,7 +1664,7 @@ button:active{transform:scale(.97)}
             <sc-for list="{{journey}}" as="jn" hint-placeholder-count="4"><span style="position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="{{jn.node}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{jn.stroke}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{jn.icon}}"></path></svg></span><span style="{{jn.labelStyle}}">{{jn.label}}</span></span></sc-for>
           </div>
           <div style="display: flex; align-items: center; gap: 6px; margin-top: 12px">
-            <a href="#" class="tl-link" style="margin-left: -8px">Suivre la commande</a>
+            <a href="orders-desktop.html" class="tl-link" style="margin-left: -8px">Suivre la commande</a><span style="flex: 1"></span><a href="orders-desktop-list.html" class="tl-link tl-plain">Mes commandes</a>
             <span style="flex: 1"></span>
             <span style="font-size: 11.5px; color: var(--faint)">suivi fourni par la boutique</span>
           </div>
@@ -1904,6 +1904,8 @@ class Component extends DCLogic {
   }
   componentDidMount() {
     this.tick = setInterval(() => this.typeStep(), 70);
+    // a link from another page (an order, a post) opens a product's window: home-desktop-market.html#p=p6
+    const fromLink = /[#&]p=(p\d+)/.exec(window.location.hash || ""); if (fromLink) this.setState({ feedKind: "market", mopen: fromLink[1] });
     // the feed shows its loading shape for a moment (4 seconds with the prop load = loading, to look at it)
     this.loadT = setTimeout(() => this.setState({ loading: false }), this.props.load === "loading" ? 4000 : 650);
     // popups close on a click anywhere else, or Esc
@@ -2145,12 +2147,14 @@ class Component extends DCLogic {
       Object.assign({ label: "Profil", icon: I.user }, badge(0)),
     ]);
     // "Communautés" in the rail is a shortcut to this same screen, with the switch on Communautés
-    const nav = navBase.map((n, i) => { const on = s.feedKind === "community" ? n.label === "Communautés" : i === 0; return Object.assign({}, n, {
+    // buyers have their orders in the menu; a store reaches its own through "Commandes" (its dashboard)
+    const navAll = isStore ? navBase : navBase.slice(0, 3).concat([Object.assign({ label: "Mes commandes", icon: I.orders }, badge(isNew ? 0 : 1, "colis en route"))]).concat(navBase.slice(3));
+    const nav = navAll.map((n, i) => { const on = s.feedKind === "community" ? n.label === "Communautés" : i === 0; return Object.assign({}, n, {
       current: on ? "page" : null,
       style: navStyle(on),
       stroke: on ? 2.4 : 2,
       iconStyle: on ? { color: "#E70013" } : {},
-      go: (e) => { if (n.label === "Communautés") { e.preventDefault(); this.setState({ feedKind: "community" }); } else if (i === 0) { e.preventDefault(); this.setState({ feedKind: "disputes" }); } },
+      go: (e) => { if (n.label === "Communautés") { e.preventDefault(); this.setState({ feedKind: "community" }); } else if (i === 0) { e.preventDefault(); this.setState({ feedKind: "disputes" }); } else if (n.label === "Mes commandes" || n.label === "Commandes") { e.preventDefault(); window.location.href = n.label === "Commandes" ? "orders-desktop-store-list.html" : "orders-desktop-list.html"; } },
     }); });
     const storeNav = [];
 
@@ -2927,7 +2931,7 @@ class Component extends DCLogic {
         barLabel: op.sold ? (s.mnotify[op.id] ? "Vous serez prévenu ✓" : "Me prévenir quand il revient") : s.mstep === "done" ? "Suivre la commande" : s.mstep === "confirm" ? "Confirmer la commande" : needSize ? (shoes ? "Choisissez une pointure" : "Choisissez une taille") : "Commander" + (size ? " · " + size : ""),
         barBlocked: op.sold ? false : s.mstep === "buy" ? needSize : s.mstep === "confirm" ? !s.magree : false, barCursor: (s.mstep === "buy" && needSize) || (s.mstep === "confirm" && !s.magree) ? "not-allowed" : "pointer",
         barRun: () => { if (op.sold) { this.setState({ mnotify: Object.assign({}, s.mnotify, { [op.id]: !s.mnotify[op.id] }) }); return; } const top = () => setTimeout(() => { const el = document.getElementById("pm-order"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
-          if (s.mstep === "buy") { if (!needSize) { this.setState({ mstep: "confirm" }); top(); } else top(); } else if (s.mstep === "confirm") { if (s.magree) { this.setState({ mstep: "done" }); top(); } else top(); } },
+          if (s.mstep === "buy") { if (!needSize) { this.setState({ mstep: "confirm" }); top(); } else top(); } else if (s.mstep === "confirm") { if (s.magree) { this.setState({ mstep: "done" }); top(); } else top(); } else if (s.mstep === "done") window.location.href = "orders-desktop-placed.html"; },
         confirmHint: s.magree ? "puis « Confirmer la commande », en bas" : "cochez la case pour confirmer", qDraft: s.mqdraft, onQ: (e) => this.setState({ mqdraft: e.target.value }), qBad: qbad, qBlocked: !qlen || qbad, qCursor: !qlen || qbad ? "not-allowed" : "pointer",
         sendQ: () => { if (qlen && !qbad) this.setState({ masked: Object.assign({}, s.masked, { [op.id]: (s.masked[op.id] || []).concat([s.mqdraft.trim()]) }), mqdraft: "", mctab: "all" }); },
         shopStats: [[String(PRODUCTS.filter((p) => p.shop === op.shop).length), "produits ici"], [sh.fact.split(" ")[0], sh.fact.replace(/^\S+\s/, "").split(" · ")[0]], [sh.lv === "ok" ? "1" : sh.lv === "disputed" ? "1" : "0", sh.lv === "ok" ? "litige, réglé" : sh.lv === "disputed" ? "litige, contesté" : "litige"]].map((x, i) => ({ v: x[0], k: x[1], style: { padding: "10px 8px 9px 12px", borderLeft: i ? "1px solid var(--line2)" : "none" } })),

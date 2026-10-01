@@ -14,6 +14,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parent
 VARIANTS = {  # file stem -> {suffix: {prop: value}}
+    "orders-desktop": {"list": {"view": "list"}, "placed": {"stage": "placed"}, "confirmed": {"stage": "confirmed"}, "arrived": {"stage": "arrived"}, "received": {"stage": "received"}, "done": {"stage": "done"}, "problem": {"stage": "problem"},
+                       "store": {"role": "store", "stage": "placed"}, "store-confirmed": {"role": "store", "stage": "confirmed"}, "store-list": {"role": "store", "view": "list"}},
     "post-desktop": {"question": {"post": "question"}, "store-post": {"post": "store"}, "mine": {"post": "mine"}, "host": {"post": "mine", "role": "host"}, "as-store": {"role": "store"}},
     "home-desktop": {"store": {"role": "store"}, "new": {"account": "new"}, "avous-old": {"avous": "old"}, "again": {"visit": "again"}, "loading": {"load": "loading"}, "market": {"feed": "market"}, "market-grid": {"feed": "market", "market": "grid"}, "market-store": {"feed": "market", "role": "store"}, "community": {"feed": "community"},
                      "community-host": {"feed": "community", "role": "host"}, "community-store": {"feed": "community", "role": "store"}},

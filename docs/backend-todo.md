@@ -119,3 +119,29 @@ Decided by the user 2026-10-01. No money ever goes through the site.
 
 ## Done
 (nothing yet)
+
+## 8. Orders on the Marché (drawing `orders-desktop.dc.html`)
+- `orders` table: buyer, store, product + chosen option, price, delivery fee, state, timestamps per
+  state; states in a lookup table (placed, confirmed, shipped, arrived, received, done, problem,
+  cancelled, refused), never an enum. Every change of state is an append-only event (who, when).
+- Buyer: place an order (consent to share phone + address for this order), cancel before confirmation,
+  answer "received: yes / no", answer "like the photo: yes / no" + optional photo.
+- Store: confirm / refuse within the delay (setting), create the shipment through its connected delivery
+  account or type a tracking number; tracking events pulled from the carrier account (job through the
+  outbox), stored as events.
+- Timers as settings + jobs: auto-cancel when the store does not confirm; auto "received" when the buyer
+  does not answer; end of the store's access to the buyer's phone and address.
+- Order messages: one thread per order, both sides only, same text guard; a detector for "pay before
+  delivery" that adds a warning (never blocks).
+- Buyer's phone and address: decrypted for the store only inside a confirmed order; every read logged.
+- Buyer reliability for the store (orders received, parcels refused, disputes): only once the order is
+  confirmed on both sides.
+- "Open a dispute from an order": creates the claim with the order, the messages and the tracking
+  attached as evidence.
+- Lists: my orders (buyer), orders received (store), grouped by "waiting for me / on the way / closed".
+- The list also needs, per order: the last tracking event, the last message + unread flag, the expected
+  day; search by product, store or buyer nickname, order number; the sum still to pay at delivery (buyer)
+  or still to be collected (store).
+- Rate the store from a finished order (once, 1 to 5; uses the existing ratings); "order again" is only a
+  link to the product.
+
