@@ -2154,7 +2154,7 @@ class Component extends DCLogic {
       style: navStyle(on),
       stroke: on ? 2.4 : 2,
       iconStyle: on ? { color: "#E70013" } : {},
-      go: (e) => { if (n.label === "Communautés") { e.preventDefault(); this.setState({ feedKind: "community" }); } else if (i === 0) { e.preventDefault(); this.setState({ feedKind: "disputes" }); } else if (n.label === "Mes commandes" || n.label === "Commandes") { e.preventDefault(); window.location.href = n.label === "Commandes" ? "orders-desktop-store-list.html" : "orders-desktop-list.html"; } },
+      go: (e) => { if (n.label === "Communautés") { e.preventDefault(); this.setState({ feedKind: "community" }); } else if (i === 0) { e.preventDefault(); this.setState({ feedKind: "disputes" }); } else if (n.label === "Mes commandes" || n.label === "Commandes" || n.label === "Ma boutique") { e.preventDefault(); window.location.href = n.label === "Commandes" ? "dashboard-desktop-orders.html" : n.label === "Ma boutique" ? "dashboard-desktop.html" : "orders-desktop-list.html"; } },
     }); });
     const storeNav = [];
 

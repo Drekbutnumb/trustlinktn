@@ -662,7 +662,7 @@ class Component extends DCLogic {
       Object.assign({ label: "Enregistrés", icon: I.bookmark }, badge(0)),
       Object.assign({ label: "Profil", icon: I.user }, badge(0)),
     ]);
-    const HREF = { "Accueil": "home-desktop.html", "Vérifier": "verify-desktop.html", "Mes litiges": "disputes-desktop.html", "Communautés": "home-desktop-community.html", "Mes commandes": "orders-desktop-list.html" };
+    const HREF = { "Accueil": "home-desktop.html", "Vérifier": "verify-desktop.html", "Mes litiges": "disputes-desktop.html", "Communautés": "home-desktop-community.html", "Mes commandes": "orders-desktop-list.html", "Ma boutique": "dashboard-desktop.html", "Commandes": "dashboard-desktop-orders.html" };
     // buyers get "Mes commandes" in the menu; a store reaches its orders through its dashboard ("Commandes")
     const navAll = isStore ? navBase : navBase.slice(0, 3).concat([Object.assign({ label: "Mes commandes", icon: I.orders }, badge(1, "colis à confirmer"))]).concat(navBase.slice(3));
     const nav = navAll.map((n) => { const on = isStore ? n.label === "Commandes" : n.label === "Mes commandes"; return Object.assign({}, n, {

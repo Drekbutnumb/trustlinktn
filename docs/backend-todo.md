@@ -145,3 +145,54 @@ Decided by the user 2026-10-01. No money ever goes through the site.
 - Rate the store from a finished order (once, 1 to 5; uses the existing ratings); "order again" is only a
   link to the product.
 
+## 9. Store dashboard (drawing `dashboard-desktop.dc.html`)
+- **Queue of the day:** one endpoint that gathers what waits for the store, sorted by deadline (orders
+  to confirm / to ship, questions and reviews without reply, disputes to answer, sold-out sizes with
+  people waiting, carrier money late). Each item points to its action.
+- **Search for the command bar:** orders (number, product, buyer nickname) and products of the store.
+- **Order book:** Marché orders + orders from outside (existing order book + WhatsApp confirmation +
+  receipt) in one list with a `source` (lookup table); bulk confirm, bulk shipment creation, labels
+  (from the carrier account, or our own PDF).
+- **Products:** CRUD, stock per size, publish / draft, price history (old price + date shown after a
+  drop), waiting list count per size, per-product counters (views, saves, orders), photo check with
+  the reverse image index (flag to the store and a moderator, never a block).
+- **Inbox:** threads of 4 kinds (order message, question, comment, review) with unread and reply-time
+  stats; saved quick replies per store; AI draft through the provider interface (never sent by itself).
+- **Analysis (the store's own numbers):** orders per day, refused / returned parcels by city and
+  reason, views → orders per product, "like the photo" per product with the reasons, carrier figures
+  on the store's parcels (delay, refusals, paid back within 7 days).
+- **Market:** similar products (pgvector on name + photo), price position (min / median / max) only
+  when at least N stores (setting, 3), searches without result per category, sold-out sizes per
+  category, saves per category; never per-store numbers of others.
+- **Watch:** follow a store, feed of its public product events (new, price drop, sold out, back in
+  stock), "close to mine" marks, alert settings (daily summary, instant for close products, WhatsApp).
+- **Delivery:** carrier accounts (key encrypted, test call), fees and delays per city, returns with
+  "came back" (stock restored), carrier money: per delivered parcel "paid back" tick + totals.
+- **Reputation:** the public view of the store, disputes with deadlines, reviews + reply, trust card
+  (exists), proven pages and business number (exist).
+- **Settings:** profile, pause mode (no new orders), return policy, preparation delay, automatic rules
+  (auto-confirm when in stock, message at shipment), WhatsApp alert preferences.
+- **New store:** the four start steps and their state.
+
+### Added by the dashboard v2 (2026-10-02)
+- **Product variants:** colours (name + hex), sizes (size sets as lookup rows), one free option, stock
+  per colour x size, product type inside a category (lookup), brand, fact sheet fields per category,
+  size guide table, per-product delivery exceptions (cities not served, free delivery, preparation
+  delay, exchange), promotion with an end date (job restores the price), scheduled release (job
+  publishes + notifies followers), draft autosave, completeness percentage.
+- **Hashtags:** `tags` table with canonical tag + aliases (Derja / Arabic spellings resolved through
+  the normalization service), product_tags and post_tags, max 8 per product (setting), blocked content
+  (numbers, label words, other stores' names), moderator merge / hide, follow a tag, search by tag,
+  tag stats (searches, products, trend).
+- **Orders:** private note per order (store only), photo before shipping (private evidence, attached
+  to a dispute opened later), packing list for the day, pickup request to the carrier, labels.
+- **Stock:** reception of several quantities in one save, with the notification of the waiting list;
+  forecast from the sales of the last 14 days.
+- **Inbox:** reply models with variables ({ville}, {frais}, {délai}), translation of a message (Derja /
+  Arabizi → French), detection of a repeated question → proposed FAQ line per product (store approves).
+- **Analysis:** previous-period comparison, orders per hour of the day, rules created from an answer
+  (reminder to call before shipping to a city).
+- **Market:** alert when a close product goes under the store's price.
+- **Alerts:** weekly WhatsApp summary (Monday), low-stock alert.
+- **Tour:** nothing on the backend (front only), except "tour seen" per account.
+

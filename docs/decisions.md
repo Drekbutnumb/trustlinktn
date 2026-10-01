@@ -1001,3 +1001,83 @@ Drawn in `home-desktop.dc.html` (props `feed` = market, `market` = feed / grid).
 - A store's list shows the orders it received (several buyers); the full order book stays in its
   dashboard.
 
+## Store dashboard "Ma boutique" (2026-10-01, drawing `dashboard-desktop.dc.html`)
+The idea: a control room where the store does its work without leaving the page. Same left menu, full
+width, its own tabs. A click on an order or "+ Produit" opens a side drawer. Props: `tab` (today,
+orders, products, inbox, analysis, market, delivery, reputation, settings), `account` active/new.
+- **Kept after an honest sort of every tool (user: "is it really helpful, what it adds"):**
+  - **La file du jour** (Aujourd'hui): one queue of everything that waits, most pressing first (dispute to
+    answer, orders to confirm with their delay, parcels to hand over, questions, reviews, stock that
+    people wait for, money late at the carrier). Each line is done in place; J / K / Enter. Only the first
+    line has the filled red button, the others arm on hover.
+  - **Command bar (Ctrl K):** an order, a product or an action ("ajouter un produit", "mettre en pause").
+  - **Commandes:** a board with lanes (À confirmer, À préparer, Chez le livreur, Attend l'acheteur,
+    Terminées). Orders from outside the Marché (Facebook, Instagram, TikTok, phone) are in the same book:
+    the buyer confirms on WhatsApp (the order book and WhatsApp confirmation already built). Several
+    orders at once: confirm, create shipments, print labels. Buyer reliability only once confirmed.
+  - **Produits:** price, stock per size and "publié" edited in the row; the waiting list per sold-out
+    size; views → orders; "comme sur la photo"; the photo check (a photo also seen in another store is
+    flagged to the store and a moderator, never blocked); "+ Produit" with the buyer's view live.
+  - **Messages:** one inbox (order messages, questions, comments, reviews), quick replies, an optional
+    AI draft that the store reads and sends itself.
+  - **Analyse:** four answers instead of a wall of charts: where do I lose money (refused parcels by
+    city and reason), what sells (views → orders), is it like the photo, is my carrier reliable.
+  - **Livraison:** the carrier account, fees and delays per city, parcels on the way, returns, and the
+    money still at the carrier (the store ticks what was paid back; nothing passes through us).
+  - **Réputation:** what the public sees (the evidence state, never a number), disputes with their
+    delay, what counts and what does not, reviews, the trust card, the proven pages and number.
+  - **Réglages:** store profile, pause mode, return policy, automatic rules, WhatsApp alerts, quick
+    replies.
+  - **A new store** sees a start path of four steps instead of the queue.
+- **Dropped:** the "pulse line" (decoration), "searches that lead to you" (needs real traffic), a table
+  view next to the board, employees (later), any list or ranking of buyers, paid boosts.
+- **Marché tab (user's idea):** "Le marché" = where the store's prices sit among close products (lowest,
+  median, highest), the closest products of other stores, what buyers search and do not find, the store
+  next to its category. "Veille" = follow other stores and see their public events (new product, price
+  drop with old → new, sold out, back in stock), compare with my product, mark "close to mine".
+  **Limits (my proposal, accepted with "go"):** only what any buyer sees (never another store's sales,
+  orders, views or buyers); a market number needs at least 3 stores, else "pas assez de boutiques"; no
+  alert on a competitor's disputes; a followed store sees a count of followers, not who; nothing
+  automatic (no automatic price change). Alerts: one summary per day, at once only for products marked
+  close.
+- The left menu of a store: "Ma boutique" opens the dashboard, "Commandes" opens its board.
+
+## Store dashboard v2 (2026-10-02, user: "extreme looks, colours, sections, each its job, not cluttered")
+The first drawing was kept as the base; this pass redraws it. Same file `dashboard-desktop.dc.html`.
+- **Structure, to stay uncluttered:** nine tabs in four groups, each group with its quiet colour:
+  Aujourd'hui (red) · Commandes, Produits, Messages (amber) · Analyse, Marché (blue) · Livraison,
+  Réputation, Réglages (green). Under the tabs, one line says what the tab is for, and its **sections**
+  sit on the right (Produits: Catalogue / Stock / Sorties; Marché: Les prix / La demande / Veille /
+  Hashtags; Livraison: Transporteurs / En route / Retours / L'argent; Réputation: Vue publique /
+  Litiges / Avis / Carte; Réglages: La boutique / Règles / Alertes / Réponses). One job per screen.
+  **Colour rule:** red stays the only colour of an action button; the group colours are the state
+  colours already in the tokens (amber, blue, green), used only for the tab line, section dots and
+  chart fills. The user asked for colours, so this widens "the only accent is red" for the dashboard.
+- **The look: the shop's paper objects.** A time ruler (the queue), parcel labels with a tear line
+  (order cards), battery pills and a heat grid (stock), a price ruler with dots (market), a dot map of
+  the country (parcels by city), a receipt tape with a "REVERSÉ" stamp (carrier money), a seal and a
+  ribbon over time (public state), a trust card that tilts, "FAIT" stamps.
+- **The product window is a modal** (user), with its own link, used for a new product and for editing.
+  Eight parts, one at a time, with the buyer's view live on the right (card / sheet) and a "fiche
+  complète" meter: photos (original shape, cover, a short video), basics (name, category, type, brand),
+  colours and sizes (palette, size sets, a free option, a stock grid colour x size), price (promotion
+  with an end date; the old price is never typed), description (AI draft the store edits, fact sheet by
+  category, size guide), hashtags, delivery and exchange for this product, publishing (now, at a date,
+  or draft) with the checks before publishing.
+- **Hashtags, one system:** on products now (and on community posts: my assumption, not drawn yet).
+  8 per product at most; no number, no label word, no other store's name; a hashtag has aliases
+  (`#robe` = `#فستان` = `#fostan`) through the Derja tool; a moderator can merge or hide one. Marché →
+  Hashtags shows searches, trend, the store's products with it, and "follow". The public page of a
+  hashtag is still to draw.
+- **Functions added in this pass:** the photo before shipping (private, ready as proof), the packing
+  mode (big list of today's parcels, tick, photo, label), "j'ai reçu du stock" (the people waiting are
+  told when it is saved), the stock forecast, the releases calendar, drag a card from lane to lane, a
+  private note on an order, a risk fact on an order ("Gabès : 1 colis sur 3 revient"), reply models
+  with blanks filled from the context, translation of a Derja message, "asked 3 times" → a frequent
+  question on the product, compare with the period before, the hours when people order, a thing to do
+  under each of the four answers, an alert when a close product goes under my price, "create this
+  product" from a search nobody answers, carriers side by side, ask for a pickup, export the unpaid
+  list, the Monday summary on WhatsApp, the guided tour.
+- **Not drawn yet:** the public page of a hashtag, hashtags on community posts, small line drawings for
+  empty states, a card that flips on hover.
+

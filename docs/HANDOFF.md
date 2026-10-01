@@ -173,8 +173,14 @@ html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not comm
   amount for the delivery person). Props `role` buyer/store, `view` order/list, `stage` placed … problem. Buyers now have "Mes commandes" in
   the left menu. Decisions: `docs/decisions.md` "Orders" and "Orders v2". Waiting for the user's answer on four delays (24 h for the store to
   confirm, 3 days for the buyer to say "received", 14 days of access to the phone and address, cancel only before confirmation).
-**Next:** draw the store's dashboard (today, order book, products, analysis, questions inbox, delivery account, reviews and level; the user has
-not said "go" on that list yet), then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
+- `docs/design/dashboard-desktop.dc.html` (2026-10-01): the store's dashboard "Ma boutique", nine tabs (`dashboard-desktop.html`, `-orders`,
+  `-products`, `-products-stock`, `-products-releases`, `-product` (the product window), `-packing`, `-inbox`, `-analysis`, `-market`,
+  `-market-watch`, `-market-tags`, `-delivery`, `-delivery-transit`, `-delivery-cash`, `-reputation`, `-reputation-card`, `-settings`, …,
+  `-new` for a new store; the full list is in `serve.py`). **v2 (2026-10-02):** tabs in four colour groups, sections inside each tab, the
+  "paper objects" look, the product window as a modal, hashtags. It was generated once by scripts in the session scratchpad (not
+  committed): edit the `.dc.html` directly from now on. Decisions: `docs/decisions.md` "Store dashboard" and "Store dashboard v2".
+  Waiting for the user's feedback. Still to draw from this pass: the public page of a hashtag, hashtags on community posts.
+**Next:** the user's feedback on the dashboard, then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 
 ## Frontend (2026-09-30, step 7 in progress)
