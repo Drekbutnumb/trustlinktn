@@ -135,6 +135,23 @@ Two Windows-only bugs found and fixed (with tests):
   too). Face detection now runs on one long-lived daemon thread (`imaging.find_faces`).
 LEFT: merge into `main` + push, then the design discussion, then the frontend (step 7).
 
+## Drawings session (2026-10-01, big PC, `main`)
+Three signed-in screens drawn and revised live with the user; decisions in `docs/decisions.md`
+"Signed-in screens design (2026-10-01)". Nothing of them is built in `frontend/` yet.
+- `docs/design/home-desktop.dc.html` v2 (switch Litiges/Communautés, hub command bar, foldable situation,
+  Twitter-style community composer, right column scrolling, rails per role, saved items, page rules).
+- `docs/design/verify-desktop.dc.html` (search → scan in place → report as the page; claims list with
+  click-through to the thread; En bref with anchors; photo viewer modal).
+- `docs/design/dispute-desktop.dc.html` (the thread; props `viewer` reporter/store/public and `stage`
+  awaiting/contested/resolved/decided).
+**Preview locally:** the drawings need the Design-canvas runtime (`support.js` = the artifact type's
+`dc-runtime.js`) next to them; serve the folder with `python -m http.server 8765 --bind 127.0.0.1` and
+open the html. Role / viewer / stage come from the `data-props` defaults on the `<script type="text/x-dc">`
+tag (change `"default"` in a copy to preview the store or public variants). Screenshots are not committed.
+**Next:** draw the claim wizard ("Déposer une réclamation"), then Mes litiges (list), Communautés full
+page, mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
+backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
+
 ## Frontend (2026-09-30, step 7 in progress)
 Design locked with the user on a live drawing (`docs/design/landing-desktop.dc.html` + `landing-mobile.dc.html`,
 decisions in `docs/decisions.md` "Frontend design"). `frontend/` (Next.js 16, pnpm) was built by parallel

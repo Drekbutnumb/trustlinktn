@@ -462,3 +462,61 @@ Follow these exactly:
 - **Stack:** Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + shadcn/ui + Framer Motion (`motion`)
   + Lenis + next-intl + Lucide + openapi-typescript/openapi-fetch client + Vitest + Playwright, pnpm. One
   folder per feature; tokens in one CSS file; copy in JSON per language.
+
+## Signed-in screens design (2026-10-01, locked with the user on live drawings)
+Drawings in `docs/design/`: `home-desktop.dc.html` (v2), `verify-desktop.dc.html`, `dispute-desktop.dc.html`.
+Same tokens, rail, header controls and components as the landing; build from them, don't reinterpret.
+- **Home (signed in):** left rail (buyers: Accueil, Vérifier, Mes litiges, Communautés, Enregistrés,
+  Profil; stores add Commandes and Ma boutique; one red CTA "Déposer une réclamation" — buyers never have
+  orders), middle column, right column. A **Litiges / Communautés switch** at the top of the middle column
+  changes the feed. Middle: the **hub** (one command bar for a store link, a number, a product or a
+  question; command palette with keyboard, preview chip, typewriter placeholder, `Ctrl V` / `/` hints;
+  the red Vérifier button stays off until a link or number is pasted; words search existing content only,
+  never a recommendation), then **Votre situation** (foldable by clicking its top; the 3 rows that need
+  the user) and the feed. Communautés view: no hub, no situation card in the middle; the composer is the
+  first thing. Right column (sticky, scrolls on its own; controls row fixed): Mes litiges (Litiges view)
+  or a compact **Votre situation** (Communautés view), Boutiques vérifiées à suivre, Communautés.
+  Notifications popover closes on outside click / Esc. Save (bookmark) on dispute cards next to Suivre.
+- **Community composer:** Twitter-style, always visible, static (no click to open, no fold): community
+  chip (dropdown), *Titre* / *Description* on one flat glass surface (`--glass` tokens: darker translucent
+  with blur, faint outlines), placeholders vanish on focus, no focus glow; toolbar photo · preview · the
+  three "bonne question" dots (title · details · photo) · Annuler · `Ctrl ↵` · red button **off until title
+  and description are filled**; live guard (phone numbers and label words shown as red chips → "déposez
+  une réclamation avec ce texte"); *Questions similaires* only once the title is done (Enter/Tab or 700 ms
+  pause, 4+ words), dismissable; stores get a *Question / Publication* switch (price field, photos marked
+  originales). A published post slides in at the top with "Nouvelle · en attente de réponses".
+- **Colour discipline:** three levels only (page / raised card / sunken inset); state as a 3 px left edge
+  (amber unanswered, grey review, blue contested, green resolved, red "concerns you"); no fills; the red
+  spotlight on hover stays only on the right-column cards; links are ghost links with "›", never red
+  underlines; thin page rules (between rail / middle / right, under the header, under section titles,
+  inside cards) that fade before the page edges; the rail keeps the page background.
+- **Vérifier page:** one page for the scan and the report (no modal: the report needs a URL, scrolls,
+  and is the share-link page). Search bar (hero size) → the scan plays in place (log + 4 steps) → the
+  report takes the page. The scan strip stays sticky and **folds the report** (chevron); the level badge
+  shows in the strip only when folded. Report order: **En bref** (3 plain sentences with anchors to the
+  sections + "Vous décidez.") → level badge + sentence, "Pourquoi ce niveau ?" folded, 5-state tier bar
+  with tooltips → "Depuis votre dernière vérification" → chronologie (≥ 3 events) → **signalements as
+  rows** (type, state, outcome fact, month, "Voir le litige ›" to the public thread; under-review rows
+  grey + lock, count and type only; dismissed never shown; numbers get counts only, never a list) →
+  identité + réponses (only notable lines, "Tout afficher") → photos (side-by-side examples open the
+  only modal: the photo viewer) → commandes et notes (separate, ratings by criterion, "0 commande
+  confirmée via TrustLink — ça ne veut pas dire aucune vente"). Every tile has a meaning line; every
+  section title has a Derja line. Header: Suivre, save, share popover (WhatsApp card preview). Sticky
+  action bar at the bottom: sentence on top, both buttons under it ("Déposer une réclamation sur cette
+  boutique", "Ajouter une preuve d'achat" — a receipt **or a screenshot of the confirmed purchase in the
+  chat**). Recent checks: *Suivies* (notified on change) above *Récentes*, each with what changed since.
+  Unknown store: "première fois vue · photos indexées · ce rapport changera", never "sans risque".
+  Share links that can't be matched (fb.me, vm.tiktok.com, Tayara ad): ask for the page address or a
+  screenshot, no report. Keyboard: `/` focus, `N` new scan, `Esc`.
+- **Dispute thread page:** the home feed card opened in full, same style. Sticky glass band: state chip,
+  type, status, number, deadline chip + sentence per reader, who-sees-what tag (*Vos originaux* /
+  *Originaux · réclamation approuvée* / *Version publique · masquée*), Suivre (not for the parties), save,
+  share. Thread nodes in order: claim with evidence → Vérifications automatiques → Modérateur (masking,
+  10-day notice) → store reply with proofs → buyer counter → outcome (Résolu by both parties, or
+  Modérateur · Décision with the written reason; issues are facts, never won/lost). Composer only for the
+  party whose turn it is: flat surface, **proof required**, guard, "Proposer un accord" (one party can
+  never close), `Ctrl ↵`, button off until text + proof; entries append, never edit or delete. Not your
+  turn / closed → one line (+ *Faire appel · 7 jours* after a decision). Public: no comments ever; two
+  cards "Même boutique, même problème ? → Déposer ma réclamation" and "Vous êtes cette boutique ? →
+  Vérifier ma boutique". Masked version = hatched words + « masqué » chips; the two parties and staff
+  see originals.

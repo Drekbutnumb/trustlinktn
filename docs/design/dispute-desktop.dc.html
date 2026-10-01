@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TrustLinkTN — litige</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#0A0C10}
+a{color:inherit;text-decoration:none}
+input::placeholder{color:var(--faint)}
+input:focus{outline:2px solid #E70013;outline-offset:0;box-shadow:0 0 0 6px rgba(231,0,19,.16)}
+a:focus-visible,button:focus-visible{outline:2px solid #E70013;outline-offset:2px}
+button{font-family:inherit;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,background .2s ease,color .2s ease,opacity .2s ease,border-color .2s ease}
+button:active{transform:scale(.97)}
+.tl-cta:hover{box-shadow:0 0 0 4px rgba(231,0,19,.18),0 14px 34px rgba(231,0,19,.38)}
+.tl-glass{backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15)}
+.tl-link{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 6px 0 10px;border-radius:8px;border:1px solid transparent;color:var(--muted)!important;font-size:13px!important;font-weight:600!important;text-decoration:none;transition:color .2s ease,background .2s ease,border-color .2s ease}
+.tl-link::after{content:"\203A";font-size:17px;line-height:1;transition:transform .2s ease}
+.tl-link.tl-plain::after{content:none}
+.tl-link:hover{color:var(--text)!important;background:var(--panel2);border-color:var(--line)}
+.tl-link:hover::after{transform:translateX(2px)}
+.tl-spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(420px circle at 28% 18%,rgba(231,0,19,.16),transparent 60%)}
+.hm-card:hover .tl-spot{opacity:1}
+.hm-card:hover{box-shadow:var(--shadow-md),0 0 0 1px rgba(231,0,19,.12)!important}
+.hm-ico{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:var(--input);border:1px solid var(--line2);box-sizing:border-box;color:var(--red-text);display:inline-flex;align-items:center;justify-content:center}
+@keyframes tl-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+@keyframes tl-up{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes tl-pop{0%{opacity:0;transform:scale(.7)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes tl-shine{0%{left:-60%}100%{left:130%}}
+@keyframes tl-drop{0%{opacity:0;transform:translateY(-8px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.tl-pulse{animation:tl-pulse 1.4s ease-in-out infinite}
+.tl-up{animation:tl-up .45s ease both}
+.tl-pop{animation:tl-pop .45s .1s cubic-bezier(.2,.9,.3,1.3) both}
+.tl-drop{animation:tl-drop .22s cubic-bezier(.2,.8,.2,1) both}
+.tl-shine{position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);animation:tl-shine 2.6s 1s ease-in-out infinite;pointer-events:none}
+.hm-wrap{position:relative;max-width:1340px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:252px minmax(0,1fr) 336px;gap:36px;box-sizing:border-box}
+.hm-rail{position:sticky;top:0;height:100vh;min-height:720px;max-height:960px;display:flex;flex-direction:column;gap:2px;padding:26px 0 22px;box-sizing:border-box}
+.hm-main{position:relative;min-width:0;padding-bottom:96px}
+.hm-main::before,.hm-main::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--line) 120px,var(--line) calc(100% - 160px),transparent 100%);pointer-events:none}
+.hm-main::before{left:-18px}
+.hm-main::after{right:-18px}
+.hm-bar{padding:26px 0 0}
+.hm-right{min-width:0;padding:26px 0 0;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;align-self:start;max-height:100vh;box-sizing:border-box}
+.hm-right-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;margin:0 -10px;padding:3px 10px 40px;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.hm-right-scroll>*{flex-shrink:0}
+.hm-right-scroll::-webkit-scrollbar{width:6px}.hm-right-scroll::-webkit-scrollbar-thumb{background:var(--line-hi);border-radius:3px}.hm-right-scroll::-webkit-scrollbar-track{background:transparent}
+.hm-hi{position:absolute;left:14px;right:14px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--hi),transparent);pointer-events:none}
+.hm-cta{position:relative;height:52px;border:0;border-radius:14px;background:linear-gradient(160deg,#E70013,#C4000F);color:#FFFFFF;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;display:flex;align-items:center;gap:12px;padding:0 14px 0 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease}
+.hm-cta:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.hm-tabbar{display:none}
+.hm-nav:hover{background:var(--panel2)!important;color:var(--text)!important}
+.hm-tab:hover{color:var(--text)!important}
+.hm-ghost:hover{background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line-hi)!important}
+.hm-card{transition:border-color .25s ease,box-shadow .25s ease}
+.hm-card:hover{border-color:var(--line-hi)!important;transform:translateY(-2px)}
+.hm-card{transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
+.tl-gb{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(231,0,19,.85),rgba(231,0,19,0) 42%,var(--hi) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.hm-chip{height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hm-seg{position:relative;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.hm-seg>button{position:relative;height:38px;padding:0 16px;border:0;border-radius:9px;background:transparent;font-size:14.5px;font-weight:700;color:var(--muted)}
+.hm-seg>button[aria-pressed="true"]{color:var(--text)}
+.hm-segpill{position:absolute;top:4px;bottom:4px;border-radius:9px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line-hi);transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s ease}
+.hm-cmd:focus-within{border-color:var(--line-hi)!important;box-shadow:0 0 0 4px rgba(231,0,19,.12),var(--shadow-md)!important}
+.hm-cmd input:focus{outline:none;box-shadow:none}
+@keyframes tl-caret{0%,100%{opacity:1}50%{opacity:0}}
+.tl-caret{animation:tl-caret 1s steps(1) infinite}
+.hm-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;border:0;background:transparent;color:var(--text);text-align:left;font-family:inherit}
+.hm-opt[aria-selected="true"],.hm-opt:hover{background:var(--panel2)}
+.hm-go{position:relative;background:linear-gradient(160deg,#E70013,#C4000F);border:0;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease,opacity .2s ease}
+.hm-go:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.hm-go[aria-disabled="true"]{transform:none;background:var(--panel2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.hm-feed:hover{box-shadow:var(--shadow-md)!important}
+.hm-comp textarea:focus,.hm-comp input:focus{outline:none;box-shadow:none}
+.hm-comp input:focus::placeholder,.hm-comp textarea:focus::placeholder{color:transparent}
+.hm-comp:focus-within{border-color:var(--line-hi)!important}
+.hm-tool{height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;font-family:inherit}
+.hm-comp textarea::placeholder,.hm-comp input::placeholder{color:var(--faint)}
+.hm-kbd{height:20px;padding:0 6px;border:1px solid var(--line);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);display:inline-flex;align-items:center}
+.hm-fold:hover{background:var(--panel2)!important}
+.hm-thumb{transition:transform .2s ease,border-color .2s ease}
+.hm-thumb:hover{transform:translateY(-2px);border-color:var(--line-hi)!important}
+.hm-row:hover{background:var(--panel2)!important}
+.hm-mask{display:inline-block;vertical-align:-2px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--mask) 0 5px,var(--mask2) 5px 8px)}
+.hm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:1180px){.hm-wrap{grid-template-columns:232px minmax(0,1fr);gap:28px}.hm-right{display:none}.hm-main::before{left:-14px}.hm-main::after{display:none}}
+@media (max-width:900px){.hm-wrap{grid-template-columns:72px minmax(0,1fr);gap:18px;padding:0 16px}.hm-label{display:none!important}.hm-main::before{left:-9px}}
+@media (max-width:640px){.hm-wrap{grid-template-columns:minmax(0,1fr);padding:0 12px}.hm-rail{display:none}.hm-tabbar{display:flex}.hm-main::before{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Litige page: rail + one column; the home card, opened */
+.dp-wrap{grid-template-columns:252px minmax(0,1fr)}
+.dp-wrap .hm-main::after{display:none}
+.dp-main{max-width:960px}
+.dp-k{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;color:var(--faint)}
+.dp-comp textarea:focus,.dp-comp input:focus{outline:none;box-shadow:none}
+.dp-comp textarea:focus::placeholder{color:transparent}
+.dp-comp:focus-within{border-color:var(--line-hi)!important}
+@keyframes dp-in{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+.dp-in{animation:dp-in .35s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:900px){.dp-wrap{grid-template-columns:72px minmax(0,1fr)}}
+@media (max-width:640px){.dp-wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</helmet>
+<div style="{{themeStyle}}">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 560px; background: var(--top-glow); pointer-events: none"></div>
+
+  <div class="hm-wrap dp-wrap">
+    <nav class="hm-rail" aria-label="Menu principal">
+      <a href="#" aria-label="TrustLinkTN — accueil" style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; margin-bottom: 12px; color: var(--text)">
+        <svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true" style="flex-shrink: 0"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.6"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.6"></rect></svg>
+        <span class="hm-label" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">TrustLink<span style="color: var(--red-text)">TN</span></span>
+        <svg class="hm-label" width="24" height="16" viewBox="0 0 300 200" aria-hidden="true" style="border-radius: 3px; flex-shrink: 0"><rect width="300" height="200" fill="#E70013"></rect><circle cx="150" cy="100" r="50" fill="#FFFFFF"></circle><circle cx="150" cy="100" r="38" fill="#E70013"></circle><circle cx="160" cy="100" r="30" fill="#FFFFFF"></circle><polygon points="164,84 167.8,94.8 179.2,95.1 170.1,102 173.4,112.9 164,106.4 154.6,112.9 157.9,102 148.8,95.1 160.2,94.8" fill="#E70013"></polygon></svg>
+      </a>
+
+      <sc-for list="{{nav}}" as="item" hint-placeholder-count="8">
+        <a href="#" class="hm-nav" aria-current="{{item.current}}" style="{{item.style}}">
+          <span style="position: relative; display: flex; flex-shrink: 0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{item.stroke}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{item.iconStyle}}"><path d="{{item.icon}}"></path></svg>
+            <sc-if value="{{item.hasBadge}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -7px; right: -10px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #E70013; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg)">{{item.badge}}</span></sc-if>
+          </span>
+          <span class="hm-label">{{item.label}}</span>
+          <sc-if value="{{item.hasBadge}}" hint-placeholder-val="{{false}}"><span class="hm-sr">{{item.badgeText}}</span></sc-if>
+        </a>
+      </sc-for>
+
+      <button type="button" class="hm-cta" aria-label="{{ctaLabel}}" style="margin-top: 14px">
+        <span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg></span>
+        <span class="hm-label" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ctaLabel}}</span>
+      </button>
+
+      <div style="flex-grow: 1; min-height: 16px"></div>
+
+
+      <button type="button" class="hm-nav" aria-label="Menu du compte {{nickname}}" style="margin-top: 12px; height: 62px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--text); display: flex; align-items: center; gap: 12px; text-align: left">
+        <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E70013, #7A0010); color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">{{initial}}</span>
+        <span class="hm-label" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+          <span style="font-weight: 700; font-size: 14.5px">{{nickname}}</span>
+          <span style="font-size: 12.5px; color: var(--muted)">{{roleLabel}}</span>
+        </span>
+        <svg class="hm-label" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="color: var(--muted)"><path d="{{icons.more}}"></path></svg>
+      </button>
+    </nav>
+
+    <main class="hm-main dp-main" id="main">
+      <header class="hm-bar">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding-bottom: 14px; background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent) left bottom / 100% 1px no-repeat">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+            <a href="#" class="hm-ghost" aria-label="Retour" style="width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+            <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Litige</h1>
+            <span style="font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{crumb}}</span>
+          </div>
+          <div style="position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 40px">
+        <div style="display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 700; background: var(--panel)">
+          <a href="#" aria-current="true" style="height: 38px; padding: 0 12px; display: flex; align-items: center; background: var(--panel2)">FR</a>
+          <a href="#" lang="ar" style="height: 38px; padding: 0 12px; display: flex; align-items: center; color: var(--muted); font-family: 'IBM Plex Sans Arabic', sans-serif">ع</a>
+          <a href="#" lang="en" style="height: 38px; padding: 0 12px; display: flex; align-items: center; color: var(--muted)">EN</a>
+        </div>
+        <button type="button" onClick="{{toggleTheme}}" aria-label="Changer de mode clair / sombre" style="width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{themeIcon}}"></path></svg></button>
+        <button type="button" data-pop="1" onClick="{{toggleBell}}" aria-label="{{bellAria}}" aria-expanded="{{bellOpen}}" style="{{bellStyle}}">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.bell}}"></path></svg>
+          <sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #E70013; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg)">{{unread}}</span></sc-if>
+        </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- the band: state, type, deadline, who sees what; sticky while reading -->
+      <div style="position: sticky; top: 8px; z-index: 12; margin-top: 18px">
+        <div class="tl-glass" style="position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 10px 14px; border: 1px solid var(--line-hi); border-radius: 16px; background: var(--glass); box-shadow: var(--shadow-md); overflow: hidden">
+          <span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: {{edge}}"></span>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span title="{{d.badgeTitle}}" style="{{d.badgeStyle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{d.badgeIconStyle}}"><path d="{{d.badgeIcon}}"></path></svg>{{d.badge}}</span>
+            <span class="hm-chip" style="height: 28px; font-size: 12.5px">{{d.type}}</span>
+            <span class="hm-chip" style="height: 28px; font-size: 12.5px"><span aria-hidden="true" style="{{d.statusDot}}"></span>{{d.status}}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--faint)">{{d.opened}}</span>
+            <span style="flex: 1"></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px">
+            <sc-if value="{{hasDeadline}}" hint-placeholder-val="{{true}}"><span style="display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 7px; background: var(--warn-bg); color: var(--warn-text); font-weight: 700; font-size: 12.5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.clock}}"></path></svg>{{deadline}}</span></sc-if>
+            <span style="color: var(--text-soft)">{{deadlineText}}</span>
+            <span style="flex: 1"></span>
+            <sc-if value="{{canFollow}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{toggleFollow}}" aria-pressed="{{followed}}" class="hm-ghost" style="{{followStyle}}"><sc-if value="{{followed}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></sc-if>{{followLabel}}</button></sc-if>
+            <button type="button" onClick="{{toggleSave}}" aria-pressed="{{saved}}" aria-label="{{saveAria}}" title="{{saveAria}}" class="hm-ghost" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: {{saveColor}}; display: inline-flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{saveFill}}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.bookmark}}"></path></svg></button>
+            <sc-if value="{{canShare}}" hint-placeholder-val="{{true}}"><button type="button" aria-label="Partager le lien du litige" title="Partager" class="hm-ghost" style="width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.share}}"></path></svg></button></sc-if>
+            <span title="{{viewTitle}}" style="display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; font-size: 12px; color: var(--muted); white-space: nowrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{viewIcon}}"></path></svg>{{viewLabel}}</span>
+          </div>
+        </div>
+      </div>
+
+      <sc-if value="{{d.hasPrivateNote}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 12px 6px 0; font-size: 12.5px; color: var(--faint); line-height: 1.5">{{d.privateNote}}</p>
+      </sc-if>
+
+      <!-- the thread: the home card, opened in full -->
+      <div style="margin-top: 14px">
+          <article class="dp-card" aria-label="{{d.aria}}" style="{{d.cardStyle}}">
+            <span aria-hidden="true" class="hm-hi"></span>
+
+            <!-- the reported store / company -->
+            <header style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line2)">
+              <span aria-hidden="true" style="width: 46px; height: 46px; border-radius: 13px; flex-shrink: 0; background: var(--avatar-bg); color: var(--avatar-text); font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">
+                <sc-if value="{{d.isCompany}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.truck}}"></path></svg></sc-if>
+                <sc-if value="{{d.isStore}}" hint-placeholder-val="{{true}}">{{d.initials}}</sc-if>
+              </span>
+              <div style="flex: 1; min-width: 0">
+                <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap">
+                  <a href="#" style="font-weight: 700; font-size: 15.5px">{{d.name}}</a>
+                  <sc-if value="{{d.ownerVerified}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Propriétaire vérifié" style="display: flex; color: var(--red-text)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{icons.verify}}"></path></svg></span></sc-if>
+                  <span style="font-size: 13px; color: var(--muted)">· {{d.platform}}</span>
+                  <sc-if value="{{d.mine}}" hint-placeholder-val="{{false}}"><span class="hm-chip" style="border-color: var(--red-text); color: var(--red-text)">{{d.mineLabel}}</span></sc-if>
+                </div>
+                <div style="margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{d.handle}} · {{d.time}}</div>
+              </div>
+              <span title="{{d.badgeTitle}}" style="{{d.badgeStyle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{d.badgeIconStyle}}"><path d="{{d.badgeIcon}}"></path></svg>{{d.badge}}</span>
+              <button type="button" class="hm-ghost" aria-label="Plus d'options" style="width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="{{icons.more}}"></path></svg></button>
+            </header>
+
+            <sc-if value="{{d.hasStateNote}}" hint-placeholder-val="{{false}}">
+              <p style="margin: 12px 0 0; display: flex; align-items: flex-start; gap: 8px; padding: 6px 0 6px 12px; border-left: 2px solid var(--line-hi); font-size: 12.5px; line-height: 1.45; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="{{d.badgeIcon}}"></path></svg><span>{{d.stateNote}}</span></p>
+            </sc-if>
+
+            <!-- the claim: first post of the thread -->
+            <div style="display: flex; gap: 12px; margin-top: 16px">
+              <div style="display: flex; flex-direction: column; align-items: center; width: 36px; flex-shrink: 0">
+                <span aria-hidden="true" style="{{d.reporterAvatar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{d.reporterIcon}}"></path></svg></span>
+                <span aria-hidden="true" style="flex: 1; width: 2px; min-height: 16px; margin-top: 6px; border-radius: 2px; background: var(--line)"></span>
+              </div>
+              <div style="flex: 1; min-width: 0; padding-bottom: 16px">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                  <strong style="font-size: 14px">{{d.reporter}}</strong>
+                  <span style="font-size: 12.5px; color: var(--faint)">{{d.reporterFacts}}</span>
+                </div>
+                <h3 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; line-height: 1.28; letter-spacing: -0.01em">{{d.title}}</h3>
+                <p style="margin: 6px 0 0; font-size: 14.5px; line-height: 1.6"><sc-for list="{{d.text}}" as="seg" hint-placeholder-count="1"><sc-if value="{{seg.isText}}" hint-placeholder-val="{{true}}">{{seg.t}}</sc-if><sc-if value="{{seg.isMask}}" hint-placeholder-val="{{false}}"><span class="hm-mask" role="img" aria-label="{{seg.label}}" title="{{seg.label}}" style="{{seg.style}}"></span></sc-if></sc-for></p>
+                <div style="display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; padding-bottom: 2px">
+                  <sc-for list="{{d.evidence}}" as="ev" hint-placeholder-count="3">
+                    <button type="button" class="hm-thumb" aria-label="{{ev.aria}}" style="flex-shrink: 0; width: 150px; padding: 0; border: 1px solid var(--line2); border-radius: 12px; background: var(--input); overflow: hidden; text-align: left; color: inherit">
+                      <div style="{{ev.artStyle}}">
+                        <sc-if value="{{ev.isChat}}" hint-placeholder-val="{{true}}">
+                          <div style="position: absolute; inset: 0; padding: 9px; display: flex; flex-direction: column; gap: 6px">
+                            <div style="display: flex; align-items: center; gap: 6px"><span class="hm-mask" style="width: 14px; height: 14px; border-radius: 50%"></span><span class="hm-mask" style="width: 54px; height: 8px"></span></div>
+                            <span style="align-self: flex-start; width: 72%; height: 12px; border-radius: 7px; background: var(--bubble)"></span>
+                            <span style="align-self: flex-end; width: 52%; height: 12px; border-radius: 7px; background: rgba(231,0,19,.5)"></span>
+                            <span style="align-self: flex-start; width: 82%; height: 12px; border-radius: 7px; background: var(--bubble); display: flex; align-items: center; padding-left: 6px; box-sizing: border-box"><span class="hm-mask" style="width: 40px; height: 6px"></span></span>
+                            <span style="align-self: flex-end; width: 38%; height: 12px; border-radius: 7px; background: rgba(231,0,19,.5)"></span>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ev.isReceipt}}" hint-placeholder-val="{{false}}">
+                          <div style="position: absolute; left: 22px; right: 22px; top: 10px; bottom: 0; padding: 10px 10px 0; border-radius: 4px 4px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 14px rgba(0,0,0,.25)">
+                            <span style="width: 60%; height: 5px; border-radius: 3px; background: var(--paper-ink)"></span>
+                            <span class="hm-mask" style="width: 70%; height: 6px"></span>
+                            <span style="width: 45%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                            <span style="width: 80%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                            <span style="margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: #12151A">{{ev.amount}}</span>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ev.isSlip}}" hint-placeholder-val="{{false}}">
+                          <div style="position: absolute; left: 14px; right: 14px; top: 12px; bottom: 12px; padding: 8px; border-radius: 4px; background: var(--paper); display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 14px rgba(0,0,0,.25)">
+                            <span style="height: 14px; background: repeating-linear-gradient(90deg, #12151A 0 2px, transparent 2px 4px, #12151A 4px 5px, transparent 5px 8px)"></span>
+                            <span class="hm-mask" style="width: 76%; height: 6px"></span>
+                            <span style="width: 50%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                            <svg width="64" height="18" viewBox="0 0 64 18" fill="none" aria-hidden="true" style="align-self: flex-end"><path d="M2 12c6-10 9 6 14-2s6-6 9 0 8 2 12-4 8 6 12 2 7-4 13-2" stroke="#1B3A8A" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ev.isPhoto}}" hint-placeholder-val="{{false}}">
+                          <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -27px 0 0 -27px; color: var(--photo-ink)"><path d="{{ev.icon}}"></path></svg>
+                        </sc-if>
+                        <sc-if value="{{ev.masked}}" hint-placeholder-val="{{true}}"><span style="position: absolute; right: 6px; bottom: 6px; height: 20px; padding: 0 7px; border-radius: 6px; background: rgba(0,0,0,.74); color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; gap: 4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.eyeOff}}"></path></svg>masqué</span></sc-if>
+                      </div>
+                      <div style="padding: 7px 9px 8px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ev.label}}</div>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+
+            <!-- the rest of the thread -->
+            <sc-for list="{{d.nodes}}" as="n" hint-placeholder-count="2">
+              <div style="display: flex; gap: 12px">
+                <div style="display: flex; flex-direction: column; align-items: center; width: 36px; flex-shrink: 0">
+                  <span aria-hidden="true" style="{{n.avatarStyle}}">
+                    <sc-if value="{{n.hasInitials}}" hint-placeholder-val="{{false}}">{{n.initials}}</sc-if>
+                    <sc-if value="{{n.hasIcon}}" hint-placeholder-val="{{true}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.icon}}"></path></svg></sc-if>
+                  </span>
+                  <sc-if value="{{n.hasLine}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="flex: 1; width: 2px; min-height: 16px; margin-top: 6px; border-radius: 2px; background: var(--line)"></span></sc-if>
+                </div>
+                <div style="{{n.bodyStyle}}">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px">
+                    <strong style="{{n.whoStyle}}">{{n.who}}</strong>
+                    <sc-if value="{{n.hasTag}}" hint-placeholder-val="{{false}}"><span class="hm-chip" style="height: 21px; font-size: 11px">{{n.tag}}</span></sc-if>
+                    <sc-if value="{{n.hasWhen}}" hint-placeholder-val="{{false}}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint)">{{n.when}}</span></sc-if>
+                  </div>
+                  <sc-if value="{{n.hasText}}" hint-placeholder-val="{{true}}"><p style="margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-soft)">{{n.text}}</p></sc-if>
+                  <sc-if value="{{n.hasChecks}}" hint-placeholder-val="{{false}}">
+                    <ul style="list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px">
+                      <sc-for list="{{n.checks}}" as="c" hint-placeholder-count="3">
+                        <li style="height: 26px; padding: 0 9px 0 7px; border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--green)"><path d="{{icons.check}}"></path></svg>{{c.label}}</li>
+                      </sc-for>
+                    </ul>
+                  </sc-if>
+                  <sc-if value="{{n.hasReason}}" hint-placeholder-val="{{false}}">
+                    <p style="margin: 8px 0 0; padding: 4px 0 4px 12px; border-left: 2px solid var(--line-hi); font-size: 13px; line-height: 1.5; color: var(--muted)"><strong style="color: var(--text)">Raison écrite : </strong>{{n.reason}}</p>
+                  </sc-if>
+                  <sc-if value="{{n.hasProof}}" hint-placeholder-val="{{false}}">
+                    <div style="display: flex; gap: 10px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px">
+                      <sc-for list="{{n.proof}}" as="ev" hint-placeholder-count="1">
+                        <button type="button" class="hm-thumb" aria-label="{{ev.aria}}" style="flex-shrink: 0; width: 150px; padding: 0; border: 1px solid var(--line2); border-radius: 12px; background: var(--input); overflow: hidden; text-align: left; color: inherit">
+                          <div style="{{ev.artStyle}}">
+                            <sc-if value="{{ev.isChat}}" hint-placeholder-val="{{false}}">
+                              <div style="position: absolute; inset: 0; padding: 9px; display: flex; flex-direction: column; gap: 6px">
+                                <div style="display: flex; align-items: center; gap: 6px"><span class="hm-mask" style="width: 14px; height: 14px; border-radius: 50%"></span><span class="hm-mask" style="width: 54px; height: 8px"></span></div>
+                                <span style="align-self: flex-start; width: 72%; height: 12px; border-radius: 7px; background: var(--bubble)"></span>
+                                <span style="align-self: flex-end; width: 52%; height: 12px; border-radius: 7px; background: rgba(231,0,19,.5)"></span>
+                                <span style="align-self: flex-start; width: 60%; height: 12px; border-radius: 7px; background: var(--bubble)"></span>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ev.isReceipt}}" hint-placeholder-val="{{true}}">
+                              <div style="position: absolute; left: 22px; right: 22px; top: 10px; bottom: 0; padding: 10px 10px 0; border-radius: 4px 4px 0 0; background: var(--paper); display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 14px rgba(0,0,0,.25)">
+                                <span style="width: 60%; height: 5px; border-radius: 3px; background: var(--paper-ink)"></span>
+                                <span class="hm-mask" style="width: 70%; height: 6px"></span>
+                                <span style="width: 45%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                                <span style="width: 80%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                                <span style="margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: #12151A">{{ev.amount}}</span>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ev.isSlip}}" hint-placeholder-val="{{false}}">
+                              <div style="position: absolute; left: 14px; right: 14px; top: 12px; bottom: 12px; padding: 8px; border-radius: 4px; background: var(--paper); display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 14px rgba(0,0,0,.25)">
+                                <span style="height: 14px; background: repeating-linear-gradient(90deg, #12151A 0 2px, transparent 2px 4px, #12151A 4px 5px, transparent 5px 8px)"></span>
+                                <span class="hm-mask" style="width: 76%; height: 6px"></span>
+                                <span style="width: 50%; height: 4px; border-radius: 2px; background: var(--paper-line)"></span>
+                                <svg width="64" height="18" viewBox="0 0 64 18" fill="none" aria-hidden="true" style="align-self: flex-end"><path d="M2 12c6-10 9 6 14-2s6-6 9 0 8 2 12-4 8 6 12 2 7-4 13-2" stroke="#1B3A8A" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ev.isPhoto}}" hint-placeholder-val="{{false}}">
+                              <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -27px 0 0 -27px; color: var(--photo-ink)"><path d="{{ev.icon}}"></path></svg>
+                            </sc-if>
+                            <sc-if value="{{ev.masked}}" hint-placeholder-val="{{true}}"><span style="position: absolute; right: 6px; bottom: 6px; height: 20px; padding: 0 7px; border-radius: 6px; background: rgba(0,0,0,.74); color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; gap: 4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.eyeOff}}"></path></svg>masqué</span></sc-if>
+                          </div>
+                          <div style="padding: 7px 9px 8px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ev.label}}</div>
+                        </button>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+
+
+            <footer style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line2)">
+              <span style="height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="{{d.statusDot}}"></span>{{d.status}}</span>
+              <span style="font-size: 12.5px; color: var(--muted)">{{d.fact}}</span>
+              <span style="flex: 1"></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--faint)">{{d.meta}}</span>
+            </footer>
+          </article>
+      </div>
+
+      <!-- what the reader can do -->
+      <sc-if value="{{showComposer}}" hint-placeholder-val="{{true}}">
+        <section aria-label="{{compAria}}" class="dp-comp tl-glass dp-in" style="position: relative; margin-top: 14px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass)">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px 0 14px">
+            <span class="dp-k">{{compK}}</span>
+            <span style="font-size: 13px; font-weight: 700">{{compTitle}}</span>
+            <span style="flex: 1"></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{compVisIcon}}"></path></svg>{{compVis}}</span>
+          </div>
+          <div style="padding: 8px 14px 10px 12px">
+            <div style="display: flex; gap: 12px; align-items: flex-start">
+              <span aria-hidden="true" style="{{compAvatar}}">{{compInitial}}</span>
+              <div style="flex: 1; min-width: 0">
+                <textarea id="reply" rows="1" value="{{compText}}" onChange="{{onCompText}}" onKeyDown="{{onCompKey}}" placeholder="{{compPh}}" aria-label="Votre texte" style="width: 100%; box-sizing: border-box; height: {{compTextH}}; margin-top: 6px; padding: 0; border: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 15px; line-height: 1.6; resize: none; overflow: hidden; display: block"></textarea>
+                <sc-if value="{{compHasViolation}}" hint-placeholder-val="{{false}}">
+                  <div role="alert" class="tl-up" style="display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--red-text)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>Pas de numéro ni d'étiquette : <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600">{{compBadText}}</span>. Les faits, avec vos preuves — un modérateur masque les noms et numéros avant publication.</span></div>
+                </sc-if>
+                <!-- proof: required -->
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap">
+                  <sc-for list="{{compProofs}}" as="pf" hint-placeholder-count="1"><span class="tl-pop" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 6px; border-radius: 10px; border: 1px solid var(--line-hi); background: var(--input); font-size: 12.5px; font-weight: 600"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: var(--panel2); color: var(--muted); display: inline-flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{pf.icon}}"></path></svg></span>{{pf.label}}<span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint)">{{pf.note}}</span></span></sc-for>
+                  <button type="button" onClick="{{compAddProof}}" class="hm-ghost" style="height: 40px; padding: 0 12px; border: 1px dashed var(--line-hi); border-radius: 10px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; font-family: inherit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Ajouter une preuve</button>
+                  <span style="font-size: 12px; color: {{compProofColor}}">{{compProofNote}}</span>
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--glass-line)">
+              <sc-if value="{{canSettle}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{toggleSettle}}" aria-expanded="{{settleOpen}}" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700; font-family: inherit; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg>Proposer un accord</button></sc-if>
+              <sc-if value="{{canAppeal}}" hint-placeholder-val="{{false}}"><a href="#" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--muted)">Faire appel</a></sc-if>
+              <span style="flex: 1"></span>
+              <span aria-hidden="true" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint); margin-right: 4px">Ctrl ↵</span>
+              <button type="button" onClick="{{compPublish}}" aria-disabled="{{compBlocked}}" class="hm-go" style="height: 34px; padding: 0 14px; border-radius: 9px; font-family: 'Space Grotesk', sans-serif; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; white-space: nowrap; cursor: {{compCursor}}">{{compCta}}</button>
+            </div>
+            <sc-if value="{{settleOpen}}" hint-placeholder-val="{{false}}">
+              <div class="tl-up" style="margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line-hi); border-radius: 12px">
+                <span class="dp-k">ACCORD · RÉSOLU SEULEMENT SI LES DEUX PARTIES ACCEPTENT</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><sc-for list="{{settleOptions}}" as="so" hint-placeholder-count="3"><button type="button" aria-pressed="{{so.on}}" onClick="{{so.pick}}" class="hm-ghost" style="{{so.style}}">{{so.label}}</button></sc-for></div>
+                <p style="margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5">{{settleNote}}</p>
+              </div>
+            </sc-if>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showClosed}}" hint-placeholder-val="{{false}}">
+        <div class="dp-in" style="display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 13.5px; color: var(--text-soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{closedIcon}}"></path></svg><span>{{closedText}}</span><span style="flex: 1"></span><sc-if value="{{canAppeal}}" hint-placeholder-val="{{false}}"><a href="#" class="hm-ghost" style="height: 34px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 9px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap">Faire appel · 7 jours</a></sc-if></div>
+      </sc-if>
+
+      <sc-if value="{{isPublic}}" hint-placeholder-val="{{false}}">
+        <section class="dp-in" style="margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px">
+          <div style="position: relative; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: inset 3px 0 0 #E70013">
+            <span class="dp-k">MÊME BOUTIQUE, MÊME PROBLÈME ?</span>
+            <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-soft)">Pas de commentaire ici : un litige se raconte avec des preuves. Votre réclamation compte comme un signalement indépendant si c'est une autre commande.</p>
+            <a href="#" class="hm-go" style="margin-top: 12px; height: 38px; padding: 0 14px; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center">Déposer ma réclamation</a>
+          </div>
+          <div style="position: relative; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card)">
+            <span class="dp-k">VOUS ÊTES CETTE BOUTIQUE ?</span>
+            <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-soft)">Vérifiez votre boutique (un code dans la bio) pour répondre ici avec vos preuves. Votre réponse sera publique, comme la réclamation.</p>
+            <a href="#" class="hm-ghost" style="margin-top: 12px; height: 38px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--text)">Vérifier ma boutique</a>
+          </div>
+        </section>
+      </sc-if>
+
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 6px 0; font-size: 12.5px; color: var(--faint)">
+        <span>{{footLine}}</span>
+        <span style="flex: 1"></span>
+        <a href="#" class="tl-link tl-plain">Comment on vérifie</a>
+        <a href="#" class="tl-link tl-plain">Signaler une erreur</a>
+      </div>
+    </main>
+  </div>
+
+  <nav class="hm-tabbar" aria-label="Navigation" style="position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 64px; justify-content: space-around; align-items: center; border-top: 1px solid var(--line); background: var(--bar)">
+    <sc-for list="{{tabbar}}" as="tb" hint-placeholder-count="5">
+      <a href="#" style="{{tb.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{tb.icon}}"></path></svg>{{tb.label}}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"role":{"editor":"enum","default":"buyer","options":["buyer","store"]},"viewer":{"editor":"enum","default":"reporter","options":["reporter","store","public"]},"stage":{"editor":"enum","default":"contested","options":["awaiting","contested","resolved","decided"]},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: null, bell: false, readAll: false, followed: false, saved: false, text: "", textH: "30px", proofs: 0, settle: false, settleChoice: "", posted: [] };
+  }
+  componentDidMount() {
+    this.onDocDown = (e) => { if (this.state.bell && !(e.target.closest && e.target.closest("[data-pop]"))) this.setState({ bell: false }); };
+    this.onDocKey = (e) => { if (e.key === "Escape" && this.state.bell) this.setState({ bell: false }); };
+    document.addEventListener("mousedown", this.onDocDown);
+    document.addEventListener("keydown", this.onDocKey);
+  }
+  componentWillUnmount() {
+    document.removeEventListener("mousedown", this.onDocDown);
+    document.removeEventListener("keydown", this.onDocKey);
+  }
+  guard(text) {
+    const bad = [];
+    const phoneRe = /(?:\+?216[\s.-]?)?\d{2}[\s.-]?\d{3}[\s.-]?\d{3}|\d{8,}/g;
+    let m; while ((m = phoneRe.exec(text))) bad.push(m[0].trim());
+    const words = ["arnaque", "arnaqueur", "arnaqueuse", "voleur", "voleuse", "escroc", "fraude", "fraudeur", "scammer", "scam", "menteur", "menteuse", "nassab", "nasab", "sarraq", "sare9", "7arami", "harami"];
+    const lower = text.toLowerCase();
+    words.forEach((w) => { if (new RegExp("(^|[^a-z0-9])" + w + "($|[^a-z0-9])").test(lower)) bad.push(w); });
+    return bad;
+  }
+  publish() {
+    const s = this.state;
+    if (!s.text.trim() || s.proofs < 1 || this.guard(s.text).length) return;
+    this.setState({ posted: s.posted.concat([{ text: s.text.trim(), proofs: s.proofs, settle: s.settle ? s.settleChoice : "" }]), text: "", textH: "30px", proofs: 0, settle: false, settleChoice: "" });
+  }
+  ic() {
+    return {
+      home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6",
+      verify: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5",
+      claims: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M8.5 13h7M8.5 17h5",
+      orders: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5",
+      users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+      bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+      user: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+      book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 0 2 2h13M8 7h7M8 11h5",
+      userCheck: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4",
+      star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z",
+      bookmark: "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z",
+      qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3",
+      image: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01",
+      plus: "M12 5v14M5 12h14",
+      share: "M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13",
+      more: "M5 12h.01M12 12h.01M19 12h.01",
+      arrow: "M5 12h14M13 6l6 6-6 6",
+      check: "M5 12.5l4.5 4.5L19 7.5",
+      clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+      shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z",
+      sparkles: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z",
+      sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+      moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+      reply: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z",
+      eyeOff: "M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+      truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+      scale: "M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0L5 7zM19 7l-3 7a4 4 0 0 0 6 0l-3-7zM8 21h8",
+      search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+      watch: "M8 7V3h8v4M8 17v4h8v-4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 10v2l1.5 1",
+      dress: "M9 3h6l-1 4 4 14H6l4-14-1-4z",
+      tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01",
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const I = this.ic();
+    const theme = s.theme || this.props.mode || "dark";
+    const dark = theme === "dark";
+    const isStore = this.props.role === "store";
+    const isBuyer = !isStore;
+    const isNew = false;
+
+    const vars = dark ? {
+      "--bg": "#0A0C10", "--panel": "rgba(21,25,32,.9)", "--panel2": "#1E2530", "--input": "#0B0E13", "--card": "rgba(17,21,28,.9)", "--card-solid": "#12161D", "--pop": "rgba(18,22,29,.94)", "--glass": "rgba(6,8,12,.62)", "--glass-line": "rgba(255,255,255,.075)",
+      "--line": "#2A323E", "--line2": "#1E252E", "--line-hi": "#3E4856", "--text": "#F5F7FA", "--text-soft": "#DCE2EA", "--muted": "#AAB4C2", "--faint": "#8792A2",
+      "--red-text": "#FF4D57", "--green": "#3DDC97", "--warn-bg": "rgba(255,181,71,.16)", "--warn-text": "#FFB547",
+      "--ok-bg": "rgba(61,220,151,.1)", "--ok-line": "rgba(61,220,151,.32)", "--bar": "rgba(10,12,16,.8)",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#000000", "--mask2": "#2E3642", "--bubble": "#343D4B", "--paper": "#E8EBF0", "--paper-ink": "#3D4553", "--paper-line": "#C3CAD4", "--photo-ink": "rgba(245,247,250,.55)",
+      "--hi": "rgba(255,255,255,.22)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.14), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(255,255,255,.045) 1px, transparent 1.6px)",
+      "--shadow-lg": "0 30px 70px rgba(0,0,0,.5)", "--shadow-md": "0 14px 34px rgba(0,0,0,.4)", "--shadow-sm": "0 4px 12px rgba(0,0,0,.3)",
+    } : {
+      "--bg": "#F4F5F8", "--panel": "rgba(255,255,255,.92)", "--panel2": "#EAEDF2", "--input": "#FFFFFF", "--card": "#FFFFFF", "--card-solid": "#FFFFFF", "--pop": "rgba(255,255,255,.96)", "--glass": "rgba(18,21,26,.05)", "--glass-line": "rgba(18,21,26,.12)",
+      "--line": "#D7DCE4", "--line2": "#DCE1E8", "--line-hi": "#AEB6C3", "--text": "#12151A", "--text-soft": "#252A33", "--muted": "#3D4553", "--faint": "#59626F",
+      "--red-text": "#C4000F", "--green": "#0B7A5C", "--warn-bg": "#FFF1D6", "--warn-text": "#8A5A00",
+      "--ok-bg": "#E4F4EC", "--ok-line": "rgba(11,122,92,.3)", "--bar": "rgba(244,245,248,.84)",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#12151A", "--mask2": "#3D4553", "--bubble": "#D7DCE4", "--paper": "#FFFFFF", "--paper-ink": "#3D4553", "--paper-line": "#D7DCE4", "--photo-ink": "rgba(18,21,26,.4)",
+      "--hi": "rgba(18,21,26,.06)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.08), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(18,21,26,.06) 1px, transparent 1.6px)",
+      "--shadow-lg": "0 24px 60px rgba(18,21,26,.16)", "--shadow-md": "0 12px 30px rgba(18,21,26,.1)", "--shadow-sm": "0 2px 8px rgba(18,21,26,.06)",
+    };
+    const themeStyle = Object.assign({
+      position: "relative", minHeight: "100vh", width: "100%", boxSizing: "border-box",
+      backgroundColor: "var(--bg)", backgroundImage: "var(--bg-grid)", backgroundSize: "28px 28px",
+      color: "var(--text)", fontFamily: "'IBM Plex Sans', sans-serif",
+    }, vars);
+    const navStyle = (on, h) => ({
+      display: "flex", alignItems: "center", gap: "14px", height: (h || 48) + "px", padding: "0 14px", borderRadius: "12px",
+      fontSize: h ? "15px" : "16px", fontWeight: on ? 700 : 600, color: on ? "var(--text)" : "var(--muted)", background: on ? "var(--panel2)" : "transparent", position: "relative",
+    });
+    const badge = (n, what) => (n ? { hasBadge: true, badge: String(n), badgeText: n + " " + what } : { hasBadge: false, badge: "", badgeText: "" });
+    const unreadCount = s.readAll ? 0 : (isNew ? 1 : isStore ? 4 : 3);
+    const navBase = [
+      Object.assign({ label: "Accueil", icon: I.home }, badge(0)),
+      Object.assign({ label: "Vérifier", icon: I.verify }, badge(0)),
+      Object.assign({ label: "Mes litiges", icon: I.claims }, badge(isNew ? 0 : 1, "réponse attendue")),
+    ].concat(isStore ? [
+      Object.assign({ label: "Commandes", icon: I.book }, badge(isNew ? 0 : 2, "à expédier")),
+      Object.assign({ label: "Ma boutique", icon: I.verify }, badge(isNew ? 1 : 1, isNew ? "à vérifier" : "avis sans réponse")),
+    ] : []).concat([
+      Object.assign({ label: "Communautés", icon: I.users }, badge(0)),
+      Object.assign({ label: "Enregistrés", icon: I.bookmark }, badge(0)),
+      Object.assign({ label: "Profil", icon: I.user }, badge(0)),
+    ]);
+    const nav = navBase.map((n, i) => Object.assign({}, n, {
+      current: i === 2 ? "page" : null,
+      style: navStyle(i === 2),
+      stroke: i === 2 ? 2.4 : 2,
+      iconStyle: i === 2 ? { color: "#E70013" } : {},
+    }));
+    const storeNav = [];
+
+    const nickname = isNew ? (isStore ? "@maison.lina" : "@yassine") : (isStore ? "@chic_owner" : "@amira");
+    const initial = isNew ? (isStore ? "M" : "Y") : (isStore ? "C" : "A");
+    const roleLabel = isStore ? (isNew ? "Boutique à vérifier" : "Boutique vérifiée") : "Compte acheteur";
+    const ctaLabel = "Déposer une réclamation";
+    const TIER = { amber: "#FFB547", blue: "#7C9CFF", mint: "#3DDC97", review: "#B4BDC9", red: "#E70013" };
+    const dot = (c) => ({ width: "8px", height: "8px", borderRadius: "50%", background: c, flexShrink: 0 });
+    const T = (t) => ({ isText: true, isMask: false, t: t, label: "", style: {} });
+    const M = (what, w) => ({ isText: false, isMask: true, t: "", label: what + " masqué", style: { width: w + "px" } });
+    const art = { position: "relative", height: "96px", overflow: "hidden", background: "var(--panel2)" };
+    const ev = (kind, label, masked, extra) => Object.assign({
+      isChat: kind === "chat", isReceipt: kind === "receipt", isSlip: kind === "slip", isPhoto: kind === "photo",
+      label: label, masked: masked, amount: "", icon: I.image,
+      aria: label + (masked ? " — noms et numéros masqués" : "") + " : ouvrir la preuve",
+      artStyle: kind === "photo" ? Object.assign({}, art, { background: "linear-gradient(135deg, var(--panel2), var(--line))" }) : art,
+    }, extra || {});
+    const avIcon = (color, bg) => ({ width: "36px", height: "36px", borderRadius: "50%", boxSizing: "border-box", border: "1px solid var(--line)", background: bg, color: color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 });
+    const avStore = { width: "36px", height: "36px", borderRadius: "10px", background: "var(--avatar-bg)", color: "var(--avatar-text)", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "12px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+    const node = (o) => Object.assign({
+      who: "", tag: "", when: "", text: "", checks: [], reason: "", proof: [], initials: "", icon: I.clock,
+      avatarStyle: avIcon("var(--muted)", "var(--panel2)"), whoStyle: { fontSize: "14px" },
+    }, o);
+    const checks = (list) => list.map((l) => ({ label: l }));
+    const STATE = {
+      verified: { badge: "Vérifié par un modérateur", icon: I.verify, title: "Un modérateur a vérifié les preuves et le masquage.", note: "",
+        style: { background: "transparent", border: "1px solid var(--ok-line)", color: "var(--text)" }, iconColor: "var(--green)" },
+      final: { badge: "Revue finale", icon: I.sparkles, title: "Publié après les vérifications automatiques ; un modérateur fait la revue finale.",
+        note: "Publié après les vérifications automatiques. Un modérateur fait la revue finale : ce litige ne compte pas encore dans le niveau de la boutique.",
+        style: { background: "transparent", border: "1px solid var(--warn-text)", color: "var(--text)" }, iconColor: "var(--warn-text)" },
+      unverified: { badge: "Non vérifié", icon: I.clock, title: "Rien de sensible détecté, preuves vérifiées automatiquement. En cours d'examen.",
+        note: "Non vérifié, en cours d'examen : rien de sensible détecté et preuves vérifiées automatiquement. Ne compte pas dans le niveau de la boutique tant qu'un modérateur ne l'a pas vérifié.",
+        style: { background: "transparent", border: "1px dashed var(--line-hi)", color: "var(--muted)" }, iconColor: "var(--muted)" },
+    };
+    const STATUS = {
+      unanswered: ["Sans réponse", TIER.amber], awaiting: ["En attente de réponse", TIER.review],
+      disputed: ["Contesté", TIER.blue], resolved: ["Résolu", TIER.mint],
+    };
+    const viewer = this.props.viewer || "reporter";          // reporter · store · public
+    const stage = this.props.stage || "contested";            // awaiting · contested · resolved · decided
+    const isReporter = viewer === "reporter", isStoreView = viewer === "store", isPublic = viewer === "public";
+    const sees = isPublic ? "masked" : (isReporter ? "originals" : "originals");
+
+    // ---------- the dispute (one, in the four stages) ----------
+    const masked = isPublic;
+    const base = {
+      id: "chic", fkey: "chic", name: "Chic Store", initials: "CS", handle: "instagram.com/chic.store.demo", platform: "Instagram", company: false, ownerVerified: true,
+      type: "Couleur différente de la photo", opened: "ouvert le 20/09 · n° TL-4F2K", time: "il y a 12 j", state: "verified",
+      reporter: isReporter ? "Vous" : "Acheteur", reporterFacts: isReporter ? "les autres voient « Acheteur »" : "numéro vérifié · membre depuis 2025",
+      title: "Robe reçue dans une autre couleur que la photo",
+      text: masked
+        ? [T("Commandée le 18/09 en beige d'après la photo de l'annonce, reçue le 20/09 en marron foncé. Le livreur de "), M("Nom", 70), T(" a dit de voir avec la boutique. Payé 89 DT à la livraison. J'ai écrit sur "), M("Numéro de téléphone", 92), T(" le jour même, réponse « c'est la lumière »."), ]
+        : [T("Commandée le 18/09 en beige d'après la photo de l'annonce, reçue le 20/09 en marron foncé. Le livreur de ColisExpress (Sami) a dit de voir avec la boutique. Payé 89 DT à la livraison. J'ai écrit sur +216 29 510 107 le jour même, réponse « c'est la lumière ».")],
+      evidence: [ev("photo", "Photo de l'annonce", false, { icon: I.dress }), ev("photo", "Robe reçue · lumière du jour", false, { icon: I.dress }), ev("receipt", "Reçu ColisExpress · 89 DT", masked, { amount: "89,000 DT" }), ev("chat", "Conversation · 20/09", masked)],
+    };
+    const auto = node({ who: "Vérifications automatiques", tag: "IA + règles", when: "20/09", checks: checks(["Boutique visible dans la capture", "Preuve non réutilisée ailleurs", "Dates cohérentes (commande, livraison, message)", "Faits uniquement, rien de sensible visible"]), icon: I.sparkles });
+    const mod1 = node({ who: "Modérateur", tag: "Vérifié", when: "21/09", text: "La boutique signalée apparaît dans les captures. Noms et numéros masqués pour la version publique. La boutique est prévenue : elle a 10 jours pour répondre.", icon: I.shield, avatarStyle: avIcon("#7C9CFF", "rgba(124,156,255,.14)") });
+    const storeReply = node({ who: "Chic Store", tag: "Réponse de la boutique", when: "22/09", initials: "CS", avatarStyle: avStore,
+      text: "La robe est bien le modèle « lin beige » ; la photo de l'annonce est prise en studio. Voici la photo du même lot en lumière naturelle et le bon de préparation. Nous proposons l'échange ou le remboursement.",
+      proof: [ev("photo", "Même lot · lumière naturelle", false, { icon: I.dress }), ev("slip", "Bon de préparation n° ▮▮▮", masked, { amount: "lot 18/09" })] });
+    const waitingBuyer = node({ who: isReporter ? "À vous de répondre" : "En attente de la réplique de l'acheteur", when: "jusqu'au 02/10 18:00", text: isReporter ? "Répondez avec vos preuves, ou acceptez la proposition de la boutique. Sans réponse, le litige reste « contesté » et un modérateur tranche." : "L'acheteur peut répliquer avec ses preuves ou accepter la proposition. Sans réponse, un modérateur tranche.", icon: I.clock });
+    const waitingStore = node({ who: isStoreView ? "À vous de répondre" : "En attente de la boutique", when: "jusqu'au 30/09 12:00", text: isStoreView ? "Répondez avec vos preuves : bon de préparation, photo du lot, conversation. Votre réponse sera publique, masquée comme la réclamation." : "La boutique peut répondre avec ses preuves. Sa réponse sera publique, comme la réclamation.", icon: I.clock });
+    const buyerReply = node({ who: isReporter ? "Vous" : "Acheteur", tag: "Réplique", when: "24/09", avatarStyle: isReporter ? avIcon("#FFFFFF", "#E70013") : avIcon("var(--muted)", "var(--panel2)"), icon: I.user,
+      text: "Photo du lot et robe reçue côte à côte, même lumière : ce n'est pas la même couleur. J'accepte le remboursement.", proof: [ev("photo", "Côte à côte · même lumière", false, { icon: I.dress })] });
+    const resolved = node({ who: "Résolu : remboursé", when: "26/09", text: "Accepté par les deux parties · remboursement confirmé par l'acheteur · réglé en 6 jours.", icon: I.check, avatarStyle: avIcon("#3DDC97", "rgba(61,220,151,.14)"), whoStyle: { fontSize: "14px", color: "var(--green)" } });
+    const decided = node({ who: "Modérateur", tag: "Décision", when: "03/10", icon: I.shield, avatarStyle: avIcon("#7C9CFF", "rgba(124,156,255,.14)"),
+      text: "Réponse avec preuves contradictoires : la photo du lot de la boutique et la photo côte à côte de l'acheteur montrent deux teintes différentes dans la même lumière. L'annonce ne correspondait pas au produit livré.",
+      reason: "Issue : « réponse avec preuves contradictoires » · la boutique a répondu dans le délai · ce litige compte dans le niveau de la boutique. Appel possible pendant 7 jours." });
+    const posted = s.posted.map((p) => node({ who: isStoreView ? "Chic Store" : "Vous", tag: isStoreView ? "Réponse de la boutique" : "Réplique", when: "à l'instant", initials: isStoreView ? "CS" : "", avatarStyle: isStoreView ? avStore : avIcon("#FFFFFF", "#E70013"), icon: I.user,
+      text: p.text + (p.settle ? " — Proposition d'accord : " + p.settle + "." : ""), proof: Array.from({ length: p.proofs }, (_, i) => ev("photo", "Preuve " + (i + 1), false, { icon: I.image })) }));
+    let nodes, status, fact;
+    if (stage === "awaiting") { nodes = [auto, mod1, waitingStore]; status = "awaiting"; fact = "1 signalement examiné · propriétaire vérifié depuis janvier 2024"; }
+    else if (stage === "contested") { nodes = [auto, mod1, storeReply].concat(posted).concat(posted.length ? [] : [waitingBuyer]); status = "disputed"; fact = "Réponse de la boutique en 1 jour · propriétaire vérifié"; }
+    else if (stage === "resolved") { nodes = [auto, mod1, storeReply, buyerReply, resolved]; status = "resolved"; fact = "Propriétaire vérifié · 4 commandes confirmées"; }
+    else { nodes = [auto, mod1, storeReply, buyerReply, decided]; status = "disputed"; fact = "Réponse avec preuves contradictoires · décision du modérateur"; }
+    const st = STATE[base.state];
+    const mine = isStoreView, you = isReporter;
+    const shown = nodes.map((n, i) => Object.assign({}, n, {
+      hasInitials: !!n.initials, hasIcon: !n.initials, hasLine: i < nodes.length - 1,
+      hasTag: !!n.tag, hasWhen: !!n.when, hasText: !!n.text, hasChecks: n.checks.length > 0, hasReason: !!n.reason, hasProof: n.proof.length > 0,
+      bodyStyle: { flex: 1, minWidth: 0, paddingBottom: i < nodes.length - 1 ? "14px" : "2px" },
+    }));
+    const edge = you || mine ? "#E70013" : STATUS[status][1];
+    const d = Object.assign({}, base, {
+      aria: "Litige : " + base.title + " — " + base.name, isCompany: false, isStore: true, mine: mine || you, mineLabel: mine ? "Votre boutique" : "Votre réclamation",
+      cardStyle: { position: "relative", padding: "20px 22px 16px", borderRadius: "20px", background: "var(--card)", boxShadow: "var(--shadow-sm), inset 3px 0 0 " + edge, border: "1px solid var(--line)" },
+      badge: st.badge, badgeIcon: st.icon, badgeTitle: st.title,
+      badgeStyle: Object.assign({ height: "28px", padding: "0 10px", borderRadius: "8px", boxSizing: "border-box", fontSize: "12px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", flexShrink: 0 }, st.style),
+      badgeIconStyle: { color: st.iconColor }, hasStateNote: false, stateNote: "",
+      reporterIcon: I.user, reporterAvatar: you ? avIcon("#FFFFFF", "#E70013") : avIcon("var(--muted)", "var(--panel2)"),
+      nodes: shown, status: STATUS[status][0], statusDot: dot(STATUS[status][1]), fact: fact,
+      meta: "trustlink.tn/d/4f2k" + (isPublic ? " · version publique, masquée" : " · vos originaux"),
+      hasPrivateNote: !isPublic, privateNote: isReporter ? "Vous voyez vos preuves en original. Tout le monde voit la version masquée : sans votre nom, votre numéro, ni les visages. Les entrées ne se modifient pas et ne se suppriment pas : on ajoute." : "Vous voyez les originaux de cette réclamation parce qu'un modérateur l'a approuvée. Le public voit la version masquée. Votre réponse sera publique et ne pourra pas être modifiée : on ajoute, on ne corrige pas.",
+    });
+
+    // ---------- what the reader can do ----------
+    const myTurn = (isReporter && stage === "contested") || (isStoreView && (stage === "awaiting" || stage === "contested"));
+    const closed = stage === "resolved" || stage === "decided";
+    const bad = this.guard(s.text).map((w) => w);
+    const ready = s.text.trim().length >= 10 && s.proofs >= 1 && bad.length === 0;
+    const settleDefs = isReporter ? ["J'accepte le remboursement", "J'accepte l'échange", "Autre accord (à préciser)"] : ["Remboursement intégral", "Échange", "Remboursement partiel (à préciser)"];
+    const settleOptions = settleDefs.map((l) => ({ label: l, on: s.settleChoice === l, pick: () => this.setState({ settleChoice: s.settleChoice === l ? "" : l }),
+      style: { height: "30px", padding: "0 11px", borderRadius: "999px", fontSize: "12.5px", fontWeight: 700, border: s.settleChoice === l ? "1px solid var(--text)" : "1px solid var(--line)", background: s.settleChoice === l ? "var(--text)" : "transparent", color: s.settleChoice === l ? "var(--bg)" : "var(--muted)" } }));
+    const deadline = stage === "awaiting" ? (isStoreView ? "2 j 20 h" : "2 j 20 h") : stage === "contested" ? "2 j 04 h" : "";
+    const deadlineText = stage === "awaiting" ? (isStoreView ? "Votre délai pour répondre : ven. 30 sept., 12:00. Une réponse tardive avec preuves rouvre le dossier." : "La boutique peut répondre jusqu'au ven. 30 sept., 12:00.")
+      : stage === "contested" ? (isReporter ? "Votre délai pour répliquer : jeu. 2 oct., 18:00. Sans réponse, un modérateur tranche." : "L'acheteur peut répliquer jusqu'au jeu. 2 oct., 18:00. Sans réponse, un modérateur tranche.")
+      : stage === "resolved" ? "Clos par accord des deux parties le 26/09." : "Décision du modérateur le 03/10 · appel possible jusqu'au 10/10.";
+    const tabbar = [[I.home, "Accueil", false], [I.search, "Vérifier", false], [I.plus, "Réclamer", true], [I.users, "Communautés", false], [I.user, "Profil", false]].map((t) => ({
+      icon: t[0], label: t[1],
+      style: { display: "flex", flexDirection: "column", alignItems: "center", gap: "3px", fontSize: "11px", fontWeight: 600, color: t[2] ? "var(--text)" : "var(--muted)" },
+    }));
+
+    return {
+      themeStyle: themeStyle, nav: nav, tabbar: tabbar, nickname: isPublic ? "Visiteur" : nickname, initial: isPublic ? "?" : initial, roleLabel: isPublic ? "Sans compte" : roleLabel, ctaLabel: ctaLabel, icons: I,
+      toggleTheme: () => this.setState({ theme: dark ? "light" : "dark" }), themeIcon: dark ? I.sun : I.moon,
+      toggleBell: () => this.setState({ bell: !s.bell }), bellOpen: s.bell,
+      bellStyle: { position: "relative", width: "40px", height: "40px", border: "1px solid var(--line)", borderRadius: "10px", background: s.bell ? "var(--panel2)" : "var(--panel)", color: "var(--text)", display: "flex", alignItems: "center", justifyContent: "center" },
+      bellAria: unreadCount ? "Notifications, " + unreadCount + " non lues" : "Notifications", hasUnread: !isPublic && unreadCount > 0, unread: String(unreadCount),
+      crumb: isPublic ? "Litiges publics · " + base.name : isReporter ? "Mes litiges · " + base.name : "Réclamations sur votre boutique",
+      d: d, edge: edge,
+      canFollow: !you && !mine, followed: s.followed, toggleFollow: () => this.setState({ followed: !s.followed }), followLabel: s.followed ? "Suivi" : "Suivre",
+      followStyle: { height: "30px", padding: "0 12px", borderRadius: "999px", fontSize: "13px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "6px", border: s.followed ? "1px solid var(--line)" : "1px solid var(--line-hi)", background: "transparent", color: s.followed ? "var(--muted)" : "var(--text)" },
+      saved: s.saved, toggleSave: () => this.setState({ saved: !s.saved }), saveAria: s.saved ? "Enregistré · retirer" : "Enregistrer pour plus tard", saveFill: s.saved ? "currentColor" : "none", saveColor: s.saved ? "var(--text)" : "var(--muted)",
+      canShare: true,
+      hasDeadline: !!deadline, deadline: deadline, deadlineText: deadlineText,
+      viewIcon: isPublic ? I.eyeOff : I.verify, viewLabel: isPublic ? "Version publique · masquée" : isReporter ? "Vos originaux" : "Originaux · réclamation approuvée",
+      viewTitle: isPublic ? "Noms, numéros, adresses et visages sont masqués. Les originaux restent entre les deux parties et les modérateurs." : "Les preuves originales : visibles par vous, l'autre partie et les modérateurs. Jamais par le public.",
+      // composer
+      showComposer: myTurn && !isPublic, compAria: isStoreView ? "Répondre à la réclamation" : "Répliquer",
+      compK: isStoreView ? "VOTRE RÉPONSE" : "VOTRE RÉPLIQUE", compTitle: isStoreView ? "Les faits, avec vos preuves" : "Vos preuves, face à la réponse de la boutique",
+      compVis: "Public, masqué · ne se modifie pas après publication", compVisIcon: I.eyeOff,
+      compAvatar: isStoreView ? Object.assign({}, avStore, { width: "38px", height: "38px", marginTop: "4px" }) : Object.assign({}, avIcon("#FFFFFF", "#E70013"), { width: "38px", height: "38px", marginTop: "4px" }), compInitial: isStoreView ? "CS" : "",
+      compText: s.text, onCompText: (e) => { const ta = e.target; ta.style.height = "auto"; this.setState({ text: ta.value, textH: Math.max(30, ta.scrollHeight) + "px" }); }, compTextH: s.textH,
+      onCompKey: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.publish(); } },
+      compPh: isStoreView ? "Ce qui s'est passé de votre côté : lot, préparation, livraison. Dates et faits." : "Ce que la réponse de la boutique ne montre pas. Dates et faits.",
+      compHasViolation: bad.length > 0, compBadText: bad.join(", "),
+      compProofs: Array.from({ length: s.proofs }, (_, i) => ({ icon: i === 0 ? I.image : I.chat, label: i === 0 ? "Photo · côte à côte" : "Capture · conversation", note: "masquée au public" })),
+      compAddProof: () => this.setState({ proofs: Math.min(s.proofs + 1, 4) }),
+      compProofNote: s.proofs ? s.proofs + (s.proofs > 1 ? " preuves jointes" : " preuve jointe") + " · un modérateur masque avant publication" : "Preuve obligatoire : sans preuve, pas de publication.", compProofColor: s.proofs ? "var(--muted)" : "var(--red-text)",
+      canSettle: true, settleOpen: s.settle, toggleSettle: () => this.setState({ settle: !s.settle }), settleOptions: settleOptions,
+      settleNote: isReporter ? "Si la boutique accepte, le litige passe en « Résolu : remboursé » (ou échangé). Une seule partie ne peut jamais clore un litige." : "Si l'acheteur accepte, le litige passe en « Résolu ». Une seule partie ne peut jamais clore un litige.",
+      canAppeal: stage === "decided" && (isReporter || isStoreView),
+      compPublish: () => this.publish(), compBlocked: !ready, compCursor: ready ? "pointer" : "not-allowed", compCta: isStoreView ? "Publier la réponse" : "Publier la réplique",
+      // closed / waiting / public
+      showClosed: !isPublic && (closed || !myTurn), closedIcon: closed ? (stage === "resolved" ? I.check : I.shield) : I.clock,
+      closedText: stage === "resolved" ? "Litige clos par accord des deux parties. Rien ne peut plus être ajouté ; l'historique reste visible." : stage === "decided" ? "Un modérateur a tranché avec une raison écrite. Les deux parties peuvent faire appel pendant 7 jours." : isReporter ? "Ce n'est pas à vous de répondre pour l'instant : la boutique a jusqu'au 30/09. Vous serez prévenu." : "Vous avez répondu. L'acheteur a jusqu'au 02/10 pour répliquer ; vous serez prévenu.",
+      isPublic: isPublic,
+      footLine: isPublic ? "Version publique : récit et captures masqués, réponse de la boutique, état et issue. Jamais les originaux, jamais un nom." : "Les entrées de ce litige ne se modifient pas et ne se suppriment pas. Les issues sont des faits : « résolu : remboursé », « réponse avec preuves contradictoires » — jamais gagné ou perdu.",
+    };
+  }
+}
+</script>
+</body>
+</html>

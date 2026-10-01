@@ -87,6 +87,10 @@ Files / all lines / non-blank non-comment lines (docstrings included).
 Frontend (2026-09-30, landing page + foundation): ~16,900 non-blank lines of TypeScript/TSX in `frontend/src`
 (not counting the generated API types `schema.d.ts`), 309 source + test files. Re-count when more screens exist.
 
+Design drawings (2026-10-01, `docs/design/*.dc.html`, interactive Design-canvas pages used as the spec):
+7 drawings, 5,393 lines — landing desktop 803 + mobile 93, sign-up 957, sign-in 556, home 1,395,
+Vérifier 869, dispute thread 720 (`grep -c '' docs/design/*.dc.html`).
+
 ## Tests
 
 | Fact | Value |
