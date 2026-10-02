@@ -766,12 +766,13 @@ class Component extends DCLogic {
     ].concat(isStore ? [
       Object.assign({ label: "Ma boutique", icon: I.verify }, badge(isNew ? 1 : 3, isNew ? "à vérifier" : "choses à faire")),
     ] : []).concat([
+      Object.assign({ label: "Messages", icon: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" }, badge(isNew ? 0 : 2, "messages non lus")),
       Object.assign({ label: "Communautés", icon: I.users }, badge(0)),
       Object.assign({ label: "Enregistrés", icon: I.bookmark }, badge(0)),
       Object.assign({ label: "Profil", icon: I.user }, badge(0)),
     ]);
-    const HREF = isStore ? { "Accueil": "home-desktop-store.html", "Vérifier": "verify-desktop-store.html", "Mes litiges": "disputes-desktop-store.html", "Ma boutique": "dashboard-desktop.html", "Communautés": "home-desktop-community-store.html", "Profil": "store-desktop-owner.html", "Enregistrés": "saved-desktop-store.html" }
-      : { "Accueil": "home-desktop.html", "Vérifier": "verify-desktop.html", "Mes litiges": "disputes-desktop.html", "Communautés": "home-desktop-community.html", "Mes commandes": "orders-desktop-list.html", "Profil": "profile-desktop.html", "Enregistrés": "saved-desktop.html" };
+    const HREF = isStore ? { "Accueil": "home-desktop-store.html", "Vérifier": "verify-desktop-store.html", "Mes litiges": "disputes-desktop-store.html", "Ma boutique": "dashboard-desktop.html", "Messages": "messages-desktop-store.html", "Communautés": "home-desktop-community-store.html", "Profil": "store-desktop-owner.html", "Enregistrés": "saved-desktop-store.html" }
+      : { "Accueil": "home-desktop.html", "Vérifier": "verify-desktop.html", "Mes litiges": "disputes-desktop.html", "Communautés": "home-desktop-community.html", "Mes commandes": "orders-desktop-list.html", "Messages": "messages-desktop.html", "Profil": "profile-desktop.html", "Enregistrés": "saved-desktop.html" };
     const navAll = isStore ? navBase : navBase.slice(0, 3).concat([Object.assign({ label: "Mes commandes", icon: I.orders }, badge(1, "colis à confirmer"))]).concat(navBase.slice(3));
     const navHere = !isStore && this.props.as !== "visitor" ? "Profil" : "";
     const nav = navAll.map((n) => { const on = n.label === navHere; return Object.assign({}, n, {

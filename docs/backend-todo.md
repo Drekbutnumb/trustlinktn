@@ -1,12 +1,16 @@
 # Backend to do (what the drawings need and the backend does not have yet)
 
+> **Since 2026-10-02 the working list is `docs/build-map.md`** (every item below, deduplicated, with an id,
+> its size, what it needs and the screens it unlocks, checked against the live API). This file stays as the
+> history: why each item exists, in the order the drawings asked for it.
+
 One list, so nothing is lost between the drawings and the build. Each block names the section of
 `docs/decisions.md` that explains it. Nothing here is built. Update this file when a drawing adds a need
 or when an item is done (move it to "Done" at the bottom with the commit).
 
 Order = the order to build. Vertical slices as always: schema → models → endpoint → tests.
 
-## 0. Rules to rewrite first (CLAUDE.md "Hard rules")
+## 0. Rules to rewrite first (CLAUDE.md "Hard rules") — DONE 2026-10-02
 - **Evidence + lookup-only** rules: disputes against stores and delivery companies become public threads
   (masked). People, buyers, agents, numbers and seller→buyer claims stay private.
 - **"A normal user's phone is never shown"**: add the exception for an order (see 7): phone and address
@@ -118,7 +122,7 @@ Decided by the user 2026-10-01. No money ever goes through the site.
   account, reviews), the public store page.
 
 ## Done
-(nothing yet)
+- 0. Hard rules rewritten in `CLAUDE.md` + `project-context.md` section 2 (2026-10-02, decisions "Hard rules rewritten after the drawings").
 
 ## 8. Orders on the Marché (drawing `orders-desktop.dc.html`)
 - `orders` table: buyer, store, product + chosen option, price, delivery fee, state, timestamps per
@@ -406,3 +410,26 @@ Decided by the user 2026-10-01. No money ever goes through the site.
 - **One store-details resource** read by the set-up, Paramètres > Boutique and the public store page:
   type, shop hashtags, real shop (address, governorate, hours, Maps link). One write endpoint, history kept.
 - **Marché search:** when a word matches a shop hashtag, return the matching stores too (name, type, link).
+
+## Added by the Messages page (2026-10-02)
+
+- **Conversations:** a table per conversation (kind `question` or `order`, the product or the order, the two
+  sides), messages (text, one photo by presigned upload, author, sent / seen times). A conversation is
+  created by a question on a product or with an order; nothing else can open one.
+- **Listing:** my conversations with the last message, unread count, kind, the order's step; filters
+  (orders, questions, unread, "to answer" for a store); search by store / buyer, product, order number.
+- **Guards on send:** label words refused (same list as communities); phone numbers masked in the stored
+  public text; "pay first" detected in a store's message → a flag on the message (the buyer sees a
+  warning), never a block.
+- **Order events in the thread:** the conversation of an order returns the order's events in order with
+  the messages.
+- **Seen state** per side; unread counter for the left menu (with the notifications).
+- **Translate a message** on demand (reuse the AI translation helper); the original is always kept.
+- **Report a message** → a ticket with the message as target. A moderator reads a conversation only
+  through a reported message or a dispute.
+- **Closing:** read-only N days after the order is finished (setting, 7); still readable by both sides.
+- **Dispute link:** a claim opened from an order attaches the conversation as proof (already listed in 7).
+- **Buyer contact reveal:** the store's display of the buyer's phone / address inside an order is logged
+  and shown to the buyer (same log as "Qui a regardé").
+- **Ready replies** of a store (already in the dashboard to-do) are served to the composer.
+- **Store answer time** (the fact on its page) is computed from these conversations.

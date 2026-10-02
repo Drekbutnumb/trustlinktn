@@ -1,5 +1,8 @@
 # HANDOFF — the build plan (written 2026-10-02 for the model that builds)
 
+*Last update: 2026-10-02, evening — the Messages page (`messages-desktop`) and one left menu on every drawing.
+Search this file for "Messages" to see every place it touches.*
+
 You are taking over a project in the middle. Two phases are finished: the **first backend** (the proposal's
 core, tested) and the **drawings** of the signed-in product (approved by the user, not coded). Your job is
 the third phase: **build what the drawings show** — a large second backend, then the screens.
@@ -8,7 +11,9 @@ This file is the map: what exists, what changed and why, the order to build, wha
 the drawings, and how the look was thought. The detail lives in the files it points to. When two files
 disagree: `docs/decisions.md` (newest section wins) > this file > `docs/backend-todo.md` > older docs.
 
-**Read in this order (first session):** this file → `CLAUDE.md` → `docs/backend-todo.md` → the sections of
+**Read in this order (first session):** this file → `CLAUDE.md` → **`docs/build-map.md`** (the working list:
+every screen part by part, every backend gap once with an id, the order of slices) → **`docs/build-plan.md`**
+(how: lead + helper agents, quality gates, briefs, checkpoints) → the sections of
 `docs/decisions.md` named in the phase you start → `docs/project-context.md` (the product, 17 sections) →
 `docs/proposal.md` (validated, cannot change). For screens: `docs/frontend-architecture.md` and
 `docs/frontend-api-map.md`. The old session log is `docs/handoff/session-log-until-2026-10-02.md` (history
@@ -88,6 +93,7 @@ auth, i18n, tests), the **landing page**, **`/sign-up`** and **`/sign-in`**. Not
 | `profile-desktop` | A buyer's profile: her view, the public's, a store's | generator `make_profile.py` |
 | `settings-desktop` | Settings (buyer ≠ store), Mes tickets, the ticket window | generator `make_settings.py` |
 | `saved-desktop` | Enregistrés | generator `make_saved.py` |
+| `messages-desktop` | Messages (buyer and store): conversations around a product or an order | generator `make_messages.py` |
 | `signup-desktop`, `signin-desktop` | Sign-up (now with two kinds of store) and sign-in | edited directly |
 | `start-desktop` | A new store's first page: verification window, lock, "Mise en route", open | generator `make_start.py` |
 | `landing-desktop`, `landing-mobile` | The public landing (already coded) | edited directly |
@@ -120,8 +126,8 @@ The drawings moved the product. These are the shifts you must carry into the cod
    delivery agents and seller→buyer claims **stay private**. ("Dispute thread: drawing ↔ backend contract".)
 2. **"Established reporters" is gone.** Everyone can file; the automatic proof checks guard it.
 3. **The Marché.** Products of verified stores, a basket per store, **orders paid at delivery only** (no
-   money ever passes through the site), messages only around an order, delivery through the store's own
-   carrier account. Why: the user wanted the trust facts to sit where people actually buy. ("Marché (shop)".)
+   money ever passes through the site), conversations only around a product question or an order (the Messages
+   page), delivery through the store's own carrier account. Why: the user wanted the trust facts to sit where people actually buy. ("Marché (shop)".)
 4. **Inside an order, the store sees the buyer's phone and address** — with the buyer's consent, for that
    order only, logged. This is the one exception to "a user's phone is never shown".
 5. **Two kinds of store.** A store with a page elsewhere is verified by its code (as built). A store **born
@@ -139,8 +145,9 @@ The drawings moved the product. These are the shifts you must carry into the cod
 10. **Demo data**: the user allows real delivery company names (never deployed). Seeded disputes keep
     invented stores unless he says otherwise.
 
-**First job (phase 0): rewrite the hard rules in `CLAUDE.md` with the user** (`docs/backend-todo.md`
-section 0 lists them). Do not code against rules that still say the opposite.
+**Phase 0 is done (2026-10-02):** the hard rules in `CLAUDE.md` now say all of the above, and
+`project-context.md` section 2 follows. **Start with phase 1.** The code still follows the old rules
+("established reporters", private evidence only): phase 1 changes it.
 
 ---
 
@@ -148,22 +155,27 @@ section 0 lists them). Do not code against rules that still say the opposite.
 
 Vertical slices, one at a time: migration (with a working downgrade) → models → service + tests → thin route
 → `pnpm gen:api` → the screen → e2e. The web app only builds against endpoints that exist. The item lists are
-in `docs/backend-todo.md` (its order is the agreed order); this table adds *why*, *needs* and *unlocks*.
+in `docs/build-map.md` section 5 (slices with their gap ids) — the newer, finer version of this table;
+this table keeps the *why*. `docs/backend-todo.md` is the history behind the ids.
 
 | Phase | What | Needs | Unlocks (screens) | backend-todo / decisions |
 |---|---|---|---|---|
-| **0** | Rewrite the hard rules; update `project-context.md` | the user | everything | todo 0 |
+| **0** | ~~Rewrite the hard rules; update `project-context.md`~~ **done 2026-10-02** | the user | everything | todo 0 |
 | **1** | **Public disputes**: masking, public states, public feed + thread endpoints, who sees what | 0 | `dispute`, home Litiges | todo 1–2, "Dispute thread contract" |
 | **2** | **Claims**: the claim window, Mes litiges, drafts | 1 | `claim`, `disputes` | todo 3, "Claim window", "Mes litiges" |
 | **3** | **Home**: Litiges view, "À vous", communities merged in, post page | 1–2, communities (built) | `home` (two feeds), `post` | todo 4–6 |
 | **4** | **Store foundation**: two kinds of store, the "verified store" gate, store details (type, shop hashtags, real shop, bio, cover, logo, layout, tint), set-up state, uploads | 0 | `signup` (extended), `start`, `settings` > Boutique | todo "two kinds of store", "second pass", "upload wording" |
 | **5** | **Catalogue**: categories and their forms, options and stock, photos, product hashtags, drafts and scheduled, the 24 governorates and delivery zones, return rule; Marché search | 4 | Marché, product window, dashboard Produits | todo 7, "Products of any kind" |
-| **6** | **Ordering**: basket, order slip, consent, limits, order steps and events, messages around an order, carrier link, missed delivery, "how it went" | 5 | `order`, `orders`, dashboard Commandes | todo 8, "ordering steps", "basket", "missed delivery" |
+| **6** | **Ordering**: basket, order slip, consent, limits, order steps and events, conversations (product question + order), carrier link, missed delivery, "how it went" | 5 | `order`, `orders`, `messages`, dashboard Commandes | todo 8, "ordering steps", "basket", "missed delivery" |
 | **7** | **Store page and facts record** | 4–6, 1 | `store` | todo "store page" (both passes) |
 | **8** | **Account layer**: buyer profile, settings per role, tickets, saved (lists, notes, alerts, "what changed", price watch), account menu | 6 | `profile`, `settings`, `saved` | todo "buyer profile", "account menu…", "saved page" |
 | **9** | **Dashboard**: today, orders, products, inbox, analysis, market + watch, delivery, settings | 5–8 | `dashboard` | todo 9 + "dashboard v2", "Audience" |
 | **10** | **Moderator screens** for the new queues (draw first, with the user) | 1, 4, 8 | not drawn | — |
 | **11** | **Demo seed + demo script + e2e** for all of it; phone versions | all | the jury demo | `app/demo/seed.py`, `docs/demo-script.md` |
+
+**The user's order (2026-10-02):** frame → **store verification after sign-up** → public disputes → **home** →
+Vérifier → claims → catalogue → orders → pages → dashboard (exact slices: `docs/build-map.md` section 5).
+The table above is the first plan; the user's order wins.
 
 Why this order: disputes first because they are the proposal's heart and the jury's main story; the Marché
 second because it is an extra that leans on stores being real; pages that only *read* (store page, profile,
@@ -194,6 +206,12 @@ the Marché first, 4–6 can go before 1–3.
   (`book` / `market`) and the buyer's account, so receipts, ratings, positive history, trust cards and
   carrier stats keep working for both. ASK the user before choosing. Limits: one order at a time for a new
   buyer; 5 open orders for a new native store. Delays and penalties are `settings` rows (ASK, section 9).
+- **Conversations (phase 6).** One table for both kinds (`question` on a product, `order`); nothing else can
+  open one. The order's events are **merged into the thread by the API**, not stored as messages. The
+  guards run on the server (label words refused, phone numbers masked, "pay first" flagged on a store's
+  message): the regexes in the drawing are only a preview of them. Read-only after the order is finished +
+  N days (setting). The store's "répond en" fact is computed from here. A dispute opened from an order
+  takes the conversation as proof.
 - **Phase 7.** The facts record on a store page is **kept by TrustLinkTN** (the drawing says so and shows a
   lock): the store cannot edit or hide it. Build it from `commerce_facts` + disputes; never from the trust
   score number.
@@ -215,6 +233,7 @@ the Marché first, 4–6 can go before 1–3.
 | Product | `dashboard` product window (the **same** window opens over `store` and `start`) | Marché card and window, `store`, a community post (big or mini card), `saved`, `order` |
 | Hashtags (product + shop) | product window, set-up, settings | Marché search only (a click on a hashtag runs the search) |
 | Basket | Marché product window ("Ajouter au panier") | basket drawer (grouped by store) → `order` (new tab) |
+| Conversation (a product question, or an order) | Marché product window, `orders`, `messages` | `messages` (both sides), `dashboard` Messages tab, a dispute opened from the order (as proof), the store's "répond en" fact |
 | Order + its events | `order` (buyer), `dashboard` Commandes (store) | `orders`, `dashboard`, `store` "Vous et cette boutique", `profile` record, notifications |
 | "How it went" (both sides) | `orders` after a finished order | `store` (Acheteurs tab, facts), `profile` (private record) |
 | Dispute | `claim` window (can start from an order) | `disputes`, `dispute` thread, home Litiges, `store` Litiges tab + facts, `verify` |
@@ -227,7 +246,8 @@ the Marché first, 4–6 can go before 1–3.
 ### 6b. Page to page
 
 - **Left menu, buyer:** Accueil (`home`), Vérifier (`verify`), Mes litiges (`disputes`), Mes commandes
-  (`orders`), Communautés (`home` community view), Enregistrés (`saved`), Profil (`profile`). Red button:
+  (`orders`), Messages (`messages`), Communautés (`home` community view), Enregistrés (`saved`), Profil (`profile`).
+  The same menu is on every drawing since 2026-10-02. Red button:
   "Déposer une réclamation" (`claim`).
 - **Left menu, store:** the same, with "Ma boutique" (`dashboard`) instead of "Mes commandes"; Profil opens
   its own `store` page (owner view); the red button is "Signaler".
@@ -255,7 +275,7 @@ the Marché first, 4–6 can go before 1–3.
   from the API; the *states* the logic walks through are the states you must support.
 - **What is binding:** layout, colours, type, copy (French), motion, every state (empty, loading, locked,
   error, light mode). **What is not:** the demo names and numbers, and timings that only simulate a server.
-- **Generators** (`docs/design/generators/`, README there): five drawings are built by scripts; run one with
+- **Generators** (`docs/design/generators/`, README there): six drawings are built by scripts; run one with
   `uv run --no-project python docs/design/generators/make_store.py`. The other drawings are edited directly
   (their old generators are stale and were not kept). Either way the `.dc.html` file is the source of truth.
 - **Editing a drawing** (if the user asks for a change before the build): patch with a script that asserts
@@ -313,7 +333,7 @@ below comes from that.
   cards that answer "what does this mean for me" ("Vous et cette boutique").
 - **Class families** in the drawings: `hm-*` shell and home, `mk-*` Marché, `pc-*`/`dp-*` products and
   data, `bk-*` basket, `tl-*` shared motion, `sp-*` store page (reused widely), `pf-*` profile, `se-*`
-  settings, `tk-*` ticket window (also the verification window), `sv-*` saved, `ob-*` new store. In the
+  settings, `tk-*` ticket window (also the verification window), `sv-*` saved, `ob-*` new store, `ms-*` messages. In the
   app these become components and tokens, not class names.
 
 ---
@@ -332,6 +352,10 @@ Each line: the point, and what the drawing assumes today.
 - **Settings and tickets (8):** sign-in phone ≠ business number; a closed store kept 30 days; a paused
   store stays visible; the in-app dispute notification cannot be turned off; deleting an account keeps its
   disputes (14 days to cancel); a ticket answered within 48 h.
+- **Messages (6):** a conversation closes 7 days after the order is finished and stays readable; a moderator
+  reads a conversation only through a reported message or a dispute; the dashboard keeps its whole
+  "Messages" tab (it also holds comments and reviews) with a link to the page, instead of becoming a short
+  to-do list. *The user said "go" on these as a block; confirm each before building.*
 - **"Remplir depuis ma page" (4):** fill the set-up from the store's public page — drawn, not confirmed.
 - **Routes and the split of features (section 7).**
 - **Who draws what is left** (moderator screens, phones): not decided. Do not build an undrawn screen
@@ -343,7 +367,12 @@ Each line: the point, and what the drawing assumes today.
 - Not checked by eye or click: the hover of the account button; creating the first product through the
   product window on `start`; scheduled and draft products and the white-mode product window on `store`;
   the basket block for a new buyer.
-- Missing links between drawings: "Enregistrés" / "Profil" from the older pages; the store name in the
+- The left menu has the same items on every drawing (2026-10-02), but on `verify`, `dispute` and
+  `disputes` it does not navigate when clicked (no handler in those older files).
+- Not linked to the Messages page yet: the "Messages" button on an order in `orders` (it opens that page's
+  own panel), the question box of the Marché product window, and the rows of the dashboard's "Messages" tab
+  (only one link at the top).
+- Missing links between drawings: the store name in the
   basket, orders, posts and dashboard → `store`; the buyer's name on an order → `profile`; the lock banner
   exists only on `start` (an unverified store on other pages shows nothing yet).
 - Other drawings (ticket proof, store cover, product photos) still use pretend "Ajouter" buttons; the rule

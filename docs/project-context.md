@@ -2,13 +2,17 @@
 
 Consolidated from the brainstorming sessions. This is the source of truth for vision, rules and design decisions.
 
+> **2026-10-02:** the drawings changed some principles (public disputes against stores and delivery companies, the
+> Marché, two kinds of verified store, conversations, tickets). Section 2 is updated; for the rest, the hard rules
+> in `CLAUDE.md` and the newest sections of `docs/decisions.md` win over older text here.
+
 ---
 
 ## 1. What TrustLinkTN is
 
 A cross-platform **scam and abuse reporting platform** for Tunisian online commerce (Facebook Marketplace & Pages, Instagram, TikTok, Tayara, WhatsApp-based selling).
 
-- It is **not a marketplace**: we never handle payment or delivery. We only connect buyers and stores and sit on top of the platforms people already use.
+- It is **not a payment or delivery service**: no money ever passes through the site and delivery stays the store's. It sits on top of the platforms people already use, and since 2026-10-01 it has a **Marché** (products of verified stores, orders paid at delivery only).
 - **Main focus: reporting scammers and abusers** through evidence-backed claims and controlled dispute threads.
 - It is **two-sided**: buyers report sellers AND sellers report buyers (refused COD parcels, fake orders, abusive returns — a real problem for Tunisian delivery sellers).
 - It is a **PFE (final-year project)** but must be built for real, at full potential — nothing mocked in the final version.
@@ -22,16 +26,21 @@ A cross-platform **scam and abuse reporting platform** for Tunisian online comme
 2. **No claim without proof.** Every claim AND every entry in a thread (response, rebuttal) requires evidence. Required evidence depends on claim type.
 3. **Claims are threads, not accusations.** The claimed party can respond in plain sight after verifying who they are (phone OTP, store ownership, or as the buyer).
 4. **Threads are extremely controlled:** only the two parties + moderators post; capped rounds; immutable entries; every entry needs its own evidence; toxicity filtering.
-5. **Pending claims show as "under review" only.** A claim from an established reporter (account age, OTP, no past removed claims) goes live immediately as "reported – under review": count and type only, no details, no verdict. New reporters' claims stay private until moderator review. Details (redacted evidence, thread) appear only after moderator review. Corroboration by independent reporters, weighted by credibility, still drives weight.
+5. **Public states (changed 2026-10-02).** Anyone with an account can file: there are no "established reporters". A dispute against a store or a delivery company goes public as **Non vérifié** once the automatic proof checks pass (weight 0), **Revue finale** after an AI fast-track (weight 0), and **Vérifié par un modérateur** after review (counts). Masked text may be public at once; masked copies of files only after a moderator checked the masking. Corroboration by independent reporters, weighted by credibility, still drives weight.
 6. **Claims cannot be deleted by the claimant** (kills extortion: "pay me or I report you"). Only exit: "resolved by agreement", confirmed by both parties.
-7. **Lookup-only, never browsable.** You must know the number/profile to query it. No public wall of shame.
+7. **People are lookup-only, never browsable (changed 2026-10-02).** Phone numbers, buyers and delivery agents: you must know the number to query it; they are never listed. **Disputes against stores and delivery companies are public threads** (a feed lists them; the buyer is the anonymous "Acheteur").
    - **Stores** (FB/IG/TikTok/Tayara profiles): anyone, no sign-in, minimal info (verification badge, claim count, claim types, statuses). Lookup by pasting the profile link, resolved to the platform internal ID.
    - **Phone numbers:** account with OTP-verified phone required, rate-limited.
    - **Filtering is by claim direction, not by number type:** a regular user sees only buyer→seller claims on a number; buyer-direction claims (seller→buyer) are shown only to verified sellers (section 8b).
    - **Self-check:** a user who signs up with their phone sees all claims against their own number and can respond.
-8. **Privacy in public views:** evidence is auto-redacted (phones, RIBs, addresses, names, faces) and moderator-confirmed before publishing. Raw originals are moderator-only.
+8. **Privacy in public views:** public disputes show masked copies (phones, RIBs, addresses, names, faces hidden). Masked text may go public automatically; a masked copy of a file only after a moderator confirmed its masking. Originals: the reporter, the reported party (after approval) and staff only.
 9. **Claims against buyers** (private individuals): **only verified stores can file them.** A verified store checking a buyer must enter the **full phone number** (exact match) and gets a **buyer report** (section 8b): reviewed claims only, month, type, status, outcome, whether the buyer replied, number of different stores. Never who reported, never evidence, never dismissed claims. The buyer sees their own claims in full; staff see facts. Never shown to the public or to other buyers (see section 8b).
 10. **Trust score is computed, never shown as a number; the public sees evidence-state tiers.** Required by the proposal (weighted, corroboration-based score + tiered classification). Designed so it can't be gamed or become a verdict — see section 8c.
+11. **Marché, no money (2026-10-01).** Orders are paid at delivery only; delivery is the store's own. Sorting is neutral (newest, price, followed): nothing paid, never "recommended". A store's level is the same whether it sells here or not.
+12. **Two kinds of verified store (2026-10-02).** A code on its page elsewhere ("Vérifiée") or, for a store born on TrustLinkTN, its confirmed number + e-mail ("Vérifiée sur TrustLinkTN"). Unverified = a buyer's rights only.
+13. **A store's facts record is TrustLinkTN's**: the store can't edit, hide or curate it. **A buyer's record is private**: her, and a store inside a confirmed order with her (watermarked, logged).
+14. **Conversations only around a product question or an order (2026-10-02)**; inside an order the store sees the buyer's phone and address with her consent, logged and shown to her.
+15. **Tickets ≠ disputes.** Tickets are for the platform and the communities; an order problem is a dispute.
 
 ---
 
@@ -125,7 +134,7 @@ No "won", "lost", "failed", "guilty". Same information, worded as what happened 
 
 `unanswered` is not a dead end: the respondent's late reply (with evidence) reopens it as `disputed` (system outcome cleared, its credibility effect reversed, claimant notified). A moderator can still set an outcome on it. Contested outcomes ("answered...") need a `disputed` claim; dismissals are allowed at any stage. A moderator can also **ask for more evidence** on a `submitted` claim (note shown to the claimant); the claimant's correction with evidence puts it back in the queue. Moderator queue tabs: submitted / evidence requested / disputed.
 
-Visibility: before moderator review, public shows only "reported – under review" (count + type), and only if the reporter is established. Details after moderator review.
+Visibility (changed 2026-10-02): see principle 5 (Non vérifié / Revue finale / Vérifié par un modérateur).
 
 Verified store owners get notified as soon as a pending claim appears on their store, so they can prepare a reply.
 
@@ -283,7 +292,7 @@ The proposal requires a weighted, corroboration-based trust score and a tiered c
 | Tier | Condition |
 |---|---|
 | No reports | Nothing on record |
-| Reports under review | Only pending claims from established reporters |
+| Non vérifié (was "Reports under review") | Claims that passed the automatic proof checks and wait for a moderator (weight 0) |
 | Reports under final review | Claims published by the AI fast-track (all automatic evidence checks passed), waiting for a moderator's final review: count + type only, weight 0 in the score |
 | Disputed | Reviewed claims answered by the other party with evidence |
 | Single report | 1 independent reviewed claim |

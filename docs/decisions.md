@@ -1514,3 +1514,54 @@ The user asked for more in the set-up and for a far stronger look ("the face of 
   is no shop). "Modifier" on the store page opens that settings block.
 - **Marché:** a search on a word that is a shop hashtag also lists the stores that carry it, in a strip
   above the products ("BOUTIQUES AVEC #lin"), each with its type and a link to its page.
+
+## The Messages page, and one left menu everywhere (2026-10-02, drawing `messages-desktop.dc.html`)
+
+The user asked for a Messages page for buyers and stores, in the left menu, and said "go" on my proposals.
+- **Only two kinds of conversation** (as decided for the Marché): a question about a product before
+  ordering, and the conversation of an order. No free chat between strangers. Disputes stay in their
+  threads, tickets in Paramètres; a conversation only links to them.
+- **Three columns:** the list (search, filters Toutes / Commandes / Questions / Non lues, plus "À répondre"
+  for a store), the conversation, the context. The head of a conversation is the ticket of its order
+  (with the five steps as a line) or of its product (with its price tag). The order's events show inside
+  the conversation as small dated lines.
+- **Context column:** the order slip (article, option, price, delivery, total "payé au livreur", steps,
+  "Voir la commande", "Ouvrir un litige") or the product (with "Commander"); then the other side's facts.
+  A buyer sees the store's tag and three facts. A store sees the buyer's reliability record only when the
+  order is confirmed on both sides (watermarked "vu par …, enregistré"), locked otherwise; a question stays
+  anonymous. The buyer's phone and address sit on the order slip, masked until "Afficher"; each display
+  is recorded and the buyer sees it.
+- **Guards in the composer:** a label word blocks sending ("décrivez les faits, ou ouvrez un litige"); a
+  phone number is sent masked; a store that asks for money in advance is told the buyer will see a
+  warning. Under such a message the buyer sees the warning ("on paie au livreur"), never a block.
+- **Other tools:** "Traduire" under a Derja / Arabizi message (the original stays), "Signaler" on a
+  message (opens the ticket window), a photo by a real upload, ready replies for a store, "vu" on one's
+  own messages, Ctrl + Entrée to send.
+- **My proposals, accepted with "go":** a conversation closes 7 days after the order is finished and
+  stays readable (then: "Ouvrir un litige"); nobody else reads a conversation, except a moderator for a
+  reported message; a dispute opened from an order carries its conversation as proof (already decided).
+- **The dashboard's "Messages" tab stays** (it also holds comments and reviews, which are not
+  conversations); it now links to the Messages page. One place for conversations.
+- **One left menu on every page:** Accueil, Vérifier, Mes litiges, Mes commandes (buyer) or Ma boutique
+  (store), **Messages**, Communautés, Enregistrés, Profil. The older pages (Vérifier, the dispute thread,
+  Mes litiges, the post page) had no "Mes commandes" and a store had "Commandes": fixed. A guest has no
+  Messages. The menu of Vérifier, the dispute thread and Mes litiges still does not navigate (old gap).
+- **Widths (user, same day):** the conversation is the widest column; the list and the context are
+  narrower (252 px and 272 px on a 1440 px screen, the conversation takes the rest). In the list the
+  "à répondre" chip sits under the row; on the order slip the two buttons are stacked.
+
+## Hard rules rewritten after the drawings (2026-10-02, phase 0, user: "okay")
+
+The hard rules in `CLAUDE.md` still described the first backend. I proposed the new wording; the user approved it.
+- **Changed:** public threads for disputes against stores and delivery companies (people, buyers, agents, numbers and
+  seller→buyer claims stay private and lookup-only); originals unchanged, public = masked copies; the three public
+  states replace "established reporters"; the one exception to "a phone is never shown" (the store of an order, with
+  consent, logged, shown to the buyer); two kinds of verified store; the Marché with no money through the site;
+  demo data (invented stores in disputes, real delivery company names allowed elsewhere).
+- **Added:** conversations only around a product or an order; neutral Marché sorting; the store's facts record kept by
+  TrustLinkTN; the buyer's record private; tickets ≠ disputes; phone numbers and label words blocked in
+  conversations and hashtags too.
+- **Masked files need a moderator (my proposal, accepted with the same "okay"):** in *Non vérifié* (and *Revue
+  finale*) the masked **text** may go public automatically, but a masked copy of a **file** goes public only after
+  a moderator confirmed its masking, because the detectors (OCR, faces) can miss a number in a screenshot.
+- The code still follows the old rules; phase 1 changes it.
