@@ -159,3 +159,34 @@ dashboard tabs, moderator screens, phone versions.
 - A hard rule and a drawing disagree → the hard rule wins; tell the user.
 - The usage limit is close → finish the current agent's job, stop new ones, report what is done and what is
   left.
+
+## 9. Progress (update at every stop)
+
+**2026-10-02, evening — the build has not started yet.** Everything before it is committed and pushed
+(drawings, rules, map, plan). **Next: section 0 (the app frame)**, then section 1 (store verification).
+
+What section 0 must do first (found while reading the code, nothing changed yet):
+1. **Split the frontend into two route groups.** Today `src/app/[locale]/layout.tsx` mounts the landing's
+   chrome (SiteHeader, SiteFooter, MobileTabBar, AssistantBubble) around **every** page. Keep the providers
+   (html, fonts, theme, auth, messages, motion, toaster) in that root layout; move the chrome into
+   `src/app/[locale]/(site)/layout.tsx` for the landing, `/sign-in` and `/sign-up`; create
+   `src/app/[locale]/(app)/layout.tsx` with the new AppFrame and the sign-in guard for every signed-in page.
+   Then fix what lists pages: `src/test/app-pages.ts` (route groups must be stripped from paths),
+   `src/lib/routes.ts` `BUILT_ROUTES` + `__tests__/routes.test.ts`, the e2e "unknown paths" scenario, and
+   check `not-found.tsx` / `[...rest]` still answer a real 404.
+2. **Counters endpoint `GET /me/counters`** (NTF-1), reusing what exists: unread notifications
+   (`services/inbox.py` `unread_count`, already in `GET /me`), disputes waiting for my answer (from the
+   service behind `GET /me/claims-against`, status awaiting a response), orders to act on (buyer:
+   `GET /me/orders` pending confirmation; store: the order book). No messages counter until section 7.
+3. **AppFrame** (`src/features/shell`): the left menu of the drawings (8 items, buyer / store / guest,
+   badges from the counters), the top bar (language pill, theme toggle, notifications popover), the account
+   menu (Paramètres, Contacter un modérateur — hidden until tickets exist —, Se déconnecter). Copy from the
+   drawings' shell (`home-desktop.dc.html`: rail, account block, bell popover) and add the routes to
+   `src/lib/routes.ts`.
+4. **`scripts/visual-compare`**: drawing variant vs app page, same size and theme, side by side + a difference
+   picture (Playwright is already installed in `frontend/`).
+
+**Questions still open (ask at the start of the section that needs them):**
+- Section 0: the URL names proposed in `docs/build-map.md` section 1 (`/home`, `/verify`, `/start`, …).
+- Section 1: a store born here never has to re-verify (no outside page to re-check). The user has not
+  answered yet.

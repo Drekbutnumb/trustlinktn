@@ -1,5 +1,6 @@
 # HANDOFF — the build plan (written 2026-10-02 for the model that builds)
 
+*Build status: not started; next = section 0 (app frame). Progress and the exact first steps: `docs/build-plan.md` section 9.*
 *Last update: 2026-10-02, evening — the Messages page (`messages-desktop`) and one left menu on every drawing.
 Search this file for "Messages" to see every place it touches.*
 
