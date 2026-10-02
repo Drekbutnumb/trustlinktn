@@ -369,3 +369,40 @@ Decided by the user 2026-10-01. No money ever goes through the site.
 - **Store extras:** saved products of other stores with their price history for the week and the store's
   nearest own product (same data any buyer sees); weekly count of saves of the store's own products.
 
+### Added by the two kinds of store and the set-up (2026-10-02)
+- **Sign-up:** `store_url` becomes optional; new fields `store_kind` (page / here, a lookup) and
+  `store_name` for a store born here. A store born here gets a Profile on an internal platform
+  ("trustlinktn", identifier = its slug) instead of an external page. Name check against verified stores
+  (similarity), and one such store per phone number.
+- **Verification of a store born here:** the e-mail confirmation (already coded, today optional) becomes
+  the proof: confirming it grants the ownership period with kind "native". For a store with a page,
+  nothing changes (challenge, automatic check, screenshot, moderator).
+- **One gate "verified store"** in front of every store action (products, orders as seller, posts as a
+  store, claims against buyers, buyer check, public store page). Until then the account has a buyer's
+  rights only.
+- **New-store limit** (settings): open orders allowed (5) until finished orders (3), for stores born here.
+- **Set-up state** per store: identity, delivery, returns, first product (each done / not done); the
+  store is "in preparation" (page hidden, not orderable) until the four are done, then "open".
+- Optional: read name / bio / category from the store's own public page to pre-fill the set-up.
+
+## Added by the second pass of the new-store page (2026-10-02)
+
+- **Store type:** lookup table `store_types` (maker, reseller, brand, second-hand; editable), one per
+  store, set in the set-up, editable later; returned with the public store; usable as a Marché filter.
+- **Shop hashtags:** up to 5 per store (setting `store_hashtags_max`), normalised like product hashtags,
+  phone numbers and label words blocked. The Marché search on a known hashtag also returns the stores
+  that carry it.
+- **Real shop (optional):** address, governorate, opening hours (per day), Google Maps link (validated
+  as a Maps URL, stored as given). Public on the store page with the note "declared by the store";
+  history kept on change.
+- **Set-up state** now has "identity" done when the line, the type and one category exist.
+
+## Added by "upload wording + shop details in sync" (2026-10-02)
+
+- **Ownership screenshot = a real upload** (presigned upload, image only, size limit from settings), in the
+  last sign-up step and in the verification window. The coded `/sign-up` says "Envoyez une capture" and
+  links to another page: change the copy to "Importez…" (fr / ar / en) and put the upload there.
+- **Store logo upload** (presigned, image only) in the set-up and in the store page's edit mode.
+- **One store-details resource** read by the set-up, Paramètres > Boutique and the public store page:
+  type, shop hashtags, real shop (address, governorate, hours, Maps link). One write endpoint, history kept.
+- **Marché search:** when a word matches a shop hashtag, return the matching stores too (name, type, link).

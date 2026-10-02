@@ -238,6 +238,24 @@ html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not comm
   and the "Chez vous" line. Variants: `saved-desktop-time`, `-prod`, `-search`, `-shop`, `-light`, `-store`, `-store-watch(-light)`.
   Generator: `make_saved.py` + `sv_tpl.py` + `sv_logic.py`. Decisions: "The saved page". "Enregistrés" in the left menu opens it from
   the home, store, profile and settings drawings (not yet from the older ones). Next: moderator screens, then phone versions.
+- **Sign-up + new store (2026-10-02):** `signup-desktop.dc.html` got the question "une page ailleurs ?" and the path of a store born
+  here (name, required e-mail, e-mail step at the end): variants `signup-desktop-store`, `-store-here`, `-store-done`,
+  `-store-here-done`. New `docs/design/start-desktop.dc.html`: a new store's first page with the verification window (both kinds, code
+  not found, screenshot, moderator, refused), what is locked until then, the "Mise en route" checklist and "boutique ouverte".
+  Variants: `start-desktop-window`, `-notfound`, `-review`, `-refused`, `-setup`, `-ready`, `-open`, `-light`, `-native(-window/-setup/
+  -ready)`. Generator: `make_start.py` + `ob_tpl.py` + `ob_logic.py`. Decisions: "Two kinds of store at sign-up…". The coded sign-up
+  (backend + `/sign-up`) must be extended to match.
+- **New store, second pass (2026-10-02):** `start-desktop.dc.html` redrawn: station line, locked hero with the closed shop front,
+  verification window with a copy of the store's page + scanner + code ticket + seal (envelope and six boxes for a store born here),
+  set-up with the shop front's shutter and the page that builds itself; new fields in "L'enseigne": store type, up to 5 shop hashtags,
+  real shop (address, hours, Maps link). `store-desktop.dc.html` shows them: type chip, shop hashtags under the bio, card "Le magasin"
+  (copy / open the Maps link, "Adresse déclarée par la boutique"). Generators: `make_start.py` + `ob_tpl.py` + `ob_logic.py` +
+  `ob_logic_body.js`; `st_place_patch.py` for the store page. Decisions: "New store, second pass". Same variants as before.
+- **Upload wording + sync (2026-10-02):** "Importer" with a real file picker for the page screenshot (`signup-desktop` last step,
+  `start-desktop` verification window) and the logo (set-up). The shop's type, hashtags and real shop are now editable in
+  `settings-desktop-store-shop` (block "L'enseigne et le magasin"), shown in the store's Infos tab, and a Marché search on a shop
+  hashtag lists the stores ("BOUTIQUES AVEC #lin"). Shared template pieces: `sync_snips.py`; patch: `sync_patch.py`. The coded
+  `/sign-up` still says "Envoyez une capture" (to change when the page is extended). Decisions: "Upload wording…".
 **Next:** the user's feedback on the dashboard, then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 

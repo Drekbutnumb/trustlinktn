@@ -238,13 +238,25 @@ button:active{transform:scale(.97)}
               </div>
 
               <sc-if value="{{isStore}}" hint-placeholder-val="{{false}}">
-                <div class="tl-open" style="display: flex; flex-direction: column; gap: 8px">
+                <div class="tl-open" style="display: flex; flex-direction: column; gap: 14px">
+                  <div role="radiogroup" aria-label="Votre boutique a-t-elle déjà une page ailleurs ?" style="display: flex; flex-direction: column; gap: 8px">
+                    <span style="font-size: 14px; font-weight: 700">Votre boutique a-t-elle déjà une page ailleurs ?</span>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button type="button" role="radio" aria-checked="{{hasPage}}" onClick="{{setHasPage}}" style="{{pageYes}}"><span style="font-size: 14.5px; font-weight: 700">Oui, elle a une page</span><span style="font-size: 12px; color: var(--muted)">Facebook, Instagram, TikTok ou Tayara</span></button><button type="button" role="radio" aria-checked="{{noPage}}" onClick="{{setNoPage}}" style="{{pageNo}}"><span style="font-size: 14.5px; font-weight: 700">Non, elle commence ici</span><span style="font-size: 12px; color: var(--muted)">vérifiée sur TrustLinkTN, par votre e-mail</span></button></div>
+                  </div>
+                  <sc-if value="{{hasPage}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-direction: column; gap: 8px">
                   <label for="store" style="font-size: 14px; font-weight: 700">Lien de votre boutique</label>
                   <div style="position: relative">
                     <input id="store" type="url" value="{{storeUrl}}" onChange="{{onStore}}" onFocus="{{focusStore}}" onBlur="{{blurField}}" placeholder="instagram.com/votre.boutique" style="width: 100%; height: 50px; box-sizing: border-box; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 15px">
                     <sc-if value="{{storeDetected}}" hint-placeholder-val="{{false}}"><span class="tl-pop" style="position: absolute; right: 10px; top: 11px; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 7px; background: var(--panel2); font-size: 12.5px; font-weight: 700"><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--green)"></span>{{storeLabel}}</span></sc-if>
                   </div>
                   <span style="font-size: 12.5px; color: var(--muted)">Facebook, Instagram, TikTok ou Tayara. Juste après : un code à coller dans votre bio.</span>
+                  </div></sc-if>
+                  <sc-if value="{{noPage}}" hint-placeholder-val="{{false}}"><div class="tl-open" style="display: flex; flex-direction: column; gap: 8px">
+                    <label for="storename" style="font-size: 14px; font-weight: 700">Nom de votre boutique</label>
+                    <input id="storename" type="text" value="{{storeName}}" onChange="{{onStoreName}}" onFocus="{{focusStore}}" onBlur="{{blurField}}" maxlength="40" placeholder="Dar Jasmin" style="width: 100%; height: 50px; box-sizing: border-box; background: var(--input); border: 1px solid {{storeNameLine}}; border-radius: 10px; padding: 0 14px; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 16px">
+                    <span style="display: flex; align-items: center; gap: 6px; min-height: 18px; font-size: 12.5px; font-weight: 600; color: {{storeNameColor}}">{{storeNameMsg}}</span>
+                    <span style="font-size: 12.5px; color: var(--muted)">Juste après : confirmez votre e-mail. Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement.</span>
+                  </div></sc-if>
                 </div>
               </sc-if>
 
@@ -264,7 +276,7 @@ button:active{transform:scale(.97)}
                 <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 8px">
                   <span style="display: flex; justify-content: space-between; align-items: center"><label for="email" style="font-size: 14px; font-weight: 700">E-mail</label><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; background: var(--panel2); border: 1px solid var(--line); color: var(--muted)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>privé</span></span>
                   <div style="position: relative"><span aria-hidden="true" style="position: absolute; left: 14px; top: 0; height: 50px; display: flex; align-items: center; color: var(--faint); pointer-events: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg></span><input id="email" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" onFocus="{{focusEmail}}" onBlur="{{blurField}}" placeholder="vous@exemple.tn" style="width: 100%; height: 50px; box-sizing: border-box; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 0 14px 0 42px; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 16px"></div>
-                  <span style="font-size: 12.5px; color: var(--muted)">Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans.</span>
+                  <span style="font-size: 12.5px; color: var(--muted)">{{emailHint}}</span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px">
                   <label for="pw" style="font-size: 14px; font-weight: 700">Mot de passe</label>
@@ -346,24 +358,42 @@ button:active{transform:scale(.97)}
 
               <sc-if value="{{isDoneStore}}" hint-placeholder-val="{{false}}">
                 <div style="display: flex; flex-direction: column; gap: 18px">
-                  <p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Collez ce code dans la bio de <span style="color: var(--text); font-weight: 700">{{storeLabel}}</span>, puis vérifiez. On lit votre page publique.</p>
+                  <sc-if value="{{storeExt}}" hint-placeholder-val="{{true}}"><p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Collez ce code dans la bio de <span style="color: var(--text); font-weight: 700">{{storeLabel}}</span>, puis vérifiez. On lit votre page publique.</p>
                   <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 12px; background: var(--input); border: 1px dashed {{codeCardLine}}">
                     <span style="font-family: 'JetBrains Mono', monospace; font-size: 38px; font-weight: 600; letter-spacing: .08em; color: {{codeCardColor}}">TL-7F3K9M</span>
                     <button type="button" onClick="{{copyCode}}" style="height: 42px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; background: transparent; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>{{copyLabel}}</button>
-                  </div>
+                  </div></sc-if>
+                  <sc-if value="{{storeNative}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Votre boutique <span style="color: var(--text); font-weight: 700">{{storeName}}</span> commence ici : sa vérification, c'est votre e-mail. Ouvrez le lien que nous venons d'envoyer.</p>
+                  <div style="display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: var(--input); border: 1px dashed {{codeCardLine}}">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{codeCardColor}}; flex-shrink: 0"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>
+                    <span style="flex-grow: 1; min-width: 0; font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 600; color: {{codeCardColor}}">{{emailMasked}}</span>
+                    <button type="button" onClick="{{copyCode}}" style="height: 42px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: 10px; background: transparent; color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">{{resendLabel}}</button>
+                  </div></sc-if>
                   <sc-if value="{{storeNotVerified}}" hint-placeholder-val="{{true}}">
                     <div style="display: flex; gap: 12px">
                       <button type="button" class="tl-cta" onClick="{{verifyNow}}" style="position: relative; overflow: hidden; height: 58px; flex-grow: 1; border: 0; border-radius: 10px; background: #E70013; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px"><span class="tl-shine"></span><sc-if value="{{storeChecking}}" hint-placeholder-val="{{false}}"><svg class="tl-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"></path></svg></sc-if>{{verifyLabel}}</button>
-                      <a href="#" style="height: 58px; padding: 0 22px; border: 1px solid var(--line-hi); border-radius: 10px; font-size: 16px; font-weight: 700; display: flex; align-items: center">Plus tard</a>
+                      <a href="{{laterHref}}" style="height: 58px; padding: 0 22px; border: 1px solid var(--line-hi); border-radius: 10px; font-size: 16px; font-weight: 700; display: flex; align-items: center">Plus tard</a>
                     </div>
                   </sc-if>
                   <sc-if value="{{storeVerified}}" hint-placeholder-val="{{false}}">
                     <div class="tl-up" style="display: flex; flex-direction: column; gap: 14px">
-                      <span style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(61,220,151,.12); border: 1px solid rgba(61,220,151,.35); font-size: 14.5px; font-weight: 700; color: var(--green)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Code trouvé : vous êtes propriétaire vérifié de {{storeHandle}}.</span>
-                      <a href="#" class="tl-cta" style="position: relative; overflow: hidden; height: 58px; border-radius: 10px; background: #E70013; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center"><span class="tl-shine"></span>Continuer vers ma boutique</a>
+                      <span style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(61,220,151,.12); border: 1px solid rgba(61,220,151,.35); font-size: 14.5px; font-weight: 700; color: var(--green)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{verifiedMsg}}</span>
+                      <a href="{{continueHref}}" class="tl-cta" style="position: relative; overflow: hidden; height: 58px; border-radius: 10px; background: #E70013; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center"><span class="tl-shine"></span>Continuer vers ma boutique</a>
                     </div>
                   </sc-if>
-                  <span style="font-size: 13px; color: var(--muted)">Le code reste valable 48 h. Pas possible ? Envoyez une capture de votre page : un modérateur vérifie.</span>
+                  <sc-if value="{{canShot}}" hint-placeholder-val="{{true}}"><label style="position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--line-hi); border-radius: 10px; cursor: pointer">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; color: var(--muted)"><path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M9 9.5h.01"></path></svg>
+                    <span style="flex-grow: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700">Pas possible ? Importez une capture de votre page</span><span style="display: block; font-size: 12.5px; color: var(--muted)">On doit y voir le code. Un modérateur vérifie, en moins de 24 heures. PNG ou JPG.</span></span>
+                    <span style="height: 36px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 10px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center">Importer</span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange="{{onShot}}" aria-label="Importer une capture de ma page" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0">
+                  </label></sc-if>
+                  <sc-if value="{{hasShot}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgba(61,220,151,.35); border-radius: 10px; background: rgba(61,220,151,.1)">
+                    <span aria-hidden="true" style="{{shotThumb}}"></span>
+                    <span style="flex-grow: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{shotName}}</span><span style="display: block; font-size: 12.5px; color: var(--muted)">{{shotInfo}}</span></span>
+                    <button type="button" onClick="{{dropShot}}" style="height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Retirer</button>
+                    <a href="start-desktop-review.html" style="height: 36px; padding: 0 12px; border: 1px solid var(--line-hi); border-radius: 10px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center">Continuer</a>
+                  </div></sc-if>
+                  <span style="font-size: 13px; color: var(--muted)">{{doneNote}}</span>
                 </div>
               </sc-if>
             </div>
@@ -553,7 +583,7 @@ button:active{transform:scale(.97)}
   </button>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"step":{"editor":"enum","default":"phone","options":["phone","code","form","done"]},"who":{"editor":"enum","default":"buyer","options":["buyer","store"]},"origin":{"editor":"enum","default":"direct","options":["direct","number_gate","store_gate"]},"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"step":{"editor":"enum","default":"phone","options":["phone","code","form","done"]},"who":{"editor":"enum","default":"buyer","options":["buyer","store"]},"shop":{"editor":"enum","default":"page","options":["page","here"]},"origin":{"editor":"enum","default":"direct","options":["direct","number_gate","store_gate"]},"$preview":{"width":1440,"height":1240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -580,7 +610,7 @@ class Component extends DCLogic {
       email: filled ? "amira@exemple.tn" : "", pw: filled ? "jasmin-mer-47" : "", pw2: filled ? "jasmin-mer-47" : "",
       showPw: false, focus: null, takenNick: "", shakeKey: 0,
       storeUrl: filled && who === "store" ? "instagram.com/chic.store.demo" : "",
-      storeChecking: false, storeVerified: false, copied: false,
+      storeChecking: false, storeVerified: false, copied: false, shotName: "", shotInfo: "", shotUrl: "", shop: this.props.shop === "here" ? "here" : "page", storeName: filled && who === "store" ? "Dar Jasmin" : "",
       logOn: false, logKey: "",
     };
   }
@@ -717,7 +747,10 @@ class Component extends DCLogic {
     const plat = m ? { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.com": "Facebook", "tiktok.com": "TikTok", "tayara.tn": "Tayara" }[m[1].toLowerCase()] : "Instagram";
     const handle = m ? "@" + m[2].replace(/^@/, "") : "@chic.store.demo";
     const storeLabel = plat + " · " + handle;
-    const formValid = s.fullName.trim().length >= 2 && nick.ok && emailOk && allRules && match && (!isStore || !!m);
+    // a store either has a page elsewhere (link, then the code) or starts here (name, then the e-mail)
+    const native = isStore && s.shop === "here"; const sn = s.storeName.trim(); const nameClose = /chic\s*store|maison\s*lina|mode\s*sfax|tech\s*monastir/i.test(sn); const nameOk = sn.length >= 3 && !nameClose;
+    const formValid = s.fullName.trim().length >= 2 && nick.ok && emailOk && allRules && match && (!isStore || (native ? nameOk : !!m));
+    const tile = (on) => ({ display: "flex", flexDirection: "column", gap: "3px", padding: "12px 14px", textAlign: "left", borderRadius: "12px", cursor: "pointer", fontFamily: "inherit", color: "var(--text)", border: on ? "2px solid var(--text)" : "1px solid var(--line)", background: on ? "var(--panel2)" : "transparent" });
 
     const codeBoxes = [0, 1, 2, 3, 4, 5].map((i) => {
       const d = s.code[i] || "";
@@ -796,7 +829,7 @@ class Component extends DCLogic {
       link2: idx >= 1 ? green : dashed, link3: idx >= 2 ? green : dashed,
       canEditPhone: idx < 3,
       isDone: idx === 3, isDoneBuyer: idx === 3 && !isStore, isDoneStore: idx === 3 && isStore,
-      doneTitle: isStore ? "Vérifiez votre boutique" : "Compte créé",
+      doneTitle: native ? "Confirmez votre e-mail" : isStore ? "Vérifiez votre boutique" : "Compte créé",
       isCode: step === "code",
       typeWord: isStore ? "boutique" : "acheteur",
       phoneDisplay: this.fmtPhone(s.phone), phoneValid: phoneValid, phoneFull: phoneFull,
@@ -867,7 +900,18 @@ class Component extends DCLogic {
       buyerRadio: isStore ? "var(--line-hi)" : "var(--text)", storeRadio: isStore ? "var(--text)" : "var(--line-hi)",
       setBuyer: () => this.setState({ who: "buyer" }), setStore: () => this.setState({ who: "store" }),
       storeUrl: s.storeUrl, onStore: (e) => this.setState({ storeUrl: e.target.value }),
-      storeDetected: !!m, storeLabel: storeLabel, storeHandle: handle, storePlatform: plat,
+      storeDetected: !!m, storeLabel: native ? "TrustLinkTN · " + (sn || "votre boutique") : storeLabel,
+      hasPage: isStore && !native, noPage: native, setHasPage: () => this.setState({ shop: "page" }), setNoPage: () => this.setState({ shop: "here" }), pageYes: tile(!native), pageNo: tile(native),
+      storeName: s.storeName, onStoreName: (e) => this.setState({ storeName: e.target.value }), storeNameLine: !sn ? "var(--line)" : nameOk ? "var(--green)" : "var(--warn-text)", storeNameColor: !sn ? "var(--muted)" : nameOk ? "var(--green)" : "var(--warn-text)",
+      storeNameMsg: !sn ? "C'est le nom affiché sur votre page." : nameClose ? "Ce nom ressemble à une boutique déjà vérifiée : choisissez-en un autre." : sn.length < 3 ? "Trois lettres au moins." : "Ce nom est libre.",
+      emailHint: native ? "Obligatoire pour une boutique qui commence ici : confirmer cet e-mail, c'est sa vérification." : "Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans.",
+      storeExt: !native, storeNative: native,
+      canShot: isStore && !native && !s.storeVerified && !s.shotName, hasShot: isStore && !native && !s.storeVerified && !!s.shotName, shotName: s.shotName, shotInfo: s.shotInfo, dropShot: () => this.setState({ shotName: "", shotInfo: "", shotUrl: "" }),
+      onShot: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const kb = f.size / 1024; this.setState({ shotName: f.name, shotInfo: (kb >= 1024 ? (kb / 1024).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(kb)) + " Ko") + " · importée ✓ · un modérateur vérifie, en moins de 24 heures", shotUrl: URL.createObjectURL(f) }); e.target.value = ""; },
+      shotThumb: { width: "44px", height: "44px", borderRadius: "8px", flexShrink: 0, border: "1px solid var(--line-hi)", background: s.shotUrl ? "center / cover no-repeat url(" + JSON.stringify(s.shotUrl) + ")" : "var(--input)" }, resendLabel: s.copied ? "Envoyé ✓" : "Renvoyer",
+      verifiedMsg: native ? "E-mail confirmé : " + (sn || "votre boutique") + " est vérifiée sur TrustLinkTN." : "Code trouvé : vous êtes propriétaire vérifié de " + handle + ".",
+      laterHref: native ? "start-desktop-native.html" : "start-desktop.html", continueHref: native ? "start-desktop-native-setup.html" : "start-desktop-setup.html",
+      doneNote: native ? "Ce badge vaut pour TrustLinkTN seulement. Pour commencer : 5 commandes en cours au plus, jusqu'à 3 commandes terminées." : "Le code reste valable 48 h.", storeHandle: native ? (sn || "votre boutique") : handle, storePlatform: plat,
       formCtaOpacity: formValid ? "1" : ".5",
       submit: () => {
         if (!formValid) return;
@@ -883,7 +927,7 @@ class Component extends DCLogic {
       copyLabel: s.copied ? "Copié" : "Copier",
       copyCode: () => { this.setState({ copied: true }); this.later(() => this.setState({ copied: false }), 1600); },
       storeChecking: s.storeChecking, storeVerified: s.storeVerified, storeNotVerified: !s.storeVerified,
-      verifyLabel: s.storeChecking ? "Lecture de votre page…" : "Vérifier maintenant",
+      verifyLabel: native ? (s.storeChecking ? "Vérification…" : "J'ai ouvert le lien") : s.storeChecking ? "Lecture de votre page…" : "Vérifier maintenant",
       verifyNow: () => {
         if (s.storeChecking || s.storeVerified) return;
         this.setState({ storeChecking: true });

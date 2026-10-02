@@ -934,6 +934,14 @@ button:active{transform:scale(.97)}
           </div>
         </sc-if>
 
+        <!-- stores that carry the searched word as one of their own hashtags -->
+        <sc-if value="{{mShopsHas}}" hint-placeholder-val="{{false}}">
+          <div class="tl-up" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding: 10px 14px; border: 1px dashed var(--line-hi); border-radius: 16px">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; color: var(--muted)">{{mShopsLabel}}</span>
+            <sc-for list="{{mShops}}" as="ms" hint-placeholder-count="2"><a href="{{ms.href}}" style="display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 13px 0 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none"><span aria-hidden="true" style="{{ms.logo}}">{{ms.ini}}</span><span style="font-size: 13.5px; font-weight: 700">{{ms.name}}</span><span style="font-size: 12px; color: var(--muted)">{{ms.type}}</span></a></sc-for>
+          </div>
+        </sc-if>
+
         <!-- the feed: one product per card. The photos keep their real shape; the words sit on the photo -->
         <sc-if value="{{marketFeed}}" hint-placeholder-val="{{true}}">
           <div style="display: flex; flex-direction: column; gap: 22px; margin-top: 16px">
@@ -2892,7 +2900,13 @@ class Component extends DCLogic {
     const TAGS = { p1: ["#lin", "#robe", "#faitàtunis"], p2: ["#sac", "#paille", "#faitmain"], p3: ["#running", "#sport"], p4: ["#audio", "#sansfil"], p5: ["#jean", "#veste"], p6: ["#lin", "#chemise", "#faitàtunis"], p7: ["#montre", "#reconditionné"],
       p8: ["#lin", "#robe"], p9: ["#sport", "#legging"], p10: ["#osier", "#maison"], p11: ["#parfum", "#jasmin"], p12: ["#soin", "#figuedebarbarie"], p13: ["#bois", "#maison", "#faitmain"], p14: ["#téléphone", "#samsung"] };
     PRODUCTS.forEach((p) => { p.tags = TAGS[p.id] || []; });
+    // a store's own hashtags and its type: a search on such a word also lists the stores that carry it
+    const STAGS = { chic: ["#lin", "#faitmain", "#tunis"], lina: ["#sac", "#paille", "#faitmain"], sport: ["#sport", "#running"], tech: ["#téléphone", "#audio", "#reconditionné"], jasmin: ["#parfum", "#nabeul", "#faitmain"], bois: ["#bois", "#maison", "#faitmain"], sfax: ["#mode", "#sfax"] };
+    const STYPE = { chic: "Je fabrique", lina: "Je fabrique", sport: "Je revends", tech: "Je revends", jasmin: "Je fabrique", bois: "Je fabrique", sfax: "Je revends" };
     const pq = parse(s.mq);
+    const shopTagHit = pq.words.map((w) => (w[0] === "#" ? w : "#" + w)).filter((tg) => Object.keys(STAGS).some((k) => STAGS[k].indexOf(tg) >= 0));
+    const mShops = Object.keys(SHOPS).filter((k) => shopTagHit.some((tg) => STAGS[k].indexOf(tg) >= 0)).map((k) => ({ name: SHOPS[k].name, ini: SHOPS[k].ini, type: STYPE[k], href: k === "jasmin" ? "store-desktop-native.html" : "store-desktop.html",
+      logo: { width: "28px", height: "28px", borderRadius: "50%", flexShrink: 0, background: "var(--panel2)", border: "1px solid var(--line-hi)", fontFamily: "'Space Grotesk', sans-serif", fontSize: "10.5px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" } }));
     pq.words.forEach((w) => { const tg = w[0] === "#" ? w : "#" + w; if (PRODUCTS.some((p) => p.tags.indexOf(tg) >= 0) && pq.notes.indexOf("hashtag " + tg) < 0) pq.notes.push("hashtag " + tg); });
     const cap = pq.cap || s.mcap; const fsize = pq.size || s.msz;
     const match = (p, words) => { const hay = (p.name + " " + SHOPS[p.shop].name + " " + p.cat + " " + p.desc + " " + p.tags.join(" ")).toLowerCase(); return words.every((w) => (w[0] === "#" ? p.tags.indexOf(w) >= 0 : PRODUCTS.some((x) => x.tags.indexOf("#" + w) >= 0) ? p.tags.indexOf("#" + w) >= 0 || (p.name + " " + SHOPS[p.shop].name).toLowerCase().split(/[^a-z0-9à-ÿ]+/).indexOf(w) >= 0 : hay.indexOf(w) >= 0)); };
@@ -3385,6 +3399,7 @@ class Component extends DCLogic {
       hasToast: !!s.mtoast, toastText: s.mtoast ? s.mtoast.text : "", toastUndo: () => { if (s.mtoast) this.setState(Object.assign({ mtoast: null }, s.mtoast.undo)); },
       savedCount: String(savedIds.length), savedTiles: savedTiles, hasSavedTiles: savedTiles.length > 0, noSavedTiles: savedTiles.length === 0, hasDropNote: !!dropped, dropNote: dropped ? dropped.name.split(",")[0] + " : " + (dropped.old - dropped.price) + " DT de moins" : "",
       seenRows: seenRows, hasSeen: seenRows.length > 0, showSearchSide: isMarket && !wide && s.msearches.length > 0, searchRows: searchRows, dropProducts: dropProducts, dropHasProducts: dropProducts.length > 0, dropShops: dropShops, dropHasShops: dropShops.length > 0, dropEmpty: typed && !dropProducts.length && !dropShops.length,
+      mShopsHas: isMarket && mShops.length > 0 && !s.loading, mShops: mShops, mShopsLabel: "BOUTIQUES AVEC " + shopTagHit.join(" "),
       understood: understood, dropHasUnderstood: understood.length > 0,
       mpic: s.mpic, togglePic: () => this.setState({ mpic: !s.mpic, mmore: false }), picBtnStyle: toolBtn(s.mpic),
       mfiltersOpen: s.mfilters, toggleFilters: () => this.setState({ mfilters: !s.mfilters }), filterBtnStyle: toolBtn(s.mfilters), filtersLabel: nFilters ? "Filtres · " + nFilters : "Filtres", filterRows: filterRows,

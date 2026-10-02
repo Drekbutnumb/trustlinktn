@@ -1446,3 +1446,71 @@ The first drawing was kept as the base; this pass redraws it. Same file `dashboa
   any buyer sees; linked to "Veille"), and a line **"Chez vous"** (how many people saved its own products
   this week; the count only). A store can never save a buyer; drafts stay in "Ma boutique".
 
+## Two kinds of store at sign-up, the verification window, the lock, the set-up (2026-10-02, user decisions)
+- **Sign-up, drawn on the existing drawing** (user: so the coded page only gets the additions). For a
+  store, one new question: "Votre boutique a-t-elle déjà une page ailleurs ?"
+  - "Oui, elle a une page": the link, then the code to publish (unchanged).
+  - "Non, elle commence ici": the store's name (it must not look like a store already verified); the
+    e-mail becomes required, and the last step is "Confirmez votre e-mail" instead of the code.
+- **The verification window** opens right after sign-up and from the banner (`start-desktop`):
+  - a store with a page: the code, where to put it, "Vérifier maintenant" (we read the public page);
+    code not found: try again, or send a screenshot that a moderator reviews in less than 24 h; a page
+    already verified by someone else goes to a moderator, never automatic; then the tag "Vérifiée";
+  - a store born here: the e-mail (link or 6-digit code); its number was confirmed at sign-up; then the
+    tag "Vérifiée sur TrustLinkTN".
+  "Plus tard" closes the window; the lock stays.
+- **Before verification a store is a normal buyer** (user): it can browse, buy, read, contact a
+  moderator. Locked: add a product, receive orders, publish as a store, report or check a buyer, its
+  public page, file a claim as a store. A banner on its first page reopens the window.
+- **The three protections for a store born here** (user: yes): its name cannot look like a verified
+  store; one such store per phone number; 5 open orders at most until 3 orders are finished.
+- **The business number stays as it is** (user): optional, added after verification, its own SMS code,
+  separate from the account number. No "same number" choice.
+- **"Mise en route"** after verification (a checklist in the store's first page, any order): the store's
+  identity (name, one line, what it sells, logo), delivery (from where, carrier / own delivery / pickup,
+  starting fees), returns (three ready rules or its own), a first product (the dashboard's product
+  window). Until the four are done the page is "en préparation" and nobody can order; then "Ouvrir la
+  boutique". Cover, description, ready answers, business number, other accounts and notifications can wait.
+- **My idea, to confirm:** "Remplir depuis ma page": for a store with a page, the name, the line and the
+  category are filled from its public page, and the store corrects them.
+
+## New store, second pass: store type, shop hashtags, the real shop (2026-10-02)
+
+The user asked for more in the set-up and for a far stronger look ("the face of the platform").
+- **Store type** (user): one of four, asked in "Mise en route": Je fabrique / Je revends / Une marque /
+  Seconde main. A lookup table, not a fixed list. Shown as the first chip on the store page.
+- **Shop hashtags** (user): up to 5 words that describe the shop itself (not a product). Shown under the
+  bio. A buyer who searches the word in the Marché also finds the stores that carry it. Same rules as
+  every hashtag: no phone number, no label word.
+- **A real shop** (user): the set-up asks "Avez-vous un magasin où l'on peut venir ?". If yes: address,
+  governorate, opening hours and a pasted Google Maps link (optional, checked to be a Maps link). The
+  store page shows a card "Le magasin": address, hours, the open days, "Copier le lien Maps", "Ouvrir
+  dans Maps", marked "Adresse déclarée par la boutique" (we do not verify it). No shop = no card.
+- **"L'enseigne"** is the first step now: name, one line, type, what it sells, shop hashtags, the real
+  shop, logo tint. It is done when the line, the type and one category are given; the rest is optional.
+- **Look** (user: all ten ideas): three stations on a line with a red marker (Vérifier, Préparer,
+  Ouvrir); the locked state is a hero with the closed shop front and a padlock; the verification window
+  has a small copy of the store's own page where the code is shown, a scanner beam while we read it, the
+  code as a ticket with a 48 h ring, then the seal on the page; a store born here gets an envelope and
+  six code boxes; after verification the locked actions appear as "déverrouillé" one after another;
+  in the set-up a shop front with a shutter rises one notch per step done, and the store's page builds
+  itself beside the form (the part being filled is lit); each step has its own object (shop sign, dot
+  map of the 24 governorates, return stamps, a ghost product card); "Lever le rideau" opens the shop;
+  the open screen has the seal, the page link with a share code, and "your first order" in four cards.
+  Everything stays readable with reduced motion.
+- **"Remplir depuis ma page"** is drawn (line, category, type, hashtags are proposed, the store corrects).
+  Still to confirm by the user.
+
+## Upload wording, and the shop's details in sync (2026-10-02)
+
+- **A file is "imported", never "sent"** (user): the word is "Importer" (upload), and the control is a real
+  upload action: a click opens the file picker, then the page shows the file (small picture, name, size)
+  with "Retirer". "Envoyer au modérateur" stays only for the step that submits. Drawn for the screenshot
+  of the store's page (sign-up last step and the verification window) and for the logo in the set-up.
+- **One source for the shop's details** (user: "synced"): store type, shop hashtags and the real shop
+  (address, governorate, hours, Maps link) are asked in the set-up, edited later in Paramètres > Boutique
+  (block "L'enseigne et le magasin"), and shown on the store page: type chip, hashtags under the bio,
+  card "Le magasin" beside the products and in the Infos tab ("Boutique en ligne seulement" when there
+  is no shop). "Modifier" on the store page opens that settings block.
+- **Marché:** a search on a word that is a shop hashtag also lists the stores that carry it, in a strip
+  above the products ("BOUTIQUES AVEC #lin"), each with its type and a link to its page.
