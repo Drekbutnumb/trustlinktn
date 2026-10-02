@@ -1,311 +1,402 @@
-# HANDOFF — continue here (for Claude Code on another PC)
+# HANDOFF — the build plan (written 2026-10-02 for the model that builds)
 
-Read this first, then `CLAUDE.md`, `docs/decisions.md`, `docs/dev-setup.md`.
+You are taking over a project in the middle. Two phases are finished: the **first backend** (the proposal's
+core, tested) and the **drawings** of the signed-in product (approved by the user, not coded). Your job is
+the third phase: **build what the drawings show** — a large second backend, then the screens.
 
-## Where we are (2026-09-29, evening)
-- `main` has everything up to `c7365f4` (audit fixes `73ee8aa` + the communities/AI foundation: migration 0021,
-  module skeletons, registration points, deps).
-- The **communities module + hybrid AI system** were being built by parallel agents when the work was paused.
-  All their work is on the branch **`wip/community-ai`** (not merged into `main` yet).
-- The full plan the agents followed (with every late user decision) is in `docs/handoff/build-plan-community-ai.md`.
-  Read it: it's the spec. Decisions in it are final (user-approved).
+This file is the map: what exists, what changed and why, the order to build, what links to what, how to read
+the drawings, and how the look was thought. The detail lives in the files it points to. When two files
+disagree: `docs/decisions.md` (newest section wins) > this file > `docs/backend-todo.md` > older docs.
 
-## Status of each part at pause time
-(updated at the moment of pausing — see "Pause snapshot" at the bottom)
+**Read in this order (first session):** this file → `CLAUDE.md` → `docs/backend-todo.md` → the sections of
+`docs/decisions.md` named in the phase you start → `docs/project-context.md` (the product, 17 sections) →
+`docs/proposal.md` (validated, cannot change). For screens: `docs/frontend-architecture.md` and
+`docs/frontend-api-map.md`. The old session log is `docs/handoff/session-log-until-2026-10-02.md` (history
+only; its "in progress" lines are all finished and merged).
 
-| Part | Files | Status |
+---
+
+## 1. The mission in short
+
+- **TrustLinkTN**: evidence-backed reporting of scams and abuse in Tunisian online commerce (Facebook,
+  Instagram, TikTok, Tayara). Two sides: buyers report stores, verified stores report buyers. A claim is a
+  controlled dispute thread with proof, never an accusation. Facts, never labels.
+- It is a **PFE**. It is **never deployed**: a jury judges a **live local demo** on the user's PC. So:
+  everything must really work end to end on the demo data, free tiers and local tools are fine, and the core
+  logic is never faked.
+- On top of the proposal the user added, during the drawings: **public dispute threads**, a **Marché**
+  (shop: products of verified stores, orders paid at delivery), a **store page**, a **buyer profile**,
+  **settings, tickets, saved items**, and **stores born on the platform**. The proposal still has to be
+  delivered in full (mapping: `docs/project-context.md` section 13).
+
+## 2. Working with the user (he will stop you if you ignore these)
+
+- Short, direct answers in plain words (not a native English speaker). No fluff.
+- **Talk before you build** anything that changes the product or a rule. **Wait for an explicit "go".**
+  When he says "talk to me" or "don't do anything", only suggest.
+- Bring ideas, gaps and risks yourself; he likes them. He decides.
+- **Save his tokens**: cheap checks by script, few screenshots, no big agent fan-outs unless he asks.
+  **No agents for drawings** (his feedback is the review).
+- The drawing wins: exact colours, copy and motion. Ask before any design idea of your own.
+- Always check **white mode** and **reduced motion** (his PC has "reduce motion" on: he sees the still state).
+- Never type a password (sudo, GitHub…): give him the command. Commit and push only when he asks.
+  History is on `main` directly.
+- Before a commit: `ruff` + `pytest` (and `pnpm check` for the web app), and read the real exit code.
+
+---
+
+## 3. Where everything stands
+
+### 3a. Built and tested (do not rebuild; extend)
+
+Backend `backend/app` (FastAPI, SQLAlchemy 2, Alembic 0001–0022, 60+ tables, about 230 routes under `/api/v1`):
+
+| Area | Where | Notes |
 |---|---|---|
-| Community core (posts, nested comments, media, reactions, store posts, stolen-photo fact) | app/services/community/{communities,posts,comments,media,reactions,ranking,present}.py, app/api/v1/community.py, community_schemas.py | done + tested |
-| Community feed/discovery (7 tabs, filters, suggestions, directory, store page, search) | community/{feed,discovery,search}.py, api/v1/community_feed.py | done + tested |
-| Community safety (filters, limits, reports, content queue) | community/{filters,limits,moderation}.py, api/v1/community_moderation.py | done + tested |
-| AI core (provider router Gemini→Groq→OpenRouter + cache + budget, prompts, assistant, translate, claim helper, draft reply, caption, summarize) | ai/{provider,prompts,assistant,helpers,budget}.py, api/v1/ai.py | done + tested |
-| AI internal models (Derja normalizer, claim_type/accusation/help_intent, training, registry, dashboard) | ai/{internal,training,derja,registry,textmodel,...}.py, ai/data/ | done + tested |
-| Fast-track + checks + OCR (RapidOCR) + final review + community AI + watcher | ai/{fasttrack,checks,community_ai,watcher}.py, ocr.py, evidence_processing.py, moderation.py, lookup.py | done + tested |
-| Frontend-map gaps (viewable rule, final-review counts/routes, me/sanctions, me/ownership-challenges, notification paging, admin list/dict settings, ratings cursor) | see plan LATE ADDITION 4 | done + tested |
-| OpenAPI polish (summaries, response models, operation ids) | all routers | done |
-| Docs: frontend API map, report pack, dev setup, decisions | docs/frontend-api-map.md, docs/report/, docs/dev-setup.md, docs/decisions.md | done (map being finalized) |
-| Teacher/student router + metrics | ai/router.py, ai/metrics.py | done; wiring into call sites in progress (see docs/handoff/ai-router-wiring.md) |
-| Gemini reads evidence screenshots (LATE ADDITION 1) | provider.py images, prompts, checks.py, evidence_processing.py | in progress |
-| Community demo data in the seed | app/demo/seed.py, art.py, tests/db/test_demo_seed.py | in progress |
-| Guarantee tests (hard rules proven across the API) | tests/db/test_guarantees.py | in progress |
-| Integration (handoffs, contracts wired, full tests) | many | in progress |
+| Identity core (numbers, profiles, clusters, links) | `services/identity`, `models/identity.py` | E.164, HMAC + encrypted value, key rotation |
+| Accounts, sign-up, sign-in, sessions, devices | `services/{signup,login,auth,passwords,sms,email_verification}.py`, `api/v1/{auth,auth_email,me}.py` | phone confirmed by SMS first; password argon2id; e-mail confirmation optional today |
+| Claims, thread entries, evidence, outcomes | `services/{claims,threads,evidence,outcomes,originals,redaction}.py` | entries immutable; evidence private |
+| Evidence pipeline + worker | `services/{evidence_processing,ocr,imaging,image_index,image_match,embeddings}.py`, `workers/` | outbox → Redis → arq |
+| Lookup (stores public, numbers gated), buyer report for stores | `services/lookup.py`, `store_check.py`, `api/v1/{lookup,public}.py` | lookup-only; watermark + log |
+| Store ownership (code on the page, screenshot, moderator) | `services/ownership.py`, `business_phone.py`, `permissions.py` | code `TL-` + 6 chars, 48 h |
+| Moderation, appeals, credibility, sanctions, trust score | `services/{moderation,appeals,credibility,sanctions,trust_score}.py`, `api/v1/moderation_*.py`, `admin.py` | score never leaves the API |
+| Order book, WhatsApp confirmation, receipts, ratings, trust cards | `services/{orders,receipts,ratings,trust_cards,commerce_facts}.py`, `api/v1/commerce.py` | the store records an order by the buyer's number |
+| Delivery reporting (companies, agents, representatives) | `services/{parties,carrier_stats}.py` | agents never public |
+| Communities (posts, comments, reactions, feed, safety) | `services/community/`, `api/v1/community*.py` | names and numbers blocked in text |
+| AI system (provider router, checks, fast-track, internal models, assistant, watcher) | `services/ai/`, `api/v1/{ai,ai_dashboard}.py` | AI never decides |
+| Demo seed + script | `app/demo/seed.py`, `docs/demo-script.md` | must be extended for the new parts |
 
-## Caches and local data on a new PC (nothing to copy except .env)
-Everything below is rebuilt automatically (needs internet once, ~1–2 GB of downloads):
-| What | How it comes back |
-|---|---|
-| Python packages (.venv) | `cd backend && uv sync` |
-| Docker images (Postgres+pgvector, Redis, SeaweedFS) | pulled on the first services start |
-| Database + demo data | `uv run alembic upgrade head` then the demo seed |
-| CLIP image model (~340 MB, `backend/data/models`, gitignored) | `uv run python -m app.services.embeddings` (downloads once). Optional shortcut: copy that folder from the laptop |
-| OCR models (RapidOCR) | inside the Python package, nothing to download |
-| Browser for store checks | `uv run playwright install chromium` |
-| Internal AI models | retrained automatically from the training files in git (`app/services/ai/data/`) on first use; stored in the local storage |
-| AI answer cache (Gemini/Groq) | per machine, fills up as you use it (only matters for the demo machine) |
-| `.env` | **copy by hand** (secrets are never in git) |
+Web app `frontend/` (Next.js 16, pnpm, next-intl fr/ar/en): the foundation (tokens, UI kit, typed API client,
+auth, i18n, tests), the **landing page**, **`/sign-up`** and **`/sign-in`**. Nothing signed-in is coded.
 
-## What's left to finish (do these in order)
-1. `git status` / `git diff main` to see the state. Run lint: `cd backend && uv run ruff check . && uv run ruff format --check .`
-2. Finish anything marked "in progress" above using the plan (`docs/handoff/build-plan-community-ai.md`: LATE
-   ADDITIONS 1, 2, 5 and NOTES) and the router wiring guide (`docs/handoff/ai-router-wiring.md`).
-   If `docs/handoff/prereview.md` exists: fix its real findings.
-3. Full tests (fast, 3 workers): `cd backend && uv run pytest -q -n 3` then
-   `TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q > /tmp/it.log 2>&1; echo exit=$?` — fix until exit 0.
-   `uv run alembic check` must say "No new upgrade operations detected."
-4. Demo seed: `uv run python -m app.demo.seed --yes-wipe --admin-phone "<your number>"` must pass; it should show the
-   community world (communities, posts in Derja/Arabizi/French, nested replies, accepted answer, Chic store posts
-   with prices/photos, a stolen-photo flagged post, content queue items), trained AI models (≥2 versions of
-   claim_type), a fast-tracked claim waiting for final review, a watcher alert, notifications.
-5. Docs: demo-script.md (new scenarios: communities feed + filters, stolen photo flagged, accusation blocked →
-   "file a claim", AI fast-track + final review, AI dashboard learning, assistant, watcher), project-context.md
-   (communities, AI system, feed ranking, anti-abuse), CLAUDE.md (hard rules + current step), README/.env.example
-   (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, COMMUNITY_ENABLED, AI_ENABLED).
-6. One review of the whole diff (privacy, no labels, AI never decides, reactions never touch trust), fix, then
-   merge `wip/community-ai` into `main` and push.
+**Tests:** no code changed during the drawing phase; see section 12.
 
-## After that: the frontend (step 7)
-- Discuss the DESIGN with the user first (they will brainstorm the palette; never Tunisian folklore themes;
-  social-media feel; desktop main + phones; per-role spaces; guided tour after sign-up).
-- Build it with many parallel agents (pages are independent) on `docs/frontend-api-map.md`.
+### 3b. Drawn and approved, not coded (`docs/design/*.dc.html`)
 
-## Pause snapshot (2026-09-29 ~22:00, laptop → cloud / big PC)
-State of the tree when paused (branch `wip/community-ai`):
-- DONE and tested: the 6 builders (community core/feed/safety, AI core/internal models/fast-track+watcher), the
-  audit-gap helpers, OpenAPI polish (196 paths), docs (frontend-api-map.md, report pack in docs/report/,
-  dev-setup.md, decisions.md), Gemini evidence reading (LATE ADDITION 1), community demo data in the seed
-  (6 communities, 20 posts, 56 comments, accepted answers, store posts, reposted-photo fact, content queue),
-  11 guarantee tests (all pass), teacher/student router + metrics + wiring (assistant, claim helper, accusation
-  flags, fast-track, GET /ai/admin/router).
-- STOPPED MID-WORK (continue these):
-  1. Integration agent: was running the full suite and fixing (its last full run had 1 failure). Leftovers:
-     NOTES 7 and 8 in docs/handoff/build-plan-community-ai.md (conftest AI network guard + router.reset(),
-     wrap the remaining low-risk tasks with run_task(teacher=None), AiChecksOut route info, test_ai_core
-     feedback filter, moderator evidence "reading" exposure, demo-script Step 12 + promo_owner account).
-  2. 3 fixers for the early review (docs/handoff/prereview.md, 13 findings): they had just started (~2–5 min).
-     Split: community (#1 display_name HIGH, #3, #6, #11, #12 — files me.py, community/present|posts|comments|media.py),
-     AI privacy (#2, #7, #8, #13 — ai_dashboard.py, ai/assistant.py, ai/internal.py, assistant prompts),
-     AI core (#4, #5, #9, #10 — ai/community_ai|fasttrack|checks|helpers|provider.py, claim-brief prompt).
-     Check git diff on those files first: some edits may be half done. `ruff check` currently reports 2 errors in
-     app/services/community/posts.py (lines ~37 and ~102) from the interrupted community fixer.
-  3. Not started: final demo/docs step (demo-script scenarios for communities + AI, project-context sections,
-     CLAUDE.md hard rules + current step, README/.env.example AI keys), final review, merge to main.
-- Quick checks at pause: unit tests 169 passed (`uv run pytest -q -n 3`); app imports; OpenAPI 196 paths.
-- On the big PC: `git fetch && git checkout wip/community-ai`, copy `.env`, then follow "What's left" above.
-  Full DB tests: `TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q`.
+| Drawing | What it is | Source of the file |
+|---|---|---|
+| `home-desktop` | Signed-in home: Litiges feed, Communautés, **Marché** (search, cards, product window, basket), "À vous" | edited directly |
+| `verify-desktop` | Vérifier (lookup a store or a number) | edited directly |
+| `claim-desktop` | "Déposer une réclamation" window | edited directly |
+| `disputes-desktop` | Mes litiges (list) | edited directly |
+| `dispute-desktop` | One dispute thread | edited directly |
+| `post-desktop` | A community post page | edited directly |
+| `order-desktop` | The ordering steps (own tab), missed-delivery warning | edited directly |
+| `orders-desktop` | Mes commandes + one order | edited directly |
+| `dashboard-desktop` | "Ma boutique": nine tabs, product window | edited directly |
+| `store-desktop` | A store's page: public and owner views, 3 layouts, 6 tints | generator `make_store.py` |
+| `profile-desktop` | A buyer's profile: her view, the public's, a store's | generator `make_profile.py` |
+| `settings-desktop` | Settings (buyer ≠ store), Mes tickets, the ticket window | generator `make_settings.py` |
+| `saved-desktop` | Enregistrés | generator `make_saved.py` |
+| `signup-desktop`, `signin-desktop` | Sign-up (now with two kinds of store) and sign-in | edited directly |
+| `start-desktop` | A new store's first page: verification window, lock, "Mise en route", open | generator `make_start.py` |
+| `landing-desktop`, `landing-mobile` | The public landing (already coded) | edited directly |
 
-## Cloud session snapshot (2026-09-29, branch `wip/community-ai-jnf9sz`, built on `wip/community-ai` f047518)
-DONE here (lint clean, 169 unit tests pass, full DB suite 523 passed):
-- All 13 pre-review findings fixed + tested (docs/handoff/prereview.md). Notes: assistant page route must be a
-  path only (no `?query`); fast-track records an unclassified claim's type only with the teacher (no key = left
-  for the moderator); price fact needs similarity >= 0.35 and a 0.2x-5x price band; AI predictions log is redacted.
-- NOTES 7/8 leftovers done (provider network guard + router.reset in tests, low-risk tasks counted, route info
-  for moderators, AI reading on the staff evidence view). derja_normalize / queue_priority have no call site
-  (no feature uses them) — left as is.
-- Docs: demo-script steps 12-17, project-context sections 16 (communities) and 17 (AI system), CLAUDE.md hard
-  rules + current step, README/.env.example.
-- Seed now also creates: a fast-tracked claim under final review (montres.sousse.demo, buyer_amira),
-  claim_type v1 + v2 models, one planned watcher alert (Electro Bizerte spike, last 24 h -> seed shortly
-  before the demo). To backdate claim times the seed briefly disables the `claims_guard` trigger inside its
-  own transaction (demo seed only).
+### 3c. Decided, not drawn and not built
+- **Moderator and admin screens** for the new parts: ownership review, ticket queue, public-dispute review
+  (masking check), product and store reports. The old moderation API exists; no screen is drawn.
+- **Phone versions** of every signed-in screen (only the landing has one).
+- The public pages `/c/{slug}`, `/r/{number}`, `/o/{token}` (backend-linked, see frontend-architecture 15).
 
-The 8 DB test failures in the cloud are environmental (proxy blocks the CLIP model download and outside
-websites): tests/db/test_images.py (5), test_store_check real-browser tests (2), and test_demo_seed photo count
-(3 != 4, needs CLIP). Check them on the big PC.
+### 3d. Open from the first backend
+- AI: the full LLM reasoning brief; redaction labels on OCR words.
+- `e2e/landing.spec.ts` has one `fixme`: a reload during the start-up `POST /auth/refresh` loses the rotated
+  cookie (needs a refresh grace window in the backend).
+- "Final-touches list" at the bottom of `CLAUDE.md`.
 
-LEFT (on the big PC):
-1. `git fetch && git checkout wip/community-ai-jnf9sz`, copy `.env`, `cd backend && uv sync`,
-   `uv run python -m app.services.embeddings`, `uv run playwright install chromium`.
-2. `uv run pytest -q -n 3` and `TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q` -> exit 0;
-   `uv run alembic check`.
-3. Demo seed: `uv run python -m app.demo.seed --yes-wipe --admin-phone "<your number>"`.
-4. docs/decisions.md still says communities/AI are "being built" — update.
-5. Merge into `main` and push. Then: design discussion, then the frontend (step 7).
+---
 
-## Big PC session (2026-09-30, `D:\trustlinktn`, same branch)
-DONE: setup (uv sync, CLIP model, Chromium), lint clean, **171 unit + 533 DB tests pass (exit 0)**, including
-the 8 the cloud couldn't run; `alembic check` clean; demo seed OK (~35 s, all tier checks ok);
-`docs/decisions.md` updated; report pack refreshed with the final numbers (numbers.md, traceability.md,
-architecture.md).
-Two Windows-only bugs found and fixed (with tests):
-- **Claim date vs time zone:** the server compared the incident date with the UTC day, so between midnight
-  and 1 AM in Tunisia "today" was refused as "in the future". Now the Tunisian day (`app/core/tz.py`,
-  shared with the admin charts and AI metrics).
-- **Process never exited after face detection:** OpenCV's Windows thread runtime freezes the process at
-  exit once a thread that ran `detectMultiScale` has ended (the seed hung after finishing; the worker would
-  too). Face detection now runs on one long-lived daemon thread (`imaging.find_faces`).
-LEFT: merge into `main` + push, then the design discussion, then the frontend (step 7).
+## 4. What changed after the first backend, and why
 
-## Drawings session (2026-10-01, big PC, `main`)
-Three signed-in screens drawn and revised live with the user; decisions in `docs/decisions.md`
-"Signed-in screens design (2026-10-01)". Nothing of them is built in `frontend/` yet.
-- `docs/design/home-desktop.dc.html` (v6, 2026-10-01: both feeds in one file). Litiges view: the scan box
-  (paste, in-place answer, sticky mini bar), "À vous" v2 (v1 kept behind the prop `avous` = old, the user
-  has not chosen yet), the feed as a thread (day nodes, medium dispute cards that open in place, focus on
-  the border, J / K / O keys, loading shapes, bottom fog), a right side made for the page. Communautés
-  view: composer with the "Litige" mode, post cards, shared disputes, a sidebar. Props `role`, `feed`,
-  `account`, `avous`, `visit`, `load`. Every decision is in `docs/decisions.md`, newest sections last
-  (from "Communautés merged into the home" to the end).
-- `docs/design/verify-desktop.dc.html` (search → scan in place → report as the page; claims list with
-  click-through to the thread; En bref with anchors; photo viewer modal).
-- `docs/design/dispute-desktop.dc.html` (the thread, v4: top card that folds the big card, two sides
-  tinted, turns with labelled rules, proposal block, numbered proofs + viewer, ending block; props
-  `viewer` reporter/store/public/guest and `stage` filed/evidence/review/awaiting/unanswered/contested/
-  proposal/resolved/decided). The drawing ↔ backend contract and the versions are in `docs/decisions.md`
-  ("Dispute thread: drawing ↔ backend contract").
-- `docs/design/claim-desktop.dc.html` (the "Déposer une réclamation" window: a modal with its own address;
-  props `role`, `state`) and `docs/design/disputes-desktop.dc.html` (Mes litiges, the list; props `role`,
-  `state`). Both described in `docs/decisions.md`.
-- Communautés: no page of its own. It is the home's Communautés view (`home-desktop.dc.html`, props
-  `feed` disputes / community, `role` buyer / store / host): composer always present, shared disputes,
-  one community open (header + rules), animateur tools. `communities-desktop.dc.html` was merged into it
-  and removed (2026-10-01).
-**Preview locally:** `uv run --no-project python docs/design/preview/serve.py` then open
-http://127.0.0.1:8765/ — it copies the drawings next to the committed Design-canvas runtime
-(`docs/design/preview/support.js`), re-reads them on every page load (edit, then refresh), writes the role / viewer / stage variants (`home-desktop-store.html`,
-`dispute-desktop-public.html`, …; the list is `VARIANTS` in the script) and serves them. The generated
-html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not committed.
-- `docs/design/post-desktop.dc.html` (one community post + its answers; props `role`, `post`; first drawing, waiting for the user's feedback).
-- **Backend needs of all the drawings:** `docs/backend-todo.md` (one list, in build order).
-- **Marché (shop)** decided 2026-10-01 (`docs/decisions.md` "Marché (shop)" … "Marché v4"): drawn inside the home (`home-desktop-market.html`,
-  `-market-grid`, `-market-store`): search, feed and grid, product window (a link `#p=p6` opens it), comments, compare.
-- `docs/design/orders-desktop.dc.html` (2026-10-01): "Mes commandes" (`orders-desktop-list.html`: full width, parcel-label cards in three sizes
-  that open in place) and the page of one order (`orders-desktop.html`: the route, what to do now, the order's messages, right side with the
-  amount for the delivery person). Props `role` buyer/store, `view` order/list, `stage` placed … problem. Buyers now have "Mes commandes" in
-  the left menu. Decisions: `docs/decisions.md` "Orders" and "Orders v2". Waiting for the user's answer on four delays (24 h for the store to
-  confirm, 3 days for the buyer to say "received", 14 days of access to the phone and address, cancel only before confirmation).
-- `docs/design/dashboard-desktop.dc.html` (2026-10-01): the store's dashboard "Ma boutique", nine tabs (`dashboard-desktop.html`, `-orders`,
-  `-products`, `-products-stock`, `-products-releases`, `-product` (the product window), `-packing`, `-inbox`, `-analysis`, `-market`,
-  `-market-watch`, `-market-tags`, `-delivery`, `-delivery-transit`, `-delivery-cash`, `-reputation`, `-reputation-card`, `-settings`, …,
-  `-new` for a new store; the full list is in `serve.py`). **v2 (2026-10-02):** tabs in four colour groups, sections inside each tab, the
-  "paper objects" look, the product window as a modal, hashtags. It was generated once by scripts in the session scratchpad (not
-  committed): edit the `.dc.html` directly from now on. Decisions: `docs/decisions.md` "Store dashboard" and "Store dashboard v2".
-  Waiting for the user's feedback. Still to draw from this pass: the public page of a hashtag, hashtags on community posts.
-  **2026-10-02, later:** products of any kind (Fashion, Meubles et maison, Électronique et téléphones with their own form; the other
-  categories general with ready choices; état, garantie, parcel size) and the 24 governorates (store: Livraison → Zones et frais;
-  buyer: "Livré à …" on the Marché). Decisions: "Products of any kind + the 24 governorates". The Marché part is in `home-desktop`.
-  Then: a store's menu has no "Commandes" (it is in "Ma boutique"); a product can be shared in a community post (big card / mini card,
-  own video, "annoncé / reçu", "achat vérifié": `home-desktop-community.html`); each side says how a finished order went, shown at the same
-  time, automatic after 7 days (dashboard queue + "Terminées" lane, order's page). Decisions: "Sharing a product, how it went…".
-  Then: Analyse → "Audience" in the dashboard (`dashboard-desktop-analysis-reach.html`): where the products were seen and what each place
-  brings, each post's numbers, governorates, hours, interactions; a store shares products only in the category communities.
-- `docs/design/order-desktop.dc.html` (2026-10-02): the ordering steps, a bare page (no menu, no side column): four steps on the left and
-  the order slip that fills itself on the right, in one card; bottom bar with the total; "jeter / rester" when leaving; a new buyer has one
-  order at a time. Variants: `order-desktop-delivery`, `-data`, `-confirm`, `-done`, `-new`, `-waiting`, `-light`. Decisions: "The ordering
-  steps". Waiting for the user's feedback.
-- **Basket (2026-10-02):** in the Marché (`home-desktop-market.html`): "Ajouter au panier" in the product window only, the "Panier" button
-  with its count, a right panel grouped by store with "Commander chez …" per store; the ordering page opens **in a new tab** with
-  `#items=product~colour~option~quantity,…`; both tabs share the basket (browser storage `tl-demo-cart` in the drawing); the ordering page
-  got its second look pass (variant `order-desktop-light-done` added). Decisions: "The basket, and the ordering page in its own tab".
-  Then: the last step warns about a missed delivery (what happens, what is without consequence, a required "Compris" tick); the page
-  closes its tab only when it was opened as a new tab, otherwise it goes back to the Marché. `order-desktop.dc.html` is now edited
-  directly (its generator is no longer used). Decisions: "Missing the delivery…" (four assumptions to confirm).
-- `docs/design/store-desktop.dc.html` (2026-10-02): **the store page**, a mix of profile and shop. Public view + the owner's own view
-  ("Ma vue" / "Modifier" / "Vue acheteur"), the locked facts band, tabs Vitrine / Produits / Publications / Acheteurs / Litiges / Infos,
-  three layouts (vitrine, journal, catalogue), six tints, products as grid / list / lookbook, cover photo / video / slideshow, the display
-  panel, publishing from the page, and the **two verified tags** ("Vérifiée" by its accounts, "Vérifiée sur TrustLinkTN" for a store born
-  here: number + e-mail). Variants: `store-desktop-products(-list/-look)`, `-posts`, `-buyers`, `-disputes`, `-infos`, `-journal`,
-  `-catalogue`, `-video`, `-slide`, `-tag`, `-light`, `-native(-tag/-disputes/-infos/-light)`, `-owner(-edit/-display/-buyer/-posts/
-  -products/-buyers/-infos-edit/-light)`. Generator: scratchpad `make_store.py` + `st_tpl.py` + `st_logic.py`. Decisions: "The store
-  page". Next: the buyer profile. Waiting for the user's feedback.
-  Second pass the same day: search inside the store (tabs bar), products as grid / **timeline** ("Fil", `-products-time`) / list /
-  lookbook, the facts as a **record with a seal and instruments**, side cards as objects (your orders there, delivery ticket with the
-  24 governorates, active today + top questions, returns stamp, hashtag tags), sticky name + Suivre, low stock, restock alert, the bio
-  on its own row, and **a new product from the page in the dashboard's product window** (opened over the page). Generator parts:
-  `st_tpl.py`, `st_tpl2.py`, `st_logic.py`, `make_store.py`. Decisions: "The store page, second pass".
-- `docs/design/profile-desktop.dc.html` (2026-10-02): **the buyer profile**. Own view with three eyes (Mon profil / Le public / Une
-  boutique), the "fiche de fiabilité" (orders confirmed and finished, how they went, reports: facts only, never public), "Qui voit
-  quoi", "Qui a regardé", edit mode; the public view; a store's view inside a confirmed order (watermarked) and without one (locked).
-  Variants: `profile-desktop-reviews`, `-comms`, `-edit`, `-eye-public(-share)`, `-eye-store`, `-light`, `-public(-light)`, `-store`,
-  `-store-locked`, `-store-light`. Generator: `make_profile.py` + `pf_tpl.py` + `pf_logic.py` (reuses the store page's styles).
-  Decisions: "The buyer profile" (one proposal to confirm: the switch that shows finished orders publicly).
-- **Hashtags (2026-10-02, user correction):** no hashtag page. The Marché search also matches product hashtags; hashtags show in the
-  product window and a click runs the search; the dashboard wording is fixed. Decisions: "Hashtags are search keys, not pages".
-  Next drawing: Enregistrés, then moderator screens, then phone versions.
-- **Account menu + tickets + settings (2026-10-02):** the account block of the left menu is a bordered button on every page (menu:
-  Paramètres, Contacter un modérateur, Se déconnecter); `docs/design/settings-desktop.dc.html` holds the settings page and the ticket
-  window, which every other page opens over itself (`settings-desktop-ticket(-store)(-light).html` in a transparent frame). Variants:
-  `settings-desktop-privacy`, `-notif`, `-delivery`, `-security`, `-tickets`, `-light`, `-store`, `-tickets-store`, `-ticket…`.
-  Generator: `make_settings.py` + `se_tpl.py` + `se_logic.py` + `acct_snip.py` (the shared account menu, applied to the older drawings
-  by `acct_patch.py`; `dashboard-desktop.dc.html` is now edited directly, its generator no longer matches). Decisions: "Account menu,
-  tickets to the moderators, settings page".
-  Second pass the same day: the account button is an outline that becomes one piece with its list; the settings page shows **one
-  section at a time**, with the identity card + lock, per-line "enregistré" stamp and undo, search with highlight, language tiles,
-  appearance previews, notification mixing desk, quiet-hours clock, parcel-label addresses with a dot map, device time line, paper
-  tickets, hazard-framed danger zone; **a buyer and a store get different sections** (`settings-desktop-store-shop`, `-store-privacy`,
-  `-store-notif`, `-store-selling`, `-store-security`, `-store-light`). Decisions: "Settings page, second pass, and the account button".
-- `docs/design/saved-desktop.dc.html` (2026-10-02): **Enregistrés**. Bookmark-ribbon cards for products, posts, disputes, searches and
-  followed stores; what changed since saved; alerts; the user's lists; private notes; grid / timeline; a store also gets "Prix à suivre"
-  and the "Chez vous" line. Variants: `saved-desktop-time`, `-prod`, `-search`, `-shop`, `-light`, `-store`, `-store-watch(-light)`.
-  Generator: `make_saved.py` + `sv_tpl.py` + `sv_logic.py`. Decisions: "The saved page". "Enregistrés" in the left menu opens it from
-  the home, store, profile and settings drawings (not yet from the older ones). Next: moderator screens, then phone versions.
-- **Sign-up + new store (2026-10-02):** `signup-desktop.dc.html` got the question "une page ailleurs ?" and the path of a store born
-  here (name, required e-mail, e-mail step at the end): variants `signup-desktop-store`, `-store-here`, `-store-done`,
-  `-store-here-done`. New `docs/design/start-desktop.dc.html`: a new store's first page with the verification window (both kinds, code
-  not found, screenshot, moderator, refused), what is locked until then, the "Mise en route" checklist and "boutique ouverte".
-  Variants: `start-desktop-window`, `-notfound`, `-review`, `-refused`, `-setup`, `-ready`, `-open`, `-light`, `-native(-window/-setup/
-  -ready)`. Generator: `make_start.py` + `ob_tpl.py` + `ob_logic.py`. Decisions: "Two kinds of store at sign-up…". The coded sign-up
-  (backend + `/sign-up`) must be extended to match.
-- **New store, second pass (2026-10-02):** `start-desktop.dc.html` redrawn: station line, locked hero with the closed shop front,
-  verification window with a copy of the store's page + scanner + code ticket + seal (envelope and six boxes for a store born here),
-  set-up with the shop front's shutter and the page that builds itself; new fields in "L'enseigne": store type, up to 5 shop hashtags,
-  real shop (address, hours, Maps link). `store-desktop.dc.html` shows them: type chip, shop hashtags under the bio, card "Le magasin"
-  (copy / open the Maps link, "Adresse déclarée par la boutique"). Generators: `make_start.py` + `ob_tpl.py` + `ob_logic.py` +
-  `ob_logic_body.js`; `st_place_patch.py` for the store page. Decisions: "New store, second pass". Same variants as before.
-- **Upload wording + sync (2026-10-02):** "Importer" with a real file picker for the page screenshot (`signup-desktop` last step,
-  `start-desktop` verification window) and the logo (set-up). The shop's type, hashtags and real shop are now editable in
-  `settings-desktop-store-shop` (block "L'enseigne et le magasin"), shown in the store's Infos tab, and a Marché search on a shop
-  hashtag lists the stores ("BOUTIQUES AVEC #lin"). Shared template pieces: `sync_snips.py`; patch: `sync_patch.py`. The coded
-  `/sign-up` still says "Envoyez une capture" (to change when the page is extended). Decisions: "Upload wording…".
-**Next:** the user's feedback on the dashboard, then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
-backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
+The first backend follows the proposal: private evidence, lookup-only, an order book kept by the store.
+The drawings moved the product. These are the shifts you must carry into the code. Each has its section in
+`docs/decisions.md`.
 
-## Frontend (2026-09-30, step 7 in progress)
-Design locked with the user on a live drawing (`docs/design/landing-desktop.dc.html` + `landing-mobile.dc.html`,
-decisions in `docs/decisions.md` "Frontend design"). `frontend/` (Next.js 16, pnpm) was built by parallel
-agents in one session; nothing is committed yet.
+1. **Disputes against stores and delivery companies become public threads.** Why: a buyer must be able to
+   see what happened with a store before buying, and a store must be able to answer in public. Story,
+   **masked** screenshots, the store's reply with proof, the outcome. Names, numbers, addresses and faces
+   are masked; originals stay private; the buyer is the anonymous "Acheteur". States: *Non vérifié*
+   (automatic proof checks passed, weight 0) → *Revue finale* → *Vérifié par un modérateur*. People, buyers,
+   delivery agents and seller→buyer claims **stay private**. ("Dispute thread: drawing ↔ backend contract".)
+2. **"Established reporters" is gone.** Everyone can file; the automatic proof checks guard it.
+3. **The Marché.** Products of verified stores, a basket per store, **orders paid at delivery only** (no
+   money ever passes through the site), messages only around an order, delivery through the store's own
+   carrier account. Why: the user wanted the trust facts to sit where people actually buy. ("Marché (shop)".)
+4. **Inside an order, the store sees the buyer's phone and address** — with the buyer's consent, for that
+   order only, logged. This is the one exception to "a user's phone is never shown".
+5. **Two kinds of store.** A store with a page elsewhere is verified by its code (as built). A store **born
+   on TrustLinkTN** is verified by its confirmed number + e-mail and carries the tag "Vérifiée sur
+   TrustLinkTN" (never plain "Vérifiée"). Until verified, a store account is a **normal buyer**. Three
+   guards for stores born here: the name cannot look like a verified store, one such store per phone
+   number, 5 open orders until 3 are finished.
+6. **"Mise en route".** After verification a store prepares four things (identity, delivery, returns, a
+   first product) and then opens. Until then nobody can order.
+7. **Hashtags are search keys, not pages.** A word finds the products (and the stores) that carry it.
+8. **Tickets ≠ disputes.** A ticket is for the platform and the communities; anyone can report anyone or
+   anything. "I did not receive my product" is a dispute.
+9. **Both sides say how it went** after a finished order, shown together, automatic after 7 days. A buyer's
+   record is private: seen by her and by a store **inside a confirmed order** (watermarked, logged).
+10. **Demo data**: the user allows real delivery company names (never deployed). Seeded disputes keep
+    invented stores unless he says otherwise.
 
-**What exists** (read `docs/frontend-architecture.md` first: folder map, tokens, motion, i18n, API client,
-the data-array pattern, how to add a page / language / tier, tests, running, open routes):
-- Foundation: `src/styles/tokens.css` (dark + light, contrast-tested), `src/components/{ui,brand,motion,theme}`,
-  `src/lib/api` (typed client, error envelope, refresh, uploads) + `src/lib/auth` (session in memory, guard),
-  `src/i18n` (fr default, `/ar` RTL, `/en`), root layout with every provider, ESLint architecture rules,
-  Vitest + Playwright fixtures (`e2e/landing.spec.ts`: the 8 landing scenarios, all active; its header says how to add one).
-- Landing features under `src/features/`: `chrome` (header, footer, tab bar, scroll hint), `hero`, `console`
-  (scan console), `journey`, `levels`, `roles`, `assistant`; `messages/{fr,ar,en}.json` filled for all of them.
-- Integrated (05:30): `src/features/landing` composes the page, `src/app/[locale]/page.tsx` renders it, the
-  layout mounts the chrome, the assistant bubble and the toaster once; the temporary preview pages are gone.
-  Checked in the browser against the real API (screenshots in `docs/design/screenshots/`): the corroborated
-  demo store is `tiktok.com/@bestdeals.tn.demo` (the drawing placeholder `instagram.com/bestdeals.tn.demo`
-  is not in the seed and answers "no reports"), `instagram.com/nouvelle.boutique.demo` gives the empty state,
-  a number the sign-up gate, store mode + number the store gate; theme toggle, `/ar` (rtl) and `/en` work.
+**First job (phase 0): rewrite the hard rules in `CLAUDE.md` with the user** (`docs/backend-todo.md`
+section 0 lists them). Do not code against rules that still say the opposite.
 
-**State of the checks (2026-09-30, 10:30, committed):** after integration, 6 reviewers found 46 issues and
-33 fix agents handled them (the second review round was stopped by the usage limit, then by the user).
-`pnpm typecheck` 0 errors, `pnpm lint` clean, `pnpm test` 96 files / 921 tests green, `pnpm e2e` 20 passed
-(language switch now keeps `?q=`; signed-in gates/hero/buyers card follow the session), 1 `fixme`, the rest
-skipped (sign-in scenarios: pages not built). Backend: ruff clean, 172 unit + 534 DB tests green.
-- **Known issue (fixme in `e2e/landing.spec.ts`):** a reload pressed while the start-up `POST /auth/refresh`
-  is in flight loses the rotated refresh cookie and signs the account out. Fix = backend refresh grace logic;
-  decide it when building the sign-in pages.
-- **Backend changes made by agents (separate commit, revert it alone if unwanted):** 429 answers carry
-  `retry_after_seconds` + `Retry-After`; with the demo tools on (`APP_ENV=dev`, `DEMO_TOOLS`), wider per-IP
-  hourly defaults (`DEMO_DEFAULTS` in `services/settings.py`: store lookups, card checks, OTP, assistant) so a
-  rehearsal from one laptop doesn't lock the scanner; a `settings` row still wins; production unchanged.
-- **Not done yet:** a second design review against the drawing after the fixes (checked by eye: desktop dark
-  + light OK), and the design-critic notes for the user.
+---
 
-**Then, in order**
-1. `cd frontend && pnpm check` green; `pnpm e2e` with the backend + seed running; commit.
-2. Backend + web app (root `README.md`, "Web app"; or the `backend` / `web` configs of `.claude/launch.json`),
-   demo seed, open http://127.0.0.1:3000 (never `localhost`). Check the drawing side by side once more with
-   the user: dark, light (sun/moon), `/ar` right-to-left, `/en`, the phone layout (Pixel 7), reduced motion.
-3. Decide the open points of the integration report (the label word in the level-map legend vs
-   `expectNoLabels`, the duplicate message keys, `instagram.com/bestdeals.tn.demo` absent from the seed).
-4. Build the routes the landing links to (`docs/frontend-architecture.md`, section 15): `/sign-in` and
-   `/sign-up` first (every gate points there; phone OTP, api map 2.1 / 4.1), then `/account`, `/delivery`,
-   `/communities`, `/scan`, `/check-number`, `/orders`, `/claims/new`, `/store/verification`, and the
-   backend-linked `/c/{slug}`, `/r/{number}`, `/o/{token}`. Then the screens of `docs/frontend-api-map.md`
-   section 0, one folder per screen, with tests.
-5. Keep the rules: every colour from the tokens, every string in `messages/*.json`, facts never labels,
-   evidence never public, lookups in POST bodies, no new packages without a decision, update
-   `docs/frontend-architecture.md` when the structure changes.
+## 5. The build order
+
+Vertical slices, one at a time: migration (with a working downgrade) → models → service + tests → thin route
+→ `pnpm gen:api` → the screen → e2e. The web app only builds against endpoints that exist. The item lists are
+in `docs/backend-todo.md` (its order is the agreed order); this table adds *why*, *needs* and *unlocks*.
+
+| Phase | What | Needs | Unlocks (screens) | backend-todo / decisions |
+|---|---|---|---|---|
+| **0** | Rewrite the hard rules; update `project-context.md` | the user | everything | todo 0 |
+| **1** | **Public disputes**: masking, public states, public feed + thread endpoints, who sees what | 0 | `dispute`, home Litiges | todo 1–2, "Dispute thread contract" |
+| **2** | **Claims**: the claim window, Mes litiges, drafts | 1 | `claim`, `disputes` | todo 3, "Claim window", "Mes litiges" |
+| **3** | **Home**: Litiges view, "À vous", communities merged in, post page | 1–2, communities (built) | `home` (two feeds), `post` | todo 4–6 |
+| **4** | **Store foundation**: two kinds of store, the "verified store" gate, store details (type, shop hashtags, real shop, bio, cover, logo, layout, tint), set-up state, uploads | 0 | `signup` (extended), `start`, `settings` > Boutique | todo "two kinds of store", "second pass", "upload wording" |
+| **5** | **Catalogue**: categories and their forms, options and stock, photos, product hashtags, drafts and scheduled, the 24 governorates and delivery zones, return rule; Marché search | 4 | Marché, product window, dashboard Produits | todo 7, "Products of any kind" |
+| **6** | **Ordering**: basket, order slip, consent, limits, order steps and events, messages around an order, carrier link, missed delivery, "how it went" | 5 | `order`, `orders`, dashboard Commandes | todo 8, "ordering steps", "basket", "missed delivery" |
+| **7** | **Store page and facts record** | 4–6, 1 | `store` | todo "store page" (both passes) |
+| **8** | **Account layer**: buyer profile, settings per role, tickets, saved (lists, notes, alerts, "what changed", price watch), account menu | 6 | `profile`, `settings`, `saved` | todo "buyer profile", "account menu…", "saved page" |
+| **9** | **Dashboard**: today, orders, products, inbox, analysis, market + watch, delivery, settings | 5–8 | `dashboard` | todo 9 + "dashboard v2", "Audience" |
+| **10** | **Moderator screens** for the new queues (draw first, with the user) | 1, 4, 8 | not drawn | — |
+| **11** | **Demo seed + demo script + e2e** for all of it; phone versions | all | the jury demo | `app/demo/seed.py`, `docs/demo-script.md` |
+
+Why this order: disputes first because they are the proposal's heart and the jury's main story; the Marché
+second because it is an extra that leans on stores being real; pages that only *read* (store page, profile,
+dashboard) after the data they read exists. Phases 1–3 and 4–6 share almost no tables, so if the user wants
+the Marché first, 4–6 can go before 1–3.
+
+### Design advice per phase (my reasoning; confirm with the user where marked ASK)
+
+- **Phase 1.** Keep one `claims` table. Add a public projection (what a visitor may read) built by a
+  service, never by filtering in a route. Masking produces **new files**; originals keep today's rules.
+  Add guarantee tests like `tests/db/test_guarantees.py`: no endpoint returns an original, a buyer's
+  identity, an agent, or a seller→buyer claim to the public.
+- **Phase 4.** A store today is a `profiles` row (a page on a platform) owned through `ownership_periods`.
+  For a store born here, add a platform row "trustlinktn" in `platforms` so it is still a profile, and give
+  the ownership a **kind** (`social` / `native`) so the tag is a fact of the period. The e-mail confirmation
+  (built, optional) becomes the proof for `native`. Put **one gate** `has_verified_store` in front of every
+  store action (`services/permissions.py` already has it; products, posts as a store, buyer claims, buyer
+  check must all pass through it). Store details = one resource read by the set-up, the settings and the
+  public page; types and hours are lookup rows, limits are `settings` rows.
+- **Phase 5.** Categories, per-category fields and ready choices are **lookup tables** (Fashion, Meubles et
+  maison, Électronique have their own form; the rest share a general one). Hashtags: one normaliser for
+  products and shops; block phone numbers and label words (reuse the community filters). Search: parse the
+  words into filters ("moins de 100", "taille M") — the drawing's `parse()` in `home-desktop` shows what it
+  must understand; a word that is a known hashtag matches the hashtag (or a whole word of the name), not any
+  substring ("lin" must not find "Maison Lina").
+- **Phase 6.** The table `orders` is the **order book** (the store types the order, the buyer confirms by
+  WhatsApp). A Marché order is started by the buyer. Recommendation: **extend `orders`** with a source
+  (`book` / `market`) and the buyer's account, so receipts, ratings, positive history, trust cards and
+  carrier stats keep working for both. ASK the user before choosing. Limits: one order at a time for a new
+  buyer; 5 open orders for a new native store. Delays and penalties are `settings` rows (ASK, section 9).
+- **Phase 7.** The facts record on a store page is **kept by TrustLinkTN** (the drawing says so and shows a
+  lock): the store cannot edit or hide it. Build it from `commerce_facts` + disputes; never from the trust
+  score number.
+- **Phase 8.** A ticket is its own table and queue (subject, target of any kind, reason, proof). Saved items
+  keep a snapshot so "what changed since you saved" can be shown. The buyer record view by a store must be
+  logged and watermarked like the buyer report already is.
+
+---
+
+## 6. What links to what
+
+### 6a. One source, many screens (build the source once)
+
+| Data | Written in | Read in |
+|---|---|---|
+| Store details (type, shop hashtags, real shop + hours + Maps link, bio, logo, cover, tint, layout) | `start` set-up → later `settings` > Boutique, `store` owner edit | `store` (chip, hashtags, card "Le magasin", Infos tab), Marché (strip "BOUTIQUES AVEC #…"), `dashboard` |
+| Verified tag (kind of ownership) | `signup` last step / `start` verification window / moderator | everywhere a store name shows: "Vérifiée" or "Vérifiée sur TrustLinkTN" |
+| Set-up state (4 steps) + open/closed + pause | `start`, `settings` (pause) | the gate on ordering; `store` (hidden while "en préparation") |
+| Product | `dashboard` product window (the **same** window opens over `store` and `start`) | Marché card and window, `store`, a community post (big or mini card), `saved`, `order` |
+| Hashtags (product + shop) | product window, set-up, settings | Marché search only (a click on a hashtag runs the search) |
+| Basket | Marché product window ("Ajouter au panier") | basket drawer (grouped by store) → `order` (new tab) |
+| Order + its events | `order` (buyer), `dashboard` Commandes (store) | `orders`, `dashboard`, `store` "Vous et cette boutique", `profile` record, notifications |
+| "How it went" (both sides) | `orders` after a finished order | `store` (Acheteurs tab, facts), `profile` (private record) |
+| Dispute | `claim` window (can start from an order) | `disputes`, `dispute` thread, home Litiges, `store` Litiges tab + facts, `verify` |
+| Buyer record | finished orders | `profile` (her eyes), a store inside a confirmed order (watermark, log), `settings` > "Qui a regardé" |
+| Follow a store / a community | `store`, communities | followers count (public number), home "suivies" tab, `saved` |
+| Saved item + list + note + alert | bookmark on Marché, `store`, `post` | `saved`; alerts → notifications |
+| Ticket | account menu → ticket window (any page) | `settings` > Mes tickets; moderator queue |
+| Delivery zones and fees (24 governorates) | `dashboard` Livraison, `start` (starting fee) | Marché card (fee for the buyer's governorate), `store` delivery ticket, `order` |
+
+### 6b. Page to page
+
+- **Left menu, buyer:** Accueil (`home`), Vérifier (`verify`), Mes litiges (`disputes`), Mes commandes
+  (`orders`), Communautés (`home` community view), Enregistrés (`saved`), Profil (`profile`). Red button:
+  "Déposer une réclamation" (`claim`).
+- **Left menu, store:** the same, with "Ma boutique" (`dashboard`) instead of "Mes commandes"; Profil opens
+  its own `store` page (owner view); the red button is "Signaler".
+- **Account block (bottom left, every page):** Paramètres (`settings`), Contacter un modérateur (ticket
+  window over the current page), Se déconnecter.
+- **Sign-up → store:** `signup` last step → "Plus tard" = `start` (locked) / "Continuer" = `start` set-up.
+  A screenshot path ends on `start` (review).
+- **Marché:** card → product window → store name → `store`; "Commander" → `order` in a new tab → on
+  confirm the basket empties → `orders`.
+- **Store page (owner):** "Ajouter un produit" and "publier avec un produit" open the dashboard's product
+  window over the page; "Modifier" on the shop card → `settings` > Boutique.
+- Known missing links are listed in section 10.
+
+---
+
+## 7. The drawings: how to read and use them
+
+- **Preview:** `uv run --no-project python docs/design/preview/serve.py`, then http://127.0.0.1:8765/
+  (in Claude Code: the launch config named `design`). The index lists every page and **variant**
+  (`store-desktop-owner-edit.html`, `start-desktop-native-window-light.html`…). A variant is the same file
+  with other props; the list is the `VARIANTS` dict in `serve.py`. Restart the server after changing it.
+- **Format** (`.dc.html`): one file = styles + a template (`<x-dc>`, with `{{holes}}`, `sc-if`, `sc-for`) +
+  a logic class (`renderVals()` returns the values of the holes). The logic holds **demo data in arrays**
+  and demo behaviour (timers that pretend to verify, a fake product save). In the real app that data comes
+  from the API; the *states* the logic walks through are the states you must support.
+- **What is binding:** layout, colours, type, copy (French), motion, every state (empty, loading, locked,
+  error, light mode). **What is not:** the demo names and numbers, and timings that only simulate a server.
+- **Generators** (`docs/design/generators/`, README there): five drawings are built by scripts; run one with
+  `uv run --no-project python docs/design/generators/make_store.py`. The other drawings are edited directly
+  (their old generators are stale and were not kept). Either way the `.dc.html` file is the source of truth.
+- **Editing a drawing** (if the user asks for a change before the build): patch with a script that asserts
+  each anchor is found once and is safe to run twice; check the logic with `node --check`; open every
+  variant and look for raw `{{…}}`, `undefined`, `NaN`.
+- **From a drawing to the app:** follow `docs/frontend-architecture.md` (one folder per feature under
+  `src/features/*`, tokens only, every string in `messages/{fr,ar,en}.json`, lists as data arrays, typed
+  client only). Suggested routes (English URLs): `/home`, `/verify`, `/claims/new`, `/disputes`,
+  `/disputes/{id}`, `/posts/{id}`, `/market` (view of home), `/order`, `/orders`, `/orders/{id}`, `/shop`
+  (dashboard), `/s/{slug}` (store page), `/u/{nickname}` (profile), `/settings/{section}`, `/saved`,
+  `/start`. ASK the user before fixing the names. The drawings are French only: Arabic (right-to-left) and
+  English copy must be written, and `docs/translations-review.md` shows how the landing's was reviewed.
+
+---
+
+## 8. How the look was thought (so new screens feel the same)
+
+**The idea.** TrustLinkTN is a *scanner* and a *registry*. The screen should feel like an instrument that
+reads facts and a record office that keeps them — never a social network that judges people. Every choice
+below comes from that.
+
+- **Two themes.** Dark "scanner" by default, and a full light mode. One accent: the flag red `#E70013`,
+  **only for the action** (the button that files, orders, verifies) and for the current step. Red never
+  means "bad" and never colours a person or a store.
+- **Three other colour roles, each with one job:** a store's **tint** (six ready tints, its identity on
+  its page: `--st` deep, `--stx` text-safe), a **section colour** (`--sc`: tells the jobs of a page apart —
+  dashboard groups, settings sections, steps), and the **evidence state** colours (tiers). Fixed tier
+  colours are not readable as text on white: in light mode use the darker pair (see `TC` in
+  `ob_logic_body.js`).
+- **Type.** Space Grotesk for headings, IBM Plex Sans for text, **JetBrains Mono for every piece of data**
+  (numbers, codes, dates, hashtags, small caps labels `dp-k`). If it is a fact, it is in mono.
+- **Paper objects.** Important facts are drawn as objects people know from real commerce, because an
+  object says "this is a record" better than a card does: the **ticket** with notches (a code, a delivery,
+  a support ticket), the **stamp** (returns rule, "enregistré"), the **seal** with turning text (verified,
+  the record kept by TrustLinkTN), the **price tag**, the **bookmark ribbon** (saved), the **parcel
+  label** (an address), the **shop front with its shutter** (a store not open yet), the **station line**
+  (where you are in a process), the **envelope** (an e-mail to confirm), the **dot map** of the 24
+  governorates. Never folklore or tourist motifs.
+- **The record belongs to TrustLinkTN.** Facts about a store or a buyer sit in a framed record with a lock
+  chip ("tenu par TrustLinkTN"): the owner cannot edit it. Editable things (bio, cover, hashtags) look
+  editable. This split is the trust message of the whole product.
+- **Who sees what is always on screen.** "vous seul", "Qui voit quoi", "Adresse déclarée par la
+  boutique", the watermark on a buyer record. Privacy is shown, not hidden in a policy.
+- **Facts, never labels.** Counts, dates, states of the evidence, "résolu à l'amiable", "a répondu à 2
+  litiges sur 2". No score number, no "fiable / arnaque", no ranking of people.
+- **Progress is shown by the object itself**: the shutter rises with each step, the ring fills, the page
+  builds itself beside the form. No bare progress bar when an object can carry it.
+- **Motion has a reason** (a scanner reads, a stamp lands, tiles unlock one after another) and **always a
+  finished still state**, because the user sees the still state. Never hide content behind an animation.
+- **Every state is designed**: empty, loading (skeletons in the shape of what comes), locked (dashed, with
+  what you *can* do next to it), error, review, refused.
+- **Real controls.** A file is "imported" with a real file picker and shown back; inputs check themselves
+  (a Maps link, a hashtag that is a phone number). The user rejects pretend buttons.
+- **Density.** Desktop first, social-media feel (feeds, cards, a rail on the left), one job per area, side
+  cards that answer "what does this mean for me" ("Vous et cette boutique").
+- **Class families** in the drawings: `hm-*` shell and home, `mk-*` Marché, `pc-*`/`dp-*` products and
+  data, `bk-*` basket, `tl-*` shared motion, `sp-*` store page (reused widely), `pf-*` profile, `se-*`
+  settings, `tk-*` ticket window (also the verification window), `sv-*` saved, `ob-*` new store. In the
+  app these become components and tokens, not class names.
+
+---
+
+## 9. Open points — ask the user before building that part
+
+Each line: the point, and what the drawing assumes today.
+
+- **Missed delivery (phase 6):** a second try, pickup within 3 days, two misses → one order at a time for
+  that buyer, a required tick before confirming. *All four are my proposal, not confirmed.*
+- **Order delays (6):** 24 h for the store to confirm, 3 days for the buyer to say "received", cancelling
+  only before the store confirms, the store keeps the buyer's phone and address 14 days.
+- **Order table (6):** extend `orders` or a new table (my advice: extend).
+- **Buyer profile (8):** "6 commandes terminées" public by a switch (drawn), always, or never.
+- **Store page (7):** 3 pinned products, one answer per review, the name not editable.
+- **Settings and tickets (8):** sign-in phone ≠ business number; a closed store kept 30 days; a paused
+  store stays visible; the in-app dispute notification cannot be turned off; deleting an account keeps its
+  disputes (14 days to cancel); a ticket answered within 48 h.
+- **"Remplir depuis ma page" (4):** fill the set-up from the store's public page — drawn, not confirmed.
+- **Routes and the split of features (section 7).**
+- **Who draws what is left** (moderator screens, phones): not decided. Do not build an undrawn screen
+  without asking.
+- Older: the "À vous" version, the Litiges filter row, dashboard feedback tab by tab.
+
+## 10. Not verified, and loose ends
+
+- Not checked by eye or click: the hover of the account button; creating the first product through the
+  product window on `start`; scheduled and draft products and the white-mode product window on `store`;
+  the basket block for a new buyer.
+- Missing links between drawings: "Enregistrés" / "Profil" from the older pages; the store name in the
+  basket, orders, posts and dashboard → `store`; the buyer's name on an order → `profile`; the lock banner
+  exists only on `start` (an unverified store on other pages shows nothing yet).
+- Other drawings (ticket proof, store cover, product photos) still use pretend "Ajouter" buttons; the rule
+  is a real upload everywhere.
+- The coded `/sign-up` is behind its drawing: no "page ailleurs ?" question, no store born here, and it
+  says "Envoyez une capture" with a link instead of an upload. Its messages exist in fr/ar/en.
+- The demo seed knows nothing of products, Marché orders, public threads, tickets or native stores.
+- `docs/frontend-api-map.md` and `docs/design/openapi.json` describe the **first** backend only.
+
+## 11. Traps already paid for
+
+- **Windows:** use `127.0.0.1`, never `localhost`; asyncpg, not psycopg async. The project stays on Windows;
+  only Postgres, Redis and SeaweedFS run in WSL Ubuntu (they start by themselves when `app.db` is imported).
+  Any docker command: `wsl -d Ubuntu …`.
+- **Shell:** in a bash heredoc, `\\n` and `\\'` inside Python get changed — write the script to a file.
+  Printing Arabic to the Windows console crashes (cp1252): encode or set `PYTHONIOENCODING=utf-8`.
+- **Patches** must assert their anchors and be safe to run twice (a half-applied patch run again doubled
+  three blocks once).
+- **Drawings:** a duplicate `const` in the logic breaks the whole page silently; text from a hole is
+  wrapped in a `span`, so `.x span{}` rules hit it (use child selectors); no `sc-for` inside `<table>` or
+  `<svg>`.
+- **Browser pane:** `window.open` reuses the tab and `window.close()` closes the whole preview; the pane is
+  narrow, so view a page in a scaled 1440 px frame; the first screenshot after a change can be one frame
+  late.
+- **Tests:** `uv run pytest` runs the unit tests only (`-m 'not integration'` is the default); the DB/API
+  tests need `-m integration`.
+
+## 12. Commands, a new PC, and the baseline
+
+```
+cd backend && uv sync && uv run alembic upgrade head
+uv run fastapi dev app/main.py                      # API on 127.0.0.1:8000
+uv run arq app.workers.main.WorkerSettings          # worker
+uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
+uv run ruff format . && uv run ruff check . && uv run pytest -q
+TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q
+cd frontend && pnpm install && pnpm dev             # web on 127.0.0.1:3000
+pnpm check                                          # typecheck + lint + unit;  pnpm e2e = Playwright
+pnpm gen:api                                        # after any API change: save the API's /openapi.json to docs/design/openapi.json first
+```
+
+On a new PC nothing is copied except `.env` (secrets are never in git): packages come back with `uv sync`
+/ `pnpm install`, docker images on the first start, the database with alembic + the seed, the image model
+(~340 MB) with `uv run python -m app.services.embeddings`, the browser with `uv run playwright install
+chromium`. Full table: `docs/dev-setup.md` and the old session log.
+
+**Baseline (2026-10-02):** no code has changed since the last full test run: everything after it was drawings and notes (`docs/design/`, `docs/*.md`). The backend unit tests were run again on 2026-10-02: 228 passed. Before your first code change, run the full set once (commands above) and keep the result as your starting point.
+
+## 13. Done means
+
+A slice is done when: the migration upgrades and downgrades; the service has tests and the hard rules have
+guarantee tests; `ruff`, `pytest` (unit + integration) and `alembic check` are clean; the OpenAPI file and
+the typed client are regenerated; the screen matches its drawing in dark, light, reduced motion (and
+right-to-left when translated); the strings are in the three message files; the demo seed shows it; the
+item is moved to "Done" in `docs/backend-todo.md` with its commit; `CLAUDE.md` "Current step" says where
+we are. Then tell the user in a few plain lines, and wait.
