@@ -180,6 +180,13 @@ button:active{transform:scale(.97)}
 .or-bars{display:block;width:124px;height:16px;opacity:.55;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 6px,transparent 6px 7px,currentColor 7px 8px,transparent 8px 11px)}
 .or-find:focus-within{border-color:var(--line-hi)!important;box-shadow:0 0 0 4px rgba(231,0,19,.12)}
 @media (max-width:900px){.or-card{grid-template-columns:minmax(0,1fr)}.or-tear{display:none}}
+.hm-acct{transition:border-color .25s ease,box-shadow .25s ease}
+.hm-acct:hover{background:transparent!important;border-color:var(--text)!important;box-shadow:0 0 22px -9px color-mix(in srgb,var(--text) 60%,transparent)}
+.hm-acct:hover svg.hm-label{color:var(--text)!important}
+.hm-acct[aria-expanded="true"],.hm-acct[aria-expanded="true"]:hover{border-color:var(--line-hi)!important;box-shadow:none!important;background:var(--bg)!important}
+@media (max-width:900px){.hm-acctm{width:236px!important;bottom:70px!important;border-bottom:1px solid var(--line-hi)!important;border-radius:16px!important}.hm-acct[aria-expanded="true"]{border-top:1px solid var(--line-hi)!important;border-radius:16px!important}}
+.hm-accti{transition:color .2s ease,box-shadow .2s ease,padding .2s ease}
+.hm-accti:hover{color:var(--text)!important;box-shadow:inset 2px 0 0 var(--text)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hm-pulse{animation:hm-pulse 2.8s ease-in-out infinite!important}}
 </style>
 </helmet>
@@ -216,14 +223,18 @@ button:active{transform:scale(.97)}
       <div style="flex-grow: 1; min-height: 16px"></div>
 
 
-      <button type="button" class="hm-nav" aria-label="Menu du compte {{nickname}}" style="margin-top: 12px; height: 62px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--text); display: flex; align-items: center; gap: 12px; text-align: left">
+      <div style="position: relative; margin-top: 12px">
+        <sc-if value="{{acctOpen}}" hint-placeholder-val="{{false}}"><div onClick="{{toggleAcct}}" aria-hidden="true" style="position: fixed; inset: 0; z-index: 48"></div>
+          <div class="tl-up hm-acctm" role="menu" aria-label="Votre compte" style="position: absolute; left: 0; bottom: 62px; z-index: 49; width: 100%; box-sizing: border-box; padding: 6px 6px 4px; border: 1px solid var(--line-hi); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--bg)"><sc-for list="{{acctItems}}" as="ai" hint-placeholder-count="3"><button type="button" role="menuitem" onClick="{{ai.run}}" class="hm-accti" style="{{ai.style}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ai.icon}}"></path></svg><span style="flex: 1; text-align: left">{{ai.label}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint)">{{ai.hint}}</span></button></sc-for></div></sc-if>
+      <button type="button" class="hm-nav hm-acct" aria-haspopup="menu" aria-expanded="{{acctOpen}}" onClick="{{toggleAcct}}" aria-label="Menu du compte {{nickname}}" style="{{acctStyle}}">
         <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E70013, #7A0010); color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">{{initial}}</span>
         <span class="hm-label" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
           <span style="font-weight: 700; font-size: 14.5px">{{nickname}}</span>
           <span style="font-size: 12.5px; color: var(--muted)">{{roleLabel}}</span>
         </span>
-        <svg class="hm-label" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="color: var(--muted)"><path d="{{icons.more}}"></path></svg>
+        <svg class="hm-label" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"></path></svg>
       </button>
+      </div>
     </nav>
 
     <!-- ============ middle: situation + public disputes ============ -->
@@ -655,8 +666,7 @@ class Component extends DCLogic {
       Object.assign({ label: "Vérifier", icon: I.verify }, badge(0)),
       Object.assign({ label: "Mes litiges", icon: I.claims }, badge(isNew ? 0 : 1, "réponse attendue")),
     ].concat(isStore ? [
-      Object.assign({ label: "Commandes", icon: I.book }, badge(isNew ? 0 : 2, "à expédier")),
-      Object.assign({ label: "Ma boutique", icon: I.verify }, badge(isNew ? 1 : 1, isNew ? "à vérifier" : "avis sans réponse")),
+      Object.assign({ label: "Ma boutique", icon: I.verify }, badge(isNew ? 1 : 3, isNew ? "à vérifier" : "choses à faire")),
     ] : []).concat([
       Object.assign({ label: "Communautés", icon: I.users }, badge(0)),
       Object.assign({ label: "Enregistrés", icon: I.bookmark }, badge(0)),
@@ -665,7 +675,7 @@ class Component extends DCLogic {
     const HREF = { "Accueil": "home-desktop.html", "Vérifier": "verify-desktop.html", "Mes litiges": "disputes-desktop.html", "Communautés": "home-desktop-community.html", "Mes commandes": "orders-desktop-list.html", "Ma boutique": "dashboard-desktop.html", "Commandes": "dashboard-desktop-orders.html" };
     // buyers get "Mes commandes" in the menu; a store reaches its orders through its dashboard ("Commandes")
     const navAll = isStore ? navBase : navBase.slice(0, 3).concat([Object.assign({ label: "Mes commandes", icon: I.orders }, badge(1, "colis à confirmer"))]).concat(navBase.slice(3));
-    const nav = navAll.map((n) => { const on = isStore ? n.label === "Commandes" : n.label === "Mes commandes"; return Object.assign({}, n, {
+    const nav = navAll.map((n) => { const on = isStore ? n.label === "Ma boutique" : n.label === "Mes commandes"; return Object.assign({}, n, {
       current: on ? "page" : null, style: navStyle(on), stroke: on ? 2.4 : 2, iconStyle: on ? { color: "#E70013" } : {},
       go: (e) => { if (HREF[n.label]) { e.preventDefault(); window.location.href = HREF[n.label]; } },
     }); });
@@ -763,7 +773,8 @@ class Component extends DCLogic {
         shipped: { kicker: "RIEN À FAIRE", title: "Le colis est en route.", text: "Le suivi se met à jour depuis votre compte de livraison. L'acheteur paie " + total + " DT au livreur ; ColisExpress vous reverse la somme.", btns: [], hint: "", showRel: true },
         arrived: { kicker: "ON ATTEND L'ACHETEUR", title: "Livrée selon le suivi.", text: "L'acheteur a 3 jours pour confirmer qu'il a reçu le colis. Sans réponse de sa part, la commande passe en « reçue ».", btns: [btn("Simuler : l'acheteur confirme", go("received"), false)], hint: "aperçu du dessin", showRel: true },
         received: { kicker: "REÇUE", title: "L'acheteur a reçu le colis.", text: "On lui demande maintenant si c'est comme sur la photo. Sa réponse compte dans le chiffre affiché sur votre produit.", btns: [btn("Simuler : il répond oui", go("done"), false)], hint: "aperçu du dessin", showRel: true },
-        done: { kicker: "TERMINÉE", title: "Reçue comme sur la photo.", text: "Cette commande compte dans vos commandes confirmées et dans « reçu comme sur la photo ». Elle reste dans votre carnet.", btns: [], hint: "", showRel: true },
+        done: (s.rated || {})[c.key] ? { kicker: "TERMINÉE", title: "Bien passé, des deux côtés.", text: "L'acheteur a dit « comme sur la photo », et vous avez dit que tout s'est bien passé avec lui. Les deux réponses sont maintenant affichées. Cette commande compte dans vos commandes confirmées.", btns: [], hint: "", showRel: true }
+          : { kicker: "À VOUS", title: "Tout s'est bien passé avec cet acheteur ?", text: "Il a reçu le colis. Votre réponse et la sienne s'affichent en même temps : aucun des deux ne voit celle de l'autre avant. Sans réponse de votre part, « bien passé » s'ajoute seul dans 7 jours. Un problème se signale à part, avec une preuve.", btns: [btn("Oui, tout s'est bien passé", () => this.setState({ rated: Object.assign({}, s.rated || {}, { [c.key]: true }) }), true), btn("Un problème : signaler", goClaim, false)], hint: "tout seul dans 7 jours", showRel: true },
         problem: { kicker: "À VOUS", title: "L'acheteur dit ne pas avoir reçu le colis.", text: "Le suivi dit « livré ». Écrivez-lui, et demandez à votre société de livraison la preuve de remise. S'il ouvre un litige, la commande, les messages et le suivi y sont déjà joints.", btns: [btn("Écrire à l'acheteur", toMsg, true)], hint: "", showRel: true, showProofs: true },
       } : {
         placed: { kicker: "RIEN À FAIRE", title: c.shop + " a 24 heures pour confirmer.", text: "Tant qu'elle n'a pas confirmé, vous pouvez annuler sans rien expliquer. Vous ne payez rien maintenant.", btns: [btn("Annuler la commande", () => {}, false)], hint: "" },
@@ -771,7 +782,7 @@ class Component extends DCLogic {
         shipped: { kicker: "PRÉPAREZ", title: total + " DT pour le livreur, " + c.eta + ".", text: "Le livreur appelle avant de passer. Ouvrez le colis devant lui si vous le pouvez : c'est la preuve la plus simple.", btns: [btn("Je ne serai pas là", toMsg, false)], hint: "" },
         arrived: { kicker: "À VOUS", title: "Le suivi dit « livré ». L'avez-vous reçu ?", text: "Votre réponse ferme la livraison. Si vous ne répondez pas en 3 jours, la commande passe en « reçue ».", btns: [btn("Oui, je l'ai reçu", go("received"), true), btn("Non, pas reçu", go("problem"), false)], hint: "" },
         received: { kicker: "UNE DERNIÈRE QUESTION", title: "Est-ce comme sur la photo ?", text: "C'est la seule chose qu'on vous demande. Votre réponse aide le prochain acheteur, et la boutique ne peut pas la modifier.", btns: [btn("Envoyer ma réponse", go("done"), true, !s.like)], hint: s.like ? "" : "choisissez oui ou non", showLike: true },
-        done: { kicker: "TERMINÉE", title: s.like === "no" ? "Merci. C'est noté : pas tout à fait comme la photo." : "Merci. Reçu comme sur la photo.", text: "Votre réponse compte dans le chiffre affiché sur ce produit. Vous pouvez aussi noter la boutique, ou ouvrir un litige si quelque chose ne va pas.", btns: [btn("Noter la boutique", () => {}, false)], hint: "" },
+        done: { kicker: "TERMINÉE", title: s.like === "no" ? "Merci. C'est noté : pas tout à fait comme la photo." : "Merci. Reçu comme sur la photo.", text: "Votre réponse compte dans le chiffre affiché sur ce produit. De son côté, la boutique dit si tout s'est bien passé avec vous : les deux réponses s'affichent en même temps. Sans réponse au bout de 7 jours, « bien passé » s'ajoute seul, pour vous comme pour elle.", btns: [btn("Noter la boutique", () => {}, false)], hint: "" },
         problem: { kicker: "À VOUS", title: "Écrivez d'abord à la boutique, ou ouvrez un litige.", text: "Le suivi dit « livré » et vous n'avez rien reçu. Vous n'avez rien payé. Si la boutique ne règle pas, le litige part avec tout ce qui existe déjà.", btns: [btn("Ouvrir un litige avec ces preuves", goClaim, true), btn("Écrire à la boutique", toMsg, false)], hint: "", showProofs: true },
       })[c.stage]; };
     const hot = (a) => a.kicker === "À VOUS" || a.kicker === "UNE DERNIÈRE QUESTION" || a.kicker === "PRÉPAREZ";
@@ -858,7 +869,16 @@ class Component extends DCLogic {
 
     const say = sayOf(cur); const dcur = dayOf(cur);
     return {
-      themeStyle: themeStyle, icons: I, nav: nav, nickname: nickname, initial: initial, roleLabel: roleLabel, ctaLabel: ctaLabel, ctaAria: ctaAria,
+      themeStyle: themeStyle, icons: I, nav: nav, nickname: nickname, initial: initial, roleLabel: roleLabel, acctOpen: !!this.state.acct, toggleAcct: () => this.setState({ acct: !this.state.acct }),
+      acctStyle: { width: "100%", height: "62px", padding: "0 10px", border: "1px solid var(--line-hi)", borderTop: this.state.acct ? "0" : "1px solid var(--line-hi)", borderRadius: this.state.acct ? "0 0 16px 16px" : "16px", background: this.state.acct ? "var(--bg)" : "transparent", color: "var(--text)", display: "flex", alignItems: "center", gap: "12px", textAlign: "left", cursor: "pointer", fontFamily: "inherit", boxShadow: "none" },
+      // the account menu: settings, a ticket to the moderators (the same window on every page), sign out
+      acctItems: ((st) => [["Paramètres", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4", "", () => { window.location.href = "settings-desktop" + (st ? "-store" : "") + ".html"; }],
+        ["Contacter un modérateur", "M12 3l8 3v6c0 5-3.4 8.3-8 9.5C7.4 20.3 4 17 4 12V6l8-3z", "", () => { if (document.querySelector("iframe[data-tk]")) return; const f = document.createElement("iframe"); f.setAttribute("data-tk", "1"); f.title = "Contacter un modérateur"; f.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:70;background:transparent;opacity:0;transition:opacity .25s ease"; let seen = false, n = 0;
+        f.addEventListener("load", () => { let d; try { d = f.contentDocument; } catch (e) { f.remove(); return; } const c = d.createElement("style"); c.textContent = "html,body{background:transparent!important}body *{visibility:hidden!important}.tk-veil,.tk-veil *{visibility:visible!important}"; d.head.appendChild(c);
+          const t = setInterval(() => { n++; if (d.querySelector(".tk-veil")) { if (!seen) { seen = true; f.style.opacity = "1"; } } else if (seen || n > 60) { clearInterval(t); f.remove(); } }, 150); });
+        f.src = "settings-desktop-ticket" + (st ? "-store" : "") + (dark ? "" : "-light") + ".html"; document.body.appendChild(f); }],
+        ["Se déconnecter", "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10", "", () => { window.location.href = "signin-desktop.html"; }]].map((x, i) => ({ label: x[0], icon: x[1], hint: x[2], run: () => { this.setState({ acct: false }); x[3](); },
+        style: { display: "flex", alignItems: "center", gap: "11px", width: "100%", height: "42px", marginTop: i === 2 ? "4px" : 0, padding: "0 11px", border: 0, borderTop: i === 2 ? "1px solid var(--line2)" : "0", borderRadius: i === 2 ? "0 0 11px 11px" : "11px", background: "transparent", color: i === 2 ? "var(--muted)" : "var(--text)", fontFamily: "inherit", fontSize: "14px", fontWeight: 600, cursor: "pointer" } })))(this.props.role === "store"), ctaLabel: ctaLabel, ctaAria: ctaAria,
       claimHref: isStore ? "claim-desktop-store.html" : "claim-desktop-empty.html", claimHasDraft: !isStore, tabbar: tabbar, mainStyle: wide ? { gridColumn: "2 / -1", gridRow: "1" } : {}, asideStyle: wide ? { gridColumn: "3", gridRow: "1", position: "relative", zIndex: 12, height: "66px", minHeight: 0, maxHeight: "none" } : {}, sideScrollStyle: wide ? { display: "none" } : {},
       toggleTheme: () => this.setState({ theme: dark ? "light" : "dark" }), themeIcon: dark ? I.sun : I.moon,
       toggleBell: () => this.setState({ bell: !s.bell }), bellOpen: s.bell,

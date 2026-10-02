@@ -1081,3 +1081,368 @@ The first drawing was kept as the base; this pass redraws it. Same file `dashboa
 - **Not drawn yet:** the public page of a hashtag, hashtags on community posts, small line drawings for
   empty states, a card that flips on hover.
 
+## Products of any kind + the 24 governorates (2026-10-02, user decisions)
+- **Not only clothes.** A product belongs to a category, and the category decides the form.
+  - **Three categories have a form made for them:** **Fashion** (the user's name for clothes, shoes,
+    bags; colours x sizes, matière, coupe, entretien, size guide), **Meubles et maison** (finitions x
+    format, matière, dimensions, poids, montage; "volumineux" by default), **Électronique et téléphones**
+    (couleurs x stockage, marque needed, modèle, mémoire vive, état de la batterie, écran; garantie 12
+    mois by default).
+  - **The others are general, with ready choices:** Beauté et soins, Alimentation et artisanat, Sport et
+    loisirs, Enfants et jouets, Auto et moto, Livres et papeterie, Autre. The store clicks "+ Ajouter une
+    caractéristique" and picks from a ready list (Matière, Dimensions, Poids ou volume, Origine, Âge
+    conseillé, Date d'expiration, Quantité par lot, Accessoires fournis, Compatible avec) or types its own
+    line; each category shows its most likely ones first. One free option (name + values) gives the
+    stock grid. Ready choices mean the same words in every store, so filters and comparisons work.
+  - **On every product:** état (neuf / occasion / reconditionné; for a used item the photos must show
+    the item itself), garantie (none, 3, 6, 12, 24 months, by the store or the maker), parcel size
+    (petit, moyen, volumineux: a supplement on the fee).
+  - **Forbidden:** medicine, weapons, alcohol, tobacco, counterfeits, live animals. Beauté and
+    Alimentation are checked by a moderator before going online.
+  - Categories, types, option lists and ready fields are lookup rows (no code to add one).
+- **The 24 governorates** (one list, grouped in 7 regions), used everywhere a place is chosen.
+  - **Store** (Livraison → Zones et frais): where it ships from, which governorates it delivers to, fee
+    and delay for each, shortcuts (same price everywhere, Grand Tunis, the carrier's prices), a map to
+    click, the supplement by parcel size, "je livre moi-même dans mon gouvernorat", "retrait en boutique"
+    (paid at pickup). A product can remove governorates in its own sheet.
+  - **Buyer** (Marché): "Livré à Sfax" chosen once, changeable on the Marché and in the product window;
+    the totals shown include the delivery to that governorate; a product not delivered there says so
+    and cannot be ordered.
+  - Address: governorate from the list, then city and address typed freely in the order (no list of
+    délégations for now).
+- **Marché filters:** a "Catégorie" row with the ten categories, "État" for all, "Taille" only for
+  Fashion. Filters made for Électronique and Meubles (stockage, matière…) will come from the same ready
+  lists; not drawn yet.
+- Drawn in `dashboard-desktop` (product window `-product`, `-product-electronics`, `-product-furniture`,
+  `-product-beauty`; `-delivery-zones`) and in the Marché of `home-desktop`.
+
+## Sharing a product, "how it went" on both sides, the store's menu (2026-10-02, user decisions)
+- **A store's left menu has no "Commandes" any more** (user: it repeats the dashboard). Orders are
+  reached through "Ma boutique", which now carries the count of things to do.
+- **One store can sell several kinds of products.** The demo store sells clothes, two cosmetics and a
+  home item; its catalogue has a "Catégorie" row. The Marché has a cosmetics store (Dar Jasmin), a
+  furniture maker (Atelier Bois Sousse) and a reconditioned phone, a "Beauté" chip, and filters that
+  appear with the category: marque and stockage for Électronique, matière for Meubles et maison.
+- **The community "Mode" is now called "Fashion"**, like the category.
+- **A product can be shared in a community post**, by its store (to show it) or by anyone (to talk
+  about it). The writer picks the product ("Produit" in the writing box: a store sees its own products,
+  a buyer sees the products ordered first, then the Marché) and the shape of the card:
+  - **Grande carte:** the picture or the writer's video across the post (it plays without sound), the
+    store's label, the price on its tag, colours and options, "livré à <gouvernorat> · total", and the
+    buttons Commander and Poser une question;
+  - **Mini carte:** one line shaped like a parcel label (picture, name, store and state, price, Voir);
+  - **Annoncé / reçu:** a buyer who ordered the product can add their own photo; the card then shows
+    the store's photo and theirs with a slider to compare;
+  - **Achat vérifié** on the card when the writer really ordered the product on the Marché;
+  - the card is **always live**: today's price and stock; sold out → "Me prévenir".
+  - **Rules:** a store's post is marked "publication de boutique"; one product post per day per
+    community for a store; **a store can share products only in the category communities** (Fashion,
+    Beauté…), not in the help communities (Avant d'acheter, Livraison…), so no host switch is needed
+    (user, 2026-10-02); never a paid boost; a buyer
+    can give an opinion on the product, and for a problem with the store the site says "ouvrez un litige".
+    A buyer can share any product; "achat vérifié" only when it was ordered (my choice, the user said
+    "okay for all").
+- **After a finished order, each side says how it went** (the user asked for stores rating buyers and
+  an automatic rating; agreed in this safer shape):
+  - the store answers one question, "Tout s'est bien passé avec cet acheteur ?": **yes**, or
+    **"un problème"**, which is not a bad mark but opens "Signaler" with proof (the existing path);
+  - the buyer already answers "comme annoncé ?" and can rate the store;
+  - **both answers show at the same time**: neither side sees the other's before answering, so nobody
+    can answer in revenge;
+  - **automatic:** with no answer after 7 days and no problem, "bien passé" is added alone, for both;
+  - **who sees it:** a buyer's marks are seen only by a store, inside an order confirmed on both sides
+    ("6 commandes, toutes bien passées"); never public, never a list or a ranking of buyers. This keeps
+    the hard rule "buyers are never listed, suggested or ranked".
+  - Drawn in the dashboard (a line in the queue, the "Terminées" lane) and on the order's page (both
+    roles).
+
+## Dashboard → Analyse → "Audience" (2026-10-02, user: numbers of views, reach, interactions, where)
+- Analyse now has two sections: "Quatre réponses" (the sales) and **"Audience"**.
+- **Where the products were seen:** six places (the Marché feed, the communities, the search, the
+  hashtags, the store's page, a link shared elsewhere). Two stacked bars, one for the views and one for
+  the orders, with the same shades: comparing them shows which place sells. Then one line per place:
+  views, product sheets opened, orders, and "1 commande pour N vues"; the best one gets a stamp.
+- **Each community post** of the store: people reached, interactions, sheets opened, orders, a small
+  three-step funnel, and one sentence (video watched to the end, saves…). A tip compares the card
+  shapes ("la grande carte avec vidéo fait ouvrir la fiche 1 fois sur 6 ; la mini carte, 1 fois sur 11").
+- **From which governorates** people look, with a flag when many look from a governorate the store does
+  not deliver to (link to Zones et frais). **When:** a grid day x three-hour slot. **What people do:**
+  saves, "utile", shares, questions, new followers, and "1 visiteur sur 5 a déjà commandé chez vous".
+- **Limits:** numbers only, never who looked; a governorate with fewer than 5 people shows "moins de 5".
+
+## The ordering steps (2026-10-02, drawing `order-desktop.dc.html`, user decisions)
+- **A bare page** (user): no left menu, no right column. A thin bar on top (logo, "Retour au produit",
+  the four step names, "on paie seulement à la livraison", the theme button), one card in the centre,
+  a bar fixed at the bottom (the products, the total, the button). "Commander" in the product window
+  opens it.
+- **One card, two halves** (user: side by side, same card): the four steps on the left, and on the
+  right the **order slip ("bon de commande") that fills itself**: de / pour / quoi / quand, the note,
+  the total on a price tag, a four-part meter; dotted lines stand for what is still missing. At the end
+  it gets its number and the stamp "Commande passée".
+- **The steps** open one after the other; a finished one closes into one line with "Modifier".
+  1. *Le produit:* colour, size or other option (stock checked: an option out of stock is struck),
+     quantity up to the stock, "+ Ajouter un autre produit de <boutique>". **A basket per store**: one
+     order = one store; another store = another order.
+  2. *La livraison:* how (the carrier, the store delivers itself when the buyer is in its region,
+     pickup in the store: paid at pickup), the governorate out of the 24, city, address, the name on
+     the parcel, an optional second number for the delivery person, a short word for the delivery
+     (ready choices or typed; the usual guard). A governorate the store does not deliver to says so and
+     points to pickup.
+  3. *Ce que la boutique verra:* what it sees (the confirmed number, name and address, the buyer's
+     reliability after its confirmation) and what it never sees; for this order only, 14 days; one
+     box to tick. The account's confirmed number is never typed.
+  4. *Vérifier et confirmer:* the recap, the total to give the delivery person, three rules (24 h to
+     confirm, cancelling is free until then, nothing to pay here).
+- **Leaving** ("Retour au produit" or Esc): a question with only two answers (user): "Jeter la commande"
+  or "Annuler, je reste".
+- **New buyers** (user): a new account can place **one order**; until it is finished the page says to
+  wait for the store's confirmation and the end of that order, with a link to it, and the button is
+  off (the basket is kept). Once the first order is finished: no limit. A first order shows a short
+  explanation. "Finished" = the buyer said received, or it became "reçue" alone; a refused or cancelled
+  order frees the buyer.
+- **After confirming:** "Commande passée. À <boutique> de jouer.", the four next steps, "Suivre la
+  commande" (the order's page) and "Retour au Marché".
+- Phone width: the slip goes under the steps, the step names leave the top bar.
+
+## The basket, and the ordering page in its own tab (2026-10-02, user decisions)
+- **Adding to the basket happens in the product window only** (user: no small tick on the cards; the
+  buyer opens the product first). The window's bar has "Ajouter au panier" (then "Dans le panier ✓",
+  a second click takes it out) next to "Commander".
+- **Colour, size, quantity:** chosen in the product window and passed on, or left empty and chosen on
+  the ordering page (step 1 says what is missing and the button waits). "Commander" no longer needs a
+  size first.
+- **The basket** is a button with a count at the top of the Marché ("Panier 3", next to "Livré à") and
+  a panel on the right: the products **grouped by store**; each line has its picture (opens the product),
+  its options (amber when still to choose), quantity, "Retirer"; each store has its total to give the
+  delivery person and its own **"Commander chez <boutique>"**. One store = one order (its carrier, its
+  fee). Only the first store's button is filled red.
+- **The ordering page opens in a new browser tab**; the Marché stays open in the first one. The link
+  carries the products and their options (`order-desktop.html#items=product~colour~option~quantity,…`).
+- **Both tabs agree:** confirming the order takes those products out of the basket; "Jeter la commande"
+  takes them out too and closes the tab; the back button of the ordering page is "Fermer cet onglet".
+  The first tab updates by itself.
+- **New buyer:** one order at a time, so only the first store of the basket can be ordered; the others
+  wait in the basket until the first order is finished.
+- A store that does not deliver to the buyer's governorate: its group says so, the button is off
+  (change the governorate, or choose pickup while ordering).
+- **Look of the ordering page, second pass** (user: more, without breaking what exists): a soft colour
+  glow under the card taken from the product, a perforated edge between the steps and the slip, the open
+  step in a soft panel, joined step chips in the top bar, a tick on the chosen delivery mode, a stock
+  gauge, the route line "de → pour" in the slip, the empty box "ici, le tampon de la commande" that the
+  stamp fills at the end, a four-part progress line and an arrow on the bottom button, the store's chip
+  beside the title.
+
+## Missing the delivery: the warning before confirming (2026-10-02, user asked; details are my proposal)
+- **Where:** the last step of the ordering page ("Vérifier et confirmer"), a block "À lire avant de
+  confirmer": what happens, what is without consequence, and a tick **"Compris. Je serai joignable
+  <jour>, au <numéro confirmé>"**; the "Confirmer la commande" button waits for it. The finished page
+  repeats it in one line ("Gardez votre téléphone près de vous samedi…").
+- **What happens (delivery):** the delivery person calls before coming; absent or unreachable, one more
+  try; then the parcel goes back to the store, which pays both ways, and the order closes as
+  **"colis retourné"**. That fact stays on the account: stores see the counts when they confirm the
+  buyer's next orders ("6 reçues, 1 retournée"); the store can also report it with the return proof (the
+  existing "Signaler" path, a moderator reviews, the buyer can answer). Never public, never a rating.
+- **Pickup:** the store keeps the order 3 days, then puts the product back on sale; the order closes as
+  "non retirée", counted the same way.
+- **Without consequence:** cancelling before the store confirms; telling the store by message to change
+  the day; saying "pas comme annoncé" with a photo (a dispute opens with that proof, nothing is counted);
+  saying the delivery person never came (written next to the fact).
+- **To confirm with the user (my assumptions):** one second try by the carrier; 3 days for a pickup;
+  **two missed parcels without a reason put the account back to one order at a time**, until the next
+  received order; the tick is required.
+- Facts only, as everywhere: counts and order states, no label on the buyer; buyers are still never
+  listed or ranked.
+
+## The store page (2026-10-02, drawing `store-desktop.dc.html`, user decisions)
+- **A mix of a profile and a shop** (user). One page, two views: what everyone sees, and the owner's own
+  view of the same page (no separate editor).
+- **Two kinds of verified stores** (user; backend later):
+  1. a store **with other accounts** (Facebook, Instagram, TikTok, Tayara) is verified by proving it owns
+     them: tag **"Vérifiée"** with the confirmed accounts;
+  2. an **original store**, born on the platform with no other page, is verified by **phone number +
+     e-mail**: tag **"Vérifiée sur TrustLinkTN"**, everywhere, so people know it is verified only here.
+  The two tags do not look the same (filled with the red check / dashed outline with the two rings). A
+  click says exactly what was checked, and for the second kind that nothing was checked elsewhere.
+- **Top:** cover, logo, name, tag, @handle, governorate, since when, bio, what it sells, its confirmed
+  accounts, the business number (shown on a click), **followers (public, the number only)**, products,
+  posts; Suivre (+ "me prévenir des nouveautés"), share, and a menu (verify this store, report with proof).
+- **Facts band, locked:** evidence state, finished orders, "reçu comme sur la photo", answers in, buyers'
+  rating. Kept by TrustLinkTN; the store can neither edit nor hide it. "D'où viennent ces chiffres ?"
+- **Tabs:** Vitrine (pinned products, new ones, most ordered, last post), Produits (search in the store,
+  categories, price, in stock, three orders), Publications (its ads and community posts with the product
+  cards), Acheteurs (photo-match, **stars** and "how it went", reviews of verified purchases with buyer
+  photos; the store can answer once, never delete), Litiges (the public threads about it, with state and
+  outcome), Infos (about, delivery by governorate, returns, when it answers, ready answers, contact,
+  what was verified).
+- **The owner's view:** three modes on the same page: "Ma vue" (tools on: pin up to 3 products, edit,
+  publish, the numbers of each post seen only by the owner), "Modifier" (cover: photo / video / slideshow,
+  logo, bio, description, returns; the usual text guard), "Vue acheteur" (exactly what the public sees).
+  "+ Produit" opens the product window of the dashboard. **Publishing from the page**: text, product card
+  (big or mini), photo or video, into the communities of its categories only.
+- **Display choices** (user: several choices for the whole page; six ready tints, no free colours):
+  layout **Vitrine** (big cover, products first), **Journal** (like a profile: posts first), **Catalogue**
+  (dense, filters on the side); products as grid / list / lookbook; cover photo / video / slideshow; the
+  blocks of the Vitrine can be reordered and hidden. Red stays for action buttons only. The facts band,
+  the reviews and the disputes are always shown.
+- **My choices, to confirm:** 3 pinned products at most; one answer per review; the store's name can not
+  be changed on this page (it would need a new verification); followers' names are not listed.
+- **A new product from the page** (user): "+ Produit", the "Ajouter un produit" tile and, in the composer,
+  "Produit → Nouveau produit" open **the same product window as the dashboard**, over this page. Published
+  or scheduled: the product joins the catalogue and, from the composer, is attached to the post being
+  written. Kept as a draft: nothing shows on the page. The composer still offers the products already online.
+- **The bio adapts to every layout** (user): it has its own full-width row under the name; centred in
+  Journal, full width in Catalogue; in "Modifier" the field grows with the text (no box that scrolls).
+- Reached from: the store's name in the product window; "Profil" in a store's menu. Not yet linked from
+  the basket, the orders, the posts and the dashboard.
+- Next: the buyer profile (much smaller): avatar, nickname, one line, member since, communities, posts
+  and comments; private card "ce que les boutiques voient de vous".
+
+## The store page, second pass (2026-10-02, user decisions)
+- **Search inside the store** (user): a field in the tabs bar, on every tab ("Chercher chez <boutique>",
+  key "/"). Typing goes to the products and filters them (name, category, hashtags).
+- **Products as a grid or as a timeline** (user): "Fil" shows what happened in the store, newest first,
+  grouped by week and month: new product, back in stock, price lowered, sold out. Grid, list and
+  lookbook stay. The owner chooses the default; the buyer can switch.
+- **The facts become a record** (user: much better, creative, professional): a card kept by TrustLinkTN
+  with a serial number and a lock; a **seal** for the evidence state (rings, the words "tenu par
+  TrustLinkTN · pas par la boutique" turning slowly), and one small instrument per number: orders per
+  month (bars), "comme sur la photo" (ten small frames), reply time (a gauge), rating (stars + how the
+  marks are spread). "D'où viennent ces chiffres ?" stays.
+- **Side cards, each one an object that does something** (user: keep cards, make them better):
+  - *Vous et cette boutique* (the buyer alone sees it): his orders there, with their state;
+  - *Livraison chez vous*: a ticket with the route, the fee on a price tag and the delay; the buyer
+    picks his governorate out of the 24 and the ticket changes ("pas livré" + pickup when not served);
+  - *Active aujourd'hui*: the week of reply times with today lit, and the two questions asked the most,
+    answered on the spot;
+  - *Retours et échanges*: a stamp ("Échange sous 7 jours") and what is / is not accepted;
+  - *Hashtags*: hang tags sized by use; a click shows the store's products with that hashtag.
+- **Also added:** once the top is scrolled away, the tabs bar carries the logo, the name and "Suivre";
+  a card says "plus que 3" on low stock; a sold-out product has "Me prévenir quand il revient".
+- Not done, still open ideas: collections made by the store, a "page complète à 80 %" meter for the
+  owner, a phone preview, a store card with a QR code.
+
+## The buyer profile (2026-10-02, drawing `profile-desktop.dc.html`; user: "much less than the store", with credibility)
+- **One profile, three pairs of eyes.** The buyer sees her own profile and can borrow the public's eyes or
+  a store's ("Mon profil / Le public / Une boutique"), so she always knows what each one sees.
+- **Public** (everyone): avatar, nickname, one line, member since, "numéro confirmé" (the fact, never the
+  number), "e-mail confirmé", her posts, her reviews (always "achat vérifié"), her communities, the "utile"
+  she received. **No orders, no parcels, no disputes.**
+- **Credibility = a record of facts ("fiche de fiabilité"), same look as a store's record** (user asked
+  for credibility, deals confirmed and finished): account state (number confirmed), orders **confirmed**
+  (with the months), orders **finished** and how they went ("6 bien passées", 2 in progress, no returned
+  parcel), how fast she says "reçu", reports (only those a moderator reviewed; "against this account: 0",
+  "opened by this account: 1"). Facts and counts only: no score, no label, no rating of the buyer.
+- **Who sees the record** (kept as decided before): the buyer herself, and a store **inside an order
+  confirmed on both sides**, for that order only, with a watermark and a logged view. A store without a
+  confirmed order sees the public profile and a line that says why the record is hidden.
+- **Own view, side:** "Qui voit quoi" (a small table: public / store / you), "Qui a regardé" (which store
+  looked at what, when, for which order), shortcuts (orders, disputes, saved, basket). "Modifier le
+  profil": nickname (unique, one change every 30 days), one line (text guard), a colour out of six.
+- **My proposal, to confirm:** two switches, both off at the start: show **"6 commandes terminées"** on
+  the public profile (that number only), and show the governorate. If the user prefers that finished
+  orders are always public, or never, it is one line to change.
+- A store reaches a buyer's profile from an order; a buyer reaches her own from "Profil" in the menu.
+
+## Hashtags are search keys, not pages (2026-10-02, user correction)
+- **There is no hashtag page** and nobody follows a hashtag. A hashtag is a word of search carried by a
+  product (and written by the store in the product window, 8 at most).
+- **Searching a word in the Marché finds the products that carry it as a hashtag** ("lin" → every product
+  with #lin), besides the names and descriptions. The search says which hashtag it understood.
+- **A hashtag can be clicked:** the click runs that search. In the product window it searches the whole
+  Marché; on a store's page it shows that store's products with the hashtag.
+- Writings in Arabic or Derja of the same hashtag give the same results.
+- This replaces what earlier sections say about "hashtag pages" and "following a hashtag". The store's
+  dashboard keeps its hashtag table (searches, trend, its own products).
+
+## Account menu, tickets to the moderators, settings page (2026-10-02, user decisions)
+- **Account block, bottom left of every page with the left menu** (user): it has a visible border and is
+  a button. A click opens a small menu above it: **Paramètres**, **Contacter un modérateur**,
+  **Se déconnecter** (last, under a line; goes to the sign-in page). Not on the ordering page (no menu)
+  and not for a guest.
+- **"Contacter un modérateur" opens a ticket window on the page where the user is** (user). One window
+  for the whole site. Four questions, with a ticket slip on the left that fills itself:
+  1. the subject: a product, a store, a buyer, a post or a comment, a review, a message of an order, a
+     delivery company, my account, a bug or an idea;
+  2. which one: the ones seen recently, or a pasted link (skipped for "my account" and "a bug or an idea");
+  3. the reason: a list that follows the subject (lookup tables);
+  4. what happened (text guard) and the proof.
+  After sending: a ticket number, the states reçu → en cours → traité, the moderator's answer in the
+  same thread.
+- **Who can report whom** (user): **anyone can report anyone** in a ticket: a buyer can report a store, a
+  buyer or a delivery company; a store too. Proof is required when the ticket is about a store, a buyer
+  or a delivery company; optional for a post, a comment, a review, a message (the content is the proof).
+  The reported side never learns who wrote.
+- **A ticket is not a dispute** (user): tickets are for the platform and the communities. "I did not
+  receive my order" or "not like the photo" is a dispute: the window says so and opens the claim window.
+  This does not change the claim rules (only a verified store files a claim against a buyer about an
+  order, with proof).
+- **Settings page** (`settings-desktop`), one page with a summary on the left and a search ("/"):
+  Compte (nickname, full name, e-mail, phone with SMS code, password, language, dark / light, less
+  motion), Confidentialité (who sees what, the two profile switches, who looked, hidden accounts, my
+  data, delete my account), Notifications (each event × appli / WhatsApp / e-mail, quiet hours),
+  Livraison (addresses with governorate, second number, word for the delivery person), Sécurité (devices,
+  sign out everywhere, alert on a new sign-in), **Mes tickets** (user: inside the settings), Boutique (a
+  store only), Aide. Everything saves by itself ("Enregistré"). On top: the account in one glance, with
+  "compte protégé 3 sur 4".
+- **My choices, to confirm:** a dispute is always shown in the app (that notification cannot be switched
+  off); deleting the account keeps the disputes and their proof without the name, with 14 days to change
+  one's mind; a ticket is answered in less than 48 hours (a setting).
+
+## Settings page, second pass, and the account button (2026-10-02, user decisions)
+- **Account button** (user): an outline only, no card behind it; a small up/down arrow instead of three
+  dots; on hover the outline gets a little light, no fill. Open, **the list and the button are one
+  piece**: no white outline, no line between them, the same thin outline around both, the page's own
+  colour (no bluish card). The list always has the button's exact width.
+- **Settings: one section at a time** (the left list is numbered 01, 02… with a coloured spine), instead
+  of one long page. The search ("/") looks in every section, shows the lines that match with the word
+  highlighted, and each result says which section it belongs to.
+- **The account as an identity card**: avatar or logo, name, the four checks, a line of code text at
+  the bottom like on a real card, and a **lock that closes** as the four checks are done.
+- **Everything saves by itself**: a small stamp "enregistré" lands on the line that changed, and
+  "Annuler" stays five seconds (on the line and in the top bar).
+- **Each kind of setting has its own shape:** language as three tiles with a real sentence (the Arabic
+  one reads right to left); appearance as two small previews of the page; notifications as a mixing desk
+  (one strip per channel, a master switch on each); quiet hours on a round 24-hour clock with a night
+  side and a day side (start and end move by the hour, three ready choices); addresses as parcel labels
+  with a small dot map of Tunisia; devices on a time line with a drawing of each; "who sees what" as three
+  small previews side by side; tickets as paper tickets with a stub and a state stamp; the danger zone
+  inside a hazard-striped frame.
+- **A buyer and a store do not get the same settings** (user):
+  - *Buyer:* Compte, Confidentialité (finished orders and governorate switches, who looked, hidden
+    accounts, my data, delete my account), Notifications (six buyer events), Livraison (addresses, second
+    number, word for the delivery person), Sécurité, Mes tickets, Aide.
+  - *Store:* Compte (the manager's own account: name, e-mail, **sign-in phone**, password), **Boutique**
+    (the accounts whose ownership is proved + "Ajouter un compte" with the ownership challenge, the
+    **business number** with an SMS code, the name locked behind a new verification, what it sells,
+    **pause**, links to its page and its selling rules), Confidentialité (show the business number
+    without a click, public questions on products; the facts record and the follower count locked;
+    **close the store**), Notifications (eight seller events + a morning summary), **Vente et livraison**
+    (pickup and return addresses, pickup on/off, own delivery, and what is set in "Ma boutique"),
+    Sécurité (an SMS code for sensitive actions, always on), Mes tickets, Aide.
+  - The store's selling rules, zones and ready answers stay in "Ma boutique"; the settings page links
+    to them instead of repeating them.
+- **My choices, to confirm:** the sign-in phone of a store is not its business number; closing a store
+  keeps its facts, reviews and disputes visible and can be undone for 30 days; a paused store stays
+  visible but cannot be ordered from.
+
+## The saved page "Enregistrés" (2026-10-02, drawing `saved-desktop.dc.html`, user decisions)
+- **What is kept here:** products, posts, public dispute threads, searches, and the stores the user
+  follows (in their own tab). Everything is private: a store only sees how many people saved its
+  product, never who.
+- **Not just a list: what changed since it was saved.** On a product: the price now against the price
+  when it was saved (with five small bars), "plus que 2", "de retour en stock", "plus en vente". On a
+  post: new comments. On a dispute: a new answer, or the outcome. On a search: new results. A strip on
+  top, "Depuis votre dernière visite", counts these changes and filters on a click; one button removes
+  what is no longer on sale.
+- **Alerts:** per product, "prix" (if the price drops) and "stock" (if it comes back); per search, "new
+  results".
+- **Lists** made by the user ("Cadeaux", "Pour la maison", "Été", a new one in one line); one saved
+  thing can be in several lists. **A private note** on any saved thing.
+- **Look:** each card carries a bookmark ribbon in the colour of its kind (the ribbon removes it, with
+  "Annuler" for five seconds); grid or timeline (by the week / month it was saved); search inside ("/").
+- **To order, the product is opened first**: no "add to basket" from this page (the basket rule).
+- **A store gets the same page plus two things** (user: yes): a tab **"Prix à suivre"** (products of
+  other stores it saved: price now, the week's change, its own nearest product, a price alert; only what
+  any buyer sees; linked to "Veille"), and a line **"Chez vous"** (how many people saved its own products
+  this week; the count only). A store can never save a buyer; drafts stay in "Ma boutique".
+

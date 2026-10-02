@@ -196,3 +196,176 @@ Decided by the user 2026-10-01. No money ever goes through the site.
 - **Alerts:** weekly WhatsApp summary (Monday), low-stock alert.
 - **Tour:** nothing on the backend (front only), except "tour seen" per account.
 
+### Added by "products of any kind + the 24 governorates" (2026-10-02)
+- **Categories as data:** `product_categories` (name fr/ar/en, `has_own_form`, `sensitive`, `forbidden`,
+  default parcel size, default warranty), `category_types`, `category_options` (the two option axes and
+  their allowed values, e.g. size sets, storage sizes, formats), `category_fields` (fixed fact-sheet
+  fields per category), `ready_fields` (the shared list: name, kind = choices or text, choices, unit)
+  and which ones each category proposes first. A product stores its values as rows, not columns.
+- **Product:** condition (lookup: new / used / refurbished), warranty (months + given by), parcel size
+  (lookup), free option (name + values), store's own extra lines; rule: used items need real photos.
+- **Forbidden / sensitive:** refuse a product in a forbidden category; route a sensitive one to a
+  moderator before publication.
+- **Governorates:** `governorates` (24 rows, region, names fr/ar/en, map position); the store's origin
+  governorate; `store_delivery_zones` (store, governorate, delivered yes/no, fee, delay); supplement
+  per parcel size; own delivery and pickup flags; per-product excluded governorates.
+- **Buyer:** default governorate on the account (changeable per order); the price shown on the Marché =
+  price + fee to that governorate + size supplement; products not delivered there are marked and cannot
+  be ordered; filter "delivers to my governorate"; address = governorate + free city + free address.
+- **Marché filters:** by category, by condition, and per-category filters built from the option values
+  and ready fields.
+
+### Added by "sharing a product + how it went" (2026-10-02)
+- **Product in a community post:** `post.product_id`, card shape (lookup: big / mini), the writer's own
+  media (photos, one short video: upload, duration limit, muted autoplay is front only), the buyer's
+  "received" photo for the compare view, `verified_purchase` computed from the orders; the card reads
+  the product's live price and stock; limit of store product posts per community per day (setting);
+  per-community switch "store posts allowed" (host); the text guard also points to "open a dispute".
+  Per-post counters for the store (views → product opened → orders).
+- **How it went, on both sides:** `order_feedback` (order, side, answer, created_at, auto flag); the
+  store's answer is yes / problem (a problem opens the report flow, it stores no bad mark); both answers
+  are hidden until both exist or until the delay (setting, 7 days) passes; a job adds the automatic
+  "went well" for the missing side(s) when the order has no open problem; the buyer's summary
+  ("n orders, all went well") is returned only inside an order confirmed on both sides, never listed.
+- **Marché:** per-category filters from product attributes (brand, storage, material); a store's own
+  categories for its catalogue filter.
+
+### Added by Analyse → Audience (2026-10-02)
+- **View events:** one row per product view with its place (lookup: market feed, community post,
+  search, hashtag page, store page, outside link + referrer kind), the viewer's governorate, the hour;
+  the chain view → sheet opened → order keeps the place of the first view. Append-only; aggregated by
+  a job into daily tables (store x day x place, store x day x governorate, store x weekday x slot).
+- **Per post:** people reached, video plays and plays to the end, interactions (useful, replies, saves,
+  shares), sheets opened, orders; the card shape of the post.
+- **Interactions per store:** saves, shares, questions, new followers; share of viewers who already
+  ordered from the store (a ratio only).
+- **Privacy:** only aggregates leave the API; a cell under 5 people is returned as "fewer than 5".
+- **Community rule:** a community has a kind (category / help); a store's product post is accepted
+  only in a category community, once per day per community (setting).
+
+### Added by the ordering steps (2026-10-02)
+- **Order with several lines:** `order_lines` (product, option values, quantity, unit price); one order
+  = one store; stock checked and reserved per line when the order is placed (released if refused,
+  cancelled or auto-cancelled).
+- **Delivery choice on the order:** mode (lookup: carrier / store's own delivery / pickup), governorate,
+  city, address, recipient name, optional second phone (encrypted like the first), delivery note (text
+  guard), fee computed from the store's zone + parcel-size supplement, estimated day from the zone.
+  Refuse a carrier order to a governorate the store does not serve; own delivery only inside the
+  store's region; pickup always if the store offers it.
+- **Consent record:** what was shared, when, for which order; access closes 14 days after delivery.
+- **First-order rule:** an account whose first order is not finished cannot place another (setting);
+  the API answers with the open order's id so the page can link to it. Finished = received by the buyer
+  or auto-received; refused / cancelled orders do not count.
+- **Draft basket:** kept on the client only; "discard" clears it. Nothing reaches the store before the
+  order is confirmed.
+
+### Added by the basket (2026-10-02)
+- **Basket on the server** (replaces "draft basket kept on the client only"): `basket_lines` (account,
+  product, option values or empty, quantity, added_at), one basket per account, the same on phone and
+  web. Endpoints: list (grouped by store, with each group's fee for the buyer's governorate and whether
+  the store delivers there), add, change quantity / options, remove.
+- A line may have **no option yet**; the order endpoint refuses a line whose product needs an option
+  that is missing (the page asks for it in step 1).
+- **Placing an order from a basket group:** the order takes the chosen lines; they leave the basket in
+  the same transaction; "discard" removes them without creating anything.
+- Stock is **not** reserved by the basket, only when the order is placed; a line whose option or product
+  ran out is flagged when the basket is listed.
+- First-order rule applies per order, so a new account can order one group; the others stay in the
+  basket.
+
+### Added by the missed-delivery warning (2026-10-02)
+- Order end states **returned** (carrier or own delivery; needs the return proof from the store) and
+  **not picked up** (pickup, after the hold time): lookup rows, not enums; the buyer can contest one
+  ("never came", "not as announced" → dispute with the order attached).
+- **Buyer order counts** for a store inside a confirmed order: received / returned / not picked up
+  (counts only).
+- Settings: carrier retries shown (text), pickup hold (3 days), **missed orders before the account goes
+  back to one order at a time (2)**, lifted by the next received order.
+- The order stores the buyer's commitment (ticked, when).
+
+### Added by the store page (2026-10-02)
+- **Two verification kinds** on a store: `social` (existing ownership challenge on at least one linked
+  account) and `native` (no linked account: business number confirmed by SMS + confirmed e-mail). Lookup
+  table, not an enum; every API that returns a store returns the kind, so the tag is the same everywhere.
+  A native store can later add an account and become `social`. Sign-up: the store link becomes optional.
+- **Store profile:** slug, cover (image / video / slideshow of pinned products), logo, bio (160), long
+  description, return policy, pickup place, FAQ; text guard on every field; cover and logo go through
+  the image registry like product photos.
+- **Display settings** (per store, all lookups): layout (vitrine / journal / catalogue), tint (six),
+  product display, order and visibility of the Vitrine blocks, pinned products (max 3, a setting),
+  pinned post.
+- **Public store endpoint** (no sign-in): profile + facts (evidence state, finished orders, photo-match,
+  reply time, delivery time, rating), counts (followers, products, posts), products (search, category,
+  price band, in stock, sort), posts, reviews (filters, sort), dispute threads, delivery zones.
+- **Follow a store:** follow / unfollow, "notify me of new products"; public count, no list of names.
+- **Reviews:** stars + "comme annoncé" + text + photos, only after a finished order; one store answer
+  per review; neither side can delete; "useful" votes. The rating never touches the evidence state.
+- **Store posts from the page:** same post model as communities, restricted to the communities of the
+  store's categories; per-post numbers (views, product clicks, orders) for the owner only.
+
+### Added by the store page, second pass (2026-10-02)
+- **Product events** (append-only): added, back in stock, price changed (old, new), sold out; the public
+  store endpoint returns them for the timeline, grouped by period.
+- **Search inside a store:** name, category and hashtags of its products; hashtag → that store's products.
+- **Facts record:** orders finished per month, the spread of the ratings, average reply time, last time
+  the store was active; a record number.
+- **Delivery quote** for a store and a governorate: fee, delay, or "not delivered" + pickup place.
+- **Restock alert:** a buyer asks to be told when a sold-out product is back (one notification).
+- **The buyer's own orders with a store** (private to the buyer) on the store endpoint.
+- Structured return policy: a short label + accepted / not accepted lines (besides the free text).
+
+### Added by the buyer profile (2026-10-02)
+- **Public profile endpoint:** nickname, bio (120, text guard), colour, member since, the facts "phone
+  confirmed" / "e-mail confirmed", posts, reviews, communities, "useful" received; optional fields the
+  buyer switched on (finished-orders count, governorate).
+- **Buyer record** (never public): orders placed / confirmed / finished / in progress / cancelled before
+  confirmation / returned, how each finished order went, average time to say "received", reviewed
+  reports against the account, disputes opened by the account. Served to the buyer, and to a store only
+  through an order confirmed on both sides (same access window as the phone and the address); each view
+  is logged with the store, the order and the time, and is watermarked.
+- **Access log for the buyer:** who looked at what (record, address, phone), when, for which order.
+- **Profile settings:** nickname change (unique, once every 30 days, a setting), bio, colour, the two
+  visibility switches.
+
+### Hashtags (2026-10-02, corrected)
+- No hashtag page, no "follow a hashtag". Hashtags are indexed with the product: the Marché search
+  matches them (a plain word matches the hashtag of the same spelling; "#word" matches the hashtag only),
+  with the Arabic / Derja writings mapped to one key. The search answer says which hashtag it used.
+
+### Added by the account menu, the tickets and the settings (2026-10-02)
+- **Tickets:** `tickets` (author, subject kind, target type + id or pasted link, reason, text, state
+  received / in progress / done, timestamps) + `ticket_messages` (author or moderator, text) +
+  attachments (same private storage as evidence). Subject kinds and reasons are lookup tables. Proof
+  required for the kinds store / buyer / delivery company. The reported side never sees the author. A
+  moderator queue for tickets, apart from the claims queue. Tickets never touch trust tiers or store
+  facts by themselves; a moderator acts on the content (hide, warn, suspend) with a written reason.
+- **Settings:** change e-mail (code to the new address), change phone (SMS code to the new number,
+  notice to the old one), change password, language, theme, reduce motion; notification preferences
+  (event × channel, quiet hours; disputes always in-app); saved addresses (name, recipient, address,
+  governorate, default), second phone, default delivery note; sessions (list, revoke one, revoke all
+  others), alert on new sign-in; hidden accounts; data export; account deletion (14 days of grace,
+  disputes and evidence kept without the name).
+- **Sign out** endpoint (revoke the current session).
+
+### Added by the settings, second pass (2026-10-02)
+- **Store account vs store:** the manager's sign-in phone and the store's business number are two
+  fields, each changed with its own SMS code; adding a linked account starts the existing ownership
+  challenge; a new store name starts a new verification.
+- **Store states:** paused (visible, not orderable) and closed (products off sale, open orders must
+  finish, facts / reviews / disputes stay; 30 days to reopen). Sensitive actions (business number,
+  closing, removing a linked account) always need an SMS code.
+- **Seller notification events** (lookup): new order, buyer message, product question, new review,
+  dispute or report, low stock, returned parcel, carrier payout; plus a daily morning summary.
+- **Settings search** is client-side; **undo** is a second write of the previous value (no server state).
+
+### Added by the saved page (2026-10-02)
+- **Saved items:** `saved_items` (account, target type: product / post / dispute / search / none for a
+  store which is a follow, target id, saved_at, **price at save time**, private note) + user lists
+  (`saved_lists`, many-to-many). Private to the owner; per product only a count is exposed to its store.
+- **Changes since saved:** price now vs price at save, stock state, "no longer on sale", new comments on
+  a post, new entries or outcome on a dispute, new results of a saved search; a "since last visit" summary.
+- **Alerts:** price drop and back in stock per saved product, new results per saved search (one
+  notification each, through the existing notification preferences).
+- **Store extras:** saved products of other stores with their price history for the week and the store's
+  nearest own product (same data any buyer sees); weekly count of saves of the store's own products.
+

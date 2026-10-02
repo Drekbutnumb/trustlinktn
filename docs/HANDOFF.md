@@ -180,6 +180,64 @@ html is git-ignored; edit only `docs/design/*.dc.html`. Screenshots are not comm
   "paper objects" look, the product window as a modal, hashtags. It was generated once by scripts in the session scratchpad (not
   committed): edit the `.dc.html` directly from now on. Decisions: `docs/decisions.md` "Store dashboard" and "Store dashboard v2".
   Waiting for the user's feedback. Still to draw from this pass: the public page of a hashtag, hashtags on community posts.
+  **2026-10-02, later:** products of any kind (Fashion, Meubles et maison, Électronique et téléphones with their own form; the other
+  categories general with ready choices; état, garantie, parcel size) and the 24 governorates (store: Livraison → Zones et frais;
+  buyer: "Livré à …" on the Marché). Decisions: "Products of any kind + the 24 governorates". The Marché part is in `home-desktop`.
+  Then: a store's menu has no "Commandes" (it is in "Ma boutique"); a product can be shared in a community post (big card / mini card,
+  own video, "annoncé / reçu", "achat vérifié": `home-desktop-community.html`); each side says how a finished order went, shown at the same
+  time, automatic after 7 days (dashboard queue + "Terminées" lane, order's page). Decisions: "Sharing a product, how it went…".
+  Then: Analyse → "Audience" in the dashboard (`dashboard-desktop-analysis-reach.html`): where the products were seen and what each place
+  brings, each post's numbers, governorates, hours, interactions; a store shares products only in the category communities.
+- `docs/design/order-desktop.dc.html` (2026-10-02): the ordering steps, a bare page (no menu, no side column): four steps on the left and
+  the order slip that fills itself on the right, in one card; bottom bar with the total; "jeter / rester" when leaving; a new buyer has one
+  order at a time. Variants: `order-desktop-delivery`, `-data`, `-confirm`, `-done`, `-new`, `-waiting`, `-light`. Decisions: "The ordering
+  steps". Waiting for the user's feedback.
+- **Basket (2026-10-02):** in the Marché (`home-desktop-market.html`): "Ajouter au panier" in the product window only, the "Panier" button
+  with its count, a right panel grouped by store with "Commander chez …" per store; the ordering page opens **in a new tab** with
+  `#items=product~colour~option~quantity,…`; both tabs share the basket (browser storage `tl-demo-cart` in the drawing); the ordering page
+  got its second look pass (variant `order-desktop-light-done` added). Decisions: "The basket, and the ordering page in its own tab".
+  Then: the last step warns about a missed delivery (what happens, what is without consequence, a required "Compris" tick); the page
+  closes its tab only when it was opened as a new tab, otherwise it goes back to the Marché. `order-desktop.dc.html` is now edited
+  directly (its generator is no longer used). Decisions: "Missing the delivery…" (four assumptions to confirm).
+- `docs/design/store-desktop.dc.html` (2026-10-02): **the store page**, a mix of profile and shop. Public view + the owner's own view
+  ("Ma vue" / "Modifier" / "Vue acheteur"), the locked facts band, tabs Vitrine / Produits / Publications / Acheteurs / Litiges / Infos,
+  three layouts (vitrine, journal, catalogue), six tints, products as grid / list / lookbook, cover photo / video / slideshow, the display
+  panel, publishing from the page, and the **two verified tags** ("Vérifiée" by its accounts, "Vérifiée sur TrustLinkTN" for a store born
+  here: number + e-mail). Variants: `store-desktop-products(-list/-look)`, `-posts`, `-buyers`, `-disputes`, `-infos`, `-journal`,
+  `-catalogue`, `-video`, `-slide`, `-tag`, `-light`, `-native(-tag/-disputes/-infos/-light)`, `-owner(-edit/-display/-buyer/-posts/
+  -products/-buyers/-infos-edit/-light)`. Generator: scratchpad `make_store.py` + `st_tpl.py` + `st_logic.py`. Decisions: "The store
+  page". Next: the buyer profile. Waiting for the user's feedback.
+  Second pass the same day: search inside the store (tabs bar), products as grid / **timeline** ("Fil", `-products-time`) / list /
+  lookbook, the facts as a **record with a seal and instruments**, side cards as objects (your orders there, delivery ticket with the
+  24 governorates, active today + top questions, returns stamp, hashtag tags), sticky name + Suivre, low stock, restock alert, the bio
+  on its own row, and **a new product from the page in the dashboard's product window** (opened over the page). Generator parts:
+  `st_tpl.py`, `st_tpl2.py`, `st_logic.py`, `make_store.py`. Decisions: "The store page, second pass".
+- `docs/design/profile-desktop.dc.html` (2026-10-02): **the buyer profile**. Own view with three eyes (Mon profil / Le public / Une
+  boutique), the "fiche de fiabilité" (orders confirmed and finished, how they went, reports: facts only, never public), "Qui voit
+  quoi", "Qui a regardé", edit mode; the public view; a store's view inside a confirmed order (watermarked) and without one (locked).
+  Variants: `profile-desktop-reviews`, `-comms`, `-edit`, `-eye-public(-share)`, `-eye-store`, `-light`, `-public(-light)`, `-store`,
+  `-store-locked`, `-store-light`. Generator: `make_profile.py` + `pf_tpl.py` + `pf_logic.py` (reuses the store page's styles).
+  Decisions: "The buyer profile" (one proposal to confirm: the switch that shows finished orders publicly).
+- **Hashtags (2026-10-02, user correction):** no hashtag page. The Marché search also matches product hashtags; hashtags show in the
+  product window and a click runs the search; the dashboard wording is fixed. Decisions: "Hashtags are search keys, not pages".
+  Next drawing: Enregistrés, then moderator screens, then phone versions.
+- **Account menu + tickets + settings (2026-10-02):** the account block of the left menu is a bordered button on every page (menu:
+  Paramètres, Contacter un modérateur, Se déconnecter); `docs/design/settings-desktop.dc.html` holds the settings page and the ticket
+  window, which every other page opens over itself (`settings-desktop-ticket(-store)(-light).html` in a transparent frame). Variants:
+  `settings-desktop-privacy`, `-notif`, `-delivery`, `-security`, `-tickets`, `-light`, `-store`, `-tickets-store`, `-ticket…`.
+  Generator: `make_settings.py` + `se_tpl.py` + `se_logic.py` + `acct_snip.py` (the shared account menu, applied to the older drawings
+  by `acct_patch.py`; `dashboard-desktop.dc.html` is now edited directly, its generator no longer matches). Decisions: "Account menu,
+  tickets to the moderators, settings page".
+  Second pass the same day: the account button is an outline that becomes one piece with its list; the settings page shows **one
+  section at a time**, with the identity card + lock, per-line "enregistré" stamp and undo, search with highlight, language tiles,
+  appearance previews, notification mixing desk, quiet-hours clock, parcel-label addresses with a dot map, device time line, paper
+  tickets, hazard-framed danger zone; **a buyer and a store get different sections** (`settings-desktop-store-shop`, `-store-privacy`,
+  `-store-notif`, `-store-selling`, `-store-security`, `-store-light`). Decisions: "Settings page, second pass, and the account button".
+- `docs/design/saved-desktop.dc.html` (2026-10-02): **Enregistrés**. Bookmark-ribbon cards for products, posts, disputes, searches and
+  followed stores; what changed since saved; alerts; the user's lists; private notes; grid / timeline; a store also gets "Prix à suivre"
+  and the "Chez vous" line. Variants: `saved-desktop-time`, `-prod`, `-search`, `-shop`, `-light`, `-store`, `-store-watch(-light)`.
+  Generator: `make_saved.py` + `sv_tpl.py` + `sv_logic.py`. Decisions: "The saved page". "Enregistrés" in the left menu opens it from
+  the home, store, profile and settings drawings (not yet from the older ones). Next: moderator screens, then phone versions.
 **Next:** the user's feedback on the dashboard, then the public store page, Enregistrés / Profil, the moderator screens, then the mobile versions; then build: rewrite the evidence + lookup-only hard rules for public threads,
 backend (public feed + thread endpoints, masking), then the screens in `frontend/` from the drawings.
 

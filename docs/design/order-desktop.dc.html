@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TrustLinkTN — commander</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#0A0C10}
+a{color:inherit;text-decoration:none}
+input::placeholder{color:var(--faint)}
+input:focus{outline:2px solid #E70013;outline-offset:0;box-shadow:0 0 0 6px rgba(231,0,19,.16)}
+a:focus-visible,button:focus-visible{outline:2px solid #E70013;outline-offset:2px}
+button{font-family:inherit;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,background .2s ease,color .2s ease,opacity .2s ease,border-color .2s ease}
+button:active{transform:scale(.97)}
+.tl-cta:hover{box-shadow:0 0 0 4px rgba(231,0,19,.18),0 14px 34px rgba(231,0,19,.38)}
+.tl-glass{backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15)}
+.tl-link{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 6px 0 10px;border-radius:8px;border:1px solid transparent;color:var(--muted)!important;font-size:13px!important;font-weight:600!important;text-decoration:none;transition:color .2s ease,background .2s ease,border-color .2s ease}
+.tl-link::after{content:"\203A";font-size:17px;line-height:1;transition:transform .2s ease}
+.tl-link.tl-plain::after{content:none}
+.tl-link:hover{color:var(--text)!important;background:var(--panel2);border-color:var(--line)}
+.tl-link:hover::after{transform:translateX(2px)}
+.tl-spot{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(420px circle at 28% 18%,rgba(231,0,19,.16),transparent 60%)}
+.hm-card:hover .tl-spot{opacity:1}
+.hm-card:hover{box-shadow:var(--shadow-md),0 0 0 1px rgba(231,0,19,.12)!important}
+.hm-ico{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:var(--input);border:1px solid var(--line2);box-sizing:border-box;color:var(--red-text);display:inline-flex;align-items:center;justify-content:center}
+@keyframes tl-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+@keyframes tl-up{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes tl-pop{0%{opacity:0;transform:scale(.7)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes tl-shine{0%{left:-60%}100%{left:130%}}
+@keyframes tl-drop{0%{opacity:0;transform:translateY(-8px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.tl-pulse{animation:tl-pulse 1.4s ease-in-out infinite}
+.tl-up{animation:tl-up .45s ease both}
+.tl-pop{animation:tl-pop .45s .1s cubic-bezier(.2,.9,.3,1.3) both}
+.tl-drop{animation:tl-drop .22s cubic-bezier(.2,.8,.2,1) both}
+.tl-shine{position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);animation:tl-shine 2.6s 1s ease-in-out infinite;pointer-events:none}
+.hm-wrap{position:relative;max-width:1340px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:252px minmax(0,1fr) 336px;gap:36px;box-sizing:border-box}
+.hm-rail{position:sticky;top:0;height:100vh;min-height:720px;max-height:960px;display:flex;flex-direction:column;gap:2px;padding:26px 0 22px;box-sizing:border-box}
+.hm-main{position:relative;min-width:0;padding-bottom:96px}
+.hm-main::before,.hm-main::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent 0,var(--line) 120px,var(--line) calc(100% - 160px),transparent 100%);pointer-events:none}
+.hm-main::before{left:-18px}
+.hm-main::after{right:-18px}
+.hm-bar{padding:26px 0 0}
+.hm-right{min-width:0;padding:26px 0 0;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;align-self:start;max-height:100vh;box-sizing:border-box}
+.hm-right-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;margin:0 -10px;padding:3px 10px 40px;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.hm-right-scroll>*{flex-shrink:0}
+.hm-right-scroll::-webkit-scrollbar{width:6px}.hm-right-scroll::-webkit-scrollbar-thumb{background:var(--line-hi);border-radius:3px}.hm-right-scroll::-webkit-scrollbar-track{background:transparent}
+.hm-hi{position:absolute;left:14px;right:14px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--hi),transparent);pointer-events:none}
+.hm-cta{position:relative;height:48px;box-sizing:border-box;border:1px solid rgba(231,0,19,.5);border-radius:12px;background:transparent;color:var(--text);font-size:16px;font-weight:700;display:flex;align-items:center;gap:14px;padding:0 12px 0 11px;text-decoration:none;transition:background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease}
+.hm-cta-plus{width:26px;height:26px;box-sizing:border-box;border:1.5px solid var(--red-text);border-radius:50%;color:var(--red-text);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:border-color .2s ease,color .2s ease}
+.hm-cta-draft{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s ease}
+.hm-cta:hover,.hm-cta:focus-visible{background:#E70013;border-color:#E70013;color:#FFFFFF!important;box-shadow:0 10px 24px -8px rgba(231,0,19,.5)}
+.hm-cta:hover .hm-cta-plus,.hm-cta:focus-visible .hm-cta-plus{border-color:#FFFFFF;color:#FFFFFF}
+.hm-cta:hover .hm-cta-draft,.hm-cta:focus-visible .hm-cta-draft{color:#FFFFFF}
+.hm-tabbar{display:none}
+.hm-nav:hover{background:var(--panel2)!important;color:var(--text)!important}
+.hm-tab:hover{color:var(--text)!important}
+.hm-ghost:hover{background:var(--panel2)!important;color:var(--text)!important;border-color:var(--line-hi)!important}
+.hm-card{transition:border-color .25s ease,box-shadow .25s ease}
+.hm-card:hover{border-color:var(--line-hi)!important;transform:translateY(-2px)}
+.hm-card{transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
+.tl-gb{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(231,0,19,.85),rgba(231,0,19,0) 42%,var(--hi) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.hm-chip{height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hm-seg{position:relative;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.hm-seg>button{position:relative;height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;font-size:14.5px;font-weight:700;color:var(--muted)}
+.hm-seg>button[aria-pressed="true"]{color:var(--text)}
+.hm-segpill{position:absolute;top:4px;bottom:4px;border-radius:9px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line-hi);transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s ease}
+.hm-cmd:focus-within{border-color:var(--line-hi)!important;box-shadow:0 0 0 4px rgba(231,0,19,.12),var(--shadow-md)!important}
+.hm-cmd input:focus{outline:none;box-shadow:none}
+@keyframes tl-caret{0%,100%{opacity:1}50%{opacity:0}}
+.tl-caret{animation:tl-caret 1s steps(1) infinite}
+.hm-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;border:0;background:transparent;color:var(--text);text-align:left;font-family:inherit}
+.hm-opt[aria-selected="true"],.hm-opt:hover{background:var(--panel2)}
+.hm-go{position:relative;background:linear-gradient(160deg,#E70013,#C4000F);border:0;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(231,0,19,.32);transition:transform .15s ease,box-shadow .2s ease,opacity .2s ease}
+.hm-go:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(231,0,19,.42)}
+.hm-go[aria-disabled="true"]{transform:none;background:var(--panel2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.hm-feed{transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.hm-feed:hover{border-color:color-mix(in srgb,var(--st,var(--line-hi)) 50%,var(--line-hi))!important;box-shadow:var(--shadow-md),inset 3px 0 0 var(--st,transparent),0 0 0 1px color-mix(in srgb,var(--st,var(--line-hi)) 28%,transparent),0 0 12px -7px color-mix(in srgb,var(--st,var(--line-hi)) 35%,transparent)!important}
+.hm-feed.hm-on{border-color:color-mix(in srgb,var(--st,var(--line-hi)) 72%,var(--line-hi))!important;box-shadow:var(--shadow-md),inset 3px 0 0 var(--st,transparent),0 0 0 1px color-mix(in srgb,var(--st,var(--line-hi)) 45%,transparent),0 0 16px -6px color-mix(in srgb,var(--st,var(--line-hi)) 45%,transparent)!important}
+.hm-fog{position:absolute;left:-18px;right:-18px;top:0;height:124px;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,transparent 0,var(--fog) 100%);backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 62%);mask-image:linear-gradient(180deg,transparent 0,#000 62%)}
+.hm-fog::before,.hm-fog::after{content:"";position:absolute;left:-30%;right:-30%;height:92px;border-radius:50%;background:radial-gradient(closest-side,var(--mist),transparent);filter:blur(14px)}
+.hm-fog::before{top:14px;animation:hm-fog 26s ease-in-out infinite alternate}
+.hm-fog::after{top:50px;animation:hm-fog 34s ease-in-out infinite alternate-reverse}
+@keyframes hm-fog{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+.mk-media{position:relative;overflow:hidden}
+.mk-shot{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border:0;padding:0;cursor:zoom-in}
+.mk-shot svg{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.mk-card:hover .mk-shot svg{transform:scale(1.07)}
+.mk-scan{position:absolute;top:0;bottom:0;left:-4px;width:3px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.95),transparent);opacity:0;pointer-events:none}
+.mk-media:hover .mk-scan{animation:mk-scan 1.1s cubic-bezier(.4,0,.2,1) 1}
+@keyframes mk-scan{0%{left:0;opacity:0}12%{opacity:.9}88%{opacity:.9}100%{left:calc(100% - 3px);opacity:0}}
+.mk-tag{display:inline-flex;align-items:baseline;gap:4px;height:34px;padding:0 12px 0 20px;font-family:'JetBrains Mono',monospace;font-weight:700;white-space:nowrap;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);position:relative}
+.mk-tag::before{content:"";position:absolute;left:9px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:currentColor;opacity:.45}
+.mk-bar{transform:translateY(102%);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.mk-g:hover .mk-bar,.mk-g:focus-within .mk-bar{transform:none;opacity:1}
+@media (hover:none){.mk-bar{transform:none;opacity:1}}
+.mk-g .mk-gico{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.mk-g:hover .mk-gico{transform:scale(1.08)}
+.mk-story{display:flex;flex-direction:column;align-items:center;gap:6px;width:68px;padding:0;border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;flex-shrink:0}
+.mk-story:hover{color:var(--text)}
+.pm-zoom{position:relative;overflow:hidden;cursor:zoom-in}
+.pm-zoom svg{transition:transform .3s cubic-bezier(.2,.8,.2,1);transform-origin:var(--zx,50%) var(--zy,50%)}
+.pm-zoom.pm-in svg{transform:scale(2.3)}
+.pm-scroll{scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.pm-stamp{animation:pm-stamp .5s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes pm-stamp{0%{transform:scale(1.5) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+@media (max-width:900px){.pm-box{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-height:100%;overflow-y:auto!important}.pm-gal{height:360px}}
+.mk-photo{position:relative;overflow:hidden}
+.mk-arrow{opacity:0;transition:opacity .2s ease}
+.mk-photo:hover .mk-arrow,.mk-arrow:focus-visible{opacity:1}
+.mk-glass{background:rgba(10,12,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#FFFFFF;border:1px solid rgba(255,255,255,.2)}
+.mk-pop{animation:mk-pop .4s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes mk-pop{0%{transform:scale(.7)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.mk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1180px){.mk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.mk-grid{grid-template-columns:minmax(0,1fr)}}
+.hm-sk{display:inline-block;border-radius:6px;background:linear-gradient(90deg,var(--line2) 0%,var(--line2) 35%,var(--line-hi) 50%,var(--line2) 65%,var(--line2) 100%);background-size:300% 100%;animation:hm-sk 1.5s ease-in-out infinite}
+@keyframes hm-sk{from{background-position:100% 0}to{background-position:0 0}}
+.hm-comp textarea:focus,.hm-comp input:focus{outline:none;box-shadow:none}
+.hm-comp input:focus::placeholder,.hm-comp textarea:focus::placeholder{color:transparent}
+.hm-comp:focus-within{border-color:var(--line-hi)!important}
+.hm-tool{height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;font-family:inherit}
+.hm-comp textarea::placeholder,.hm-comp input::placeholder{color:var(--faint)}
+.hm-kbd{height:20px;padding:0 6px;border:1px solid var(--line);border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);display:inline-flex;align-items:center}
+.hm-fold:hover{background:var(--panel2)!important}
+.hm-thumb{transition:transform .2s ease,border-color .2s ease}
+.hm-thumb:hover{transform:translateY(-2px);border-color:var(--line-hi)!important}
+.hm-row:hover{background:var(--panel2)!important}
+.hm-mask{display:inline-block;vertical-align:-2px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--mask) 0 5px,var(--mask2) 5px 8px)}
+.hm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:1180px){.hm-wrap{grid-template-columns:232px minmax(0,1fr);gap:28px}.hm-right{display:none}.hm-main::before{left:-14px}.hm-main::after{display:none}}
+@media (max-width:900px){.hm-wrap{grid-template-columns:72px minmax(0,1fr);gap:18px;padding:0 16px}.hm-label{display:none!important}.hm-main::before{left:-9px}}
+@media (max-width:640px){.hm-wrap{grid-template-columns:minmax(0,1fr);padding:0 12px}.hm-rail{display:none}.hm-tabbar{display:flex}.hm-main::before{display:none}}
+.dp-k{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;color:var(--faint)}
+.dp-rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.dp-vr{width:1px;height:16px;background:var(--line);flex-shrink:0}
+.hm-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hm-clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hm-pulse{position:relative;animation:hm-pulse 2.4s ease-in-out infinite}
+.hm-pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid #E70013;opacity:0;animation:hm-ring 2.4s ease-out infinite}
+@keyframes hm-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes hm-ring{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+.hm-arm{transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+@media (hover:hover){.hm-sit:not(:hover):not(:focus-within) .hm-arm{background:transparent!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--line-hi)!important}}
+.hm-corner{position:absolute;width:13px;height:13px;border:2px solid #E70013;opacity:0;transition:opacity .25s ease;pointer-events:none}
+.hm-cmd:focus-within .hm-corner{opacity:1}
+.hm-beam{position:absolute;top:6px;bottom:6px;left:8px;width:3px;border-radius:2px;background:linear-gradient(180deg,transparent,#E70013,transparent);opacity:0;pointer-events:none;animation:hm-beam 1.1s cubic-bezier(.4,0,.2,1) 1 both}
+@keyframes hm-beam{0%{left:8px;opacity:0}12%{opacity:.9}88%{opacity:.9}100%{left:calc(100% - 11px);opacity:0}}
+.hm-open{cursor:pointer}
+.hm-open:hover h3{text-decoration:underline;text-decoration-color:var(--line-hi);text-underline-offset:4px}
+.cm-bar{display:block;transform-origin:bottom;animation:cm-grow .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cm-grow{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.cm-in{width:100%;box-sizing:border-box;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--text);font-family:inherit;font-size:13.5px}
+.cm-in:focus{outline:none;border-color:var(--line-hi);box-shadow:0 0 0 4px rgba(231,0,19,.12)}
+.pc-big{position:relative;margin-top:12px;border:1px solid var(--line-hi);border-radius:18px;background:var(--card);overflow:hidden;box-shadow:0 30px 60px -48px var(--glow,transparent)}
+.pc-mini{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;margin-top:12px;border:1px solid var(--line-hi);border-radius:14px;background:var(--input);overflow:hidden;transition:border-color .2s ease,transform .2s ease}
+.pc-mini:hover{transform:translateY(-1px)}
+.pc-range{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.pc-glass{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 4px;border-radius:999px;background:rgba(10,12,16,.5);backdrop-filter:blur(6px);color:#fff;font-size:12px;font-weight:700}
+.pc-tagw{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:rgba(10,12,16,.55);color:#fff;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.1em}
+.pc-stamp{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1.5px solid #fff;border-radius:6px;background:rgba(10,12,16,.45);color:#fff;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;transform:rotate(-3deg)}
+@keyframes pc-play{from{width:0}to{width:100%}}
+.oc-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:64px;padding:0 28px;border-bottom:1px solid var(--line2);background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px)}
+.oc-wrap{position:relative;max-width:1100px;margin:0 auto;padding:26px 24px 150px}
+.oc-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 388px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--shadow-md),0 70px 140px -80px var(--glow,transparent);overflow:hidden}
+.oc-form{min-width:0;padding:24px 28px 14px}
+.oc-label{position:relative;min-width:0;padding:22px 22px 24px 30px;background:radial-gradient(circle at 0 11px,var(--bg) 0 3px,transparent 3.6px) left top/100% 22px repeat-y,var(--input);border-left:0}
+.oc-label::before,.oc-label::after{content:"";position:absolute;left:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.oc-label::before{top:-11px}.oc-label::after{bottom:-11px}
+.oc-step{position:relative;padding:0 0 20px 48px}
+.oc-step::before{content:"";position:absolute;left:15px;top:36px;bottom:2px;width:2px;background:repeating-linear-gradient(180deg,var(--line-hi) 0 4px,transparent 4px 9px)}
+.oc-step.oc-done::before{background:var(--text)}
+.oc-step:last-of-type::before{display:none}
+.oc-node{position:absolute;left:0;top:0;width:32px;height:32px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700}
+.oc-in{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--input);color:var(--text);font-family:inherit;font-size:14px;transition:border-color .2s ease,box-shadow .2s ease}
+.oc-in:focus{outline:none;border-color:var(--line-hi);box-shadow:0 0 0 4px rgba(231,0,19,.12)}
+.oc-mode{display:block;width:100%;box-sizing:border-box;min-height:86px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .2s ease,background .2s ease,transform .2s ease}
+.oc-mode:hover{border-color:var(--line-hi);transform:translateY(-1px)}
+.oc-mode[aria-pressed="true"]{border-color:var(--text);background:var(--panel2);box-shadow:inset 3px 0 0 #E70013}
+.oc-mode[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none}
+.oc-q{width:30px;height:30px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:17px;line-height:1;cursor:pointer}
+.oc-q:hover{background:var(--panel2)}
+.oc-sw{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--card-solid);cursor:pointer;box-shadow:0 0 0 1px var(--line-hi);transition:transform .15s ease}
+.oc-sw:hover{transform:scale(1.1)}
+.oc-sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--text)}
+.oc-sk{display:block;height:9px;border-radius:5px;background:repeating-linear-gradient(90deg,var(--line-hi) 0 5px,transparent 5px 10px);opacity:.75}
+.oc-bars{display:block;height:28px;opacity:.5;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 6px,transparent 6px 7px,currentColor 7px 8px,transparent 8px 11px)}
+.oc-lrow{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line-hi)}
+.oc-box{padding:13px 15px;border:1px solid var(--line2);border-radius:14px;background:var(--input)}
+.oc-miss{position:relative;margin-top:12px;padding:14px 16px 14px 20px;border:1px solid var(--line-hi);border-radius:14px;background:var(--input);overflow:hidden}
+.oc-miss::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:repeating-linear-gradient(180deg,var(--warn-text) 0 10px,transparent 10px 15px)}
+.oc-missgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.oc-missok{align-self:start;padding:11px 13px;border:1px dashed var(--line-hi);border-radius:12px}
+@media (max-width:720px){.oc-missgrid{grid-template-columns:minmax(0,1fr)}}
+.oc-bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card-solid) 90%,transparent);backdrop-filter:blur(14px)}
+.oc-stamp{display:inline-flex;flex-direction:column;align-items:center;padding:8px 16px;border:3px solid currentColor;border-radius:10px;font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-7deg);animation:oc-thud .45s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes oc-thud{0%{transform:rotate(-7deg) scale(2.2);opacity:0}60%{transform:rotate(-7deg) scale(.93);opacity:1}100%{transform:rotate(-7deg) scale(1)}}
+.oc-veil{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,8,12,.6);backdrop-filter:blur(6px);animation:oc-fade .2s ease both}
+@keyframes oc-fade{from{opacity:0}to{opacity:1}}
+.oc-tstep{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 6px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.oc-tstep[aria-current="step"]{color:var(--text);font-weight:700;background:var(--panel2)}
+.oc-tstep[aria-disabled="true"]{cursor:default}
+.oc-open>.tl-up{padding:16px 18px;border:1px solid var(--line2);border-radius:18px;background:color-mix(in srgb,var(--input) 70%,transparent)}
+.oc-tstep+.oc-tstep{position:relative;margin-left:18px}
+.oc-tstep+.oc-tstep::before{content:"";position:absolute;left:-17px;top:50%;width:16px;height:2px;margin-top:-1px;border-radius:1px;background:var(--line-hi)}
+.oc-mode{position:relative}
+.oc-tickc{position:absolute;right:9px;top:9px;width:18px;height:18px;border-radius:50%;background:var(--text);color:var(--bg);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.6);transition:opacity .2s ease,transform .2s cubic-bezier(.2,1.4,.4,1)}
+.oc-mode[aria-pressed="true"] .oc-tickc{opacity:1;transform:none}
+.oc-batt{position:relative;display:inline-block;width:30px;height:11px;box-sizing:border-box;border-radius:4px;border:1px solid var(--line-hi);overflow:hidden;flex-shrink:0}
+.oc-batt>span{position:absolute;left:0;top:0;bottom:0;background:var(--text)}
+.oc-ghost{display:flex;align-items:center;justify-content:center;height:60px;border:1.5px dashed var(--line-hi);border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.12em;color:var(--faint);transform:rotate(-4deg)}
+.oc-prog{display:flex;gap:4px;max-width:1100px;margin:0 auto;padding:0 24px}
+.oc-prog>span{flex:1;height:3px;border-radius:0 0 3px 3px;transition:background .3s ease}
+@media (max-width:980px){.oc-card{grid-template-columns:minmax(0,1fr)}.oc-label{border-top:1.5px dashed var(--line-hi);background:var(--input)}.oc-label::before,.oc-label::after{display:none}.oc-tsteps{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hm-pulse{animation:hm-pulse 2.8s ease-in-out infinite!important}}
+</style>
+</helmet>
+<div style="{{themeStyle}}">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 560px; background: var(--top-glow); pointer-events: none"></div>
+
+
+  <header class="oc-top">
+    <a href="home-desktop-market.html" aria-label="TrustLinkTN — accueil" style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; color: var(--text)">
+        <svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true" style="flex-shrink: 0"><rect x="2" y="9" width="18" height="16" rx="8" stroke="#E70013" stroke-width="2.6"></rect><rect x="14" y="9" width="18" height="16" rx="8" stroke="currentColor" stroke-width="2.6"></rect></svg>
+        <span class="hm-label" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">TrustLink<span style="color: var(--red-text)">TN</span></span>
+        <svg class="hm-label" width="24" height="16" viewBox="0 0 300 200" aria-hidden="true" style="border-radius: 3px; flex-shrink: 0"><rect width="300" height="200" fill="#E70013"></rect><circle cx="150" cy="100" r="50" fill="#FFFFFF"></circle><circle cx="150" cy="100" r="38" fill="#E70013"></circle><circle cx="160" cy="100" r="30" fill="#FFFFFF"></circle><polygon points="164,84 167.8,94.8 179.2,95.1 170.1,102 173.4,112.9 164,106.4 154.6,112.9 157.9,102 148.8,95.1 160.2,94.8" fill="#E70013"></polygon></svg>
+      </a>
+    <button type="button" onClick="{{back}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>{{backLabel}}</button>
+    <span style="flex: 1"></span>
+    <nav class="oc-tsteps" aria-label="Étapes de la commande" style="display: flex; align-items: center; gap: 2px"><sc-for list="{{tsteps}}" as="ts" hint-placeholder-count="4"><button type="button" class="oc-tstep" aria-current="{{ts.cur}}" aria-disabled="{{ts.off}}" onClick="{{ts.go}}"><span aria-hidden="true" style="{{ts.dot}}">{{ts.mark}}</span>{{ts.label}}</button></sc-for></nav>
+    <span style="flex: 1"></span>
+    <span class="hm-chip" style="height: 28px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.shield}}"></path></svg>on paie seulement à la livraison</span>
+    <button type="button" onClick="{{toggleTheme}}" aria-label="Changer de thème" title="Changer de thème" class="hm-ghost" style="width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{themeIcon}}"></path></svg></button>
+  </header>
+
+  <main class="oc-wrap" id="main">
+    <div style="display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px">
+      <div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1">{{pageTitle}}</h1><p style="margin: 6px 0 0; font-size: 14px; color: var(--muted)">{{pageSub}}</p></div>
+      <span style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); flex-shrink: 0"><span aria-hidden="true" style="{{shop.logo}}">{{shop.ini}}</span><strong style="font-size: 14px">{{shop.name}}</strong><span role="img" aria-label="Propriétaire vérifié" style="display: flex; color: var(--red-text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.verify}}"></path></svg></span><span style="font-size: 12.5px; color: var(--muted)">{{shop.level}} · expédie depuis {{shop.gov}}</span></span>
+    </div>
+    <div class="oc-card" style="{{cardStyle}}">
+      <div class="oc-form">
+        <sc-if value="{{notDone}}" hint-placeholder-val="{{true}}">
+            <section class="oc-step {{s1.cls}}" aria-label="Le produit">
+              <span aria-hidden="true" class="oc-node" style="{{s1.node}}">{{s1.mark}}</span>
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 32px"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: {{s1.tc}}">Le produit</h2><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted)">{{s1.sum}}</span><sc-if value="{{s1.canEdit}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{s1.edit}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit">Modifier</button></sc-if></div>
+              <sc-if value="{{s1.open}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="margin-top: 12px"><sc-for list="{{lines}}" as="ln" hint-placeholder-count="1"><div style="display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line2)">
+                  <span aria-hidden="true" style="{{ln.thumb}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ln.icon}}"></path></svg></span>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ln.name}}</div><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700">{{ln.total}}</span><sc-if value="{{ln.canDrop}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{ln.drop}}" aria-label="{{ln.dropAria}}" class="hm-ghost" style="width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if></div>
+                    <sc-if value="{{ln.hasColors}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 10px; margin-top: 9px"><span style="width: 86px; font-size: 12.5px; color: var(--muted)">Couleur</span><div style="display: flex; align-items: center; gap: 7px"><sc-for list="{{ln.colors}}" as="co" hint-placeholder-count="2"><button type="button" class="oc-sw" aria-pressed="{{co.on}}" aria-label="{{co.name}}" title="{{co.name}}" onClick="{{co.pick}}" style="{{co.style}}"></button></sc-for><span style="margin-left: 4px; font-size: 12.5px; font-weight: 700">{{ln.colorName}}</span></div></div></sc-if>
+                    <sc-if value="{{ln.hasOpts}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; gap: 10px; margin-top: 9px"><span style="width: 86px; font-size: 12.5px; color: var(--muted)">{{ln.optLabel}}</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ln.opts}}" as="op" hint-placeholder-count="3"><button type="button" aria-pressed="{{op.on}}" aria-disabled="{{op.off}}" onClick="{{op.pick}}" title="{{op.title}}" class="hm-ghost" style="{{op.style}}">{{op.label}}</button></sc-for></div></div></sc-if>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 9px"><span style="width: 86px; font-size: 12.5px; color: var(--muted)">Quantité</span><span style="display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 11px"><button type="button" class="oc-q" onClick="{{ln.minus}}" aria-label="Une de moins">−</button><strong style="min-width: 22px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px">{{ln.q}}</strong><button type="button" class="oc-q" onClick="{{ln.plus}}" aria-label="Une de plus">+</button></span><span aria-hidden="true" class="oc-batt"><span style="{{ln.batt}}"></span></span><span style="font-size: 12.5px; color: {{ln.stockColor}}">{{ln.stock}}</span></div>
+                  </div>
+                </div></sc-for>
+                <sc-if value="{{linesEmpty}}" hint-placeholder-val="{{false}}"><div class="oc-box" style="text-align: center; padding: 26px 16px; font-size: 14px; color: var(--muted)">Votre commande est vide. <a href="home-desktop-market.html" style="font-weight: 700; color: var(--text); text-decoration: underline; text-underline-offset: 3px">Retour au Marché</a></div></sc-if>
+                <div style="margin-top: 12px"><button type="button" onClick="{{toggleAdd}}" aria-expanded="{{addOpen}}" class="hm-ghost" style="height: 38px; padding: 0 13px; border: 1px dashed var(--line-hi); border-radius: 11px; background: transparent; color: var(--text); font-family: inherit; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Ajouter un autre produit de {{shop.name}}</button></div>
+                <sc-if value="{{addOpen}}" hint-placeholder-val="{{false}}"><div class="tl-up oc-box" style="margin-top: 8px; padding: 6px"><sc-for list="{{adds}}" as="ad" hint-placeholder-count="3"><button type="button" onClick="{{ad.pick}}" class="hm-row" style="display: flex; align-items: center; gap: 11px; width: 100%; box-sizing: border-box; padding: 7px 9px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-family: inherit; text-align: left"><span aria-hidden="true" style="{{ad.thumb}}"></span><span style="flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ad.name}}</span><span style="font-size: 12px; color: var(--muted)">{{ad.cat}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700">{{ad.price}}</span></button></sc-for></div></sc-if>
+                <p style="margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--faint)">Une commande = une boutique. Pour acheter chez une autre boutique, ce sera une autre commande.</p></div></sc-if>
+            </section>
+            <section class="oc-step {{s2.cls}}" aria-label="La livraison">
+              <span aria-hidden="true" class="oc-node" style="{{s2.node}}">{{s2.mark}}</span>
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 32px"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: {{s2.tc}}">La livraison</h2><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted)">{{s2.sum}}</span><sc-if value="{{s2.canEdit}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{s2.edit}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit">Modifier</button></sc-if></div>
+              <sc-if value="{{s2.open}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="margin-top: 12px"><div class="dp-k">COMMENT</div>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px"><sc-for list="{{modes}}" as="md" hint-placeholder-count="3"><button type="button" class="oc-mode" aria-pressed="{{md.on}}" aria-disabled="{{md.off}}" onClick="{{md.pick}}"><span aria-hidden="true" class="oc-tickc">✓</span><span style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700"><span style="display: flex; color: var(--muted)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{md.icon}}"></path></svg></span>{{md.label}}</span><span style="display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: var(--muted)">{{md.sub}}</span><span style="display: block; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700; color: {{md.pc}}">{{md.price}}</span></button></sc-for></div>
+                <sc-if value="{{needAddr}}" hint-placeholder-val="{{false}}"><div class="dp-k" style="margin-top: 16px">OÙ</div>
+                <div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px; margin-top: 8px">
+                  <div data-gov="1" style="position: relative"><button type="button" onClick="{{flipGov}}" aria-expanded="{{govOpen}}" class="oc-in hm-ghost" style="display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path></svg><span style="flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{gov}}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{govOpen}}" hint-placeholder-val="{{false}}"><div class="tl-up" role="listbox" aria-label="Votre gouvernorat" style="position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: 430px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 14px; background: var(--card-solid); box-shadow: var(--shadow-md)"><sc-for list="{{regs}}" as="rg" hint-placeholder-count="7"><div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 5px 0"><span style="padding-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--muted)">{{rg.name}}</span><span style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{rg.govs}}" as="gv" hint-placeholder-count="3"><button type="button" role="option" aria-selected="{{gv.on}}" onClick="{{gv.pick}}" class="hm-ghost" style="{{gv.style}}">{{gv.label}}</button></sc-for></span></div></sc-for></div></sc-if></div>
+                  <input class="oc-in" type="text" value="{{city}}" onChange="{{onCity}}" placeholder="Ville ou délégation" aria-label="Ville ou délégation">
+                </div>
+                <input class="oc-in" type="text" value="{{addr}}" onChange="{{onAddr}}" placeholder="Adresse : rue, numéro, étage, un repère" aria-label="Adresse" style="margin-top: 8px">
+                <sc-if value="{{notServed}}" hint-placeholder-val="{{false}}"><div role="alert" class="tl-up" style="display: flex; gap: 9px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--warn-text); border-radius: 12px; background: var(--warn-bg); font-size: 13px; line-height: 1.45"><span style="display: flex; margin-top: 1px; color: var(--warn-text)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.truck}}"></path></svg></span><span><strong>{{shop.name}} ne livre pas dans ce gouvernorat.</strong> Choisissez « Retrait en boutique », ou un autre gouvernorat.</span></div></sc-if>
+                <div class="dp-k" style="margin-top: 16px">POUR QUI</div>
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px">
+                  <input class="oc-in" type="text" value="{{name}}" onChange="{{onName}}" placeholder="Le nom sur le colis" aria-label="Le nom sur le colis">
+                  <input class="oc-in" type="text" inputmode="tel" value="{{phone2}}" onChange="{{onPhone2}}" placeholder="Un 2e numéro pour le livreur (facultatif)" aria-label="Un deuxième numéro pour le livreur, facultatif" style="font-family: 'JetBrains Mono', monospace; font-size: 13px">
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted)"><span style="display: flex; color: var(--green)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></span>Votre numéro confirmé part avec la commande : <strong style="font-family: 'JetBrains Mono', monospace; color: var(--text)">+216 •• ••• 418</strong> · vous n'avez rien à taper.</div>
+                </sc-if><sc-if value="{{isPickup}}" hint-placeholder-val="{{false}}"><div class="oc-box tl-up" style="display: flex; gap: 11px; margin-top: 14px"><span style="display: flex; margin-top: 2px; color: var(--muted)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path></svg></span><div style="font-size: 13.5px; line-height: 1.5"><strong>{{shop.pick}}.</strong> Du lundi au samedi, de 10 h à 18 h. La boutique vous écrit quand c'est prêt. Vous payez sur place, au retrait : rien avant.<div style="margin-top: 8px"><input class="oc-in" type="text" value="{{name}}" onChange="{{onName}}" placeholder="Le nom de la personne qui vient" aria-label="Le nom de la personne qui vient" style="max-width: 320px"></div></div></div></sc-if>
+                <sc-if value="{{hasNote}}" hint-placeholder-val="{{true}}"><div class="dp-k" style="margin-top: 16px">UN MOT POUR LA LIVRAISON · facultatif</div>
+                <div style="margin-top: 8px"><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{notes}}" as="nt" hint-placeholder-count="3"><button type="button" aria-pressed="{{nt.on}}" aria-disabled="{{nt.off}}" onClick="{{nt.pick}}" title="{{nt.title}}" class="hm-ghost" style="{{nt.style}}">{{nt.label}}</button></sc-for></div></div>
+                <input class="oc-in" type="text" value="{{note}}" onChange="{{onNote}}" placeholder="ou écrivez-le : l'interphone ne marche pas, appelez en arrivant" aria-label="Un mot pour la livraison" style="margin-top: 8px"></sc-if>
+                <sc-if value="{{noteBad}}" hint-placeholder-val="{{false}}"><div role="alert" style="margin-top: 6px; font-size: 12.5px; color: var(--red-text)">Pas d'autre numéro ni d'étiquette ici.</div></sc-if></div></sc-if>
+            </section>
+            <section class="oc-step {{s3.cls}}" aria-label="Ce que la boutique verra">
+              <span aria-hidden="true" class="oc-node" style="{{s3.node}}">{{s3.mark}}</span>
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 32px"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: {{s3.tc}}">Ce que la boutique verra</h2><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted)">{{s3.sum}}</span><sc-if value="{{s3.canEdit}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{s3.edit}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit">Modifier</button></sc-if></div>
+              <sc-if value="{{s3.open}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="margin-top: 12px"><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px">
+                  <div class="oc-box"><div class="dp-k" style="color: var(--green)">LA BOUTIQUE VERRA</div><sc-for list="{{sees}}" as="se" hint-placeholder-count="3"><div style="display: flex; gap: 9px; margin-top: 9px; font-size: 13px; line-height: 1.4"><span style="display: flex; margin-top: 2px; color: var(--green)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></span><span><strong>{{se.k}}</strong><br><span style="color: var(--muted)">{{se.v}}</span></span></div></sc-for></div>
+                  <div class="oc-box"><div class="dp-k">ELLE NE VERRA JAMAIS</div><sc-for list="{{nevers}}" as="nv" hint-placeholder-count="4"><div style="display: flex; gap: 9px; margin-top: 9px; font-size: 13px; line-height: 1.4; color: var(--muted)"><span style="display: flex; margin-top: 2px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>{{nv.t}}</div></sc-for></div>
+                </div>
+                <p style="margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted)">Pour cette commande seulement, jusqu'à 14 jours après la livraison. Chaque fois que la boutique regarde votre adresse, c'est enregistré.</p>
+                <button type="button" role="checkbox" aria-checked="{{agree}}" onClick="{{flipAgree}}" class="hm-ghost" style="{{agreeStyle}}"><span aria-hidden="true" style="{{agreeBox}}">{{agreeMark}}</span><span style="text-align: left">Je donne mon numéro et mon adresse à {{shop.name}}, pour cette commande.</span></button></div></sc-if>
+            </section>
+            <section class="oc-step {{s4.cls}}" aria-label="Vérifier et confirmer">
+              <span aria-hidden="true" class="oc-node" style="{{s4.node}}">{{s4.mark}}</span>
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 32px"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: {{s4.tc}}">Vérifier et confirmer</h2><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted)">{{s4.sum}}</span><sc-if value="{{s4.canEdit}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{s4.edit}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit">Modifier</button></sc-if></div>
+              <sc-if value="{{s4.open}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="margin-top: 12px"><div class="oc-box"><sc-for list="{{recap}}" as="rc" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13.5px"><span style="color: var(--muted)">{{rc.k}}</span><strong style="text-align: right">{{rc.v}}</strong></div></sc-for><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line-hi)"><span style="font-size: 14px; font-weight: 700">{{payLabel}}</span><span class="mk-tag" style="height: 38px; padding: 0 14px 0 22px; background: var(--text); color: var(--bg)"><span style="font-size: 22px">{{total}}</span><span style="font-size: 12px">DT</span></span></div></div>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px"><sc-for list="{{rules}}" as="ru" hint-placeholder-count="3"><div style="display: flex; gap: 9px"><span style="display: flex; margin-top: 2px; color: var(--muted)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ru.icon}}"></path></svg></span><span style="font-size: 12.5px; line-height: 1.45; color: var(--muted)"><strong style="display: block; font-size: 13px; color: var(--text)">{{ru.k}}</strong>{{ru.v}}</span></div></sc-for></div>
+                <div class="oc-miss">
+                  <div class="dp-k" style="color: var(--warn-text)">À LIRE AVANT DE CONFIRMER</div>
+                  <div style="margin-top: 5px; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.01em">{{missTitle}}</div>
+                  <div class="oc-missgrid">
+                    <div><sc-for list="{{missRows}}" as="mr" hint-placeholder-count="4"><div style="position: relative; display: flex; gap: 12px; padding-bottom: 12px"><span aria-hidden="true" style="{{mr.line}}"></span><span aria-hidden="true" style="{{mr.node}}">{{mr.mark}}</span><div style="min-width: 0"><div style="font-size: 13.5px; font-weight: 700; line-height: 1.35">{{mr.k}}</div><div style="margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--muted)">{{mr.v}}</div></div></div></sc-for></div>
+                    <div class="oc-missok"><div class="dp-k" style="color: var(--green)">SANS CONSÉQUENCE</div><sc-for list="{{missOks}}" as="mo" hint-placeholder-count="3"><div style="display: flex; gap: 8px; margin-top: 9px; font-size: 12.5px; line-height: 1.45"><span style="display: flex; margin-top: 3px; color: var(--green)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></span><span>{{mo.t}}</span></div></sc-for></div>
+                  </div>
+                  <button type="button" role="checkbox" aria-checked="{{promise}}" onClick="{{flipPromise}}" class="hm-ghost" style="{{promiseStyle}}"><span aria-hidden="true" style="{{promiseBox}}">{{promiseMark}}</span><span style="text-align: left">{{missTick}}</span></button>
+                </div>
+                <sc-if value="{{isFirst}}" hint-placeholder-val="{{false}}"><div class="oc-box" style="display: flex; gap: 10px; margin-top: 12px"><span style="display: flex; margin-top: 1px; color: var(--muted)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.shield}}"></path></svg></span><span style="font-size: 13px; line-height: 1.5"><strong>C'est votre première commande.</strong> <span style="color: var(--muted)">Une seule à la fois pour commencer : quand celle-ci est terminée, il n'y a plus de limite. C'est ce qui protège les boutiques des fausses commandes.</span></span></div></sc-if>
+                <sc-if value="{{blocked}}" hint-placeholder-val="{{false}}"><div role="alert" class="oc-box" style="display: flex; gap: 10px; margin-top: 12px; border-color: var(--warn-text); background: var(--warn-bg)"><span style="display: flex; margin-top: 1px; color: var(--warn-text)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.clock}}"></path></svg></span><span style="font-size: 13px; line-height: 1.5"><strong>Votre première commande est encore en cours (#TM-0412).</strong> Attendez que la boutique la confirme et qu'elle soit terminée : après, vous commandez autant que vous voulez. Votre panier reste ici en attendant. <a href="orders-desktop-placed.html" style="font-weight: 700; text-decoration: underline; text-underline-offset: 3px">Voir cette commande</a></span></div></sc-if></div></sc-if>
+            </section></sc-if>
+        <sc-if value="{{done}}" hint-placeholder-val="{{false}}"><div class="tl-up" style="padding-bottom: 12px">
+          <div class="dp-k" style="color: var(--green)">C'EST FAIT</div>
+          <div style="margin-top: 6px; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15">Commande passée. À {{shop.name}} de jouer.</div>
+          <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted)">Vous n'avez rien payé. La boutique a 24 heures pour confirmer ; d'ici là, vous pouvez annuler sans rien expliquer.</p>
+          <div style="margin-top: 18px"><sc-for list="{{nexts}}" as="nx" hint-placeholder-count="4"><div style="position: relative; display: flex; gap: 14px; padding-bottom: 16px"><span aria-hidden="true" style="{{nx.line}}"></span><span aria-hidden="true" style="{{nx.node}}">{{nx.mark}}</span><div><div style="font-size: 14.5px; font-weight: 700">{{nx.k}}</div><div style="font-size: 13px; color: var(--muted)">{{nx.v}}</div></div></div></sc-for></div>
+          <div class="oc-miss" style="margin: 0 0 16px; font-size: 13px; line-height: 1.5"><strong>{{doneWarnK}}</strong> <span style="color: var(--muted)">{{doneWarnV}}</span></div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px"><a href="orders-desktop-placed.html" class="hm-go" style="display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; text-decoration: none">Suivre la commande</a><button type="button" onClick="{{back}}" class="hm-ghost" style="height: 44px; padding: 0 16px; border: 1px solid var(--line-hi); border-radius: 12px; background: transparent; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 700">{{backLabel}}</button></div>
+        </div></sc-if>
+      </div>
+      <aside class="oc-label" aria-label="Le bon de commande, rempli au fur et à mesure">
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><div class="dp-k" style="color: var(--red-text)">BON DE COMMANDE</div><div style="margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700">{{lb.no}}</div></div><div style="width: 132px; color: var(--text)"><span aria-hidden="true" class="oc-bars"></span></div></div>
+            <div class="oc-lrow" style="margin-top: 12px"><span class="dp-k" style="width: 54px; padding-top: 3px">DE</span><div style="flex: 1; min-width: 0"><div style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700"><span aria-hidden="true" style="{{lb.logo}}">{{shop.ini}}</span>{{shop.name}}<span role="img" aria-label="Propriétaire vérifié" style="display: flex; color: var(--red-text)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.verify}}"></path></svg></span></div><div style="font-size: 12px; color: var(--muted)">{{shop.gov}} · {{shop.level}}</div></div></div>
+            <div style="display: flex; align-items: center; gap: 8px; padding: 9px 0 3px 64px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted)"><span>{{shop.gov}}</span><span aria-hidden="true" style="flex: 1; height: 0; border-top: 1.5px dotted var(--line-hi)"></span><span style="display: flex; color: var(--text)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{lb.routeIcon}}"></path></svg></span><span aria-hidden="true" style="flex: 1; height: 0; border-top: 1.5px dotted var(--line-hi)"></span><span style="font-weight: 700; color: var(--text)">{{lb.toGov}}</span></div>
+            <div class="oc-lrow"><span class="dp-k" style="width: 54px; padding-top: 3px">POUR</span><div style="flex: 1; min-width: 0"><sc-if value="{{lb.hasTo}}" hint-placeholder-val="{{true}}"><div class="tl-up"><div style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{lb.name}}</div><div style="font-size: 12.5px; color: var(--muted)">{{lb.place}}</div><div style="font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{lb.addr}}</div></div></sc-if><sc-if value="{{lb.noTo}}" hint-placeholder-val="{{false}}"><span class="oc-sk" style="width: 62%"></span><span class="oc-sk" style="width: 84%; margin-top: 7px"></span><span class="oc-sk" style="width: 46%; margin-top: 7px"></span></sc-if></div></div>
+            <div class="oc-lrow"><span class="dp-k" style="width: 54px; padding-top: 3px">QUOI</span><div style="flex: 1; min-width: 0"><sc-for list="{{lb.lines}}" as="ll" hint-placeholder-count="1"><div class="tl-up" style="display: flex; gap: 8px; padding: 2px 0; font-size: 13px"><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{ll.q}} ×</span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ll.name}}</span><span style="display: block; font-size: 12px; color: {{ll.c}}">{{ll.opt}}</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px">{{ll.total}}</span></div></sc-for><sc-if value="{{lb.noLines}}" hint-placeholder-val="{{false}}"><span class="oc-sk" style="width: 70%"></span></sc-if></div></div>
+            <div class="oc-lrow"><span class="dp-k" style="width: 54px; padding-top: 3px">QUAND</span><div style="flex: 1; min-width: 0"><sc-if value="{{lb.hasWhen}}" hint-placeholder-val="{{true}}"><div class="tl-up"><div style="font-size: 14px; font-weight: 700">{{lb.when}}</div><div style="font-size: 12.5px; color: var(--muted)">{{lb.how}}</div></div></sc-if><sc-if value="{{lb.noWhen}}" hint-placeholder-val="{{false}}"><span class="oc-sk" style="width: 54%"></span><span class="oc-sk" style="width: 70%; margin-top: 7px"></span></sc-if></div></div>
+            <sc-if value="{{lb.hasNote}}" hint-placeholder-val="{{false}}"><div class="oc-lrow tl-up"><span class="dp-k" style="width: 54px; padding-top: 3px">MOT</span><div style="flex: 1; min-width: 0; font-size: 13px; line-height: 1.4">« {{lb.note}} »</div></div></sc-if>
+            <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 14px"><div><div class="dp-k">{{lb.payK}}</div><div style="margin-top: 3px; font-size: 12px; color: var(--muted)">{{lb.sum}}</div></div><span class="mk-tag" style="height: 42px; padding: 0 16px 0 24px; background: var(--text); color: var(--bg)"><span style="font-size: 25px">{{total}}</span><span style="font-size: 12px">DT</span></span></div>
+            <sc-if value="{{notDone}}" hint-placeholder-val="{{true}}"><div style="margin-top: 16px"><div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>{{lb.meter}}</span><span>rien à payer maintenant</span></div><div style="display: flex; gap: 4px; margin-top: 6px"><sc-for list="{{lb.segs}}" as="sg" hint-placeholder-count="4"><span style="{{sg.style}}"></span></sc-for></div></div><div aria-hidden="true" class="oc-ghost" style="margin-top: 18px">ICI, LE TAMPON DE LA COMMANDE</div></sc-if>
+            <sc-if value="{{done}}" hint-placeholder-val="{{false}}"><div style="display: flex; justify-content: center; margin-top: 22px; color: var(--green)"><span class="oc-stamp"><span style="font-size: 15px">Commande passée</span><span style="margin-top: 2px; font-size: 10px; letter-spacing: .14em">jeu. 01/10 · 14:32</span></span></div></sc-if>
+          </aside>
+    </div>
+  </main>
+
+  <sc-if value="{{notDone}}" hint-placeholder-val="{{true}}"><div class="oc-bottom"><div aria-hidden="true" class="oc-prog"><sc-for list="{{prog}}" as="pg" hint-placeholder-count="4"><span style="{{pg.style}}"></span></sc-for></div><div style="display: flex; align-items: center; gap: 16px; max-width: 1100px; margin: 0 auto; padding: 12px 24px">
+    <div aria-hidden="true" style="display: flex"><sc-for list="{{stack}}" as="sk" hint-placeholder-count="2"><span style="{{sk.style}}"></span></sc-for></div>
+    <div style="min-width: 0"><div style="font-size: 13.5px; font-weight: 700">{{barTitle}}</div><div style="font-size: 12.5px; color: var(--muted)">{{barSub}}</div></div>
+    <span style="flex: 1"></span>
+    <span style="font-size: 12.5px; color: {{hintColor}}; text-align: right; max-width: 280px; line-height: 1.35">{{hint}}</span>
+    <span class="mk-tag" style="height: 40px; padding: 0 15px 0 23px; background: var(--text); color: var(--bg)"><span style="font-size: 23px">{{total}}</span><span style="font-size: 12px">DT</span></span>
+    <button type="button" onClick="{{next}}" aria-disabled="{{nextOff}}" class="hm-go" style="height: 46px; padding: 0 22px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 9px; cursor: {{nextCursor}}">{{nextLabel}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+  </div></div></sc-if>
+
+  <sc-if value="{{leaveOpen}}" hint-placeholder-val="{{false}}"><div class="oc-veil" data-veil="1"><div role="alertdialog" aria-modal="true" aria-label="Quitter la commande" class="tl-pop" style="width: min(440px, 100%); padding: 22px 24px 18px; border: 1px solid var(--line-hi); border-radius: 20px; background: var(--card-solid); box-shadow: 0 50px 120px -40px rgba(0,0,0,.7)">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 21px; font-weight: 700; letter-spacing: -0.01em">Quitter la commande ?</div>
+    <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted)">{{leaveText}}</p>
+    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px"><button type="button" onClick="{{trash}}" class="hm-ghost" style="height: 42px; padding: 0 16px; border: 1px solid var(--line-hi); border-radius: 11px; background: transparent; color: var(--red-text); font-family: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Jeter la commande</button><button type="button" onClick="{{stay}}" class="hm-go" style="height: 42px; padding: 0 18px; border-radius: 11px; font-family: inherit; font-size: 14px; font-weight: 700">Annuler, je reste</button></div>
+  </div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","default":"dark","options":["dark","light"]},"step":{"editor":"enum","default":"1","options":["1","2","3","4","done"]},"buyer":{"editor":"enum","default":"regular","options":["regular","new","waiting"]},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const fresh = props.buyer === "new" || props.buyer === "waiting"; const st = props.step || "1";
+    // the basket comes from the Marché, in the link: items=p6~0~L~1,p1~1~~1 (product ~ colour ~ option ~ quantity)
+    let items = [];
+    try { const m = /items=([^&]+)/.exec(window.location.hash || ""); if (m) items = decodeURIComponent(m[1]).split(",").map((x, i) => { const a = x.split("~"); return { id: i + 1, pid: a[0], c: Number(a[1]) || 0, o: a[2] || "", q: Math.max(1, Number(a[3]) || 1) }; }); } catch (e) { items = []; }
+    if (!items.length) items = [{ id: 1, pid: "p6", c: 0, o: "L", q: 1 }];
+    this.state = { theme: null, step: st === "done" ? 4 : Number(st), done: st === "done", promise: st === "done", leave: false, addOpen: false, govOpen: false, nextId: items.length + 1,
+      basket: items, mode: "carrier", gov: fresh ? "Tunis" : "Sfax", city: fresh ? "" : "Sakiet Ezzit", addr: fresh ? "" : "route de Tunis, km 4, résidence Yasmine",
+      name: fresh ? "" : "Amira B.", phone2: "", note: "", agree: st === "4" || st === "done" };
+  }
+  componentDidMount() {
+    this.onDocDown = (e) => { const st = this.state; const path = e.composedPath ? e.composedPath() : [];
+      if (st.govOpen && !path.some((n) => n.getAttribute && n.getAttribute("data-gov"))) this.setState({ govOpen: false });
+      if (st.leave && e.target.getAttribute && e.target.getAttribute("data-veil")) this.setState({ leave: false }); };
+    this.onDocKey = (e) => { if (e.key !== "Escape") return; const st = this.state; if (st.govOpen) this.setState({ govOpen: false }); else if (st.leave) this.setState({ leave: false }); else if (!st.done) this.setState({ leave: true }); };
+    document.addEventListener("mousedown", this.onDocDown);
+    document.addEventListener("keydown", this.onDocKey);
+  }
+  componentWillUnmount() {
+    document.removeEventListener("mousedown", this.onDocDown);
+    document.removeEventListener("keydown", this.onDocKey);
+  }
+  guard(text) {
+    const bad = [];
+    const phoneRe = /(?:\+?216[\s.-]?)?\d{2}[\s.-]?\d{3}[\s.-]?\d{3}|\d{8,}/g;
+    let m; while ((m = phoneRe.exec(text))) bad.push(m[0].trim());
+    const words = ["arnaque", "arnaqueur", "arnaqueuse", "voleur", "voleuse", "escroc", "fraude", "fraudeur", "scammer", "scam", "menteur", "menteuse", "nassab", "nasab", "sarraq", "sare9", "7arami", "harami"];
+    const lower = text.toLowerCase();
+    words.forEach((w) => { if (new RegExp("(^|[^a-z0-9])" + w + "($|[^a-z0-9])").test(lower)) bad.push(w); });
+    return bad;
+  }
+  ic() {
+    return {
+      home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6",
+      verify: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5",
+      claims: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M8.5 13h7M8.5 17h5",
+      orders: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5",
+      users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+      bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+      user: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+      book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 0 2 2h13M8 7h7M8 11h5",
+      userCheck: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4",
+      star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z",
+      bookmark: "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z",
+      qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3",
+      image: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01",
+      plus: "M12 5v14M5 12h14",
+      share: "M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13",
+      more: "M5 12h.01M12 12h.01M19 12h.01",
+      arrow: "M5 12h14M13 6l6 6-6 6",
+      check: "M5 12.5l4.5 4.5L19 7.5",
+      clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+      shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z",
+      sparkles: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z",
+      sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+      moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+      reply: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z",
+      eyeOff: "M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+      truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+      scale: "M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0L5 7zM19 7l-3 7a4 4 0 0 0 6 0l-3-7zM8 21h8",
+      search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+      watch: "M8 7V3h8v4M8 17v4h8v-4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 10v2l1.5 1",
+      dress: "M9 3h6l-1 4 4 14H6l4-14-1-4z",
+      tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01",
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const I = this.ic();
+    const theme = s.theme || this.props.mode || "dark";
+    const dark = theme === "dark";
+    const isStore = this.props.role === "store";
+    const isBuyer = !isStore;
+    const isNew = this.props.account === "new";
+
+    const vars = dark ? {
+      "--bg": "#0A0C10", "--panel": "rgba(21,25,32,.9)", "--panel2": "#1E2530", "--input": "#0B0E13", "--card": "rgba(17,21,28,.9)", "--card-solid": "#12161D", "--pop": "rgba(18,22,29,.94)", "--glass": "rgba(6,8,12,.62)", "--glass-line": "rgba(255,255,255,.075)",
+      "--line": "#2A323E", "--line2": "#1E252E", "--line-hi": "#3E4856", "--text": "#F5F7FA", "--text-soft": "#DCE2EA", "--muted": "#AAB4C2", "--faint": "#8792A2",
+      "--fog": "rgba(10,12,16,.88)", "--mist": "rgba(190,200,215,.08)", "--band-head": "rgba(255,255,255,.05)", "--buyer": "#E8B98A", "--seller": "#5CC8DA", "--blue": "#7C9CFF", "--red-text": "#FF4D57", "--green": "#3DDC97", "--warn-bg": "rgba(255,181,71,.16)", "--warn-text": "#FFB547",
+      "--ok-bg": "rgba(61,220,151,.1)", "--ok-line": "rgba(61,220,151,.32)", "--bar": "rgba(10,12,16,.8)",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#000000", "--mask2": "#2E3642", "--bubble": "#343D4B", "--paper": "#E8EBF0", "--paper-ink": "#3D4553", "--paper-line": "#C3CAD4", "--photo-ink": "rgba(245,247,250,.55)",
+      "--hi": "rgba(255,255,255,.22)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.14), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(255,255,255,.045) 1px, transparent 1.6px)",
+      "--shadow-lg": "0 30px 70px rgba(0,0,0,.5)", "--shadow-md": "0 14px 34px rgba(0,0,0,.4)", "--shadow-sm": "0 4px 12px rgba(0,0,0,.3)",
+    } : {
+      "--bg": "#F4F5F8", "--panel": "rgba(255,255,255,.92)", "--panel2": "#EAEDF2", "--input": "#FFFFFF", "--card": "#FFFFFF", "--card-solid": "#FFFFFF", "--pop": "rgba(255,255,255,.96)", "--glass": "rgba(18,21,26,.05)", "--glass-line": "rgba(18,21,26,.12)",
+      "--line": "#D7DCE4", "--line2": "#DCE1E8", "--line-hi": "#AEB6C3", "--text": "#12151A", "--text-soft": "#252A33", "--muted": "#3D4553", "--faint": "#59626F",
+      "--fog": "rgba(244,245,248,.9)", "--mist": "rgba(18,21,26,.05)", "--band-head": "rgba(18,21,26,.045)", "--buyer": "#8A4B14", "--seller": "#0B6B7C", "--blue": "#3D57D6", "--red-text": "#C4000F", "--green": "#0B7A5C", "--warn-bg": "#FFF1D6", "--warn-text": "#8A5A00",
+      "--ok-bg": "#E4F4EC", "--ok-line": "rgba(11,122,92,.3)", "--bar": "rgba(244,245,248,.84)",
+      "--avatar-bg": "linear-gradient(135deg, #2A3140, #151A22)", "--avatar-text": "#F5F7FA",
+      "--mask": "#12151A", "--mask2": "#3D4553", "--bubble": "#D7DCE4", "--paper": "#FFFFFF", "--paper-ink": "#3D4553", "--paper-line": "#D7DCE4", "--photo-ink": "rgba(18,21,26,.4)",
+      "--hi": "rgba(18,21,26,.06)",
+      "--top-glow": "radial-gradient(900px 420px at 50% -120px, rgba(231,0,19,.08), transparent 70%)",
+      "--bg-grid": "radial-gradient(circle at 1px 1px, rgba(18,21,26,.06) 1px, transparent 1.6px)",
+      "--shadow-lg": "0 24px 60px rgba(18,21,26,.16)", "--shadow-md": "0 12px 30px rgba(18,21,26,.1)", "--shadow-sm": "0 2px 8px rgba(18,21,26,.06)",
+    };
+    const themeStyle = Object.assign({
+      position: "relative", minHeight: "100vh", width: "100%", boxSizing: "border-box",
+      backgroundColor: "var(--bg)", backgroundImage: "var(--bg-grid)", backgroundSize: "28px 28px",
+      color: "var(--text)", fontFamily: "'IBM Plex Sans', sans-serif",
+    }, vars);
+
+    const TIER = { amber: "#FFB547", blue: "#7C9CFF", mint: "#3DDC97", review: "#B4BDC9", red: "#E70013" };
+    const dot = (c) => ({ width: "8px", height: "8px", borderRadius: "50%", background: c, flexShrink: 0 });
+
+
+    // ---------- the stores, their products, their delivery ----------
+    const PIC = { shirt: "M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z", drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z", bag: "M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2", shoe: "M3 16l1-5 4 1 3 3 6 1a3 3 0 0 1 3 3H3v-3z", phones: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z",
+      table: "M3 8h18M5 8v11M19 8v11M3 8l2-3h14l2 3", phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2", pin: "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" };
+    const SHOPS = {
+      chic: { name: "Chic Store", ini: "CS", gov: "Tunis", reg: "Grand Tunis", level: "Résolu à l'amiable", pick: "La Marsa, Tunis", no: ["Tataouine"], big: 0 },
+      lina: { name: "Maison Lina", ini: "ML", gov: "Nabeul", reg: "Nord-Est", level: "Aucun signalement", pick: "Hammamet, Nabeul", no: ["Tataouine", "Kébili", "Tozeur"], big: 0 },
+      sport: { name: "Sport Ariana", ini: "SA", gov: "Ariana", reg: "Grand Tunis", level: "Aucun signalement", pick: "Ariana, centre", no: [], big: 0 },
+      tech: { name: "Tech Monastir", ini: "TM", gov: "Monastir", reg: "Centre-Est", level: "Aucun signalement", pick: "Monastir, centre-ville", no: [], big: 0 },
+      sfax: { name: "Mode Sfax", ini: "MX", gov: "Sfax", reg: "Centre-Est", level: "1 litige contesté", pick: "Sfax, médina", no: [], big: 0 },
+      jasmin: { name: "Dar Jasmin", ini: "DJ", gov: "Nabeul", reg: "Nord-Est", level: "Aucun signalement", pick: "Nabeul, centre", no: [], big: 0 },
+      bois: { name: "Atelier Bois Sousse", ini: "AB", gov: "Sousse", reg: "Centre-Est", level: "Aucun signalement", pick: "Sousse, zone artisanale", no: ["Tataouine", "Kébili", "Tozeur", "Médenine"], big: 15 },
+    };
+    const ST = ["S", "M", "L", "XL"], SZ = ["39", "40", "41", "42", "43"];
+    const mkP = (shop, name, cat, price, tone, icon, colors, opts, optLabel, out) => ({ shop: shop, name: name, cat: cat, price: price, tone: tone, icon: icon, colors: colors, opts: opts.length ? opts : ["Unique"], single: opts.length === 0, optLabel: optLabel, out: out || [] });
+    const PRODS = {
+      p1: mkP("chic", "Robe lin beige", "Fashion", 89, ["#DCC6A6", "#9C7B55"], I.dress, [["Beige", "#DCC6A6"], ["Terracotta", "#EFA48C"], ["Noir", "#5B6474"]], ST, "Taille", ["0|XL", "1|S", "2|M"]),
+      p6: mkP("chic", "Chemise en lin blanc", "Fashion", 65, ["#ECE9E1", "#ACA79A"], PIC.shirt, [["Blanc", "#F1EEE6"], ["Bleu ciel", "#B9CDE4"]], ST, "Taille", ["0|S", "1|XL"]),
+      p2: mkP("lina", "Sac en paille tressé", "Fashion", 48, ["#E6CB8C", "#B0863A"], PIC.bag, [], [], "", []), p10: mkP("lina", "Panier en osier", "Meubles et maison", 35, ["#D8BE94", "#8F744A"], PIC.bag, [], [], "", []),
+      p8: mkP("lina", "Robe en lin terracotta", "Fashion", 75, ["#EFA48C", "#B9523D"], I.dress, [], ST, "Taille", []), p3: mkP("sport", "Baskets running", "Fashion", 129, ["#86AEE0", "#3B5D97"], PIC.shoe, [], SZ, "Pointure", ["0|39"]),
+      p9: mkP("sport", "Legging de sport", "Fashion", 39, ["#A6D8B5", "#4C9468"], PIC.shirt, [], ST, "Taille", []), p4: mkP("tech", "Écouteurs sans fil", "Électronique", 59, ["#8FCBAA", "#3A8763"], PIC.phones, [], [], "", []),
+      p7: mkP("tech", "Montre connectée", "Électronique", 89, ["#5B6474", "#1E232C"], I.watch, [], [], "", []), p14: mkP("tech", "Samsung Galaxy A54, 128 Go", "Électronique", 890, ["#8FA3BF", "#3B4B66"], PIC.phone, [], [], "", []),
+      p5: mkP("sfax", "Veste en jean", "Fashion", 110, ["#7D97C9", "#34497A"], PIC.shirt, [], ST, "Taille", []), p11: mkP("jasmin", "Eau de parfum Jasmin", "Beauté", 59, ["#E6BFC4", "#A8626E"], PIC.drop, [], ["50 ml", "100 ml"], "Contenance", []),
+      p12: mkP("jasmin", "Crème visage à la figue de barbarie", "Beauté", 34, ["#D9C9A0", "#8E7A45"], PIC.drop, [], [], "", []), p13: mkP("bois", "Table basse en hêtre", "Meubles et maison", 240, ["#C9A27A", "#7A5636"], PIC.table, [], [], "", []),
+    };
+    const known = s.basket.filter((l) => PRODS[l.pid]); if (known.length) this._shop = PRODS[known[0].pid].shop; const shopKey = this._shop || "chic"; const shop = SHOPS[shopKey];
+    // one order = one store: the lines of this page are the products of that store
+    const basket = known.filter((l) => PRODS[l.pid].shop === shopKey);
+    const bgOf = (t) => "radial-gradient(70% 55% at 50% 36%, rgba(255,255,255,.3), transparent 70%), linear-gradient(135deg, " + t[0] + ", " + t[1] + ")";
+    const REG = { "Grand Tunis": [0, "demain, vendredi", ["Tunis", "Ariana", "Ben Arous", "Manouba"]], "Nord-Est": [0, "samedi", ["Nabeul", "Zaghouan", "Bizerte"]], "Nord-Ouest": [1, "lundi", ["Béja", "Jendouba", "Le Kef", "Siliana"]], "Centre-Est": [0, "samedi", ["Sousse", "Monastir", "Mahdia", "Sfax"]],
+      "Centre-Ouest": [1, "lundi", ["Kairouan", "Kasserine", "Sidi Bouzid"]], "Sud-Est": [1, "lundi", ["Gabès", "Médenine", "Tataouine"]], "Sud-Ouest": [2, "mardi", ["Gafsa", "Tozeur", "Kébili"]] };
+    const regOf = Object.keys(REG).filter((r) => REG[r][2].indexOf(s.gov) >= 0)[0]; const served = shop.no.indexOf(s.gov) < 0; const local = regOf === shop.reg;
+    const stockAt = (p, c, o) => (p.out.indexOf(c + "|" + o) >= 0 ? 0 : p.single ? 9 : 1 + ((p.name.length + c * 2 + p.opts.indexOf(o) * 3) % 4));
+    const optOf = (l) => l.o || (PRODS[l.pid].single ? "Unique" : ""); const stockOf = (l) => (optOf(l) ? stockAt(PRODS[l.pid], l.c, optOf(l)) : 0);
+    const setLine = (id, o) => this.setState({ basket: s.basket.map((l) => (l.id === id ? Object.assign({}, l, o) : l)) });
+    const mini = (on, off) => ({ minWidth: "40px", height: "32px", padding: "0 11px", borderRadius: "9px", fontFamily: "'JetBrains Mono', monospace", fontSize: "12.5px", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: off ? "not-allowed" : "pointer",
+      border: on ? "1px solid var(--text)" : "1px solid var(--line)", background: on ? "var(--text)" : "transparent", color: on ? "var(--bg)" : off ? "var(--faint)" : "var(--text)", textDecoration: off ? "line-through" : "none" });
+    const word = (p) => (p.optLabel === "Taille" ? "une taille" : p.optLabel === "Pointure" ? "une pointure" : p.optLabel === "Contenance" ? "une contenance" : "une option");
+    const lines = basket.map((l) => { const p = PRODS[l.pid]; const o = optOf(l); const st = stockOf(l); const chosen = !!o && st > 0;
+      return { name: p.name, icon: p.icon, total: (p.price * l.q) + " DT", thumb: { width: "84px", height: "84px", borderRadius: "16px", flexShrink: 0, background: bgOf(p.tone), display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.85)", boxShadow: "0 16px 30px -18px " + p.tone[1] },
+        canDrop: true, drop: () => this.setState({ basket: s.basket.filter((x) => x.id !== l.id) }), dropAria: "Retirer " + p.name,
+        hasColors: p.colors.length > 0, colorName: p.colors.length ? p.colors[l.c][0] : "", colors: p.colors.map((c, i) => ({ name: c[0], on: l.c === i, style: { background: c[1] }, pick: () => setLine(l.id, { c: i, q: 1 }) })),
+        hasOpts: !p.single, optLabel: p.optLabel, opts: p.opts.map((x) => { const n = stockAt(p, l.c, x); return { label: x, on: o === x, off: n === 0, title: n ? "il en reste " + n : "épuisé dans cette couleur", pick: () => { if (n) setLine(l.id, { o: x, q: Math.min(l.q, n) }); }, style: mini(o === x, n === 0) }; }),
+        q: String(l.q), minus: () => setLine(l.id, { q: Math.max(1, l.q - 1) }), plus: () => setLine(l.id, { q: Math.min(Math.max(1, st), l.q + 1) }), batt: { width: (chosen ? Math.min(100, st * 25) : 0) + "%", background: st <= 2 ? "var(--warn-text)" : "var(--text)" },
+        stock: !o ? "choisissez " + word(p) : st === 0 ? "épuisé : choisissez autre chose" : l.q >= st && !p.single ? "c'est tout ce qu'il reste" : st <= 3 ? "il en reste " + st : "en stock", stockColor: !chosen || st <= 3 ? "var(--warn-text)" : "var(--muted)" }; });
+    const okLines = basket.length > 0 && basket.every((l) => optOf(l) && stockOf(l) >= l.q);
+    const sub = basket.reduce((t, l) => t + PRODS[l.pid].price * l.q, 0); const count = basket.reduce((t, l) => t + l.q, 0);
+    const feeC = 7 + (regOf ? REG[regOf][0] : 0) + shop.big;
+    const MODES = [["carrier", "Par livreur", I.truck, served ? "ColisExpress, chez vous. Arrive " + (regOf ? REG[regOf][1] : "") + "." + (shop.big ? " Colis volumineux." : "") : "Pas de livraison dans ce gouvernorat.", served ? feeC + " DT" : "indisponible", false, feeC, !served],
+      ["own", "La boutique livre", I.user, local ? "{{shop.name}} vous l'apporte elle-même. Demain." : "Seulement dans sa région : " + shop.reg + ".", local ? "5 DT" : "indisponible", !local, 5, !local], ["pickup", "Retrait en boutique", PIC.pin, "À {{shop.pick}}. Prêt demain ; vous payez sur place.", "0 DT", false, 0, false]];
+    const md = MODES.filter((m) => m[0] === s.mode)[0]; const modeOk = !md[7]; const fee = modeOk ? md[6] : 0; const total = sub + fee; const pickup = s.mode === "pickup";
+    const addrOk = pickup ? s.name.trim().length > 1 : modeOk && s.city.trim().length > 1 && s.addr.trim().length > 4 && s.name.trim().length > 1; const noteBad = this.guard(s.note).length > 0 || /\d{6,}/.test(s.note.replace(/\s/g, ""));
+    const ok2 = addrOk && !noteBad; const isNewB = this.props.buyer === "new"; const blocked = this.props.buyer === "waiting";
+    const valid = [okLines, ok2, s.agree, !blocked && !!s.promise];
+    const whenText = pickup ? "prêt demain, vendredi" : s.mode === "own" ? "demain, vendredi" : regOf ? REG[regOf][1] : "";
+    const sums = [okLines ? count + (count > 1 ? " articles · " : " article · ") + sub + " DT" : "à compléter", ok2 ? (pickup ? "retrait à {{shop.pick}}" : s.gov + " · " + md[1].toLowerCase() + " · " + fee + " DT") : "à compléter", s.agree ? "numéro et adresse, pour cette commande" : "à accepter", ""];
+    const go = (n) => () => { this.setState({ step: n, addOpen: false, govOpen: false }); };
+    const stepV = (n) => { const open = s.step === n; const done = valid[n - 1] && s.step > n; return { open: open, cls: (done ? "oc-done" : "") + (open ? " oc-open" : ""), mark: done ? "✓" : String(n), sum: open ? "" : s.step > n ? sums[n - 1] : "", canEdit: !open && s.step > n, edit: go(n), tc: open || done ? "var(--text)" : "var(--faint)",
+      node: { background: done ? "var(--text)" : "var(--card-solid)", color: done ? "var(--bg)" : open ? "var(--red-text)" : "var(--faint)", border: done ? "0" : open ? "2px solid #E70013" : "1px solid var(--line-hi)" } }; };
+    const todo = basket.filter((l) => !optOf(l)).length;
+    const missing = s.step === 1 ? (!basket.length ? "le panier est vide" : todo ? "il reste " + todo + (todo > 1 ? " produits" : " produit") + " dont il faut choisir l'option" : "choisissez une option disponible pour chaque produit") : s.step === 2 ? (!modeOk ? "choisissez un autre mode de livraison" : noteBad ? "retirez le numéro du mot pour le livreur" : pickup ? "il manque : le nom de la personne qui vient" : "il manque : " + [[s.city.trim().length > 1, "la ville"], [s.addr.trim().length > 4, "l'adresse"], [s.name.trim().length > 1, "le nom sur le colis"]].filter((x) => !x[0]).map((x) => x[1]).join(", "))
+      : s.step === 3 ? "cochez la case pour continuer" : blocked ? "attendez la fin de votre première commande" : "cochez « Compris » pour confirmer";
+    const curOk = valid[s.step - 1]; const NEXT = ["Continuer : la livraison", "Continuer : ce que la boutique verra", "Continuer : vérifier", "Confirmer la commande"];
+    const dotS = (st) => ({ width: "22px", height: "22px", borderRadius: "50%", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "'JetBrains Mono', monospace", fontSize: "10.5px", fontWeight: 700, background: st === 2 ? "var(--text)" : "transparent", color: st === 2 ? "var(--bg)" : st === 1 ? "var(--red-text)" : "var(--faint)", border: st === 2 ? "0" : st === 1 ? "2px solid #E70013" : "1px solid var(--line-hi)" });
+    const hasTo = pickup ? s.name.trim().length > 1 : s.name.trim().length > 1 || s.city.trim().length > 1 || s.addr.trim().length > 1; const filledA = [okLines, hasTo && ok2, ok2, s.agree]; const filled = filledA.filter(Boolean).length;
+    const NOTES = ["Après 17 h", "Appeler avant de venir", "Laisser au gardien"];
+    // this page lives in its own tab: the basket of the Marché is updated when the order is confirmed or thrown away
+    const dropFromCart = () => { try { const raw = JSON.parse(window.localStorage.getItem("tl-demo-cart") || "[]"); const ids = basket.map((l) => l.pid); window.localStorage.setItem("tl-demo-cart", JSON.stringify(raw.filter((x) => ids.indexOf(x.pid) < 0))); } catch (e) {} };
+    const ownTab = (() => { try { return !!window.opener; } catch (e) { return false; } })();
+    const closeTab = () => { if (ownTab) { try { window.close(); } catch (e) {} setTimeout(() => { window.location.href = "home-desktop-market.html"; }, 300); } else window.location.href = "home-desktop-market.html"; };
+    const tone0 = basket.length ? PRODS[basket[0].pid].tone : ["#B4BDC9", "#5A6370"];
+    const fix = (v) => (typeof v === "string" ? v.split("{{shop.name}}").join(shop.name).split("{{shop.pick}}").join(shop.pick) : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" && v.constructor === Object ? Object.keys(v).reduce((r, k) => { r[k] = fix(v[k]); return r; }, {}) : v);
+    return fix({
+      themeStyle: themeStyle, icons: I, toggleTheme: () => this.setState({ theme: dark ? "light" : "dark" }), themeIcon: dark ? I.sun : I.moon,
+      shop: { name: shop.name, ini: shop.ini, gov: shop.gov, level: shop.level, pick: shop.pick, logo: { width: "28px", height: "28px", borderRadius: "9px", background: "var(--avatar-bg)", color: "var(--avatar-text)", fontFamily: "'Space Grotesk', sans-serif", fontSize: "10.5px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" } },
+      cardStyle: { "--glow": tone0[1] }, prog: [0, 1, 2, 3].map((i) => ({ style: { background: s.done || (valid[i] && s.step > i + 1) ? "var(--text)" : s.step === i + 1 ? "#E70013" : "transparent" } })),
+      notDone: !s.done, done: s.done, pageTitle: s.done ? "Merci." : "Votre commande", pageSub: s.done ? "Le bon de commande est rempli. Vous le retrouvez dans « Mes commandes »." : "Quatre étapes courtes. Le bon de commande, à droite, se remplit tout seul. Vous ne payez rien ici.",
+      back: () => { if (s.done || !basket.length) closeTab(); else this.setState({ leave: true }); }, backLabel: ownTab ? "Fermer cet onglet" : "Retour au Marché",
+      tsteps: ["Le produit", "La livraison", "Vos données", "Confirmer"].map((l, i) => { const st = s.done || (valid[i] && s.step > i + 1) ? 2 : s.step === i + 1 ? 1 : 0; return { label: l, mark: st === 2 ? "✓" : String(i + 1), cur: st === 1 && !s.done ? "step" : null, off: !(st === 2 && !s.done), go: () => { if (st === 2 && !s.done) go(i + 1)(); }, dot: dotS(st) }; }),
+      s1: stepV(1), s2: stepV(2), s3: stepV(3), s4: stepV(4),
+      lines: lines, linesEmpty: basket.length === 0, addOpen: s.addOpen, toggleAdd: () => this.setState({ addOpen: !s.addOpen }),
+      adds: Object.keys(PRODS).filter((k) => PRODS[k].shop === shopKey && !basket.some((l) => l.pid === k)).map((k) => { const pr = PRODS[k]; return { name: pr.name, cat: pr.cat, price: pr.price + " DT", thumb: { width: "34px", height: "34px", borderRadius: "9px", flexShrink: 0, background: bgOf(pr.tone) }, pick: () => this.setState({ basket: s.basket.concat([{ id: s.nextId, pid: k, c: 0, o: "", q: 1 }]), nextId: s.nextId + 1, addOpen: false }) }; }),
+      modes: MODES.map((m) => ({ label: m[1], icon: m[2], sub: m[3], price: m[4], pc: m[7] ? "var(--faint)" : "var(--text)", on: s.mode === m[0], off: m[5], pick: () => { if (!m[5]) this.setState({ mode: m[0] }); } })),
+      needAddr: !pickup, isPickup: pickup, hasNote: true, notServed: !pickup && !modeOk, gov: s.gov, govOpen: s.govOpen, flipGov: () => this.setState({ govOpen: !s.govOpen }),
+      regs: Object.keys(REG).map((r) => ({ name: r, govs: REG[r][2].map((g) => { const on = s.gov === g; return { label: g, on: on, pick: () => this.setState({ gov: g, govOpen: false, mode: s.mode === "own" && r !== shop.reg ? "carrier" : s.mode }),
+        style: { height: "28px", padding: "0 9px", borderRadius: "8px", fontFamily: "inherit", fontSize: "12.5px", fontWeight: 700, cursor: "pointer", border: on ? "1px solid var(--text)" : "1px solid var(--line)", background: on ? "var(--text)" : "transparent", color: on ? "var(--bg)" : shop.no.indexOf(g) >= 0 ? "var(--faint)" : "var(--muted)", textDecoration: shop.no.indexOf(g) >= 0 ? "line-through" : "none" } }; }) })),
+      city: s.city, onCity: (e) => this.setState({ city: e.target.value }), addr: s.addr, onAddr: (e) => this.setState({ addr: e.target.value }), name: s.name, onName: (e) => this.setState({ name: e.target.value }), phone2: s.phone2, onPhone2: (e) => this.setState({ phone2: e.target.value }),
+      note: s.note, onNote: (e) => this.setState({ note: e.target.value }), noteBad: noteBad, notes: NOTES.map((n) => ({ label: n, on: s.note === n, off: false, title: "", pick: () => this.setState({ note: s.note === n ? "" : n }), style: Object.assign({}, mini(s.note === n, false), { fontFamily: "inherit" }) })),
+      sees: [["Votre numéro", "+216 •• ••• 418" + (s.phone2.trim() ? ", et le 2e numéro" : "")], [pickup ? "Votre nom" : "Votre nom et votre adresse", pickup ? "pour le retrait" : "pour l'étiquette du colis"], ["Votre fiabilité, après sa confirmation", isNewB || blocked ? "« première commande »" : "« 6 commandes, toutes bien passées »"]].map((x) => ({ k: x[0], v: x[1] })),
+      nevers: ["votre adresse e-mail et votre nom complet de compte", "vos autres commandes, chez elle ou ailleurs", "vos litiges, sauf leur nombre revu par un modérateur", "votre numéro après 14 jours : l'accès se ferme"].map((t) => ({ t: t })),
+      agree: s.agree, flipAgree: () => this.setState({ agree: !s.agree }), agreeMark: s.agree ? "✓" : "",
+      agreeStyle: { display: "flex", alignItems: "center", gap: "11px", width: "100%", boxSizing: "border-box", marginTop: "12px", padding: "12px 14px", borderRadius: "13px", fontFamily: "inherit", fontSize: "14px", fontWeight: 700, color: "var(--text)", cursor: "pointer", background: s.agree ? "var(--panel2)" : "transparent", border: s.agree ? "1px solid var(--text)" : "1px solid var(--line-hi)" },
+      agreeBox: { width: "22px", height: "22px", flexShrink: 0, borderRadius: "7px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 700, background: s.agree ? "var(--text)" : "transparent", color: "var(--bg)", border: s.agree ? "0" : "1px solid var(--line-hi)" },
+      recap: [["Produits", count + (count > 1 ? " articles · " : " article · ") + sub + " DT"], ["Livraison", pickup ? "retrait en boutique · 0 DT" : md[1].toLowerCase() + " · " + fee + " DT"], [pickup ? "Prêt" : "Arrive", whenText], [pickup ? "Où" : "Chez", pickup ? "{{shop.pick}}" : s.name + " · " + s.city + ", " + s.gov]].map((x) => ({ k: x[0], v: x[1] })),
+      payLabel: pickup ? "À payer au retrait" : "À donner au livreur", total: String(total),
+      rules: [[I.clock, "24 h pour confirmer", "{{shop.name}} confirme, ou la commande s'annule."], [I.check, "Annuler est libre", "tant que la boutique n'a pas confirmé."], [I.shield, "Rien à payer ici", "ni maintenant, ni avant la livraison."]].map((x) => ({ icon: x[0], k: x[1], v: x[2] })),
+      isFirst: isNewB, blocked: blocked,
+      // missing the delivery: what happens, what is without consequence, and the buyer's word before confirming
+      missTitle: pickup ? "Et si vous ne venez pas la chercher ?" : "Et si vous manquez la livraison ?",
+      missRows: (pickup ? [["{{shop.name}} garde votre commande 3 jours", "à {{shop.pick}}, à partir de demain. Un message vous prévient quand elle est prête."],
+        ["Après, le produit est remis en vente", "La commande se ferme avec la mention « non retirée »."],
+        ["Ce fait reste sur votre compte", "Les boutiques le voient en confirmant vos prochaines commandes : " + (isNewB || blocked ? "« 1 commande, 1 non retirée »" : "« 6 reçues, 1 non retirée »") + ". Jamais public, jamais une note."],
+        ["Deux fois sans raison : une commande à la fois", "comme un nouveau compte, jusqu'à votre prochaine commande reçue."]]
+        : [[(s.mode === "own" ? "{{shop.name}}" : "Le livreur") + " vous appelle avant de passer", "Absent ou injoignable : " + (s.mode === "own" ? "elle" : "il") + " repasse une fois."],
+        ["Toujours personne : le colis retourne à la boutique", "{{shop.name}} paie l'aller et le retour. La commande se ferme avec la mention « colis retourné »."],
+        ["Ce fait reste sur votre compte", "Les boutiques le voient en confirmant vos prochaines commandes : " + (isNewB || blocked ? "« 1 commande, 1 retournée »" : "« 6 reçues, 1 retournée »") + ". {{shop.name}} peut aussi le signaler, preuve du retour à l'appui. Jamais public, jamais une note."],
+        ["Deux fois sans raison : une commande à la fois", "comme un nouveau compte, jusqu'à votre prochaine commande reçue."]]).map((x, i) => ({ k: x[0], v: x[1], mark: String(i + 1),
+        node: { position: "relative", zIndex: 1, width: "22px", height: "22px", borderRadius: "50%", flexShrink: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'JetBrains Mono', monospace", fontSize: "10.5px", fontWeight: 700, background: "var(--card-solid)", color: i > 1 ? "var(--warn-text)" : "var(--muted)", border: i > 1 ? "1px solid var(--warn-text)" : "1px solid var(--line-hi)" },
+        line: { position: "absolute", left: "10px", top: "22px", bottom: 0, width: "2px", display: i === 3 ? "none" : "block", background: "repeating-linear-gradient(180deg, var(--line-hi) 0 4px, transparent 4px 9px)" } })),
+      missOks: ["Annuler avant la confirmation de {{shop.name}}.", pickup ? "Prévenir par message que vous venez un autre jour." : "Prévenir par message pour changer le jour : la boutique s'arrange avec le livreur.",
+        "Dire « ce n'est pas comme annoncé », avec une photo : un litige s'ouvre avec ces preuves, rien n'est compté contre vous."].concat(pickup ? [] : ["Le livreur n'est jamais passé ? Dites-le sur la commande : c'est écrit à côté."]).map((t) => ({ t: t })),
+      missTick: pickup ? "Compris. Je passe la chercher dans les 3 jours." : "Compris. Je serai joignable " + (whenText || "le jour de la livraison") + ", au +216 •• ••• 418.",
+      promise: !!s.promise, flipPromise: () => this.setState({ promise: !s.promise }), promiseMark: s.promise ? "✓" : "",
+      promiseStyle: { display: "flex", alignItems: "center", gap: "11px", width: "100%", boxSizing: "border-box", marginTop: "2px", padding: "11px 13px", borderRadius: "12px", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 700, color: "var(--text)", cursor: "pointer", background: s.promise ? "var(--panel2)" : "var(--card-solid)", border: s.promise ? "1px solid var(--text)" : "1px solid var(--warn-text)" },
+      promiseBox: { width: "22px", height: "22px", flexShrink: 0, borderRadius: "7px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 700, background: s.promise ? "var(--text)" : "transparent", color: "var(--bg)", border: s.promise ? "0" : "1px solid var(--line-hi)" },
+      doneWarnK: pickup ? "Passez la chercher dans les 3 jours." : "Gardez votre téléphone près de vous " + (whenText || "le jour de la livraison") + ".",
+      doneWarnV: "Un empêchement ? Écrivez à {{shop.name}} dans la commande, avant : c'est sans conséquence. " + (pickup ? "Une commande non retirée" : "Un colis retourné") + " reste écrit sur votre compte.",
+      lb: { no: s.done ? "#" + shop.ini + "-1053" : "n° à venir", level: shop.level, routeIcon: pickup ? PIC.pin : I.truck, toGov: pickup ? "retrait sur place" : s.gov,
+        hasTo: hasTo, noTo: !hasTo, name: s.name.trim() || "—", place: pickup ? "vient chercher à {{shop.pick}}" : (s.city.trim() ? s.city.trim() + ", " : "") + s.gov, addr: pickup ? "" : s.addr.trim(),
+        lines: basket.map((l) => { const pr = PRODS[l.pid]; const o = optOf(l); const okL = o && stockOf(l) >= l.q; return { q: String(l.q), name: pr.name, opt: (pr.colors.length ? pr.colors[l.c][0] : "") + (pr.single ? "" : (pr.colors.length ? ", " : "") + (o || "à choisir")) || "modèle unique", c: okL ? "var(--muted)" : "var(--warn-text)", total: (pr.price * l.q) + " DT" }; }), noLines: basket.length === 0,
+        hasWhen: modeOk && (s.step > 1 || s.done), noWhen: !(modeOk && (s.step > 1 || s.done)), when: (pickup ? "Prêt " : "Arrive ") + whenText.replace("prêt ", ""), how: pickup ? "retrait en boutique · 0 DT" : md[1] + (s.mode === "carrier" ? " · ColisExpress" : "") + " · " + fee + " DT",
+        hasNote: s.note.trim().length > 0 && !noteBad, note: s.note.trim(), payK: pickup ? "À PAYER AU RETRAIT" : "À DONNER AU LIVREUR", sum: sub + " DT" + (fee ? " + " + fee + " DT de livraison" : ""),
+        meter: "bon rempli : " + filled + " sur 4", segs: [0, 1, 2, 3].map((i) => ({ style: { flex: 1, height: "5px", borderRadius: "3px", background: i < filled ? "var(--text)" : "var(--line-hi)", transition: "background .3s ease" } })) },
+      stack: basket.slice(0, 3).map((l, i) => ({ style: { width: "42px", height: "42px", borderRadius: "12px", marginLeft: i ? "-14px" : 0, background: bgOf(PRODS[l.pid].tone), boxShadow: "0 0 0 2px var(--card-solid)" } })),
+      barTitle: count + (count > 1 ? " articles" : " article") + " · {{shop.name}}", barSub: pickup ? "à payer au retrait, à {{shop.pick}}" : "à donner au livreur" + (ok2 && s.step > 1 ? " · " + s.gov : ""),
+      hint: curOk ? (s.step === 4 ? "Vous pourrez annuler tant que la boutique n'a pas confirmé." : "") : missing, hintColor: curOk ? "var(--muted)" : "var(--warn-text)",
+      next: () => { if (!curOk) return; if (s.step < 4) go(s.step + 1)(); else if (valid.every(Boolean)) { dropFromCart(); this.setState({ done: true }); window.scrollTo(0, 0); } }, nextOff: !curOk, nextCursor: curOk ? "pointer" : "not-allowed", nextLabel: NEXT[s.step - 1],
+      nexts: [["{{shop.name}} confirme", "sous 24 heures. Vous recevez un message.", true], ["Elle prépare le colis", "puis le remet au livreur.", false], [pickup ? "Vous passez le chercher" : "Le livreur vous appelle", pickup ? "à {{shop.pick}}, quand c'est prêt." : "avant de passer, " + whenText + ".", false], ["Vous dites « reçu »", "et si c'est comme annoncé. C'est tout.", false]].map((x, i) => ({ k: x[0], v: x[1], mark: String(i + 1),
+        node: { position: "relative", zIndex: 1, width: "26px", height: "26px", borderRadius: "50%", flexShrink: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'JetBrains Mono', monospace", fontSize: "11px", fontWeight: 700, background: "var(--card-solid)", color: i === 0 ? "var(--red-text)" : "var(--faint)", border: i === 0 ? "2px solid #E70013" : "1px solid var(--line-hi)" },
+        line: { position: "absolute", left: "12px", top: "26px", bottom: 0, width: "2px", display: i === 3 ? "none" : "block", background: "repeating-linear-gradient(180deg, var(--line-hi) 0 4px, transparent 4px 9px)" } })),
+      leaveOpen: s.leave, stay: () => this.setState({ leave: false }), trash: () => { dropFromCart(); closeTab(); }, leaveText: "Votre commande n'est pas encore passée. Si vous la jetez, ces produits sortent de votre panier et " + (ownTab ? "cet onglet se ferme" : "vous revenez au Marché") + ". Rien n'a été envoyé à la boutique.",
+    });
+  }
+}
+</script>
+</body>
+</html>
