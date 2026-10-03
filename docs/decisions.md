@@ -35,6 +35,12 @@ Follow these exactly:
   (never per file), one review round unless high-severity findings, a short shared context (no pasted
   reports), each agent runs only its own tests, screenshots only in the final check, check the usage
   limit first and tell the user the real cost before a long run. Model: Fable, unless the user switches.
+- **Models and waste (2026-10-03, user):** the lead runs on Opus; agents switch between Opus and Sonnet
+  (build plan section 1) **with zero risk**: Sonnet only for jobs whose result is fully checked by the
+  contract, the tests and the visual comparison, and the lead confirms every result before it is joined.
+  **Spending tokens is fine; wasting them is not, in any form**: no agent for a small job, no re-reading
+  of what an agent already knows, no pasted reports, no repeated full test runs, no second attempt on a
+  model that already failed, no screenshots outside the final check.
 - Dev environment: project on Windows, only the services in WSL Ubuntu (see `docs/dev-setup.md`). The
   user got upset when the project was moved into Ubuntu once: never do it.
 
@@ -1464,6 +1470,10 @@ The first drawing was kept as the base; this pass redraws it. Same file `dashboa
   public page, file a claim as a store. A banner on its first page reopens the window.
 - **The three protections for a store born here** (user: yes): its name cannot look like a verified
   store; one such store per phone number; 5 open orders at most until 3 orders are finished.
+- **A store born here never re-verifies** (user, 2026-10-03): verified once (number at sign-up + e-mail),
+  no expiry, no 90-day re-check — there is no outside page to re-read. The 90-day ownership (2026-09-28)
+  applies only to stores with an outside page. If it later adds an outside page it becomes `social`
+  (STO-9) and that page follows the 90-day rule.
 - **The business number stays as it is** (user): optional, added after verification, its own SMS code,
   separate from the account number. No "same number" choice.
 - **"Mise en route"** after verification (a checklist in the store's first page, any order): the store's
@@ -1565,3 +1575,66 @@ The hard rules in `CLAUDE.md` still described the first backend. I proposed the 
   finale*) the masked **text** may go public automatically, but a masked copy of a **file** goes public only after
   a moderator confirmed its masking, because the detectors (OCR, faces) can miss a number in a screenshot.
 - The code still follows the old rules; phase 1 changes it.
+
+## Build section 0 — app frame, URL names (2026-10-03)
+- **URL names** (user: "change some as professionally and go"): English, one word per place, plural for
+  lists: `/home`, `/check` (Vérifier; never `/verify`: it would read like store verification), `/disputes`,
+  `/disputes/new`, `/orders`, `/messages`, `/notifications`, `/saved`, `/settings/{section}`,
+  `/dashboard/{tab}`, `/setup`, `/market`, `/products/{id}`, `/checkout`, `/stores/{slug}`,
+  `/profile/{nickname}`, `/posts/{id}`, `/moderation/...`; share links `/d/{code}` and `/s/{code}`. The old
+  landing links moved with them (`/account`, `/check-number`, `/scan`, `/claims/new`, `/store/verification`).
+- **Two layouts:** the public site (landing, sign-in, sign-up, 404) keeps its header and footer; every app
+  page sits in the app frame (left menu, title row with the language pill, theme switch and bell, phone
+  bottom bar). Open pages have a guest frame (Accueil, Vérifier, Communautés, "Créer un compte" in solid
+  red, "Se connecter").
+- **A verified store is a store** in the frame and the counters even when its account predates the
+  sign-up form's account type (the old demo seed has none).
+- **"Contacter un modérateur"** stays out of the account menu until tickets exist (build map TKT-1).
+- **A store not verified yet keeps the drawing's frame** (user, 2026-10-03: option A): "Ma boutique (à
+  vérifier)" and the red "Signaler"; the claim window shows the lock ("Vérifiez votre boutique d'abord")
+  instead of hiding the button, so the store sees what verification unlocks.
+- **Sign-in still lands on the landing page** until the home has its feeds (section 3); `/home` shows the
+  frame and the title only for now.
+
+## Build section 1 — store verification after sign-up (2026-10-03)
+Contract: `docs/contracts/section-1-store-verification.md`. Built by four helper agents (backend: stores
+born here, store status, details and delivery; frontend: the sign-up's store part, the verification window,
+the set-up card) and the lead (the `/setup` page, the join, the seed). **To confirm with the user** where
+marked *(ask)*.
+- **A store with a page elsewhere keeps its page's name** (the drawing's note "Le nom vient de votre page
+  vérifiée"): renaming it on TrustLinkTN answers `422 name_locked`. **A store born here renames under the
+  sign-up's rule** (not close to a verified store's name or handle; its own names left out).
+- **Refused, two cases** *(ask: wording)*: the drawing's "Cette page est déjà vérifiée par quelqu'un
+  d'autre" shows when a check found the page owned by another account; a moderator's refusal shows "Un
+  modérateur n'a pas confirmé que cette page est à vous" with the moderator's reason as a quote. Both keep
+  the drawing's three small steps and "Contacter un modérateur".
+- **The moderator's screenshot decision reaches the bell** (`store.verified` / `store.refused`), as the page
+  promises ("la réponse arrive dans vos notifications"); the e-mail of a store born here also sends
+  `store.verified`.
+- **Thresholds are settings:** the store name's length (3 to 60), the e-mail code tries (5 an hour), the
+  delivery step's starting fees (7 DT, 9 DT in the South), a new store born here's order cap (5 open until 3
+  delivered); the app reads them from `GET /reference/stores` `limits`, never from code.
+- **A store born here has no page elsewhere to read:** no page snapshot when a claim names it.
+- **The set-up page saves one change at a time per form, always with the latest values** (an older answer
+  arriving late can't undo a newer change; found by the browser test).
+- **Links to app pages that don't exist yet are not prefetched** (`src/i18n/navigation.ts`): in production,
+  Next 16 prefetched a two-segment unknown path (`/settings/tickets`) again and again, thousands of times a
+  second.
+- **Demo data:** the verified stores that sell in the demo are open, with their details and delivery; two
+  new demo accounts show the other stages: `atelier_owner` (code not placed) and `jasmin_owner` (verified,
+  two of four steps done); scenario 18 of `docs/demo-script.md`.
+- **Browser tests run on an isolated copy** (`trustlink_e2e` database, Redis db 7, bucket `trustlink-e2e`,
+  backend on :8001 and a production build on :3100, `.claude/launch.json` `backend-e2e` / `web-e2e`,
+  `E2E_BASE_URL` / `API_ORIGIN`), seeded fresh, so the dev data is never touched.
+- **Still open:** the share link of a store with a page elsewhere ends with its internal id until the store
+  page decides its slugs (SPG); "Remplir depuis ma page" (STO-8, ask) is not built; the first product step
+  can only be skipped until the product window (CAT-2); pause / close and the SMS code for sensitive store
+  actions (rest of STO-6); upload progress for the logo.
+- **Words written during the build, not in the drawings** *(ask: review, Arabic and English too)*: the
+  refused variants above; the window's moderator-refusal, expired and no-code screens ("Le code a expiré.",
+  "Un code pour votre page.", "Nouveau code") and its error lines; the set-up card's hints ("{min}
+  caractères au moins.", "Enregistrement…", "Enregistré", "passé", "Importation…") and error lines; the
+  sign-up's store-born-here monitor ("Votre page, sur TrustLinkTN.", its status line) and its notices; the
+  bell lines "Votre boutique est vérifiée." / the refusal; the page's "Ce compte n'a pas de boutique.". The
+  drawing's demo-only line "Dans cette démonstration : tapez 6 chiffres." was dropped; the carrier mode never
+  says "ColisExpress : compte connecté" until carrier accounts exist (DLV-3).

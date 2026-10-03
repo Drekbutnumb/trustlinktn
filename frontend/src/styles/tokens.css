@@ -25,6 +25,11 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
+  /* new-store page section colours that stay readable as text (start-desktop TC) */
+  --step-amber: #ffb547;
+  --step-blue: #7c9cff;
+  --step-mint: #3ddc97;
+
   /* surfaces */
   --bg: #0a0c10;
   --panel: rgba(21, 25, 32, 0.9);
@@ -89,6 +94,10 @@
 /* ------------------------------------------------------------------ */
 [data-theme="light"] {
   color-scheme: light;
+
+  --step-amber: #8a5200;
+  --step-blue: #3550c0;
+  --step-mint: #0b7a4b;
 
   --bg: #f4f5f8;
   --panel: rgba(255, 255, 255, 0.92);
@@ -178,6 +187,21 @@
   --tier-corroborated: var(--red);
   --tier-contested: var(--blue);
   --tier-resolved: var(--mint);
+
+  /* the six store-page tints (drawings store-desktop / start-desktop: TINTS = light, deep);
+     a store picks one code (lookup store_tints), the colours stay design tokens */
+  --tint-sable: #dcc6a6;
+  --tint-sable-deep: #9c7b55;
+  --tint-terracotta: #e9a58c;
+  --tint-terracotta-deep: #b0553b;
+  --tint-olive: #bfc98f;
+  --tint-olive-deep: #6b7a3c;
+  --tint-ocean: #8db4e3;
+  --tint-ocean-deep: #3b5d97;
+  --tint-prune: #cda6d6;
+  --tint-prune-deep: #74487f;
+  --tint-ardoise: #b4bdc9;
+  --tint-ardoise-deep: #5a6370;
 
   /* store avatar in the report header keeps its dark look in both themes */
   --avatar-bg: linear-gradient(135deg, #2a3140, #151a22);

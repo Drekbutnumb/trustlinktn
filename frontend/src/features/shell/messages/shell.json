@@ -1,0 +1,320 @@
+{
+  "fr": {
+    "shell": {
+      "brand": {
+        "home": "TrustLinkTN — accueil",
+        "flag": "Tunisie"
+      },
+      "menu": {
+        "label": "Menu principal",
+        "home": "Accueil",
+        "check": "Vérifier",
+        "disputes": "Mes litiges",
+        "orders": "Mes commandes",
+        "dashboard": "Ma boutique",
+        "messages": "Messages",
+        "communities": "Communautés",
+        "saved": "Enregistrés",
+        "profile": "Profil"
+      },
+      "badges": {
+        "disputes_to_answer": "{count, plural, one {# réponse attendue} other {# réponses attendues}}",
+        "orders_to_act": "{count, plural, one {# commande à suivre} other {# commandes à suivre}}",
+        "store_to_verify": "boutique à vérifier",
+        "store_to_do": "{count, plural, one {# chose à faire} other {# choses à faire}}",
+        "messages_unread": "{count, plural, one {# message non lu} other {# messages non lus}}"
+      },
+      "claim": {
+        "buyer": "Réclamation",
+        "buyerAria": "Déposer une réclamation",
+        "store": "Signaler",
+        "storeAria": "Signaler un acheteur ou une société de livraison"
+      },
+      "guest": {
+        "signUp": "Créer un compte",
+        "signIn": "Se connecter"
+      },
+      "account": {
+        "menu": "Votre compte",
+        "button": "Menu du compte {name}",
+        "buyer": "Compte acheteur",
+        "storeVerified": "Boutique vérifiée",
+        "storeUnverified": "Boutique à vérifier",
+        "settings": "Paramètres",
+        "moderator": "Contacter un modérateur",
+        "signOut": "Se déconnecter"
+      },
+      "tabs": {
+        "label": "Navigation",
+        "home": "Accueil",
+        "check": "Vérifier",
+        "claim": "Réclamer",
+        "communities": "Communautés",
+        "profile": "Profil"
+      },
+      "controls": {
+        "theme": "Changer de mode clair / sombre"
+      },
+      "bell": {
+        "label": "Notifications",
+        "labelUnread": "{count, plural, one {Notifications, # non lue} other {Notifications, # non lues}}",
+        "title": "Notifications",
+        "markAll": "Tout marquer comme lu",
+        "seeAll": "Voir toutes les notifications",
+        "empty": "Aucune notification pour l'instant.",
+        "unread": "non lue",
+        "error": "Les notifications n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "groups": {
+          "today": "AUJOURD'HUI",
+          "yesterday": "HIER",
+          "earlier": "PLUS TÔT"
+        }
+      },
+      "notifications": {
+        "claimApproved": "Un litige qui vous concerne est ouvert aux réponses.",
+        "claimApprovedFast": "Un litige qui vous concerne est publié après les vérifications automatiques ; un modérateur fait la revue finale.",
+        "claimResponse": "L'autre partie a répondu dans votre litige.",
+        "claimProposal": "L'autre partie propose un accord dans votre litige.",
+        "claimOutcome": "Votre litige a une issue.",
+        "claimReopened": "Un litige qui vous concerne a été rouvert.",
+        "claimDeadline": "Votre délai de réponse approche.",
+        "claimEvidence": "Un modérateur demande une preuve de plus.",
+        "claimPulledBack": "Un modérateur a retiré un litige de la publication pendant la revue finale.",
+        "appealDecided": "Votre appel a été examiné.",
+        "sanctionImposed": "Une restriction a été posée sur votre compte.",
+        "photoElsewhere": "Une de vos photos enregistrées apparaît sur une autre boutique.",
+        "orderReceived": "L'acheteur a confirmé la réception d'une commande.",
+        "orderNotReceived": "L'acheteur indique ne pas avoir reçu une commande.",
+        "ratingNew": "Nouvel avis sur votre boutique.",
+        "ratingReplied": "La boutique a répondu à votre avis.",
+        "ratingDecided": "Un modérateur a examiné un avis.",
+        "communityComment": "Nouveau commentaire sur votre publication.",
+        "communityReply": "Nouvelle réponse à votre commentaire.",
+        "communityAccepted": "Votre réponse a été acceptée.",
+        "contentHidden": "Une de vos publications est masquée en attendant un modérateur.",
+        "contentRemoved": "Un modérateur a retiré une de vos publications.",
+        "contentRestored": "Une de vos publications est de nouveau visible.",
+        "contentReportDecided": "Un modérateur a examiné un contenu que vous avez signalé.",
+        "storeVerified": "Votre boutique est vérifiée.",
+        "storeRefused": "Un modérateur n'a pas confirmé que la page est à vous. Sa raison est sur la page de votre boutique.",
+        "unknown": "Mise à jour."
+      },
+      "pages": {
+        "home": "Accueil"
+      }
+    }
+  },
+  "ar": {
+    "shell": {
+      "brand": {
+        "home": "TrustLinkTN — الرئيسية",
+        "flag": "تونس"
+      },
+      "menu": {
+        "label": "القائمة الرئيسية",
+        "home": "الرئيسية",
+        "check": "تحقّق",
+        "disputes": "نزاعاتي",
+        "orders": "طلباتي",
+        "dashboard": "متجري",
+        "messages": "الرسائل",
+        "communities": "المجتمعات",
+        "saved": "المحفوظات",
+        "profile": "الملف الشخصي"
+      },
+      "badges": {
+        "disputes_to_answer": "{count, plural, one {ردّ واحد منتظر} two {ردّان منتظران} few {# ردود منتظرة} many {# ردًّا منتظرًا} other {# ردّ منتظر}}",
+        "orders_to_act": "{count, plural, one {طلب واحد للمتابعة} two {طلبان للمتابعة} few {# طلبات للمتابعة} many {# طلبًا للمتابعة} other {# طلب للمتابعة}}",
+        "store_to_verify": "متجر بانتظار التحقّق",
+        "store_to_do": "{count, plural, one {مهمّة واحدة} two {مهمّتان} few {# مهامّ} many {# مهمّة} other {# مهمّة}}",
+        "messages_unread": "{count, plural, one {رسالة واحدة غير مقروءة} two {رسالتان غير مقروءتين} few {# رسائل غير مقروءة} many {# رسالة غير مقروءة} other {# رسالة غير مقروءة}}"
+      },
+      "claim": {
+        "buyer": "شكوى",
+        "buyerAria": "تقديم شكوى",
+        "store": "إبلاغ",
+        "storeAria": "الإبلاغ عن مشترٍ أو شركة توصيل"
+      },
+      "guest": {
+        "signUp": "إنشاء حساب",
+        "signIn": "تسجيل الدخول"
+      },
+      "account": {
+        "menu": "حسابك",
+        "button": "قائمة حساب {name}",
+        "buyer": "حساب مشترٍ",
+        "storeVerified": "متجر موثّق",
+        "storeUnverified": "متجر بانتظار التحقّق",
+        "settings": "الإعدادات",
+        "moderator": "التواصل مع مشرف",
+        "signOut": "تسجيل الخروج"
+      },
+      "tabs": {
+        "label": "التنقّل",
+        "home": "الرئيسية",
+        "check": "تحقّق",
+        "claim": "شكوى",
+        "communities": "المجتمعات",
+        "profile": "الملف"
+      },
+      "controls": {
+        "theme": "التبديل بين الوضع الفاتح والداكن"
+      },
+      "bell": {
+        "label": "الإشعارات",
+        "labelUnread": "{count, plural, one {الإشعارات، واحد غير مقروء} two {الإشعارات، اثنان غير مقروءين} few {الإشعارات، # غير مقروءة} many {الإشعارات، # غير مقروء} other {الإشعارات، # غير مقروء}}",
+        "title": "الإشعارات",
+        "markAll": "تعليم الكلّ كمقروء",
+        "seeAll": "عرض كلّ الإشعارات",
+        "empty": "لا توجد إشعارات حاليًا.",
+        "unread": "غير مقروء",
+        "error": "تعذّر تحميل الإشعارات.",
+        "retry": "إعادة المحاولة",
+        "groups": {
+          "today": "اليوم",
+          "yesterday": "أمس",
+          "earlier": "قبل ذلك"
+        }
+      },
+      "notifications": {
+        "claimApproved": "نزاع يخصّك أصبح مفتوحًا للردود.",
+        "claimApprovedFast": "نزاع يخصّك نُشر بعد الفحوص الآلية؛ ويقوم مشرف بالمراجعة النهائية.",
+        "claimResponse": "ردّ الطرف الآخر في نزاعك.",
+        "claimProposal": "يقترح الطرف الآخر تسوية في نزاعك.",
+        "claimOutcome": "صدرت نتيجة لنزاعك.",
+        "claimReopened": "أُعيد فتح نزاع يخصّك.",
+        "claimDeadline": "اقترب موعد ردّك.",
+        "claimEvidence": "يطلب مشرف دليلًا إضافيًا.",
+        "claimPulledBack": "سحب مشرف نزاعًا من النشر أثناء المراجعة النهائية.",
+        "appealDecided": "تمّت دراسة طعنك.",
+        "sanctionImposed": "وُضع قيد على حسابك.",
+        "photoElsewhere": "إحدى صورك المسجّلة تظهر في متجر آخر.",
+        "orderReceived": "أكّد المشتري استلام طلب.",
+        "orderNotReceived": "يفيد المشتري بأنّه لم يستلم طلبًا.",
+        "ratingNew": "تقييم جديد لمتجرك.",
+        "ratingReplied": "ردّ المتجر على تقييمك.",
+        "ratingDecided": "راجع مشرف تقييمًا.",
+        "communityComment": "تعليق جديد على منشورك.",
+        "communityReply": "ردّ جديد على تعليقك.",
+        "communityAccepted": "تمّ قبول إجابتك.",
+        "contentHidden": "أُخفي أحد منشوراتك في انتظار مشرف.",
+        "contentRemoved": "أزال مشرف أحد منشوراتك.",
+        "contentRestored": "أصبح أحد منشوراتك ظاهرًا من جديد.",
+        "contentReportDecided": "راجع مشرف محتوى أبلغت عنه.",
+        "storeVerified": "تمّ التحقق من متجرك.",
+        "storeRefused": "لم يؤكد المشرف أن الصفحة صفحتك. سببه في صفحة متجرك.",
+        "unknown": "تحديث."
+      },
+      "pages": {
+        "home": "الرئيسية"
+      }
+    }
+  },
+  "en": {
+    "shell": {
+      "brand": {
+        "home": "TrustLinkTN — home",
+        "flag": "Tunisia"
+      },
+      "menu": {
+        "label": "Main menu",
+        "home": "Home",
+        "check": "Check",
+        "disputes": "My disputes",
+        "orders": "My orders",
+        "dashboard": "My store",
+        "messages": "Messages",
+        "communities": "Communities",
+        "saved": "Saved",
+        "profile": "Profile"
+      },
+      "badges": {
+        "disputes_to_answer": "{count, plural, one {# reply expected} other {# replies expected}}",
+        "orders_to_act": "{count, plural, one {# order to follow up} other {# orders to follow up}}",
+        "store_to_verify": "store to verify",
+        "store_to_do": "{count, plural, one {# thing to do} other {# things to do}}",
+        "messages_unread": "{count, plural, one {# unread message} other {# unread messages}}"
+      },
+      "claim": {
+        "buyer": "Claim",
+        "buyerAria": "File a claim",
+        "store": "Report",
+        "storeAria": "Report a buyer or a delivery company"
+      },
+      "guest": {
+        "signUp": "Create an account",
+        "signIn": "Sign in"
+      },
+      "account": {
+        "menu": "Your account",
+        "button": "Account menu of {name}",
+        "buyer": "Buyer account",
+        "storeVerified": "Verified store",
+        "storeUnverified": "Store to verify",
+        "settings": "Settings",
+        "moderator": "Contact a moderator",
+        "signOut": "Sign out"
+      },
+      "tabs": {
+        "label": "Navigation",
+        "home": "Home",
+        "check": "Check",
+        "claim": "Claim",
+        "communities": "Communities",
+        "profile": "Profile"
+      },
+      "controls": {
+        "theme": "Switch light / dark mode"
+      },
+      "bell": {
+        "label": "Notifications",
+        "labelUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+        "title": "Notifications",
+        "markAll": "Mark all as read",
+        "seeAll": "See all notifications",
+        "empty": "No notifications yet.",
+        "unread": "unread",
+        "error": "The notifications could not be loaded.",
+        "retry": "Try again",
+        "groups": {
+          "today": "TODAY",
+          "yesterday": "YESTERDAY",
+          "earlier": "EARLIER"
+        }
+      },
+      "notifications": {
+        "claimApproved": "A dispute about you is now open for replies.",
+        "claimApprovedFast": "A dispute about you was published after the automatic checks; a moderator does the final review.",
+        "claimResponse": "The other side replied in your dispute.",
+        "claimProposal": "The other side proposes a settlement in your dispute.",
+        "claimOutcome": "Your dispute has an outcome.",
+        "claimReopened": "A dispute about you was reopened.",
+        "claimDeadline": "Your reply deadline is close.",
+        "claimEvidence": "A moderator asks for one more piece of evidence.",
+        "claimPulledBack": "A moderator unpublished a dispute during the final review.",
+        "appealDecided": "Your appeal was decided.",
+        "sanctionImposed": "A restriction was put on your account.",
+        "photoElsewhere": "One of your registered photos appears on another store.",
+        "orderReceived": "The buyer confirmed an order was received.",
+        "orderNotReceived": "The buyer says an order was not received.",
+        "ratingNew": "New review of your store.",
+        "ratingReplied": "The store replied to your review.",
+        "ratingDecided": "A moderator reviewed a rating.",
+        "communityComment": "New comment on your post.",
+        "communityReply": "New reply to your comment.",
+        "communityAccepted": "Your answer was accepted.",
+        "contentHidden": "One of your posts is hidden while a moderator looks at it.",
+        "contentRemoved": "A moderator removed one of your posts.",
+        "contentRestored": "One of your posts is visible again.",
+        "contentReportDecided": "A moderator reviewed content you reported.",
+        "storeVerified": "Your store is verified.",
+        "storeRefused": "A moderator did not confirm that the page is yours. Their reason is on your store's page.",
+        "unknown": "Update."
+      },
+      "pages": {
+        "home": "Home"
+      }
+    }
+  }
+}

@@ -40,11 +40,11 @@ export function BuyerEnding({ email, emailSent }: BuyerEndingProps) {
       <p className="m-0 text-[16px] leading-[1.5] text-muted">{t("text")}</p>
       {email.trim() ? <EmailBox email={email} emailSent={emailSent} /> : null}
       <div className="flex gap-3">
-        <Suspense fallback={<ContinueLink href={ROUTES.home} label={t("continue.home")} />}>
+        <Suspense fallback={<ContinueLink href={ROUTES.landing} label={t("continue.home")} />}>
           <ContinueFromQuery />
         </Suspense>
         <Link
-          href={ROUTES.account}
+          href={ROUTES.home}
           className="flex h-[58px] shrink-0 items-center rounded-md border border-line-hi px-[22px] text-[16px] font-bold"
         >
           {t("account")}
@@ -117,7 +117,7 @@ function ContinueFromQuery() {
   const href = safeNextPath(next);
   const path = href.split(/[?#]/)[0];
   const label =
-    href === ROUTES.home ? t("home") : path === ROUTES.checkNumber ? t("checkNumber") : t("next");
+    href === ROUTES.landing ? t("home") : path === ROUTES.check ? t("checkNumber") : t("next");
   return <ContinueLink href={href} label={label} />;
 }
 

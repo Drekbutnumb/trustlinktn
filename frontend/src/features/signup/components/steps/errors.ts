@@ -12,6 +12,7 @@ export const STEP_ERROR_CODES = [
   "internal_error",
   "invalid_input",
   "signup_token_invalid",
+  "store_url_not_allowed",
 ] as const;
 
 export type StepErrorKey = (typeof STEP_ERROR_CODES)[number] | "unknown";

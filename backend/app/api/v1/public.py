@@ -5,7 +5,7 @@ import asyncio
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
@@ -18,6 +18,7 @@ from app.core.crypto import get_crypto
 from app.core.rate_limit import hit
 from app.models.commerce import Order, StoreRating
 from app.models.identity import Profile
+from app.services.native_store import shown_valid_until
 from app.services.orders import OrderService, buyer_answer
 from app.services.ratings import CRITERIA, RatingService, uses_label_words
 from app.services.receipts import qr_png
@@ -278,8 +279,11 @@ async def verify_receipt(number: str, session: DbSession) -> ReceiptCheckOut:
 class PublicCardOut(BaseModel):
     store: StoreOut
     badge: str = "owner verified"  # never "trusted"
+    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
+    # by its owner's e-mail).
+    verification_kind: Literal["social", "native"]
     verified_since: datetime
-    verified_until: datetime
+    verified_until: datetime | None  # null: never expires (a store born here)
     # The store's business number in full ("+216 22 123 456"), published by the
     # verified owner (SMS-confirmed). Never the owner's own phone. null = none.
     business_phone: str | None
@@ -320,7 +324,8 @@ async def get_trust_card(slug: str, session: DbSession, redis: RedisDep) -> Publ
     return PublicCardOut(
         store=StoreOut.of(v.store),
         verified_since=v.verified_since,
-        verified_until=v.valid_until,
+        verification_kind=v.verification_kind,
+        verified_until=shown_valid_until(v.verification_kind, v.valid_until),
         business_phone=v.business_phone,
         other_stores=[StoreOut.of(o) for o in v.other_stores],
         name_changes=v.name_changes,

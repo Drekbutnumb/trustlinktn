@@ -116,6 +116,9 @@ class StoreFacts:
     # "Owner verified" badge: someone proved control of this store (this account,
     # also under its earlier handles). Never inherited from linked stores.
     owner_verified: bool = False
+    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
+    # by its owner's e-mail). None while not verified.
+    verification_kind: str | None = None
     verified_since: datetime | None = None
     first_seen: datetime | None = None  # first time TrustLinkTN saw this store
     current_handle: str | None = None
@@ -499,13 +502,20 @@ class LookupService:
         # The same platform account under its other handles (a renamed store).
         group = await self._same_account_profiles(profile)
         ids = [p.id for p in group]
-        facts.verified_since = await self.s.scalar(
-            select(func.min(OwnershipPeriod.started_at)).where(
-                OwnershipPeriod.profile_id.in_(ids),
-                OwnershipPeriod.ended_at.is_(None),
-                OwnershipPeriod.valid_until > datetime.now(UTC),
+        first = (
+            await self.s.execute(
+                select(OwnershipPeriod.started_at, OwnershipPeriod.verification_kind)
+                .where(
+                    OwnershipPeriod.profile_id.in_(ids),
+                    OwnershipPeriod.ended_at.is_(None),
+                    OwnershipPeriod.valid_until > datetime.now(UTC),
+                )
+                .order_by(OwnershipPeriod.started_at)
+                .limit(1)
             )
-        )
+        ).first()
+        if first is not None:
+            facts.verified_since, facts.verification_kind = first
         facts.owner_verified = facts.verified_since is not None
         if facts.owner_verified:
             facts.business_phone = await BusinessPhoneService(self.s, self.crypto).public_number(

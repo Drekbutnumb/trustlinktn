@@ -1,10 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cli import create_admin
+from app.models.claims import ClaimType
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User, UserSanction
 from app.services import outbox
@@ -261,9 +262,13 @@ async def test_claim_types_managed_live(api, signup, admin):
         await api.put(
             "/api/v1/admin/claim-types/wrong_variant", json={"active": True}, headers=admin[0]
         )
+        # the new type stays (a claim used it) but off, so later tests see the seeded list
+        await api.put(
+            "/api/v1/admin/claim-types/fake_giveaway", json={"active": False}, headers=admin[0]
+        )
 
 
-async def test_delivery_claim_types(api, admin):
+async def test_delivery_claim_types(api, admin, session):
     r = await api.put(
         "/api/v1/admin/claim-types/cod_partial",
         json={
@@ -284,6 +289,9 @@ async def test_delivery_claim_types(api, admin):
         "/api/v1/admin/claim-types/" + "x" * 40, json={"active": False}, headers=admin[0]
     )
     assert r.status_code == 422
+    # Lookup rows outlive a test (only data tables are emptied): leave the list as it was.
+    await session.execute(delete(ClaimType).where(ClaimType.code == "cod_partial"))
+    await session.commit()
 
 
 async def test_outcomes_and_evidence_kinds(api, signup, admin):

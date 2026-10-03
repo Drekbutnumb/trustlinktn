@@ -60,7 +60,7 @@ describe("MobileTabBar", () => {
 
     expect(account()).toHaveAttribute("href", "/sign-in");
     act(() => signIn(store));
-    expect(account()).toHaveAttribute("href", "/account");
+    expect(account()).toHaveAttribute("href", "/home");
   });
 
   it("marks the section the visitor is in", () => {

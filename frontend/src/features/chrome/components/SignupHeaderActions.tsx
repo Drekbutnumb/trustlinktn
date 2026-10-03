@@ -25,7 +25,7 @@ export function SignupHeaderActions() {
   return (
     <div data-slot="signup-header-actions" className="flex items-center gap-2.5">
       <Link
-        href={ROUTES.home}
+        href={ROUTES.landing}
         className={cn(
           "flex h-11 items-center gap-2 rounded-md px-3.5 text-[14.5px] font-semibold text-muted transition-colors duration-200 hover:text-text",
           focusRing,

@@ -120,10 +120,23 @@ export {
   type DevMessage,
   type DevPersona,
 } from "./dev";
+export {
+  getCounters,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type AppNotification,
+  type Counters,
+  type FrameCallOptions,
+  type NotificationPage,
+} from "./frame";
 // Client only: `hooks.ts` is the `"use client"` boundary of this barrel. A server component
 // may import the barrel (`serverApi`, `unwrap`, the helpers) but never calls these.
 export {
   communityReferenceResource,
+  countersResourceFor,
+  useCounters,
+  type UseCountersResult,
   moduleState,
   referenceResource,
   useCommunityReference,

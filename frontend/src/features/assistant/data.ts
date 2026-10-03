@@ -54,21 +54,21 @@ export interface ActionHref {
 export const ACTION_ROUTES: Readonly<Record<string, ActionHref | null>> = {
   // The scanner is the landing page; a number is checked on its own page (api map 5.8),
   // delivery companies have theirs (api map 3.2).
-  "/check": { pathname: ROUTES.home },
-  "/check?tab=phone": { pathname: ROUTES.checkNumber },
+  "/check": { pathname: ROUTES.landing },
+  "/check?tab=phone": { pathname: ROUTES.check },
   "/check?tab=delivery": { pathname: ROUTES.delivery },
   "/claims/new": { pathname: ROUTES.newClaim },
   "/communities": { pathname: ROUTES.communities },
   "/signin": { pathname: ROUTES.signIn },
   // "Mon profil" / "Mon espace": the signed-in home (api map 5.1).
-  "/me": { pathname: ROUTES.account },
+  "/me": { pathname: ROUTES.home },
   // "Mes commandes" (api map 5.6).
   "/me/orders": { pathname: ROUTES.orders },
   // Store ownership verification (api map 6.1).
-  "/stores/verify": { pathname: ROUTES.storeVerification },
+  "/stores/verify": { pathname: ROUTES.setup },
   // "Les niveaux expliqués": the level map sits in the landing's "Comment on vérifie"
   // section, the same anchor the header's nav item links to (`ANCHORS` in `@/lib/routes`).
-  "/help/tiers": { pathname: ROUTES.home, hash: ANCHORS.verify },
+  "/help/tiers": { pathname: ROUTES.landing, hash: ANCHORS.verify },
   // No route in the app yet (docs/frontend-architecture.md, section 15): always hidden.
   "/help": null,
   "/me/claims": null,

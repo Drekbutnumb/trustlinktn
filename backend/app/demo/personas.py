@@ -27,6 +27,8 @@ PERSONAS: list[Persona] = [
     Persona(
         "promo_owner", "94 800 900", "user", "store", "Promo Nabeul (verified, reposts a photo)"
     ),
+    Persona("atelier_owner", "96 410 220", "user", "store", "Atelier Lin (code not placed yet)"),
+    Persona("jasmin_owner", "93 520 330", "user", "store", "Jasmin Déco (verified, getting ready)"),
     Persona("buyer_amira", "22 510 101", "user", "buyer", "Amira (buyer)"),
     Persona("buyer_youssef", "23 510 102", "user", "buyer", "Youssef (buyer)"),
     Persona("buyer_salma", "24 510 103", "user", "buyer", "Salma (buyer)"),

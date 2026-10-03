@@ -5,7 +5,7 @@ import html
 import pathlib
 import re
 
-DES = pathlib.Path(r"E:\trustlinktn\docs\design")
+DES = pathlib.Path(__file__).resolve().parents[1]  # docs/design, on any PC
 OUT = pathlib.Path(__file__).with_name("outlines")  # gitignored
 OUT.mkdir(exist_ok=True)
 serve = (DES / "preview/serve.py").read_text(encoding="utf-8")

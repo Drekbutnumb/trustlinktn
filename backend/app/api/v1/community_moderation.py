@@ -73,6 +73,8 @@ class CheckMentionOut(BaseModel):
     handle: str | None
     url: str
     verified: bool
+    # How: "social" (a code on its page elsewhere) | "native" (born on TrustLinkTN, e-mail).
+    verification_kind: Literal["social", "native"] | None = None
 
 
 class TextCheckOut(BaseModel):
@@ -339,6 +341,7 @@ async def _items_out(
                 handle=i.store.current_handle,
                 url=i.store.url,
                 verified=i.store.id in verified,
+                verification_kind=verified.get(i.store.id),
             )
         author = None
         if i.author is not None:

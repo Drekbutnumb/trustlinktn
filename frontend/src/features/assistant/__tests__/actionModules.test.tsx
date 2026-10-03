@@ -48,7 +48,7 @@ vi.mock("@/i18n/navigation", () => ({
 // here (whether a page exists is actionRoutes.test.ts).
 vi.mock("@/lib/routes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/routes")>();
-  const built = new Set<string>([actual.ROUTES.home, actual.ROUTES.communities]);
+  const built = new Set<string>([actual.ROUTES.landing, actual.ROUTES.communities]);
   return { ...actual, isBuiltRoute: (pathname: string) => built.has(pathname) };
 });
 

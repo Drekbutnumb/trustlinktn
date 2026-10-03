@@ -9,6 +9,11 @@
 3. grant: an ownership period (valid 90 days, then re-verify). The owner's phone is
    linked to the store in the identity graph. The badge says "owner verified",
    never "trusted". Claims can't be removed by claiming a store.
+
+A store born on TrustLinkTN (platform "trustlinktn", services/native_store.py) is never
+verified by a code: its challenge has method "email" and the account's e-mail confirmation
+grants a "native" period that never ends by itself and is never re-checked (no outside
+page to re-read). Its link can't start a code verification here.
 """
 
 import secrets
@@ -24,14 +29,21 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Evidence
 from app.models.credibility import Appeal
 from app.models.identity import IdentifierEdge, Profile
-from app.models.ownership import OPEN_CHALLENGE_STATUSES, OwnershipChallenge, OwnershipPeriod
+from app.models.ownership import (
+    NATIVE_VALID_UNTIL,
+    OPEN_CHALLENGE_STATUSES,
+    OwnershipChallenge,
+    OwnershipPeriod,
+)
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.business_phone import BusinessPhoneService
 from app.services.claims import ConflictError
-from app.services.identity.service import IdentityService
+from app.services.identity.service import IdentityService, resolve
+from app.services.inbox import notify_user
+from app.services.my_store import NATIVE_PLATFORM
 from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
@@ -42,6 +54,21 @@ RESOLVABLE_STORE_PLATFORMS = {"tayara"}
 
 def new_code() -> str:
     return "TL-" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+
+
+EMAIL_METHOD = "email"  # the challenge of a store born here: the account's e-mail confirms it
+
+
+def refuse_native_link(url: str) -> None:
+    """A store born on TrustLinkTN is verified by its owner's e-mail, never by a code in a
+    bio: its link can't start (or be given to) a code verification. `422 not_a_store`.
+    Checked before anything is written (no profile is created for the link)."""
+    parsed = resolve("profile", url).profile  # invalid_identifier
+    if parsed is not None and parsed.platform == NATIVE_PLATFORM:
+        raise ValidationFailedError(
+            "a store page on TrustLinkTN is verified by its owner's e-mail, not by a code",
+            code="not_a_store",
+        )
 
 
 def code_in_text(code: str, text: str) -> bool:
@@ -99,6 +126,7 @@ class OwnershipService:
     # ---------- start ----------
 
     async def start(self, user: User, url: str) -> tuple[OwnershipChallenge, Profile]:
+        refuse_native_link(url)
         ident, _ = await self.identity.add("profile", url, source="ownership")
         profile = await self.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
         if profile is None:
@@ -160,6 +188,11 @@ class OwnershipService:
         return challenge
 
     def _ensure_open(self, challenge: OwnershipChallenge) -> None:
+        if challenge.method == EMAIL_METHOD:
+            # A store born here: no bio check, no screenshot; the e-mail confirms it.
+            raise AppError(
+                "confirm your e-mail address to verify this store", code="challenge_closed"
+            )
         if challenge.status not in OPEN_CHALLENGE_STATUSES:
             raise AppError(f"verification is {challenge.status}", code="challenge_closed")
         if challenge.expires_at <= datetime.now(UTC):
@@ -242,6 +275,13 @@ class OwnershipService:
             challenge.id,
             {"reason": challenge.decision_reason, "profile_id": str(challenge.profile_id)},
         )
+        # The store page promised it: "la réponse arrive dans vos notifications".
+        await notify_user(
+            self.s,
+            challenge.user_id,
+            "store.verified" if challenge.status == "verified" else "store.refused",
+            {"profile_id": str(challenge.profile_id), "challenge_id": str(challenge.id)},
+        )
         await self.s.flush()
         return challenge
 
@@ -258,7 +298,15 @@ class OwnershipService:
             return period
         return None
 
-    async def _grant(self, challenge: OwnershipChallenge, decided_by: uuid.UUID | None) -> None:
+    async def _grant(
+        self,
+        challenge: OwnershipChallenge,
+        decided_by: uuid.UUID | None,
+        kind: str = "social",
+    ) -> None:
+        """kind "social": a code on the outside page, valid `ownership_valid_days`;
+        "native": a store born here (e-mail), valid until NATIVE_VALID_UNTIL (never ends by
+        itself, never re-dated)."""
         # Never take a valid ownership away silently (approval, bio check, appeal).
         if await self._other_owner_period(challenge):
             raise ConflictError(
@@ -266,11 +314,16 @@ class OwnershipService:
                 code="store_already_verified",
             )
         now = datetime.now(UTC)
-        days = int(await get_setting(self.s, "ownership_valid_days"))
+        if kind == "native":
+            valid_until = NATIVE_VALID_UNTIL
+        else:
+            days = int(await get_setting(self.s, "ownership_valid_days"))
+            valid_until = now + timedelta(days=days)
         period = await self.active_period(challenge.profile_id)
         profile = await self.s.get_one(Profile, challenge.profile_id)
         if period and period.user_id == challenge.user_id:
-            period.valid_until = now + timedelta(days=days)  # re-verification extends
+            if period.verification_kind != "native":  # a native period is never re-dated
+                period.valid_until = valid_until  # re-verification extends
         else:
             if period:  # previous owner's period has expired: the store changed hands
                 period.ended_at = now
@@ -283,7 +336,8 @@ class OwnershipService:
                     user_id=challenge.user_id,
                     challenge_id=challenge.id,
                     started_at=now,
-                    valid_until=now + timedelta(days=days),
+                    valid_until=valid_until,
+                    verification_kind=kind,
                 )
             )
         challenge.status = "verified"

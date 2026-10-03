@@ -29,6 +29,7 @@ import { PhoneScene } from "./PhoneScene";
 import { ProfileScene } from "./ProfileScene";
 import { SystemLog, useSystemLog } from "./SystemLog";
 import { useSignupFlow } from "../../hooks/useSignupFlow";
+import type { EmailCheck, StoreVerification } from "../../types";
 
 const TILT_VARS = ["--tilt-x", "--tilt-y", "--glare-x"] as const;
 
@@ -48,6 +49,11 @@ function applyTilt(event: MouseEvent<HTMLDivElement>) {
   el.style.setProperty("--tilt-x", `${tiltX.toFixed(2)}deg`);
   el.style.setProperty("--tilt-y", `${tiltY.toFixed(2)}deg`);
   el.style.setProperty("--glare-x", `${(tiltY * GLARE_PX_PER_DEG).toFixed(1)}px`);
+}
+
+/** The e-mail check of a store born here, as the store scene's status line says it. */
+function nativeSceneStatus(status: EmailCheck["status"]): StoreVerification["status"] {
+  return status === "not_yet" ? "failed" : status;
 }
 
 const PROGRESS_FILL = { done: "bg-green", current: "bg-red", todo: "bg-line" } as const;
@@ -79,6 +85,17 @@ function Scene() {
     case "done": {
       const result = state.result;
       const type = result?.accountType ?? state.accountType;
+      if (type === "store" && result?.storeKind === "here") {
+        return (
+          <DoneStoreScene
+            native
+            handle={result.nativeStore?.name ?? state.fields.storeName.trim()}
+            platform="trustlinktn"
+            code={null}
+            verification={nativeSceneStatus(state.emailCheck.status)}
+          />
+        );
+      }
       if (type === "store") {
         const challenge = result?.storeChallenge ?? null;
         return (
@@ -172,6 +189,7 @@ export function Monitor() {
             phone={state.phone}
             emailSent={state.result?.emailSent ?? false}
             storeCode={accountType === "store" && Boolean(state.result?.storeChallenge)}
+            nativeStore={accountType === "store" && state.result?.storeKind === "here"}
           />
         ) : null}
 

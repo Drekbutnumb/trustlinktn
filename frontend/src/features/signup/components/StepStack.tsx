@@ -14,7 +14,7 @@ import { Icon, Mono } from "@/components/ui";
 
 import { useSignupFlow } from "../hooks/useSignupFlow";
 import { formatFullPhone } from "../rules";
-import type { SignupState } from "../types";
+import type { AccountType, SignupState, StoreKind } from "../types";
 import { DoneStep } from "./profile/DoneStep";
 import { ProfileStep } from "./profile/ProfileStep";
 import styles from "./signup.module.css";
@@ -26,6 +26,15 @@ import { PhoneStep } from "./steps/PhoneStep";
 import { StepCard } from "./steps/StepCard";
 import { StepError } from "./steps/StepError";
 import { StepStrip } from "./steps/StepStrip";
+
+/** Which ending card: a buyer's, a store with a page (its code), a store born here (its e-mail). */
+function endingKind(
+  accountType: AccountType,
+  storeKind: StoreKind | null,
+): "buyer" | "store" | "native" {
+  if (accountType !== "store") return "buyer";
+  return storeKind === "here" ? "native" : "store";
+}
 
 /** `@handle` keeps its reading order inside an Arabic sentence. */
 const handleTag = (chunks: ReactNode) => <bdi dir="ltr">{chunks}</bdi>;
@@ -161,7 +170,7 @@ export function StepStack() {
             <Connector done />
             <StepCard
               number={null}
-              title={ending.accountType === "store" ? t("ending.store") : t("ending.buyer")}
+              title={t(`ending.${endingKind(ending.accountType, ending.storeKind)}`)}
               meta={t("finished")}
             >
               <DoneStep />

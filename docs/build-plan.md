@@ -19,7 +19,10 @@ losing accuracy when work moves between agents.
 
 **Model per job (chosen by risk):** Opus for privacy, security and money-free-order logic, and for every page
 where the looks matter; Sonnet for clear data jobs (lists, settings, lookups, aggregates) and for screens that
-copy an existing pattern. A Sonnet result that fails review twice is redone on Opus.
+copy an existing pattern. **Zero risk (user, 2026-10-03):** the lead confirms every agent result
+(diff read, tests run with exit codes, visual comparison) before it is joined; a Sonnet result that fails
+review **once** is redone on Opus (a second Sonnet try would waste tokens). **No waste in any form:**
+tokens may be spent, never wasted (see `docs/decisions.md`, "Models and waste").
 
 ---
 
@@ -162,8 +165,29 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
-**2026-10-02, evening — the build has not started yet.** Everything before it is committed and pushed
-(drawings, rules, map, plan). **Next: section 0 (the app frame)**, then section 1 (store verification).
+**2026-10-03 — section 1 (store verification after sign-up) done, waiting for the user's checkpoint.**
+Backend: stores born here (profile on `trustlinktn`, e-mail link or 6-digit code = verification, never
+re-checked, name guard, order cap), verification kind on every store answer, `GET /me/store` (where the
+store stands, what is locked), details + delivery + quote + store lists, skip the first product, open, the
+QR code, the moderator's decision in the bell. Frontend: the sign-up's two kinds of store with the real
+screenshot upload; `/setup` (stations, lock, verification window, Mise en route with the live copy of the
+page, open screen). Demo seed: open stores have their details, two new demo stores (scenario 18). Checks:
+backend unit + integration green, `pnpm check` green, e2e green on an isolated database (`docs/decisions.md`
+"Build section 1"), visual compare vs start-desktop (locked, review, set-up dark + light, open). How it ran:
+six helper agents (four Opus, two Sonnet: details/delivery, sign-up), every report reviewed; found at the
+join: logos deleted by the nightly media cleanup, rename bypassing the name rule, the window unmounting on
+success, saves arriving out of order, a production prefetch storm; all fixed with tests. **Open:** the
+user's re-seed of the dev database; the words to review (decisions "Build section 1"). **Next: section 2.**
+
+**2026-10-03 — section 0 (app frame) done.** Backend `GET /me/counters`
+(NTF-1, 12 tests); frontend route groups `(site)` / `(app)`, `src/features/shell` (AppFrame, Rail,
+AccountButton, Bell, AppPage, AppTabBar), the URL names, `/home` (frame + title), `e2e/frame.spec.ts`;
+`scripts/visual-compare.mjs` (by a helper agent, reviewed and used: frame vs home-desktop buyer / store /
+light, guest vs dispute-desktop guest). **Open:** the dev database still has the old demo seed (no
+nicknames, no account types): re-seed with the user's admin number, then the sign-up e2e "taken nickname"
+passes again. **Next: section 1 (store verification).**
+
+*History — 2026-10-02, evening:* the build had not started; everything before it was committed.
 
 What section 0 must do first (found while reading the code, nothing changed yet):
 1. **Split the frontend into two route groups.** Today `src/app/[locale]/layout.tsx` mounts the landing's
@@ -188,5 +212,6 @@ What section 0 must do first (found while reading the code, nothing changed yet)
 
 **Questions still open (ask at the start of the section that needs them):**
 - Section 0: the URL names proposed in `docs/build-map.md` section 1 (`/home`, `/verify`, `/start`, …).
-- Section 1: a store born here never has to re-verify (no outside page to re-check). The user has not
-  answered yet.
+- ~~Section 1: does a store born here re-verify?~~ **Answered 2026-10-03: never** (`docs/decisions.md`,
+  "Two kinds of store…"). The coded `/sign-up` is behind its updated drawing (two kinds of store, upload,
+  copy): section 1 updates it (STO-2, STO-7).

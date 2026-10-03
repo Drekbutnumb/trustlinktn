@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 
 from app.core.crypto import get_crypto
 from app.models.claims import Claim
+from app.models.images import Notification
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.users import User
 from app.services.ownership import OwnershipService
@@ -67,8 +68,18 @@ async def test_not_a_store_link(api, signup):
     assert r.json()["error"]["code"] == "not_a_store"
 
 
+async def notified(session, user_id) -> list[tuple[str, str]]:
+    """The owner's notifications about the store: (kind, challenge id)."""
+    rows = await session.scalars(
+        select(Notification)
+        .where(Notification.user_id == uuid.UUID(str(user_id)), Notification.kind.like("store.%"))
+        .execution_options(populate_existing=True)
+    )
+    return [(n.kind, n.payload["challenge_id"]) for n in rows]
+
+
 async def test_screenshot_path_and_moderator_approval(api, signup, session):
-    owner, _ = await signup(OWNER)
+    owner, owner_id = await signup(OWNER)
     challenge = (await start(api, owner)).json()["challenge"]
     r = await screenshot(api, owner, challenge["id"], kind="chat_screenshot")
     assert r.json()["error"]["code"] == "evidence_invalid"
@@ -87,10 +98,11 @@ async def test_screenshot_path_and_moderator_approval(api, signup, session):
 
     [mine] = (await api.get("/api/v1/stores/mine", headers=owner)).json()
     assert mine["store"]["handle"] == "chic.store.tn" and mine["badge"] == "owner verified"
+    assert await notified(session, owner_id) == [("store.verified", challenge["id"])]
 
 
 async def test_rejection(api, signup, session):
-    owner, _ = await signup(OWNER)
+    owner, owner_id = await signup(OWNER)
     challenge = (await start(api, owner)).json()["challenge"]
     await screenshot(api, owner, challenge["id"])
     mod = await make_staff(signup, session)
@@ -101,6 +113,7 @@ async def test_rejection(api, signup, session):
     )
     assert r.json()["status"] == "rejected"
     assert (await api.get("/api/v1/stores/mine", headers=owner)).json() == []
+    assert await notified(session, owner_id) == [("store.refused", challenge["id"])]
 
 
 async def test_moderator_cannot_approve_own_store(api, signup, session):

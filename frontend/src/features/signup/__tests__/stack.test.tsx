@@ -59,6 +59,17 @@ vi.mock("../components/profile/ProfileStep", async () => {
         <button type="button" onClick={() => fill(true)}>
           fill store
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            fill(false);
+            actions.setAccountType("store");
+            actions.setStoreKind("here");
+            actions.setField("storeName", "Dar Jasmin");
+          }}
+        >
+          fill store here
+        </button>
         <button type="button" onClick={() => void actions.submit()}>
           submit
         </button>
@@ -391,6 +402,32 @@ describe("step stack", () => {
       "Dernière étape : votre boutique.",
     );
     expect(item("profile").textContent).toContain("@amira.tn · boutique");
+  });
+
+  it("titles the ending card of a store born here with the e-mail to confirm", async () => {
+    await openProfileStep();
+    api.signup.mockResolvedValue({
+      access_token: "a",
+      email_verification_sent: true,
+      store_challenge: null,
+      native_store: { profile_id: "p1", slug: "dar-jasmin", url: "u", name: "Dar Jasmin" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "fill store here" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("profile-step")).toHaveAttribute("data-valid", "true"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "submit" }));
+
+    await screen.findByRole("heading", { name: "Confirmez votre e-mail" });
+    expect(screen.queryByRole("heading", { name: "Vérifiez votre boutique" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Dernière étape : votre boutique.",
+    );
+    expect(item("profile").textContent).toContain("@amira.tn · boutique");
+    expect(api.signup.mock.calls[0][1]).toMatchObject({
+      store_kind: "here",
+      store_name: "Dar Jasmin",
+    });
   });
 
   it("brings an expired sign-up session back to step 1 with its message", async () => {

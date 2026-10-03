@@ -36,6 +36,11 @@ from app.services.paging import cut, decode_cursor, older_than
 #   rating.decided         your rating was published or refused (payload rating_id, status)
 #   sanction.imposed       a restriction on your account (payload sanction_id, kind):
 #                          GET /me/sanctions, appeal it with POST /appeals
+#   store.verified         your store is verified: a moderator approved the screenshot, or
+#                          the e-mail of a store born here was confirmed (payload profile_id,
+#                          challenge_id when a moderator decided)
+#   store.refused          a moderator refused the screenshot (payload profile_id,
+#                          challenge_id; the reason: GET /me/store refused_reason)
 # Communities (payload ids + codes; the app words them neutrally):
 #   community.comment      someone commented on your post (payload post_id, comment_id)
 #   community.reply        someone replied to your comment (payload post_id, comment_id)

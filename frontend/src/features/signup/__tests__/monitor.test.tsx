@@ -33,6 +33,7 @@ const FIELDS = {
   password: "Jasmin-mer-47",
   passwordConfirm: "Jasmin-mer-47",
   storeUrl: "",
+  storeName: "",
 };
 const CHALLENGE = {
   challenge_id: "7c1e0000-0000-4000-8000-000000000001",
@@ -54,6 +55,8 @@ function setFlow(patch: Partial<SignupState> = {}): SignupFlow {
       passwordsMatch: f.passwordConfirm.length > 0 && f.passwordConfirm === f.password,
       emailValid: true,
       store: detectStoreLink(f.storeUrl),
+      native: false,
+      storeName: "empty",
       missing: [],
       formValid: false,
     },
@@ -274,7 +277,14 @@ describe("done scenes", () => {
       step: "done",
       phone: PHONE,
       fields: FIELDS,
-      result: { nickname: "amira.tn", accountType: "buyer", emailSent: true, storeChallenge: null },
+      result: {
+        nickname: "amira.tn",
+        accountType: "buyer",
+        emailSent: true,
+        storeChallenge: null,
+        storeKind: null,
+        nativeStore: null,
+      },
     });
     expect(slot("screen-label")).toHaveTextContent("TERMINÉ");
     expect(progress()).toEqual(["done", "done", "done"]);
@@ -291,6 +301,8 @@ describe("done scenes", () => {
         accountType: "buyer",
         emailSent: false,
         storeChallenge: null,
+        storeKind: null,
+        nativeStore: null,
       },
     });
     expect(slot("email-state")).toHaveTextContent("e-mail : lien non envoyé");
@@ -307,6 +319,8 @@ describe("done scenes", () => {
         accountType: "store" as const,
         emailSent: true,
         storeChallenge: CHALLENGE,
+        storeKind: "page" as const,
+        nativeStore: null,
       },
     };
     const { update } = renderMonitor({
@@ -340,6 +354,90 @@ describe("done scenes", () => {
 
     update({ ...store, storeVerification: { status: "pending_review", message: null } });
     expect(slot("store-status")).toHaveTextContent("Capture reçue : un modérateur vérifie.");
+  });
+
+  it("shows the page of a store born here: its name, no bio, the e-mail check as the status", () => {
+    const native = {
+      step: "done" as const,
+      phone: PHONE,
+      accountType: "store" as const,
+      fields: { ...FIELDS, storeName: "Dar Jasmin" },
+      result: {
+        nickname: "dar.jasmin",
+        accountType: "store" as const,
+        emailSent: true,
+        storeKind: "here" as const,
+        storeChallenge: null,
+        nativeStore: {
+          profileId: "p1",
+          slug: "dar-jasmin",
+          url: "https://trustlink.tn/stores/dar-jasmin",
+          name: "Dar Jasmin",
+        },
+      },
+    };
+    const { update } = renderMonitor({ ...native, emailCheck: { status: "idle", error: null } });
+    expect(document.querySelector('[data-scene="done-store"]')).toHaveTextContent(
+      "Votre page,sur TrustLinkTN.",
+    );
+    // The name as given, not an @handle; the page is on TrustLinkTN, not on another platform.
+    expect(slot("handle")).toHaveTextContent(/^Dar Jasmin$/);
+    expect(slot("store-mock")).toHaveTextContent("TrustLinkTN · page publique");
+    expect(slot("store-mock")).not.toHaveTextContent("Instagram");
+    // No bio, no code: nothing is read on another page.
+    expect(slot("bio-code")).toBeNull();
+    expect(slot("store-status")).toHaveTextContent("En attente : confirmez votre e-mail");
+    expect(slot("verified")).toBeNull();
+    expect(monitor()).toHaveTextContent(
+      "Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement.",
+    );
+
+    update({ ...native, emailCheck: { status: "checking", error: null } });
+    expect(slot("store-status")).toHaveTextContent("Vérification de votre e-mail…");
+
+    update({ ...native, emailCheck: { status: "verified", error: null } });
+    expect(slot("verified")).toHaveTextContent("Vérifiée sur TrustLinkTN");
+    expect(slot("store-status")).toHaveTextContent("E-mail confirmé : boutique vérifiée");
+
+    // Not confirmed yet, or /me could not be read: the same line, nothing verified.
+    for (const emailCheck of [
+      { status: "not_yet" as const, error: null },
+      { status: "failed" as const, error: "network_error" },
+    ]) {
+      update({ ...native, emailCheck });
+      expect(slot("verified")).toBeNull();
+      expect(slot("store-status")).toHaveTextContent(
+        "E-mail pas encore confirmé : ouvrez le lien, puis relancez.",
+      );
+    }
+  });
+
+  it("says the same in Arabic and English", () => {
+    const native = {
+      step: "done" as const,
+      phone: PHONE,
+      accountType: "store" as const,
+      result: {
+        nickname: "dar.jasmin",
+        accountType: "store" as const,
+        emailSent: true,
+        storeKind: "here" as const,
+        storeChallenge: null,
+        nativeStore: {
+          profileId: "p1",
+          slug: "dar-jasmin",
+          url: "https://trustlink.tn/stores/dar-jasmin",
+          name: "Dar Jasmin",
+        },
+      },
+    };
+    const en = renderMonitor(native, "en");
+    expect(slot("store-mock")).toHaveTextContent("TrustLinkTN · public page");
+    expect(slot("store-status")).toHaveTextContent("Waiting: confirm your email");
+    en.unmount();
+    renderMonitor(native, "ar");
+    expect(slot("store-mock")).toHaveTextContent("TrustLinkTN · صفحة عامة");
+    expect(slot("store-status")).toHaveTextContent("في الانتظار: أكِّد بريدك الإلكتروني");
   });
 });
 
@@ -382,6 +480,8 @@ describe("system log", () => {
         accountType: "buyer",
         emailSent: false,
         storeChallenge: null,
+        storeKind: null,
+        nativeStore: null,
       },
       transition: { key: "done", at: Date.now() },
     });
@@ -398,11 +498,32 @@ describe("system log", () => {
         accountType: "store",
         emailSent: true,
         storeChallenge: CHALLENGE,
+        storeKind: "page" as const,
+        nativeStore: null,
       },
       transition: { key: "done", at: Date.now() + 1 },
     });
     expect(slot("system-log")).toHaveTextContent("e-mail : lien de confirmation envoyé");
     expect(slot("system-log")).toHaveTextContent("code de boutique créé");
+
+    update({
+      step: "done",
+      phone: PHONE,
+      accountType: "store",
+      result: {
+        nickname: "dar.jasmin",
+        accountType: "store",
+        emailSent: true,
+        storeChallenge: null,
+        storeKind: "here" as const,
+        nativeStore: null,
+      },
+      transition: { key: "done", at: Date.now() + 2 },
+    });
+    // A store born here has no code to paste: its e-mail is still to confirm.
+    expect(slot("system-log")).toHaveTextContent("e-mail : lien de confirmation envoyé");
+    expect(slot("system-log")).toHaveTextContent("boutique créée : e-mail à confirmer");
+    expect(slot("system-log")).not.toHaveTextContent("code de boutique créé");
   });
 
   it("stays off when the announced step is no longer the current one", () => {
@@ -491,6 +612,8 @@ describe("languages and wording", () => {
           accountType: "buyer",
           emailSent: true,
           storeChallenge: null,
+          storeKind: null,
+          nativeStore: null,
         },
       },
       {
@@ -502,8 +625,24 @@ describe("languages and wording", () => {
           accountType: "store",
           emailSent: true,
           storeChallenge: CHALLENGE,
+          storeKind: "page" as const,
+          nativeStore: null,
         },
         storeVerification: { status: "verified", message: null },
+      },
+      {
+        step: "done",
+        phone: PHONE,
+        accountType: "store",
+        result: {
+          nickname: "dar.jasmin",
+          accountType: "store",
+          emailSent: true,
+          storeChallenge: null,
+          storeKind: "here" as const,
+          nativeStore: null,
+        },
+        emailCheck: { status: "verified", error: null },
       },
     ];
     for (const locale of ["fr", "en"] as const) {

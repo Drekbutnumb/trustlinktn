@@ -13,13 +13,13 @@ import { ACTION_ROUTES, actionHref, actionTarget, type ActionModules } from "../
 describe("actionTarget", () => {
   it("translates the help base's routes into the app's pages", () => {
     expect(actionTarget("/check")).toEqual({ pathname: "/" });
-    expect(actionTarget("/check?tab=phone")).toEqual({ pathname: "/check-number" });
+    expect(actionTarget("/check?tab=phone")).toEqual({ pathname: "/check" });
     expect(actionTarget("/check?tab=delivery")).toEqual({ pathname: "/delivery" });
     expect(actionTarget("/signin")).toEqual({ pathname: "/sign-in" });
-    expect(actionTarget("/me")).toEqual({ pathname: "/account" });
+    expect(actionTarget("/me")).toEqual({ pathname: "/home" });
     expect(actionTarget("/me/orders")).toEqual({ pathname: "/orders" });
-    expect(actionTarget("/stores/verify")).toEqual({ pathname: "/store/verification" });
-    expect(actionTarget("/claims/new")).toEqual({ pathname: "/claims/new" });
+    expect(actionTarget("/stores/verify")).toEqual({ pathname: "/setup" });
+    expect(actionTarget("/claims/new")).toEqual({ pathname: "/disputes/new" });
     expect(actionTarget("/communities")).toEqual({ pathname: "/communities" });
   });
 
@@ -29,15 +29,15 @@ describe("actionTarget", () => {
 
   it("keeps the query string of a route matched by its path", () => {
     expect(actionTarget("/claims/new?helper=1")).toEqual({
-      pathname: "/claims/new",
+      pathname: "/disputes/new",
       query: { helper: "1" },
     });
     expect(actionTarget("/claims/new?direction=to_delivery")).toEqual({
-      pathname: "/claims/new",
+      pathname: "/disputes/new",
       query: { direction: "to_delivery" },
     });
     expect(actionTarget("/claims/new?direction=seller_to_buyer")).toEqual({
-      pathname: "/claims/new",
+      pathname: "/disputes/new",
       query: { direction: "seller_to_buyer" },
     });
   });
@@ -118,7 +118,7 @@ describe("actionHref", () => {
 
   it("never offers a button whose page folder does not exist (it would open the 404 page)", () => {
     const pages = appPagePaths();
-    expect(pages.has(ROUTES.home)).toBe(true);
+    expect(pages.has(ROUTES.landing)).toBe(true);
     const shown = Object.keys(ACTION_ROUTES).flatMap((route) => {
       const href = actionHref(route, MODULES_ON);
       return href ? [{ route, pathname: href.pathname }] : [];

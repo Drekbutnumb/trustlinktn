@@ -47,7 +47,7 @@ function GlobalErrorScreen({ error, retry }: { error: Error; retry: () => void }
         error={error}
         actions={
           <Button asChild variant="outline" size="lg">
-            <Link href={ROUTES.home}>{tActions("backHome")}</Link>
+            <Link href={ROUTES.landing}>{tActions("backHome")}</Link>
           </Button>
         }
       />

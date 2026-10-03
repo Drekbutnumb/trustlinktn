@@ -45,6 +45,7 @@ from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.service import IdentityService
+from app.services.my_store import NATIVE_PLATFORM
 from app.services.outcomes import OPEN_STATUSES
 from app.services.parties import candidate_target_ids, party_role
 from app.services.permissions import can_report_buyers, has_verified_store, is_staff
@@ -276,7 +277,11 @@ class ClaimsService:
             ev.entry_id = entry.id
         self.s.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": str(claim.id)}))
         reported_store = await self.s.scalar(
-            select(Profile.id).where(Profile.identifier_id == target.id)
+            select(Profile.id).where(
+                Profile.identifier_id == target.id,
+                # a store born here has no page elsewhere to read: nothing to snapshot
+                Profile.platform_code != NATIVE_PLATFORM,
+            )
         )
         if reported_store:  # snapshot the store + index its photos (proof, photo facts)
             self.s.add(

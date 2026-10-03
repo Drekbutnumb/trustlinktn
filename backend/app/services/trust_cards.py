@@ -47,7 +47,7 @@ class CardView:
     card: TrustCard
     store: Profile
     verified_since: datetime
-    valid_until: datetime
+    valid_until: datetime  # NATIVE_VALID_UNTIL for a store born here (never expires)
     business_phone: str | None  # the store's public number, formatted; None = none
     other_stores: list[Profile]
     name_changes: int
@@ -56,6 +56,7 @@ class CardView:
     commerce: StoreCommerce
     generated_at: datetime
     recent_ratings: list[StoreRating] = field(default_factory=list)
+    verification_kind: str = "social"  # social | native (a store born here)
 
 
 def card_url(slug: str) -> str:
@@ -160,6 +161,7 @@ class TrustCardService:
             store=store,
             verified_since=period.started_at,
             valid_until=period.valid_until,
+            verification_kind=period.verification_kind,
             business_phone=await BusinessPhoneService(self.s, self.crypto).public_number(
                 [store.id]
             ),

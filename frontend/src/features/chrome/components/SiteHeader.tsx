@@ -100,7 +100,7 @@ export function SiteHeader({ className, progress = true, menuExtra }: SiteHeader
       >
         {/* ---- desktop ---- */}
         <div className={cn(COLUMN, "hidden h-full items-center justify-between px-16 xl:flex")}>
-          <Link href={ROUTES.home} aria-label={t("home")} className="flex items-center rounded-tag">
+          <Link href={ROUTES.landing} aria-label={t("home")} className="flex items-center rounded-tag">
             <Logo size="md" flagLabel={t("flag")} />
           </Link>
 
@@ -191,7 +191,7 @@ export function SiteHeader({ className, progress = true, menuExtra }: SiteHeader
         <div className="flex h-full items-center justify-between px-4 xl:hidden">
           {/* 44px high: the 28px logo alone is too short a touch target. */}
           <Link
-            href={ROUTES.home}
+            href={ROUTES.landing}
             aria-label={t("home")}
             className="flex h-11 items-center rounded-tag"
           >

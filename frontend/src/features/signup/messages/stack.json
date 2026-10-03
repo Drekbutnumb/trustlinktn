@@ -33,7 +33,8 @@
         },
         "ending": {
           "buyer": "Compte créé",
-          "store": "Vérifiez votre boutique"
+          "store": "Vérifiez votre boutique",
+          "native": "Confirmez votre e-mail"
         },
         "encrypted": "chiffré",
         "edit": "Modifier",
@@ -79,7 +80,8 @@
         "internal_error": "Un problème est survenu de notre côté. Réessayez.",
         "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
         "signup_token_invalid": "Session expirée, recommencez.",
-        "unknown": "Une erreur est survenue. Réessayez."
+        "unknown": "Une erreur est survenue. Réessayez.",
+        "store_url_not_allowed": "Une boutique qui commence ici n'a pas de lien de page : choisissez à nouveau."
       }
     }
   },
@@ -117,7 +119,8 @@
         },
         "ending": {
           "buyer": "تم إنشاء الحساب",
-          "store": "تحقَّق من متجرك"
+          "store": "تحقَّق من متجرك",
+          "native": "أكِّد بريدك الإلكتروني"
         },
         "encrypted": "مشفَّر",
         "edit": "تعديل",
@@ -163,7 +166,8 @@
         "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
         "invalid_input": "تم رفض المعلومات: تحقَّق منها وأعد المحاولة.",
         "signup_token_invalid": "انتهت الجلسة، ابدأ من جديد.",
-        "unknown": "حدث خطأ. أعد المحاولة."
+        "unknown": "حدث خطأ. أعد المحاولة.",
+        "store_url_not_allowed": "المتجر الذي يبدأ من هنا ليس له رابط صفحة: أعد الاختيار."
       }
     }
   },
@@ -201,7 +205,8 @@
         },
         "ending": {
           "buyer": "Account created",
-          "store": "Verify your store"
+          "store": "Verify your store",
+          "native": "Confirm your email"
         },
         "encrypted": "encrypted",
         "edit": "Change",
@@ -247,7 +252,8 @@
         "internal_error": "Something went wrong on our side. Try again.",
         "invalid_input": "Information refused: check it and try again.",
         "signup_token_invalid": "Session expired, start again.",
-        "unknown": "Something went wrong. Try again."
+        "unknown": "Something went wrong. Try again.",
+        "store_url_not_allowed": "A store that starts here has no page link: choose again."
       }
     }
   }

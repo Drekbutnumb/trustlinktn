@@ -158,7 +158,7 @@ test.describe("scan console (desktop)", () => {
     await expect(landing.console.getByRole("tab", { name: "Historique" })).toBeVisible();
     await expect(landing.console.getByRole("link", { name: /rapport complet/i })).toHaveAttribute(
       "href",
-      `/scan?q=${encodeURIComponent(demo.stores.corroborated)}`,
+      `/check?q=${encodeURIComponent(demo.stores.corroborated)}`,
     );
     const share = landing.console.getByRole("link", { name: /whatsapp|partager/i });
     await expect(share).toBeVisible();
@@ -283,7 +283,7 @@ test.describe("scan console (desktop)", () => {
     ).toHaveAttribute("href", /\/orders$/);
     await expect(
       landing.console.getByRole("link", { name: /déposez une réclamation/i }),
-    ).toHaveAttribute("href", /\/claims\/new$/);
+    ).toHaveAttribute("href", /\/disputes\/new$/);
     await expect(page.getByText(/\b(sûre?|fiable|clean)\b/i)).toHaveCount(0);
     await expectNoLabels(page);
 
@@ -860,7 +860,7 @@ test.describe("session restored from the refresh cookie (desktop)", () => {
     await expect(lock).toHaveAttribute("data-viewer", "verified");
     await expect(lock.getByRole("link", { name: "Vérifier cet acheteur" })).toHaveAttribute(
       "href",
-      /\/check-number$/,
+      /\/check$/,
     );
     await expect(lock.getByRole("link", { name: /créer un compte/i })).toHaveCount(0);
     expect(urls.filter((u) => u.includes(LOOKUP_ENDPOINT))).toEqual([]);
@@ -873,7 +873,7 @@ test.describe("session restored from the refresh cookie (desktop)", () => {
     await expect(landing.console).toHaveAttribute("data-phase", "phone-gate");
     await expect(landing.console.getByRole("link", { name: "Vérifier ce numéro" })).toHaveAttribute(
       "href",
-      /\/check-number$/,
+      /\/check$/,
     );
     await expect(landing.console.getByRole("link", { name: /créer un compte/i })).toHaveCount(0);
     await expect
@@ -1238,7 +1238,7 @@ test.describe("phone", () => {
     const full = card.getByRole("link", { name: "Rapport complet" });
     await expect(full).toHaveAttribute(
       "href",
-      `/scan?q=${encodeURIComponent(demo.stores.corroborated)}`,
+      `/check?q=${encodeURIComponent(demo.stores.corroborated)}`,
     );
     const share = card.getByRole("link", { name: /whatsapp|partager/i });
     expect((await share.getAttribute("href")) ?? "").toContain("https://wa.me/?text=");

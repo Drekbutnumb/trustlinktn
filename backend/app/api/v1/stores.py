@@ -24,7 +24,8 @@ from app.models.system import Snapshot
 from app.models.users import User
 from app.services.auth import AuthService
 from app.services.business_phone import BusinessPhoneService, format_phone
-from app.services.ownership import OwnChallenge, OwnershipService, ReviewItem
+from app.services.native_store import shown_valid_until
+from app.services.ownership import EMAIL_METHOD, OwnChallenge, OwnershipService, ReviewItem
 from app.services.store_check import StoreCheckService
 
 router = APIRouter(prefix="/api/v1", tags=["stores"])
@@ -77,7 +78,7 @@ class ChallengeOut(BaseModel):
     id: uuid.UUID
     code: str
     status: str
-    method: str | None
+    method: str | None  # bio_code | screenshot | email (a store born on TrustLinkTN)
     expires_at: datetime
     last_check_result: str | None
     last_check_message: str | None = None
@@ -94,7 +95,10 @@ class ChallengeOut(BaseModel):
             last_check_result=c.last_check_result,
             last_check_message=CHECK_MESSAGES.get(c.last_check_result or ""),
             instructions=(
-                f"Put {c.code} in your store's bio (or description), then run the check. "
+                "Confirm your account's e-mail address (the link or the 6-digit code we "
+                "sent): it verifies your store born on TrustLinkTN."
+                if c.method == EMAIL_METHOD
+                else f"Put {c.code} in your store's bio (or description), then run the check. "
                 "If the check is blocked, upload a screenshot of the bio showing the code."
             ),
         )
@@ -154,9 +158,13 @@ class MyStoreOut(BaseModel):
     profile_id: uuid.UUID  # the store's id (business number routes, store page)
     store: StoreOut
     verified_since: datetime
-    valid_until: datetime
+    # social: the end of the 90 days (re-verify before); native: null (never expires).
+    valid_until: datetime | None
     active: bool  # False: verification lapsed, verify again to keep store features
     badge: str  # "owner verified" | "verification expired", never "trusted"
+    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
+    # verified by your e-mail; never re-checked).
+    verification_kind: Literal["social", "native"]
     # Your published business number (shown publicly while the store is verified).
     business_phone: str | None
 
@@ -178,7 +186,8 @@ async def start_store_verification(body: StartIn, user: CurrentUser, svc: Servic
     """Signed-in, active user. Returns a code to put in the store's bio (or reuses your
     open verification of that store) and the store as recognised from the link.
 
-    Errors: `422 not_a_store` (not a store profile link), `422 profile_link_needed`
+    Errors: `422 not_a_store` (not a store profile link, or a store page on TrustLinkTN:
+    those are verified by the e-mail), `422 profile_link_needed`
     (a share or listing link: send the store's own profile link), `422
     invalid_identifier`, `409
     store_already_verified` (another account owns it: a moderator handles changes)."""
@@ -270,8 +279,9 @@ async def run_store_check(
     """The user who started the verification. Queues an automatic check of the public
     bio and returns the verification; poll `getStoreVerification` for the result.
 
-    Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator),
-    `400 too_many_checks` (upload a screenshot instead)."""
+    Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator, or
+    a store born on TrustLinkTN: confirm the e-mail instead), `400 too_many_checks`
+    (upload a screenshot instead)."""
     challenge = await checker.request_check(user, challenge_id)
     await checker.s.commit()
     return ChallengeOut.of(challenge)
@@ -382,8 +392,9 @@ async def list_my_store_verifications(
 
 @router.get("/stores/mine", response_model=list[MyStoreOut], summary="My verified stores")
 async def list_my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
-    """Signed-in, active user. Stores you verified. Lapsed verifications are listed too
-    (active=false) so the owner can re-verify."""
+    """Signed-in, active user. Stores you verified, with how (`verification_kind`).
+    Lapsed verifications are listed too (active=false) so the owner can re-verify. A store
+    born on TrustLinkTN (native) never lapses (`valid_until` null)."""
     phones = BusinessPhoneService(svc.s, get_crypto())
     out = []
     for v in await svc.my_stores(user, active_only=False):
@@ -394,9 +405,10 @@ async def list_my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
                 profile_id=v.profile.id,
                 store=StoreOut.of(v.profile),
                 verified_since=v.period.started_at,
-                valid_until=v.period.valid_until,
+                valid_until=shown_valid_until(v.period.verification_kind, v.period.valid_until),
                 active=v.active,
                 badge="owner verified" if v.active else "verification expired",
+                verification_kind=v.period.verification_kind,
                 business_phone=phones.display(ident) if ident else None,
             )
         )

@@ -32,7 +32,7 @@ export function TopBar({ backHref }: TopBarProps) {
     <div className="relative z-[2] flex items-center justify-between gap-3 px-4 pt-4 md:contents">
       <div className="flex min-w-0 items-center gap-3 md:absolute md:start-12 md:top-8 md:z-[2] md:gap-[18px]">
         <Link
-          href={ROUTES.home}
+          href={ROUTES.landing}
           aria-label={t("home")}
           data-slot="home"
           className={cn("flex items-center rounded-sm", focusRing)}

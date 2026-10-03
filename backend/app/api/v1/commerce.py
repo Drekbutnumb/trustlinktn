@@ -174,7 +174,9 @@ async def create_order(
     a WhatsApp message with a confirmation link to send to the buyer.
 
     Errors: `403 store_required`, `422 not_your_store`, `422 own_number`, `422
-    invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`."""
+    invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`, `409
+    new_store_order_limit` (a store born here: `open_orders_max` open orders until
+    `finished_orders_to_unlock` are delivered)."""
     created = await svc.create(
         user,
         store_url=body.store_url,

@@ -39,6 +39,7 @@ from app.models.community import Media, Post
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Image
 from app.models.ownership import OwnershipPeriod
+from app.models.stores import StoreDetails
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services import embeddings, imaging
@@ -443,7 +444,8 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
     """Deletes pictures nobody will use: never uploaded or refused after
     community_media_orphan_hours, ready but never attached to a post or comment after
     community_media_unattached_days. Storage objects first, then the rows (a missing
-    object is fine). Attached pictures and indexed store photos are never touched.
+    object is fine). Attached pictures, indexed store photos and a store's logo or cover
+    (`store_details`) are never touched.
     The caller commits; returns how many rows were deleted."""
     now = datetime.now(UTC)
     orphan_cutoff = now - timedelta(
@@ -459,6 +461,17 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                 Media.post_id.is_(None),
                 Media.comment_id.is_(None),
                 Media.image_id.is_(None),
+                # a store's logo or cover is a picture in use, never attached to a post
+                Media.id.not_in(
+                    select(StoreDetails.logo_media_id).where(
+                        StoreDetails.logo_media_id.is_not(None)
+                    )
+                ),
+                Media.id.not_in(
+                    select(StoreDetails.cover_media_id).where(
+                        StoreDetails.cover_media_id.is_not(None)
+                    )
+                ),
                 or_(
                     and_(
                         Media.status.in_(("pending_upload", "rejected")),

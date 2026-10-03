@@ -84,7 +84,7 @@ function DemoCard({
     try {
       await loginAs(key);
       const next = new URLSearchParams(window.location.search).get(NEXT_PARAM);
-      router.push(next ? safeNextPath(next) : ROUTES.home);
+      router.push(next ? safeNextPath(next) : ROUTES.landing);
     } catch (failure) {
       const { code } = toApiError(failure);
       setError({ key: loginErrorKey(code), code });

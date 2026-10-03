@@ -207,3 +207,59 @@ export function detectStoreLink(url: string): StoreLink | null {
   const handle = (path.find((part) => part.length > 0) ?? "").replace(/^@/, "");
   return { platform: found.platform, handle };
 }
+
+// ---------- store name (a store born here) ----------
+
+/** The drawing: "Trois lettres au moins." (the server refuses under 2 and over 60). */
+export const STORE_NAME_MIN = 3;
+/** The drawing's `maxlength` of the name field. */
+export const STORE_NAME_MAX = 40;
+
+export type StoreNameStatus = "empty" | "short" | "ok";
+
+/**
+ * The live hint under the name field: nothing typed yet, under three letters, or fine so far
+ * ("Ce nom est libre." until the server says the name looks like a verified store's).
+ */
+export function storeNameStatus(name: string): StoreNameStatus {
+  const length = Array.from(name.trim()).length;
+  if (length === 0) return "empty";
+  return length < STORE_NAME_MIN ? "short" : "ok";
+}
+
+// ---------- store screenshot (a store with a page) ----------
+
+/** What the import accepts (the drawing: PNG or JPG; WebP too). */
+export const SHOT_MIMES = ["image/png", "image/jpeg", "image/webp"] as const;
+export const SHOT_ACCEPT = SHOT_MIMES.join(",");
+
+/** The file picker already filters; a dropped or renamed file may not match. */
+export function isShotMime(mime: string): boolean {
+  return (SHOT_MIMES as readonly string[]).includes(mime.toLowerCase());
+}
+
+export interface FileSizeWords {
+  /** The number, in the page's decimal mark and Latin digits. */
+  value: string;
+  unit: "kb" | "mb";
+}
+
+/**
+ * A file size in plain words (drawing: "340 Ko", "1,2 Mo"): whole kilobytes (at least 1) under
+ * one megabyte, else megabytes with one decimal. The unit's word comes from the messages.
+ */
+export function formatFileSize(bytes: number, locale: string): FileSizeWords {
+  const kilobytes = bytes / 1024;
+  const tag = `${locale}-u-nu-latn`;
+  if (kilobytes >= 1024) {
+    const value = new Intl.NumberFormat(tag, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(kilobytes / 1024);
+    return { value, unit: "mb" };
+  }
+  const value = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(
+    Math.max(1, Math.round(kilobytes)),
+  );
+  return { value, unit: "kb" };
+}

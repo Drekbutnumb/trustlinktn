@@ -38,6 +38,7 @@ from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.native_store import shown_valid_until
 from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
 from app.services.sanctions import SanctionService, active_kinds, revoke_all_sessions
@@ -227,7 +228,8 @@ class AdminService:
                 "platform": v.profile.platform_code,
                 "handle": v.profile.current_handle,
                 "url": v.profile.url,
-                "valid_until": v.period.valid_until,
+                "valid_until": shown_valid_until(v.period.verification_kind, v.period.valid_until),
+                "verification_kind": v.period.verification_kind,
             }
             for v in await OwnershipService(self.s, self.crypto).my_stores(user, active_only=False)
         ]

@@ -79,7 +79,10 @@ def listed_store() -> ColumnElement[bool]:
 
 def _active_period(profile_ids: Any) -> Select:
     return select(
-        OwnershipPeriod.profile_id, OwnershipPeriod.user_id, OwnershipPeriod.started_at
+        OwnershipPeriod.profile_id,
+        OwnershipPeriod.user_id,
+        OwnershipPeriod.started_at,
+        OwnershipPeriod.verification_kind,
     ).where(
         OwnershipPeriod.profile_id.in_(profile_ids),
         OwnershipPeriod.ended_at.is_(None),
@@ -106,6 +109,7 @@ class StoreCard:
     profile: Profile
     verified: bool
     verified_since: datetime | None
+    verification_kind: str | None  # social | native (born on TrustLinkTN); None: not verified
     followers: int
     posts: int  # visible store posts
     communities: list[tuple[Community, int]]  # where it posts most, with post counts
@@ -154,11 +158,13 @@ class DiscoveryService:
             return []
         ids = [p.id for p in profiles]
         verified_since: dict[uuid.UUID, datetime] = {}
+        kinds: dict[uuid.UUID, str] = {}
         owners: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-        for profile_id, user_id, started in await self.s.execute(_active_period(ids)):
+        for profile_id, user_id, started, kind in await self.s.execute(_active_period(ids)):
             owners[profile_id].add(user_id)
             if profile_id not in verified_since or started < verified_since[profile_id]:
                 verified_since[profile_id] = started
+                kinds[profile_id] = kind
         followers = dict(
             (
                 await self.s.execute(
@@ -234,6 +240,7 @@ class DiscoveryService:
                     profile=p,
                     verified=p.id in verified_since,
                     verified_since=verified_since.get(p.id),
+                    verification_kind=kinds.get(p.id),
                     followers=followers.get(p.id, 0),
                     posts=sum(n for _, n in rows),
                     communities=[

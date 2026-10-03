@@ -83,7 +83,7 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
         <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-line2 px-4">
           {/* 44px high, like the header's logo link: the 28px logo alone is too short to tap. */}
           <Link
-            href={ROUTES.home}
+            href={ROUTES.landing}
             aria-label={t("home")}
             onClick={onClose}
             className="flex h-11 items-center rounded-tag"
@@ -146,7 +146,7 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
                 </span>
               </span>
               <Button asChild variant="outline" size="lg" className="w-full text-[15px]">
-                <Link href={ROUTES.account} onClick={onClose}>
+                <Link href={ROUTES.home} onClick={onClose}>
                   {t("mySpace")}
                 </Link>
               </Button>

@@ -88,13 +88,16 @@ async def test_link_verifies_once(session, svc, mail, mail_api):
     base = get_settings().public_base_url.rstrip("/")
     assert f"{base}/verify-email?token=" in text and "48" in text
     token = mail.last_token()
-    row = await session.scalar(select(EmailToken).where(EmailToken.user_id == user.id))
-    assert row.token_hash == token_hash(token) and row.email_hmac == user.email_hmac
+    # One row for the link, one for the 6-digit code (both hashed, same expiry).
+    rows = (await session.scalars(select(EmailToken).where(EmailToken.user_id == user.id))).all()
+    assert len(rows) == 2 and rows[0].expires_at == rows[1].expires_at
+    row = next(r for r in rows if r.token_hash == token_hash(token))
+    assert row.email_hmac == user.email_hmac
     assert token.encode() not in row.token_hash
 
     r = await mail_api.post("/api/v1/auth/email/verify", json={"token": token})
     assert r.status_code == 200, r.text
-    assert r.json() == {"verified": True}
+    assert r.json() == {"verified": True, "native_store_verified": False}
     await session.refresh(user)
     await session.refresh(row)
     assert user.email_verified_at is not None and row.consumed_at is not None

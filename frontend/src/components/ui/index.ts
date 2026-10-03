@@ -96,6 +96,7 @@ export {
   type ModalLayerProps,
   type ModalRootProps,
 } from "./overlay";
+export { useDismiss } from "./use-dismiss";
 export {
   Toaster,
   ToastStoreProvider,

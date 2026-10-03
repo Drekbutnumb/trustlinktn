@@ -455,6 +455,17 @@ language if `is_new`. Calls: 2.1. Keep a `next` path to return to (order link, c
 (5.4), my orders (5.6). Lists: `GET /me/claims` (filed), `GET /me/claims-against` (self-check).
 
 ### 5.2 Notifications (bell) — Built
+**Frame counters (2026-10-03, build map NTF-1):** `GET /me/counters` -> `{notifications_unread,
+disputes_to_answer, orders_to_act, store_to_do, messages_unread}`, one call per page load for the left
+menu's badges and the bell (`useCounters()`, reloaded when the window gets the focus back and after
+"read one / read all"). `disputes_to_answer` = my disputes (reporter or reported party) where the next
+move is mine: the other side wrote last, I'm the reported party and haven't answered yet, the other side
+proposed an outcome, or a moderator asked me for more evidence (only while the thread rules still let me
+post). `orders_to_act` = as a buyer, orders to confirm or to mark received / not received.
+`store_to_do` = null for a non-store account; 1 while a store is not verified; then the orders it
+confirmed and still has to ship (more to-dos join with the dashboard). `messages_unread` = null until
+conversations exist. A suspended account can read it. 401 signed out.
+
 | Endpoint | Gets |
 |---|---|
 | `GET /me/notifications?limit=&cursor=` | `{items: [{id, kind, payload, created_at, read}], next_cursor, unread_count}` (newest first; `unread_count` = all unread, for the bell). Error: `invalid_cursor` |
@@ -658,6 +669,23 @@ UX: verification lasts 90 days (`valid_until`); `active=false` -> "Verification 
 `MyChallengeOut` = `ChallengeOut` + `store, created_at, decided_at, decision_reason, appealable, appeal_id`:
 resume an open verification or appeal a rejection from this list (no need to keep the id). A `pending`
 one past `expires_at` is expired: start again.
+
+**The new-store page `/setup` (build map section 1, 2026-10-03; contract
+`docs/contracts/section-1-store-verification.md`, shapes `app/api/v1/my_store_schemas.py`):**
+
+| Endpoint | Sends | Gets |
+|---|---|---|
+| `GET /me/store` | | `StoreSetupOut {kind page\|here\|null, profile, verification {state none\|pending\|checking\|review\|refused\|expired\|verified, kind social\|native, method, challenge_id, code, expires_at, attempts, last_check_result, email_hint, verified_at, valid_until, refused_reason}, locked_actions[], available_actions[], steps[{key identity\|delivery\|returns\|first_product, done, skipped}], ready_to_open, status, opened_at, page_url}`; a buyer gets `kind: null` |
+| `GET /reference/stores` | | store types, categories, governorates (fr/ar/en, region, lat/lng), return rules, delivery modes, fee plans, tints, layouts, `limits` (hashtags, tagline, return text, name, FAQ, a store born here's order cap) |
+| `GET` / `PATCH /me/store/details` | `StoreDetailsIn` (only what changed; `null` clears) | `StoreDetailsOut`; 422 with `field`: `unknown_code`, `phone_number_not_allowed`, `accusation_not_allowed` (+ `index` for a hashtag / FAQ line), `name_too_long`, `too_many_faq`, `return_policy_conflict`, `shop_hours_invalid`, `media_not_found`, `invalid_input` |
+| `GET` / `PUT /me/store/delivery` | the whole delivery set-up | `StoreDeliveryOut`; 422 `fee_required` (a per-governorate plan needs a fee on every served zone) |
+| `GET /stores/{profile_id}/delivery-quote?governorate=` | | `{served, fee, delay_days}` |
+| `POST /me/store/skip-first-product` | | `StoreSetupOut` |
+| `POST /me/store/open` | | `StoreSetupOut`; 409 `setup_incomplete` (+ `missing[]`), `already_open` |
+| `GET /me/store/qr.png` | | PNG QR code of the open store's page; 409 `store_not_open` |
+| `POST /auth/email/verify-code` | `{code}` (6 digits, signed in) | `{verified, native_store_verified}` (a store born here is verified by its e-mail) |
+
+Every `/me/store/*` write: `404 no_store`, `403 store_not_verified` before verification.
 
 ### 6.2 Order book — Built
 | Endpoint | Sends | Gets |

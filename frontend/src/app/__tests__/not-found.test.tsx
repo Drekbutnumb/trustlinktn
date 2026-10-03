@@ -65,10 +65,10 @@ describe("not-found page", () => {
     }
   });
 
-  it("links back home with ROUTES.home and the outline button look", async () => {
+  it("links back home with ROUTES.landing and the outline button look", async () => {
     await renderPage();
     const link = screen.getByRole("link", { name: fr.common.actions.backHome });
-    expect(link).toHaveAttribute("href", ROUTES.home);
+    expect(link).toHaveAttribute("href", ROUTES.landing);
     const classes = link.className.split(/\s+/);
     expect(classes).toEqual(expect.arrayContaining(["rounded-md", "border-line-hi", "h-[46px]"]));
   });

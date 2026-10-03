@@ -11,6 +11,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
+import { nextRadioIndex } from "./radioKeys";
 import type { AccountType } from "../../types";
 
 interface AccountTypeOption {
@@ -24,8 +25,6 @@ export const ACCOUNT_TYPES: readonly AccountTypeOption[] = [
   { id: "store", icon: "store" },
 ];
 
-const ARROWS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
-
 export interface ChoiceCardsProps {
   value: AccountType;
   onChange: (value: AccountType) => void;
@@ -36,14 +35,8 @@ export function ChoiceCards({ value, onChange }: ChoiceCardsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (!ARROWS.has(event.key)) return;
-    event.preventDefault();
-    const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
-    // Visual order flips in RTL for the horizontal arrows.
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
-    const step = (forward ? 1 : -1) * (horizontal && rtl ? -1 : 1);
-    const next = (index + step + ACCOUNT_TYPES.length) % ACCOUNT_TYPES.length;
+    const next = nextRadioIndex(event, index, ACCOUNT_TYPES.length);
+    if (next === null) return;
     onChange(ACCOUNT_TYPES[next].id);
     refs.current[next]?.focus();
   }

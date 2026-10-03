@@ -187,7 +187,7 @@ describe("SiteHeader (desktop)", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(within(menu).getByRole("menuitem", { name: "Mon espace" })).toHaveAttribute(
       "href",
-      "/account",
+      "/home",
     );
     expect(within(menu).getByText(demoUser.phone)).toBeInTheDocument();
 
@@ -387,7 +387,7 @@ describe("SiteHeader (phone)", () => {
     const sheet = await screen.findByRole("dialog", { name: "Menu" });
     expect(within(sheet).getByRole("link", { name: "Mon espace" })).toHaveAttribute(
       "href",
-      "/account",
+      "/home",
     );
     expect(within(sheet).getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument();
     expect(within(sheet).queryByRole("link", { name: "Se connecter" })).not.toBeInTheDocument();

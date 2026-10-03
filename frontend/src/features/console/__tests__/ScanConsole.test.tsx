@@ -228,7 +228,7 @@ describe("ScanConsole: scanning -> report", () => {
 
     // Actions: full report (store link in the query), WhatsApp share, permalink line, scan id.
     const full = within(aside).getByRole("link", { name: /rapport complet/i });
-    expect(full).toHaveAttribute("href", "/scan?q=tiktok.com%2F%40bestdeals.tn.demo");
+    expect(full).toHaveAttribute("href", "/check?q=tiktok.com%2F%40bestdeals.tn.demo");
     const share = within(aside).getByRole("link", { name: "Partager sur WhatsApp" });
     expect(share).toHaveAttribute("target", "_blank");
     const shareText = decodeURIComponent(
@@ -350,7 +350,7 @@ describe("ScanConsole: scanning -> report", () => {
     );
     expect(within(aside).getByRole("link", { name: /déposez une réclamation/i })).toHaveAttribute(
       "href",
-      "/claims/new",
+      "/disputes/new",
     );
     expectNoLabels();
   });
@@ -440,7 +440,7 @@ describe("ScanConsole: scanning -> report", () => {
     // The permalink and the share text keep what the visitor typed.
     expect(within(aside).getByRole("link", { name: /rapport complet/i })).toHaveAttribute(
       "href",
-      "/scan?q=tiktok.com%2F%40bestdeals.demo",
+      "/check?q=tiktok.com%2F%40bestdeals.demo",
     );
     const share = within(aside).getByRole("link", { name: "Partager sur WhatsApp" });
     expect(decodeURIComponent(share.getAttribute("href") ?? "")).toContain(
@@ -707,7 +707,7 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
     // Two 44 px actions with the desktop's links; nothing of the desktop console frame.
     expect(within(aside).getByRole("link", { name: "Rapport complet" })).toHaveAttribute(
       "href",
-      "/scan?q=tiktok.com%2F%40bestdeals.tn.demo",
+      "/check?q=tiktok.com%2F%40bestdeals.tn.demo",
     );
     const share = within(aside).getByRole("link", { name: "Partager sur WhatsApp" });
     expect(share).toHaveAttribute("target", "_blank");
@@ -889,7 +889,7 @@ describe("ScanConsole: errors", () => {
     expect(within(aside).queryByText(/privée|inaccessible|de partage/i)).not.toBeInTheDocument();
     expect(within(aside).getByRole("link", { name: "Envoyer une capture" })).toHaveAttribute(
       "href",
-      "/claims/new",
+      "/disputes/new",
     );
     expect(within(aside).getByRole("button", { name: "Réessayer" })).toBeEnabled();
   });

@@ -125,7 +125,7 @@ describe("StoreGate", () => {
     expect(screen.queryByText(/s'ouvre en deux étapes/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vérifier cet acheteur" })).toHaveAttribute(
       "href",
-      "/check-number",
+      "/check",
     );
     expect(linkNames()).toEqual(["Vérifier cet acheteur"]);
     expect(screen.getByText("Aperçu flouté d'un rapport de démonstration.")).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("StoreGate", () => {
     expect(screen.getByText(/Vous êtes connecté/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vérifier ma boutique" })).toHaveAttribute(
       "href",
-      "/store/verification",
+      "/setup",
     );
     expect(linkNames()).toEqual(["Vérifier ma boutique"]);
     expectNumberNotInLinks();
@@ -204,7 +204,7 @@ describe("StoreGate", () => {
     expect(screen.queryByText(/Vous êtes connecté/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vérifier ma boutique" })).toHaveAttribute(
       "href",
-      "/store/verification",
+      "/setup",
     );
     expect(linkNames()).toEqual(["Vérifier ma boutique"]);
     expect(lock().querySelector("[aria-busy]")).toBeNull();

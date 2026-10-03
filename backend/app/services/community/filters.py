@@ -335,7 +335,8 @@ def _verified_clause(now: datetime):
 
 
 async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, Any]]:
-    """[{profile_id, platform, handle, url, verified}] for store links and @handles.
+    """[{profile_id, platform, handle, url, verified, verification_kind?}] for store links
+    and @handles (verification_kind: "social" | "native", verified stores only).
 
     Links: every store page link is a mention (the UI shows its public fact card);
     profile_id is set only when it's a currently verified store. @handles: only
@@ -351,7 +352,7 @@ async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, A
     if links:
         by_hmac = {crypto.hmac("profile", p.key): p for p in links}
         rows = await session.execute(
-            select(Profile, Identifier.value_hmac)
+            select(Profile, Identifier.value_hmac, OwnershipPeriod.verification_kind)
             .join(Identifier, Identifier.id == Profile.identifier_id)
             .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
             .where(
@@ -361,11 +362,11 @@ async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, A
                 *_verified_clause(now),
             )
         )
-        verified = {bytes(h): profile for profile, h in rows}
+        verified = {bytes(h): (profile, kind) for profile, h, kind in rows}
         for value_hmac, parsed in by_hmac.items():
-            profile = verified.get(value_hmac)
+            profile, kind = verified.get(value_hmac, (None, None))
             if profile is not None:
-                mentions[str(profile.id)] = _store_mention(profile)
+                mentions[str(profile.id)] = _store_mention(profile, kind)
             else:
                 mentions.setdefault(
                     parsed.url,
@@ -379,25 +380,27 @@ async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, A
                 )
 
     if handles:
-        rows = await session.scalars(
-            select(Profile)
+        by_handle = await session.execute(
+            select(Profile, OwnershipPeriod.verification_kind)
             .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
             .where(func.lower(Profile.current_handle).in_(handles), *_verified_clause(now))
             .order_by(Profile.created_at)
         )
-        for profile in rows:
-            mentions.setdefault(str(profile.id), _store_mention(profile))
+        for profile, kind in by_handle:
+            mentions.setdefault(str(profile.id), _store_mention(profile, kind))
 
     return list(mentions.values())[:MAX_MENTIONS]
 
 
-def _store_mention(profile: Profile) -> dict[str, Any]:
+def _store_mention(profile: Profile, kind: str) -> dict[str, Any]:
+    """kind: how the store was verified ("social" | "native")."""
     return {
         "profile_id": str(profile.id),
         "platform": profile.platform_code,
         "handle": profile.current_handle,
         "url": profile.url,
         "verified": True,
+        "verification_kind": kind,
     }
 
 
@@ -465,3 +468,49 @@ def raise_if_blocked(check: TextCheck, field_name: str | None = None) -> TextChe
     if check.blocked:
         raise ContentBlockedError(check, field_name)
     return check
+
+
+# ---------- one-word texts (hashtags) ----------
+
+_GLUED_PHONE = re.compile(r"\d{7,}")
+_GLUED_LATIN_MIN = 5  # a Latin label this long is found anywhere inside a glued word
+
+
+def check_one_word(text: str, words: list[str]) -> TextCheck:
+    """A hashtag is one glued word ("boutique22123456", "arnaqueurtunisie"): on top of the
+    usual check, any run of 7+ digits is a phone number, and a label word is found anywhere
+    inside it (Latin labels of 5+ letters, Arabic ones; shorter Latin labels keep the word
+    rule, so "scampi" stays a food). Labels are always blocked here (hard rule: hashtags)."""
+    check = _check(text, words, block_labels=True)
+    if check.blocked_code:
+        return check
+    digits = (text or "").translate(_DIGITS)
+    phone = _GLUED_PHONE.search(digits)
+    if phone:
+        return TextCheck(
+            blocked_code=PHONE_BLOCKED,
+            message=_PHONE_MESSAGE,
+            spans=[(phone.start(), phone.end())],
+            suggest="remove_phone",
+        )
+    glued = _skeleton(re.sub(r"[\W_]+", "", digits))
+    for label in _labels(words):
+        part = "".join(label.parts)
+        if (not _is_latin(part) or len(part) >= _GLUED_LATIN_MIN) and part in glued:
+            word = (text or "").casefold()
+            return TextCheck(
+                blocked_code=ACCUSATION_BLOCKED,
+                message=_LABEL_MESSAGE.format(word=word),
+                label_words=[word],
+                spans=[(0, len(text or ""))],
+                suggest="file_claim",
+            )
+    return check
+
+
+async def ensure_one_word_allowed(session: AsyncSession, field_name: str, text: str) -> None:
+    """`check_one_word` for one field: raises ContentBlockedError (422) when blocked."""
+    words, _ = await _rules(session)
+    check = check_one_word(text, words)
+    if check.blocked_code:
+        raise ContentBlockedError(check, field_name)

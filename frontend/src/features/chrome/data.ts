@@ -59,7 +59,7 @@ export interface TabItem {
 
 /** Header pill nav, in the drawing's order (label: `header.nav.<id>`). */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { id: "scanner", href: { pathname: ROUTES.home }, match: "exact" },
+  { id: "scanner", href: { pathname: ROUTES.landing }, match: "exact" },
   { id: "delivery", href: { pathname: ROUTES.delivery }, match: "prefix" },
   {
     id: "communities",
@@ -68,7 +68,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     module: "communities",
   },
   // "Comment on vérifie": the landing's section (drawing: `#verif`), not a page.
-  { id: "howWeVerify", href: { pathname: ROUTES.home, hash: ANCHORS.verify }, match: "never" },
+  { id: "howWeVerify", href: { pathname: ROUTES.landing, hash: ANCHORS.verify }, match: "never" },
 ];
 
 /**
@@ -77,7 +77,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
  * MobileTabBar).
  */
 export const TAB_ITEMS: readonly TabItem[] = [
-  { id: "scanner", icon: "search", href: { pathname: ROUTES.home }, match: "exact" },
+  { id: "scanner", icon: "search", href: { pathname: ROUTES.landing }, match: "exact" },
   {
     id: "communities",
     icon: "message",
@@ -86,7 +86,7 @@ export const TAB_ITEMS: readonly TabItem[] = [
     module: "communities",
   },
   { id: "delivery", icon: "truck", href: { pathname: ROUTES.delivery }, match: "prefix" },
-  { id: "account", icon: "user", href: { pathname: ROUTES.account }, match: "prefix" },
+  { id: "account", icon: "user", href: { pathname: ROUTES.home }, match: "prefix" },
 ];
 
 /** Footer principles, joined with `common.separator` (label: `footer.principles.<id>`). */

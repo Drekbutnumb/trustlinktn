@@ -39,7 +39,8 @@
         "email": {
           "label": "E-mail",
           "placeholder": "vous@exemple.tn",
-          "hint": "Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans."
+          "hint": "Un lien de confirmation vous sera envoyé. Facultatif : votre compte marche sans.",
+          "hintStore": "Obligatoire pour une boutique qui commence ici : confirmer cet e-mail, c'est sa vérification."
         },
         "password": {
           "label": "Mot de passe",
@@ -67,7 +68,28 @@
         },
         "submit": "Créer mon compte",
         "submitting": "Création du compte…",
-        "missing": "{count, plural, one {# champ à compléter} other {# champs à compléter}}"
+        "missing": "{count, plural, one {# champ à compléter} other {# champs à compléter}}",
+        "storeKind": {
+          "label": "Votre boutique a-t-elle déjà une page ailleurs ?",
+          "page": {
+            "title": "Oui, elle a une page",
+            "text": "Facebook, Instagram, TikTok ou Tayara"
+          },
+          "here": {
+            "title": "Non, elle commence ici",
+            "text": "vérifiée sur TrustLinkTN, par votre e-mail"
+          }
+        },
+        "storeName": {
+          "label": "Nom de votre boutique",
+          "placeholder": "Dar Jasmin",
+          "hint": {
+            "empty": "C'est le nom affiché sur votre page.",
+            "short": "Trois lettres au moins.",
+            "free": "Ce nom est libre."
+          },
+          "after": "Juste après : confirmez votre e-mail. Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement."
+        }
       },
       "done": {
         "buyer": {
@@ -99,10 +121,38 @@
           "verifiedNoHandle": "Code trouvé : vous êtes propriétaire vérifié de cette boutique.",
           "continue": "Continuer vers ma boutique",
           "failed": "Code pas encore trouvé sur votre page. Vérifiez que la bio est enregistrée et publique, puis réessayez.",
-          "screenshot": "Pas possible ? Envoyez une capture",
           "pendingReview": "Un modérateur vérifie votre capture.",
           "continueHome": "Continuer",
-          "footer": "Le code reste valable {hours} h. Pas possible ? Envoyez une capture de votre page : un modérateur vérifie."
+          "footer": "Le code reste valable {hours} h.",
+          "shot": {
+            "title": "Pas possible ? Importez une capture de votre page",
+            "text": "On doit y voir le code. Un modérateur vérifie, en moins de 24 heures. PNG ou JPG.",
+            "import": "Importer",
+            "inputLabel": "Importer une capture de ma page",
+            "uploading": "{size} · importation…",
+            "ready": "{size} · importée ✓ · un modérateur vérifie, en moins de 24 heures",
+            "sending": "{size} · envoi au modérateur…",
+            "remove": "Retirer",
+            "continue": "Continuer",
+            "size": {
+              "kb": "{value} Ko",
+              "mb": "{value} Mo"
+            }
+          }
+        },
+        "native": {
+          "text": "Votre boutique <b>{name}</b> commence ici : sa vérification, c'est votre e-mail. Ouvrez le lien que nous venons d'envoyer.",
+          "emailLabel": "Adresse e-mail à confirmer",
+          "resend": "Renvoyer",
+          "resent": "Envoyé ✓",
+          "notSent": "Le lien n'a pas pu partir. Renvoyez-le.",
+          "check": "J'ai ouvert le lien",
+          "checking": "Vérification…",
+          "later": "Plus tard",
+          "verified": "E-mail confirmé : <b>{name}</b> est vérifiée sur TrustLinkTN.",
+          "continue": "Continuer vers ma boutique",
+          "notYet": "Pas encore confirmé : ouvrez le lien de l'e-mail que nous venons d'envoyer, puis réessayez.",
+          "note": "Ce badge vaut pour TrustLinkTN seulement. Pour commencer : {openOrdersMax, plural, one {# commande en cours} other {# commandes en cours}} au plus, jusqu'à {finishedOrdersToUnlock, plural, one {# commande terminée} other {# commandes terminées}}."
         }
       },
       "errors": {
@@ -123,7 +173,21 @@
         "store_already_verified": "Cette boutique est déjà vérifiée par un autre compte. Un modérateur gère les changements de propriétaire.",
         "email_unavailable": "L'e-mail n'a pas pu partir. Réessayez dans un moment.",
         "email_already_verified": "Cette adresse e-mail est déjà confirmée.",
-        "no_email": "Aucune adresse e-mail sur ce compte."
+        "no_email": "Aucune adresse e-mail sur ce compte.",
+        "store_name_required": "Donnez un nom à votre boutique.",
+        "store_name_taken": "Ce nom ressemble à une boutique déjà vérifiée : choisissez-en un autre.",
+        "store_name_invalid": "Un nom avec des lettres ou des chiffres, de 3 caractères au moins.",
+        "phone_number_not_allowed": "Pas de numéro de téléphone dans le nom d'une boutique.",
+        "accusation_not_allowed": "Ce nom contient un mot qui juge une personne : choisissez-en un autre.",
+        "invalid_file_type": "Cette capture doit être une image PNG, JPG ou WebP.",
+        "file_too_large": "Cette capture est trop lourde : choisissez-en une plus légère.",
+        "upload_missing": "L'importation n'a pas abouti. Réessayez.",
+        "upload_mismatch": "Le fichier reçu ne correspond pas à celui choisi. Réessayez.",
+        "evidence_rejected": "Cette capture a été refusée : choisissez-en une autre.",
+        "evidence_invalid": "Cette capture n'a pas pu être utilisée : importez-la à nouveau.",
+        "challenge_closed": "Cette vérification est déjà terminée.",
+        "challenge_expired": "Le code a expiré. Vous pourrez en demander un nouveau depuis votre espace boutique.",
+        "not_found": "Vérification introuvable."
       }
     }
   },
@@ -167,7 +231,8 @@
         "email": {
           "label": "البريد الإلكتروني",
           "placeholder": "you@example.tn",
-          "hint": "سنرسل إليك رابط تأكيد. اختياري: حسابك يعمل من دونه."
+          "hint": "سنرسل إليك رابط تأكيد. اختياري: حسابك يعمل من دونه.",
+          "hintStore": "إلزامي لمتجر يبدأ من هنا: تأكيد هذا البريد هو توثيقه."
         },
         "password": {
           "label": "كلمة المرور",
@@ -195,7 +260,28 @@
         },
         "submit": "إنشاء حسابي",
         "submitting": "جارٍ إنشاء الحساب…",
-        "missing": "{count, plural, zero {لا حقول متبقية} one {حقل واحد يجب إكماله} two {حقلان يجب إكمالهما} few {# حقول يجب إكمالها} many {# حقلًا يجب إكماله} other {# حقل يجب إكماله}}"
+        "missing": "{count, plural, zero {لا حقول متبقية} one {حقل واحد يجب إكماله} two {حقلان يجب إكمالهما} few {# حقول يجب إكمالها} many {# حقلًا يجب إكماله} other {# حقل يجب إكماله}}",
+        "storeKind": {
+          "label": "هل لمتجرك صفحة في مكان آخر؟",
+          "page": {
+            "title": "نعم، له صفحة",
+            "text": "فيسبوك أو إنستغرام أو تيك توك أو تيارة"
+          },
+          "here": {
+            "title": "لا، يبدأ من هنا",
+            "text": "يُوثَّق على TrustLinkTN عبر بريدك الإلكتروني"
+          }
+        },
+        "storeName": {
+          "label": "اسم متجرك",
+          "placeholder": "دار الياسمين",
+          "hint": {
+            "empty": "هذا هو الاسم الذي يظهر على صفحتك.",
+            "short": "ثلاثة أحرف على الأقل.",
+            "free": "هذا الاسم متاح."
+          },
+          "after": "بعد ذلك مباشرة: أكِّد بريدك الإلكتروني. ستحمل شارتك عبارة «موثَّق على TrustLinkTN»، لهذه المنصة فقط."
+        }
       },
       "done": {
         "buyer": {
@@ -227,10 +313,38 @@
           "verifiedNoHandle": "تم العثور على الرمز: أنت المالك الموثَّق لهذا المتجر.",
           "continue": "المتابعة إلى متجري",
           "failed": "لم نجد الرمز في صفحتك بعد. تأكّد أن النبذة التعريفية محفوظة وعامة، ثم أعد المحاولة.",
-          "screenshot": "غير ممكن؟ أرسل لقطة شاشة",
           "pendingReview": "يراجع مشرف لقطة الشاشة التي أرسلتها.",
           "continueHome": "متابعة",
-          "footer": "يبقى الرمز صالحًا لمدة {hours} ساعة. غير ممكن؟ أرسل لقطة شاشة لصفحتك: يتحقق منها مشرف."
+          "footer": "يبقى الرمز صالحًا لمدة {hours} ساعة.",
+          "shot": {
+            "title": "غير ممكن؟ استورد لقطة شاشة لصفحتك",
+            "text": "يجب أن يظهر فيها الرمز. يراجعها مشرف خلال أقل من 24 ساعة. بصيغة PNG أو JPG.",
+            "import": "استيراد",
+            "inputLabel": "استيراد لقطة شاشة لصفحتي",
+            "uploading": "{size} · جارٍ الاستيراد…",
+            "ready": "{size} · تم الاستيراد ✓ · يراجعها مشرف خلال أقل من 24 ساعة",
+            "sending": "{size} · جارٍ إرسالها إلى المشرف…",
+            "remove": "إزالة",
+            "continue": "متابعة",
+            "size": {
+              "kb": "{value} ك.ب",
+              "mb": "{value} م.ب"
+            }
+          }
+        },
+        "native": {
+          "text": "متجرك <b>{name}</b> يبدأ من هنا: توثيقه هو بريدك الإلكتروني. افتح الرابط الذي أرسلناه للتو.",
+          "emailLabel": "البريد الإلكتروني المطلوب تأكيده",
+          "resend": "إعادة الإرسال",
+          "resent": "تم الإرسال ✓",
+          "notSent": "تعذّر إرسال الرابط. أعد إرساله.",
+          "check": "فتحتُ الرابط",
+          "checking": "جارٍ التحقق…",
+          "later": "لاحقًا",
+          "verified": "تم تأكيد البريد: <b>{name}</b> موثَّق على TrustLinkTN.",
+          "continue": "المتابعة إلى متجري",
+          "notYet": "لم يتم التأكيد بعد: افتح الرابط في البريد الذي أرسلناه للتو ثم أعد المحاولة.",
+          "note": "هذه الشارة صالحة على TrustLinkTN فقط. للبدء: {openOrdersMax, plural, one {طلب واحد جارٍ} two {طلبان جاريان} few {# طلبات جارية} many {# طلبًا جاريًا} other {# طلب جارٍ}} على الأكثر، إلى حين إنهاء {finishedOrdersToUnlock, plural, one {طلب واحد} two {طلبين} few {# طلبات} many {# طلبًا} other {# طلب}}."
         }
       },
       "errors": {
@@ -251,7 +365,21 @@
         "store_already_verified": "هذا المتجر موثَّق من حساب آخر. يتولى مشرف تغييرات الملكية.",
         "email_unavailable": "تعذّر إرسال البريد. أعد المحاولة بعد قليل.",
         "email_already_verified": "عنوان البريد الإلكتروني هذا مؤكَّد مسبقًا.",
-        "no_email": "لا يوجد بريد إلكتروني في هذا الحساب."
+        "no_email": "لا يوجد بريد إلكتروني في هذا الحساب.",
+        "store_name_required": "أعطِ متجرك اسمًا.",
+        "store_name_taken": "هذا الاسم يشبه اسم متجر موثَّق بالفعل: اختر اسمًا آخر.",
+        "store_name_invalid": "اسم بحروف أو أرقام، من 3 أحرف على الأقل.",
+        "phone_number_not_allowed": "لا أرقام هواتف في اسم المتجر.",
+        "accusation_not_allowed": "يحتوي هذا الاسم على كلمة تحكم على شخص: اختر اسمًا آخر.",
+        "invalid_file_type": "يجب أن تكون لقطة الشاشة صورة بصيغة PNG أو JPG أو WebP.",
+        "file_too_large": "لقطة الشاشة هذه كبيرة جدًا: اختر لقطة أخف.",
+        "upload_missing": "لم يكتمل الاستيراد. أعد المحاولة.",
+        "upload_mismatch": "الملف المستلَم لا يطابق الملف الذي اخترته. أعد المحاولة.",
+        "evidence_rejected": "تم رفض لقطة الشاشة هذه: اختر لقطة أخرى.",
+        "evidence_invalid": "تعذّر استخدام لقطة الشاشة هذه: استوردها من جديد.",
+        "challenge_closed": "انتهى هذا التحقق بالفعل.",
+        "challenge_expired": "انتهت صلاحية الرمز. يمكنك طلب رمز جديد من مساحة متجرك.",
+        "not_found": "لم يتم العثور على عملية التحقق."
       }
     }
   },
@@ -295,7 +423,8 @@
         "email": {
           "label": "Email",
           "placeholder": "you@example.tn",
-          "hint": "We'll send you a confirmation link. Optional: your account works without it."
+          "hint": "We'll send you a confirmation link. Optional: your account works without it.",
+          "hintStore": "Required for a store that starts here: confirming this email is its verification."
         },
         "password": {
           "label": "Password",
@@ -323,7 +452,28 @@
         },
         "submit": "Create my account",
         "submitting": "Creating your account…",
-        "missing": "{count, plural, one {# field to complete} other {# fields to complete}}"
+        "missing": "{count, plural, one {# field to complete} other {# fields to complete}}",
+        "storeKind": {
+          "label": "Does your store already have a page elsewhere?",
+          "page": {
+            "title": "Yes, it has a page",
+            "text": "Facebook, Instagram, TikTok or Tayara"
+          },
+          "here": {
+            "title": "No, it starts here",
+            "text": "verified on TrustLinkTN, by your email"
+          }
+        },
+        "storeName": {
+          "label": "Your store's name",
+          "placeholder": "Dar Jasmin",
+          "hint": {
+            "empty": "This is the name shown on your page.",
+            "short": "At least three letters.",
+            "free": "This name is free."
+          },
+          "after": "Right after: confirm your email. Your badge will say “Verified on TrustLinkTN”, for this platform only."
+        }
       },
       "done": {
         "buyer": {
@@ -355,10 +505,38 @@
           "verifiedNoHandle": "Code found: you are the verified owner of this store.",
           "continue": "Continue to my store",
           "failed": "Code not found on your page yet. Check that the bio is saved and public, then try again.",
-          "screenshot": "Not possible? Send a screenshot",
           "pendingReview": "A moderator is checking your screenshot.",
           "continueHome": "Continue",
-          "footer": "The code stays valid for {hours} h. Not possible? Send a screenshot of your page: a moderator checks it."
+          "footer": "The code stays valid for {hours} h.",
+          "shot": {
+            "title": "Not possible? Import a screenshot of your page",
+            "text": "The code must be visible. A moderator checks it, in less than 24 hours. PNG or JPG.",
+            "import": "Import",
+            "inputLabel": "Import a screenshot of my page",
+            "uploading": "{size} · importing…",
+            "ready": "{size} · imported ✓ · a moderator checks it, in less than 24 hours",
+            "sending": "{size} · sending to the moderator…",
+            "remove": "Remove",
+            "continue": "Continue",
+            "size": {
+              "kb": "{value} KB",
+              "mb": "{value} MB"
+            }
+          }
+        },
+        "native": {
+          "text": "Your store <b>{name}</b> starts here: its verification is your email. Open the link we just sent.",
+          "emailLabel": "Email address to confirm",
+          "resend": "Resend",
+          "resent": "Sent ✓",
+          "notSent": "The link couldn't be sent. Send it again.",
+          "check": "I opened the link",
+          "checking": "Checking…",
+          "later": "Later",
+          "verified": "Email confirmed: <b>{name}</b> is verified on TrustLinkTN.",
+          "continue": "Continue to my store",
+          "notYet": "Not confirmed yet: open the link in the email we just sent, then try again.",
+          "note": "This badge is valid on TrustLinkTN only. To begin: {openOrdersMax, plural, one {# open order} other {# open orders}} at most, until {finishedOrdersToUnlock, plural, one {# order is finished} other {# orders are finished}}."
         }
       },
       "errors": {
@@ -379,7 +557,21 @@
         "store_already_verified": "This store is already verified by another account. A moderator handles ownership changes.",
         "email_unavailable": "The email couldn't be sent. Try again in a moment.",
         "email_already_verified": "This email address is already confirmed.",
-        "no_email": "No email address on this account."
+        "no_email": "No email address on this account.",
+        "store_name_required": "Give your store a name.",
+        "store_name_taken": "This name looks like a store that is already verified: pick another one.",
+        "store_name_invalid": "A name with letters or digits, at least 3 characters long.",
+        "phone_number_not_allowed": "No phone number in a store's name.",
+        "accusation_not_allowed": "This name contains a word that judges a person: pick another one.",
+        "invalid_file_type": "This screenshot must be a PNG, JPG or WebP image.",
+        "file_too_large": "This screenshot is too large: pick a lighter one.",
+        "upload_missing": "The import didn't complete. Try again.",
+        "upload_mismatch": "The received file doesn't match the one you chose. Try again.",
+        "evidence_rejected": "This screenshot was refused: pick another one.",
+        "evidence_invalid": "This screenshot couldn't be used: import it again.",
+        "challenge_closed": "This verification is already finished.",
+        "challenge_expired": "The code has expired. You will be able to ask for a new one from your store space.",
+        "not_found": "Verification not found."
       }
     }
   }

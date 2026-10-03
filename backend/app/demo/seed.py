@@ -44,6 +44,7 @@ from app.models.credibility import TrustScore
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Notification
 from app.models.ownership import OwnershipChallenge, OwnershipPeriod
+from app.models.stores import StoreDelivery, StoreDetails
 from app.models.users import User
 from app.redis_client import create_redis
 from app.services import embeddings, maintenance, receipts
@@ -69,6 +70,7 @@ from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.image_index import ImageIndexService
 from app.services.moderation import ModerationService
+from app.services.native_store import slug_for
 from app.services.orders import OrderService
 from app.services.originals import OriginalsService
 from app.services.outcomes import OutcomeService
@@ -145,6 +147,8 @@ MODE = "https://www.facebook.com/mode.sfax.demo"
 ELECTRO = "https://www.facebook.com/electro.bizerte.demo"
 NEWSHOP = "https://www.instagram.com/nouveau.shop.demo/"
 PROMO = "https://www.facebook.com/promo.nabeul.demo"
+ATELIER = "https://www.instagram.com/atelier.lin.demo/"  # /setup: the code is not placed yet
+JASMIN = "https://www.facebook.com/jasmin.deco.demo"  # /setup: verified, two steps of four
 MONTRES = "https://www.instagram.com/montres.sousse.demo/"  # the fast-tracked claim (step 14)
 PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
 STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
@@ -1166,6 +1170,7 @@ class Seeder:
         "scene_ai_learning",
         "scene_fast_track",
         "scene_community",
+        "scene_store_setup",
     )
 
     async def scene_chic(self) -> None:
@@ -2087,6 +2092,129 @@ class Seeder:
         await self.s.flush()
         self.filed_ago[claim.id] = filed_ago
         return claim
+
+    # url, owner, name, tagline, type, categories, hashtags, tint, ships from, returns, days open
+    OPEN_STORES = (
+        (
+            CHIC,
+            "chic_owner",
+            "Chic Store",
+            "Robes et sacs choisis à Tunis, envoyés partout en Tunisie.",
+            "resell",
+            ["fashion"],
+            ["robes", "sacs"],
+            "terracotta",
+            "tunis",
+            "exchange_7d",
+            118,
+        ),
+        (
+            MODE,
+            "mode_owner",
+            "Mode Sfax",
+            "Prêt-à-porter femme, petites séries, depuis Sfax.",
+            "brand",
+            ["fashion"],
+            ["sfax", "mode"],
+            "ocean",
+            "sfax",
+            "refund_7d",
+            198,
+        ),
+        (
+            PROMO,
+            "promo_owner",
+            "Promo Nabeul",
+            "Bons prix sur la maison et la cuisine, à Nabeul.",
+            "resell",
+            ["home"],
+            ["maison"],
+            "olive",
+            "nabeul",
+            "exchange_7d",
+            19,
+        ),
+    )
+
+    async def scene_store_setup(self) -> None:
+        """18. The new-store page (/setup, build map section 1): the verified stores selling in
+        the demo are open with their details and delivery; Atelier Lin waits for its code (the
+        lock), Nouveau Shop's screenshot is with a moderator (scene_live_queues), Jasmin Déco is
+        verified and two of its four steps are done (the set-up and the live page)."""
+        u = self.users
+        now = datetime.now(UTC)
+        for row in self.OPEN_STORES:
+            url, key, name, tagline, kind, cats, tags, tint, ships, policy, days = row
+            profile = await self.profile(url)
+            opened = now - timedelta(days=days)
+            self.s.add(
+                StoreDetails(
+                    profile_id=profile.id,
+                    owner_user_id=u[key].id,
+                    name=name,
+                    tagline=tagline,
+                    store_type_code=kind,
+                    category_codes=cats,
+                    hashtags=tags,
+                    tint_code=tint,
+                    return_policy_code=policy,
+                    status="open",
+                    first_product_skipped_at=opened,
+                    opened_at=opened,
+                    slug=slug_for(name),
+                )
+            )
+            self.s.add(
+                StoreDelivery(
+                    profile_id=profile.id,
+                    ships_from_code=ships,
+                    mode_codes=["carrier"],
+                    fee_plan_code="flat",
+                    flat_fee=Decimal("7.000"),
+                    default_delay_days=2,
+                )
+            )
+
+        atelier = await self.profile(ATELIER)
+        code = new_code()
+        self.s.add(
+            OwnershipChallenge(
+                user_id=u["atelier_owner"].id,
+                profile_id=atelier.id,
+                code=code,
+                status="pending",
+                method="bio_code",
+                expires_at=now + timedelta(hours=40),
+            )
+        )
+
+        jasmin = await self.verified_store(u["jasmin_owner"], JASMIN, days_ago=1)
+        self.s.add(
+            StoreDetails(
+                profile_id=jasmin.id,
+                owner_user_id=u["jasmin_owner"].id,
+                name="Jasmin Déco",
+                tagline="Coussins et nappes brodés à la main, à Sousse.",
+                store_type_code="make",
+                category_codes=["home"],
+                hashtags=["faitmain", "sousse"],
+                tint_code="prune",
+            )
+        )
+        self.s.add(
+            StoreDelivery(
+                profile_id=jasmin.id,
+                ships_from_code="sousse",
+                mode_codes=["carrier", "pickup"],
+                fee_plan_code="flat_south",
+                flat_fee=Decimal("7.000"),
+                south_fee=Decimal("9.000"),
+                default_delay_days=3,
+            )
+        )
+        await self.s.flush()
+        self.cheat.append(("Step 18: /setup as atelier_owner, the code to place", code))
+        self.cheat.append(("Step 18: /setup as jasmin_owner, 2 of 4 steps done", str(jasmin.id)))
 
     async def profile(self, url: str) -> Profile:
         ident, _ = await self.identity.add("profile", url, source="demo")

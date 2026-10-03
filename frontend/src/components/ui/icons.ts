@@ -92,7 +92,10 @@ export const ICONS = {
   signOut: "M15 17l5-5-5-5M20 12H8M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5",
   /* Sign-up (docs/design/signup-desktop.dc.html) */
   mail: { rects: [{ x: 3, y: 5, width: 18, height: 14, rx: 2 }], d: "M3 7l9 6 9-6" },
-  eye: { circles: [{ cx: 12, cy: 12, r: 3 }], d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" },
+  eye: {
+    circles: [{ cx: 12, cy: 12, r: 3 }],
+    d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z",
+  },
   bag: "M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowLeft: "M15 18l-6-6 6-6",
@@ -100,6 +103,75 @@ export const ICONS = {
   minus: "M5 12h14",
   reset: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
   timer: { circles: [{ cx: 12, cy: 13, r: 8 }], d: "M12 9v4l2.5 2.5M9 2h6" },
+
+  /* ---- signed-in app frame (docs/design/home-desktop.dc.html: left menu, bell, account menu) ---- */
+  home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9.5 21v-6h5v6",
+  /** "Vérifier" in the left menu (the shield of the drawing's menu, not the console's). */
+  verify: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5",
+  /** "Mes litiges": a page with a folded corner. */
+  claims:
+    "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M8.5 13h7M8.5 17h5",
+  /** "Mes commandes" (buyer). */
+  orders: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5",
+  /** "Messages". */
+  chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  /** "Communautés". */
+  users:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  /** "Enregistrés". */
+  bookmark: "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z",
+  bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+  /** Account menu: "Paramètres". */
+  sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  /** Account menu: "Contacter un modérateur". */
+  moderator: "M12 3l8 3v6c0 5-3.4 8.3-8 9.5C7.4 20.3 4 17 4 12V6l8-3z",
+  /** Account menu: "Se déconnecter" (the drawing's door). */
+  leave: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10",
+  /** The account button's up / down caret. */
+  chevronUpDown: "M8 10l4-4 4 4M8 14l4 4 4-4",
+
+  /* ---- stores: the new-store page and its parts (docs/design/start-desktop.dc.html) ---- */
+  /** The shop front with its awning (store sign, store type, "Ouvrir"). */
+  storefront: "M4 10V20h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z",
+  /** The padlock of a locked action (the drawing's signed-in lock, a path). */
+  padlock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  /** "Préparer": the set-up station. */
+  wrench:
+    "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
+  /** A product, a price tag. */
+  tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01",
+  /** "Vérifier un acheteur". */
+  userCheck:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4",
+  /** A garment in the shop window. */
+  dress: "M9 3h6l-1 4 4 14H6l4-14-1-4z",
+  /** "Vérifiée sur TrustLinkTN": the two rings of a store born here. */
+  rings: "M5 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z",
+  /** Waiting for a moderator (an hour). */
+  hour: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+  phone:
+    "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
+  /** Store type "Je fabrique". */
+  scissors:
+    "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12",
+  /** Store type "Je revends". */
+  box: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8",
+  /** Store type "Seconde main". */
+  cycle: "M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4",
+  /** A signed-in link (pages elsewhere). */
+  chain:
+    "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+  /** A picture (cover, logo) in the signed-in drawings. */
+  picture: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01",
+  /** The delivery van of the signed-in drawings. */
+  van: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  shieldPlain: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z",
+  /** "Les retours": the return arrow. */
+  returns: "M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3",
+  /** A place: the shop's address. */
+  mapPin:
+    "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 } as const satisfies Record<string, IconDef>;
 
 export type IconName = keyof typeof ICONS;

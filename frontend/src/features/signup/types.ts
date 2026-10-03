@@ -9,9 +9,16 @@ export type SignupStep = "phone" | "code" | "profile" | "done";
 
 export type AccountType = "buyer" | "store";
 
+/**
+ * A store account either has a page elsewhere (`page`: the link, then a code in its bio) or
+ * starts here (`here`: its name, then the e-mail confirmation). Docs: decisions.md, "Two kinds
+ * of store at sign-up".
+ */
+export type StoreKind = "page" | "here";
+
 /** Profile fields, in form order. */
 export type SignupField =
-  "fullName" | "nickname" | "email" | "password" | "passwordConfirm" | "storeUrl";
+  "fullName" | "nickname" | "email" | "password" | "passwordConfirm" | "storeUrl" | "storeName";
 
 /** The field the user is in: the monitor lights up where that data goes. */
 export type FocusTarget = "phone" | "code" | SignupField | null;
@@ -40,12 +47,51 @@ export interface StoreVerification {
   message: string | null;
 }
 
+/**
+ * "J'ai ouvert le lien" of a store born here: `GET /me` is read again and `email_verified`
+ * says whether the link was opened (`not_yet`: it was not, or not for this address).
+ */
+export interface EmailCheck {
+  status: "idle" | "checking" | "verified" | "not_yet" | "failed";
+  /** The error code when `failed`. */
+  error: string | null;
+}
+
+/**
+ * The screenshot a store with a page imports when the code cannot go in its bio. `uploading`:
+ * the bytes are on their way; `ready`: stored, nothing sent to a moderator yet ("Retirer" still
+ * drops it for good); `sending`: "Continuer" is handing it to the moderators; `sent`: done.
+ * `error` is the code of the last refusal (the file was refused, or the hand-over failed).
+ */
+export interface StoreShot {
+  status: "none" | "uploading" | "ready" | "sending" | "sent";
+  name: string;
+  size: number;
+  /** An object URL of the chosen file (the thumbnail); revoked when the file is dropped. */
+  previewUrl: string | null;
+  /** The completed `profile_screenshot` upload, once `ready`. */
+  evidenceId: string | null;
+  error: string | null;
+}
+
+/** A store born here, as the API created it. */
+export interface NativeStoreView {
+  profileId: string;
+  slug: string;
+  url: string;
+  name: string;
+}
+
 export interface SignupResultView {
   nickname: string;
   accountType: AccountType;
   emailSent: boolean;
-  /** Store accounts: the TL-XXXXXX ownership challenge started at sign-up. */
+  /** Store accounts: which kind was asked (null for a buyer). */
+  storeKind: StoreKind | null;
+  /** Store with a page elsewhere: the TL-XXXXXX ownership challenge started at sign-up. */
   storeChallenge: SignupChallenge | null;
+  /** Store born here: its page on TrustLinkTN. */
+  nativeStore: NativeStoreView | null;
 }
 
 export interface SignupState {
@@ -66,6 +112,8 @@ export interface SignupState {
   /** The code was right but the number already has an account: offer sign-in. */
   accountExists: boolean;
   accountType: AccountType;
+  /** For a store: has a page elsewhere (`page`, the default) or starts here (`here`). */
+  storeKind: StoreKind;
   fields: Record<SignupField, string>;
   /** Server error codes per field (from the last submit). */
   fieldErrors: Partial<Record<SignupField, string>>;
@@ -77,4 +125,8 @@ export interface SignupState {
   transition: Transition | null;
   result: SignupResultView | null;
   storeVerification: StoreVerification;
+  /** Store born here: the e-mail check of the ending. */
+  emailCheck: EmailCheck;
+  /** Store with a page: the screenshot import of the ending. */
+  shot: StoreShot;
 }

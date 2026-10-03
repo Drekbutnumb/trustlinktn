@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
  * The ending card's body (docs/design/signup-desktop.dc.html, "Compte créé" / "Vérifiez votre
- * boutique"): the buyer ticket (masked e-mail, resend, continue to `?next=`) and the store
- * verification (the TL code, copy, check, verified / failed / moderator review).
+ * boutique" / "Confirmez votre e-mail"): the buyer ticket (masked e-mail, resend, continue to
+ * `?next=`), the verification of a store with a page (the TL code, copy, check, verified / failed /
+ * moderator review, the screenshot import) and the one of a store born here (the e-mail).
  */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +18,7 @@ import { COPIED_MS } from "../components/profile/StoreEnding";
 import type { SignupResultView, StoreVerification } from "../types";
 
 const search = vi.hoisted(() => ({ current: "" }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return {
@@ -24,6 +26,14 @@ vi.mock("next/navigation", async (importOriginal) => {
     usePathname: () => "/sign-up",
     useParams: () => ({ locale: "fr" }),
     useSearchParams: () => new URLSearchParams(search.current),
+    useRouter: () => ({
+      push: router.push,
+      replace: vi.fn(),
+      back: vi.fn(),
+      forward: vi.fn(),
+      refresh: vi.fn(),
+      prefetch: vi.fn(),
+    }),
   };
 });
 
@@ -71,7 +81,9 @@ function doneFlow(
         nickname: "amira.tn",
         accountType: "buyer",
         emailSent: true,
+        storeKind: null,
         storeChallenge: null,
+        nativeStore: null,
         ...result,
       },
     },
@@ -94,6 +106,7 @@ function show(flow: SpyFlow) {
 
 beforeEach(() => {
   search.current = "";
+  router.push.mockReset();
 });
 
 afterEach(() => {
@@ -139,20 +152,17 @@ describe("DoneStep: buyer", () => {
     show(doneFlow());
     expect(screen.getByRole("link", { name: "Retour au scan" })).toHaveAttribute(
       "href",
-      ROUTES.home,
+      ROUTES.landing,
     );
-    expect(screen.getByRole("link", { name: "Mon espace" })).toHaveAttribute(
-      "href",
-      ROUTES.account,
-    );
+    expect(screen.getByRole("link", { name: "Mon espace" })).toHaveAttribute("href", ROUTES.home);
   });
 
   it("continues to the page the visitor came from (?next=)", () => {
-    search.current = `next=${encodeURIComponent(ROUTES.checkNumber)}`;
+    search.current = `next=${encodeURIComponent(ROUTES.check)}`;
     const { unmount } = show(doneFlow());
     expect(screen.getByRole("link", { name: "Vérifier ce numéro" })).toHaveAttribute(
       "href",
-      ROUTES.checkNumber,
+      ROUTES.check,
     );
     unmount();
 
@@ -169,7 +179,7 @@ describe("DoneStep: buyer", () => {
     show(doneFlow());
     expect(screen.getByRole("link", { name: "Retour au scan" })).toHaveAttribute(
       "href",
-      ROUTES.home,
+      ROUTES.landing,
     );
   });
 
@@ -219,10 +229,8 @@ describe("DoneStep: store", () => {
     const code = document.querySelector('[data-slot="store-code"]') as HTMLElement;
     expect(code).toHaveTextContent("TL-7F3K9M");
     expect(code).toHaveAttribute("data-verified", "false");
-    expect(ending).toHaveTextContent(
-      "Le code reste valable 48 h. Pas possible ? Envoyez une capture de votre page : un modérateur vérifie.",
-    );
-    expect(screen.getByRole("link", { name: "Plus tard" })).toHaveAttribute("href", ROUTES.home);
+    expect(ending).toHaveTextContent("Le code reste valable 48 h.");
+    expect(screen.getByRole("link", { name: "Plus tard" })).toHaveAttribute("href", ROUTES.setup);
   });
 
   it("copies the code", async () => {
@@ -264,12 +272,14 @@ describe("DoneStep: store", () => {
     );
     expect(screen.getByRole("link", { name: "Continuer vers ma boutique" })).toHaveAttribute(
       "href",
-      ROUTES.account,
+      ROUTES.setup,
     );
     expect(screen.queryByRole("button", { name: "Vérifier maintenant" })).toBeNull();
+    // Nothing more to import once the code was found.
+    expect(screen.queryByLabelText("Importer une capture de ma page")).toBeNull();
   });
 
-  it("says the code was not found, offers a retry and the screenshot route", () => {
+  it("says the code was not found and offers a retry, the screenshot import stays below", () => {
     const { update } = show(
       store({ status: "failed", message: "We opened your page but didn't find the code." }),
     );
@@ -277,9 +287,8 @@ describe("DoneStep: store", () => {
     expect(alert).toHaveTextContent(
       "Code pas encore trouvé sur votre page. Vérifiez que la bio est enregistrée et publique, puis réessayez.",
     );
-    expect(
-      within(alert).getByRole("link", { name: "Pas possible ? Envoyez une capture" }),
-    ).toHaveAttribute("href", ROUTES.storeVerification);
+    expect(within(alert).queryByRole("link")).toBeNull();
+    expect(screen.getByLabelText("Importer une capture de ma page")).toBeInTheDocument();
     const retry = store({ status: "failed", message: "rate_limited" });
     update(retry);
     expect(screen.getByRole("alert")).toHaveTextContent("Trop de demandes");
@@ -290,7 +299,9 @@ describe("DoneStep: store", () => {
   it("says a moderator is reviewing", () => {
     show(store({ status: "pending_review", message: null }));
     expect(screen.getByRole("status")).toHaveTextContent("Un modérateur vérifie votre capture.");
-    expect(screen.getByRole("link", { name: "Continuer" })).toHaveAttribute("href", ROUTES.home);
+    expect(screen.getByRole("link", { name: "Continuer" })).toHaveAttribute("href", ROUTES.setup);
+    // The moderator already has a screenshot: no second import.
+    expect(screen.queryByLabelText("Importer une capture de ma page")).toBeNull();
   });
 
   it("falls back to the typed handle when the server has none", () => {
@@ -303,7 +314,9 @@ describe("DoneStep: store", () => {
             nickname: "chic",
             accountType: "store",
             emailSent: true,
+            storeKind: "page",
             storeChallenge: { ...CHALLENGE, handle: null },
+            nativeStore: null,
           },
         },
         { ...FILLED, storeUrl: "instagram.com/chic.store.demo" },

@@ -36,6 +36,9 @@ _TT_HOSTS = {"tiktok.com", "m.tiktok.com"}
 _TT_SHORT = {"vm.tiktok.com", "vt.tiktok.com"}
 _TAYARA_HOSTS = {"tayara.tn"}
 _WA_HOSTS = {"wa.me", "api.whatsapp.com", "whatsapp.com"}
+# Stores born on TrustLinkTN: https://trustlink.tn/stores/<slug> (platform "trustlinktn").
+_TRUSTLINK_HOSTS = {"trustlink.tn"}
+NATIVE_STORE_URL = "https://trustlink.tn/stores/{slug}"
 
 # First path segments that are not profiles.
 _FB_NON_PROFILE = {
@@ -211,6 +214,11 @@ def parse_profile_url(raw: str) -> ParsedProfile | ParsedPhoneLink:
         return _short_link("tiktok", f"https://{host}/{segments[0]}/")
     if host in _TAYARA_HOSTS:
         return _parse_tayara(parts.path, segments)
+    if host in _TRUSTLINK_HOSTS:
+        if len(segments) < 2 or segments[0].lower() != "stores":
+            raise NormalizationError("not a TrustLinkTN store link")
+        handle = _handle(segments[1])
+        return ParsedProfile("trustlinktn", NATIVE_STORE_URL.format(slug=handle), handle=handle)
     raise NormalizationError("unsupported platform link")
 
 

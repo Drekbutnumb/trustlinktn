@@ -45,9 +45,9 @@ export const CONSOLE_ROUTES = {
    * the same `POST /lookup/phone`, the backend decides what the caller sees). The number is
    * typed there, never carried in the URL.
    */
-  checkNumber: ROUTES.checkNumber,
+  checkNumber: ROUTES.check,
   /** Store gate, signed in without a verified store: "Vérifier ma boutique" (api map 6.1). */
-  storeVerification: ROUTES.storeVerification,
+  storeVerification: ROUTES.setup,
   /** "Vous avez commandé ici ? Ajoutez votre reçu" (api map 5.6, my orders). */
   addReceipt: ROUTES.orders,
   /** "Déposez une réclamation" / "Envoyer une capture" (api map 5.4, file a claim). */

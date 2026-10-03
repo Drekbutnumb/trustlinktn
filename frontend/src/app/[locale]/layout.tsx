@@ -8,8 +8,6 @@ import "@/app/globals.css";
 import { MotionProvider, NavigationPendingLine } from "@/components/motion";
 import { DEFAULT_THEME, ThemeProvider, ThemeScript } from "@/components/theme";
 import { Toaster } from "@/components/ui";
-import { AssistantBubble, AssistantMenuEntry } from "@/features/assistant";
-import { MobileTabBar, SiteFooter, SiteHeader } from "@/features/chrome";
 import { localeDir, routing, type Locale } from "@/i18n/routing";
 import { AuthProvider } from "@/lib/auth";
 import { fontClassName } from "@/styles/fonts";
@@ -25,12 +23,12 @@ import { THEME_COLOR } from "@/styles/theme-color";
  * motion (Framer Motion's `reducedMotion="user"` + Lenis smooth scrolling, off under reduced
  * motion).
  *
- * The site chrome is mounted here once for every page: skip link, the red scan line of a
- * pending navigation, header (with the scroll progress line), the page, footer, the phone tab
- * bar (sticky bottom, last in the flow), then the fixed widgets (assistant bubble, toasts).
- * Phones have no floating assistant button (the phone drawing has none): the header's menu
- * sheet gets the assistant's row instead. Each page wraps its `<main>` in `<PageTransition>`
- * (the layout itself never enters or exits, so it cannot carry the page transition).
+ * Mounted here once for every page: the skip link, the red scan line of a pending navigation,
+ * the page's own layout group, the toasts. The groups carry the chrome: (site)/layout.tsx the
+ * public site's header, footer, phone tab bar and assistant bubble (phones have no floating
+ * assistant button: the header's menu sheet gets its row); (app)/layout.tsx the app frame (left
+ * menu, bottom bar) and the bubble. Each page wraps its `<main>` in `<PageTransition>` (a layout
+ * never enters or exits, so it cannot carry the page transition).
  */
 
 type Params = Promise<{ locale: string }>;
@@ -108,8 +106,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
       <head>
         <ThemeScript />
       </head>
-      {/* Below xl the phone tab bar (64px) takes the bottom: fixed widgets move up by that much. */}
-      <body className="flex min-h-svh flex-col bg-bg font-sans text-text max-xl:[--assistant-offset:64px]">
+      {/* `--assistant-offset` (the tab bar's height, where there is one) is set by the groups. */}
+      <body className="flex min-h-svh flex-col bg-bg font-sans text-text">
         <NextIntlClientProvider>
           <ThemeProvider>
             <AuthProvider>
@@ -121,11 +119,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                   {tCommon("skipToContent")}
                 </a>
                 <NavigationPendingLine />
-                <SiteHeader menuExtra={<AssistantMenuEntry />} />
                 {children}
-                <SiteFooter />
-                <MobileTabBar />
-                <AssistantBubble />
                 <Toaster
                   closeLabel={tCommon("actions.close")}
                   label={tHeader("notifications")}

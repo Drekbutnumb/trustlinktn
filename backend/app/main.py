@@ -30,9 +30,11 @@ from app.api.v1 import (
     moderation_evidence,
     moderation_scores,
     moderation_users,
+    my_store,
     outcomes,
     public,
     reference,
+    store_details,
     stores,
 )
 from app.core.config import get_settings
@@ -268,6 +270,8 @@ app.include_router(lookup.router)
 app.include_router(outcomes.router)
 app.include_router(moderation_evidence.router)
 app.include_router(stores.router)
+app.include_router(my_store.router)
+app.include_router(store_details.router)
 app.include_router(moderation_users.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)

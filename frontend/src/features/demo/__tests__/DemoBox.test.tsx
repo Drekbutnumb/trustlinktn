@@ -286,7 +286,7 @@ describe("DemoBox: reset and personas", () => {
   });
 
   it("goes to the ?next= path when the page has one (and only a path of this app)", async () => {
-    window.history.replaceState(null, "", "/sign-up?next=%2Faccount");
+    window.history.replaceState(null, "", "/sign-up?next=%2Fhome");
     serve();
     api.loginAs.mockResolvedValue({ tokens: tokenOut("tok"), me: ME });
     renderBox();
@@ -294,7 +294,7 @@ describe("DemoBox: reset and personas", () => {
     await act(async () => {
       fireEvent.click(within(group).getByRole("button", { name: "Moderator 1" }));
     });
-    expect(router.push.mock.calls[0]![0]).toBe("/account");
+    expect(router.push.mock.calls[0]![0]).toBe("/home");
 
     window.history.replaceState(null, "", "/sign-up?next=%2F%2Fevil.example");
     await act(async () => {

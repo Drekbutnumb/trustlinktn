@@ -13,6 +13,7 @@ import { useAuth, type AuthStore } from "@/lib/auth/store";
 
 import { getMe, type Me } from "./auth";
 import type { ApiError } from "./errors";
+import { getCounters, type Counters } from "./frame";
 import {
   getCommunityReference,
   getReference,
@@ -142,4 +143,54 @@ export function useMe(): UseMeResult {
     error: isSignedIn ? load.error : null,
     reload: load.reload,
   };
+}
+
+// One counters loader per auth store, like `/me`.
+const counterResources = new WeakMap<AuthStore, Resource<Counters>>();
+
+export function countersResourceFor(store: AuthStore): Resource<Counters> {
+  let resource = counterResources.get(store);
+  if (!resource) {
+    resource = createResource<Counters>(() => getCounters());
+    counterResources.set(store, resource);
+  }
+  return resource;
+}
+
+export interface UseCountersResult {
+  /** The numbers once loaded; `null` while signed out or not loaded yet. */
+  readonly counters: Counters | null;
+  /** Fetch again (after an action that changes a number: a reply, "mark all as read"). */
+  reload(): Promise<Counters | null>;
+}
+
+/**
+ * The app frame's numbers (`GET /me/counters`, build map 2.1): loaded once signed in, again when
+ * the window gets the focus back (a reply may have arrived meanwhile), forgotten on sign-out.
+ */
+export function useCounters(): UseCountersResult {
+  const auth = useAuth();
+  const isSignedIn = auth.status === "signed_in";
+  const resource = countersResourceFor(auth.store);
+  const state = useResource(resource, isSignedIn);
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      resource.reset();
+      return;
+    }
+    const onFocus = () => {
+      resource.reload().catch(() => {
+        // Keeps the last numbers; the error is in the snapshot.
+      });
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [isSignedIn, resource]);
+
+  const reload = useCallback(
+    () => (isSignedIn ? resource.reload() : Promise.resolve(null)),
+    [isSignedIn, resource],
+  );
+  return { counters: isSignedIn ? state.data : null, reload };
 }

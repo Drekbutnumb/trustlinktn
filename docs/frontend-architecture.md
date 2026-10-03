@@ -55,15 +55,19 @@ frontend/
       [locale]/
         layout.tsx          THE root layout (no src/app/layout.tsx above it): <html lang dir>, fonts, providers
                             (NextIntlClientProvider, Theme, Auth, MotionProvider = MotionConfig + Lenis), the
-                            site chrome mounted once for every page (skip link, SiteHeader with the scroll
-                            progress line and the assistant's row for the phone menu sheet, {children},
-                            SiteFooter, MobileTabBar, AssistantBubble, Toaster),
-                            metadata + viewport
-        page.tsx            the landing page: renders <LandingPage /> (src/features/landing) inside
-                            <main id="main">; its own metadata (absolute title, hreflang alternates per locale)
-        not-found.tsx       branded 404 inside the locale; [...rest]/page.tsx sends unknown paths to it with a
-                            real 404 status (guarded by the "unknown paths" e2e scenario)
-        error.tsx           route-level error boundary (client, inside the providers: copy from errors.generic)
+                            skip link, the pending-navigation line, {children}, Toaster; metadata + viewport.
+                            The chrome lives in the two route groups below (2026-10-03)
+        (site)/             the public site: layout.tsx = SiteHeader (scroll progress line, the assistant's
+                            row for the phone menu sheet), {children}, SiteFooter, MobileTabBar,
+                            AssistantBubble; page.tsx (the landing: <LandingPage /> inside <main id="main">,
+                            absolute title, hreflang alternates), sign-in/, sign-up/, [...rest]/ (unknown
+                            paths -> the 404 with a real 404 status, guarded by the "unknown paths" e2e)
+        (app)/              the app: layout.tsx = <AppFrame> (src/features/shell: left menu, phone bottom bar)
+                            + AssistantBubble; one folder per page (home/, setup/). A page that needs an account
+                            guards itself (RequireAuth): open pages keep their guest view in the same frame
+        not-found.tsx       branded 404; (site)/ and (app)/ re-export it so it renders inside their chrome
+        error.tsx           route-level error boundary (client, inside the providers: copy from errors.generic);
+                            re-exported by both groups for the same reason
         (no loading.tsx)    a loading.tsx at this level would wrap [...rest] in Suspense, stream the shell as
                             200 and turn every unknown URL into a soft 404: a route that wants an instant
                             loading state puts its loading.tsx inside its own folder
@@ -111,8 +115,12 @@ frontend/
       scan/                 detect.ts: the one input classifier of the paste box (PLATFORM_RULES, detect(),
                             parseTunisianPhone(), formatPhoneInput(); types ScanMode, Detection, DetectedKind,
                             LinkPlatform, DetectedPlatform), shared by the hero and the console; index.ts, __tests__/
-      routes.ts             ROUTES: every route path of the app, spelled once (English names), and
-                            scanReportHref(); features map their actions to it, never to a literal path.
+      routes.ts             ROUTES: every route path of the app, spelled once (English names; the app's names
+                            decided 2026-10-03: /home /check /disputes /disputes/new /orders /messages
+                            /notifications /communities /saved /settings /dashboard /setup /market /checkout),
+                            scanReportHref() (/check?q=) and the one-thing pages disputeHref(), orderHref(),
+                            storeHref() (/stores/{slug}), profileHref() (/profile/{nickname}), postHref(),
+                            productHref(); features map their actions to it, never to a literal path.
                             BUILT_ROUTES / isBuiltRoute(): the routes that have a page today (checked
                             against the page folders by __tests__/routes.test.ts).
                             ANCHORS: the in-page anchors, spelled once (ANCHORS.verify = "verif", the
@@ -147,6 +155,8 @@ Features, one folder each (section 9), in page order:
 | `journey` | "Comment on vérifie": title strip, travelling dot, 5 step cards with mini demos | `Journey` |
 | `levels` | the level map (horizontal on desktop, list on phone), legend, owner-badge line, "résultat du scan" | `LevelMap` |
 | `roles` | the 3 role cards with their mini demos | `RoleCards` |
+| `shell` | the app frame (drawing home-desktop; build map 2.1): `AppFrame` (grid: left menu + page; the audience guest / buyer / store from `useMe()`, a verified store counts as a store), `Rail` (logo + flag, the 8 menu items of `data.ts` with badges from `GET /me/counters`, the claim button or a guest's two ways in, `AccountButton` + its upward menu: Paramètres, Se déconnecter; "Contacter un modérateur" waits for tickets), `AppPage` (title row, `<main id="main">`, optional right column; the language pill, theme switch and `Bell` sit at the end of the title row or on top of the right column), `Bell` (popover: `GET /me/notifications?limit=8`, day groups in the Tunisian day, read one / read all, then the counters reload), `AppTabBar` (phones under 640px). Lists are data: `data.ts` (menus, tabs, account actions), `notifications.ts` (one sentence per notification kind, links by the payload's ids) | `AppFrame`, `AppPage` |
+| `setup` | the new-store page `/setup` (drawing start-desktop; build map section 1, contract `docs/contracts/section-1-store-verification.md`). The page owns the data (`hooks/useStoreSetup.ts`: `GET /me/store` + `GET /reference/stores`, then details and delivery as drafts; details save themselves 700 ms after the last change with one `PATCH` of what changed, the delivery with one `PUT` per change, then `GET /me/store` again so the steps follow) and three stages on one line (`Stations`): 1 verify = `LockedView` (the hero in three versions: waiting for the owner, a moderator looking at a screenshot, refused: a moderator's reason or a page already verified by someone else; the closed `ShopFront`; the locked tiles from `locked_actions`; what a buyer can already do) + `components/window/` (the verification window, its own part); 2 prepare = the unlocked chips, `components/steps/` (`SetupCard`, "Mise en route", its own part) and `LivePreview` (the shop front whose shutter rises 22 % per step, a live copy of the store page, "Lever le rideau" off until `ready_to_open`); 3 open = `OpenView` (seal, links, the page link + its QR from `GET /me/store/qr.png`, how a first order goes). The store's tint is `--tint-<code>` / `--tint-<code>-deep` set on the page (`tintVars()`); `setup.module.css` holds the drawing's rules on tokens. Lists and rules are data (`data.ts`). "Ma boutique" in the frame leads an unverified store here (`shell/data.ts` `hrefFor`) | `SetupScreen` (signed-in only) |
 | `assistant` | the round glass button bottom-right + chat panel; probes the AI module once per session (`assistantModule`: `GET /ai/help/topics`, 404 = off) before the button is offered, and hides itself when a later call is 404. **Phones (below `md`): no floating button** (the phone drawing has none; at 390 px it covered the end of « Partager » in the result card). There the assistant is a row of the menu sheet (`AssistantMenuEntry`, given by the layout: `<SiteHeader menuExtra={<AssistantMenuEntry />} />`), which opens the same panel as a bottom sheet. **The sheet is modal, the floating panel is not:** below `md` (`ASSISTANT_SHEET_QUERY`) the panel has `aria-modal`, the focus trap and the scroll lock of the shared overlay core (`useFocusTrap` + `useScrollLock`, the hooks and not `ModalLayer`, so the panel is never remounted when the width crosses `md`); from `md` up it stays a non-modal dialog. In the sheet every control is a 44 px touch target (links and chips `min-h-11`, the X, the thumbs and "Réessayer" through an invisible `::before` hit zone). Both doors share one open state (`hooks/panelStore.ts`, a module store); when the panel closes the focus goes back to the round button or, on phones, to the Menu button. Between `md` and `xl` the button and the panel sit above the tab bar (`--assistant-offset` on `<body>`) | `AssistantBubble`, `AssistantMenuEntry` |
 
 Add one folder per screen of `docs/frontend-api-map.md` as it is built. A feature may import another
@@ -158,7 +168,14 @@ and helpers stay internal (tests import them by relative path) until a second im
 **Sign-up (2026-09-30):** `src/features/signup/` = one flow state for the page
 (`hooks/useSignupFlow.tsx`: every action calls the real API; `rules.ts` mirrors the backend's rules
 for the live hints), `components/steps/` (accordion, phone, code), `components/profile/` (form and
-endings), `components/monitor/` (the glass monitor and its scenes). `src/features/demo/` = the
+endings), `components/monitor/` (the glass monitor and its scenes). **Two kinds of store (section 1,
+2026-10-03):** a store account picks "Oui, elle a une page" (the link field, as before) or "Non, elle
+commence ici" (`StoreKindTiles`: the store's name, an e-mail required; the body sends `store_kind` +
+`store_name`). Endings: a store with a page gets its code and `ShotImport` (a real screenshot upload,
+sent to the moderators on "Continuer", "Retirer" before that); a store born here gets
+`NativeStoreEnding` (the masked e-mail, "Renvoyer", "J'ai ouvert le lien" re-reads `GET /me`, then the
+verified line); both continue to `/setup`. The monitor has a store-born-here variant (store name,
+"TrustLinkTN · page publique", the e-mail check as status). `src/features/demo/` = the
 dev-only demo box (shown only when `GET /dev/personas` answers). **Texts of a feature** live in
 `src/features/<name>/messages/*.json` (`{fr, ar, en}`) and are merged into `messages/*.json` by
 `node scripts/merge-messages.mjs` (run it after editing a part file; parallel builders never edit the
@@ -818,8 +835,31 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
 - **Seed the backend** for e2e and for the demo (wipes the database, ~35 s):
   `cd backend && uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"`. Accounts and
   scenarios: `docs/demo-script.md`; the persona list is `backend/app/demo/personas.py`.
+- **E2E on an isolated copy** (never touches the dev data; section 1, 2026-10-03): a database
+  `trustlink_e2e`, Redis db 7 and a bucket `trustlink-e2e`, seeded with the demo seed (`POSTGRES_DB=
+  trustlink_e2e REDIS_DB=7 S3_BUCKET_EVIDENCE=trustlink-e2e uv run python -m app.demo.seed --yes-wipe`,
+  the database created once and migrated first); the backend on :8001 (`.claude/launch.json`
+  `backend-e2e`); a production build on :3100 (`API_ORIGIN=http://127.0.0.1:8001 pnpm build`, then
+  `web-e2e`: one `next dev` per folder only); then
+  `E2E_BASE_URL=http://127.0.0.1:3100 API_ORIGIN=http://127.0.0.1:8001 npx playwright test` (with
+  `E2E_BASE_URL` the config starts no dev server). `visual-compare` takes the same two variables
+  (`APP_ORIGIN`, `API_ORIGIN`). `e2e/setup.spec.ts` creates a fresh store born here on every run.
 - `pnpm check` = typecheck + lint + unit tests: must pass before a commit. E2E runs on demand (needs the
   backend). Check the real exit code, not the last line of output.
+- **Visual comparison** (how far a page is from its approved drawing; `scripts/visual-compare.mjs`):
+  `pnpm visual-compare --drawing signin-desktop --app /sign-in [--theme dark|light] [--props screen=sms]
+  [--persona <key>] [--size 1440x900] [--full] [--clip x,y,w,h] [--wait 1500] [--name <folder>]`.
+  Needs the preview server (`docs/design/preview/serve.py`, :8765) and the dev server (:3000) running,
+  plus the backend demo tools for `--persona` (signed in like `signInAs()`). Both sides use the same
+  viewport, theme, `reducedMotion: "reduce"` and fr-FR; the drawing runs from a temporary copy with the
+  wanted props (`--theme` sets the drawing's `mode` and the app's `tl-theme`). It writes
+  `frontend/visual-compare/<name>/` (git-ignored): `drawing.png`, `app.png`, `side-by-side.png` (drawing
+  left, app right) and `diff.png` (differing pixels in red over a faded app shot; a pixel differs when a
+  channel moves by more than `--threshold`, default 8), and prints `<name>: <n> px differ (<p>%) -> <folder>`.
+  Exit code 0 even when they differ (it is a review tool); 1 only on errors (server down, unknown drawing
+  or prop, sign-in failed). Notes (redirect, error page, size mismatch) go to stderr. In PowerShell quote
+  `--clip` and `--props` values or leave the commas; in Git Bash write the path as a full URL or set
+  `MSYS_NO_PATHCONV=1`, because `/sign-in` is rewritten to a Windows path.
 
 ## 13. Running
 
@@ -880,6 +920,11 @@ pnpm dev                        # http://127.0.0.1:3000
 
 ## 15. Open TODO routes referenced by links
 
+**Renamed 2026-10-03 (build plan section 0):** `/account` -> `/home`, `/check-number` and `/scan` ->
+`/check` (`/check?q=<store link>` for the permalink), `/claims/new` -> `/disputes/new`,
+`/store/verification` -> `/setup`; `ROUTES.home` (was "/") is now `ROUTES.landing`. The table below
+uses the new names. The app frame's menu links to every app route; `/home` and `/setup` are built.
+
 Routes the landing links to that have no page yet. A link to a missing route renders the branded 404
 until the page exists; nothing else breaks. Every path is spelled once, in `src/lib/routes.ts`
 (`ROUTES`, plus `scanReportHref()` for `/scan?q=`); the feature data files only map their actions to it
@@ -892,15 +937,19 @@ page lands.
 |---|---|---|
 | `/sign-in` | header and menu sheet "Se connecter", number gate and store gate (visitors only: both gates read the session), role card "Vérifier un numéro" (`/sign-in?next=/`), phone tab "Compte" for visitors | 2.1, 4.1 |
 | ~~`/sign-up`~~ **built** (`src/features/signup`, drawing `docs/design/signup-desktop.dc.html`) | header and menu sheet "Créer un compte", the marker link under the paste box, both gates | 4.0 |
-| `/account` | phone tab bar "Compte", account menu "Mon espace" | 5.1 |
+| ~~`/home`~~ **built (frame only, section 0)** | phone tab bar "Compte", account menu "Mon espace", the app frame's "Accueil" | 5.1 |
 | `/delivery` | header "Livraison", role card "Voir les sociétés", phone tab bar | 3.2 |
 | `/communities` | header "Communautés", phone tab bar | 3.7 |
-| `/check-number` | console: "Vérifier ce numéro" on the number gate once signed in, "Vérifier cet acheteur" on the store gate for a verified store (the number is typed there, never in the URL) | 5.8, 6.5 |
+| `/check` | console: "Vérifier ce numéro" on the number gate once signed in, "Vérifier cet acheteur" on the store gate for a verified store (the number is typed there, never in the URL) | 5.8, 6.5 |
 | `/orders` | console empty state "Vous avez commandé ici ? Ajoutez votre reçu" | 5.6 |
-| `/claims/new` | console empty state "Déposez une réclamation", "Envoyer une capture" | 5.4 |
-| `/scan?q=<store link>` | console "Rapport complet" + permalink (store links are public; numbers never travel in a URL) | 3.1, 3.4 |
-| `/store/verification` | role card "Vérifier ma boutique", store gate "Vérifier ma boutique" for a signed-in account without a verified store | 6.1 |
-| assistant `actions[].route` | routes the backend suggests in an answer (`/api/v1/ai/assistant`). The help base names them after the API (`/check`, `/signin`, `/me/orders`, `/stores/verify`, `/help/tiers`...): `assistant/data.ts` `ACTION_ROUTES` translates them to the pages above (`/check` → `/`, `/check?tab=phone` → `/check-number`, `/signin` → `/sign-in`, `/me` → `/account`, `/me/orders` → `/orders`, `/stores/verify` → `/store/verification`, `/help/tiers` → `/#verif`); the ones the app has no route for are `null` there (`/help`, `/me/claims`, `/me/claims-against`, `/me/stores`, `/me/appeals`, `/notifications`, `/store/orders`, `/store/photos`, `/store/card`, `/moderation`). Unlike the drawing's links above, **an action button is never a link to a missing page**: `actionHref()` shows it only when its page is in `BUILT_ROUTES` (`src/lib/routes.ts`), so today only the actions that lead to the landing page (`/check`, `/help/tiers`) are shown. When a page lands, add its route to `BUILT_ROUTES` (one line; `routes.test.ts` fails until the list matches the page folders) and its button appears; a `null` line becomes a path only when a new route is added to `ROUTES`. | 11.1 |
+| `/disputes/new` | console empty state "Déposez une réclamation", "Envoyer une capture" | 5.4 |
+| `/check?q=<store link>` | console "Rapport complet" + permalink (store links are public; numbers never travel in a URL) | 3.1, 3.4 |
+| ~~`/setup`~~ **built (section 1)** | role card "Vérifier ma boutique", store gate "Vérifier ma boutique" for a signed-in account without a verified store, the sign-up's last step for a store, "Ma boutique" in the frame for a store not verified yet | 6.1 |
+| `/settings/tickets` (`settingsHref("tickets")`) | the new-store page: "Contacter un modérateur" (refused verification, "Ce que vous pouvez déjà faire") | TKT-1 |
+| `/dashboard/posts` (`dashboardHref("posts")`), `/dashboard` | the open screen: "Publier ma première annonce", "Aller à Ma boutique" | DSH |
+| `/stores/{slug}` | the open screen: "Voir ma page" (path read from `page_url`) | SPG |
+| `/market` | the new-store page: "Parcourir le Marché", "Acheter chez une boutique" | MKT |
+| assistant `actions[].route` | routes the backend suggests in an answer (`/api/v1/ai/assistant`). The help base names them after the API (`/check`, `/signin`, `/me/orders`, `/stores/verify`, `/help/tiers`...): `assistant/data.ts` `ACTION_ROUTES` translates them to the pages above (`/check` → `/`, `/check?tab=phone` → `/check`, `/signin` → `/sign-in`, `/me` → `/home`, `/me/orders` → `/orders`, `/stores/verify` → `/setup`, `/help/tiers` → `/#verif`); the ones the app has no route for are `null` there (`/help`, `/me/claims`, `/me/claims-against`, `/me/stores`, `/me/appeals`, `/notifications`, `/store/orders`, `/store/photos`, `/store/card`, `/moderation`). Unlike the drawing's links above, **an action button is never a link to a missing page**: `actionHref()` shows it only when its page is in `BUILT_ROUTES` (`src/lib/routes.ts`), so today only the actions that lead to the landing page (`/check`, `/help/tiers`) are shown. When a page lands, add its route to `BUILT_ROUTES` (one line; `routes.test.ts` fails until the list matches the page folders) and its button appears; a `null` line becomes a path only when a new route is added to `ROUTES`. | 11.1 |
 | `/c/{slug}`, `/r/{number}`, `/o/{token}` | links the backend builds (trust cards, receipts, WhatsApp order message) | 3.3, 3.5, 3.6 |
 
 "Comment on vérifie" is an in-page anchor (`#verif`, `ANCHORS.verify` in `src/lib/routes.ts`: the

@@ -64,7 +64,9 @@ class UserStoreOut(BaseModel):
     platform: str
     handle: str | None
     url: str
-    valid_until: datetime  # in the past: verification lapsed
+    # in the past: verification lapsed; null: never expires (a store born on TrustLinkTN)
+    valid_until: datetime | None
+    verification_kind: Literal["social", "native"]  # code on its page elsewhere | e-mail
 
 
 class UserOut(BaseModel):

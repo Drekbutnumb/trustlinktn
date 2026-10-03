@@ -117,6 +117,9 @@ class StoreCardOut(BaseModel):
     url: str
     display_name: str  # "@handle" (or the link)
     verified: bool  # ownership currently verified: badge "owner verified" (never "trusted")
+    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
+    # by its owner's e-mail). null = not verified.
+    verification_kind: Literal["social", "native"] | None = None
     verified_since: datetime | None
     followers: int
     posts: int  # visible store posts
@@ -135,6 +138,7 @@ class StoreCardOut(BaseModel):
             url=p.url,
             display_name=f"@{p.current_handle}" if p.current_handle else p.url,
             verified=card.verified,
+            verification_kind=card.verification_kind,
             verified_since=card.verified_since,
             followers=card.followers,
             posts=card.posts,

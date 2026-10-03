@@ -17,7 +17,13 @@ import {
   type SignupDerived,
   type SignupFlow,
 } from "../hooks/useSignupFlow";
-import { checkPassword, detectStoreLink, isValidPhone, looksLikeEmail } from "../rules";
+import {
+  checkPassword,
+  detectStoreLink,
+  isValidPhone,
+  looksLikeEmail,
+  storeNameStatus,
+} from "../rules";
 import type { SignupField, SignupState } from "../types";
 
 const CATALOGS = { fr, ar, en } as const;
@@ -49,6 +55,7 @@ export const FILLED: Record<SignupField, string> = {
   password: "jasmin-mer-47",
   passwordConfirm: "jasmin-mer-47",
   storeUrl: "",
+  storeName: "",
 };
 
 function deriveLike(state: SignupState): SignupDerived {
@@ -57,19 +64,29 @@ function deriveLike(state: SignupState): SignupDerived {
   const passwordsMatch = f.passwordConfirm.length > 0 && f.passwordConfirm === f.password;
   const emailValid = looksLikeEmail(f.email);
   const store = detectStoreLink(f.storeUrl);
+  const native = state.accountType === "store" && state.storeKind === "here";
+  const storeName = storeNameStatus(f.storeName);
   const missing: SignupField[] = [];
   if (f.fullName.trim().length < 2) missing.push("fullName");
   if (state.nicknameCheck.status !== "available") missing.push("nickname");
   if (!emailValid) missing.push("email");
   if (!password.allOk) missing.push("password");
   if (!passwordsMatch) missing.push("passwordConfirm");
-  if (state.accountType === "store" && !store) missing.push("storeUrl");
+  if (state.accountType === "store") {
+    if (native) {
+      if (storeName !== "ok") missing.push("storeName");
+    } else if (!store) {
+      missing.push("storeUrl");
+    }
+  }
   return {
     phoneValid: isValidPhone(state.phone),
     password,
     passwordsMatch,
     emailValid,
     store,
+    native,
+    storeName,
     missing,
     formValid: missing.length === 0,
   };
@@ -88,9 +105,14 @@ export function spyActions(): SpyActions {
     setField: vi.fn<SignupActions["setField"]>(),
     useNicknameSuggestion: vi.fn<SignupActions["useNicknameSuggestion"]>(),
     setAccountType: vi.fn<SignupActions["setAccountType"]>(),
+    setStoreKind: vi.fn<SignupActions["setStoreKind"]>(),
     setFocus: vi.fn<SignupActions["setFocus"]>(),
     submit: vi.fn<SignupActions["submit"]>(async () => {}),
     verifyStore: vi.fn<SignupActions["verifyStore"]>(async () => {}),
+    checkEmail: vi.fn<SignupActions["checkEmail"]>(async () => {}),
+    chooseShot: vi.fn<SignupActions["chooseShot"]>(),
+    removeShot: vi.fn<SignupActions["removeShot"]>(),
+    submitShot: vi.fn<SignupActions["submitShot"]>(async () => true),
     reset: vi.fn<SignupActions["reset"]>(),
   };
 }

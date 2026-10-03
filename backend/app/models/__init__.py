@@ -9,6 +9,7 @@ from app.models import (  # noqa: F401
     identity,
     images,
     ownership,
+    stores,
     system,
     users,
 )

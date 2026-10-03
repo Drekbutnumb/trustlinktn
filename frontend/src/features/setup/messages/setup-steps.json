@@ -1,0 +1,506 @@
+{
+  "fr": {
+    "setup": {
+      "steps": {
+        "header": {
+          "kicker": "MISE EN ROUTE",
+          "progress": "{done} sur {total} : {stage, select, start {commençons par l'enseigne.} early {bon début.} half {à mi-chemin.} last {plus qu'une.} other {}}",
+          "ready": "Tout est prêt. Levez le rideau quand vous voulez.",
+          "line": "Quatre choses avant de vendre, dans l'ordre que vous voulez. Votre page se construit à droite."
+        },
+        "saving": {
+          "saving": "Enregistrement…",
+          "saved": "Enregistré",
+          "error": "Non enregistré"
+        },
+        "state": {
+          "todo": "à faire",
+          "done": "fait ✓",
+          "skipped": "passé"
+        },
+        "list": {
+          "identity": {
+            "title": "L'enseigne",
+            "hint": "le nom, le type de boutique, ses hashtags, son adresse"
+          },
+          "delivery": {
+            "title": "La livraison",
+            "hint": "d'où vous expédiez, comment, à quel prix"
+          },
+          "returns": {
+            "title": "Les retours",
+            "hint": "une règle claire, choisie parmi trois"
+          },
+          "first_product": {
+            "title": "Un premier produit",
+            "hint": "avec la fiche produit complète"
+          }
+        },
+        "summary": {
+          "from": "depuis {place}",
+          "ownRule": "votre règle"
+        },
+        "identity": {
+          "name": "NOM",
+          "nameAria": "Nom de la boutique",
+          "tagline": "EN UNE PHRASE",
+          "taglineAria": "Votre boutique en une phrase",
+          "taglinePlaceholder": "Ce que vous vendez, et d'où",
+          "noteFromPage": "Le nom vient de votre page vérifiée. Le changer demande une nouvelle vérification.",
+          "noteHere": "Le nom ne doit pas ressembler à une boutique déjà vérifiée.",
+          "minChars": "{min} caractères au moins.",
+          "type": "TYPE DE BOUTIQUE",
+          "categories": "CE QUE VOUS VENDEZ",
+          "hashtags": "HASHTAGS DE LA BOUTIQUE · {count} SUR {max}",
+          "hashtagPlaceholder": "#votre mot",
+          "hashtagAria": "Ajouter un hashtag",
+          "add": "Ajouter",
+          "removeTag": "Retirer {tag}",
+          "hashtagsNote": "Un acheteur qui cherche ce mot dans le Marché trouve votre boutique.",
+          "shop": "AVEZ-VOUS UN MAGASIN OÙ L'ON PEUT VENIR ?",
+          "shopYes": "Oui, on peut venir",
+          "shopNo": "Non, en ligne seulement",
+          "address": "ADRESSE",
+          "addressAria": "Adresse du magasin",
+          "addressPlaceholder": "Rue, numéro, ville",
+          "governorate": "GOUVERNORAT",
+          "governorateAria": "Gouvernorat du magasin",
+          "governorateValue": "Gouvernorat du magasin : {name}",
+          "hours": "HORAIRES",
+          "hoursPresets": {
+            "mon_sat": "Lun-Sam · 9 h-19 h",
+            "mon_fri": "Lun-Ven · 9 h-18 h",
+            "every_day": "Tous les jours · 10 h-20 h",
+            "appointment": "Sur rendez-vous"
+          },
+          "maps": "LIEN GOOGLE MAPS",
+          "mapsAria": "Lien Google Maps",
+          "mapsPlaceholder": "Collez le lien : maps.app.goo.gl/…",
+          "mapsState": {
+            "empty": "facultatif",
+            "ok": "lien reconnu ✓",
+            "bad": "pas un lien Maps"
+          },
+          "mapsNote": "Sur votre page : « Copier le lien Maps » et « Ouvrir dans Maps ». L'adresse est indiquée comme déclarée par la boutique.",
+          "logo": "LOGO",
+          "tintsAria": "Couleur de votre page",
+          "tints": {
+            "sable": "Sable",
+            "terracotta": "Terracotta",
+            "olive": "Olive",
+            "ocean": "Océan",
+            "prune": "Prune",
+            "ardoise": "Ardoise"
+          },
+          "logoImport": "Importer un logo",
+          "logoChange": "Changer le logo",
+          "logoRemove": "Retirer",
+          "logoImporting": "Importation…"
+        },
+        "delivery": {
+          "shipsFrom": "VOUS EXPÉDIEZ DEPUIS",
+          "modes": {
+            "carrier": {
+              "sub": "Connectez votre compte ColisExpress. Il encaisse et vous reverse.",
+              "short": "un transporteur"
+            },
+            "own": {
+              "sub": "Dans votre région seulement.",
+              "short": "vous-même"
+            },
+            "pickup": {
+              "sub": "L'acheteur vient, et paie sur place.",
+              "short": "retrait"
+            }
+          },
+          "fees": "VOS FRAIS, POUR COMMENCER",
+          "plans": {
+            "flat": "{fee} DT partout",
+            "flat_south": "{fee} DT, {south} DT au Sud"
+          },
+          "perGovernorate": "Régler gouvernorat par gouvernorat",
+          "zoneFee": "Frais pour {name}, en DT",
+          "currency": "DT"
+        },
+        "returns": {
+          "textAria": "Votre politique de retour",
+          "textPlaceholder": "Ou écrivez la vôtre, en deux phrases."
+        },
+        "product": {
+          "text": "Photos, options, stock, prix, description, hashtags : la même fiche que dans « Ma boutique ».",
+          "skip": "Passer pour l'instant"
+        },
+        "later": {
+          "kicker": "PEUT ATTENDRE",
+          "cover": "Couverture et description",
+          "replies": "Réponses prêtes",
+          "businessNumber": "Numéro professionnel",
+          "accounts": "Autres comptes",
+          "addPage": "Ajouter une page ailleurs",
+          "notifications": "Notifications"
+        },
+        "errors": {
+          "unknown_code": "Ce choix n'est plus proposé : choisissez-en un autre.",
+          "too_many_hashtags": "{max} hashtags au plus.",
+          "hashtag_invalid": "Un hashtag : 2 à 40 lettres ou chiffres, dont au moins une lettre.",
+          "phone_number_not_allowed": "Pas de numéro de téléphone ici.",
+          "accusation_not_allowed": "Pas d'étiquette sur une personne : décrivez les faits.",
+          "maps_link_invalid": "Pas un lien Google Maps.",
+          "fee_required": "Indiquez le prix de la livraison.",
+          "zone_duplicate": "Un gouvernorat est là deux fois.",
+          "shop_hours_invalid": "Ces horaires ne sont pas valables.",
+          "return_policy_conflict": "Une règle ou la vôtre, pas les deux.",
+          "name_too_long": "{max} caractères au plus.",
+          "invalid_input": "Vérifiez ce champ.",
+          "media_not_found": "Importez l'image à nouveau.",
+          "invalid_file_type": "PNG, JPG ou WebP seulement.",
+          "file_too_large": "Fichier trop volumineux.",
+          "store_not_verified": "Vérifiez votre boutique d'abord.",
+          "rate_limited": "Trop de tentatives. Réessayez plus tard.",
+          "name_locked": "Le nom vient de votre page vérifiée.",
+          "store_name_taken": "Ce nom ressemble trop à celui d'une boutique déjà vérifiée.",
+          "store_name_invalid": "Un nom avec des lettres ou des chiffres, pas trop court.",
+          "store_name_required": "Votre boutique a besoin d'un nom.",
+          "network": "Connexion impossible. Réessayez.",
+          "unknown": "Une erreur est survenue. Réessayez."
+        }
+      }
+    }
+  },
+  "ar": {
+    "setup": {
+      "steps": {
+        "header": {
+          "kicker": "الانطلاق",
+          "progress": "{done} من {total}: {stage, select, start {لنبدأ بالواجهة.} early {بداية جيدة.} half {في منتصف الطريق.} last {بقيت واحدة.} other {}}",
+          "ready": "كل شيء جاهز. ارفع الستار متى شئت.",
+          "line": "أربعة أشياء قبل البيع، بالترتيب الذي تريده. صفحتك تُبنى بجانب هذه القائمة."
+        },
+        "saving": {
+          "saving": "جارٍ الحفظ…",
+          "saved": "تم الحفظ",
+          "error": "لم يُحفظ"
+        },
+        "state": {
+          "todo": "مطلوب",
+          "done": "تم ✓",
+          "skipped": "مؤجَّل"
+        },
+        "list": {
+          "identity": {
+            "title": "الواجهة",
+            "hint": "الاسم، نوع المتجر، وسومه، عنوانه"
+          },
+          "delivery": {
+            "title": "التوصيل",
+            "hint": "من أين ترسل، كيف، وبأي سعر"
+          },
+          "returns": {
+            "title": "الإرجاع",
+            "hint": "قاعدة واضحة، تختارها من ثلاث"
+          },
+          "first_product": {
+            "title": "منتج أول",
+            "hint": "مع بطاقة المنتج كاملة"
+          }
+        },
+        "summary": {
+          "from": "من {place}",
+          "ownRule": "قاعدتك"
+        },
+        "identity": {
+          "name": "الاسم",
+          "nameAria": "اسم المتجر",
+          "tagline": "في جملة واحدة",
+          "taglineAria": "متجرك في جملة واحدة",
+          "taglinePlaceholder": "ماذا تبيع، ومن أين",
+          "noteFromPage": "الاسم يأتي من صفحتك الموثّقة. تغييره يتطلب توثيقًا جديدًا.",
+          "noteHere": "يجب ألا يشبه الاسم متجرًا موثّقًا من قبل.",
+          "minChars": "{min} حرفًا على الأقل.",
+          "type": "نوع المتجر",
+          "categories": "ماذا تبيع",
+          "hashtags": "وسوم المتجر · {count} من {max}",
+          "hashtagPlaceholder": "#كلمتك",
+          "hashtagAria": "إضافة وسم",
+          "add": "إضافة",
+          "removeTag": "إزالة {tag}",
+          "hashtagsNote": "المشتري الذي يبحث عن هذه الكلمة في السوق يجد متجرك.",
+          "shop": "هل لديك محل يمكن زيارته؟",
+          "shopYes": "نعم، يمكن الحضور",
+          "shopNo": "لا، على الإنترنت فقط",
+          "address": "العنوان",
+          "addressAria": "عنوان المحل",
+          "addressPlaceholder": "الشارع، الرقم، المدينة",
+          "governorate": "الولاية",
+          "governorateAria": "ولاية المحل",
+          "governorateValue": "ولاية المحل: {name}",
+          "hours": "أوقات العمل",
+          "hoursPresets": {
+            "mon_sat": "الإثنين-السبت · 9-19",
+            "mon_fri": "الإثنين-الجمعة · 9-18",
+            "every_day": "كل الأيام · 10-20",
+            "appointment": "بموعد"
+          },
+          "maps": "رابط خرائط Google",
+          "mapsAria": "رابط خرائط Google",
+          "mapsPlaceholder": "الصق الرابط: maps.app.goo.gl/…",
+          "mapsState": {
+            "empty": "اختياري",
+            "ok": "رابط معروف ✓",
+            "bad": "ليس رابط خرائط"
+          },
+          "mapsNote": "في صفحتك: «نسخ رابط الخريطة» و«فتح في الخرائط». العنوان يظهر على أنه مصرَّح به من المتجر.",
+          "logo": "الشعار",
+          "tintsAria": "لون صفحتك",
+          "tints": {
+            "sable": "رملي",
+            "terracotta": "تيراكوتا",
+            "olive": "زيتوني",
+            "ocean": "أزرق البحر",
+            "prune": "برقوقي",
+            "ardoise": "رمادي"
+          },
+          "logoImport": "استيراد شعار",
+          "logoChange": "تغيير الشعار",
+          "logoRemove": "إزالة",
+          "logoImporting": "جارٍ الاستيراد…"
+        },
+        "delivery": {
+          "shipsFrom": "ترسل من",
+          "modes": {
+            "carrier": {
+              "sub": "اربط حسابك في ColisExpress. هو يحصّل المبلغ ثم يحوّله إليك.",
+              "short": "شركة توصيل"
+            },
+            "own": {
+              "sub": "في منطقتك فقط.",
+              "short": "بنفسك"
+            },
+            "pickup": {
+              "sub": "يأتي المشتري ويدفع في المكان.",
+              "short": "استلام من المحل"
+            }
+          },
+          "fees": "رسومك، كبداية",
+          "plans": {
+            "flat": "{fee} د.ت في كل مكان",
+            "flat_south": "{fee} د.ت، {south} د.ت في الجنوب"
+          },
+          "perGovernorate": "ضبط ولاية بولاية",
+          "zoneFee": "رسوم {name}، بالدينار",
+          "currency": "د.ت"
+        },
+        "returns": {
+          "textAria": "سياسة الإرجاع الخاصة بك",
+          "textPlaceholder": "أو اكتب قاعدتك، في جملتين."
+        },
+        "product": {
+          "text": "صور، خيارات، مخزون، سعر، وصف، وسوم: البطاقة نفسها كما في «متجري».",
+          "skip": "تخطَّ الآن"
+        },
+        "later": {
+          "kicker": "يمكن أن ينتظر",
+          "cover": "الغلاف والوصف",
+          "replies": "ردود جاهزة",
+          "businessNumber": "رقم مهني",
+          "accounts": "حسابات أخرى",
+          "addPage": "إضافة صفحة في مكان آخر",
+          "notifications": "الإشعارات"
+        },
+        "errors": {
+          "unknown_code": "هذا الاختيار لم يعد متاحًا: اختر غيره.",
+          "too_many_hashtags": "{max} وسوم كحد أقصى.",
+          "hashtag_invalid": "الوسم: من 2 إلى 40 حرفًا أو رقمًا، وفيه حرف واحد على الأقل.",
+          "phone_number_not_allowed": "لا أرقام هاتف هنا.",
+          "accusation_not_allowed": "لا أوصاف على الأشخاص: صِف الوقائع.",
+          "maps_link_invalid": "ليس رابط خرائط Google.",
+          "fee_required": "حدّد سعر التوصيل.",
+          "zone_duplicate": "ولاية مذكورة مرتين.",
+          "shop_hours_invalid": "أوقات العمل هذه غير صالحة.",
+          "return_policy_conflict": "قاعدة جاهزة أو قاعدتك، لا الاثنتان.",
+          "name_too_long": "{max} حرفًا كحد أقصى.",
+          "invalid_input": "تحقّق من هذا الحقل.",
+          "media_not_found": "استورد الصورة من جديد.",
+          "invalid_file_type": "PNG أو JPG أو WebP فقط.",
+          "file_too_large": "الملف كبير جدًا.",
+          "store_not_verified": "وثّق متجرك أولًا.",
+          "rate_limited": "محاولات كثيرة. أعد المحاولة لاحقًا.",
+          "name_locked": "الاسم مأخوذ من صفحتك المُتحقَّق منها.",
+          "store_name_taken": "هذا الاسم قريب جدًا من اسم متجر مُتحقَّق منه.",
+          "store_name_invalid": "اسم بحروف أو أرقام، وليس قصيرًا جدًا.",
+          "store_name_required": "متجرك يحتاج إلى اسم.",
+          "network": "تعذّر الاتصال. أعد المحاولة.",
+          "unknown": "حدث خطأ. أعد المحاولة."
+        }
+      }
+    }
+  },
+  "en": {
+    "setup": {
+      "steps": {
+        "header": {
+          "kicker": "GETTING STARTED",
+          "progress": "{done} of {total}: {stage, select, start {let's start with the shop sign.} early {good start.} half {halfway there.} last {just one left.} other {}}",
+          "ready": "All set. Raise the shutter whenever you like.",
+          "line": "Four things before you sell, in any order. Your page builds itself on the right."
+        },
+        "saving": {
+          "saving": "Saving…",
+          "saved": "Saved",
+          "error": "Not saved"
+        },
+        "state": {
+          "todo": "to do",
+          "done": "done ✓",
+          "skipped": "skipped"
+        },
+        "list": {
+          "identity": {
+            "title": "The shop sign",
+            "hint": "the name, the kind of shop, its hashtags, its address"
+          },
+          "delivery": {
+            "title": "Delivery",
+            "hint": "where you ship from, how, at what price"
+          },
+          "returns": {
+            "title": "Returns",
+            "hint": "one clear rule, picked from three"
+          },
+          "first_product": {
+            "title": "A first product",
+            "hint": "with the full product sheet"
+          }
+        },
+        "summary": {
+          "from": "from {place}",
+          "ownRule": "your own rule"
+        },
+        "identity": {
+          "name": "NAME",
+          "nameAria": "Shop name",
+          "tagline": "IN ONE SENTENCE",
+          "taglineAria": "Your shop in one sentence",
+          "taglinePlaceholder": "What you sell, and where from",
+          "noteFromPage": "The name comes from your verified page. Changing it needs a new verification.",
+          "noteHere": "The name must not look like a shop that is already verified.",
+          "minChars": "At least {min} characters.",
+          "type": "KIND OF SHOP",
+          "categories": "WHAT YOU SELL",
+          "hashtags": "SHOP HASHTAGS · {count} OF {max}",
+          "hashtagPlaceholder": "#your word",
+          "hashtagAria": "Add a hashtag",
+          "add": "Add",
+          "removeTag": "Remove {tag}",
+          "hashtagsNote": "A buyer who searches this word in the Market finds your shop.",
+          "shop": "DO YOU HAVE A SHOP PEOPLE CAN VISIT?",
+          "shopYes": "Yes, people can come",
+          "shopNo": "No, online only",
+          "address": "ADDRESS",
+          "addressAria": "Shop address",
+          "addressPlaceholder": "Street, number, town",
+          "governorate": "GOVERNORATE",
+          "governorateAria": "Shop governorate",
+          "governorateValue": "Shop governorate: {name}",
+          "hours": "OPENING HOURS",
+          "hoursPresets": {
+            "mon_sat": "Mon-Sat · 9 am-7 pm",
+            "mon_fri": "Mon-Fri · 9 am-6 pm",
+            "every_day": "Every day · 10 am-8 pm",
+            "appointment": "By appointment"
+          },
+          "maps": "GOOGLE MAPS LINK",
+          "mapsAria": "Google Maps link",
+          "mapsPlaceholder": "Paste the link: maps.app.goo.gl/…",
+          "mapsState": {
+            "empty": "optional",
+            "ok": "link recognised ✓",
+            "bad": "not a Maps link"
+          },
+          "mapsNote": "On your page: “Copy the Maps link” and “Open in Maps”. The address is marked as declared by the shop.",
+          "logo": "LOGO",
+          "tintsAria": "Colour of your page",
+          "tints": {
+            "sable": "Sand",
+            "terracotta": "Terracotta",
+            "olive": "Olive",
+            "ocean": "Ocean",
+            "prune": "Plum",
+            "ardoise": "Slate"
+          },
+          "logoImport": "Import a logo",
+          "logoChange": "Change the logo",
+          "logoRemove": "Remove",
+          "logoImporting": "Importing…"
+        },
+        "delivery": {
+          "shipsFrom": "YOU SHIP FROM",
+          "modes": {
+            "carrier": {
+              "sub": "Connect your ColisExpress account. It collects the money and pays you.",
+              "short": "a carrier"
+            },
+            "own": {
+              "sub": "In your region only.",
+              "short": "yourself"
+            },
+            "pickup": {
+              "sub": "The buyer comes and pays on the spot.",
+              "short": "pickup"
+            }
+          },
+          "fees": "YOUR FEES, TO START WITH",
+          "plans": {
+            "flat": "{fee} DT everywhere",
+            "flat_south": "{fee} DT, {south} DT in the South"
+          },
+          "perGovernorate": "Set governorate by governorate",
+          "zoneFee": "Fee for {name}, in DT",
+          "currency": "DT"
+        },
+        "returns": {
+          "textAria": "Your return policy",
+          "textPlaceholder": "Or write your own, in two sentences."
+        },
+        "product": {
+          "text": "Photos, options, stock, price, description, hashtags: the same sheet as in “My shop”.",
+          "skip": "Skip for now"
+        },
+        "later": {
+          "kicker": "CAN WAIT",
+          "cover": "Cover and description",
+          "replies": "Ready replies",
+          "businessNumber": "Business number",
+          "accounts": "Other accounts",
+          "addPage": "Add a page elsewhere",
+          "notifications": "Notifications"
+        },
+        "errors": {
+          "unknown_code": "This choice is no longer offered: pick another one.",
+          "too_many_hashtags": "{max} hashtags at most.",
+          "hashtag_invalid": "A hashtag: 2 to 40 letters or digits, with at least one letter.",
+          "phone_number_not_allowed": "No phone number here.",
+          "accusation_not_allowed": "No label on a person: describe the facts.",
+          "maps_link_invalid": "Not a Google Maps link.",
+          "fee_required": "Give the delivery price.",
+          "zone_duplicate": "A governorate is there twice.",
+          "shop_hours_invalid": "These opening hours are not valid.",
+          "return_policy_conflict": "A ready rule or your own, not both.",
+          "name_too_long": "{max} characters at most.",
+          "invalid_input": "Check this field.",
+          "media_not_found": "Import the picture again.",
+          "invalid_file_type": "PNG, JPG or WebP only.",
+          "file_too_large": "File too large.",
+          "store_not_verified": "Verify your shop first.",
+          "rate_limited": "Too many tries. Try again later.",
+          "name_locked": "The name comes from your verified page.",
+          "store_name_taken": "This name is too close to a verified store's.",
+          "store_name_invalid": "A name with letters or digits, not too short.",
+          "store_name_required": "Your store needs a name.",
+          "network": "Cannot connect. Try again.",
+          "unknown": "Something went wrong. Try again."
+        }
+      }
+    }
+  }
+}

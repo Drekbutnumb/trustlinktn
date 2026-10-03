@@ -72,7 +72,7 @@ export function smsDigits(code: string): string {
   return code.slice(0, CODE_LENGTH).padEnd(CODE_LENGTH, HIDDEN_DIGIT);
 }
 
-export type PlatformKey = "instagram" | "facebook" | "tiktok" | "tayara" | "other";
+export type PlatformKey = "instagram" | "facebook" | "tiktok" | "tayara" | "trustlinktn" | "other";
 
 /** A detected link platform (`tiktokShare`, `facebook`...) as the store mock names it. */
 export function platformKey(platform: string | null | undefined): PlatformKey {
@@ -81,5 +81,7 @@ export function platformKey(platform: string | null | undefined): PlatformKey {
   if (p.startsWith("facebook")) return "facebook";
   if (p.startsWith("tiktok")) return "tiktok";
   if (p.startsWith("tayara")) return "tayara";
+  // A store born here: its page is on TrustLinkTN itself (the platform row `trustlinktn`).
+  if (p.startsWith("trustlink")) return "trustlinktn";
   return "other";
 }

@@ -27,20 +27,24 @@ import {
   toApiError,
   type Language,
 } from "@/lib/api";
+import { fileMime, uploadEvidence } from "@/lib/api/uploads";
 
-import { checkStoreChallenge, getStoreChallenge } from "../api";
+import { checkStoreChallenge, getStoreChallenge, submitStoreScreenshot } from "../api";
 import {
   CODE_LENGTH,
   checkPassword,
   cleanNickname,
   cleanPhone,
   detectStoreLink,
+  isShotMime,
   isValidPhone,
   looksLikeEmail,
   nicknameLocalError,
+  storeNameStatus,
   suggestNickname,
   toE164,
   type PasswordCheck,
+  type StoreNameStatus,
 } from "../rules";
 import type {
   AccountType,
@@ -48,6 +52,8 @@ import type {
   SignupField,
   SignupState,
   SignupStep,
+  StoreKind,
+  StoreShot,
   Transition,
 } from "../types";
 
@@ -68,6 +74,17 @@ const EMPTY_FIELDS: Record<SignupField, string> = {
   password: "",
   passwordConfirm: "",
   storeUrl: "",
+  storeName: "",
+};
+
+/** No screenshot chosen. */
+export const EMPTY_SHOT: StoreShot = {
+  status: "none",
+  name: "",
+  size: 0,
+  previewUrl: null,
+  evidenceId: null,
+  error: null,
 };
 
 export function initialSignupState(): SignupState {
@@ -85,6 +102,7 @@ export function initialSignupState(): SignupState {
     signupToken: null,
     accountExists: false,
     accountType: "buyer",
+    storeKind: "page",
     fields: { ...EMPTY_FIELDS },
     fieldErrors: {},
     nicknameCheck: { status: "idle", reason: null, suggestion: null },
@@ -94,6 +112,8 @@ export function initialSignupState(): SignupState {
     transition: null,
     result: null,
     storeVerification: { status: "idle", message: null },
+    emailCheck: { status: "idle", error: null },
+    shot: { ...EMPTY_SHOT },
   };
 }
 
@@ -127,9 +147,27 @@ function reducer(state: SignupState, action: Action): SignupState {
   }
 }
 
-/** Which profile field a server error code belongs to. */
-function fieldOfError(code: string): SignupField | null {
+/**
+ * Which profile field a server error code belongs to. A text the community filters refused
+ * (`phone_number_not_allowed`, `accusation_not_allowed`) names its field; the only free text
+ * of this form that is not a nickname is the store's name.
+ */
+function fieldOfError(
+  code: string,
+  serverField: unknown,
+  storeKind: StoreKind,
+): SignupField | null {
   if (code === "full_name_invalid") return "fullName";
+  if (
+    code === "store_name_required" ||
+    code === "store_name_taken" ||
+    code === "store_name_invalid"
+  )
+    return "storeName";
+  if (code === "phone_number_not_allowed" || code === "accusation_not_allowed") {
+    if (serverField === "store_name") return "storeName";
+    return serverField === undefined && storeKind === "here" ? "storeName" : null;
+  }
   if (code.startsWith("nickname_")) return "nickname";
   if (code.startsWith("email_")) return "email";
   if (code.startsWith("password_")) return "password";
@@ -147,12 +185,28 @@ function fieldOfError(code: string): SignupField | null {
   return null;
 }
 
+/**
+ * The store part of the sign-up body: nothing for a buyer (`store_url: null`, as always), the link
+ * for a store with a page, the name for a store born here (and then no link at all).
+ */
+function storeBody(s: SignupState) {
+  if (s.accountType !== "store") return { store_url: null };
+  if (s.storeKind === "here") {
+    return { store_kind: "here" as const, store_name: s.fields.storeName.trim() };
+  }
+  return { store_kind: "page" as const, store_url: s.fields.storeUrl.trim() };
+}
+
 export interface SignupDerived {
   phoneValid: boolean;
   password: PasswordCheck;
   passwordsMatch: boolean;
   emailValid: boolean;
   store: ReturnType<typeof detectStoreLink>;
+  /** A store account that starts here (its name, then the e-mail), not one with a page. */
+  native: boolean;
+  /** The live hint under the store's name. */
+  storeName: StoreNameStatus;
   /** Profile fields still missing or invalid (the submit button says how many). */
   missing: SignupField[];
   formValid: boolean;
@@ -167,9 +221,18 @@ export interface SignupActions {
   setField: (field: SignupField, value: string) => void;
   useNicknameSuggestion: () => void;
   setAccountType: (type: AccountType) => void;
+  setStoreKind: (kind: StoreKind) => void;
   setFocus: (focus: FocusTarget) => void;
   submit: () => Promise<void>;
   verifyStore: () => Promise<void>;
+  /** Store born here: "J'ai ouvert le lien" (reads `GET /me`: is the e-mail confirmed?). */
+  checkEmail: () => Promise<void>;
+  /** Store with a page: a screenshot was chosen; it is imported for real. */
+  chooseShot: (file: File) => void;
+  /** "Retirer": the screenshot is dropped (nothing was sent to a moderator yet). */
+  removeShot: () => void;
+  /** "Continuer" with a screenshot: hand it to the moderators. `true` once it went. */
+  submitShot: () => Promise<boolean>;
   reset: () => void;
 }
 
@@ -209,23 +272,35 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     const passwordsMatch = f.passwordConfirm.length > 0 && f.passwordConfirm === f.password;
     const emailValid = looksLikeEmail(f.email);
     const store = detectStoreLink(f.storeUrl);
+    const native = state.accountType === "store" && state.storeKind === "here";
+    const storeName = storeNameStatus(f.storeName);
     const missing: SignupField[] = [];
     if (f.fullName.trim().length < 2) missing.push("fullName");
     if (state.nicknameCheck.status !== "available") missing.push("nickname");
+    // The e-mail is what verifies a store born here: it is asked for every account, and that
+    // one cannot go without it.
     if (!emailValid) missing.push("email");
     if (!password.allOk) missing.push("password");
     if (!passwordsMatch) missing.push("passwordConfirm");
-    if (state.accountType === "store" && !store) missing.push("storeUrl");
+    if (state.accountType === "store") {
+      if (native) {
+        if (storeName !== "ok") missing.push("storeName");
+      } else if (!store) {
+        missing.push("storeUrl");
+      }
+    }
     return {
       phoneValid,
       password,
       passwordsMatch,
       emailValid,
       store,
+      native,
+      storeName,
       missing,
       formValid: missing.length === 0,
     };
-  }, [state.fields, state.phone, state.nicknameCheck.status, state.accountType]);
+  }, [state.fields, state.phone, state.nicknameCheck.status, state.accountType, state.storeKind]);
 
   // ---------- live nickname check (debounced, stale answers dropped) ----------
   const nickname = state.fields.nickname;
@@ -369,7 +444,7 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         email: f.email.trim(),
         password: f.password,
         account_type: s.accountType,
-        store_url: s.accountType === "store" ? f.storeUrl.trim() : null,
+        ...storeBody(s),
         language: locale,
       });
       // The header switches to the account once /me is loaded: a transient failure must not
@@ -388,13 +463,22 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
           nickname: f.nickname,
           accountType: s.accountType,
           emailSent: res.email_verification_sent,
+          storeKind: s.accountType === "store" ? s.storeKind : null,
           storeChallenge: res.store_challenge ?? null,
+          nativeStore: res.native_store
+            ? {
+                profileId: res.native_store.profile_id,
+                slug: res.native_store.slug,
+                url: res.native_store.url,
+                name: res.native_store.name,
+              }
+            : null,
         },
       });
       dispatch({ type: "go", step: "done", transition: "done" });
     } catch (error) {
       const e = toApiError(error);
-      const field = fieldOfError(e.code);
+      const field = fieldOfError(e.code, e.details.field, s.storeKind);
       if (e.code === "signup_token_invalid") {
         // Back to the phone step first: "go" clears formError, the code must survive it.
         dispatch({ type: "go", step: "phone", transition: null });
@@ -448,9 +532,110 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       // Still "checking" after ~1 min of polling: stop spinning, let the owner retry.
       const message =
         current.status === "checking" ? "check_timeout" : (current.last_check_message ?? null);
+      // Verified: the account is now a verified store (its menu and badge follow).
+      if (status === "verified") await getMe().catch(() => undefined);
       patch({ storeVerification: { status, message } });
     } catch (error) {
       patch({ storeVerification: { status: "failed", message: toApiError(error).code } });
+    }
+  }, [patch]);
+
+  // ---------- native store: "J'ai ouvert le lien" ----------
+  const checkEmail = useCallback(async () => {
+    if (stateRef.current.emailCheck.status === "checking") return;
+    patch({ emailCheck: { status: "checking", error: null } });
+    try {
+      const me = await getMe();
+      patch({
+        emailCheck: { status: me.email_verified ? "verified" : "not_yet", error: null },
+      });
+    } catch (error) {
+      patch({ emailCheck: { status: "failed", error: toApiError(error).code } });
+    }
+  }, [patch]);
+
+  // ---------- page store: the screenshot import ----------
+  /** Bumped on every choose / remove: the answer of an import that was dropped meanwhile is ignored. */
+  const shotRun = useRef(0);
+  const shotAbort = useRef<AbortController | null>(null);
+  const dropPreview = useCallback(() => {
+    const url = stateRef.current.shot.previewUrl;
+    if (url && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+  }, []);
+  useEffect(
+    () => () => {
+      shotAbort.current?.abort();
+      const url = stateRef.current.shot.previewUrl;
+      if (url && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+    },
+    [],
+  );
+
+  const removeShot = useCallback(() => {
+    // Being handed to the moderators: too late to take it back.
+    if (stateRef.current.shot.status === "sending") return;
+    shotRun.current += 1;
+    shotAbort.current?.abort();
+    shotAbort.current = null;
+    dropPreview();
+    patch({ shot: { ...EMPTY_SHOT } });
+  }, [dropPreview, patch]);
+
+  const chooseShot = useCallback(
+    (file: File) => {
+      const status = stateRef.current.shot.status;
+      if (status === "uploading" || status === "sending") return;
+      dropPreview();
+      const refuse = (error: string) => patch({ shot: { ...EMPTY_SHOT, error } });
+      if (!isShotMime(fileMime(file))) {
+        refuse("invalid_file_type");
+        return;
+      }
+      shotRun.current += 1;
+      const run = shotRun.current;
+      const controller = new AbortController();
+      shotAbort.current = controller;
+      const previewUrl =
+        typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null;
+      patch({
+        shot: {
+          status: "uploading",
+          name: file.name,
+          size: file.size,
+          previewUrl,
+          evidenceId: null,
+          error: null,
+        },
+      });
+      uploadEvidence(file, { kind: "profile_screenshot", signal: controller.signal })
+        .then((evidence) => {
+          if (run !== shotRun.current) return;
+          patch({ shot: { ...stateRef.current.shot, status: "ready", evidenceId: evidence.id } });
+        })
+        .catch((error) => {
+          if (run !== shotRun.current) return;
+          dropPreview();
+          refuse(toApiError(error).code);
+        });
+    },
+    [dropPreview, patch],
+  );
+
+  const submitShot = useCallback(async () => {
+    const s = stateRef.current;
+    const challenge = s.result?.storeChallenge;
+    if (!challenge || s.shot.status !== "ready" || !s.shot.evidenceId) return false;
+    patch({ shot: { ...s.shot, status: "sending", error: null } });
+    try {
+      await submitStoreScreenshot(challenge.challenge_id, s.shot.evidenceId);
+      patch({
+        shot: { ...stateRef.current.shot, status: "sent" },
+        storeVerification: { status: "pending_review", message: null },
+      });
+      return true;
+    } catch (error) {
+      patch({ shot: { ...stateRef.current.shot, status: "ready", error: toApiError(error).code } });
+      return false;
     }
   }, [patch]);
 
@@ -475,16 +660,42 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         if (suggestion) dispatch({ type: "field", field: "nickname", value: suggestion });
       },
       setAccountType: (accountType) => patch({ accountType }),
+      setStoreKind: (storeKind) => {
+        // The refusal of the field that goes away would stay on screen under nothing.
+        const fieldErrors = { ...stateRef.current.fieldErrors };
+        delete fieldErrors.storeUrl;
+        delete fieldErrors.storeName;
+        patch({ storeKind, fieldErrors });
+      },
       setFocus: (focus) => patch({ focus }),
       submit,
       verifyStore,
+      checkEmail,
+      chooseShot,
+      removeShot,
+      submitShot,
       reset: () => {
         timers.current.forEach(clearTimeout);
         timers.current = [];
+        shotRun.current += 1;
+        shotAbort.current?.abort();
+        dropPreview();
         dispatch({ type: "reset" });
       },
     }),
-    [patch, resendCode, sendCode, setCode, submit, verifyStore],
+    [
+      checkEmail,
+      chooseShot,
+      dropPreview,
+      patch,
+      removeShot,
+      resendCode,
+      sendCode,
+      setCode,
+      submit,
+      submitShot,
+      verifyStore,
+    ],
   );
 
   const flow = useMemo<SignupFlow>(() => ({ state, derived, actions }), [state, derived, actions]);

@@ -49,6 +49,44 @@
       ],
       "port": 8765,
       "url": "http://127.0.0.1:8765"
+    },
+    {
+      "name": "backend-e2e",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "fastapi",
+        "dev",
+        "app/main.py",
+        "--port",
+        "8001"
+      ],
+      "cwd": "backend",
+      "port": 8001,
+      "env": {
+        "POSTGRES_DB": "trustlink_e2e",
+        "REDIS_DB": "7",
+        "S3_BUCKET_EVIDENCE": "trustlink-e2e",
+        "PUBLIC_BASE_URL": "http://127.0.0.1:3100",
+        "CORS_ORIGINS": "http://127.0.0.1:3100"
+      }
+    },
+    {
+      "name": "web-e2e",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "start",
+        "--port",
+        "3100"
+      ],
+      "cwd": "frontend",
+      "port": 3100,
+      "url": "http://127.0.0.1:3100",
+      "env": {
+        "API_ORIGIN": "http://127.0.0.1:8001"
+      }
     }
   ]
 }

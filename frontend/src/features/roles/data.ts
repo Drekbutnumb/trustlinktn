@@ -48,9 +48,9 @@ export const ROLE_ROUTES = {
    * Checking a number needs an account (api map 5.8). Sign in, then come back to the
    * scanner on the landing page, which handles numbers once signed in.
    */
-  checkNumber: { pathname: ROUTES.signIn, query: { next: ROUTES.home } },
+  checkNumber: { pathname: ROUTES.signIn, query: { next: ROUTES.landing } },
   /** Store ownership verification, inside the account (api map 6.1). */
-  storeVerification: ROUTES.storeVerification,
+  storeVerification: ROUTES.setup,
   /** Delivery companies (api map 3.2). */
   deliveryCompanies: ROUTES.delivery,
 } as const satisfies Record<string, RoleHref>;
@@ -93,7 +93,7 @@ export const ROLES: readonly RoleDefinition[] = [
     id: "buyers",
     icon: "user",
     href: ROLE_ROUTES.checkNumber,
-    signedInHref: ROUTES.checkNumber,
+    signedInHref: ROUTES.check,
   },
   {
     id: "stores",

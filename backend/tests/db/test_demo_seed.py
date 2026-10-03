@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
+from app.core.crypto import get_crypto
 from app.demo.personas import PERSONAS
 from app.demo.seed import (
     BESTDEALS,
@@ -26,6 +27,7 @@ from app.models.credibility import TrustScore
 from app.models.images import Notification
 from app.models.users import User
 from app.services.ai.watcher import detect_vote_rings
+from app.services.store_setup import StoreSetupService
 from app.storage import create_s3_client
 
 EXTRA_MODERATOR = "20 111 222"
@@ -50,6 +52,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _fast_track_waits_for_final_review(api, staff, seeder)
     await _ai_models_learned(api, staff)
     await _watcher_only_planned_alert(api, staff, session, seeder)
+    await _store_setup_states(session, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -348,3 +351,23 @@ async def _watcher_only_planned_alert(api, moderator, session, seeded):
     assert r.json()["raised"] == 0 and r.json()["findings"] == 1
     r = await api.get("/api/v1/ai/admin/watcher", headers=moderator)
     assert [a["id"] for a in r.json()["items"]] == [alerts[0]["id"]]
+
+
+async def _store_setup_states(session, seeded):
+    """/setup (demo step 15): one store per stage of the new-store page."""
+    svc = StoreSetupService(session, get_crypto(), "https://trustlink.test")
+
+    async def view(key: str):
+        return await svc.view(seeded.users[key])
+
+    atelier = await view("atelier_owner")
+    assert atelier.kind == "page" and atelier.verification.state == "pending"
+    assert atelier.verification.code and len(atelier.locked_actions) > 0
+    assert (await view("newshop_owner")).verification.state == "review"
+    jasmin = await view("jasmin_owner")
+    assert jasmin.verification.state == "verified" and jasmin.opened_at is None
+    assert [s.done for s in jasmin.steps] == [True, True, False, False]
+    for key in ("chic_owner", "mode_owner", "promo_owner"):
+        store = await view(key)
+        assert store.status == "open" and store.opened_at is not None, key
+        assert all(s.done for s in store.steps), key

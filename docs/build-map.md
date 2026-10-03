@@ -21,8 +21,8 @@ days, L ≈ 3+ days (for one model, backend + tests). **ASK** = a product choice
 |---|---|---|---|---|
 | Landing | `/` | ✅ coded | ✅ | — |
 | Sign-in | `/sign-in` | ✅ coded | ✅ | — |
-| Sign-up (`signup`) | `/sign-up` | 🟡 coded, behind its drawing | 🟡 | STO-2, STO-7 |
-| **App frame** (every signed-in page) | — | ❌ | 🟡 | NTF-1 |
+| Sign-up (`signup`) | `/sign-up` | ✅ coded (two kinds of store, real screenshot upload; section 1) | ✅ | — |
+| **App frame** (every signed-in page) | — | ✅ section 0 (2026-10-03) | ✅ | — |
 | **Vérifier** (`verify`) | `/verify` | ❌ | ✅ ~80 % | VER-1…5 |
 | Home · Litiges (`home`) | `/home` | ❌ | ❌ | PUB, HOME |
 | Home · Communautés (`home`) | `/home?feed=community` | ❌ | ✅ ~75 % | COM-1…5 |
@@ -39,10 +39,17 @@ days, L ≈ 3+ days (for one model, backend + tests). **ASK** = a product choice
 | Buyer profile (`profile`) | `/u/{nickname}` | ❌ | ❌ | ACC-1, ACC-2 |
 | Settings + tickets (`settings`) | `/settings/{section}` | ❌ | 🟡 | ACC, TKT |
 | Enregistrés (`saved`) | `/saved` | ❌ | 🟡 saved posts only | SAV |
-| New store (`start`) | `/start` | ❌ | 🟡 code check only | STO-1…6, UPL-1 |
+| New store (`start`) | `/setup` | ✅ coded (section 1: lock, verification window, Mise en route, open screen) | ✅ | CAT-2 (the first product: skipped until products exist) |
 | Moderator screens | `/mod/...` | ❌ not drawn | 🟡 | MOD (draw first, ASK) |
 
-URLs are proposals (English, as the coded pages): **ASK** before fixing them.
+**URLs decided 2026-10-03** (user: "change some as professionally and go"; `src/lib/routes.ts`): `/home`
+(`?feed=communities`), `/check` (Vérifier; `/check?q=` store permalink — not `/verify`, which would clash
+with store verification), `/disputes`, `/disputes/{id}`, `/disputes/new` (claim window), `/posts/{id}`,
+`/market`, `/products/{id}`, `/checkout` (ordering steps), `/orders`, `/orders/{id}`, `/messages`,
+`/notifications`, `/saved`, `/settings/{section}`, `/dashboard/{tab}`, `/setup` (new store),
+`/stores/{slug}`, `/profile/{nickname}`, `/moderation/...`; share links `/d/{code}` (dispute) and
+`/s/{code}` (scan report) next to the backend's `/c/` `/r/` `/o/`. The "Proposed URL" column above is
+the first proposal.
 
 ---
 
@@ -52,7 +59,7 @@ URLs are proposals (English, as the coded pages): **ASK** before fixing them.
 | Part | Source |
 |---|---|
 | Account, role, nickname, verified store or not | ✅ `GET /me`, ✅ `GET /stores/mine` |
-| Left menu (8 items, same everywhere) + counters (disputes to answer, orders, unread messages, store to-dos) | ❌ NTF-1 (one counters call) |
+| Left menu (8 items, same everywhere) + counters (disputes to answer, orders, unread messages, store to-dos) | ✅ `GET /me/counters` (NTF-1; messages: null until MSG) |
 | Notifications popover, read one / all | ✅ `GET /me/notifications`, `POST /me/notifications/read-all`, `POST /me/notifications/{notification_id}/read` |
 | Language, theme | ✅ `PATCH /me` (language); theme on the device |
 | Account menu → Paramètres / Contacter un modérateur (ticket window) / Se déconnecter | ✅ `POST /auth/logout`; ❌ TKT-1 for the ticket window |
@@ -224,14 +231,14 @@ URLs are proposals (English, as the coded pages): **ASK** before fixing them.
 ### 2.16 New store (start) and the sign-up's store part
 | Part | Source |
 |---|---|
-| Sign-up: "une page ailleurs ?" + store born here (name, e-mail required) | 🟡 `POST /auth/signup` → ❌ STO-2, STO-3 |
+| Sign-up: "une page ailleurs ?" + store born here (name, e-mail required) | ✅ `POST /auth/signup` (`store_kind`, `store_name`; STO-2, STO-3) |
 | Verification window, code ticket, scanner, not found | ✅ `POST /stores/ownership`, `GET /stores/ownership/{challenge_id}`, `POST /stores/ownership/{challenge_id}/check` |
-| Screenshot import → moderator | 🟡 `POST /stores/ownership/{challenge_id}/screenshot` → ❌ STO-7 (real upload + copy) |
-| Store born here: e-mail code boxes | 🟡 `POST /auth/email/verify`, `POST /auth/email/resend` → ❌ STO-2 (grants native ownership) |
+| Screenshot import → moderator | ✅ `POST /evidence/uploads` (`profile_screenshot`) + `POST /stores/ownership/{challenge_id}/screenshot` (STO-7); the moderator's decision reaches the bell (`store.verified` / `store.refused`) |
+| Store born here: e-mail code boxes | ✅ `POST /auth/email/verify-code`, `POST /auth/email/verify`, `POST /auth/email/resend` (grants the native ownership, STO-2) |
 | Refused (page verified by someone else) | ✅ conflict `store_already_verified` |
-| Locked tiles until verified, "what you can already do" | ❌ STO-4 (the gate, answered by the API) |
-| Mise en route: enseigne (type, hashtags, real shop, logo), livraison, retours, premier produit; shutter; page building itself | ❌ STO-5, STO-6, DLV-2, CAT-2, UPL-1 |
-| Open screen (share code, first order guide) | ❌ STO-6 |
+| Locked tiles until verified, "what you can already do" | ✅ `GET /me/store` `locked_actions` / `available_actions` (STO-4) |
+| Mise en route: enseigne (type, hashtags, real shop, logo), livraison, retours, premier produit; shutter; page building itself | ✅ `GET`/`PATCH /me/store/details`, `GET`/`PUT /me/store/delivery`, `GET /reference/stores`, `POST /me/store/skip-first-product` (STO-5, DLV-1, DLV-2, STO-6 set-up part); ❌ CAT-2 (the product window) |
+| Open screen (share code, first order guide) | ✅ `POST /me/store/open`, `GET /me/store/qr.png` (STO-6 set-up part) |
 
 ---
 
@@ -297,15 +304,15 @@ URLs are proposals (English, as the coded pages): **ASK** before fixing them.
 ### F · Stores: two kinds, the gate, details, set-up (STO) — D: "Two kinds of store…", "New store, second pass", "Upload wording…"
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| STO-1 | Verification kind `social` / `native` (lookup) on the ownership period; every store answer returns it (tag "Vérifiée" / "Vérifiée sur TrustLinkTN") | M | — | every store name |
-| STO-2 | Store born here: internal platform "trustlinktn" profile (slug); sign-up fields `store_kind`, `store_name`, `store_url` optional; the e-mail confirmation grants the native ownership | M | STO-1 | signup, start |
-| STO-3 | Guards for stores born here: name not like a verified store, one per phone number, 5 open orders until 3 finished (settings) | S | STO-2 | signup, order |
-| STO-4 | One gate `has_verified_store` in front of every store action; the API says what is locked | S | STO-1 | start, all store screens |
-| STO-5 | One store-details resource: type (`store_types`), shop hashtags (≤ 5), real shop (address, governorate, hours per day, Maps link, history), bio, description, logo, cover, layout, tint, pinned products / post, FAQ, structured return policy | M | UPL-1 | start, settings, store, home (Marché strip) |
-| STO-6 | Set-up state (identity, delivery, returns, first product) and store state (in preparation / open / paused / closed, 30 days to reopen); sensitive actions need an SMS code | M | STO-5, DLV-2, CAT-2 | start, settings, store |
-| STO-7 | Ownership screenshot by real upload; coded sign-up copy "Importez…" (fr / ar / en) with the upload in place | S | UPL-1 | signup, start |
+| STO-1 | ✅ (2026-10-03) Verification kind `social` / `native` (lookup) on the ownership period; every store answer returns it (tag "Vérifiée" / "Vérifiée sur TrustLinkTN") | M | — | every store name |
+| STO-2 | ✅ (2026-10-03) Store born here: internal platform "trustlinktn" profile (slug); sign-up fields `store_kind`, `store_name`, `store_url` optional; the e-mail confirmation grants the native ownership | M | STO-1 | signup, start |
+| STO-3 | ✅ (2026-10-03) Guards for stores born here: name not like a verified store, one per phone number, 5 open orders until 3 finished (settings) | S | STO-2 | signup, order |
+| STO-4 | ✅ (2026-10-03) One gate `has_verified_store` in front of every store action; the API says what is locked | S | STO-1 | start, all store screens |
+| STO-5 | ✅ (2026-10-03) (pins come with CAT) One store-details resource: type (`store_types`), shop hashtags (≤ 5), real shop (address, governorate, hours per day, Maps link, history), bio, description, logo, cover, layout, tint, pinned products / post, FAQ, structured return policy | M | UPL-1 | start, settings, store, home (Marché strip) |
+| STO-6 | 🟡 (2026-10-03) set-up state, open done; pause / close / SMS for sensitive actions later — Set-up state (identity, delivery, returns, first product) and store state (in preparation / open / paused / closed, 30 days to reopen); sensitive actions need an SMS code | M | STO-5, DLV-2, CAT-2 | start, settings, store |
+| STO-7 | ✅ (2026-10-03) Ownership screenshot by real upload; coded sign-up copy "Importez…" (fr / ar / en) with the upload in place | S | UPL-1 | signup, start |
 | STO-8 | "Remplir depuis ma page": prefill from the page snapshot (**ASK**) | S | — | start |
-| STO-9 | A store born here adds a page later and becomes `social` (reuse the ownership challenge) | S | STO-1 | settings |
+| STO-9 | ✅ (2026-10-03) A store born here adds a page later and becomes `social` (reuse the ownership challenge) | S | STO-1 | settings |
 
 ### G · Catalogue and Marché search (CAT) — D: "Marché (shop)" v1–v4, "Store dashboard v2", "Products of any kind…", "Hashtags are search keys"
 | Id | What | Size | Needs | Screens |
@@ -324,8 +331,8 @@ URLs are proposals (English, as the coded pages): **ASK** before fixing them.
 ### H · Delivery (DLV) — D: "Products of any kind + the 24 governorates", "Marché (shop)"
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| DLV-1 | The 24 governorates (region, names fr / ar / en, map position); the buyer's default governorate | S | — | many |
-| DLV-2 | Store delivery zones (served, fee, delay), parcel-size supplements, own delivery and pickup; a delivery quote (store × governorate) | M | DLV-1 | start, dashboard, store, home, order |
+| DLV-1 | ✅ (2026-10-03) (the buyer's default governorate comes with ORD) The 24 governorates (region, names fr / ar / en, map position); the buyer's default governorate | S | — | many |
+| DLV-2 | ✅ (2026-10-03) (parcel-size supplements come with DLV-4) Store delivery zones (served, fee, delay), parcel-size supplements, own delivery and pickup; a delivery quote (store × governorate) | M | DLV-1 | start, dashboard, store, home, order |
 | DLV-3 | The store's carrier account (encrypted key, test), one connector interface + adapters; typed tracking as the fallback; tracking events pulled by a job (**ASK**: a demo adapter for ColisExpress?) | L | ORD-3 | orders, dashboard |
 | DLV-4 | Carrier money (paid back per parcel), returns "came back" (stock restored) | M | ORD-3 | dashboard |
 
@@ -417,12 +424,12 @@ URLs are proposals (English, as the coded pages): **ASK** before fixing them.
 ### R · Uploads (UPL)
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| UPL-1 | One presigned upload flow for every new file kind: store logo / cover, product photos and short video, conversation photo, ticket attachment, review photo, reply attachment, ownership screenshot (today: `POST /evidence/uploads` and `POST /media/uploads`) | S | — | many |
+| UPL-1 | 🟡 (2026-10-03) store logo / cover (`POST /media/uploads`) and ownership screenshot (`POST /evidence/uploads`) done; the other kinds with their slices — One presigned upload flow for every new file kind: store logo / cover, product photos and short video, conversation photo, ticket attachment, review photo, reply attachment, ownership screenshot (today: `POST /evidence/uploads` and `POST /media/uploads`) | S | — | many |
 
 ### S · Counters and notifications (NTF)
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| NTF-1 | One call for the rail counters (disputes to answer, orders, unread messages, store to-dos) | S | grows with each slice | frame |
+| NTF-1 | ✅ (2026-10-03) `GET /me/counters` — one call for the rail counters (disputes to answer, orders, store to-dos; unread messages null until MSG) | S | grows with each slice | frame |
 | NTF-2 | Notification kinds for every new event (orders, messages, saved alerts, tickets, follows, product events) | S each | — | frame |
 
 ### T · Moderation of the new things (MOD) — screens not drawn (**ASK**: draw first)

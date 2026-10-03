@@ -116,7 +116,20 @@ class SignupIn(BaseModel):
     store_url: str | None = Field(
         default=None,
         max_length=2048,
-        description="store accounts: the store's profile link (verification starts now)",
+        description="store accounts with a page elsewhere: the store's profile link "
+        "(verification starts now)",
+    )
+    store_kind: Literal["page", "here"] | None = Field(
+        default=None,
+        description="store accounts: 'page' = it has a page elsewhere (store_url required); "
+        "'here' = a store born on TrustLinkTN (store_name required; verified by the e-mail). "
+        "Omitted with a store_url = 'page'",
+    )
+    store_name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=60,
+        description="store born here: its name (must not look like a verified store's)",
     )
     language: Literal["ar", "fr", "en"] = "fr"
     device_key: str | None = Field(
@@ -138,9 +151,20 @@ class SignupChallengeOut(BaseModel):
     handle: str | None
 
 
+class NativeStoreOut(BaseModel):
+    """A store born here (store_kind 'here'): its page on TrustLinkTN, verified once the
+    account's e-mail is confirmed (`POST /auth/email/verify`)."""
+
+    profile_id: str
+    slug: str
+    url: str
+    name: str
+
+
 class SignupOut(TokenOut):
     email_verification_sent: bool = Field(description="a confirmation link is on its way")
     store_challenge: SignupChallengeOut | None = None
+    native_store: NativeStoreOut | None = None
 
 
 class NicknameAvailableOut(BaseModel):
@@ -324,6 +348,14 @@ def _signup_out(
         **tokens.model_dump(),
         email_verification_sent=result.email_verification_sent,
         store_challenge=challenge,
+        native_store=NativeStoreOut(
+            profile_id=str(result.native_store.profile.id),
+            slug=result.native_store.slug,
+            url=result.native_store.url,
+            name=result.native_store.name,
+        )
+        if result.native_store is not None
+        else None,
     )
 
 
@@ -342,17 +374,24 @@ async def signup(
     x_client_type: ClientType = None,
 ) -> SignupOut:
     """Anyone holding a sign-up token. Creates the account and signs in (`is_new`: true;
-    web gets the refresh cookie). Store accounts also get their store verification code
-    (`store_challenge`). A confirmation email is sent; the account works before it.
+    web gets the refresh cookie). A store with a page elsewhere (`store_kind` "page", or
+    omitted with a `store_url`) also gets its verification code (`store_challenge`). A
+    store born here (`store_kind` "here" + `store_name`) gets its page on TrustLinkTN
+    (`native_store`), verified once the e-mail is confirmed (`POST /auth/email/verify` or
+    `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
 
     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
     account_exists`, `409 nickname_taken`, `409 email_taken`, `409
-    store_already_verified`, `422 full_name_invalid`, `422 nickname_invalid`, `422
+    store_already_verified`, `409 store_name_taken` (too close to a verified store's name
+    or handle), `422 full_name_invalid`, `422 nickname_invalid`, `422
     nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
     email_invalid`, `422 password_too_short`, `422 password_too_long`, `422
     password_too_common`, `422 password_contains_personal` (nickname or phone digits),
     `422 store_url_required`, `422 not_a_store`, `422 profile_link_needed`, `422
-    invalid_identifier` (store link not understood)."""
+    invalid_identifier` (store link not understood), `422 store_url_not_allowed` (a link
+    with "here"), `422 store_name_required`, `422 store_name_invalid` (3 to
+    `store_name_max_length` characters), `422 phone_number_not_allowed` / `422
+    accusation_not_allowed` (in the store name; `field`: "store_name")."""
     result = await svc.signup(
         SignupForm(
             signup_token=body.signup_token,
@@ -363,6 +402,8 @@ async def signup(
             account_type=body.account_type,
             store_url=body.store_url,
             language=body.language,
+            store_kind=body.store_kind,
+            store_name=body.store_name,
         ),
         device_key=body.device_key,
         platform=body.platform,

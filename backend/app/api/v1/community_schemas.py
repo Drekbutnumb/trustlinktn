@@ -45,6 +45,8 @@ class StoreRefOut(BaseModel):
     handle: str | None
     url: str
     verified: bool  # ownership currently verified (badge "owner verified", never "trusted")
+    # How: "social" (a code on its page elsewhere) | "native" (born on TrustLinkTN, e-mail).
+    verification_kind: Literal["social", "native"] | None = None
 
 
 class AuthorOut(BaseModel):
@@ -102,6 +104,7 @@ class MentionOut(BaseModel):
     handle: str | None
     url: str
     verified: bool
+    verification_kind: Literal["social", "native"] | None = None  # null: not verified
 
 
 # ---------- media ----------

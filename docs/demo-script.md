@@ -49,7 +49,9 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 | moderator / moderator2 | 20 400 100 / 20 400 200 | moderators (moderator2 decides appeals) |
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
-| newshop_owner | 95 222 333 | store waiting for verification |
+| newshop_owner | 95 222 333 | store waiting for verification (its screenshot is with a moderator) |
+| atelier_owner | 96 410 220 | store `@atelier.lin.demo` (Instagram) that has not placed its code yet |
+| jasmin_owner | 93 520 330 | store `jasmin.deco.demo` (Facebook), verified, 2 of its 4 set-up steps done |
 | promo_owner | 94 800 900 | verified store `promo.nabeul.demo` (Facebook) that reposts Chic's registered photo |
 | buyer_amira … buyer_mehdi | 22/23/24/25/26/27 510 10x | buyers |
 | buyer_problem | 29 510 107 | buyer with 2 refused parcels |
@@ -118,6 +120,12 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 16. **Assistant** (signed out, then as `buyer_problem`): `POST /ai/assistant` `{"message": "kifech na3mel réclamation?"}` → answer + buttons to the right pages + `engine` (internal / external / rules). Signed in: "where do I stand?" → only their own state (open claims, deadlines, notifications). `POST /ai/assistant/feedback` `{"message_id": "...", "helpful": true}` feeds the learning.
 
 17. **Watcher** (admin): `GET /ai/admin/watcher` → one open alert, seeded on purpose (cheat sheet "Step 17"): a **claim spike** on Electro Bizerte: 3 different buyers filed claims about it in the last 24 h, and none in the 14 days before. The seed gives every claim a realistic filing date, so this is the only alert. `POST /ai/admin/watcher/run` → it checks again and finds the same thing (no new alert). It also looks for vote rings (their votes stop counting), new-account filings on one target, stuck jobs and backlogs. `GET /ai/admin/briefing` → a short summary; `POST /ai/admin/watcher/{id}/resolve` with a note. Staff only, never public. Seed shortly before the demo: the spike is counted over the last 24 h.
+
+18. **A new store: verify, prepare, open** (web app `/setup`, cheat sheet "Step 18"):
+   - As `atelier_owner`: the page is locked ("Prouvez que … est à vous", the code to place, six locked actions, what a buyer can already do). "Vérifier ma boutique" opens the window with the code, where to put it and "Vérifier maintenant".
+   - As `newshop_owner`: the same page says a moderator is looking at the screenshot. As `moderator`, approve it (scenario 10): `newshop_owner` gets "Votre boutique est vérifiée." in the bell and the page unlocks.
+   - As `jasmin_owner`: "Mise en route", two steps done; fill "Les retours", "Passer pour l'instant" on the product → the shutter rises with each step, the live copy of the page on the right builds itself → "Lever le rideau : ouvrir la boutique" → the open screen with the link and its QR code.
+   - Live, a store born here: sign up as a store, "Non, elle commence ici", a name and an e-mail → the confirmation e-mail carries a link and a 6-digit code (in the backend log with `EMAIL_PROVIDER=console`) → the tag "Vérifiée sur TrustLinkTN"; a name close to a verified store's (e.g. "Chic Stor") is refused.
 
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.

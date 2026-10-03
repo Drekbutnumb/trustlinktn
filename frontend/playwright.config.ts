@@ -2,7 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Same host name as the API (127.0.0.1, never localhost): the refresh cookie is SameSite=Strict and
 // Windows stalls on localhost (IPv6 first). See docs/frontend-api-map.md, section 1.
-const BASE_URL = "http://127.0.0.1:3000";
+// E2E_BASE_URL points the run at another app (e.g. a build on an isolated database, see
+// docs/frontend-architecture.md "Testing"); then no dev server is started here.
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -35,12 +37,14 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
   ],
-  webServer: {
-    command: "pnpm dev",
-    url: BASE_URL,
-    reuseExistingServer: true,
-    timeout: 120_000,
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: "pnpm dev",
+        url: BASE_URL,
+        reuseExistingServer: true,
+        timeout: 120_000,
+        stdout: "ignore",
+        stderr: "pipe",
+      },
 });

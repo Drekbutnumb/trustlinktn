@@ -22,7 +22,7 @@ describe("ANCHORS", () => {
 });
 
 describe("inPageHash", () => {
-  const verify = { pathname: ROUTES.home, hash: ANCHORS.verify };
+  const verify = { pathname: ROUTES.landing, hash: ANCHORS.verify };
 
   it("gives the plain #hash for a section of the page the visitor is on", () => {
     // A bare hash is on the current page by definition.
@@ -39,7 +39,7 @@ describe("inPageHash", () => {
     expect(inPageHash("/#verif", "/delivery/colisexpress")).toBeNull();
     // Without the current path nothing says the visitor is on that page.
     expect(inPageHash(verify)).toBeNull();
-    expect(inPageHash({ pathname: ROUTES.home }, "/")).toBeNull();
+    expect(inPageHash({ pathname: ROUTES.landing }, "/")).toBeNull();
     expect(inPageHash(ROUTES.signUp, ROUTES.signUp)).toBeNull();
     expect(inPageHash("#", "/")).toBeNull();
     expect(inPageHash("/scan?q=x#facts", "/scan")).toBeNull();
@@ -57,9 +57,9 @@ describe("ROUTES", () => {
 
   it("builds the store scan permalink with the link encoded once", () => {
     expect(scanReportHref("tiktok.com/@bestdeals.tn.demo")).toBe(
-      "/scan?q=tiktok.com%2F%40bestdeals.tn.demo",
+      "/check?q=tiktok.com%2F%40bestdeals.tn.demo",
     );
-    expect(scanReportHref("a b&c")).toBe("/scan?q=a%20b%26c");
+    expect(scanReportHref("a b&c")).toBe("/check?q=a%20b%26c");
   });
 });
 
@@ -67,7 +67,7 @@ describe("BUILT_ROUTES", () => {
   it("lists exactly the routes that have a page folder under src/app/[locale]", () => {
     const pages = appPagePaths();
     // The landing page is always there: an empty scan means the folder was not found.
-    expect(pages.has(ROUTES.home), `no page found under ${APP_PAGES_DIR}`).toBe(true);
+    expect(pages.has(ROUTES.landing), `no page found under ${APP_PAGES_DIR}`).toBe(true);
 
     const withPage = Object.values(ROUTES)
       .filter((path) => pages.has(path))
@@ -77,7 +77,7 @@ describe("BUILT_ROUTES", () => {
   });
 
   it("answers for an app path, and only for a whole one", () => {
-    expect(isBuiltRoute(ROUTES.home)).toBe(true);
+    expect(isBuiltRoute(ROUTES.landing)).toBe(true);
     for (const path of Object.values(ROUTES)) {
       expect(isBuiltRoute(path), path).toBe(BUILT_ROUTES.has(path));
     }

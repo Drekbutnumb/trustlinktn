@@ -478,7 +478,7 @@ describe("already signed in", () => {
   it("goes home without ?next=", () => {
     authStore.setSession({ accessToken: "t", user: ME });
     renderPage();
-    expect(router.replace).toHaveBeenCalledWith(ROUTES.home);
+    expect(router.replace).toHaveBeenCalledWith(ROUTES.landing);
   });
 
   it("stays for a signed-out visitor, and after a sign-in made on the page", async () => {

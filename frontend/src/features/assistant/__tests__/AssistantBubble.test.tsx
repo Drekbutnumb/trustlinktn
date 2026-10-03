@@ -45,7 +45,7 @@ vi.mock("@/i18n/navigation", () => ({
 // The real list (`BUILT_ROUTES`) is checked against the page folders in actionRoutes.test.ts.
 vi.mock("@/lib/routes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/routes")>();
-  const built = new Set<string>([actual.ROUTES.home, actual.ROUTES.newClaim]);
+  const built = new Set<string>([actual.ROUTES.landing, actual.ROUTES.newClaim]);
   return { ...actual, isBuiltRoute: (pathname: string) => built.has(pathname) };
 });
 
@@ -258,7 +258,7 @@ describe("AssistantBubble", () => {
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Vérifier une boutique", "/"],
       ["Les niveaux expliqués", "/#verif"],
-      ["Rédiger avec l'assistant", "/claims/new?helper=1"],
+      ["Rédiger avec l'assistant", "/disputes/new?helper=1"],
     ]);
     // A page that is not built yet would open the 404 page: no button.
     expect(screen.queryByRole("link", { name: "Se connecter" })).toBeNull();
@@ -335,7 +335,7 @@ describe("AssistantBubble", () => {
     expect(screen.queryByText("L'assistant écrit…")).toBeNull();
     expect(screen.getByRole("link", { name: /Déposer une réclamation/ })).toHaveAttribute(
       "href",
-      "/claims/new",
+      "/disputes/new",
     );
     expect(screen.getByRole("button", { name: "Quelles preuves faut-il ?" })).toBeInTheDocument();
     expect(screen.getByText(/Depuis le centre d'aide/)).toHaveTextContent(

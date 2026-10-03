@@ -79,7 +79,8 @@
             "facebook": "Facebook",
             "tiktok": "TikTok",
             "tayara": "Tayara",
-            "other": "Page"
+            "other": "Page",
+            "trustlinktn": "TrustLinkTN"
           },
           "publicPage": "{platform} · page publique",
           "verified": "Propriétaire vérifié",
@@ -93,7 +94,18 @@
             "failed": "Code pas encore trouvé : vérifiez la bio, puis relancez.",
             "pending_review": "Capture reçue : un modérateur vérifie."
           },
-          "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé."
+          "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé.",
+          "native": {
+            "title": "Votre page,<br></br>sur TrustLinkTN.",
+            "verified": "Vérifiée sur TrustLinkTN",
+            "status": {
+              "idle": "En attente : confirmez votre e-mail",
+              "checking": "Vérification de votre e-mail…",
+              "verified": "E-mail confirmé : boutique vérifiée",
+              "failed": "E-mail pas encore confirmé : ouvrez le lien, puis relancez."
+            },
+            "note": "Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement."
+          }
         },
         "log": {
           "code": {
@@ -111,7 +123,8 @@
             "emailSent": "e-mail : lien de confirmation envoyé",
             "emailNotSent": "e-mail : lien non envoyé",
             "storeCode": "code de boutique créé",
-            "ready": "accès prêt"
+            "ready": "accès prêt",
+            "nativeStore": "boutique créée : e-mail à confirmer"
           }
         }
       }
@@ -197,7 +210,8 @@
             "facebook": "Facebook",
             "tiktok": "TikTok",
             "tayara": "Tayara",
-            "other": "صفحة"
+            "other": "صفحة",
+            "trustlinktn": "TrustLinkTN"
           },
           "publicPage": "{platform} · صفحة عامة",
           "verified": "مالك موثَّق",
@@ -211,7 +225,18 @@
             "failed": "لم يُعثر على الرمز بعد: تحقق من النبذة ثم أعد المحاولة.",
             "pending_review": "وصلت لقطة الشاشة: مشرف يتحقق منها."
           },
-          "note": "الصفحة العامة فقط: لا دخول إلى حسابك، ولا يُطلب منك أي كلمة مرور."
+          "note": "الصفحة العامة فقط: لا دخول إلى حسابك، ولا يُطلب منك أي كلمة مرور.",
+          "native": {
+            "title": "صفحتك،<br></br>على TrustLinkTN.",
+            "verified": "موثَّق على TrustLinkTN",
+            "status": {
+              "idle": "في الانتظار: أكِّد بريدك الإلكتروني",
+              "checking": "جارٍ التحقق من بريدك الإلكتروني…",
+              "verified": "تم تأكيد البريد: المتجر موثَّق",
+              "failed": "لم يتم تأكيد البريد بعد: افتح الرابط ثم أعد المحاولة."
+            },
+            "note": "ستحمل شارتك عبارة «موثَّق على TrustLinkTN»، لهذه المنصة فقط."
+          }
         },
         "log": {
           "code": {
@@ -229,7 +254,8 @@
             "emailSent": "البريد: أُرسل رابط التأكيد",
             "emailNotSent": "البريد: لم يُرسل الرابط",
             "storeCode": "تم إنشاء رمز المتجر",
-            "ready": "الدخول جاهز"
+            "ready": "الدخول جاهز",
+            "nativeStore": "تم إنشاء المتجر: البريد في انتظار التأكيد"
           }
         }
       }
@@ -315,7 +341,8 @@
             "facebook": "Facebook",
             "tiktok": "TikTok",
             "tayara": "Tayara",
-            "other": "Page"
+            "other": "Page",
+            "trustlinktn": "TrustLinkTN"
           },
           "publicPage": "{platform} · public page",
           "verified": "Verified owner",
@@ -329,7 +356,18 @@
             "failed": "Code not found yet: check your bio, then try again.",
             "pending_review": "Screenshot received: a moderator is checking."
           },
-          "note": "Public page only: no access to your account, never a password asked."
+          "note": "Public page only: no access to your account, never a password asked.",
+          "native": {
+            "title": "Your page,<br></br>on TrustLinkTN.",
+            "verified": "Verified on TrustLinkTN",
+            "status": {
+              "idle": "Waiting: confirm your email",
+              "checking": "Checking your email…",
+              "verified": "Email confirmed: store verified",
+              "failed": "Email not confirmed yet: open the link, then try again."
+            },
+            "note": "Your badge will say “Verified on TrustLinkTN”, for this platform only."
+          }
         },
         "log": {
           "code": {
@@ -347,7 +385,8 @@
             "emailSent": "e-mail: confirmation link sent",
             "emailNotSent": "e-mail: link not sent",
             "storeCode": "store code created",
-            "ready": "access ready"
+            "ready": "access ready",
+            "nativeStore": "store created: email to confirm"
           }
         }
       }

@@ -9,6 +9,10 @@
    user, the phone identifier, the session, the store verification (store accounts)
    and the `email.verify` outbox job are written together. The token is consumed last.
 
+Store accounts come in two kinds (`store_kind`): "page" (a page elsewhere: its link, then
+the code in its bio; omitted with a `store_url` = "page") and "here" (a store born on
+TrustLinkTN: its name; verified when the e-mail is confirmed, services/native_store.py).
+
 Private fields (the user + staff only): full name and email, AES-GCM encrypted with the
 identifier convention (aad = the field's type code: "full_name", "email"); the email is
 also HMAC'd (type "email") for uniqueness and later sign-in lookup. The nickname is the
@@ -20,7 +24,7 @@ import re
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,8 +39,13 @@ from app.services.auth import AuthError, AuthService, TokenPair
 from app.services.claims import ConflictError
 from app.services.email import decrypt_email, email_hmac, encrypt_email
 from app.services.identity.service import IdentityService, resolve
+from app.services.native_store import NativeStore, NativeStoreService
 from app.services.nicknames import check_nickname
-from app.services.ownership import RESOLVABLE_STORE_PLATFORMS, OwnershipService
+from app.services.ownership import (
+    RESOLVABLE_STORE_PLATFORMS,
+    OwnershipService,
+    refuse_native_link,
+)
 from app.services.passwords import check_password, hash_password_async
 from app.services.settings import get_setting
 
@@ -125,6 +134,8 @@ class SignupForm:
     account_type: str  # buyer | store
     store_url: str | None = None
     language: str = "fr"
+    store_kind: str | None = None  # page | here (None: "page")
+    store_name: str | None = None  # store_kind "here"
 
 
 @dataclass
@@ -133,6 +144,15 @@ class SignupResult:
     email_verification_sent: bool
     challenge: OwnershipChallenge | None = None
     store: Profile | None = None
+    native_store: NativeStore | None = None  # store_kind "here"
+
+
+class StoreUrlNotAllowedError(ValidationFailedError):
+    code = "store_url_not_allowed"
+
+    def __init__(self) -> None:
+        super().__init__("a store born on TrustLinkTN has no link to send")
+        self.extra = {"field": "store_url"}
 
 
 class SignupService:
@@ -175,6 +195,7 @@ class SignupService:
         parsed = resolved.profile
         if parsed is None:
             raise ValidationFailedError("that link is not a store profile", code="not_a_store")
+        refuse_native_link(url)  # a TrustLinkTN store page: born here, not "a page elsewhere"
         if parsed.needs_resolution and parsed.platform not in RESOLVABLE_STORE_PLATFORMS:
             raise ValidationFailedError(
                 "paste your store's profile link (for example tiktok.com/@name or "
@@ -218,9 +239,17 @@ class SignupService:
         check_password(form.password, min_length, nickname=nickname, phone_e164=phone)
         if form.account_type not in ("buyer", "store"):
             raise ValidationFailedError("buyer or store", code="account_type_invalid")
-        store_url = None
+        store_url = store_name = None
+        native = NativeStoreService(self.s, self.crypto)
         if form.account_type == "store":
-            store_url = await self._check_store_url(form.store_url)
+            if form.store_kind == "here":
+                if form.store_url and form.store_url.strip():
+                    raise StoreUrlNotAllowedError()
+                store_name = await native.check_name(form.store_name)
+            elif form.store_kind in (None, "page"):
+                store_url = await self._check_store_url(form.store_url)
+            else:
+                raise ValidationFailedError("page or here", code="store_kind_invalid")
         if await find_user_by_phone(self.s, self.crypto, phone):
             raise AccountExistsError("this number already has an account, sign in instead")
         password_hash = await hash_password_async(form.password)
@@ -249,9 +278,15 @@ class SignupService:
         await self.s.flush()
         await self.s.refresh(user)
 
-        challenge = profile = None
+        challenge = profile = born_here = None
         if store_url:
             challenge, profile = await OwnershipService(self.s, self.crypto).start(user, store_url)
+        if store_name:
+            # Verified when the e-mail is confirmed: its challenge lives as long as the link.
+            hours = int(await get_setting(self.s, "email_token_ttl_hours"))
+            born_here = await native.create(
+                user, store_name, email_expires_at=now + timedelta(hours=hours)
+            )
         # Sends the confirmation link (the account works before it is confirmed).
         self.s.add(OutboxJob(job_type="email.verify", payload={"user_id": str(user.id)}))
 
@@ -263,4 +298,4 @@ class SignupService:
         # Single use: the first request to consume the token wins.
         if not await self.redis.getdel(_token_key(form.signup_token)):
             raise AuthError("sign-up session already used", code="signup_token_invalid")
-        return SignupResult(pair, True, challenge, profile)
+        return SignupResult(pair, True, challenge, profile, born_here)

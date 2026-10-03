@@ -761,7 +761,8 @@
       },
       "ending": {
         "buyer": "Account created",
-        "store": "Verify your store"
+        "store": "Verify your store",
+        "native": "Confirm your email"
       },
       "encrypted": "encrypted",
       "edit": "Change",
@@ -826,7 +827,22 @@
       "account_exists": "This number already has an account.",
       "email_unavailable": "The email couldn't be sent. Try again in a moment.",
       "email_already_verified": "This email address is already confirmed.",
-      "no_email": "No email address on this account."
+      "no_email": "No email address on this account.",
+      "store_name_required": "Give your store a name.",
+      "store_name_taken": "This name looks like a store that is already verified: pick another one.",
+      "phone_number_not_allowed": "No phone number in a store's name.",
+      "accusation_not_allowed": "This name contains a word that judges a person: pick another one.",
+      "invalid_file_type": "This screenshot must be a PNG, JPG or WebP image.",
+      "file_too_large": "This screenshot is too large: pick a lighter one.",
+      "upload_missing": "The import didn't complete. Try again.",
+      "upload_mismatch": "The received file doesn't match the one you chose. Try again.",
+      "evidence_rejected": "This screenshot was refused: pick another one.",
+      "evidence_invalid": "This screenshot couldn't be used: import it again.",
+      "challenge_closed": "This verification is already finished.",
+      "challenge_expired": "The code has expired. You will be able to ask for a new one from your store space.",
+      "not_found": "Verification not found.",
+      "store_url_not_allowed": "A store that starts here has no page link: choose again.",
+      "store_name_invalid": "A name with letters or digits, at least 3 characters long."
     },
     "profile": {
       "accountType": {
@@ -866,7 +882,8 @@
       "email": {
         "label": "Email",
         "placeholder": "you@example.tn",
-        "hint": "We'll send you a confirmation link. Optional: your account works without it."
+        "hint": "We'll send you a confirmation link. Optional: your account works without it.",
+        "hintStore": "Required for a store that starts here: confirming this email is its verification."
       },
       "password": {
         "label": "Password",
@@ -895,7 +912,28 @@
       "submit": "Create my account",
       "submitting": "Creating your account…",
       "missing": "{count, plural, one {# field to complete} other {# fields to complete}}",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "storeKind": {
+        "label": "Does your store already have a page elsewhere?",
+        "page": {
+          "title": "Yes, it has a page",
+          "text": "Facebook, Instagram, TikTok or Tayara"
+        },
+        "here": {
+          "title": "No, it starts here",
+          "text": "verified on TrustLinkTN, by your email"
+        }
+      },
+      "storeName": {
+        "label": "Your store's name",
+        "placeholder": "Dar Jasmin",
+        "hint": {
+          "empty": "This is the name shown on your page.",
+          "short": "At least three letters.",
+          "free": "This name is free."
+        },
+        "after": "Right after: confirm your email. Your badge will say “Verified on TrustLinkTN”, for this platform only."
+      }
     },
     "done": {
       "buyer": {
@@ -927,10 +965,38 @@
         "verifiedNoHandle": "Code found: you are the verified owner of this store.",
         "continue": "Continue to my store",
         "failed": "Code not found on your page yet. Check that the bio is saved and public, then try again.",
-        "screenshot": "Not possible? Send a screenshot",
         "pendingReview": "A moderator is checking your screenshot.",
         "continueHome": "Continue",
-        "footer": "The code stays valid for {hours} h. Not possible? Send a screenshot of your page: a moderator checks it."
+        "footer": "The code stays valid for {hours} h.",
+        "shot": {
+          "title": "Not possible? Import a screenshot of your page",
+          "text": "The code must be visible. A moderator checks it, in less than 24 hours. PNG or JPG.",
+          "import": "Import",
+          "inputLabel": "Import a screenshot of my page",
+          "uploading": "{size} · importing…",
+          "ready": "{size} · imported ✓ · a moderator checks it, in less than 24 hours",
+          "sending": "{size} · sending to the moderator…",
+          "remove": "Remove",
+          "continue": "Continue",
+          "size": {
+            "kb": "{value} KB",
+            "mb": "{value} MB"
+          }
+        }
+      },
+      "native": {
+        "text": "Your store <b>{name}</b> starts here: its verification is your email. Open the link we just sent.",
+        "emailLabel": "Email address to confirm",
+        "resend": "Resend",
+        "resent": "Sent ✓",
+        "notSent": "The link couldn't be sent. Send it again.",
+        "check": "I opened the link",
+        "checking": "Checking…",
+        "later": "Later",
+        "verified": "Email confirmed: <b>{name}</b> is verified on TrustLinkTN.",
+        "continue": "Continue to my store",
+        "notYet": "Not confirmed yet: open the link in the email we just sent, then try again.",
+        "note": "This badge is valid on TrustLinkTN only. To begin: {openOrdersMax, plural, one {# open order} other {# open orders}} at most, until {finishedOrdersToUnlock, plural, one {# order is finished} other {# orders are finished}}."
       }
     },
     "monitor": {
@@ -1020,7 +1086,8 @@
           "facebook": "Facebook",
           "tiktok": "TikTok",
           "tayara": "Tayara",
-          "other": "Page"
+          "other": "Page",
+          "trustlinktn": "TrustLinkTN"
         },
         "publicPage": "{platform} · public page",
         "verified": "Verified owner",
@@ -1034,7 +1101,18 @@
           "failed": "Code not found yet: check your bio, then try again.",
           "pending_review": "Screenshot received: a moderator is checking."
         },
-        "note": "Public page only: no access to your account, never a password asked."
+        "note": "Public page only: no access to your account, never a password asked.",
+        "native": {
+          "title": "Your page,<br></br>on TrustLinkTN.",
+          "verified": "Verified on TrustLinkTN",
+          "status": {
+            "idle": "Waiting: confirm your email",
+            "checking": "Checking your email…",
+            "verified": "Email confirmed: store verified",
+            "failed": "Email not confirmed yet: open the link, then try again."
+          },
+          "note": "Your badge will say “Verified on TrustLinkTN”, for this platform only."
+        }
       },
       "log": {
         "code": {
@@ -1052,7 +1130,8 @@
           "emailSent": "e-mail: confirmation link sent",
           "emailNotSent": "e-mail: link not sent",
           "storeCode": "store code created",
-          "ready": "access ready"
+          "ready": "access ready",
+          "nativeStore": "store created: email to confirm"
         }
       }
     }
@@ -1213,6 +1292,762 @@
         "met": "met",
         "unmet": "not met yet"
       }
+    }
+  },
+  "shell": {
+    "brand": {
+      "home": "TrustLinkTN — home",
+      "flag": "Tunisia"
+    },
+    "menu": {
+      "label": "Main menu",
+      "home": "Home",
+      "check": "Check",
+      "disputes": "My disputes",
+      "orders": "My orders",
+      "dashboard": "My store",
+      "messages": "Messages",
+      "communities": "Communities",
+      "saved": "Saved",
+      "profile": "Profile"
+    },
+    "badges": {
+      "disputes_to_answer": "{count, plural, one {# reply expected} other {# replies expected}}",
+      "orders_to_act": "{count, plural, one {# order to follow up} other {# orders to follow up}}",
+      "store_to_verify": "store to verify",
+      "store_to_do": "{count, plural, one {# thing to do} other {# things to do}}",
+      "messages_unread": "{count, plural, one {# unread message} other {# unread messages}}"
+    },
+    "claim": {
+      "buyer": "Claim",
+      "buyerAria": "File a claim",
+      "store": "Report",
+      "storeAria": "Report a buyer or a delivery company"
+    },
+    "guest": {
+      "signUp": "Create an account",
+      "signIn": "Sign in"
+    },
+    "account": {
+      "menu": "Your account",
+      "button": "Account menu of {name}",
+      "buyer": "Buyer account",
+      "storeVerified": "Verified store",
+      "storeUnverified": "Store to verify",
+      "settings": "Settings",
+      "moderator": "Contact a moderator",
+      "signOut": "Sign out"
+    },
+    "tabs": {
+      "label": "Navigation",
+      "home": "Home",
+      "check": "Check",
+      "claim": "Claim",
+      "communities": "Communities",
+      "profile": "Profile"
+    },
+    "controls": {
+      "theme": "Switch light / dark mode"
+    },
+    "bell": {
+      "label": "Notifications",
+      "labelUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+      "title": "Notifications",
+      "markAll": "Mark all as read",
+      "seeAll": "See all notifications",
+      "empty": "No notifications yet.",
+      "unread": "unread",
+      "error": "The notifications could not be loaded.",
+      "retry": "Try again",
+      "groups": {
+        "today": "TODAY",
+        "yesterday": "YESTERDAY",
+        "earlier": "EARLIER"
+      }
+    },
+    "notifications": {
+      "claimApproved": "A dispute about you is now open for replies.",
+      "claimApprovedFast": "A dispute about you was published after the automatic checks; a moderator does the final review.",
+      "claimResponse": "The other side replied in your dispute.",
+      "claimProposal": "The other side proposes a settlement in your dispute.",
+      "claimOutcome": "Your dispute has an outcome.",
+      "claimReopened": "A dispute about you was reopened.",
+      "claimDeadline": "Your reply deadline is close.",
+      "claimEvidence": "A moderator asks for one more piece of evidence.",
+      "claimPulledBack": "A moderator unpublished a dispute during the final review.",
+      "appealDecided": "Your appeal was decided.",
+      "sanctionImposed": "A restriction was put on your account.",
+      "photoElsewhere": "One of your registered photos appears on another store.",
+      "orderReceived": "The buyer confirmed an order was received.",
+      "orderNotReceived": "The buyer says an order was not received.",
+      "ratingNew": "New review of your store.",
+      "ratingReplied": "The store replied to your review.",
+      "ratingDecided": "A moderator reviewed a rating.",
+      "communityComment": "New comment on your post.",
+      "communityReply": "New reply to your comment.",
+      "communityAccepted": "Your answer was accepted.",
+      "contentHidden": "One of your posts is hidden while a moderator looks at it.",
+      "contentRemoved": "A moderator removed one of your posts.",
+      "contentRestored": "One of your posts is visible again.",
+      "contentReportDecided": "A moderator reviewed content you reported.",
+      "unknown": "Update.",
+      "storeVerified": "Your store is verified.",
+      "storeRefused": "A moderator did not confirm that the page is yours. Their reason is on your store's page."
+    },
+    "pages": {
+      "home": "Home"
+    }
+  },
+  "setup": {
+    "steps": {
+      "header": {
+        "kicker": "GETTING STARTED",
+        "progress": "{done} of {total}: {stage, select, start {let's start with the shop sign.} early {good start.} half {halfway there.} last {just one left.} other {}}",
+        "ready": "All set. Raise the shutter whenever you like.",
+        "line": "Four things before you sell, in any order. Your page builds itself on the right."
+      },
+      "saving": {
+        "saving": "Saving…",
+        "saved": "Saved",
+        "error": "Not saved"
+      },
+      "state": {
+        "todo": "to do",
+        "done": "done ✓",
+        "skipped": "skipped"
+      },
+      "list": {
+        "identity": {
+          "title": "The shop sign",
+          "hint": "the name, the kind of shop, its hashtags, its address"
+        },
+        "delivery": {
+          "title": "Delivery",
+          "hint": "where you ship from, how, at what price"
+        },
+        "returns": {
+          "title": "Returns",
+          "hint": "one clear rule, picked from three"
+        },
+        "first_product": {
+          "title": "A first product",
+          "hint": "with the full product sheet"
+        }
+      },
+      "summary": {
+        "from": "from {place}",
+        "ownRule": "your own rule"
+      },
+      "identity": {
+        "name": "NAME",
+        "nameAria": "Shop name",
+        "tagline": "IN ONE SENTENCE",
+        "taglineAria": "Your shop in one sentence",
+        "taglinePlaceholder": "What you sell, and where from",
+        "noteFromPage": "The name comes from your verified page. Changing it needs a new verification.",
+        "noteHere": "The name must not look like a shop that is already verified.",
+        "minChars": "At least {min} characters.",
+        "type": "KIND OF SHOP",
+        "categories": "WHAT YOU SELL",
+        "hashtags": "SHOP HASHTAGS · {count} OF {max}",
+        "hashtagPlaceholder": "#your word",
+        "hashtagAria": "Add a hashtag",
+        "add": "Add",
+        "removeTag": "Remove {tag}",
+        "hashtagsNote": "A buyer who searches this word in the Market finds your shop.",
+        "shop": "DO YOU HAVE A SHOP PEOPLE CAN VISIT?",
+        "shopYes": "Yes, people can come",
+        "shopNo": "No, online only",
+        "address": "ADDRESS",
+        "addressAria": "Shop address",
+        "addressPlaceholder": "Street, number, town",
+        "governorate": "GOVERNORATE",
+        "governorateAria": "Shop governorate",
+        "governorateValue": "Shop governorate: {name}",
+        "hours": "OPENING HOURS",
+        "hoursPresets": {
+          "mon_sat": "Mon-Sat · 9 am-7 pm",
+          "mon_fri": "Mon-Fri · 9 am-6 pm",
+          "every_day": "Every day · 10 am-8 pm",
+          "appointment": "By appointment"
+        },
+        "maps": "GOOGLE MAPS LINK",
+        "mapsAria": "Google Maps link",
+        "mapsPlaceholder": "Paste the link: maps.app.goo.gl/…",
+        "mapsState": {
+          "empty": "optional",
+          "ok": "link recognised ✓",
+          "bad": "not a Maps link"
+        },
+        "mapsNote": "On your page: “Copy the Maps link” and “Open in Maps”. The address is marked as declared by the shop.",
+        "logo": "LOGO",
+        "tintsAria": "Colour of your page",
+        "tints": {
+          "sable": "Sand",
+          "terracotta": "Terracotta",
+          "olive": "Olive",
+          "ocean": "Ocean",
+          "prune": "Plum",
+          "ardoise": "Slate"
+        },
+        "logoImport": "Import a logo",
+        "logoChange": "Change the logo",
+        "logoRemove": "Remove",
+        "logoImporting": "Importing…"
+      },
+      "delivery": {
+        "shipsFrom": "YOU SHIP FROM",
+        "modes": {
+          "carrier": {
+            "sub": "Connect your ColisExpress account. It collects the money and pays you.",
+            "short": "a carrier"
+          },
+          "own": {
+            "sub": "In your region only.",
+            "short": "yourself"
+          },
+          "pickup": {
+            "sub": "The buyer comes and pays on the spot.",
+            "short": "pickup"
+          }
+        },
+        "fees": "YOUR FEES, TO START WITH",
+        "plans": {
+          "flat": "{fee} DT everywhere",
+          "flat_south": "{fee} DT, {south} DT in the South"
+        },
+        "perGovernorate": "Set governorate by governorate",
+        "zoneFee": "Fee for {name}, in DT",
+        "currency": "DT"
+      },
+      "returns": {
+        "textAria": "Your return policy",
+        "textPlaceholder": "Or write your own, in two sentences."
+      },
+      "product": {
+        "text": "Photos, options, stock, price, description, hashtags: the same sheet as in “My shop”.",
+        "skip": "Skip for now"
+      },
+      "later": {
+        "kicker": "CAN WAIT",
+        "cover": "Cover and description",
+        "replies": "Ready replies",
+        "businessNumber": "Business number",
+        "accounts": "Other accounts",
+        "addPage": "Add a page elsewhere",
+        "notifications": "Notifications"
+      },
+      "errors": {
+        "unknown_code": "This choice is no longer offered: pick another one.",
+        "too_many_hashtags": "{max} hashtags at most.",
+        "hashtag_invalid": "A hashtag: 2 to 40 letters or digits, with at least one letter.",
+        "phone_number_not_allowed": "No phone number here.",
+        "accusation_not_allowed": "No label on a person: describe the facts.",
+        "maps_link_invalid": "Not a Google Maps link.",
+        "fee_required": "Give the delivery price.",
+        "zone_duplicate": "A governorate is there twice.",
+        "shop_hours_invalid": "These opening hours are not valid.",
+        "return_policy_conflict": "A ready rule or your own, not both.",
+        "name_too_long": "{max} characters at most.",
+        "invalid_input": "Check this field.",
+        "media_not_found": "Import the picture again.",
+        "invalid_file_type": "PNG, JPG or WebP only.",
+        "file_too_large": "File too large.",
+        "store_not_verified": "Verify your shop first.",
+        "rate_limited": "Too many tries. Try again later.",
+        "network": "Cannot connect. Try again.",
+        "unknown": "Something went wrong. Try again.",
+        "name_locked": "The name comes from your verified page.",
+        "store_name_taken": "This name is too close to a verified store's.",
+        "store_name_invalid": "A name with letters or digits, not too short.",
+        "store_name_required": "Your store needs a name."
+      }
+    },
+    "window": {
+      "dialogLabel": "Verify your store",
+      "kicker": "VERIFY YOUR STORE",
+      "head": {
+        "page": "A store that already has a page",
+        "here": "A store that starts here"
+      },
+      "steps": {
+        "code": {
+          "label": "The code",
+          "todo": "to post on your page",
+          "done": "posted",
+          "renew": "to renew"
+        },
+        "read": {
+          "label": "Reading your page",
+          "idle": "automatic",
+          "checking": "in progress…",
+          "notfound": "code not found",
+          "found": "code found",
+          "review": "with a moderator",
+          "taken": "to look at together",
+          "refused": "screenshot refused"
+        },
+        "verified": {
+          "label": "It's verified",
+          "todo": "your badge",
+          "page": "verified owner",
+          "here": "on TrustLinkTN"
+        },
+        "email": {
+          "label": "Your e-mail",
+          "todo": "the link, or the code in the message",
+          "done": "confirmed"
+        }
+      },
+      "slip": {
+        "title": {
+          "page": "THE PAGE TO VERIFY",
+          "here": "YOUR STORE"
+        },
+        "note": {
+          "page": "Verified by a code posted on the page: only its owner can do that.",
+          "here": "Verified by your number (done at sign-up) and your e-mail."
+        },
+        "platformHere": "TrustLinkTN",
+        "pageLine": "{platform} · <mono>{handle}</mono>"
+      },
+      "fallbackName": "Your store",
+      "kickerStep": "STEP {n} OF {total}",
+      "kickerDone": "DONE",
+      "titles": {
+        "code": "Post this code on your page.",
+        "checking": "We are reading your page.",
+        "notfound": "The code was not found.",
+        "mail": "Confirm your e-mail.",
+        "done": "Your store is verified.",
+        "review": "A moderator is looking at your screenshot.",
+        "taken": "This page is already verified by someone else.",
+        "refused": "A moderator did not accept the screenshot.",
+        "renew": "The code has expired.",
+        "start": "A code for your page."
+      },
+      "close": "Close",
+      "closeHint": "Later (Esc)",
+      "later": "Later",
+      "actions": {
+        "check": "Verify now",
+        "checking": "Reading…",
+        "retry": "Try again",
+        "send": "Send to a moderator",
+        "confirm": "Confirm",
+        "continue": "Go to the set-up",
+        "newCode": "New code",
+        "moderator": "Contact a moderator"
+      },
+      "hints": {
+        "code": "“Later” keeps your account as a buyer's account.",
+        "notfound": "Two choices: try again, or import a screenshot.",
+        "mail": "Type the 6 digits from the message.",
+        "done": "Four things are left to prepare before you sell."
+      },
+      "code": {
+        "intro": "Post this code on <strong>{page}</strong>, then start the verification. We only read your public page.",
+        "stub": "CODE",
+        "copy": "Copy",
+        "copied": "Copied ✓",
+        "ttl": "{hours} h {minutes}",
+        "valid": "left",
+        "where": "WHERE TO PUT IT",
+        "note": "You can remove the code from your page as soon as the verification is done."
+      },
+      "places": {
+        "bio": {
+          "title": "In the bio",
+          "text": "the simplest: paste it at the end."
+        },
+        "post": {
+          "title": "In a post",
+          "text": "a public post, even a short one."
+        },
+        "description": {
+          "title": "In the description",
+          "text": "for a Tayara store."
+        }
+      },
+      "checking": {
+        "title": "Reading your public page…",
+        "text": "The scanner goes over <ltr>{page}</ltr> and looks for the code <ltr>{code}</ltr>.",
+        "look": "Look to the right.",
+        "reads": {
+          "open": "Public page opened",
+          "read": "Bio, posts and description read",
+          "search": "Looking for the code <ltr>{code}</ltr>"
+        }
+      },
+      "notfound": {
+        "strong": "We did not find the code on your page.",
+        "text": "A bio sometimes takes a minute to update. Check that the code is written correctly, then try again.",
+        "private": "IS YOUR PAGE PRIVATE, OR DOES THE CODE NOT GO THROUGH?",
+        "shotText": "Import a screenshot of your page where the code can be seen. A moderator looks at it in less than 24 hours."
+      },
+      "shot": {
+        "import": "Import a screenshot of my page",
+        "formats": "PNG or JPG · {max} MB at most",
+        "ready": "{size} · imported ✓ · it goes to a moderator",
+        "sending": "{size} · sending to a moderator… {percent}%",
+        "remove": "Remove",
+        "sizeKo": "{size} KB",
+        "sizeMo": "{size} MB"
+      },
+      "mail": {
+        "text": "Your store starts here: its verification is your e-mail. Open the link sent to <strong>{email}</strong>, or type the code from the message.",
+        "textNoHint": "Your store starts here: its verification is your e-mail. Open the link in the message, or type its code.",
+        "group": "The code received by e-mail",
+        "digit": "Digit {n} of {total}",
+        "resend": "Send the message again",
+        "resent": "sent again ✓",
+        "pre": "WHAT IS ALREADY VERIFIED",
+        "preItems": {
+          "phone": {
+            "title": "Your number",
+            "text": "confirmed by SMS at sign-up"
+          },
+          "name": {
+            "title": "The name “{name}”",
+            "text": "free: it looks like no verified store"
+          }
+        }
+      },
+      "done": {
+        "title": {
+          "page": "You are the verified owner of {name}.",
+          "here": "{name} is verified on TrustLinkTN."
+        },
+        "text": {
+          "page": "The code was found on your page. You can remove it. Everything reported about this page is now linked to your store.",
+          "here": "This badge is for this platform only: no page elsewhere was verified. You can add one later."
+        },
+        "badge": "YOUR BADGE, EVERYWHERE",
+        "tag": {
+          "page": "Verified",
+          "here": "Verified on TrustLinkTN"
+        },
+        "limits": "To start: {open} open orders at most. After {finished} finished orders, there is no more limit.",
+        "unlocked": "WHAT OPENS FOR YOU",
+        "seal": "VERIFIED · TRUSTLINKTN · VERIFIED ·"
+      },
+      "unlocks": {
+        "products": "Products",
+        "orders": "Orders",
+        "posts": "Posts",
+        "report": "Report a buyer",
+        "check": "Check a buyer",
+        "page": "Public page"
+      },
+      "review": {
+        "text": "Answer in less than 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+        "how": {
+          "imported": {
+            "k": "Screenshot imported",
+            "v": "with the code visible"
+          },
+          "looks": {
+            "k": "A moderator looks",
+            "v": "less than 24 hours"
+          },
+          "answer": {
+            "k": "The answer arrives",
+            "v": "in your notifications"
+          }
+        }
+      },
+      "taken": {
+        "text": "If it really is your store (it changed hands, or someone took it), a moderator looks at it with you. Nothing is automatic in this case.",
+        "how": {
+          "other": {
+            "k": "Another page?",
+            "v": "try with the right one"
+          },
+          "yours": {
+            "k": "Is it really yours?",
+            "v": "write to a moderator"
+          },
+          "together": {
+            "k": "They look with you",
+            "v": "nothing is automatic here"
+          }
+        }
+      },
+      "refused": {
+        "reason": "Their reason: “{reason}”",
+        "text": "Take a new code, post it, then run the verification again."
+      },
+      "renew": {
+        "renew": {
+          "strong": "A code stays valid for 48 hours.",
+          "text": "Take a new one, then post it on your page."
+        },
+        "start": {
+          "strong": "Your page has no code yet.",
+          "text": "Take one, then post it on your page."
+        }
+      },
+      "mock": {
+        "title": {
+          "page": "YOUR PAGE, AS THE SCANNER SEES IT",
+          "here": "YOUR PAGE ON TRUSTLINKTN"
+        },
+        "description": "DESCRIPTION",
+        "soon": "badge to come",
+        "note": {
+          "code": "The code will go here: {place}.",
+          "checking": "The scanner reads the page, top to bottom.",
+          "notfound": "The scanner did not see the code on the page.",
+          "done": "Code found: the seal is on.",
+          "hereTodo": "Your page was born here: the badge comes with the e-mail.",
+          "hereDone": "The badge is on your page."
+        },
+        "place": {
+          "bio": "in the bio",
+          "post": "in a post",
+          "description": "in the description"
+        }
+      },
+      "errors": {
+        "email_code_invalid": "Wrong code.",
+        "rate_limited": "Too many requests. Try again in {time}.",
+        "rate_limited_later": "Too many requests. Try again later.",
+        "seconds": "{n} s",
+        "minutes": "{n} min",
+        "too_many_checks": "Too many readings for this code: import a screenshot.",
+        "challenge_expired": "The code has expired: take a new one.",
+        "challenge_closed": "This verification is already with a moderator.",
+        "evidence_invalid": "The screenshot was not received. Import it again.",
+        "invalid_file_type": "This file is not a PNG or JPG image.",
+        "file_too_large": "File too large: {max} MB at most.",
+        "upload_failed": "The upload did not go through. Try again.",
+        "email_unavailable": "The message could not be sent. Try again in a moment.",
+        "no_email": "This account has no e-mail.",
+        "not_a_store": "This link is not a store page.",
+        "profile_link_needed": "We need the link of the store's page, not a share link.",
+        "network_error": "Cannot connect. Check your network and try again.",
+        "generic": "Something went wrong. Try again in a moment."
+      }
+    },
+    "title": "My store",
+    "defaultName": "Your store",
+    "state": {
+      "open": "open",
+      "preparing": "getting ready",
+      "review": "verification in progress",
+      "locked": "to verify"
+    },
+    "stations": {
+      "label": "The three stages",
+      "verify": {
+        "k": "Verify",
+        "page": "that the page is yours",
+        "here": "your e-mail"
+      },
+      "prepare": {
+        "k": "Prepare",
+        "v": "four things before selling"
+      },
+      "open": {
+        "k": "Open",
+        "v": "buyers can order"
+      }
+    },
+    "hero": {
+      "locked": {
+        "kicker": "STEP 1 OF 3 · ABOUT 2 MINUTES",
+        "titlePage": "Prove that {name} is yours.",
+        "titleHere": "Confirm your e-mail: {name} will be verified.",
+        "text": "Meanwhile, you are a buyer like any other: you can buy, but not sell, post as a store or file a report.",
+        "go": "Verify my store",
+        "foot": "“Later”: your account stays a buyer's account."
+      },
+      "review": {
+        "kicker": "STEP 1 OF 3 · WITH A MODERATOR",
+        "title": "A moderator is looking at your screenshot.",
+        "text": "An answer within 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+        "alt": "Try again with the code"
+      },
+      "refused": {
+        "kicker": "STEP 1 OF 3 · LET'S LOOK TOGETHER",
+        "title": "This page is already verified by someone else.",
+        "titleModerator": "A moderator did not confirm that this page is yours.",
+        "reason": "Their reason: “{reason}”.",
+        "text": "If it really is your store (it changed hands, or someone took it), a moderator looks at it with you. Nothing is automatic in this case.",
+        "go": "Contact a moderator",
+        "alt": "Try another page"
+      },
+      "how": {
+        "copy": {
+          "k": "Copy your code",
+          "v": "valid 48 h",
+          "vCode": "{code}, valid 48 h"
+        },
+        "publish": {
+          "k": "Post it on your page",
+          "v": "bio, a post or the description"
+        },
+        "scan": {
+          "k": "The scanner finds it",
+          "v": "your badge arrives right away"
+        },
+        "open": {
+          "k": "Open the message",
+          "v": "sent to your e-mail"
+        },
+        "type": {
+          "k": "Type the 6 digits",
+          "v": "or open the link"
+        },
+        "badge": {
+          "k": "The badge arrives",
+          "v": "“Verified on TrustLinkTN”"
+        },
+        "imported": {
+          "k": "Screenshot sent",
+          "v": "with the code visible"
+        },
+        "looks": {
+          "k": "A moderator looks",
+          "v": "less than 24 hours"
+        },
+        "answer": {
+          "k": "The answer arrives",
+          "v": "in your notifications"
+        },
+        "other": {
+          "k": "Another page?",
+          "v": "try with the right one"
+        },
+        "yours": {
+          "k": "It really is yours?",
+          "v": "write to a moderator"
+        },
+        "together": {
+          "k": "They look with you",
+          "v": "nothing is automatic here"
+        }
+      }
+    },
+    "front": {
+      "open": "OPEN",
+      "closed": "CLOSED",
+      "noteLocked": "The shutter goes up after verification, then the set-up.",
+      "pctLocked": "locked",
+      "noteSteps": "The shutter rises with every step done.",
+      "noteReady": "All set: only the shutter is left to raise.",
+      "noteOpen": "Shutter up: buyers can order.",
+      "pct": "{done} / 4",
+      "pctOpen": "open"
+    },
+    "locks": {
+      "title": "LOCKED UNTIL VERIFICATION",
+      "after": "After verification",
+      "add_product": {
+        "k": "Add a product",
+        "v": "your catalogue, your stock"
+      },
+      "receive_orders": {
+        "k": "Receive orders",
+        "v": "confirm them, ship them"
+      },
+      "publish_as_store": {
+        "k": "Post as a store",
+        "v": "your posts in the communities"
+      },
+      "report_buyer": {
+        "k": "Report a buyer",
+        "v": "with the order and the evidence"
+      },
+      "check_buyer": {
+        "k": "Check a buyer",
+        "v": "the report, with their number"
+      },
+      "public_page": {
+        "k": "Your public page",
+        "v": "cover, bio, fact sheet"
+      }
+    },
+    "cans": {
+      "title": "WHAT YOU CAN ALREADY DO",
+      "text": "Meanwhile, your account works like a buyer's.",
+      "market": "Browse the Market",
+      "buy": "Buy from a store",
+      "communities": "Read the communities",
+      "moderator": "Contact a moderator"
+    },
+    "unlocked": {
+      "title": "UNLOCKED",
+      "products": "Products",
+      "orders": "Orders",
+      "posts": "Posts",
+      "report": "Report a buyer",
+      "check": "Check a buyer",
+      "page": "Public page"
+    },
+    "preview": {
+      "label": "Your page, live",
+      "title": "YOUR PAGE, LIVE",
+      "ready": "ready",
+      "hidden": "not visible yet",
+      "tagHere": "Verified on TrustLinkTN",
+      "tagPage": "Verified",
+      "maps": "Maps",
+      "from": "from {place} · {modes}",
+      "fee": "{fee} TND",
+      "feeRange": "{fee}-{south} TND",
+      "feeByRegion": "by region",
+      "ownRule": "your rule",
+      "open": "Raise the shutter: open the store",
+      "left": "{count, plural, one {# more step before opening} other {# more steps before opening}}",
+      "limit": "To start: {open} orders in progress at most, until {finished} orders are finished."
+    },
+    "open": {
+      "seal": "STORE OPEN · TRUSTLINKTN · OPEN ·",
+      "kicker": "DONE",
+      "title": "{name} is open.",
+      "text": "The shutter is up: buyers see your page and can order. You are told about every order, and you have 24 hours to confirm it.",
+      "seePage": "See my page",
+      "firstPost": "Publish my first post",
+      "dashboard": "Go to My store",
+      "share": "TO SHARE",
+      "qrAlt": "QR code of your page",
+      "copy": "Copy the link",
+      "copied": "Link copied ✓",
+      "nextsTitle": "AND NOW: YOUR FIRST ORDER",
+      "nexts": {
+        "arrive": {
+          "k": "An order arrives",
+          "v": "You are told. You have 24 hours to confirm or refuse it."
+        },
+        "ship": {
+          "k": "You ship it",
+          "v": "With your carrier. The buyer pays on delivery, never on the site."
+        },
+        "confirm": {
+          "k": "The buyer confirms",
+          "v": "They say they received the parcel. The receipt is made for both of you."
+        },
+        "review": {
+          "k": "Each says how it went",
+          "v": "Both reviews show together, on your page."
+        }
+      }
+    },
+    "noStore": {
+      "title": "This account has no store.",
+      "text": "A store is created at sign-up, with a store account.",
+      "home": "Back to home"
+    },
+    "errors": {
+      "load": "The page could not load.",
+      "retry": "Try again",
+      "setupIncomplete": "Some steps are left before opening.",
+      "alreadyOpen": "The store is already open.",
+      "notVerified": "Verify your store first.",
+      "generic": "That did not work. Try again.",
+      "offline": "No connection. Try again in a moment.",
+      "unsaved": "A change was not saved: fix it, then open."
     }
   }
 }

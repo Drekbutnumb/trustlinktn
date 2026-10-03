@@ -125,6 +125,9 @@
   --color-orange: var(--orange);
   --color-blue: var(--blue);
   --color-mint: var(--mint);
+  --color-step-amber: var(--step-amber);
+  --color-step-blue: var(--step-blue);
+  --color-step-mint: var(--step-mint);
   --color-tier-none: var(--tier-none);
   --color-tier-review: var(--tier-review);
   --color-tier-one: var(--tier-one);

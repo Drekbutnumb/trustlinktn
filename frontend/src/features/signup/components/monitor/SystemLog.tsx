@@ -35,10 +35,18 @@ export interface SystemLogProps {
   emailSent: boolean;
   /** Done, store account: an ownership code was created with the account. */
   storeCode: boolean;
+  /** Done, store born here: its page was created, the e-mail verifies it. */
+  nativeStore?: boolean;
 }
 
 /** The three typed lines between two scenes, under a red sweep (then the scene takes over). */
-export function SystemLog({ transitionKey, phone, emailSent, storeCode }: SystemLogProps) {
+export function SystemLog({
+  transitionKey,
+  phone,
+  emailSent,
+  storeCode,
+  nativeStore = false,
+}: SystemLogProps) {
   const t = useTranslations("signup.monitor");
   const mono = (chunks: ReactNode) => <Mono>{chunks}</Mono>;
 
@@ -55,7 +63,11 @@ export function SystemLog({ transitionKey, phone, emailSent, storeCode }: System
     lines = [
       t("log.done.saved"),
       emailSent ? t("log.done.emailSent") : t("log.done.emailNotSent"),
-      storeCode ? t("log.done.storeCode") : t("log.done.ready"),
+      nativeStore
+        ? t("log.done.nativeStore")
+        : storeCode
+          ? t("log.done.storeCode")
+          : t("log.done.ready"),
     ];
   }
 

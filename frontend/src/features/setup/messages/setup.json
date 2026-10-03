@@ -1,0 +1,674 @@
+{
+  "fr": {
+    "setup": {
+      "title": "Ma boutique",
+      "defaultName": "Votre boutique",
+      "state": {
+        "open": "ouverte",
+        "preparing": "en préparation",
+        "review": "vérification en cours",
+        "locked": "à vérifier"
+      },
+      "stations": {
+        "label": "Les trois étapes",
+        "verify": {
+          "k": "Vérifier",
+          "page": "que la page est à vous",
+          "here": "votre e-mail"
+        },
+        "prepare": {
+          "k": "Préparer",
+          "v": "quatre choses avant de vendre"
+        },
+        "open": {
+          "k": "Ouvrir",
+          "v": "les acheteurs peuvent commander"
+        }
+      },
+      "hero": {
+        "locked": {
+          "kicker": "ÉTAPE 1 SUR 3 · ENVIRON 2 MINUTES",
+          "titlePage": "Prouvez que {name} est à vous.",
+          "titleHere": "Confirmez votre e-mail : {name} sera vérifiée.",
+          "text": "En attendant, vous êtes un acheteur comme un autre : vous pouvez acheter, pas vendre, ni publier comme boutique, ni déposer un signalement.",
+          "go": "Vérifier ma boutique",
+          "foot": "« Plus tard » : votre compte reste celui d'un acheteur."
+        },
+        "review": {
+          "kicker": "ÉTAPE 1 SUR 3 · CHEZ UN MODÉRATEUR",
+          "title": "Un modérateur regarde votre capture d'écran.",
+          "text": "Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
+          "alt": "Réessayer avec le code"
+        },
+        "refused": {
+          "kicker": "ÉTAPE 1 SUR 3 · À REGARDER ENSEMBLE",
+          "title": "Cette page est déjà vérifiée par quelqu'un d'autre.",
+          "titleModerator": "Un modérateur n'a pas confirmé que cette page est à vous.",
+          "reason": "Sa raison : « {reason} ».",
+          "text": "Si c'est bien votre boutique (elle a changé de main, ou quelqu'un l'a prise), un modérateur regarde avec vous. Rien n'est automatique dans ce cas.",
+          "go": "Contacter un modérateur",
+          "alt": "Essayer une autre page"
+        },
+        "how": {
+          "copy": {
+            "k": "Copiez votre code",
+            "v": "valable 48 h",
+            "vCode": "{code}, valable 48 h"
+          },
+          "publish": {
+            "k": "Publiez-le sur votre page",
+            "v": "bio, publication ou description"
+          },
+          "scan": {
+            "k": "Le scanner le trouve",
+            "v": "votre badge arrive tout de suite"
+          },
+          "open": {
+            "k": "Ouvrez le message",
+            "v": "envoyé à votre e-mail"
+          },
+          "type": {
+            "k": "Tapez les 6 chiffres",
+            "v": "ou ouvrez le lien"
+          },
+          "badge": {
+            "k": "Le badge arrive",
+            "v": "« Vérifiée sur TrustLinkTN »"
+          },
+          "imported": {
+            "k": "Capture importée",
+            "v": "avec le code visible"
+          },
+          "looks": {
+            "k": "Un modérateur regarde",
+            "v": "moins de 24 heures"
+          },
+          "answer": {
+            "k": "La réponse arrive",
+            "v": "dans vos notifications"
+          },
+          "other": {
+            "k": "Une autre page ?",
+            "v": "essayez avec la bonne"
+          },
+          "yours": {
+            "k": "C'est bien la vôtre ?",
+            "v": "écrivez à un modérateur"
+          },
+          "together": {
+            "k": "Il regarde avec vous",
+            "v": "rien n'est automatique ici"
+          }
+        }
+      },
+      "front": {
+        "open": "OUVERT",
+        "closed": "FERMÉ",
+        "noteLocked": "Le rideau se lève après la vérification, puis la mise en route.",
+        "pctLocked": "verrouillée",
+        "noteSteps": "Le rideau monte à chaque étape faite.",
+        "noteReady": "Tout est prêt : il ne reste qu'à lever le rideau.",
+        "noteOpen": "Rideau levé : les acheteurs peuvent commander.",
+        "pct": "{done} / 4",
+        "pctOpen": "ouverte"
+      },
+      "locks": {
+        "title": "VERROUILLÉ JUSQU'À LA VÉRIFICATION",
+        "after": "Après la vérification",
+        "add_product": {
+          "k": "Ajouter un produit",
+          "v": "votre catalogue, votre stock"
+        },
+        "receive_orders": {
+          "k": "Recevoir des commandes",
+          "v": "les confirmer, les expédier"
+        },
+        "publish_as_store": {
+          "k": "Publier comme boutique",
+          "v": "vos annonces dans les communautés"
+        },
+        "report_buyer": {
+          "k": "Signaler un acheteur",
+          "v": "avec la commande et les preuves"
+        },
+        "check_buyer": {
+          "k": "Vérifier un acheteur",
+          "v": "le rapport, avec son numéro"
+        },
+        "public_page": {
+          "k": "Votre page publique",
+          "v": "couverture, bio, fiche de faits"
+        }
+      },
+      "cans": {
+        "title": "CE QUE VOUS POUVEZ DÉJÀ FAIRE",
+        "text": "En attendant, votre compte marche comme celui d'un acheteur.",
+        "market": "Parcourir le Marché",
+        "buy": "Acheter chez une boutique",
+        "communities": "Lire les communautés",
+        "moderator": "Contacter un modérateur"
+      },
+      "unlocked": {
+        "title": "DÉVERROUILLÉ",
+        "products": "Produits",
+        "orders": "Commandes",
+        "posts": "Annonces",
+        "report": "Signaler un acheteur",
+        "check": "Vérifier un acheteur",
+        "page": "Page publique"
+      },
+      "preview": {
+        "label": "Votre page, en direct",
+        "title": "VOTRE PAGE, EN DIRECT",
+        "ready": "prête",
+        "hidden": "pas encore visible",
+        "tagHere": "Vérifiée sur TrustLinkTN",
+        "tagPage": "Vérifiée",
+        "maps": "Maps",
+        "from": "depuis {place} · {modes}",
+        "fee": "{fee} DT",
+        "feeRange": "{fee}-{south} DT",
+        "feeByRegion": "selon la région",
+        "ownRule": "votre règle",
+        "open": "Lever le rideau : ouvrir la boutique",
+        "left": "{count, plural, one {Encore # étape avant d'ouvrir} other {Encore # étapes avant d'ouvrir}}",
+        "limit": "Pour commencer : {open} commandes en cours au plus, jusqu'à {finished} commandes terminées."
+      },
+      "open": {
+        "seal": "BOUTIQUE OUVERTE · TRUSTLINKTN · OUVERTE ·",
+        "kicker": "C'EST FAIT",
+        "title": "{name} est ouverte.",
+        "text": "Le rideau est levé : les acheteurs voient votre page et peuvent commander. Vous êtes prévenu à chaque commande, et vous avez 24 heures pour la confirmer.",
+        "seePage": "Voir ma page",
+        "firstPost": "Publier ma première annonce",
+        "dashboard": "Aller à Ma boutique",
+        "share": "À PARTAGER",
+        "qrAlt": "Code QR de votre page",
+        "copy": "Copier le lien",
+        "copied": "Lien copié ✓",
+        "nextsTitle": "ET MAINTENANT : VOTRE PREMIÈRE COMMANDE",
+        "nexts": {
+          "arrive": {
+            "k": "Une commande arrive",
+            "v": "Vous êtes prévenu. Vous avez 24 heures pour la confirmer ou la refuser."
+          },
+          "ship": {
+            "k": "Vous l'expédiez",
+            "v": "Avec votre transporteur. L'acheteur paie à la livraison, jamais sur le site."
+          },
+          "confirm": {
+            "k": "L'acheteur confirme",
+            "v": "Il dit qu'il a reçu le colis. Le reçu est créé pour vous deux."
+          },
+          "review": {
+            "k": "Chacun dit comment ça s'est passé",
+            "v": "Les deux avis s'affichent ensemble, sur votre page."
+          }
+        }
+      },
+      "noStore": {
+        "title": "Ce compte n'a pas de boutique.",
+        "text": "Une boutique se crée à l'inscription, avec un compte boutique.",
+        "home": "Retour à l'accueil"
+      },
+      "errors": {
+        "load": "La page n'a pas pu se charger.",
+        "retry": "Réessayer",
+        "offline": "Pas de connexion. Réessayez dans un instant.",
+        "setupIncomplete": "Il reste des étapes à faire avant d'ouvrir.",
+        "alreadyOpen": "La boutique est déjà ouverte.",
+        "notVerified": "Vérifiez d'abord votre boutique.",
+        "generic": "Ça n'a pas marché. Réessayez.",
+        "unsaved": "Une modification n'a pas été enregistrée : corrigez-la, puis ouvrez."
+      }
+    }
+  },
+  "ar": {
+    "setup": {
+      "title": "متجري",
+      "defaultName": "متجرك",
+      "state": {
+        "open": "مفتوح",
+        "preparing": "قيد التحضير",
+        "review": "التحقق جارٍ",
+        "locked": "بانتظار التحقق"
+      },
+      "stations": {
+        "label": "المراحل الثلاث",
+        "verify": {
+          "k": "التحقق",
+          "page": "أن الصفحة صفحتك",
+          "here": "بريدك الإلكتروني"
+        },
+        "prepare": {
+          "k": "التحضير",
+          "v": "أربعة أشياء قبل البيع"
+        },
+        "open": {
+          "k": "الفتح",
+          "v": "يستطيع المشترون الطلب"
+        }
+      },
+      "hero": {
+        "locked": {
+          "kicker": "المرحلة 1 من 3 · دقيقتان تقريبًا",
+          "titlePage": "أثبت أن {name} متجرك.",
+          "titleHere": "أكّد بريدك الإلكتروني: سيُتحقَّق من {name}.",
+          "text": "في الأثناء، أنت مشترٍ مثل غيرك: يمكنك الشراء، لا البيع، ولا النشر كمتجر، ولا تقديم بلاغ.",
+          "go": "التحقق من متجري",
+          "foot": "«لاحقًا»: يبقى حسابك حساب مشترٍ."
+        },
+        "review": {
+          "kicker": "المرحلة 1 من 3 · عند مشرف",
+          "title": "مشرف يطّلع على لقطة الشاشة.",
+          "text": "الرد خلال أقل من 24 ساعة، في إشعاراتك. في الأثناء، يمكنك الشراء كأي مشترٍ.",
+          "alt": "إعادة المحاولة بالرمز"
+        },
+        "refused": {
+          "kicker": "المرحلة 1 من 3 · ننظر فيها معًا",
+          "title": "هذه الصفحة مُتحقَّق منها من قِبل شخص آخر.",
+          "titleModerator": "لم يؤكد المشرف أن هذه الصفحة صفحتك.",
+          "reason": "سببه: «{reason}».",
+          "text": "إذا كان المتجر متجرك فعلًا (تغيّر صاحبه، أو أخذه أحدهم)، ينظر مشرف في الأمر معك. لا شيء آلي في هذه الحالة.",
+          "go": "التواصل مع مشرف",
+          "alt": "تجربة صفحة أخرى"
+        },
+        "how": {
+          "copy": {
+            "k": "انسخ رمزك",
+            "v": "صالح 48 ساعة",
+            "vCode": "{code}، صالح 48 ساعة"
+          },
+          "publish": {
+            "k": "انشره في صفحتك",
+            "v": "النبذة أو منشور أو الوصف"
+          },
+          "scan": {
+            "k": "الماسح يجده",
+            "v": "تصلك الشارة فورًا"
+          },
+          "open": {
+            "k": "افتح الرسالة",
+            "v": "المرسلة إلى بريدك"
+          },
+          "type": {
+            "k": "اكتب الأرقام الستة",
+            "v": "أو افتح الرابط"
+          },
+          "badge": {
+            "k": "تصلك الشارة",
+            "v": "«مُتحقَّق منه على TrustLinkTN»"
+          },
+          "imported": {
+            "k": "تم رفع اللقطة",
+            "v": "والرمز ظاهر"
+          },
+          "looks": {
+            "k": "مشرف يطّلع عليها",
+            "v": "أقل من 24 ساعة"
+          },
+          "answer": {
+            "k": "يصلك الرد",
+            "v": "في إشعاراتك"
+          },
+          "other": {
+            "k": "صفحة أخرى؟",
+            "v": "جرّب الصفحة الصحيحة"
+          },
+          "yours": {
+            "k": "هي صفحتك فعلًا؟",
+            "v": "راسل مشرفًا"
+          },
+          "together": {
+            "k": "ينظر فيها معك",
+            "v": "لا شيء آلي هنا"
+          }
+        }
+      },
+      "front": {
+        "open": "مفتوح",
+        "closed": "مغلق",
+        "noteLocked": "يُرفع الستار بعد التحقق، ثم التحضير.",
+        "pctLocked": "مقفل",
+        "noteSteps": "يرتفع الستار مع كل خطوة منجزة.",
+        "noteReady": "كل شيء جاهز: لم يبقَ إلا رفع الستار.",
+        "noteOpen": "رُفع الستار: يستطيع المشترون الطلب.",
+        "pct": "{done} / 4",
+        "pctOpen": "مفتوح"
+      },
+      "locks": {
+        "title": "مقفل حتى التحقق",
+        "after": "بعد التحقق",
+        "add_product": {
+          "k": "إضافة منتج",
+          "v": "كتالوجك ومخزونك"
+        },
+        "receive_orders": {
+          "k": "استقبال الطلبات",
+          "v": "تأكيدها وشحنها"
+        },
+        "publish_as_store": {
+          "k": "النشر كمتجر",
+          "v": "إعلاناتك في المجتمعات"
+        },
+        "report_buyer": {
+          "k": "الإبلاغ عن مشترٍ",
+          "v": "مع الطلب والأدلة"
+        },
+        "check_buyer": {
+          "k": "التحقق من مشترٍ",
+          "v": "التقرير، برقمه"
+        },
+        "public_page": {
+          "k": "صفحتك العامة",
+          "v": "الغلاف والنبذة وبطاقة الوقائع"
+        }
+      },
+      "cans": {
+        "title": "ما يمكنك فعله الآن",
+        "text": "في الأثناء، يعمل حسابك مثل حساب مشترٍ.",
+        "market": "تصفّح السوق",
+        "buy": "الشراء من متجر",
+        "communities": "قراءة المجتمعات",
+        "moderator": "التواصل مع مشرف"
+      },
+      "unlocked": {
+        "title": "تم الفتح",
+        "products": "المنتجات",
+        "orders": "الطلبات",
+        "posts": "الإعلانات",
+        "report": "الإبلاغ عن مشترٍ",
+        "check": "التحقق من مشترٍ",
+        "page": "الصفحة العامة"
+      },
+      "preview": {
+        "label": "صفحتك، مباشرة",
+        "title": "صفحتك، مباشرة",
+        "ready": "جاهزة",
+        "hidden": "غير ظاهرة بعد",
+        "tagHere": "مُتحقَّق منه على TrustLinkTN",
+        "tagPage": "مُتحقَّق منه",
+        "maps": "الخرائط",
+        "from": "من {place} · {modes}",
+        "fee": "{fee} د.ت",
+        "feeRange": "{fee}-{south} د.ت",
+        "feeByRegion": "حسب الجهة",
+        "ownRule": "قاعدتك",
+        "open": "رفع الستار: فتح المتجر",
+        "left": "{count, plural, one {بقيت خطوة واحدة قبل الفتح} two {بقيت خطوتان قبل الفتح} few {بقيت # خطوات قبل الفتح} other {بقيت # خطوة قبل الفتح}}",
+        "limit": "للبداية: {open} طلبات جارية على الأكثر، حتى إتمام {finished} طلبات."
+      },
+      "open": {
+        "seal": "متجر مفتوح · TRUSTLINKTN · مفتوح ·",
+        "kicker": "تمّ",
+        "title": "{name} مفتوح.",
+        "text": "رُفع الستار: يرى المشترون صفحتك ويستطيعون الطلب. تصلك إشارة مع كل طلب، ولديك 24 ساعة لتأكيده.",
+        "seePage": "عرض صفحتي",
+        "firstPost": "نشر أول إعلان",
+        "dashboard": "الذهاب إلى متجري",
+        "share": "للمشاركة",
+        "qrAlt": "رمز QR لصفحتك",
+        "copy": "نسخ الرابط",
+        "copied": "تم نسخ الرابط ✓",
+        "nextsTitle": "والآن: طلبك الأول",
+        "nexts": {
+          "arrive": {
+            "k": "يصل طلب",
+            "v": "تصلك إشارة. لديك 24 ساعة لتأكيده أو رفضه."
+          },
+          "ship": {
+            "k": "تشحنه",
+            "v": "مع شركة التوصيل. يدفع المشتري عند الاستلام، لا على الموقع أبدًا."
+          },
+          "confirm": {
+            "k": "يؤكد المشتري",
+            "v": "يقول إنه استلم الطرد. يُنشأ الوصل لكليكما."
+          },
+          "review": {
+            "k": "كلٌّ يقول كيف جرى الأمر",
+            "v": "يظهر الرأيان معًا، في صفحتك."
+          }
+        }
+      },
+      "noStore": {
+        "title": "لا يوجد متجر في هذا الحساب.",
+        "text": "يُنشأ المتجر عند التسجيل، بحساب متجر.",
+        "home": "العودة إلى الرئيسية"
+      },
+      "errors": {
+        "load": "تعذّر تحميل الصفحة.",
+        "retry": "إعادة المحاولة",
+        "offline": "لا يوجد اتصال. أعد المحاولة بعد قليل.",
+        "setupIncomplete": "بقيت خطوات قبل الفتح.",
+        "alreadyOpen": "المتجر مفتوح بالفعل.",
+        "notVerified": "تحقّق من متجرك أولًا.",
+        "generic": "لم ينجح ذلك. أعد المحاولة.",
+        "unsaved": "تعديل لم يُحفظ: صحّحه ثم افتح المتجر."
+      }
+    }
+  },
+  "en": {
+    "setup": {
+      "title": "My store",
+      "defaultName": "Your store",
+      "state": {
+        "open": "open",
+        "preparing": "getting ready",
+        "review": "verification in progress",
+        "locked": "to verify"
+      },
+      "stations": {
+        "label": "The three stages",
+        "verify": {
+          "k": "Verify",
+          "page": "that the page is yours",
+          "here": "your e-mail"
+        },
+        "prepare": {
+          "k": "Prepare",
+          "v": "four things before selling"
+        },
+        "open": {
+          "k": "Open",
+          "v": "buyers can order"
+        }
+      },
+      "hero": {
+        "locked": {
+          "kicker": "STEP 1 OF 3 · ABOUT 2 MINUTES",
+          "titlePage": "Prove that {name} is yours.",
+          "titleHere": "Confirm your e-mail: {name} will be verified.",
+          "text": "Meanwhile, you are a buyer like any other: you can buy, but not sell, post as a store or file a report.",
+          "go": "Verify my store",
+          "foot": "“Later”: your account stays a buyer's account."
+        },
+        "review": {
+          "kicker": "STEP 1 OF 3 · WITH A MODERATOR",
+          "title": "A moderator is looking at your screenshot.",
+          "text": "An answer within 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+          "alt": "Try again with the code"
+        },
+        "refused": {
+          "kicker": "STEP 1 OF 3 · LET'S LOOK TOGETHER",
+          "title": "This page is already verified by someone else.",
+          "titleModerator": "A moderator did not confirm that this page is yours.",
+          "reason": "Their reason: “{reason}”.",
+          "text": "If it really is your store (it changed hands, or someone took it), a moderator looks at it with you. Nothing is automatic in this case.",
+          "go": "Contact a moderator",
+          "alt": "Try another page"
+        },
+        "how": {
+          "copy": {
+            "k": "Copy your code",
+            "v": "valid 48 h",
+            "vCode": "{code}, valid 48 h"
+          },
+          "publish": {
+            "k": "Post it on your page",
+            "v": "bio, a post or the description"
+          },
+          "scan": {
+            "k": "The scanner finds it",
+            "v": "your badge arrives right away"
+          },
+          "open": {
+            "k": "Open the message",
+            "v": "sent to your e-mail"
+          },
+          "type": {
+            "k": "Type the 6 digits",
+            "v": "or open the link"
+          },
+          "badge": {
+            "k": "The badge arrives",
+            "v": "“Verified on TrustLinkTN”"
+          },
+          "imported": {
+            "k": "Screenshot sent",
+            "v": "with the code visible"
+          },
+          "looks": {
+            "k": "A moderator looks",
+            "v": "less than 24 hours"
+          },
+          "answer": {
+            "k": "The answer arrives",
+            "v": "in your notifications"
+          },
+          "other": {
+            "k": "Another page?",
+            "v": "try with the right one"
+          },
+          "yours": {
+            "k": "It really is yours?",
+            "v": "write to a moderator"
+          },
+          "together": {
+            "k": "They look with you",
+            "v": "nothing is automatic here"
+          }
+        }
+      },
+      "front": {
+        "open": "OPEN",
+        "closed": "CLOSED",
+        "noteLocked": "The shutter goes up after verification, then the set-up.",
+        "pctLocked": "locked",
+        "noteSteps": "The shutter rises with every step done.",
+        "noteReady": "All set: only the shutter is left to raise.",
+        "noteOpen": "Shutter up: buyers can order.",
+        "pct": "{done} / 4",
+        "pctOpen": "open"
+      },
+      "locks": {
+        "title": "LOCKED UNTIL VERIFICATION",
+        "after": "After verification",
+        "add_product": {
+          "k": "Add a product",
+          "v": "your catalogue, your stock"
+        },
+        "receive_orders": {
+          "k": "Receive orders",
+          "v": "confirm them, ship them"
+        },
+        "publish_as_store": {
+          "k": "Post as a store",
+          "v": "your posts in the communities"
+        },
+        "report_buyer": {
+          "k": "Report a buyer",
+          "v": "with the order and the evidence"
+        },
+        "check_buyer": {
+          "k": "Check a buyer",
+          "v": "the report, with their number"
+        },
+        "public_page": {
+          "k": "Your public page",
+          "v": "cover, bio, fact sheet"
+        }
+      },
+      "cans": {
+        "title": "WHAT YOU CAN ALREADY DO",
+        "text": "Meanwhile, your account works like a buyer's.",
+        "market": "Browse the Market",
+        "buy": "Buy from a store",
+        "communities": "Read the communities",
+        "moderator": "Contact a moderator"
+      },
+      "unlocked": {
+        "title": "UNLOCKED",
+        "products": "Products",
+        "orders": "Orders",
+        "posts": "Posts",
+        "report": "Report a buyer",
+        "check": "Check a buyer",
+        "page": "Public page"
+      },
+      "preview": {
+        "label": "Your page, live",
+        "title": "YOUR PAGE, LIVE",
+        "ready": "ready",
+        "hidden": "not visible yet",
+        "tagHere": "Verified on TrustLinkTN",
+        "tagPage": "Verified",
+        "maps": "Maps",
+        "from": "from {place} · {modes}",
+        "fee": "{fee} TND",
+        "feeRange": "{fee}-{south} TND",
+        "feeByRegion": "by region",
+        "ownRule": "your rule",
+        "open": "Raise the shutter: open the store",
+        "left": "{count, plural, one {# more step before opening} other {# more steps before opening}}",
+        "limit": "To start: {open} orders in progress at most, until {finished} orders are finished."
+      },
+      "open": {
+        "seal": "STORE OPEN · TRUSTLINKTN · OPEN ·",
+        "kicker": "DONE",
+        "title": "{name} is open.",
+        "text": "The shutter is up: buyers see your page and can order. You are told about every order, and you have 24 hours to confirm it.",
+        "seePage": "See my page",
+        "firstPost": "Publish my first post",
+        "dashboard": "Go to My store",
+        "share": "TO SHARE",
+        "qrAlt": "QR code of your page",
+        "copy": "Copy the link",
+        "copied": "Link copied ✓",
+        "nextsTitle": "AND NOW: YOUR FIRST ORDER",
+        "nexts": {
+          "arrive": {
+            "k": "An order arrives",
+            "v": "You are told. You have 24 hours to confirm or refuse it."
+          },
+          "ship": {
+            "k": "You ship it",
+            "v": "With your carrier. The buyer pays on delivery, never on the site."
+          },
+          "confirm": {
+            "k": "The buyer confirms",
+            "v": "They say they received the parcel. The receipt is made for both of you."
+          },
+          "review": {
+            "k": "Each says how it went",
+            "v": "Both reviews show together, on your page."
+          }
+        }
+      },
+      "noStore": {
+        "title": "This account has no store.",
+        "text": "A store is created at sign-up, with a store account.",
+        "home": "Back to home"
+      },
+      "errors": {
+        "load": "The page could not load.",
+        "retry": "Try again",
+        "offline": "No connection. Try again in a moment.",
+        "setupIncomplete": "Some steps are left before opening.",
+        "alreadyOpen": "The store is already open.",
+        "notVerified": "Verify your store first.",
+        "generic": "That did not work. Try again.",
+        "unsaved": "A change was not saved: fix it, then open."
+      }
+    }
+  }
+}

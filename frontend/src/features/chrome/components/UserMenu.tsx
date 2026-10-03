@@ -147,7 +147,7 @@ export function UserMenu({ user }: UserMenuProps) {
             <Mono className="text-[12px] text-muted">{user.phone}</Mono>
           </span>
           <span aria-hidden="true" className="mx-1 mb-1 h-px bg-line2" />
-          <Link role="menuitem" href={ROUTES.account} onClick={close} className={ITEM}>
+          <Link role="menuitem" href={ROUTES.home} onClick={close} className={ITEM}>
             <Icon name="user" size={16} strokeWidth={2.2} className="text-muted" />
             {t("mySpace")}
           </Link>

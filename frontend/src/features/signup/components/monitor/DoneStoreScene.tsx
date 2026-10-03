@@ -11,8 +11,13 @@ import { SceneTitle, titleTags } from "./SceneTitle";
 import type { StoreVerification } from "../../types";
 
 export interface DoneStoreSceneProps {
-  /** The store's handle, without the @ (from the ownership challenge or the typed link). */
+  /**
+   * A store with a page: its handle, without the @ (from the ownership challenge or the typed
+   * link). A store born here (`native`): its name.
+   */
   handle: string;
+  /** A store born here: no bio, no robot reading a page: the e-mail is its verification. */
+  native?: boolean;
   /** The detected link platform (`instagram`, `tiktokShare`...). */
   platform: string | null;
   /** The TL-XXXXXX code to put in the bio (null when the challenge could not start). */
@@ -29,15 +34,27 @@ function statusColor(status: StoreVerification["status"]): string {
 /**
  * The end, store side: the public page as the robot reads it. The bio chip waits for the code,
  * a red beam sweeps while the check runs, green + "Propriétaire vérifié" once the code is found.
+ * A store born here shows its page on TrustLinkTN instead: no bio line, the e-mail check is the
+ * status, and the tag once verified is "Vérifiée sur TrustLinkTN".
  */
-export function DoneStoreScene({ handle, platform, code, verification }: DoneStoreSceneProps) {
+export function DoneStoreScene({
+  handle,
+  native = false,
+  platform,
+  code,
+  verification,
+}: DoneStoreSceneProps) {
   const t = useTranslations("signup.monitor");
   const checking = verification === "checking";
   const verified = verification === "verified";
   const showCode = Boolean(code) && (checking || verified);
   return (
     <div data-scene="done-store" className="flex flex-col gap-4">
-      <SceneTitle>{t.rich("doneStore.title", titleTags)}</SceneTitle>
+      <SceneTitle>
+        {native
+          ? t.rich("doneStore.native.title", titleTags)
+          : t.rich("doneStore.title", titleTags)}
+      </SceneTitle>
 
       <div
         data-slot="store-mock"
@@ -63,7 +80,7 @@ export function DoneStoreScene({ handle, platform, code, verification }: DoneSto
           <span className="flex min-w-0 flex-col gap-[3px]">
             <span className="flex min-w-0 items-center gap-2 text-[14.5px] font-bold">
               <Mono data-slot="handle" className="truncate font-sans">
-                @{handle}
+                {native ? handle : `@${handle}`}
               </Mono>
               {verified ? (
                 <span
@@ -74,7 +91,7 @@ export function DoneStoreScene({ handle, platform, code, verification }: DoneSto
                   )}
                 >
                   <Icon name="check" size={11} strokeWidth={3.4} />
-                  {t("doneStore.verified")}
+                  {native ? t("doneStore.native.verified") : t("doneStore.verified")}
                 </span>
               ) : null}
             </span>
@@ -87,23 +104,25 @@ export function DoneStoreScene({ handle, platform, code, verification }: DoneSto
         </span>
         <span className="flex flex-col gap-1.5 text-[13px] leading-[1.5] text-screen-muted">
           <span>{t("doneStore.bio")}</span>
-          <span className="flex items-center gap-2">
-            {t("doneStore.bioLabel")}
-            <span
-              data-slot="bio-code"
-              className={cn(
-                "rounded-tag border border-dashed px-2 py-0.5 font-semibold",
-                "transition-[color,border-color] duration-400",
-                verified
-                  ? "border-mint/60 text-mint"
-                  : checking
-                    ? "border-red-hi/60 text-red-hi"
-                    : "border-white/20 text-screen-faint",
-              )}
-            >
-              {showCode ? <Mono>{code}</Mono> : t("doneStore.bioWaiting")}
+          {native ? null : (
+            <span className="flex items-center gap-2">
+              {t("doneStore.bioLabel")}
+              <span
+                data-slot="bio-code"
+                className={cn(
+                  "rounded-tag border border-dashed px-2 py-0.5 font-semibold",
+                  "transition-[color,border-color] duration-400",
+                  verified
+                    ? "border-mint/60 text-mint"
+                    : checking
+                      ? "border-red-hi/60 text-red-hi"
+                      : "border-white/20 text-screen-faint",
+                )}
+              >
+                {showCode ? <Mono>{code}</Mono> : t("doneStore.bioWaiting")}
+              </span>
             </span>
-          </span>
+          )}
         </span>
       </div>
 
@@ -116,11 +135,15 @@ export function DoneStoreScene({ handle, platform, code, verification }: DoneSto
         )}
       >
         {checking ? <Spinner size={14} /> : null}
-        {t(`doneStore.status.${verification}`)}
+        {native
+          ? t(
+              `doneStore.native.status.${verification === "pending_review" ? "idle" : verification}`,
+            )
+          : t(`doneStore.status.${verification}`)}
       </span>
 
       <p className="m-0 tl-up4 text-[13px] leading-[1.5] text-screen-faint">
-        {t("doneStore.note")}
+        {native ? t("doneStore.native.note") : t("doneStore.note")}
       </p>
     </div>
   );

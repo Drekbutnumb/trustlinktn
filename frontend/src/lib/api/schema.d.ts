@@ -202,17 +202,24 @@ export interface paths {
         /**
          * Sign-up step 3: create the account
          * @description Anyone holding a sign-up token. Creates the account and signs in (`is_new`: true;
-         *     web gets the refresh cookie). Store accounts also get their store verification code
-         *     (`store_challenge`). A confirmation email is sent; the account works before it.
+         *     web gets the refresh cookie). A store with a page elsewhere (`store_kind` "page", or
+         *     omitted with a `store_url`) also gets its verification code (`store_challenge`). A
+         *     store born here (`store_kind` "here" + `store_name`) gets its page on TrustLinkTN
+         *     (`native_store`), verified once the e-mail is confirmed (`POST /auth/email/verify` or
+         *     `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
          *
          *     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
          *     account_exists`, `409 nickname_taken`, `409 email_taken`, `409
-         *     store_already_verified`, `422 full_name_invalid`, `422 nickname_invalid`, `422
+         *     store_already_verified`, `409 store_name_taken` (too close to a verified store's name
+         *     or handle), `422 full_name_invalid`, `422 nickname_invalid`, `422
          *     nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
          *     email_invalid`, `422 password_too_short`, `422 password_too_long`, `422
          *     password_too_common`, `422 password_contains_personal` (nickname or phone digits),
          *     `422 store_url_required`, `422 not_a_store`, `422 profile_link_needed`, `422
-         *     invalid_identifier` (store link not understood).
+         *     invalid_identifier` (store link not understood), `422 store_url_not_allowed` (a link
+         *     with "here"), `422 store_name_required`, `422 store_name_invalid` (3 to
+         *     `store_name_max_length` characters), `422 phone_number_not_allowed` / `422
+         *     accusation_not_allowed` (in the store name; `field`: "store_name").
          */
         post: operations["signup"];
         delete?: never;
@@ -349,12 +356,38 @@ export interface paths {
          * Confirm the email address
          * @description Anyone with the link (no sign-in needed): the web page `/verify-email?token=...`
          *     posts the token. Opening a link again after the address is confirmed answers
-         *     success too.
+         *     success too. `native_store_verified`: the account's store born here is verified.
          *
          *     Errors: `400 email_token_invalid` (unknown, used, expired or replaced by a newer
          *     link, or the account's email changed since).
          */
         post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the email address with its code
+         * @description Signed in (suspended accounts too). The 6-digit code of the newest confirmation
+         *     email (same lifetime as its link). Same result as the link: the address is confirmed
+         *     and the account's store born here is verified (`native_store_verified`).
+         *
+         *     Errors: `400 email_code_invalid` (wrong, used, expired or replaced by a newer email),
+         *     `400 no_email`, `409 email_already_verified`, `429 rate_limited` (5 tries per account
+         *     per hour).
+         */
+        post: operations["verifyEmailCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -372,7 +405,8 @@ export interface paths {
         put?: never;
         /**
          * Send a new email confirmation link
-         * @description Signed in (suspended accounts too). Emails a new link; older links stop working.
+         * @description Signed in (suspended accounts too). Emails a new link and code; older ones stop
+         *     working.
          *
          *     Errors: `400 no_email`, `409 email_already_verified`, `429 rate_limited` (setting
          *     `email_resend_per_user_hour`), `503 email_unavailable` (the email server did not
@@ -415,6 +449,27 @@ export interface paths {
          *     "display_name"` and the spans. `display_name: null` removes it (a pseudonym shows).
          */
         patch: operations["updateMe"];
+        trace?: never;
+    };
+    "/api/v1/me/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My counters (menu badges, bell)
+         * @description Signed-in user (a suspended account too: it can still answer its disputes). One call
+         *     for every number the app frame shows; read it on each page load.
+         */
+        get: operations["getMyCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/sanctions": {
@@ -1025,7 +1080,8 @@ export interface paths {
          * @description Signed-in, active user. Returns a code to put in the store's bio (or reuses your
          *     open verification of that store) and the store as recognised from the link.
          *
-         *     Errors: `422 not_a_store` (not a store profile link), `422 profile_link_needed`
+         *     Errors: `422 not_a_store` (not a store profile link, or a store page on TrustLinkTN:
+         *     those are verified by the e-mail), `422 profile_link_needed`
          *     (a share or listing link: send the store's own profile link), `422
          *     invalid_identifier`, `409
          *     store_already_verified` (another account owns it: a moderator handles changes).
@@ -1074,8 +1130,9 @@ export interface paths {
          * @description The user who started the verification. Queues an automatic check of the public
          *     bio and returns the verification; poll `getStoreVerification` for the result.
          *
-         *     Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator),
-         *     `400 too_many_checks` (upload a screenshot instead).
+         *     Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator, or
+         *     a store born on TrustLinkTN: confirm the e-mail instead), `400 too_many_checks`
+         *     (upload a screenshot instead).
          */
         post: operations["runStoreCheck"];
         delete?: never;
@@ -1187,8 +1244,9 @@ export interface paths {
         };
         /**
          * My verified stores
-         * @description Signed-in, active user. Stores you verified. Lapsed verifications are listed too
-         *     (active=false) so the owner can re-verify.
+         * @description Signed-in, active user. Stores you verified, with how (`verification_kind`).
+         *     Lapsed verifications are listed too (active=false) so the owner can re-verify. A store
+         *     born on TrustLinkTN (native) never lapses (`valid_until` null).
          */
         get: operations["listMyStores"];
         put?: never;
@@ -1315,6 +1373,202 @@ export interface paths {
          *     Errors: `403 not_store_owner`, `404 not_found` (unknown store or no number).
          */
         delete: operations["removeBusinessPhone"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store: verification and set-up
+         * @description Signed-in user. Where the account's store stands: its verification (code, e-mail,
+         *     screenshot, moderator), what verification unlocks, the four set-up steps, the store's state.
+         *     A buyer account answers `kind: null`.
+         */
+        get: operations["getMyStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/qr.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * QR code of my open store's page
+         * @description The store owner, once the store is open. PNG QR code to the store's public page (the
+         *     open screen's "À partager"; print it, put it on parcels).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`.
+         */
+        get: operations["getMyStoreQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/skip-first-product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open without a product for now
+         * @description The store owner. "Passer pour l'instant": the fourth step counts as done (skipped).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        post: operations["skipFirstProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the store
+         * @description The store owner. "Lever le rideau": the store goes from `in_preparation` to `open` and
+         *     buyers can order.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 setup_incomplete` (with the missing
+         *     steps in the message), `409 already_open`.
+         */
+        post: operations["openMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's details
+         * @description The store owner (verified or not: the set-up can start before verification). Empty
+         *     fields until saved.
+         *
+         *     Errors: `404 no_store`.
+         */
+        get: operations["getMyStoreDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my store's details
+         * @description The store owner. Saves the fields sent (every change is logged).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
+         *     `422 unknown_code` (with `field`), `422 too_many_hashtags`, `422 hashtag_invalid`,
+         *     `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with `field`, and `index`
+         *     for a hashtag or a FAQ line), `422 maps_link_invalid`, `422 shop_hours_invalid`,
+         *     `422 media_not_found` (not a finished upload of mine), `422 name_too_long`,
+         *     `422 too_many_faq`, `422 return_policy_conflict` (a ready rule and own words together).
+         */
+        patch: operations["updateMyStoreDetails"];
+        trace?: never;
+    };
+    "/api/v1/me/store/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's delivery
+         * @description The store owner. Errors: `404 no_store`.
+         */
+        get: operations["getMyStoreDelivery"];
+        /**
+         * Set my store's delivery
+         * @description The store owner. Replaces the whole delivery set-up (zones included).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
+         *     `422 unknown_code` (with `field`), `422 fee_required` (the plan needs its fee: `flat` the
+         *     flat fee, `flat_south` both fees, `per_governorate` a zone and a fee for each served
+         *     zone), `422 zone_duplicate`.
+         */
+        put: operations["setMyStoreDelivery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{profile_id}/delivery-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What delivery to a governorate costs
+         * @description Anyone. The store's delivery to that governorate (served, fee, delay, modes).
+         *
+         *     Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code`.
+         */
+        get: operations["getDeliveryQuote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Store lists
+         * @description Anyone. The lists of the store set-up and pages, active rows only, in their order.
+         */
+        get: operations["getStoreReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2553,7 +2807,9 @@ export interface paths {
          *     a WhatsApp message with a confirmation link to send to the buyer.
          *
          *     Errors: `403 store_required`, `422 not_your_store`, `422 own_number`, `422
-         *     invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`.
+         *     invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`, `409
+         *     new_store_order_limit` (a store born here: `open_orders_max` open orders until
+         *     `finished_orders_to_unlock` are delivered).
          */
         post: operations["createOrder"];
         delete?: never;
@@ -6458,6 +6714,14 @@ export interface components {
             /** Suggested Target Confirmed */
             suggested_target_confirmed: boolean;
         };
+        /** CategoryRef */
+        CategoryRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Parent */
+            parent: string | null;
+        };
         /** ChallengeOut */
         ChallengeOut: {
             /**
@@ -6508,6 +6772,8 @@ export interface components {
             url: string;
             /** Verified */
             verified: boolean;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
         };
         /** CheckOut */
         CheckOut: {
@@ -7291,6 +7557,22 @@ export interface components {
             /** Content Hidden */
             content_hidden: boolean;
         };
+        /**
+         * CountersOut
+         * @description The numbers of the app frame: the left menu's badges and the bell.
+         */
+        CountersOut: {
+            /** Notifications Unread */
+            notifications_unread: number;
+            /** Disputes To Answer */
+            disputes_to_answer: number;
+            /** Orders To Act */
+            orders_to_act: number;
+            /** Store To Do */
+            store_to_do: number | null;
+            /** Messages Unread */
+            messages_unread: number | null;
+        };
         /** CreatedOrderOut */
         CreatedOrderOut: {
             order: components["schemas"]["OrderOut"];
@@ -7363,6 +7645,47 @@ export interface components {
             /** Reason Code */
             reason_code: string | null;
         };
+        /** DeliveryQuoteOut */
+        DeliveryQuoteOut: {
+            /** Governorate */
+            governorate: string;
+            /** Served */
+            served: boolean;
+            /** Fee */
+            fee: string | null;
+            /** Delay Days */
+            delay_days: number | null;
+            /** Modes */
+            modes: string[];
+        };
+        /** DeliveryZoneIO */
+        "DeliveryZoneIO-Input": {
+            /** Governorate */
+            governorate: string;
+            /**
+             * Served
+             * @default true
+             */
+            served: boolean;
+            /** Fee */
+            fee?: number | string | null;
+            /** Delay Days */
+            delay_days?: number | null;
+        };
+        /** DeliveryZoneIO */
+        "DeliveryZoneIO-Output": {
+            /** Governorate */
+            governorate: string;
+            /**
+             * Served
+             * @default true
+             */
+            served: boolean;
+            /** Fee */
+            fee?: string | null;
+            /** Delay Days */
+            delay_days?: number | null;
+        };
         /** DevMessageOut */
         DevMessageOut: {
             /**
@@ -7416,6 +7739,15 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** EmailCodeIn */
+        EmailCodeIn: {
+            /**
+             * Code
+             * @description the 6-digit code of the email
+             * @example 482913
+             */
+            code: string;
+        };
         /** EmailResendOut */
         EmailResendOut: {
             /**
@@ -7439,6 +7771,11 @@ export interface components {
              * @default true
              */
             verified: boolean;
+            /**
+             * Native Store Verified
+             * @default false
+             */
+            native_store_verified: boolean;
         };
         /** EntryIn */
         EntryIn: {
@@ -7642,6 +7979,13 @@ export interface components {
             /** Reasons */
             reasons: components["schemas"]["FeedReasonOut"][];
         };
+        /** FaqItem */
+        FaqItem: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
         /** FastTrackOut */
         FastTrackOut: {
             /** Fast Tracked At */
@@ -7699,6 +8043,21 @@ export interface components {
              * @example +216 20 123 456
              */
             phone: string;
+        };
+        /** GovernorateRef */
+        GovernorateRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "north" | "centre" | "south";
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
         };
         /** HealthReport */
         HealthReport: {
@@ -7834,6 +8193,24 @@ export interface components {
             attempts: number;
             /** Last Error */
             last_error: string | null;
+        };
+        /** LabelledRef */
+        LabelledRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /**
+         * Labels
+         * @description One text in the three languages of the app (the web app shows its locale's).
+         */
+        Labels: {
+            /** Fr */
+            fr: string;
+            /** Ar */
+            ar: string;
+            /** En */
+            en: string;
         };
         /** LiftIn */
         LiftIn: {
@@ -8021,6 +8398,19 @@ export interface components {
             height: number | null;
             facts?: components["schemas"]["MediaFactsOut"] | null;
         };
+        /**
+         * MediaRef
+         * @description A picture of the store (logo, cover): the media id and a short-lived URL to show it.
+         */
+        MediaRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+        };
         /** MediaUploadIn */
         MediaUploadIn: {
             /**
@@ -8068,6 +8458,8 @@ export interface components {
             url: string;
             /** Verified */
             verified: boolean;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
         };
         /**
          * ModAuthorOut
@@ -8449,17 +8841,34 @@ export interface components {
              * Format: date-time
              */
             verified_since: string;
-            /**
-             * Valid Until
-             * Format: date-time
-             */
-            valid_until: string;
+            /** Valid Until */
+            valid_until: string | null;
             /** Active */
             active: boolean;
             /** Badge */
             badge: string;
+            /**
+             * Verification Kind
+             * @enum {string}
+             */
+            verification_kind: "social" | "native";
             /** Business Phone */
             business_phone: string | null;
+        };
+        /**
+         * NativeStoreOut
+         * @description A store born here (store_kind 'here'): its page on TrustLinkTN, verified once the
+         *     account's e-mail is confirmed (`POST /auth/email/verify`).
+         */
+        NativeStoreOut: {
+            /** Profile Id */
+            profile_id: string;
+            /** Slug */
+            slug: string;
+            /** Url */
+            url: string;
+            /** Name */
+            name: string;
         };
         /** NicknameAvailableOut */
         NicknameAvailableOut: {
@@ -9362,15 +9771,17 @@ export interface components {
              */
             badge: string;
             /**
+             * Verification Kind
+             * @enum {string}
+             */
+            verification_kind: "social" | "native";
+            /**
              * Verified Since
              * Format: date-time
              */
             verified_since: string;
-            /**
-             * Verified Until
-             * Format: date-time
-             */
-            verified_until: string;
+            /** Verified Until */
+            verified_until: string | null;
             /** Business Phone */
             business_phone: string | null;
             /** Other Stores */
@@ -9895,6 +10306,13 @@ export interface components {
              */
             created_at: string;
         };
+        /** ReturnPolicyRef */
+        ReturnPolicyRef: {
+            /** Code */
+            code: string;
+            title: components["schemas"]["Labels"];
+            text: components["schemas"]["Labels"];
+        };
         /** RevealPhoneOut */
         RevealPhoneOut: {
             /**
@@ -10120,6 +10538,39 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** SetupStepOut */
+        SetupStepOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "identity" | "delivery" | "returns" | "first_product";
+            /** Done */
+            done: boolean;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
+        };
+        /**
+         * ShopHours
+         * @description Opening hours: per day a list of [open, close] in 24 h "HH:MM", or by appointment.
+         */
+        ShopHours: {
+            /**
+             * Days
+             * @default {}
+             */
+            days: {
+                [key: string]: string[][];
+            };
+            /**
+             * Appointment
+             * @default false
+             */
+            appointment: boolean;
+        };
         /** SideOut */
         SideOut: {
             /** Under Review */
@@ -10207,9 +10658,19 @@ export interface components {
             account_type: "buyer" | "store";
             /**
              * Store Url
-             * @description store accounts: the store's profile link (verification starts now)
+             * @description store accounts with a page elsewhere: the store's profile link (verification starts now)
              */
             store_url?: string | null;
+            /**
+             * Store Kind
+             * @description store accounts: 'page' = it has a page elsewhere (store_url required); 'here' = a store born on TrustLinkTN (store_name required; verified by the e-mail). Omitted with a store_url = 'page'
+             */
+            store_kind?: ("page" | "here") | null;
+            /**
+             * Store Name
+             * @description store born here: its name (must not look like a verified store's)
+             */
+            store_name?: string | null;
             /**
              * Language
              * @default fr
@@ -10269,6 +10730,7 @@ export interface components {
              */
             email_verification_sent: boolean;
             store_challenge?: components["schemas"]["SignupChallengeOut"] | null;
+            native_store?: components["schemas"]["NativeStoreOut"] | null;
         };
         /** SignupStartIn */
         SignupStartIn: {
@@ -10531,6 +10993,8 @@ export interface components {
             display_name: string;
             /** Verified */
             verified: boolean;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
             /** Verified Since */
             verified_since: string | null;
             /** Followers */
@@ -10550,6 +11014,139 @@ export interface components {
             /** Posts */
             posts: number;
         };
+        /** StoreDeliveryIn */
+        StoreDeliveryIn: {
+            /** Ships From */
+            ships_from?: string | null;
+            /**
+             * Modes
+             * @default []
+             */
+            modes: string[];
+            /** Fee Plan */
+            fee_plan?: string | null;
+            /** Flat Fee */
+            flat_fee?: number | string | null;
+            /** South Fee */
+            south_fee?: number | string | null;
+            /** Default Delay Days */
+            default_delay_days?: number | null;
+            /**
+             * Zones
+             * @default []
+             */
+            zones: components["schemas"]["DeliveryZoneIO-Input"][];
+        };
+        /** StoreDeliveryOut */
+        StoreDeliveryOut: {
+            /** Ships From */
+            ships_from?: string | null;
+            /**
+             * Modes
+             * @default []
+             */
+            modes: string[];
+            /** Fee Plan */
+            fee_plan?: string | null;
+            /** Flat Fee */
+            flat_fee?: string | null;
+            /** South Fee */
+            south_fee?: string | null;
+            /** Default Delay Days */
+            default_delay_days?: number | null;
+            /**
+             * Zones
+             * @default []
+             */
+            zones: components["schemas"]["DeliveryZoneIO-Output"][];
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * StoreDetailsIn
+         * @description Send only the fields to change; `null` clears a field. Texts follow the community rules
+         *     (no phone number, no label word).
+         */
+        StoreDetailsIn: {
+            /** Name */
+            name?: string | null;
+            /** Tagline */
+            tagline?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Store Type */
+            store_type?: string | null;
+            /** Categories */
+            categories?: string[] | null;
+            /** Hashtags */
+            hashtags?: string[] | null;
+            /** Has Shop */
+            has_shop?: boolean | null;
+            /** Shop Address */
+            shop_address?: string | null;
+            /** Shop Governorate */
+            shop_governorate?: string | null;
+            shop_hours?: components["schemas"]["ShopHours"] | null;
+            /** Maps Url */
+            maps_url?: string | null;
+            /** Logo Media Id */
+            logo_media_id?: string | null;
+            /** Cover Media Id */
+            cover_media_id?: string | null;
+            /** Tint */
+            tint?: string | null;
+            /** Layout */
+            layout?: string | null;
+            /** Faq */
+            faq?: components["schemas"]["FaqItem"][] | null;
+            /** Return Policy */
+            return_policy?: string | null;
+            /** Return Policy Text */
+            return_policy_text?: string | null;
+        };
+        /** StoreDetailsOut */
+        StoreDetailsOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string | null;
+            /** Tagline */
+            tagline: string | null;
+            /** Description */
+            description: string | null;
+            /** Store Type */
+            store_type: string | null;
+            /** Categories */
+            categories: string[];
+            /** Hashtags */
+            hashtags: string[];
+            /** Has Shop */
+            has_shop: boolean | null;
+            /** Shop Address */
+            shop_address: string | null;
+            /** Shop Governorate */
+            shop_governorate: string | null;
+            shop_hours: components["schemas"]["ShopHours"] | null;
+            /** Maps Url */
+            maps_url: string | null;
+            logo: components["schemas"]["MediaRef"] | null;
+            cover: components["schemas"]["MediaRef"] | null;
+            /** Tint */
+            tint: string | null;
+            /** Layout */
+            layout: string | null;
+            /** Faq */
+            faq: components["schemas"]["FaqItem"][];
+            /** Return Policy */
+            return_policy: string | null;
+            /** Return Policy Text */
+            return_policy_text: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
         /**
          * StoreFactsOut
          * @description Public fact sheet of a store. Facts only, never a verdict.
@@ -10557,6 +11154,8 @@ export interface components {
         StoreFactsOut: {
             /** Owner Verified */
             owner_verified: boolean;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
             /** Verified Since */
             verified_since: string | null;
             /** First Seen */
@@ -10619,6 +11218,22 @@ export interface components {
             can_follow: boolean;
             posts: components["schemas"]["Page_PostCardOut_"];
         };
+        /** StoreProfileOut */
+        StoreProfileOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+            /** Url */
+            url: string;
+            /** Name */
+            name: string | null;
+        };
         /**
          * StoreRefOut
          * @description A store (public entity): shown instead of the person who runs it.
@@ -10637,6 +11252,59 @@ export interface components {
             url: string;
             /** Verified */
             verified: boolean;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
+        };
+        /** StoreReferenceOut */
+        StoreReferenceOut: {
+            /** Store Types */
+            store_types: components["schemas"]["StoreTypeRef"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryRef"][];
+            /** Governorates */
+            governorates: components["schemas"]["GovernorateRef"][];
+            /** Return Policies */
+            return_policies: components["schemas"]["ReturnPolicyRef"][];
+            /** Delivery Modes */
+            delivery_modes: components["schemas"]["LabelledRef"][];
+            /** Fee Plans */
+            fee_plans: components["schemas"]["LabelledRef"][];
+            /** Tints */
+            tints: string[];
+            /** Layouts */
+            layouts: string[];
+            /** Limits */
+            limits: {
+                [key: string]: unknown;
+            };
+        };
+        /** StoreSetupOut */
+        StoreSetupOut: {
+            /** Kind */
+            kind: ("page" | "here") | null;
+            profile: components["schemas"]["StoreProfileOut"] | null;
+            verification: components["schemas"]["VerificationOut"];
+            /** Locked Actions */
+            locked_actions: string[];
+            /** Available Actions */
+            available_actions: string[];
+            /** Steps */
+            steps: components["schemas"]["SetupStepOut"][];
+            /** Ready To Open */
+            ready_to_open: boolean;
+            /** Status */
+            status: string;
+            /** Opened At */
+            opened_at?: string | null;
+            /** Page Url */
+            page_url?: string | null;
+        };
+        /** StoreTypeRef */
+        StoreTypeRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            hint: components["schemas"]["Labels"] | null;
         };
         /** StoreViewerOut */
         StoreViewerOut: {
@@ -10955,11 +11623,46 @@ export interface components {
             handle: string | null;
             /** Url */
             url: string;
+            /** Valid Until */
+            valid_until: string | null;
             /**
-             * Valid Until
-             * Format: date-time
+             * Verification Kind
+             * @enum {string}
              */
-            valid_until: string;
+            verification_kind: "social" | "native";
+        };
+        /** VerificationOut */
+        VerificationOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "pending" | "checking" | "review" | "refused" | "expired" | "verified";
+            /** Kind */
+            kind: ("social" | "native") | null;
+            /** Method */
+            method: ("bio_code" | "screenshot" | "email") | null;
+            /** Challenge Id */
+            challenge_id: string | null;
+            /** Code */
+            code: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Attempts
+             * @default 0
+             */
+            attempts: number;
+            /** Last Check Result */
+            last_check_result?: string | null;
+            /** Email Hint */
+            email_hint?: string | null;
+            /** Verified At */
+            verified_at?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Refused Reason */
+            refused_reason?: string | null;
         };
         /** ViewOut */
         ViewOut: {
@@ -11729,6 +12432,48 @@ export interface operations {
             };
         };
     };
+    verifyEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailVerifyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     resendEmailVerification: {
         parameters: {
             query?: never;
@@ -11825,6 +12570,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountersOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -13340,6 +14123,399 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSetupOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    skipFirstProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSetupOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    openMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSetupOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDetailsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyStoreDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDetailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDetailsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setMyStoreDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeliveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreDeliveryOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getDeliveryQuote: {
+        parameters: {
+            query: {
+                /** @description governorates code */
+                governorate: string;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryQuoteOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreReferenceOut"];
+                };
             };
             /** @description Error: see `error.code` */
             "4XX": {

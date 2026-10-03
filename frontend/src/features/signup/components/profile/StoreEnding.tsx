@@ -3,14 +3,16 @@
 /**
  * The store's ending (drawing: "Vérifiez votre boutique"): paste the TL code in the store's
  * bio, then "Vérifier maintenant" (our robot reads the public page, api map 6.1). Found: the
- * account is the store's verified owner. Not found: say so, retry, or send a screenshot for a
- * moderator. "Plus tard" leaves it for later (the code stays valid until it expires).
+ * account is the store's verified owner. Not found: say so and retry. Whatever happens before,
+ * "Pas possible ? Importez une capture de votre page" imports a screenshot for a moderator
+ * (`ShotImport`). "Plus tard" and "Continuer" go to the set-up page (the code stays valid until
+ * it expires).
  */
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon, Mono, Spinner, VisuallyHidden } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { SignupChallenge } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { isDetectedPlatform } from "@/lib/scan";
@@ -18,8 +20,9 @@ import { cn } from "@/lib/utils";
 
 import { isProfileErrorCode, useErrorText } from "./errors";
 import styles from "./profile.module.css";
+import { ShotImport } from "./ShotImport";
 import { useNow } from "../../hooks/useNow";
-import type { StoreVerification } from "../../types";
+import type { StoreShot, StoreVerification } from "../../types";
 
 /** How long "Copié" stays on the button (drawing: 1.6 s). */
 export const COPIED_MS = 1600;
@@ -36,6 +39,12 @@ export interface StoreEndingProps {
   fallbackHandle?: string | null;
   verification: StoreVerification;
   onVerify: () => void;
+  /** The screenshot import (the flow's `shot` and its actions). */
+  shot: StoreShot;
+  onChooseShot: (file: File) => void;
+  onRemoveShot: () => void;
+  /** Hands the imported screenshot to the moderators; `true` once it went. */
+  onSubmitShot: () => Promise<boolean>;
 }
 
 export function StoreEnding({
@@ -43,8 +52,13 @@ export function StoreEnding({
   fallbackHandle = null,
   verification,
   onVerify,
+  shot,
+  onChooseShot,
+  onRemoveShot,
+  onSubmitShot,
 }: StoreEndingProps) {
   const t = useTranslations("signup.done.store");
+  const router = useRouter();
   const tKinds = useTranslations("scanner.detected.kinds");
   const tCommon = useTranslations("common");
   const errorText = useErrorText();
@@ -82,6 +96,10 @@ export function StoreEnding({
     copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
   }
 
+  async function continueWithShot() {
+    if (await onSubmitShot()) router.push(ROUTES.setup);
+  }
+
   const failedText =
     verification.message && isProfileErrorCode(verification.message)
       ? errorText(verification.message)
@@ -98,7 +116,7 @@ export function StoreEnding({
           <Icon name="check" size={16} strokeWidth={3} className="shrink-0" />
           <span>{handle ? t.rich("verified", { handle, ltr }) : t("verifiedNoHandle")}</span>
         </p>
-        <Link href={ROUTES.account} className={CTA_CLASS}>
+        <Link href={ROUTES.setup} className={CTA_CLASS}>
           <span aria-hidden="true" className="tl-shine" />
           {t("continue")}
         </Link>
@@ -114,7 +132,7 @@ export function StoreEnding({
           <Icon name="clock" size={16} strokeWidth={2.2} className="shrink-0" />
           {t("pendingReview")}
         </p>
-        <Link href={ROUTES.home} className={CTA_CLASS}>
+        <Link href={ROUTES.setup} className={CTA_CLASS}>
           <span aria-hidden="true" className="tl-shine" />
           {t("continueHome")}
         </Link>
@@ -133,12 +151,6 @@ export function StoreEnding({
               <Icon name="alert" size={16} strokeWidth={2.2} className="mt-0.5 shrink-0" />
               {failedText}
             </span>
-            <Link
-              href={ROUTES.storeVerification}
-              className="self-start ps-[26px] font-bold underline decoration-2 underline-offset-4"
-            >
-              {t("screenshot")}
-            </Link>
           </div>
         ) : null}
         <div className="flex gap-3">
@@ -159,7 +171,7 @@ export function StoreEnding({
                 ? tCommon("actions.retry")
                 : t("verify")}
           </button>
-          <Link href={ROUTES.home} className={SECONDARY_CLASS}>
+          <Link href={ROUTES.setup} className={SECONDARY_CLASS}>
             {t("later")}
           </Link>
         </div>
@@ -206,6 +218,14 @@ export function StoreEnding({
       <div aria-live="polite" className="flex flex-col gap-[18px]">
         {actions}
       </div>
+      {verified || status === "pending_review" ? null : (
+        <ShotImport
+          shot={shot}
+          onChoose={onChooseShot}
+          onRemove={onRemoveShot}
+          onContinue={() => void continueWithShot()}
+        />
+      )}
       {hours !== null ? (
         <span className="text-[13px] text-muted">{t("footer", { hours })}</span>
       ) : null}

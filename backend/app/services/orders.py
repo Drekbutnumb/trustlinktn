@@ -6,6 +6,8 @@
   confirmation link; confirming requires signing in with that number, so a
   confirmed order is a mutual record.
 - Status: pending_confirmation -> confirmed -> shipped -> delivered / refused / returned.
+- A store born on TrustLinkTN has a few open orders at most until some are delivered
+  (`409 new_store_order_limit`, services/native_store.py).
 - A refused or returned parcel gives a pre-filled claim draft.
 - The buyer (signed in with the order's number) sees their orders ("My orders") and
   answers "received" / "not received"; "not received" gives a pre-filled claim draft.
@@ -35,6 +37,7 @@ from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.inbox import notify_user
 from app.services.lookup import LookupResult, LookupService
+from app.services.native_store import check_order_limit
 from app.services.ownership import OwnershipService
 
 TRANSITIONS = {
@@ -135,6 +138,8 @@ class OrderService:
         carrier_code: str | None = None,
     ) -> CreatedOrder:
         store = await self._my_store(user, store_url)
+        # A new store born here: a few open orders until some are delivered (STO-3).
+        await check_order_limit(self.s, store.id)
         phone = normalize_phone(buyer_phone)
         clean_items, total = self._validate_items(items)
         method = await self.s.get(PaymentMethod, payment_method)

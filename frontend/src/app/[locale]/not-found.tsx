@@ -25,7 +25,7 @@ export default async function NotFound() {
           <h1 className="font-display text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm leading-relaxed text-muted">{t("text")}</p>
           <Link
-            href={ROUTES.home}
+            href={ROUTES.landing}
             className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-2 self-start")}
           >
             {tActions("backHome")}

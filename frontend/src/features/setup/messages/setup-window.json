@@ -1,0 +1,812 @@
+{
+  "fr": {
+    "setup": {
+      "window": {
+        "dialogLabel": "Vérifier votre boutique",
+        "kicker": "VÉRIFIER VOTRE BOUTIQUE",
+        "head": {
+          "page": "Une boutique qui a déjà une page",
+          "here": "Une boutique qui commence ici"
+        },
+        "steps": {
+          "code": {
+            "label": "Le code",
+            "todo": "à publier sur votre page",
+            "done": "publié",
+            "renew": "à renouveler"
+          },
+          "read": {
+            "label": "La lecture de votre page",
+            "idle": "automatique",
+            "checking": "en cours…",
+            "notfound": "code introuvable",
+            "found": "code trouvé",
+            "review": "chez un modérateur",
+            "taken": "à regarder ensemble",
+            "refused": "capture refusée"
+          },
+          "verified": {
+            "label": "C'est vérifié",
+            "todo": "votre badge",
+            "page": "propriétaire vérifié",
+            "here": "sur TrustLinkTN"
+          },
+          "email": {
+            "label": "Votre e-mail",
+            "todo": "le lien, ou le code du message",
+            "done": "confirmé"
+          }
+        },
+        "slip": {
+          "title": {
+            "page": "LA PAGE À VÉRIFIER",
+            "here": "VOTRE BOUTIQUE"
+          },
+          "note": {
+            "page": "Vérifiée par un code publié sur la page : seul son propriétaire peut le faire.",
+            "here": "Vérifiée par votre numéro (fait à l'inscription) et votre e-mail."
+          },
+          "platformHere": "TrustLinkTN",
+          "pageLine": "{platform} · <mono>{handle}</mono>"
+        },
+        "fallbackName": "Votre boutique",
+        "kickerStep": "ÉTAPE {n} SUR {total}",
+        "kickerDone": "C'EST FAIT",
+        "titles": {
+          "code": "Publiez ce code sur votre page.",
+          "checking": "Nous lisons votre page.",
+          "notfound": "Le code n'a pas été trouvé.",
+          "mail": "Confirmez votre e-mail.",
+          "done": "Votre boutique est vérifiée.",
+          "review": "Un modérateur regarde votre capture d'écran.",
+          "taken": "Cette page est déjà vérifiée par quelqu'un d'autre.",
+          "refused": "Un modérateur n'a pas accepté la capture.",
+          "renew": "Le code a expiré.",
+          "start": "Un code pour votre page."
+        },
+        "close": "Fermer",
+        "closeHint": "Plus tard (Échap)",
+        "later": "Plus tard",
+        "actions": {
+          "check": "Vérifier maintenant",
+          "checking": "Lecture…",
+          "retry": "Réessayer",
+          "send": "Envoyer au modérateur",
+          "confirm": "Confirmer",
+          "continue": "Passer à la mise en route",
+          "newCode": "Nouveau code",
+          "moderator": "Contacter un modérateur"
+        },
+        "hints": {
+          "code": "« Plus tard » garde votre compte comme celui d'un acheteur.",
+          "notfound": "Deux choix : réessayer, ou importer une capture.",
+          "mail": "Tapez les 6 chiffres du message.",
+          "done": "Il reste quatre choses à préparer avant de vendre."
+        },
+        "code": {
+          "intro": "Publiez ce code sur <strong>{page}</strong>, puis lancez la vérification. Nous lisons seulement votre page publique.",
+          "stub": "CODE",
+          "copy": "Copier",
+          "copied": "Copié ✓",
+          "ttl": "{hours} h {minutes}",
+          "valid": "valable",
+          "where": "OÙ LE METTRE",
+          "note": "Vous pouvez retirer le code de votre page dès que la vérification est faite."
+        },
+        "places": {
+          "bio": {
+            "title": "Dans la bio",
+            "text": "le plus simple : collez-le à la fin."
+          },
+          "post": {
+            "title": "Dans une publication",
+            "text": "une publication publique, même courte."
+          },
+          "description": {
+            "title": "Dans la description",
+            "text": "pour une boutique Tayara."
+          }
+        },
+        "checking": {
+          "title": "Lecture de votre page publique…",
+          "text": "Le scanner passe sur <ltr>{page}</ltr> et cherche le code <ltr>{code}</ltr>.",
+          "look": "Regardez à droite.",
+          "reads": {
+            "open": "Page publique ouverte",
+            "read": "Bio, publications et description lues",
+            "search": "Recherche du code <ltr>{code}</ltr>"
+          }
+        },
+        "notfound": {
+          "strong": "Nous n'avons pas trouvé le code sur votre page.",
+          "text": "Il faut parfois une minute pour qu'une bio soit à jour. Vérifiez qu'il est bien écrit, puis réessayez.",
+          "private": "VOTRE PAGE EST PRIVÉE, OU LE CODE NE PASSE PAS ?",
+          "shotText": "Importez une capture d'écran de votre page où l'on voit le code. Un modérateur la regarde, en moins de 24 heures."
+        },
+        "shot": {
+          "import": "Importer une capture de ma page",
+          "formats": "PNG ou JPG · {max} Mo au plus",
+          "ready": "{size} · importée ✓ · elle part au modérateur",
+          "sending": "{size} · envoi au modérateur… {percent} %",
+          "remove": "Retirer",
+          "sizeKo": "{size} Ko",
+          "sizeMo": "{size} Mo"
+        },
+        "mail": {
+          "text": "Votre boutique commence ici : sa vérification, c'est votre e-mail. Ouvrez le lien envoyé à <strong>{email}</strong>, ou tapez le code du message.",
+          "textNoHint": "Votre boutique commence ici : sa vérification, c'est votre e-mail. Ouvrez le lien du message, ou tapez son code.",
+          "group": "Le code reçu par e-mail",
+          "digit": "Chiffre {n} sur {total}",
+          "resend": "Renvoyer le message",
+          "resent": "renvoyé ✓",
+          "pre": "CE QUI A DÉJÀ ÉTÉ VÉRIFIÉ",
+          "preItems": {
+            "phone": {
+              "title": "Votre numéro",
+              "text": "confirmé par SMS, à l'inscription"
+            },
+            "name": {
+              "title": "Le nom « {name} »",
+              "text": "libre : il ne ressemble à aucune boutique vérifiée"
+            }
+          }
+        },
+        "done": {
+          "title": {
+            "page": "Vous êtes le propriétaire vérifié de {name}.",
+            "here": "{name} est vérifiée sur TrustLinkTN."
+          },
+          "text": {
+            "page": "Le code a été trouvé sur votre page. Vous pouvez le retirer. Tout ce qui est signalé contre cette page est maintenant rattaché à votre boutique.",
+            "here": "Ce badge vaut pour cette plateforme seulement : aucune page ailleurs n'a été vérifiée. Vous pourrez en ajouter une plus tard."
+          },
+          "badge": "VOTRE BADGE, PARTOUT",
+          "tag": {
+            "page": "Vérifiée",
+            "here": "Vérifiée sur TrustLinkTN"
+          },
+          "limits": "Pour commencer : {open} commandes en cours au plus. Après {finished} commandes terminées, il n'y a plus de limite.",
+          "unlocked": "CE QUI S'OUVRE POUR VOUS",
+          "seal": "VÉRIFIÉE · TRUSTLINKTN · VÉRIFIÉE ·"
+        },
+        "unlocks": {
+          "products": "Produits",
+          "orders": "Commandes",
+          "posts": "Annonces",
+          "report": "Signaler un acheteur",
+          "check": "Vérifier un acheteur",
+          "page": "Page publique"
+        },
+        "review": {
+          "text": "Réponse en moins de 24 heures, dans vos notifications. En attendant, vous pouvez acheter comme un acheteur.",
+          "how": {
+            "imported": {
+              "k": "Capture importée",
+              "v": "avec le code visible"
+            },
+            "looks": {
+              "k": "Un modérateur regarde",
+              "v": "moins de 24 heures"
+            },
+            "answer": {
+              "k": "La réponse arrive",
+              "v": "dans vos notifications"
+            }
+          }
+        },
+        "taken": {
+          "text": "Si c'est bien votre boutique (elle a changé de main, ou quelqu'un l'a prise), un modérateur regarde avec vous. Rien n'est automatique dans ce cas.",
+          "how": {
+            "other": {
+              "k": "Une autre page ?",
+              "v": "essayez avec la bonne"
+            },
+            "yours": {
+              "k": "C'est bien la vôtre ?",
+              "v": "écrivez à un modérateur"
+            },
+            "together": {
+              "k": "Il regarde avec vous",
+              "v": "rien n'est automatique ici"
+            }
+          }
+        },
+        "refused": {
+          "reason": "Sa raison : « {reason} »",
+          "text": "Prenez un nouveau code, publiez-le, puis relancez la vérification."
+        },
+        "renew": {
+          "renew": {
+            "strong": "Un code reste valable 48 heures.",
+            "text": "Prenez-en un nouveau, puis publiez-le sur votre page."
+          },
+          "start": {
+            "strong": "Votre page n'a pas encore de code.",
+            "text": "Prenez-en un, puis publiez-le sur votre page."
+          }
+        },
+        "mock": {
+          "title": {
+            "page": "VOTRE PAGE, VUE PAR LE SCANNER",
+            "here": "VOTRE PAGE SUR TRUSTLINKTN"
+          },
+          "description": "DESCRIPTION",
+          "soon": "badge à venir",
+          "note": {
+            "code": "Le code ira ici : {place}.",
+            "checking": "Le scanner lit la page, de haut en bas.",
+            "notfound": "Le scanner n'a pas vu le code sur la page.",
+            "done": "Code trouvé : le sceau est posé.",
+            "hereTodo": "Votre page est née ici : le badge arrive avec l'e-mail.",
+            "hereDone": "Le badge est posé sur votre page."
+          },
+          "place": {
+            "bio": "dans la bio",
+            "post": "dans une publication",
+            "description": "dans la description"
+          }
+        },
+        "errors": {
+          "email_code_invalid": "Code incorrect.",
+          "rate_limited": "Trop de demandes. Réessayez dans {time}.",
+          "rate_limited_later": "Trop de demandes. Réessayez plus tard.",
+          "seconds": "{n} s",
+          "minutes": "{n} min",
+          "too_many_checks": "Trop de lectures pour ce code : importez une capture.",
+          "challenge_expired": "Le code a expiré : prenez-en un nouveau.",
+          "challenge_closed": "Cette vérification est déjà chez un modérateur.",
+          "evidence_invalid": "La capture n'a pas été reçue. Importez-la de nouveau.",
+          "invalid_file_type": "Ce fichier n'est pas une image PNG ou JPG.",
+          "file_too_large": "Fichier trop lourd : {max} Mo au plus.",
+          "upload_failed": "L'envoi n'a pas abouti. Réessayez.",
+          "email_unavailable": "Le message n'a pas pu partir. Réessayez dans un moment.",
+          "no_email": "Ce compte n'a pas d'e-mail.",
+          "not_a_store": "Ce lien n'est pas une page de boutique.",
+          "profile_link_needed": "Il faut le lien de la page de la boutique, pas un lien de partage.",
+          "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "generic": "Une erreur est survenue. Réessayez dans un instant."
+        }
+      }
+    }
+  },
+  "ar": {
+    "setup": {
+      "window": {
+        "dialogLabel": "التحقق من متجرك",
+        "kicker": "التحقق من متجرك",
+        "head": {
+          "page": "متجر له صفحة من قبل",
+          "here": "متجر يبدأ هنا"
+        },
+        "steps": {
+          "code": {
+            "label": "الرمز",
+            "todo": "يُنشر على صفحتك",
+            "done": "منشور",
+            "renew": "يجب تجديده"
+          },
+          "read": {
+            "label": "قراءة صفحتك",
+            "idle": "تلقائية",
+            "checking": "جارية…",
+            "notfound": "لم يُعثر على الرمز",
+            "found": "عُثر على الرمز",
+            "review": "لدى مشرف",
+            "taken": "ننظر فيها معًا",
+            "refused": "رُفضت اللقطة"
+          },
+          "verified": {
+            "label": "تم التحقق",
+            "todo": "شارتك",
+            "page": "مالك تم التحقق منه",
+            "here": "على TrustLinkTN"
+          },
+          "email": {
+            "label": "بريدك الإلكتروني",
+            "todo": "الرابط، أو الرمز الموجود في الرسالة",
+            "done": "مؤكَّد"
+          }
+        },
+        "slip": {
+          "title": {
+            "page": "الصفحة المراد التحقق منها",
+            "here": "متجرك"
+          },
+          "note": {
+            "page": "يتم التحقق برمز يُنشر على الصفحة: وحده مالكها يستطيع ذلك.",
+            "here": "يتم التحقق برقمك (تم عند التسجيل) وببريدك الإلكتروني."
+          },
+          "platformHere": "TrustLinkTN",
+          "pageLine": "{platform} · <mono>{handle}</mono>"
+        },
+        "fallbackName": "متجرك",
+        "kickerStep": "الخطوة {n} من {total}",
+        "kickerDone": "تم",
+        "titles": {
+          "code": "انشر هذا الرمز على صفحتك.",
+          "checking": "نقرأ صفحتك.",
+          "notfound": "لم يُعثر على الرمز.",
+          "mail": "أكّد بريدك الإلكتروني.",
+          "done": "تم التحقق من متجرك.",
+          "review": "مشرف يراجع لقطة الشاشة التي أرسلتها.",
+          "taken": "هذه الصفحة تحقّق منها شخص آخر من قبل.",
+          "refused": "لم يقبل المشرف لقطة الشاشة.",
+          "renew": "انتهت صلاحية الرمز.",
+          "start": "رمز لصفحتك."
+        },
+        "close": "إغلاق",
+        "closeHint": "لاحقًا (Esc)",
+        "later": "لاحقًا",
+        "actions": {
+          "check": "تحقّق الآن",
+          "checking": "جارٍ القراءة…",
+          "retry": "إعادة المحاولة",
+          "send": "إرسال إلى المشرف",
+          "confirm": "تأكيد",
+          "continue": "الانتقال إلى التهيئة",
+          "newCode": "رمز جديد",
+          "moderator": "التواصل مع مشرف"
+        },
+        "hints": {
+          "code": "«لاحقًا» يُبقي حسابك حساب مشترٍ.",
+          "notfound": "خياران: إعادة المحاولة، أو استيراد لقطة شاشة.",
+          "mail": "اكتب الأرقام الستة الواردة في الرسالة.",
+          "done": "بقيت أربعة أشياء لتجهيزها قبل البيع."
+        },
+        "code": {
+          "intro": "انشر هذا الرمز على <strong>{page}</strong>، ثم شغّل التحقق. نقرأ صفحتك العامة فقط.",
+          "stub": "الرمز",
+          "copy": "نسخ",
+          "copied": "تم النسخ ✓",
+          "ttl": "{hours} س {minutes} د",
+          "valid": "صالح",
+          "where": "أين تضعه",
+          "note": "يمكنك حذف الرمز من صفحتك بمجرد انتهاء التحقق."
+        },
+        "places": {
+          "bio": {
+            "title": "في النبذة",
+            "text": "الأبسط: الصقه في آخرها."
+          },
+          "post": {
+            "title": "في منشور",
+            "text": "منشور عام، ولو كان قصيرًا."
+          },
+          "description": {
+            "title": "في الوصف",
+            "text": "لمتجر على Tayara."
+          }
+        },
+        "checking": {
+          "title": "جارٍ قراءة صفحتك العامة…",
+          "text": "يمرّ الماسح على <ltr>{page}</ltr> ويبحث عن الرمز <ltr>{code}</ltr>.",
+          "look": "انظر إلى اليسار.",
+          "reads": {
+            "open": "فُتحت الصفحة العامة",
+            "read": "قُرئت النبذة والمنشورات والوصف",
+            "search": "البحث عن الرمز <ltr>{code}</ltr>"
+          }
+        },
+        "notfound": {
+          "strong": "لم نعثر على الرمز في صفحتك.",
+          "text": "قد تحتاج النبذة إلى دقيقة لتتحدّث. تأكّد من كتابته بشكل صحيح، ثم أعد المحاولة.",
+          "private": "صفحتك خاصة، أو الرمز لا يمرّ؟",
+          "shotText": "استورد لقطة شاشة لصفحتك يظهر فيها الرمز. يراجعها مشرف في أقل من 24 ساعة."
+        },
+        "shot": {
+          "import": "استيراد لقطة شاشة لصفحتي",
+          "formats": "PNG أو JPG · {max} م.ب كحد أقصى",
+          "ready": "{size} · تم الاستيراد ✓ · ستُرسل إلى المشرف",
+          "sending": "{size} · جارٍ الإرسال إلى المشرف… {percent}٪",
+          "remove": "إزالة",
+          "sizeKo": "{size} ك.ب",
+          "sizeMo": "{size} م.ب"
+        },
+        "mail": {
+          "text": "متجرك يبدأ هنا: التحقق منه هو بريدك الإلكتروني. افتح الرابط المرسل إلى <strong>{email}</strong>، أو اكتب الرمز الموجود في الرسالة.",
+          "textNoHint": "متجرك يبدأ هنا: التحقق منه هو بريدك الإلكتروني. افتح الرابط الموجود في الرسالة، أو اكتب رمزها.",
+          "group": "الرمز المستلم عبر البريد الإلكتروني",
+          "digit": "الرقم {n} من {total}",
+          "resend": "إعادة إرسال الرسالة",
+          "resent": "أُعيد الإرسال ✓",
+          "pre": "ما تم التحقق منه",
+          "preItems": {
+            "phone": {
+              "title": "رقمك",
+              "text": "مؤكَّد برسالة SMS عند التسجيل"
+            },
+            "name": {
+              "title": "الاسم «{name}»",
+              "text": "متاح: لا يشبه أي متجر تم التحقق منه"
+            }
+          }
+        },
+        "done": {
+          "title": {
+            "page": "أنت المالك الذي تم التحقق منه لـ{name}.",
+            "here": "تم التحقق من {name} على TrustLinkTN."
+          },
+          "text": {
+            "page": "عُثر على الرمز في صفحتك. يمكنك حذفه. كل ما يُبلَّغ عنه بخصوص هذه الصفحة أصبح مرتبطًا بمتجرك.",
+            "here": "هذه الشارة صالحة لهذه المنصة فقط: لم يتم التحقق من أي صفحة في مكان آخر. يمكنك إضافة صفحة لاحقًا."
+          },
+          "badge": "شارتك، في كل مكان",
+          "tag": {
+            "page": "تم التحقق",
+            "here": "تم التحقق على TrustLinkTN"
+          },
+          "limits": "للبداية: {open} طلبات جارية كحد أقصى. بعد {finished} طلبات مكتملة، لا يبقى أي حد.",
+          "unlocked": "ما يُفتح لك",
+          "seal": "تم التحقق · TRUSTLINKTN · تم التحقق ·"
+        },
+        "unlocks": {
+          "products": "المنتجات",
+          "orders": "الطلبات",
+          "posts": "الإعلانات",
+          "report": "الإبلاغ عن مشترٍ",
+          "check": "التحقق من مشترٍ",
+          "page": "الصفحة العامة"
+        },
+        "review": {
+          "text": "الرد في أقل من 24 ساعة، في إشعاراتك. في الأثناء، يمكنك الشراء مثل أي مشترٍ.",
+          "how": {
+            "imported": {
+              "k": "تم استيراد اللقطة",
+              "v": "والرمز ظاهر فيها"
+            },
+            "looks": {
+              "k": "مشرف يراجع",
+              "v": "أقل من 24 ساعة"
+            },
+            "answer": {
+              "k": "يصل الرد",
+              "v": "في إشعاراتك"
+            }
+          }
+        },
+        "taken": {
+          "text": "إن كان المتجر متجرك فعلًا (انتقل إلى مالك آخر، أو استولى عليه أحدهم)، يراجع مشرف الأمر معك. لا شيء تلقائي في هذه الحالة.",
+          "how": {
+            "other": {
+              "k": "صفحة أخرى؟",
+              "v": "جرّب بالصفحة الصحيحة"
+            },
+            "yours": {
+              "k": "هل هي صفحتك فعلًا؟",
+              "v": "راسل مشرفًا"
+            },
+            "together": {
+              "k": "يراجع معك",
+              "v": "لا شيء تلقائي هنا"
+            }
+          }
+        },
+        "refused": {
+          "reason": "السبب: «{reason}»",
+          "text": "خذ رمزًا جديدًا، انشره، ثم أعد تشغيل التحقق."
+        },
+        "renew": {
+          "renew": {
+            "strong": "يبقى الرمز صالحًا لمدة 48 ساعة.",
+            "text": "خذ رمزًا جديدًا، ثم انشره على صفحتك."
+          },
+          "start": {
+            "strong": "لا يوجد رمز لصفحتك بعد.",
+            "text": "خذ رمزًا، ثم انشره على صفحتك."
+          }
+        },
+        "mock": {
+          "title": {
+            "page": "صفحتك، كما يراها الماسح",
+            "here": "صفحتك على TrustLinkTN"
+          },
+          "description": "الوصف",
+          "soon": "الشارة قادمة",
+          "note": {
+            "code": "سيوضع الرمز هنا: {place}.",
+            "checking": "يقرأ الماسح الصفحة من الأعلى إلى الأسفل.",
+            "notfound": "لم يرَ الماسح الرمز على الصفحة.",
+            "done": "عُثر على الرمز: وُضع الختم.",
+            "hereTodo": "وُلدت صفحتك هنا: تصل الشارة مع البريد الإلكتروني.",
+            "hereDone": "وُضعت الشارة على صفحتك."
+          },
+          "place": {
+            "bio": "في النبذة",
+            "post": "في منشور",
+            "description": "في الوصف"
+          }
+        },
+        "errors": {
+          "email_code_invalid": "رمز غير صحيح.",
+          "rate_limited": "طلبات كثيرة جدًا. أعد المحاولة بعد {time}.",
+          "rate_limited_later": "طلبات كثيرة جدًا. أعد المحاولة لاحقًا.",
+          "seconds": "{n} ث",
+          "minutes": "{n} د",
+          "too_many_checks": "قراءات كثيرة لهذا الرمز: استورد لقطة شاشة.",
+          "challenge_expired": "انتهت صلاحية الرمز: خذ رمزًا جديدًا.",
+          "challenge_closed": "هذا التحقق لدى مشرف بالفعل.",
+          "evidence_invalid": "لم تُستلم اللقطة. استوردها من جديد.",
+          "invalid_file_type": "هذا الملف ليس صورة PNG أو JPG.",
+          "file_too_large": "الملف كبير جدًا: {max} م.ب كحد أقصى.",
+          "upload_failed": "لم يكتمل الإرسال. أعد المحاولة.",
+          "email_unavailable": "تعذّر إرسال الرسالة. أعد المحاولة بعد قليل.",
+          "no_email": "لا يوجد بريد إلكتروني لهذا الحساب.",
+          "not_a_store": "هذا الرابط ليس صفحة متجر.",
+          "profile_link_needed": "نحتاج رابط صفحة المتجر، لا رابط مشاركة.",
+          "network_error": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+          "generic": "حدث خطأ. أعد المحاولة بعد قليل."
+        }
+      }
+    }
+  },
+  "en": {
+    "setup": {
+      "window": {
+        "dialogLabel": "Verify your store",
+        "kicker": "VERIFY YOUR STORE",
+        "head": {
+          "page": "A store that already has a page",
+          "here": "A store that starts here"
+        },
+        "steps": {
+          "code": {
+            "label": "The code",
+            "todo": "to post on your page",
+            "done": "posted",
+            "renew": "to renew"
+          },
+          "read": {
+            "label": "Reading your page",
+            "idle": "automatic",
+            "checking": "in progress…",
+            "notfound": "code not found",
+            "found": "code found",
+            "review": "with a moderator",
+            "taken": "to look at together",
+            "refused": "screenshot refused"
+          },
+          "verified": {
+            "label": "It's verified",
+            "todo": "your badge",
+            "page": "verified owner",
+            "here": "on TrustLinkTN"
+          },
+          "email": {
+            "label": "Your e-mail",
+            "todo": "the link, or the code in the message",
+            "done": "confirmed"
+          }
+        },
+        "slip": {
+          "title": {
+            "page": "THE PAGE TO VERIFY",
+            "here": "YOUR STORE"
+          },
+          "note": {
+            "page": "Verified by a code posted on the page: only its owner can do that.",
+            "here": "Verified by your number (done at sign-up) and your e-mail."
+          },
+          "platformHere": "TrustLinkTN",
+          "pageLine": "{platform} · <mono>{handle}</mono>"
+        },
+        "fallbackName": "Your store",
+        "kickerStep": "STEP {n} OF {total}",
+        "kickerDone": "DONE",
+        "titles": {
+          "code": "Post this code on your page.",
+          "checking": "We are reading your page.",
+          "notfound": "The code was not found.",
+          "mail": "Confirm your e-mail.",
+          "done": "Your store is verified.",
+          "review": "A moderator is looking at your screenshot.",
+          "taken": "This page is already verified by someone else.",
+          "refused": "A moderator did not accept the screenshot.",
+          "renew": "The code has expired.",
+          "start": "A code for your page."
+        },
+        "close": "Close",
+        "closeHint": "Later (Esc)",
+        "later": "Later",
+        "actions": {
+          "check": "Verify now",
+          "checking": "Reading…",
+          "retry": "Try again",
+          "send": "Send to a moderator",
+          "confirm": "Confirm",
+          "continue": "Go to the set-up",
+          "newCode": "New code",
+          "moderator": "Contact a moderator"
+        },
+        "hints": {
+          "code": "“Later” keeps your account as a buyer's account.",
+          "notfound": "Two choices: try again, or import a screenshot.",
+          "mail": "Type the 6 digits from the message.",
+          "done": "Four things are left to prepare before you sell."
+        },
+        "code": {
+          "intro": "Post this code on <strong>{page}</strong>, then start the verification. We only read your public page.",
+          "stub": "CODE",
+          "copy": "Copy",
+          "copied": "Copied ✓",
+          "ttl": "{hours} h {minutes}",
+          "valid": "left",
+          "where": "WHERE TO PUT IT",
+          "note": "You can remove the code from your page as soon as the verification is done."
+        },
+        "places": {
+          "bio": {
+            "title": "In the bio",
+            "text": "the simplest: paste it at the end."
+          },
+          "post": {
+            "title": "In a post",
+            "text": "a public post, even a short one."
+          },
+          "description": {
+            "title": "In the description",
+            "text": "for a Tayara store."
+          }
+        },
+        "checking": {
+          "title": "Reading your public page…",
+          "text": "The scanner goes over <ltr>{page}</ltr> and looks for the code <ltr>{code}</ltr>.",
+          "look": "Look to the right.",
+          "reads": {
+            "open": "Public page opened",
+            "read": "Bio, posts and description read",
+            "search": "Looking for the code <ltr>{code}</ltr>"
+          }
+        },
+        "notfound": {
+          "strong": "We did not find the code on your page.",
+          "text": "A bio sometimes takes a minute to update. Check that the code is written correctly, then try again.",
+          "private": "IS YOUR PAGE PRIVATE, OR DOES THE CODE NOT GO THROUGH?",
+          "shotText": "Import a screenshot of your page where the code can be seen. A moderator looks at it in less than 24 hours."
+        },
+        "shot": {
+          "import": "Import a screenshot of my page",
+          "formats": "PNG or JPG · {max} MB at most",
+          "ready": "{size} · imported ✓ · it goes to a moderator",
+          "sending": "{size} · sending to a moderator… {percent}%",
+          "remove": "Remove",
+          "sizeKo": "{size} KB",
+          "sizeMo": "{size} MB"
+        },
+        "mail": {
+          "text": "Your store starts here: its verification is your e-mail. Open the link sent to <strong>{email}</strong>, or type the code from the message.",
+          "textNoHint": "Your store starts here: its verification is your e-mail. Open the link in the message, or type its code.",
+          "group": "The code received by e-mail",
+          "digit": "Digit {n} of {total}",
+          "resend": "Send the message again",
+          "resent": "sent again ✓",
+          "pre": "WHAT IS ALREADY VERIFIED",
+          "preItems": {
+            "phone": {
+              "title": "Your number",
+              "text": "confirmed by SMS at sign-up"
+            },
+            "name": {
+              "title": "The name “{name}”",
+              "text": "free: it looks like no verified store"
+            }
+          }
+        },
+        "done": {
+          "title": {
+            "page": "You are the verified owner of {name}.",
+            "here": "{name} is verified on TrustLinkTN."
+          },
+          "text": {
+            "page": "The code was found on your page. You can remove it. Everything reported about this page is now linked to your store.",
+            "here": "This badge is for this platform only: no page elsewhere was verified. You can add one later."
+          },
+          "badge": "YOUR BADGE, EVERYWHERE",
+          "tag": {
+            "page": "Verified",
+            "here": "Verified on TrustLinkTN"
+          },
+          "limits": "To start: {open} open orders at most. After {finished} finished orders, there is no more limit.",
+          "unlocked": "WHAT OPENS FOR YOU",
+          "seal": "VERIFIED · TRUSTLINKTN · VERIFIED ·"
+        },
+        "unlocks": {
+          "products": "Products",
+          "orders": "Orders",
+          "posts": "Posts",
+          "report": "Report a buyer",
+          "check": "Check a buyer",
+          "page": "Public page"
+        },
+        "review": {
+          "text": "Answer in less than 24 hours, in your notifications. Meanwhile, you can buy like any buyer.",
+          "how": {
+            "imported": {
+              "k": "Screenshot imported",
+              "v": "with the code visible"
+            },
+            "looks": {
+              "k": "A moderator looks",
+              "v": "less than 24 hours"
+            },
+            "answer": {
+              "k": "The answer arrives",
+              "v": "in your notifications"
+            }
+          }
+        },
+        "taken": {
+          "text": "If it really is your store (it changed hands, or someone took it), a moderator looks at it with you. Nothing is automatic in this case.",
+          "how": {
+            "other": {
+              "k": "Another page?",
+              "v": "try with the right one"
+            },
+            "yours": {
+              "k": "Is it really yours?",
+              "v": "write to a moderator"
+            },
+            "together": {
+              "k": "They look with you",
+              "v": "nothing is automatic here"
+            }
+          }
+        },
+        "refused": {
+          "reason": "Their reason: “{reason}”",
+          "text": "Take a new code, post it, then run the verification again."
+        },
+        "renew": {
+          "renew": {
+            "strong": "A code stays valid for 48 hours.",
+            "text": "Take a new one, then post it on your page."
+          },
+          "start": {
+            "strong": "Your page has no code yet.",
+            "text": "Take one, then post it on your page."
+          }
+        },
+        "mock": {
+          "title": {
+            "page": "YOUR PAGE, AS THE SCANNER SEES IT",
+            "here": "YOUR PAGE ON TRUSTLINKTN"
+          },
+          "description": "DESCRIPTION",
+          "soon": "badge to come",
+          "note": {
+            "code": "The code will go here: {place}.",
+            "checking": "The scanner reads the page, top to bottom.",
+            "notfound": "The scanner did not see the code on the page.",
+            "done": "Code found: the seal is on.",
+            "hereTodo": "Your page was born here: the badge comes with the e-mail.",
+            "hereDone": "The badge is on your page."
+          },
+          "place": {
+            "bio": "in the bio",
+            "post": "in a post",
+            "description": "in the description"
+          }
+        },
+        "errors": {
+          "email_code_invalid": "Wrong code.",
+          "rate_limited": "Too many requests. Try again in {time}.",
+          "rate_limited_later": "Too many requests. Try again later.",
+          "seconds": "{n} s",
+          "minutes": "{n} min",
+          "too_many_checks": "Too many readings for this code: import a screenshot.",
+          "challenge_expired": "The code has expired: take a new one.",
+          "challenge_closed": "This verification is already with a moderator.",
+          "evidence_invalid": "The screenshot was not received. Import it again.",
+          "invalid_file_type": "This file is not a PNG or JPG image.",
+          "file_too_large": "File too large: {max} MB at most.",
+          "upload_failed": "The upload did not go through. Try again.",
+          "email_unavailable": "The message could not be sent. Try again in a moment.",
+          "no_email": "This account has no e-mail.",
+          "not_a_store": "This link is not a store page.",
+          "profile_link_needed": "We need the link of the store's page, not a share link.",
+          "network_error": "Cannot connect. Check your network and try again.",
+          "generic": "Something went wrong. Try again in a moment."
+        }
+      }
+    }
+  }
+}

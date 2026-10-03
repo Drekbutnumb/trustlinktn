@@ -67,6 +67,7 @@ from app.services.community.filters import (
     find_label_words,
     find_phone_numbers,
 )
+from app.services.native_store import verification_kinds
 from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
@@ -415,19 +416,9 @@ class Presenter:
 
     # ---------- authors, stores ----------
 
-    async def verified_profiles(self, profile_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
-        ids = {i for i in profile_ids if i is not None}
-        if not ids:
-            return set()
-        return set(
-            await self.s.scalars(
-                select(OwnershipPeriod.profile_id).where(
-                    OwnershipPeriod.profile_id.in_(ids),
-                    OwnershipPeriod.ended_at.is_(None),
-                    OwnershipPeriod.valid_until > datetime.now(UTC),
-                )
-            )
-        )
+    async def verified_profiles(self, profile_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """Verified stores among these: profile id -> how ("social" | "native")."""
+        return await verification_kinds(self.s, profile_ids)
 
     async def _user_badges(self, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
         if not user_ids:
@@ -478,7 +469,7 @@ class Presenter:
 
     async def authors(
         self, rows: Sequence[Post | Comment], extra_profile_ids: Iterable[uuid.UUID] = ()
-    ) -> tuple[dict[tuple, AuthorOut], set[uuid.UUID], dict[uuid.UUID, Profile]]:
+    ) -> tuple[dict[tuple, AuthorOut], dict[uuid.UUID, str], dict[uuid.UUID, Profile]]:
         """AuthorOut per (author_user_id, store_profile_id), plus the verified set and
         profiles (also for extra_profile_ids, e.g. mentions) from the same queries."""
         user_ids = {r.author_user_id for r in rows if r.store_profile_id is None}
@@ -517,6 +508,7 @@ class Presenter:
                         handle=p.current_handle,
                         url=p.url,
                         verified=is_verified,
+                        verification_kind=verified.get(p.id),
                     ),
                     badges=["verified_store"] if is_verified else [],
                 )
@@ -620,7 +612,7 @@ class Presenter:
 
     @classmethod
     def _mentions(
-        cls, post: Post, profiles: dict[uuid.UUID, Profile], verified: set[uuid.UUID]
+        cls, post: Post, profiles: dict[uuid.UUID, Profile], verified: dict[uuid.UUID, str]
     ) -> list[MentionOut]:
         """Stored mentions (filters.resolve_mentions) with today's store data: a store
         link names its page (profile_id set only for verified stores)."""
@@ -643,6 +635,7 @@ class Presenter:
                     handle=p.current_handle if p else m.get("handle"),
                     url=url,
                     verified=p is not None and p.id in verified,
+                    verification_kind=verified.get(p.id) if p is not None else None,
                 )
             )
         return out

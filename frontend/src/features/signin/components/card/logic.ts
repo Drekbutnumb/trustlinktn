@@ -68,7 +68,7 @@ export function identifierForApi(value: string): string {
  */
 export function nextPath(value: string | null | undefined): string | null {
   const safe = safeNextPath(value);
-  if (safe === ROUTES.home) return null;
+  if (safe === ROUTES.landing) return null;
   const path = safe.split(/[?#]/)[0].replace(/\/+$/, "");
   if (path === ROUTES.signIn || path === ROUTES.signUp) return null;
   return safe;

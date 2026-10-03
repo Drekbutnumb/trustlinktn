@@ -2,7 +2,9 @@
 
 /**
  * Step 3's body (docs/design/signup-desktop.dc.html, "Votre profil"): the account-type cards,
- * the store link sliding open under them for a store, the grid of fields (Nom complet privé,
+ * under them, for a store, the question "Votre boutique a-t-elle déjà une page ailleurs ?" with
+ * its two tiles and what each one asks (the link of its page, or the name of a store born
+ * here), the grid of fields (Nom complet privé,
  * Pseudo public with its live check, E-mail privé, Mot de passe + Confirmer), the password's
  * live check and "Créer mon compte". The card shell and its header are the step stack's.
  *
@@ -23,12 +25,15 @@ import { useErrorText } from "./errors";
 import { Field, FieldError, FieldHint, inputClass, type FieldTone } from "./Field";
 import { PasswordCompact, PasswordPanel } from "./PasswordPanel";
 import styles from "./profile.module.css";
+import { StoreKindTiles } from "./StoreKindTiles";
 import { useSignupFlow } from "../../hooks/useSignupFlow";
+import { STORE_NAME_MAX, type StoreNameStatus } from "../../rules";
 import type { SignupField } from "../../types";
 
 /** Visual order: where "Créer mon compte" sends the focus when something is missing. */
 const FIELD_ORDER: readonly SignupField[] = [
   "storeUrl",
+  "storeName",
   "fullName",
   "nickname",
   "email",
@@ -60,6 +65,16 @@ const NOTE_BORDER: Record<NoteTone, FieldTone> = {
   warn: "warn",
   error: "error",
   ok: "ok",
+};
+
+/** The live hint under the store's name: its tone and its `storeName.hint.<key>` text. */
+const STORE_NAME_HINT: Record<
+  StoreNameStatus,
+  { tone: NoteTone; key: "empty" | "short" | "free" }
+> = {
+  empty: { tone: "faint", key: "empty" },
+  short: { tone: "warn", key: "short" },
+  ok: { tone: "ok", key: "free" },
 };
 
 interface NicknameNote {
@@ -162,6 +177,15 @@ export function ProfileStep() {
   }
   const nick = nicknameNote();
 
+  // ---------- store name (a store born here): live hint, then the server's word ----------
+  const storeNameServer = fieldErrors.storeName;
+  const storeNameNote: { tone: NoteTone; text: string } = storeNameServer
+    ? { tone: "warn", text: errorText(storeNameServer) }
+    : {
+        tone: STORE_NAME_HINT[derived.storeName].tone,
+        text: t(`storeName.hint.${STORE_NAME_HINT[derived.storeName].key}`),
+      };
+
   // ---------- password ----------
   const password = derived.password;
   const hasPassword = fields.password.length > 0;
@@ -192,6 +216,8 @@ export function ProfileStep() {
 
   const ids = {
     storeNote: `${base}-store-note`,
+    storeNameNote: `${base}-store-name-note`,
+    storeNameAfter: `${base}-store-name-after`,
     fullNameError: `${base}-fullname-error`,
     nicknameNote: `${base}-nickname-note`,
     emailNote: `${base}-email-note`,
@@ -225,54 +251,97 @@ export function ProfileStep() {
       <ChoiceCards value={state.accountType} onChange={actions.setAccountType} />
 
       {isStore ? (
-        <Field
-          id={idOf("storeUrl")}
-          label={t("store.label")}
-          className={styles.open}
-          trailing={
-            store ? (
-              <span
-                data-slot="store-detected"
-                className="absolute end-2.5 top-[11px] flex h-7 tl-pop items-center gap-1.5 rounded-[7px] bg-panel2 px-2.5 text-[12.5px] font-bold"
-              >
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-green" />
-                {isDetectedPlatform(store.platform) ? tKinds(store.platform) : store.platform}
-                {store.handle ? (
-                  <>
-                    <span aria-hidden="true">{tCommon("separator")}</span>
-                    <bdi dir="ltr">@{store.handle}</bdi>
-                  </>
-                ) : null}
-              </span>
-            ) : null
-          }
-          note={
-            storeError ? (
-              <FieldError id={ids.storeNote}>{errorText(storeError)}</FieldError>
-            ) : (
-              <FieldHint id={ids.storeNote}>{t("store.hint")}</FieldHint>
-            )
-          }
-        >
-          <input
-            id={idOf("storeUrl")}
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={fields.storeUrl}
-            onChange={(event) => actions.setField("storeUrl", event.target.value)}
-            placeholder={t("store.placeholder")}
-            aria-invalid={storeError ? true : undefined}
-            aria-describedby={ids.storeNote}
-            className={cn(
-              inputClass({ mono: true, lead: "none", tone: storeError ? "error" : "neutral" }),
-              "text-[15px]",
-            )}
-            {...focusProps("storeUrl")}
-          />
-        </Field>
+        <div data-slot="store-part" className={cn(styles.open, "flex flex-col gap-3.5")}>
+          <StoreKindTiles value={state.storeKind} onChange={actions.setStoreKind} />
+
+          {derived.native ? (
+            <Field
+              id={idOf("storeName")}
+              label={t("storeName.label")}
+              className={styles.open}
+              note={
+                <>
+                  <span
+                    id={ids.storeNameNote}
+                    aria-live="polite"
+                    data-slot="store-name-status"
+                    data-tone={storeNameNote.tone}
+                    className={cn(
+                      "flex min-h-[18px] items-center gap-1.5 text-[12.5px] font-semibold",
+                      NOTE_TEXT[storeNameNote.tone],
+                    )}
+                  >
+                    {storeNameNote.text}
+                  </span>
+                  <FieldHint id={ids.storeNameAfter}>{t("storeName.after")}</FieldHint>
+                </>
+              }
+            >
+              <input
+                id={idOf("storeName")}
+                type="text"
+                autoComplete="organization"
+                maxLength={STORE_NAME_MAX}
+                dir="auto"
+                value={fields.storeName}
+                onChange={(event) => actions.setField("storeName", event.target.value)}
+                placeholder={t("storeName.placeholder")}
+                aria-invalid={storeNameNote.tone === "warn" && fields.storeName ? true : undefined}
+                aria-describedby={`${ids.storeNameNote} ${ids.storeNameAfter}`}
+                className={inputClass({ lead: "none", tone: NOTE_BORDER[storeNameNote.tone] })}
+                {...focusProps("storeName")}
+              />
+            </Field>
+          ) : (
+            <Field
+              id={idOf("storeUrl")}
+              label={t("store.label")}
+              trailing={
+                store ? (
+                  <span
+                    data-slot="store-detected"
+                    className="absolute end-2.5 top-[11px] flex h-7 tl-pop items-center gap-1.5 rounded-[7px] bg-panel2 px-2.5 text-[12.5px] font-bold"
+                  >
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-green" />
+                    {isDetectedPlatform(store.platform) ? tKinds(store.platform) : store.platform}
+                    {store.handle ? (
+                      <>
+                        <span aria-hidden="true">{tCommon("separator")}</span>
+                        <bdi dir="ltr">@{store.handle}</bdi>
+                      </>
+                    ) : null}
+                  </span>
+                ) : null
+              }
+              note={
+                storeError ? (
+                  <FieldError id={ids.storeNote}>{errorText(storeError)}</FieldError>
+                ) : (
+                  <FieldHint id={ids.storeNote}>{t("store.hint")}</FieldHint>
+                )
+              }
+            >
+              <input
+                id={idOf("storeUrl")}
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={fields.storeUrl}
+                onChange={(event) => actions.setField("storeUrl", event.target.value)}
+                placeholder={t("store.placeholder")}
+                aria-invalid={storeError ? true : undefined}
+                aria-describedby={ids.storeNote}
+                className={cn(
+                  inputClass({ mono: true, lead: "none", tone: storeError ? "error" : "neutral" }),
+                  "text-[15px]",
+                )}
+                {...focusProps("storeUrl")}
+              />
+            </Field>
+          )}
+        </div>
       ) : null}
 
       <div className="grid grid-cols-1 gap-x-3.5 gap-y-4 sm:grid-cols-2">
@@ -378,7 +447,9 @@ export function ProfileStep() {
                 {errorText("email_invalid")}
               </span>
             ) : (
-              <FieldHint id={ids.emailNote}>{t("email.hint")}</FieldHint>
+              <FieldHint id={ids.emailNote}>
+                {derived.native ? t("email.hintStore") : t("email.hint")}
+              </FieldHint>
             )
           }
         >

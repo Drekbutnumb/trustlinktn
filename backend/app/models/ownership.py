@@ -7,7 +7,7 @@ Ownership is time-bound and tied to the platform profile, not the handle.
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     CheckConstraint,
@@ -25,6 +25,8 @@ from app.db import Base
 from app.models.base import CreatedAt, UUIDPk
 
 OPEN_CHALLENGE_STATUSES = ("pending", "checking", "pending_review")
+# A native store's period never ends by itself (decisions.md: a store born here never re-verifies).
+NATIVE_VALID_UNTIL = datetime(9999, 12, 31, tzinfo=UTC)
 
 
 class OwnershipChallenge(UUIDPk, CreatedAt, Base):
@@ -81,3 +83,8 @@ class OwnershipPeriod(UUIDPk, CreatedAt, Base):
     valid_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_reason: Mapped[str | None] = mapped_column(String(32))
+    # social: a code on the outside page (90 days, renewable); native: a store born here (number
+    # at sign-up + e-mail), never expires (valid_until = NATIVE_VALID_UNTIL).
+    verification_kind: Mapped[str] = mapped_column(
+        ForeignKey("verification_kinds.code"), server_default="social"
+    )

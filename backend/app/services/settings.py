@@ -25,7 +25,27 @@ DEFAULTS: dict[str, Any] = {
     "store_lookups_per_ip_per_hour": 60,
     # Store ownership
     "ownership_challenge_ttl_hours": 48,
-    "ownership_valid_days": 90,  # re-verify after this
+    "ownership_valid_days": 90,  # re-verify after this (stores with a page elsewhere only)
+    # New store: set-up and the store born here (build map section 1, decisions.md "Two kinds
+    # of store", "New store, second pass").
+    "store_name_min_length": 3,  # a store born here: its name at sign-up and on a rename
+    "store_name_max_length": 60,
+    "store_tagline_min_length": 10,  # "en une phrase": the identity step needs this much
+    "store_returns_text_min_length": 20,  # the store's own return rule
+    "store_hashtags_max": 5,
+    "store_faq_max": 10,
+    "native_store_open_orders_max": 5,  # a store born here: open orders at most...
+    "native_store_finished_orders_to_unlock": 3,  # ...until this many orders are finished
+    # A store born here may not take a name this close to a verified store's (0..1, 1 = same).
+    "native_store_name_similarity_max": 0.85,
+    # ...or holds a verified store's name whole once that name has this many letters
+    # ("Chic Store Officiel" holds "Chic Store").
+    "native_store_name_contains_min": 6,
+    # The delivery step's ready choices start from these fees (DT; the store changes them).
+    "store_default_flat_fee": 7,
+    "store_default_south_fee": 9,
+    # E-mail confirmation by its 6-digit code: tries per account per hour (then 429).
+    "email_code_tries_per_hour": 5,
     # A store must be verified this long before it can check buyers (no fresh store
     # created just to peek at buyers).
     "buyer_check_min_ownership_days": 7,

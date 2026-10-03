@@ -35,7 +35,7 @@ export function SuccessView({ via, next }: SuccessViewProps) {
   const unread = user?.unread_notifications ?? 0;
 
   useEffect(() => {
-    const id = setTimeout(() => router.push(next ?? ROUTES.home), REDIRECT_MS);
+    const id = setTimeout(() => router.push(next ?? ROUTES.landing), REDIRECT_MS);
     return () => clearTimeout(id);
   }, [router, next]);
 

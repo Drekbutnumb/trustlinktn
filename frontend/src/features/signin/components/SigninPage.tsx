@@ -58,7 +58,7 @@ export function SigninPage() {
   useEffect(() => {
     if (arrived.current || status === "unknown") return;
     arrived.current = true;
-    if (status === "signed_in") router.replace(next ?? ROUTES.home);
+    if (status === "signed_in") router.replace(next ?? ROUTES.landing);
   }, [status, next, router]);
 
   // Until the visitor picks one, the tab of the last method used on this device.
@@ -100,7 +100,7 @@ export function SigninPage() {
       className={cn(styles.page, "relative isolate flex min-h-svh w-full flex-col overflow-hidden")}
     >
       <Backdrop />
-      <TopBar backHref={next ?? ROUTES.home} />
+      <TopBar backHref={next ?? ROUTES.landing} />
 
       <main
         id="main"

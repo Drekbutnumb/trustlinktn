@@ -1,7 +1,7 @@
 """Lookup only: you must know the store link or number. Nothing here lists people."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -167,6 +167,9 @@ class StoreFactsOut(BaseModel):
     """Public fact sheet of a store. Facts only, never a verdict."""
 
     owner_verified: bool  # badge "Owner verified" (never "trusted")
+    # How it was verified: "social" (a code on its page elsewhere, re-checked every 90 days)
+    # | "native" (a store born on TrustLinkTN, by its owner's e-mail). null = not verified.
+    verification_kind: Literal["social", "native"] | None = None
     verified_since: datetime | None
     first_seen: datetime | None  # first time TrustLinkTN saw this store
     current_handle: str | None

@@ -10,6 +10,7 @@ from app.core.crypto import get_crypto
 from app.models.identity import Identifier
 from app.services.community.filters import raise_if_blocked
 from app.services.community.present import check_display_name
+from app.services.counters import my_counters
 from app.services.inbox import unread_count
 from app.services.parties import represented_carriers
 from app.services.permissions import has_verified_store
@@ -122,6 +123,34 @@ async def update_me(body: MeUpdateIn, user: CurrentUser, session: DbSession) -> 
         user.preferences = {**(user.preferences or {}), **prefs}  # new dict: JSONB change
     await session.commit()
     return await _out(user, session)
+
+
+class CountersOut(BaseModel):
+    """The numbers of the app frame: the left menu's badges and the bell."""
+
+    notifications_unread: int
+    # My disputes (reporter or reported party) where the next move is mine.
+    disputes_to_answer: int
+    # As a buyer: orders to confirm, or to mark received / not received.
+    orders_to_act: int
+    # Store accounts only (null otherwise): 1 while not verified, then confirmed orders to ship.
+    store_to_do: int | None
+    # Conversations are not built yet: always null for now.
+    messages_unread: int | None
+
+
+@router.get("/counters", response_model=CountersOut, summary="My counters (menu badges, bell)")
+async def get_my_counters(user: CurrentUserAllowSuspended, session: DbSession) -> CountersOut:
+    """Signed-in user (a suspended account too: it can still answer its disputes). One call
+    for every number the app frame shows; read it on each page load."""
+    c = await my_counters(session, user)
+    return CountersOut(
+        notifications_unread=c.notifications_unread,
+        disputes_to_answer=c.disputes_to_answer,
+        orders_to_act=c.orders_to_act,
+        store_to_do=c.store_to_do,
+        messages_unread=c.messages_unread,
+    )
 
 
 class MySanctionOut(BaseModel):

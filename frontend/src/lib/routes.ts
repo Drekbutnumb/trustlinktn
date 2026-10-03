@@ -12,28 +12,45 @@
  * and are not listed here.
  */
 export const ROUTES = {
-  /** The landing page and its scanner. */
-  home: "/",
+  /** The landing page and its scanner (visitors). */
+  landing: "/",
   /** OTP sign-in (api map 2.1, 4.1); `?next=<path>` brings the visitor back (src/lib/auth/guard.tsx). */
   signIn: "/sign-in",
   /** Account creation (api map 2.1, 4.1). */
   signUp: "/sign-up",
-  /** "Mon espace": the signed-in home (api map 5.1). */
-  account: "/account",
+
+  /* ---- the app (signed-in pages and their guest versions), inside the app frame ---- */
+  /** "Accueil": the two feeds (Litiges, `?feed=communities`) (drawing home-desktop). */
+  home: "/home",
+  /** "Vérifier": a store link or a number, the scan and the report (drawing verify-desktop).
+   * A store link may travel as `?q=` (`checkReportHref()`); a number never does (api map 2.7). */
+  check: "/check",
+  /** "Mes litiges" (drawing disputes-desktop); one thread is `disputeHref(id)`. */
+  disputes: "/disputes",
+  /** The claim window, "Déposer une réclamation" (drawing claim-desktop, api map 5.4). */
+  newClaim: "/disputes/new",
+  /** "Mes commandes" (buyer, drawing orders-desktop, api map 5.6); one order is `orderHref(id)`. */
+  orders: "/orders",
+  /** Conversations (drawing messages-desktop). */
+  messages: "/messages",
+  /** Every notification ("Voir toutes les notifications" under the bell). */
+  notifications: "/notifications",
+  /** Communities (api map 3.7); also the home's `?feed=communities`. */
+  communities: "/communities",
+  /** "Enregistrés" (drawing saved-desktop). */
+  saved: "/saved",
+  /** "Paramètres" (drawing settings-desktop). */
+  settings: "/settings",
+  /** "Ma boutique": the store's dashboard (drawing dashboard-desktop). */
+  dashboard: "/dashboard",
+  /** New store: verification window, lock, "Mise en route" (drawing start-desktop, api map 6.1). */
+  setup: "/setup",
+  /** The Marché feed (home-desktop, Marché view); one product is `productHref(id)`. */
+  market: "/market",
+  /** The ordering steps: basket, order slip (drawing order-desktop). */
+  checkout: "/checkout",
   /** Delivery companies (api map 3.2). */
   delivery: "/delivery",
-  /** Communities (api map 3.7). */
-  communities: "/communities",
-  /** Buyer: "Vérifier un numéro" (api map 5.8). The number is typed there, never carried in the URL. */
-  checkNumber: "/check-number",
-  /** My orders, "Vous avez commandé ici ? Ajoutez votre reçu" (api map 5.6). */
-  orders: "/orders",
-  /** File a claim, "Déposez une réclamation" / "Envoyer une capture" (api map 5.4). */
-  newClaim: "/claims/new",
-  /** The full scanner page; `scanReportHref()` adds the store link. */
-  scan: "/scan",
-  /** Store ownership verification, inside the account (api map 6.1). */
-  storeVerification: "/store/verification",
 } as const;
 
 export type RouteName = keyof typeof ROUTES;
@@ -42,7 +59,7 @@ export type RoutePath = (typeof ROUTES)[RouteName];
 /**
  * In-page anchors other places link to, spelled once: the value is the `id` of the section,
  * without `#`. The section takes it as its `id`; a link takes it as the `hash` of an i18n `Link`
- * href (`{ pathname: ROUTES.home, hash: ANCHORS.verify }`) or as `#${ANCHORS.verify}` on the page
+ * href (`{ pathname: ROUTES.landing, hash: ANCHORS.verify }`) or as `#${ANCHORS.verify}` on the page
  * that holds the section. On that page the link must be a plain `<a href="#id">`, never the
  * router `Link`: see `inPageHash()` below.
  */
@@ -110,9 +127,11 @@ function barePath(pathname: string): string {
  * this list with the page folders and fails while the two differ, in either direction.
  */
 export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
-  ROUTES.home,
+  ROUTES.landing,
   ROUTES.signIn,
   ROUTES.signUp,
+  ROUTES.home,
+  ROUTES.setup,
 ]);
 
 /** Does this app path (locale-free, no query, no hash) have a page today? */
@@ -121,10 +140,54 @@ export function isBuiltRoute(pathname: string): boolean {
 }
 
 /**
- * "Rapport complet" / permalink of a store scan: `/scan?q=<store link>`. Store links are public,
+ * "Rapport complet" / permalink of a store scan: `/check?q=<store link>`. Store links are public,
  * so the link may travel in the query; phone numbers never do (api map 2.7), so callers only
  * pass store inputs.
  */
 export function scanReportHref(input: string): string {
-  return `${ROUTES.scan}?q=${encodeURIComponent(input)}`;
+  return `${ROUTES.check}?q=${encodeURIComponent(input)}`;
+}
+
+/* ---- sections of a page (build map: `/settings/{section}`, `/dashboard/{tab}`) ---- */
+
+/** One section of "Paramètres" (drawing settings-desktop): `tickets` holds "Contacter un modérateur". */
+export function settingsHref(section: "tickets" | "store" | "notifications" | "account"): string {
+  return `${ROUTES.settings}/${section}`;
+}
+
+/** One tab of "Ma boutique" (drawing dashboard-desktop). */
+export function dashboardHref(tab: "products" | "orders" | "posts" | "settings"): string {
+  return `${ROUTES.dashboard}/${tab}`;
+}
+
+/* ---- pages of one thing (ids and slugs are URL-safe: uuids, slugs, nicknames) ---- */
+
+/** One dispute thread (drawing dispute-desktop). */
+export function disputeHref(id: string): string {
+  return `${ROUTES.disputes}/${encodeURIComponent(id)}`;
+}
+
+/** One order (drawing orders-desktop, the order window). */
+export function orderHref(id: string): string {
+  return `${ROUTES.orders}/${encodeURIComponent(id)}`;
+}
+
+/** A store's public page (drawing store-desktop). */
+export function storeHref(slug: string): string {
+  return `/stores/${encodeURIComponent(slug)}`;
+}
+
+/** A member's public profile (drawing profile-desktop); the "@" of a nickname is not in the URL. */
+export function profileHref(nickname: string): string {
+  return `/profile/${encodeURIComponent(nickname.replace(/^@/, ""))}`;
+}
+
+/** One community post (drawing post-desktop). */
+export function postHref(id: string): string {
+  return `/posts/${encodeURIComponent(id)}`;
+}
+
+/** One product of the Marché (the product window, drawing home-desktop). */
+export function productHref(id: string): string {
+  return `/products/${encodeURIComponent(id)}`;
 }
