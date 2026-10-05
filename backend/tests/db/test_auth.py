@@ -186,8 +186,9 @@ async def test_deleted_user_cannot_login(api, sms, session):
     await session.commit()
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": sms.last_code()})
-    assert r.status_code == 403
-    assert r.json()["error"]["code"] == "account_inactive"
+    # ACC-7: a deleted account answers 401 account_deleted (it was 403 account_inactive before)
+    assert r.status_code == 401
+    assert r.json()["error"]["code"] == "account_deleted"
     me = await api.get("/api/v1/me", headers=bearer(body["access_token"]))
     assert me.status_code == 403
 

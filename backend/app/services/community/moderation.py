@@ -5,10 +5,17 @@
   `community_report_min_account_days` old, not the author) have open reports on it, the
   content is hidden until a moderator decides (auto-hidden: status hidden, removed_by
   null). The AI files reports too (source "ai", report_from_ai): they never hide anything.
+- An animateur (animateurs.py) hides content the same way, until a moderator decides: status
+  hidden, removed_by null, and an open report with source "animateur". Dismiss and restore
+  bring it back, remove / hide are the moderator's own decisions.
 - Moderators work a queue of reported content (one item per target, oldest first) and
   decide: remove | hide | restore | dismiss. Every decision closes the open reports,
   is audited, notifies the author (codes only) and the reporters.
 - Conflict of interest: nobody decides on their own content.
+
+- The Marché (CAT-8): a product's comment (`pcomment`) is reported and auto-hidden the same way;
+  a product (`product`) is reported too, but reports never hide it: a moderator decides (the
+  staff queue of those is catalogue/market_moderation.py).
 
 Reports and removals never touch trust tiers, store facts or ratings.
 """
@@ -17,7 +24,7 @@ import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from redis.asyncio import Redis
 from sqlalchemy import func, or_, select, union_all
@@ -46,9 +53,11 @@ from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
 TargetType = Literal["post", "comment"]
+ReportTargetType = Literal["post", "comment", "pcomment", "product"]
 DecisionAction = Literal["remove", "hide", "restore", "dismiss"]
 QueueStatus = Literal["open", "actioned", "dismissed"]
 TARGET_TYPES = ("post", "comment")
+REPORT_TARGET_TYPES = ("post", "comment", "pcomment", "product")  # what a member can report
 AUTO_HIDDEN_REASON = "Hidden after several reports, waiting for a moderator."
 _NOTE_MIN = 5  # written reason for remove / hide ("other" reports need a note too)
 
@@ -98,7 +107,18 @@ class QueueItem:
 
     @property
     def auto_hidden(self) -> bool:
+        """Hidden and waiting for a moderator (by member reports or by an animateur)."""
         return self.target.status == "hidden" and self.target.removed_by is None
+
+    @property
+    def hidden_by(self) -> str | None:
+        """reports | animateur | moderator, for hidden content; None when it is not hidden."""
+        if self.target.status != "hidden":
+            return None
+        if self.target.removed_by is not None:
+            return "moderator"
+        animateur = any(r.source == "animateur" and r.status == "open" for r in self.reports)
+        return "animateur" if animateur else "reports"
 
     @property
     def user_report_count(self) -> int:
@@ -136,11 +156,26 @@ class QueueStats:
 
 
 async def load_target(
-    session: AsyncSession, target_type: str, target_id: uuid.UUID, *, lock: bool = False
+    session: AsyncSession,
+    target_type: str,
+    target_id: uuid.UUID,
+    *,
+    lock: bool = False,
+    reportable: bool = False,
 ) -> Post | Comment:
-    model = {"post": Post, "comment": Comment}.get(target_type)
+    """A post or a comment (what the staff queue decides on); with `reportable`, also what a member
+    can report: a product's comment (`pcomment`) or a product (`product`) of the Marché."""
+    models: dict[str, Any] = {"post": Post, "comment": Comment}
+    if reportable:
+        from app.models.catalogue import Product, ProductComment  # (a shared table: no cycle)
+
+        models |= {"pcomment": ProductComment, "product": Product}
+    model = models.get(target_type)
     if model is None:
-        raise ValidationFailedError("target_type must be post or comment", code="invalid_target")
+        raise ValidationFailedError(
+            "target_type must be post or comment" + (", pcomment or product" if reportable else ""),
+            code="invalid_target",
+        )
     row = await session.get(
         model, target_id, with_for_update=True if lock else None, populate_existing=lock
     )
@@ -206,6 +241,11 @@ def _post_id(target: Post | Comment) -> uuid.UUID:
     return target.id if isinstance(target, Post) else target.post_id
 
 
+def _author_id(target: Any) -> uuid.UUID:
+    """Who wrote it (a comment, a post) or whose it is (a product of a store's owner)."""
+    return target.owner_user_id if hasattr(target, "owner_user_id") else target.author_user_id
+
+
 class ContentModerationService:
     def __init__(self, session: AsyncSession, redis: Redis | None = None):
         self.s = session
@@ -238,10 +278,12 @@ class ContentModerationService:
         reason_code: str,
         note: str | None = None,
     ) -> ReportResult:
-        target = await load_target(self.s, target_type, target_id, lock=True)
-        if target.status == "removed":
+        target = await load_target(self.s, target_type, target_id, lock=True, reportable=True)
+        if target.status == "removed" or (
+            target_type == "product" and target.status != "published"
+        ):
             raise NotFoundError(f"{target_type} not found")
-        if target.author_user_id == user.id:
+        if _author_id(target) == user.id:
             raise ForbiddenError("you can't report your own content", code="own_content")
         await self._reason(reason_code)
         note = (note or "").strip() or None
@@ -275,8 +317,13 @@ class ContentModerationService:
         hidden = await self._auto_hide(target_type, target)
         return ReportResult(report, hidden)
 
-    async def _auto_hide(self, target_type: str, target: Post | Comment) -> bool:
-        if target.status != "visible":
+    async def hide_if_reports_pile_up(self, target_type: str, target: Post | Comment) -> bool:
+        """Hides the content when enough member reports are already open on it (used when an
+        animateur takes back a hide: reports that came in meanwhile still count)."""
+        return await self._auto_hide(target_type, target)
+
+    async def _auto_hide(self, target_type: str, target: Any) -> bool:
+        if target.status != "visible" or target_type == "product":  # a product: a moderator decides
             return False
         needed = int(await get_setting(self.s, "community_reports_to_hide"))
         if needed <= 0:
@@ -290,7 +337,7 @@ class ContentModerationService:
                 ContentReport.target_id == target.id,
                 ContentReport.status == "open",
                 ContentReport.source == "user",
-                User.id != target.author_user_id,
+                User.id != _author_id(target),
                 User.created_at <= datetime.now(UTC) - timedelta(days=min_days),
             )
         )
@@ -300,7 +347,7 @@ class ContentModerationService:
         audit(self.s, None, "content.auto_hidden", target_type, target.id, {"reports": count})
         await notify_user(
             self.s,
-            target.author_user_id,
+            _author_id(target),
             "content.hidden",
             {**self._ref(target_type, target), "reason_code": None, "auto": True},
         )
@@ -314,7 +361,7 @@ class ContentModerationService:
         rows = (
             await self.s.execute(
                 select(r.target_type, r.target_id, func.array_agg(func.distinct(r.source)))
-                .where(r.status == "open")
+                .where(r.status == "open", r.target_type.in_(TARGET_TYPES))
                 .group_by(r.target_type, r.target_id)
             )
         ).all()
@@ -351,7 +398,7 @@ class ContentModerationService:
         Actioned / dismissed (history): latest decision first."""
         self._staff(viewer)
         r = ContentReport
-        where = [r.status == status]
+        where = [r.status == status, r.target_type.in_(TARGET_TYPES)]  # the Marché has its own
         if source:
             where.append(r.source == source)
         if target_type:
@@ -654,7 +701,14 @@ class ContentModerationService:
         )
 
     @staticmethod
-    def _ref(target_type: str, target: Post | Comment) -> dict[str, str]:
+    def _ref(target_type: str, target: Any) -> dict[str, str]:
+        if target_type in ("pcomment", "product"):  # the Marché: the product, not a post
+            product_id = target.product_id if target_type == "pcomment" else target.id
+            return {
+                "target_type": target_type,
+                "target_id": str(target.id),
+                "product_id": str(product_id),
+            }
         return {
             "target_type": target_type,
             "target_id": str(target.id),
@@ -672,6 +726,11 @@ class ContentModerationService:
         """Status change through the core's own function, which keeps the counters of
         visible content right (community post_count, post comment_count...). Same
         status (e.g. a moderator hides auto-hidden content): only who/why/when change."""
+        if target_type == "pcomment":  # a product's comment: its own counters (CAT-8)
+            from app.services.catalogue.comments import set_comment_status  # (import cycle)
+
+            await set_comment_status(self.s, target, status)
+            return
         if target.status == status:
             if status != "visible":
                 target.removed_at, target.removed_by = datetime.now(UTC), by

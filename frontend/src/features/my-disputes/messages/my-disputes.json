@@ -1,0 +1,164 @@
+{
+  "fr": {
+    "myDisputes": {
+      "title": "Mes litiges",
+      "tiles": {
+        "toAnswer": { "k": "À vous", "sub": "des litiges attendent votre réponse" },
+        "open": { "k": "En cours", "sub": "en attente de l'autre partie ou d'un modérateur" },
+        "finished": { "k": "Terminés", "sub": "résolus ou décidés" },
+        "drafts": { "k": "Brouillons", "sub": "gardés sur votre compte" }
+      },
+      "moved": {
+        "k": "Depuis votre dernière visite",
+        "text": "{n, plural, one {# litige a bougé.} other {# litiges ont bougé.}}",
+        "markAll": "Tout marquer comme vu"
+      },
+      "tabsAria": "Quels litiges",
+      "tabs": { "all": "Tout", "filed": "Déposés par moi", "about": "Sur moi" },
+      "search": "Un titre, un numéro de litige…",
+      "empty": "Aucun litige pour l'instant.",
+      "file": "Déposer une réclamation",
+      "groups": {
+        "due": "À VOUS · {n}",
+        "open": "EN COURS · {n}",
+        "done": "TERMINÉS · {n}",
+        "drafts": "BROUILLONS · {n}"
+      },
+      "draftUntitled": "Réclamation sans titre",
+      "draftSaved": "enregistré le {date}",
+      "draftResume": "Reprendre",
+      "draftDelete": "Supprimer",
+      "movedDot": "A bougé depuis votre dernière visite",
+      "untyped": "Type pas encore classé",
+      "byMe": "déposé par vous",
+      "aboutMe": "vous concerne",
+      "left": "{d} j {h} h",
+      "before": "avant {date}",
+      "todo": {
+        "dispute_turn": "À vous d'écrire",
+        "dispute_late": "Le délai est passé : une réponse reste possible",
+        "dispute_proposal": "Un accord vous est proposé",
+        "dispute_evidence": "Le modérateur demande une preuve de plus",
+        "order_confirm": "Une commande à confirmer",
+        "orders_to_ship": "Des commandes à expédier",
+        "rating_unanswered": "Des avis sans réponse",
+        "photo_elsewhere": "Votre photo apparaît ailleurs"
+      },
+      "status": {
+        "submitted": "Envoyée · un modérateur l'examine",
+        "awaiting_response": "En attente de la réponse de l'autre partie",
+        "disputed": "Contesté · en attente de l'autre partie",
+        "resolved": "Résolu à l'amiable",
+        "closed": "Terminé"
+      }
+    }
+  },
+  "ar": {
+    "myDisputes": {
+      "title": "نزاعاتي",
+      "tiles": {
+        "toAnswer": { "k": "دورك", "sub": "نزاعات تنتظر ردك" },
+        "open": { "k": "جارية", "sub": "في انتظار الطرف الآخر أو مشرف" },
+        "finished": { "k": "منتهية", "sub": "محلولة أو مقرَّرة" },
+        "drafts": { "k": "مسودات", "sub": "محفوظة في حسابك" }
+      },
+      "moved": {
+        "k": "منذ زيارتك الأخيرة",
+        "text": "{n, plural, one {تحرّك نزاع واحد.} two {تحرّك نزاعان.} few {تحرّكت # نزاعات.} many {تحرّك # نزاعًا.} other {تحرّك # نزاع.}}",
+        "markAll": "تعليم الكل كمقروء"
+      },
+      "tabsAria": "أي نزاعات",
+      "tabs": { "all": "الكل", "filed": "أودعتها", "about": "تخصني" },
+      "search": "عنوان، رقم نزاع…",
+      "empty": "لا نزاع حاليًا.",
+      "file": "إيداع شكوى",
+      "groups": {
+        "due": "دورك · {n}",
+        "open": "جارية · {n}",
+        "done": "منتهية · {n}",
+        "drafts": "مسودات · {n}"
+      },
+      "draftUntitled": "شكوى دون عنوان",
+      "draftSaved": "حُفظت في {date}",
+      "draftResume": "متابعة",
+      "draftDelete": "حذف",
+      "movedDot": "تحرّك منذ زيارتك الأخيرة",
+      "untyped": "النوع لم يُصنّف بعد",
+      "byMe": "أودعتها أنت",
+      "aboutMe": "تخصك",
+      "left": "{d} ي {h} س",
+      "before": "قبل {date}",
+      "todo": {
+        "dispute_turn": "دورك للكتابة",
+        "dispute_late": "انقضى الأجل: الرد لا يزال ممكنًا",
+        "dispute_proposal": "اتفاق مقترح عليك",
+        "dispute_evidence": "يطلب المشرف دليلًا إضافيًا",
+        "order_confirm": "طلبية للتأكيد",
+        "orders_to_ship": "طلبيات للشحن",
+        "rating_unanswered": "تقييمات دون رد",
+        "photo_elsewhere": "صورتك تظهر في مكان آخر"
+      },
+      "status": {
+        "submitted": "مُرسلة · مشرف يفحصها",
+        "awaiting_response": "في انتظار رد الطرف الآخر",
+        "disputed": "متنازع عليه · في انتظار الطرف الآخر",
+        "resolved": "سُوّي وديًا",
+        "closed": "منتهٍ"
+      }
+    }
+  },
+  "en": {
+    "myDisputes": {
+      "title": "My disputes",
+      "tiles": {
+        "toAnswer": { "k": "Your turn", "sub": "disputes wait for your answer" },
+        "open": { "k": "Open", "sub": "waiting for the other side or a moderator" },
+        "finished": { "k": "Finished", "sub": "resolved or decided" },
+        "drafts": { "k": "Drafts", "sub": "kept on your account" }
+      },
+      "moved": {
+        "k": "Since your last visit",
+        "text": "{n, plural, one {# dispute moved.} other {# disputes moved.}}",
+        "markAll": "Mark all as seen"
+      },
+      "tabsAria": "Which disputes",
+      "tabs": { "all": "All", "filed": "Filed by me", "about": "About me" },
+      "search": "A title, a dispute number…",
+      "empty": "No dispute yet.",
+      "file": "File a claim",
+      "groups": {
+        "due": "YOUR TURN · {n}",
+        "open": "OPEN · {n}",
+        "done": "FINISHED · {n}",
+        "drafts": "DRAFTS · {n}"
+      },
+      "draftUntitled": "Untitled claim",
+      "draftSaved": "saved {date}",
+      "draftResume": "Resume",
+      "draftDelete": "Delete",
+      "movedDot": "Moved since your last visit",
+      "untyped": "Type not classified yet",
+      "byMe": "filed by you",
+      "aboutMe": "about you",
+      "left": "{d} d {h} h",
+      "before": "before {date}",
+      "todo": {
+        "dispute_turn": "Your turn to write",
+        "dispute_late": "The deadline passed: an answer is still possible",
+        "dispute_proposal": "A settlement is proposed to you",
+        "dispute_evidence": "The moderator asks for one more proof",
+        "order_confirm": "An order to confirm",
+        "orders_to_ship": "Orders to ship",
+        "rating_unanswered": "Reviews without an answer",
+        "photo_elsewhere": "Your photo appears elsewhere"
+      },
+      "status": {
+        "submitted": "Sent · a moderator reviews it",
+        "awaiting_response": "Waiting for the other side's answer",
+        "disputed": "Disputed · waiting for the other side",
+        "resolved": "Settled amicably",
+        "closed": "Finished"
+      }
+    }
+  }
+}

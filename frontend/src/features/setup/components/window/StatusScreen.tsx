@@ -25,7 +25,9 @@ export function StatusScreen({ view, reason }: StatusScreenProps) {
   const t = useTranslations("setup.window");
 
   if (view === "review" || view === "taken") {
-    const tone: CSSVarStyle = { "--tc": view === "review" ? "var(--step-blue)" : "var(--warn-text)" };
+    const tone: CSSVarStyle = {
+      "--tc": view === "review" ? "var(--step-blue)" : "var(--warn-text)",
+    };
     return (
       <div data-screen={view} style={tone}>
         <p className="m-0 max-w-[580px] text-[15px] leading-[1.6] text-muted">

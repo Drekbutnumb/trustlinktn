@@ -1,0 +1,620 @@
+{
+  "fr": {
+    "checkout": {
+      "title": "Votre commande",
+      "sub": "Quatre étapes courtes. Le bon de commande, à droite, se remplit tout seul. Vous ne payez rien ici.",
+      "thanks": "Merci.",
+      "thanksSub": "Le bon de commande est rempli. Vous le retrouvez dans « Mes commandes ».",
+      "back": "Retour au Marché",
+      "backToMarket": "Retour au Marché",
+      "stepsAria": "Étapes de la commande",
+      "payAtDelivery": "on paie seulement à la livraison",
+      "dayUnknown": "le jour de livraison",
+      "failed": "La commande n'est pas partie. Réessayez.",
+      "empty": {
+        "title": "Rien à commander ici.",
+        "text": "Ajoutez un produit au panier depuis sa fenêtre, sur le Marché."
+      },
+      "firstOrder": {
+        "title": "Une commande à la fois, pour commencer.",
+        "text": "Votre première commande attend encore la boutique ou sa fin. Le panier est gardé : vous pourrez commander ensuite.",
+        "link": "Voir ma commande en cours"
+      },
+      "steps": {
+        "product": {
+          "title": "Le produit",
+          "short": "Le produit"
+        },
+        "delivery": {
+          "title": "La livraison",
+          "short": "La livraison"
+        },
+        "data": {
+          "title": "Ce que la boutique verra",
+          "short": "Vos données"
+        },
+        "confirm": {
+          "title": "Vérifier et confirmer",
+          "short": "Confirmer"
+        }
+      },
+      "edit": "Modifier",
+      "dt": "DT",
+      "slip": {
+        "k": "Bon de commande",
+        "number": "n° à venir",
+        "from": "de",
+        "to": "pour",
+        "what": "quoi",
+        "when": "quand",
+        "arrives": "Arrive {day}",
+        "toCourier": "À donner au livreur",
+        "split": "{sub} DT + {fee} DT de livraison",
+        "filled": "bon rempli : {n} sur 4",
+        "nothingNow": "rien à payer maintenant",
+        "stamp": "Commande passée",
+        "stampEmpty": "ici, le tampon de la commande"
+      },
+      "modes": {
+        "carrier": {
+          "title": "Par livreur",
+          "text": "La société de livraison de la boutique, chez vous."
+        },
+        "pickup": {
+          "title": "Retrait en boutique",
+          "text": "Vous payez sur place, au retrait."
+        },
+        "own": {
+          "title": "La boutique livre",
+          "text": "Seulement dans sa région."
+        }
+      },
+      "bar": {
+        "items": "{n, plural, one {# article} other {# articles}} · {store}",
+        "toCourier": "à donner au livreur"
+      },
+      "confirm": "Confirmer la commande",
+      "continue": "Continuer : {step}",
+      "leave": {
+        "title": "Quitter la commande ?",
+        "text": "Le panier reste tel quel ; ce bon de commande est jeté.",
+        "throw": "Jeter la commande",
+        "stay": "Annuler, je reste"
+      },
+      "summary": {
+        "product": "{n, plural, one {# article} other {# articles}} · {sub} DT",
+        "data": "numéro et adresse, pour cette commande"
+      },
+      "removeLine": "Retirer ce produit",
+      "colour": "Couleur",
+      "size": "Taille",
+      "quantity": "Quantité",
+      "less": "Un de moins",
+      "more": "Un de plus",
+      "outOfStock": "plus en stock",
+      "oneStore": "Une commande = une boutique. Pour acheter chez une autre boutique, ce sera une autre commande.",
+      "how": "Comment",
+      "notDelivered": "Pas livré dans ce gouvernorat",
+      "where": "Où",
+      "governorate": "Gouvernorat",
+      "regions": {
+        "grandTunis": "Grand Tunis",
+        "northEast": "Nord-Est",
+        "northWest": "Nord-Ouest",
+        "centreEast": "Centre-Est",
+        "centreWest": "Centre-Ouest",
+        "southEast": "Sud-Est",
+        "southWest": "Sud-Ouest"
+      },
+      "city": "Ville",
+      "address": "Adresse",
+      "forWhom": "Pour qui",
+      "recipient": "Le nom sur le colis",
+      "phone2": "Un 2e numéro pour le livreur (facultatif)",
+      "phoneGoes": "Votre numéro confirmé part avec la commande : {phone} · vous n'avez rien à taper.",
+      "noteK": "Un mot pour la livraison · facultatif",
+      "notes": {
+        "after17": "Après 17 h",
+        "callFirst": "Appeler avant de venir",
+        "caretaker": "Laisser au gardien"
+      },
+      "notePh": "ou écrivez-le : l'interphone ne marche pas, appelez en arrivant",
+      "sees": {
+        "k": "La boutique verra",
+        "number": {
+          "b": "Votre numéro",
+          "text": "pour vous joindre"
+        },
+        "nameAddress": {
+          "b": "Votre nom et votre adresse",
+          "text": "pour l'étiquette du colis"
+        },
+        "reliability": {
+          "b": "Votre fiabilité, après sa confirmation",
+          "text": "« 6 commandes, toutes bien passées »"
+        }
+      },
+      "never": {
+        "k": "Elle ne verra jamais",
+        "email": "votre adresse e-mail et votre nom complet de compte",
+        "otherOrders": "vos autres commandes, chez elle ou ailleurs",
+        "disputes": "vos litiges, sauf leur nombre revu par un modérateur",
+        "afterAccess": "votre numéro après 14 jours : l'accès se ferme"
+      },
+      "dataNote": "Pour cette commande seulement, jusqu'à 14 jours après la livraison. Chaque fois que la boutique regarde votre adresse, c'est enregistré.",
+      "consent": "Je donne mon numéro et mon adresse à {store}, pour cette commande.",
+      "recap": {
+        "products": "Produits",
+        "delivery": "Livraison",
+        "arrives": "Arrive",
+        "at": "Chez",
+        "toCourier": "À donner au livreur"
+      },
+      "rules": {
+        "confirm24": {
+          "b": "24 h pour confirmer",
+          "text": "{store} confirme, ou la commande s'annule."
+        },
+        "cancelFree": {
+          "b": "Annuler est libre",
+          "text": "tant que la boutique n'a pas confirmé."
+        },
+        "nothingHere": {
+          "b": "Rien à payer ici",
+          "text": "ni maintenant, ni avant la livraison."
+        }
+      },
+      "missed": {
+        "k": "À lire avant de confirmer",
+        "title": "Et si vous manquez la livraison ?",
+        "call": {
+          "b": "Le livreur vous appelle avant de passer.",
+          "text": "Absent ou injoignable : il repasse une fois."
+        },
+        "nobody": {
+          "b": "Toujours personne : le colis retourne à la boutique,",
+          "text": "qui paie l'aller et le retour. La commande se ferme « colis retourné », un fait gardé sur votre compte."
+        },
+        "free": "Sans conséquence : annuler avant la confirmation, prévenir la boutique pour changer de jour, dire « pas comme annoncé » avec une photo."
+      },
+      "commitment": "Compris. Je serai joignable {day}, au {phone}.",
+      "done": {
+        "k": "C'est fait",
+        "title": "Commande passée. À {store} de jouer.",
+        "text": "Vous n'avez rien payé. La boutique a 24 heures pour confirmer ; d'ici là, vous pouvez annuler sans rien expliquer.",
+        "next": {
+          "confirms": {
+            "b": "{store} confirme",
+            "text": "sous 24 heures. Vous recevez un message."
+          },
+          "prepares": {
+            "b": "Elle prépare le colis",
+            "text": "puis le remet au livreur."
+          },
+          "calls": {
+            "b": "Le livreur vous appelle",
+            "text": "avant de passer, {day}."
+          },
+          "received": {
+            "b": "Vous dites « reçu »",
+            "text": "et si c'est comme annoncé. C'est tout."
+          }
+        },
+        "phone": "Gardez votre téléphone près de vous {day}. Un empêchement ? Écrivez à {store} dans la commande : c'est sans conséquence.",
+        "follow": "Suivre la commande"
+      }
+    }
+  },
+  "ar": {
+    "checkout": {
+      "title": "طلبيتك",
+      "sub": "أربع خطوات قصيرة. وصل الطلب، على اليمين، يُملأ وحده. لا تدفع شيئًا هنا.",
+      "thanks": "شكرًا.",
+      "thanksSub": "وصل الطلب مكتمل. تجده في «طلبياتي».",
+      "back": "العودة إلى السوق",
+      "backToMarket": "العودة إلى السوق",
+      "stepsAria": "خطوات الطلب",
+      "payAtDelivery": "الدفع عند الاستلام فقط",
+      "dayUnknown": "يوم التوصيل",
+      "failed": "لم يُرسل الطلب. أعد المحاولة.",
+      "empty": {
+        "title": "لا شيء للطلب هنا.",
+        "text": "أضف منتجًا إلى السلة من نافذته في السوق."
+      },
+      "firstOrder": {
+        "title": "طلبية واحدة في كل مرة، للبداية.",
+        "text": "طلبيتك الأولى ما زالت تنتظر المتجر أو نهايتها. السلة محفوظة: ستطلب بعدها.",
+        "link": "رؤية طلبيتي الجارية"
+      },
+      "steps": {
+        "product": {
+          "title": "المنتج",
+          "short": "المنتج"
+        },
+        "delivery": {
+          "title": "التوصيل",
+          "short": "التوصيل"
+        },
+        "data": {
+          "title": "ما سيراه المتجر",
+          "short": "معطياتك"
+        },
+        "confirm": {
+          "title": "التحقق والتأكيد",
+          "short": "تأكيد"
+        }
+      },
+      "edit": "تعديل",
+      "dt": "د.ت",
+      "slip": {
+        "k": "وصل طلب",
+        "number": "الرقم لاحقًا",
+        "from": "من",
+        "to": "إلى",
+        "what": "ماذا",
+        "when": "متى",
+        "arrives": "يصل {day}",
+        "toCourier": "يُدفع للموزّع",
+        "split": "{sub} د.ت + {fee} د.ت توصيل",
+        "filled": "الوصل مملوء: {n} من 4",
+        "nothingNow": "لا شيء للدفع الآن",
+        "stamp": "طلبية مُرسلة",
+        "stampEmpty": "هنا، ختم الطلبية"
+      },
+      "modes": {
+        "carrier": {
+          "title": "عبر موزّع",
+          "text": "شركة توصيل المتجر، إلى بابك."
+        },
+        "pickup": {
+          "title": "الاستلام من المحل",
+          "text": "تدفع هناك عند الاستلام."
+        },
+        "own": {
+          "title": "المتجر يوصل",
+          "text": "في جهته فقط."
+        }
+      },
+      "bar": {
+        "items": "{n, plural, one {قطعة واحدة} other {# قطع}} · {store}",
+        "toCourier": "يُدفع للموزّع"
+      },
+      "confirm": "تأكيد الطلبية",
+      "continue": "متابعة: {step}",
+      "leave": {
+        "title": "مغادرة الطلبية؟",
+        "text": "تبقى السلة كما هي؛ يُرمى هذا الوصل.",
+        "throw": "رمي الطلبية",
+        "stay": "إلغاء، أبقى"
+      },
+      "summary": {
+        "product": "{n, plural, one {قطعة واحدة} other {# قطع}} · {sub} د.ت",
+        "data": "الرقم والعنوان، لهذه الطلبية"
+      },
+      "removeLine": "إزالة هذا المنتج",
+      "colour": "اللون",
+      "size": "المقاس",
+      "quantity": "الكمية",
+      "less": "واحد أقل",
+      "more": "واحد أكثر",
+      "outOfStock": "لم يعد متوفرًا",
+      "oneStore": "طلبية واحدة = متجر واحد. للشراء من متجر آخر، ستكون طلبية أخرى.",
+      "how": "كيف",
+      "notDelivered": "لا توصيل إلى هذه الولاية",
+      "where": "أين",
+      "governorate": "الولاية",
+      "regions": {
+        "grandTunis": "تونس الكبرى",
+        "northEast": "الشمال الشرقي",
+        "northWest": "الشمال الغربي",
+        "centreEast": "الوسط الشرقي",
+        "centreWest": "الوسط الغربي",
+        "southEast": "الجنوب الشرقي",
+        "southWest": "الجنوب الغربي"
+      },
+      "city": "المدينة",
+      "address": "العنوان",
+      "forWhom": "لمن",
+      "recipient": "الاسم على الطرد",
+      "phone2": "رقم ثانٍ للموزّع (اختياري)",
+      "phoneGoes": "رقمك المؤكَّد يرافق الطلبية: {phone} · لا شيء تكتبه.",
+      "noteK": "كلمة للتوصيل · اختياري",
+      "notes": {
+        "after17": "بعد الخامسة",
+        "callFirst": "اتصل قبل القدوم",
+        "caretaker": "اتركه عند الحارس"
+      },
+      "notePh": "أو اكتبها: الجرس معطّل، اتصل عند الوصول",
+      "sees": {
+        "k": "سيرى المتجر",
+        "number": {
+          "b": "رقمك",
+          "text": "للتواصل معك"
+        },
+        "nameAddress": {
+          "b": "اسمك وعنوانك",
+          "text": "لملصق الطرد"
+        },
+        "reliability": {
+          "b": "موثوقيتك، بعد تأكيده",
+          "text": "«6 طلبيات، كلها مرّت بخير»"
+        }
+      },
+      "never": {
+        "k": "لن يرى أبدًا",
+        "email": "بريدك واسمك الكامل في الحساب",
+        "otherOrders": "طلبياتك الأخرى، عنده أو في مكان آخر",
+        "disputes": "نزاعاتك، إلا عددها بعد مراجعة مشرف",
+        "afterAccess": "رقمك بعد 14 يومًا: يُغلق الوصول"
+      },
+      "dataNote": "لهذه الطلبية فقط، حتى 14 يومًا بعد التوصيل. كل مرة ينظر فيها المتجر إلى عنوانك تُسجَّل.",
+      "consent": "أعطي رقمي وعنواني لـ {store}، لهذه الطلبية.",
+      "recap": {
+        "products": "المنتجات",
+        "delivery": "التوصيل",
+        "arrives": "يصل",
+        "at": "عند",
+        "toCourier": "يُدفع للموزّع"
+      },
+      "rules": {
+        "confirm24": {
+          "b": "24 ساعة للتأكيد",
+          "text": "{store} يؤكد، وإلا تُلغى الطلبية."
+        },
+        "cancelFree": {
+          "b": "الإلغاء حرّ",
+          "text": "ما دام المتجر لم يؤكد."
+        },
+        "nothingHere": {
+          "b": "لا شيء للدفع هنا",
+          "text": "لا الآن ولا قبل التوصيل."
+        }
+      },
+      "missed": {
+        "k": "اقرأ قبل التأكيد",
+        "title": "وإن فاتك التوصيل؟",
+        "call": {
+          "b": "الموزّع يتصل بك قبل المرور.",
+          "text": "غائب أو لا يُجيب: يمرّ مرة أخرى."
+        },
+        "nobody": {
+          "b": "ما زال لا أحد: يعود الطرد إلى المتجر،",
+          "text": "الذي يدفع الذهاب والإياب. تُغلق الطلبية «طرد مُرجَع»، واقعة تُحفظ في حسابك."
+        },
+        "free": "دون عواقب: الإلغاء قبل التأكيد، إعلام المتجر لتغيير اليوم، قول «ليس كما وُصف» مع صورة."
+      },
+      "commitment": "فهمت. سأكون متاحًا {day}، على {phone}.",
+      "done": {
+        "k": "تمّ",
+        "title": "أُرسلت الطلبية. الدور على {store}.",
+        "text": "لم تدفع شيئًا. للمتجر 24 ساعة للتأكيد؛ حتى ذلك الحين يمكنك الإلغاء دون تفسير.",
+        "next": {
+          "confirms": {
+            "b": "{store} يؤكد",
+            "text": "خلال 24 ساعة. تصلك رسالة."
+          },
+          "prepares": {
+            "b": "يجهّز الطرد",
+            "text": "ثم يسلّمه للموزّع."
+          },
+          "calls": {
+            "b": "الموزّع يتصل بك",
+            "text": "قبل المرور، {day}."
+          },
+          "received": {
+            "b": "تقول «وصل»",
+            "text": "وإن كان كما وُصف. هذا كل شيء."
+          }
+        },
+        "phone": "أبقِ هاتفك قربك {day}. عائق؟ اكتب لـ {store} في الطلبية: دون عواقب.",
+        "follow": "متابعة الطلبية"
+      }
+    }
+  },
+  "en": {
+    "checkout": {
+      "title": "Your order",
+      "sub": "Four short steps. The order slip, on the right, fills itself. You pay nothing here.",
+      "thanks": "Thank you.",
+      "thanksSub": "The order slip is complete. You'll find it in “My orders”.",
+      "back": "Back to the Market",
+      "backToMarket": "Back to the Market",
+      "stepsAria": "Steps of the order",
+      "payAtDelivery": "you only pay on delivery",
+      "dayUnknown": "the delivery day",
+      "failed": "The order didn't go through. Try again.",
+      "empty": {
+        "title": "Nothing to order here.",
+        "text": "Add a product to the basket from its window, on the Market."
+      },
+      "firstOrder": {
+        "title": "One order at a time, to start with.",
+        "text": "Your first order is still waiting for the store or its end. The basket is kept: you can order afterwards.",
+        "link": "See my current order"
+      },
+      "steps": {
+        "product": {
+          "title": "The product",
+          "short": "Product"
+        },
+        "delivery": {
+          "title": "The delivery",
+          "short": "Delivery"
+        },
+        "data": {
+          "title": "What the store will see",
+          "short": "Your details"
+        },
+        "confirm": {
+          "title": "Check and confirm",
+          "short": "Confirm"
+        }
+      },
+      "edit": "Change",
+      "dt": "TND",
+      "slip": {
+        "k": "Order slip",
+        "number": "number to come",
+        "from": "from",
+        "to": "for",
+        "what": "what",
+        "when": "when",
+        "arrives": "Arrives {day}",
+        "toCourier": "To give the courier",
+        "split": "{sub} TND + {fee} TND delivery",
+        "filled": "slip filled: {n} of 4",
+        "nothingNow": "nothing to pay now",
+        "stamp": "Order placed",
+        "stampEmpty": "here, the order's stamp"
+      },
+      "modes": {
+        "carrier": {
+          "title": "By courier",
+          "text": "The store's delivery company, to your door."
+        },
+        "pickup": {
+          "title": "Pick up in store",
+          "text": "You pay there, when you pick it up."
+        },
+        "own": {
+          "title": "The store delivers",
+          "text": "Only in its region."
+        }
+      },
+      "bar": {
+        "items": "{n, plural, one {# item} other {# items}} · {store}",
+        "toCourier": "to give the courier"
+      },
+      "confirm": "Confirm the order",
+      "continue": "Continue: {step}",
+      "leave": {
+        "title": "Leave the order?",
+        "text": "The basket stays as it is; this slip is thrown away.",
+        "throw": "Throw the order away",
+        "stay": "Cancel, I stay"
+      },
+      "summary": {
+        "product": "{n, plural, one {# item} other {# items}} · {sub} TND",
+        "data": "number and address, for this order"
+      },
+      "removeLine": "Remove this product",
+      "colour": "Colour",
+      "size": "Size",
+      "quantity": "Quantity",
+      "less": "One less",
+      "more": "One more",
+      "outOfStock": "no longer in stock",
+      "oneStore": "One order = one store. To buy from another store, that's another order.",
+      "how": "How",
+      "notDelivered": "Not delivered to this governorate",
+      "where": "Where",
+      "governorate": "Governorate",
+      "regions": {
+        "grandTunis": "Greater Tunis",
+        "northEast": "North-East",
+        "northWest": "North-West",
+        "centreEast": "Centre-East",
+        "centreWest": "Centre-West",
+        "southEast": "South-East",
+        "southWest": "South-West"
+      },
+      "city": "City",
+      "address": "Address",
+      "forWhom": "For whom",
+      "recipient": "The name on the parcel",
+      "phone2": "A 2nd number for the courier (optional)",
+      "phoneGoes": "Your confirmed number goes with the order: {phone} · nothing to type.",
+      "noteK": "A word for the delivery · optional",
+      "notes": {
+        "after17": "After 5 pm",
+        "callFirst": "Call before coming",
+        "caretaker": "Leave with the caretaker"
+      },
+      "notePh": "or write it: the intercom doesn't work, call when you arrive",
+      "sees": {
+        "k": "The store will see",
+        "number": {
+          "b": "Your number",
+          "text": "to reach you"
+        },
+        "nameAddress": {
+          "b": "Your name and address",
+          "text": "for the parcel's label"
+        },
+        "reliability": {
+          "b": "Your reliability, after it confirms",
+          "text": "“6 orders, all went well”"
+        }
+      },
+      "never": {
+        "k": "It will never see",
+        "email": "your e-mail and your account's full name",
+        "otherOrders": "your other orders, there or elsewhere",
+        "disputes": "your disputes, except their count reviewed by a moderator",
+        "afterAccess": "your number after 14 days: access closes"
+      },
+      "dataNote": "For this order only, until 14 days after delivery. Every time the store looks at your address, it is recorded.",
+      "consent": "I give my number and my address to {store}, for this order.",
+      "recap": {
+        "products": "Products",
+        "delivery": "Delivery",
+        "arrives": "Arrives",
+        "at": "At",
+        "toCourier": "To give the courier"
+      },
+      "rules": {
+        "confirm24": {
+          "b": "24 h to confirm",
+          "text": "{store} confirms, or the order is cancelled."
+        },
+        "cancelFree": {
+          "b": "Cancelling is free",
+          "text": "as long as the store hasn't confirmed."
+        },
+        "nothingHere": {
+          "b": "Nothing to pay here",
+          "text": "neither now nor before delivery."
+        }
+      },
+      "missed": {
+        "k": "Read before confirming",
+        "title": "What if you miss the delivery?",
+        "call": {
+          "b": "The courier calls you before coming.",
+          "text": "Away or unreachable: they come once more."
+        },
+        "nobody": {
+          "b": "Still nobody: the parcel goes back to the store,",
+          "text": "which pays both ways. The order closes as “parcel returned”, a fact kept on your account."
+        },
+        "free": "Without consequence: cancelling before confirmation, telling the store to change the day, saying “not as described” with a photo."
+      },
+      "commitment": "Understood. I'll be reachable {day}, on {phone}.",
+      "done": {
+        "k": "Done",
+        "title": "Order placed. Over to {store}.",
+        "text": "You paid nothing. The store has 24 hours to confirm; until then you can cancel without explaining.",
+        "next": {
+          "confirms": {
+            "b": "{store} confirms",
+            "text": "within 24 hours. You get a message."
+          },
+          "prepares": {
+            "b": "It prepares the parcel",
+            "text": "then hands it to the courier."
+          },
+          "calls": {
+            "b": "The courier calls you",
+            "text": "before coming, {day}."
+          },
+          "received": {
+            "b": "You say “received”",
+            "text": "and whether it's as described. That's all."
+          }
+        },
+        "phone": "Keep your phone close {day}. Something comes up? Write to {store} in the order: no consequence.",
+        "follow": "Follow the order"
+      }
+    }
+  }
+}

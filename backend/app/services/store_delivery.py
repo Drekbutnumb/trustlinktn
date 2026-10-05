@@ -26,6 +26,7 @@ from app.api.v1.my_store_schemas import (
     StoreDeliveryOut,
 )
 from app.core.errors import NotFoundError
+from app.models.catalogue import ParcelSize
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import (
     DeliveryFeePlan,
@@ -45,11 +46,27 @@ from app.services.store_details import (
 )
 
 CENT = Decimal("0.001")  # money has 3 decimals (the millime)
-FIELDS = ("ships_from", "modes", "fee_plan", "flat_fee", "south_fee", "default_delay_days", "zones")
+FIELDS = (
+    "ships_from",
+    "modes",
+    "fee_plan",
+    "flat_fee",
+    "south_fee",
+    "default_delay_days",
+    "zones",
+    "parcel_supplements",
+)
 
 
 def money(value: Decimal | None) -> Decimal | None:
     return None if value is None else Decimal(value).quantize(CENT)
+
+
+def supplements_of(row: StoreDelivery | None) -> dict[str, Decimal]:
+    """What each parcel size adds to the fee (stored as text with three decimals)."""
+    if row is None:
+        return {}
+    return {c: money(Decimal(v)) for c, v in sorted((row.parcel_supplements or {}).items())}
 
 
 class StoreDeliveryService:
@@ -83,6 +100,7 @@ class StoreDeliveryService:
         row.flat_fee = new["flat_fee"]
         row.south_fee = new["south_fee"]
         row.default_delay_days = new["default_delay_days"]
+        row.parcel_supplements = {c: f"{fee:.3f}" for c, fee in new["parcel_supplements"].items()}
         row.updated_at = func.now()  # also when only the zones changed
         wanted = {z["governorate"]: z for z in new["zones"]}
         for code, zone in wanted.items():
@@ -125,6 +143,7 @@ class StoreDeliveryService:
         )
         if body.fee_plan is not None and body.fee_plan != old["fee_plan"]:
             await require_codes(self.s, DeliveryFeePlan, "fee_plan", [body.fee_plan])
+        supplements = await self._supplements(body, old)
         codes = [z.governorate for z in body.zones]
         await require_codes(self.s, Governorate, "zones", [c for c in codes if c not in kept_zones])
         if len(set(codes)) != len(codes):
@@ -149,7 +168,20 @@ class StoreDeliveryService:
             "south_fee": south,
             "default_delay_days": body.default_delay_days,
             "zones": zones,
+            "parcel_supplements": supplements,
         }
+
+    async def _supplements(self, body: StoreDeliveryIn, old: dict[str, Any]) -> dict[str, Decimal]:
+        """What each parcel size adds to the fee (a size the store already had stays valid if an
+        admin switched it off later)."""
+        supplements = {code: money(fee) for code, fee in body.parcel_supplements.items()}
+        await require_codes(
+            self.s,
+            ParcelSize,
+            "parcel_supplements",
+            [c for c in supplements if c not in old["parcel_supplements"]],
+        )
+        return dict(sorted(supplements.items()))
 
     @staticmethod
     def _require_fees(plan: str | None, flat, south, zones: list[dict[str, Any]]) -> None:
@@ -202,6 +234,7 @@ class StoreDeliveryService:
                 ),
                 key=lambda z: z["governorate"],
             ),
+            "parcel_supplements": supplements_of(row),
         }
 
     @staticmethod
@@ -222,18 +255,30 @@ class StoreDeliveryService:
                 )
                 for z in zones
             ],
+            parcel_supplements=supplements_of(row),
             updated_at=row.updated_at if row else None,
         )
 
     # ---------- anyone ----------
 
-    async def quote(self, profile_id: uuid.UUID, governorate: str) -> DeliveryQuoteOut:
-        """What delivery to a governorate costs: served or not, fee, delay, the store's modes."""
+    async def quote(
+        self, profile_id: uuid.UUID, governorate: str, parcel_size: str | None = None
+    ) -> DeliveryQuoteOut:
+        """What delivery to a governorate costs: served or not, fee, delay, the store's modes.
+        With a `parcel_size` (a product's), the fee includes what the store adds for that size
+        (`parcel_supplements`); a size it set nothing for adds nothing."""
         place = await self.s.get(Governorate, governorate.strip().lower())
         if place is None or not place.active:
             raise StoreFieldError(
                 "unknown_code", f"unknown governorate: {governorate}", "governorate"
             )
+        if parcel_size is not None:
+            size = await self.s.get(ParcelSize, parcel_size.strip().lower())
+            if size is None or not size.active:
+                raise StoreFieldError(
+                    "unknown_code", f"unknown parcel size: {parcel_size}", "parcel_size"
+                )
+            parcel_size = size.code
         row = await self.s.get(StoreDelivery, profile_id)
         if row is None or row.fee_plan_code is None:
             raise NotFoundError("this store has no delivery set")
@@ -250,12 +295,13 @@ class StoreDeliveryService:
         if owned is None:
             raise NotFoundError("this store has no delivery set")
         modes = list(row.mode_codes)
+        supplement = supplements_of(row).get(parcel_size or "", Decimal(0))
 
         def answer(fee: Decimal | None, delay: int | None) -> DeliveryQuoteOut:
             return DeliveryQuoteOut(
                 governorate=place.code,
                 served=True,
-                fee=money(fee),
+                fee=None if fee is None else money(Decimal(fee) + supplement),
                 delay_days=delay if delay is not None else row.default_delay_days,
                 modes=modes,
             )

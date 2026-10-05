@@ -5,7 +5,7 @@
  */
 import type { IconName } from "@/components/ui";
 import type { AppNotification } from "@/lib/api";
-import { disputeHref, orderHref, postHref, ROUTES } from "@/lib/routes";
+import { disputeHref, orderHref, postHref, productHref, ROUTES } from "@/lib/routes";
 
 export type NotificationKey =
   | "claimApproved"
@@ -17,6 +17,11 @@ export type NotificationKey =
   | "claimDeadline"
   | "claimEvidence"
   | "claimPulledBack"
+  | "claimTurnOverdue"
+  | "disputeMoved"
+  | "followedReply"
+  | "mention"
+  | "disputeShared"
   | "appealDecided"
   | "sanctionImposed"
   | "photoElsewhere"
@@ -34,6 +39,29 @@ export type NotificationKey =
   | "contentReportDecided"
   | "storeVerified"
   | "storeRefused"
+  | "messageNew"
+  | "ticketAnswered"
+  | "ticketStatus"
+  | "savedPriceDrop"
+  | "savedSearchNew"
+  | "orderPlaced"
+  | "orderConfirmed"
+  | "orderDeclined"
+  | "orderShipped"
+  | "orderDelivered"
+  | "orderReturned"
+  | "orderNotPickedUp"
+  | "orderExpired"
+  | "orderAutoReceived"
+  | "orderOutcomeShown"
+  | "orderCancelled"
+  | "orderContested"
+  | "productBackInStock"
+  | "productApproved"
+  | "productRefused"
+  | "productRemoved"
+  | "productComment"
+  | "productReply"
   | "unknown";
 
 interface KindLook {
@@ -50,6 +78,11 @@ const KINDS: Record<string, KindLook> = {
   "claim.deadline_soon": { key: "claimDeadline", icon: "clock" },
   "claim.evidence_requested": { key: "claimEvidence", icon: "image" },
   "claim.pulled_back": { key: "claimPulledBack", icon: "moderator" },
+  "claim.turn_overdue": { key: "claimTurnOverdue", icon: "clock" },
+  "dispute.moved": { key: "disputeMoved", icon: "claims" },
+  "community.followed_reply": { key: "followedReply", icon: "message" },
+  "community.mention": { key: "mention", icon: "message" },
+  "community.dispute_shared": { key: "disputeShared", icon: "share" },
   "appeal.decided": { key: "appealDecided", icon: "moderator" },
   "sanction.imposed": { key: "sanctionImposed", icon: "alert" },
   photo_used_elsewhere: { key: "photoElsewhere", icon: "image" },
@@ -67,6 +100,29 @@ const KINDS: Record<string, KindLook> = {
   "content.report_decided": { key: "contentReportDecided", icon: "moderator" },
   "store.verified": { key: "storeVerified", icon: "verify" },
   "store.refused": { key: "storeRefused", icon: "moderator" },
+  "message.new": { key: "messageNew", icon: "chat" },
+  "ticket.answered": { key: "ticketAnswered", icon: "moderator" },
+  "ticket.status": { key: "ticketStatus", icon: "moderator" },
+  "saved.price_drop": { key: "savedPriceDrop", icon: "tag" },
+  "saved.search_new": { key: "savedSearchNew", icon: "search" },
+  "order.placed": { key: "orderPlaced", icon: "orders" },
+  "order.confirmed": { key: "orderConfirmed", icon: "orders" },
+  "order.declined": { key: "orderDeclined", icon: "orders" },
+  "order.shipped": { key: "orderShipped", icon: "truck" },
+  "order.delivered": { key: "orderDelivered", icon: "parcel" },
+  "order.returned": { key: "orderReturned", icon: "returns" },
+  "order.not_picked_up": { key: "orderNotPickedUp", icon: "returns" },
+  "order.expired": { key: "orderExpired", icon: "clock" },
+  "order.auto_received": { key: "orderAutoReceived", icon: "clock" },
+  "order.outcome_shown": { key: "orderOutcomeShown", icon: "check" },
+  "order.cancelled": { key: "orderCancelled", icon: "orders" },
+  "order.contested": { key: "orderContested", icon: "message" },
+  "product.back_in_stock": { key: "productBackInStock", icon: "bag" },
+  "product.approved": { key: "productApproved", icon: "check" },
+  "product.refused": { key: "productRefused", icon: "moderator" },
+  "product.removed": { key: "productRemoved", icon: "moderator" },
+  "product.comment": { key: "productComment", icon: "chat" },
+  "product.reply": { key: "productReply", icon: "chat" },
 };
 
 export interface NotificationView {
@@ -88,12 +144,23 @@ function text(payload: Record<string, unknown>, field: string): string | null {
 export function notificationHref(payload: Record<string, unknown>): string | null {
   // the store's verification (store.verified / store.refused): the new-store page
   if (text(payload, "profile_id")) return ROUTES.setup;
+  // a conversation (message.new): the Messages page, that conversation open
+  const conversation = text(payload, "conversation_id");
+  if (conversation) return `${ROUTES.messages}?c=${encodeURIComponent(conversation)}`;
+  // a saved search's new results: the saved page
+  if (text(payload, "search_id")) return ROUTES.saved;
   const claim = text(payload, "claim_id");
   if (claim) return disputeHref(claim);
-  const order = text(payload, "order_id");
-  if (order) return orderHref(order);
   const post = text(payload, "post_id");
   if (post) return postHref(post);
+  // A public dispute (followed, or shared in a community): its public case number.
+  const publicCase = text(payload, "case_number");
+  if (publicCase) return disputeHref(publicCase);
+  // An order: the buyer's view; a store that is not the buyer is sent on to its view there.
+  const order = text(payload, "order_id");
+  if (order) return orderHref(order);
+  const product = text(payload, "product_id");
+  if (product) return productHref(product);
   // Sanctions, appeals, ratings, photos: their pages come with Paramètres and Ma boutique
   // (build map sections 8-9); until then the row reads as a plain line.
   return null;

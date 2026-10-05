@@ -75,7 +75,9 @@ async def set_my_store_delivery(
     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
     `422 unknown_code` (with `field`), `422 fee_required` (the plan needs its fee: `flat` the
     flat fee, `flat_south` both fees, `per_governorate` a zone and a fee for each served
-    zone), `422 zone_duplicate`."""
+    zone), `422 zone_duplicate`. `parcel_supplements` (what a bigger parcel adds, by `parcel_sizes`
+    code) is part of the set-up: sent whole like the zones (left out = none), `422 unknown_code`
+    (field `parcel_supplements`) for a size that does not exist."""
     out = await StoreDeliveryService(session).replace(user, body)
     await session.commit()
     return out
@@ -90,11 +92,17 @@ async def get_delivery_quote(
     profile_id: uuid.UUID,
     session: DbSession,
     governorate: str = Query(description="governorates code"),
+    parcel_size: str | None = Query(
+        default=None,
+        description="a product's parcel size (parcel_sizes code): its supplement is added",
+    ),
 ) -> DeliveryQuoteOut:
-    """Anyone. The store's delivery to that governorate (served, fee, delay, modes).
+    """Anyone. The store's delivery to that governorate (served, fee, delay, modes). With
+    `parcel_size`, the fee includes the supplement the store set for that size.
 
-    Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code`."""
-    return await StoreDeliveryService(session).quote(profile_id, governorate)
+    Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code` (with
+    `field`: governorate or parcel_size)."""
+    return await StoreDeliveryService(session).quote(profile_id, governorate, parcel_size)
 
 
 @router.get("/reference/stores", response_model=StoreReferenceOut, summary="Store lists")

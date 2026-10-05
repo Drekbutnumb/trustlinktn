@@ -102,6 +102,34 @@ class Notifier:
         await self.sms.send(phone_e164, text)
         return Delivery("sms", True)
 
+    async def notice(
+        self,
+        phone_e164: str,
+        sentence: str,
+        sms_text: str,
+        *,
+        lang: str | None = None,
+        sms_fallback: bool = True,
+    ) -> Delivery:
+        """A short neutral notice (ACC-4): `sentence` fills the WhatsApp template's {{1}} (in the
+        account's language), `sms_text` is the full SMS. WhatsApp first; SMS when WhatsApp is off or
+        refuses, unless `sms_fallback` is off (then nothing is sent: `ok` False)."""
+        detail = "whatsapp_off"
+        if self.whatsapp is not None:
+            s = get_settings()
+            sent = await self.whatsapp.send_template(
+                phone_e164, s.whatsapp_template_notice, lang or s.whatsapp_template_lang, [sentence]
+            )
+            if sent.ok:
+                if self.record:
+                    await record_dev_message("whatsapp", phone_e164, sms_text)
+                return sent
+            detail = sent.detail or "whatsapp_failed"
+        if not sms_fallback:
+            return Delivery("whatsapp", False, detail)
+        await self.sms.send(phone_e164, sms_text)
+        return Delivery("sms", True)
+
 
 def get_notifier() -> Notifier:
     return Notifier(get_sms_sender(), get_whatsapp_sender(), record=True)

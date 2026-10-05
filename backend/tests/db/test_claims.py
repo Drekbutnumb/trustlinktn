@@ -143,7 +143,8 @@ async def test_file_claim(api, signup, session):
     assert body["status"] == "submitted"
     assert body["direction"] == "buyer_to_seller"
     assert body["platform"] == "facebook"  # taken from the store link
-    assert body["visibility"] == "private"  # new account: not established yet
+    assert body["visibility"] == "private"  # every claim starts private
+    assert (body["public_state"], body["case_number"]) == (None, None)
     assert body["viewer_role"] == "claimant"
     [entry] = body["entries"]
     assert entry["entry_type"] == "opening" and len(entry["evidence"]) == 3
@@ -195,7 +196,8 @@ async def test_one_active_claim_per_target_cluster(api, signup):
     assert r.json()["error"]["code"] == "duplicate_claim"
 
 
-async def test_established_reporter_goes_pending_public(api, signup, session):
+async def test_old_account_files_private_too(api, signup, session):
+    """No "established reporters" any more: the automatic checks or a moderator publish."""
     headers, user_id = await signup(BUYER)
     await session.execute(
         update(User)
@@ -205,7 +207,7 @@ async def test_established_reporter_goes_pending_public(api, signup, session):
     await session.commit()
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     r = await api.post("/api/v1/claims", json=claim_body(ids), headers=headers)
-    assert r.json()["visibility"] == "pending_public"
+    assert (r.json()["visibility"], r.json()["public_state"]) == ("private", None)
 
 
 async def test_free_form_claim_without_type(api, signup):
@@ -222,6 +224,21 @@ async def test_free_form_claim_still_needs_evidence(api, signup):
     headers, _ = await signup(BUYER)
     r = await api.post("/api/v1/claims", json=claim_body([], type=None), headers=headers)
     assert r.status_code == 422
+
+
+async def test_a_claim_needs_a_photo(api, signup):
+    """A PDF or a video alone is not enough: at least one photo or screenshot (setting
+    claim_min_photos, user 2026-10-05)."""
+    headers, _ = await signup(BUYER)
+    pdf = b"%PDF-1.4\n" + os.urandom(64)
+    r = await upload(api, headers, kind="delivery_slip", data=pdf, mime="application/pdf")
+    only_pdf = r.json()["id"]
+    r = await api.post("/api/v1/claims", json=claim_body([only_pdf], type=None), headers=headers)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "photo_required"
+    # With a screenshot next to it, the same claim goes through.
+    shot = (await upload(api, headers, kind="chat_screenshot")).json()["id"]
+    body = claim_body([only_pdf, shot], type=None)
+    assert (await api.post("/api/v1/claims", json=body, headers=headers)).status_code == 201
 
 
 async def test_picked_type_must_fit_direction(api, signup):
@@ -555,3 +572,25 @@ async def test_entry_without_evidence_fails_at_commit(session, filed):
         "VALUES (:c, :a, 'claimant', 'correction', 1, 'no evidence here')",
         {"c": claim_id, "a": author},
     )
+
+
+async def test_a_tickets_proof_is_never_reused_in_a_claim(api, signup):
+    headers, _ = await signup(BUYER)
+    ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
+    proof = (await evidence_ids(api, headers, "chat_screenshot"))[0]
+    r = await api.post(
+        "/api/v1/me/tickets",
+        json={
+            "subject": "idea",
+            "reason": "idea_bug",
+            "body": "Le bouton Traduire ne répond pas sur mon téléphone.",
+            "evidence_ids": [proof],
+        },
+        headers=headers,
+    )
+    assert r.status_code == 201
+    r = await api.post("/api/v1/claims", json=claim_body([*ids, proof]), headers=headers)
+    assert r.json()["error"]["code"] == "evidence_invalid"
+    assert (
+        await api.post("/api/v1/claims", json=claim_body(ids), headers=headers)
+    ).status_code == 201

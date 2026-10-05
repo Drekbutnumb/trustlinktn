@@ -132,6 +132,16 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.signUp,
   ROUTES.home,
   ROUTES.setup,
+  ROUTES.check,
+  ROUTES.disputes,
+  ROUTES.newClaim,
+  ROUTES.market,
+  ROUTES.dashboard,
+  ROUTES.checkout,
+  ROUTES.orders,
+  ROUTES.messages,
+  ROUTES.settings,
+  ROUTES.saved,
 ]);
 
 /** Does this app path (locale-free, no query, no hash) have a page today? */
@@ -151,7 +161,9 @@ export function scanReportHref(input: string): string {
 /* ---- sections of a page (build map: `/settings/{section}`, `/dashboard/{tab}`) ---- */
 
 /** One section of "Paramètres" (drawing settings-desktop): `tickets` holds "Contacter un modérateur". */
-export function settingsHref(section: "tickets" | "store" | "notifications" | "account"): string {
+export function settingsHref(
+  section: "tickets" | "shop" | "privacy" | "notifications" | "account",
+): string {
   return `${ROUTES.settings}/${section}`;
 }
 
@@ -190,4 +202,9 @@ export function postHref(id: string): string {
 /** One product of the Marché (the product window, drawing home-desktop). */
 export function productHref(id: string): string {
   return `/products/${encodeURIComponent(id)}`;
+}
+
+/** The ordering page for one store of the basket (drawing order-desktop; opens in a new tab). */
+export function checkoutHref(storeProfileId: string): string {
+  return `${ROUTES.checkout}?store=${encodeURIComponent(storeProfileId)}`;
 }

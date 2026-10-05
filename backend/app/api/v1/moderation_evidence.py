@@ -12,6 +12,7 @@ from app.models.claims import Evidence, Redaction
 from app.models.users import User
 from app.services.ocr import reading_facts
 from app.services.redaction import EvidenceViewer, RedactionService
+from app.services.reporter_masks import to_pixels
 
 router = APIRouter(prefix="/api/v1/moderation", tags=["moderation: evidence"])
 
@@ -110,6 +111,42 @@ class EvidenceReadingOut(BaseModel):
         )
 
 
+class ReporterMaskPixelsOut(BaseModel):
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+class ReporterMaskOut(BaseModel):
+    """A zone the reporter drew on their own screenshot before sending (CLM-3): a proposal for the
+    masked copy, shares of the image (0..1). Adopt or dismiss them all with
+    `POST /moderation/evidence/{id}/reporter-masks/decision`; nothing is published without it."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+    px: ReporterMaskPixelsOut | None = Field(
+        description="the same zone in the review's pixels (`width` x `height`); null while the "
+        "image is not processed"
+    )
+    decision: Literal["adopted", "dismissed"] | None = Field(
+        description="null = waiting for a moderator; adopted = now a confirmed box (see "
+        "`redactions`); dismissed = left out"
+    )
+
+    @classmethod
+    def of(cls, raw: dict, width: int | None, height: int | None) -> "ReporterMaskOut":
+        px = None
+        if width and height:
+            x, y, w, h = to_pixels(raw, width, height)
+            px = ReporterMaskPixelsOut(x=x, y=y, w=w, h=h)
+        return cls(
+            x=raw["x"], y=raw["y"], w=raw["w"], h=raw["h"], px=px, decision=raw.get("decision")
+        )
+
+
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
@@ -118,6 +155,10 @@ class ReviewOut(BaseModel):
     metadata: dict | None  # device, edit software, dates, GPS presence (staff only)
     reading: EvidenceReadingOut | None  # text, phones, dates, amounts read (staff only)
     redactions: list[RedactionOut]
+    reporter_masks: list[ReporterMaskOut] = Field(
+        description="the zones the reporter hid on their own screenshot: the starting point of the "
+        "masked copy, waiting for your decision (a file with undecided ones is not published)"
+    )
     similar: list[SimilarOut]
     published: bool
     claim_id: uuid.UUID | None
@@ -132,7 +173,7 @@ class ToReviewOut(BaseModel):
     claim_status: str
     entry_role: str  # claimant | respondent
     entry_type: str  # opening | response | rebuttal | ...
-    suggested_boxes: int  # undecided blur suggestions
+    suggested_boxes: int  # undecided blur suggestions and reporter masks
 
 
 class ClaimPublishOut(BaseModel):
@@ -198,6 +239,7 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
         metadata=ev.exif,
         reading=EvidenceReadingOut.of(ev),
         redactions=[RedactionOut.of(b) for b in r.redactions],
+        reporter_masks=[ReporterMaskOut.of(b, ev.width, ev.height) for b in r.reporter_masks],
         similar=[SimilarOut(evidence_id=i, distance=d) for i, d in r.similar],
         published=ev.redacted_key is not None,
         claim_id=r.claim_id,
@@ -221,6 +263,39 @@ async def add_redaction_box(
     box = await svc.add_box(mod, evidence_id, body.kind, body.x, body.y, body.w, body.h)
     await svc.s.commit()
     return RedactionOut.of(box)
+
+
+class ReporterMasksDecisionIn(BaseModel):
+    decision: Literal["adopt", "dismiss"] = Field(
+        description="adopt: each zone becomes a confirmed blur box of yours (reject one later with "
+        "the box decision); dismiss: the reporter's zones are left out"
+    )
+
+
+class ReporterMasksDecisionOut(BaseModel):
+    decision: Literal["adopt", "dismiss"]
+    redactions: list[RedactionOut] = Field(description="the confirmed boxes created (adopt)")
+
+
+@router.post(
+    "/evidence/{evidence_id}/reporter-masks/decision",
+    response_model=ReporterMasksDecisionOut,
+    summary="Adopt or dismiss the reporter's masks",
+)
+async def decide_reporter_masks(
+    evidence_id: uuid.UUID, body: ReporterMasksDecisionIn, mod: Staff, svc: Service
+) -> ReporterMasksDecisionOut:
+    """Moderator or admin (not a party). The reporter's own zones (CLM-3) are only a proposal:
+    adopt them (confirmed boxes, the published copy is re-rendered if there is one) or dismiss
+    them. Until you decide, the file cannot be published.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
+    no_reporter_masks` (nothing waiting), `400 not_processed` (image size not known yet)."""
+    boxes = await svc.decide_reporter_masks(mod, evidence_id, body.decision)
+    await svc.s.commit()
+    return ReporterMasksDecisionOut(
+        decision=body.decision, redactions=[RedactionOut.of(b) for b in boxes]
+    )
 
 
 @router.post(

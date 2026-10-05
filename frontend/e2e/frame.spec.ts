@@ -64,7 +64,7 @@ test("a buyer: the eight places, the claim button, the account menu and signing 
   ];
   // A badge adds its words to the name ("Mes litiges 1 réponse attendue"): match the start.
   for (const name of names) {
-    await expect(nav.getByRole("link", { name: new RegExp(`^${name}(\s|$)`) })).toBeVisible();
+    await expect(nav.getByRole("link", { name: new RegExp(`^${name}(\\s|$)`) })).toBeVisible();
   }
   await expect(nav.getByRole("link", { name: "Ma boutique" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Déposer une réclamation" })).toHaveAttribute(
@@ -76,7 +76,11 @@ test("a buyer: the eight places, the claim button, the account menu and signing 
   await expect(account).toContainText("Compte acheteur");
   await account.click();
   const accountMenu = page.getByRole("menu", { name: "Votre compte" });
-  await expect(accountMenu.getByRole("menuitem")).toHaveText(["Paramètres", "Se déconnecter"]);
+  await expect(accountMenu.getByRole("menuitem")).toHaveText([
+    "Paramètres",
+    "Contacter un modérateur",
+    "Se déconnecter",
+  ]);
   await page.keyboard.press("Escape");
   await expect(accountMenu).toBeHidden();
   await expect(account).toBeFocused();

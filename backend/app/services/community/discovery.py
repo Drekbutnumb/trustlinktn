@@ -28,6 +28,7 @@ from app.models.community import Community, CommunityFollow, Post, StoreFollow
 from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
+from app.services.account_data.hides import not_hidden
 from app.services.commerce_facts import StoreCommerce
 from app.services.community.feed import (
     Reason,
@@ -612,7 +613,7 @@ class DiscoveryService:
         """Header, public facts (same as a lookup), photo facts, ratings and the first
         page of its posts (next pages: store_posts)."""
         profile = await self._page_profile(profile_id, viewer)
-        posts, posts_next = await self._posts_page(profile, None, posts_limit)
+        posts, posts_next = await self._posts_page(profile, None, posts_limit, viewer)
         card = (await self.store_cards([profile], viewer))[0]
         clusters = await self._clusters([profile])
         cluster_id = clusters.get(profile.id)
@@ -642,12 +643,16 @@ class DiscoveryService:
         limit: int = 20,
     ) -> tuple[list[Post], str | None]:
         """The store's visible posts, newest first."""
-        return await self._posts_page(await self._page_profile(profile_id, viewer), cursor, limit)
+        return await self._posts_page(
+            await self._page_profile(profile_id, viewer), cursor, limit, viewer
+        )
 
     async def _posts_page(
-        self, profile: Profile, cursor: str | None, limit: int
+        self, profile: Profile, cursor: str | None, limit: int, viewer: User | None = None
     ) -> tuple[list[Post], str | None]:
-        stmt = visible_posts().where(Post.store_profile_id == profile.id)
+        stmt = visible_posts().where(
+            Post.store_profile_id == profile.id, not_hidden(Post.author_user_id, viewer)
+        )
         keys = [SortKey(Post.created_at, True, "dt"), SortKey(Post.id, True, "uuid")]
         return await keyset_page(
             self.s, stmt, keys, limit=limit, scope=f"store_posts:{profile.id}", cursor=cursor
@@ -655,13 +660,23 @@ class DiscoveryService:
 
     # ----- follows -----
 
-    async def set_follow(self, user: User, profile_id: uuid.UUID, follow: bool) -> StoreCard:
+    async def set_follow(
+        self,
+        user: User,
+        profile_id: uuid.UUID,
+        follow: bool,
+        notify_products: bool | None = None,
+    ) -> StoreCard:
         """Follow / unfollow a store (idempotent). Following needs a currently verified
-        store with a page, not your own; unfollowing always works."""
+        store, not your own (a page here is not needed: Vérifier follows a store from its
+        report); unfollowing always works. `notify_products` (SPG-3): "me prévenir des nouveaux
+        produits", kept on the follow; left out, it stays as it was (off for a new follow)."""
         limit = int(await get_setting(self.s, "store_follows_per_hour"))
         await hit(self.redis, f"storefollow:{user.id}", limit, 3600)
         if follow:
-            profile = await self._page_profile(profile_id, user)
+            profile = await self.s.get(Profile, profile_id)
+            if profile is None:
+                raise NotFoundError("store page not found", code="store_page_not_found")
             card = (await self.store_cards([profile], user))[0]
             if card.viewer_is_owner:
                 raise ValidationFailedError("you can't follow your own store", code="own_store")
@@ -669,11 +684,17 @@ class DiscoveryService:
                 raise ValidationFailedError(
                     "only verified stores can be followed", code="store_not_verified"
                 )
-            await self.s.execute(
-                insert(StoreFollow)
-                .values(user_id=user.id, profile_id=profile.id)
-                .on_conflict_do_nothing(index_elements=["user_id", "profile_id"])
+            stmt = insert(StoreFollow).values(
+                user_id=user.id, profile_id=profile.id, notify_products=bool(notify_products)
             )
+            if notify_products is None:
+                stmt = stmt.on_conflict_do_nothing(index_elements=["user_id", "profile_id"])
+            else:
+                stmt = stmt.on_conflict_do_update(
+                    index_elements=["user_id", "profile_id"],
+                    set_={"notify_products": notify_products},
+                )
+            await self.s.execute(stmt)
         else:
             profile = await self.s.get(Profile, profile_id)
             if profile is None:
@@ -685,6 +706,16 @@ class DiscoveryService:
             )
         await self.s.flush()
         return (await self.store_cards([profile], user))[0]
+
+    async def notify_flag(self, user: User, profile_id: uuid.UUID) -> bool:
+        """The reader asked to hear of this store's new products (and still follows it)."""
+        return bool(
+            await self.s.scalar(
+                select(StoreFollow.notify_products).where(
+                    StoreFollow.user_id == user.id, StoreFollow.profile_id == profile_id
+                )
+            )
+        )
 
     async def followed_stores(
         self, user: User, *, cursor: str | None = None, limit: int = 20

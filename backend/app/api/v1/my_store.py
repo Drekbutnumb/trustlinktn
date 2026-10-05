@@ -66,7 +66,8 @@ async def open_my_store(user: CurrentUser, svc: Setup) -> StoreSetupOut:
     buyers can order.
 
     Errors: `404 no_store`, `403 store_not_verified`, `409 setup_incomplete` (with the missing
-    steps in the message), `409 already_open`."""
+    steps in the message), `409 already_open` (also a paused store), `409 store_closed` (reopen it
+    with `POST /me/store/reopen`)."""
     out = await svc.open(user)
     await svc.s.commit()
     return out

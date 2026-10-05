@@ -128,6 +128,17 @@
   --color-step-amber: var(--step-amber);
   --color-step-blue: var(--step-blue);
   --color-step-mint: var(--step-mint);
+  --color-step-review: var(--step-review);
+  --color-buyer: var(--buyer);
+  --color-seller: var(--seller);
+  --color-text-soft: var(--text-soft);
+  --color-band: var(--band);
+  --color-band-head: var(--band-head);
+  --color-ok-line: var(--ok-line);
+  --color-mask: var(--mask);
+  --color-on-photo: var(--on-photo);
+  --color-mask2: var(--mask2);
+  --color-pop: var(--pop);
   --color-tier-none: var(--tier-none);
   --color-tier-review: var(--tier-review);
   --color-tier-one: var(--tier-one);

@@ -1638,3 +1638,361 @@ marked *(ask)*.
   bell lines "Votre boutique est vérifiée." / the refusal; the page's "Ce compte n'a pas de boutique.". The
   drawing's demo-only line "Dans cette démonstration : tapez 6 chiffres." was dropped; the carrier mode never
   says "ColisExpress : compte connecté" until carrier accounts exist (DLV-3).
+
+## Build section 2 — public disputes and thread turns (2026-10-05)
+Contract: `docs/contracts/section-2-public-disputes.md`. Backend by two helper agents (2a public, 2b turns),
+the dispute page by the lead; joined, tested and compared with `dispute-desktop` the same day.
+- **Public states.** Filing is always private. When every required automatic check passed, the claim is
+  public as *Non vérifié* (`unverified_published_at`, setting `claims_publish_unverified`); the AI fast-track
+  gives *Revue finale*; a moderator's confirm gives *Vérifié* (pull back: private again). One field
+  `public_state` on every claim answer. Only *Vérifié* counts in the level (score weight 0 otherwise).
+- **The AI never gates publishing.** A type the external AI reads differently, or an image it did not read,
+  stops only the fast-track: the claim still goes public as *Non vérifié* if its checks passed (the type is
+  optional; a moderator classifies it). Router tests updated to say so.
+- **One projection** (`services/public_disputes.py`) for every public answer: only buyer→store claims and
+  company delivery reports; the buyer is `{kind, member_since}`; masked text (phones, e-mails, addresses,
+  both parties' names, AI-labelled names; store names never); label words withhold a text (the author is
+  told: `public_title_withheld`, `public_withheld_entry_ids`); files only from a moderator-confirmed
+  `redacted/` copy, images only (`awaiting_masking` / `not_public` otherwise).
+- **Endpoints:** feed `GET /public/disputes` (tabs latest / open / unanswered / resolved; filter named
+  `against`, not `target`, because a guarantee test forbids a GET parameter `target`; sorted by last
+  activity, cursor = activity + case number), thread `GET /public/disputes/{case}` (reader role; a party gets
+  `claim_id`; `turn_holder` / `turn_deadline` for the band's clock), masked proof, a store's / a company's
+  disputes, `POST /claims/public-preview`. Case number `TL-<year published>-<sequence>`. A store reporting a
+  delivery company stays anonymous; `viewer_role` "store" also covers a company's representative.
+- **Turns** (`services/turns.py`, no schema change): the claim is turn 0; a reply passes the turn; one ajout
+  (entry type `correction`) per turn, usable during the other side's turn; 3 reply turns per side
+  (`thread_max_rounds_per_side`, decided by the lead, can change); then a moderator decides. A hidden entry
+  counts but does not pass the turn. **A proposal blocks nothing** (the drawing greys the composer while a
+  proposal is open; the backend wins). Answer window 10 days (setting, and claim types too: migration 0026),
+  later turns `thread_turn_window_days` = 10, appeal window 7 days. A late turn is not locked: moderators get
+  `claim.turn_overdue` once (job `alert_overdue_turns`). "À répondre" counts only turns the reader can write
+  plus the other side's open proposals. Errors `409 not_your_turn`, `409 ajout_used`.
+- **The parties' claim answer** gains `target` (the store / company as the public sees it; null for a
+  person, a number, a buyer, an agent), `appeal_until` and `appealed` (moderator outcomes and dismissals).
+- **The page `/disputes/[id]`** takes a claim id (parties: originals) or a case number (public, signed out
+  too); a party opening the public link gets its originals first, with "Originaux / Vue publique". Drawing
+  order kept: the claim, then VÉRIFICATION (the "Réclamation déposée" line only when the claim isn't shown),
+  then TOUR n. With an order behind it, the facts under the title are the order's (paid at delivery,
+  ordered, received, order number). Proofs posted from the composer get the evidence kind `other`. Follow
+  and save stay hidden until THR-5 / SAV-1; "Traduire" is hidden until `POST /ai/translate` is wired; the
+  store's level words in the outside card wait for the store page (SPG). Platform codes are written as
+  brands ("Facebook", "TikTok").
+- **Demo seed:** scene 19 adds a *Non vérifié* claim (Promo Nabeul); every public dispute's entries are
+  back-dated with their claim (the opening at filing, replies after the review).
+- **A claim needs a photo** (user, 2026-10-05): at least one photo or screenshot among its files; a PDF or a
+  video alone is refused (`422 photo_required`, setting `claim_min_photos` = 1, shown in `reference.limits`).
+  Replies keep "a proof of any kind".
+- **Still open:** the watcher's `final_review_backlog` counts only fast-tracked claims; the setting
+  `credibility_min_established` is unused (kept: the admin list names it); THR-5 (follow a dispute); the
+  phone layout of the drawing.
+- **Words written during the build, not in the drawings** *(ask: review)*: the "next step" texts of the
+  folded card for proposals, the turn limit and late answers; the appeal window; the not-public / sign-in /
+  error screens; "numéro vérifié · membre depuis {year}"; the bell line for an overdue turn (moderators).
+
+## Build section 3 — the home (2026-10-05)
+Contract: `docs/contracts/section-3-home.md`. Schema by the lead (migration 0027: `dispute_feed_marks`,
+`user_tours`, `community_proposals`, `community_animateurs`, pins on posts and comments,
+`community_follows.last_visit_at`, `content_reports.source` widened); backend by two helpers (H: the home's
+Litiges side, C: communities); the page `/home` by the lead.
+- **Endpoints:** `GET /me/todo` (À vous: one item per dispute, the other side's open settlement first;
+  orders to confirm in three states; a store's orders to ship and reviews without an answer grouped; an
+  unread "photo used elsewhere" notice), `GET /me/deadlines` (every day of the range, `mine` = à vous),
+  `GET /stats/week` (counts only, cached), `GET /me/following/stores/news` (public disputes only),
+  `GET /lookup/store/brief` (a number, a wallet or a wa.me link answers `400 not_a_store`; a store with
+  only private claims answers `known: false`), `POST|DELETE /public/disputes/{case}/not-interested`,
+  `GET /public/disputes/{case}/why` (five fact codes, never a rank), `GET|PUT|DELETE /me/tours/{key}`.
+  Communities: proposals (`POST /communities/proposals`, admin decision with a written reason, accept creates
+  the community), animateurs (named by an admin, pin a post or one top-level reply, hide until a moderator
+  decides: content `hidden` + a report with source `animateur`; they never touch tiers, facts or ratings),
+  a community's week, visits, subjects of the week (a lexicon setting, then hashtags; store names,
+  nicknames, numbers and label words dropped), "pour vous" counts from the reader's unread notifications.
+- **The feed card** (lead, at the join): the claim's first proofs (masked copies only), the store's latest
+  answer as first words (masked first, then cut, never inside a masked part), and `mine` (reporter / store)
+  for a signed-in party. The feed leaves out the reader's "pas intéressé" disputes.
+- **The page:** the disputes view (tabs Récents / En cours / Sans réponse / Résolus, platform chips, cards
+  grouped by Tunisian day, "Voir plus" = the thread in short, "Ouvrir" = the dispute page), the hub (a store
+  link answers in one line, a number opens Vérifier, words search posts / communities / verified stores),
+  À vous, a first-visit card; the communities view (composer, community chips, posts, the open community's
+  week and its hidden posts as lines, the animateur's pin / hide); right columns for both views. The reading
+  guide filters the loaded feed by state and edge ("Contesté" also covers a moderator's outcome). On phones
+  the view switch has its own row (the title row holds the language and theme controls).
+- **Shared words:** `outcomes`, `claimTypes`, `evidenceKinds` are top-level message namespaces (like `tiers`,
+  `errors`); the masked-text conversion is `src/lib/masked-text.ts` (dispute page and home).
+- **Not in this section:** the Marché view (catalogue), "Litiges partagés" and sharing a dispute or a
+  product in a post (COM-3, COM-4), "Mes litiges" as four numbers (CLM-5: only "à vous" for now), the store
+  owner's "Ma boutique" box, "Pour vous" for disputes (no backend sort), subjects as feed filters. Questions in
+  `docs/open-questions.md`.
+- **Words written during the build, not in the drawings** *(ask: review)*: À vous titles for orders, reviews
+  and late answers; "Pour info" lines; the agenda's kinds; the hub's number line and brief facts; the
+  first-visit card; the community proposal form; the animateur's hide reasons; the hidden-post lines.
+
+## Build section 4 — Vérifier (2026-10-05)
+Contract: `docs/contracts/section-4-verify.md`. Backend by one helper (migration 0028: `store_checks`,
+`store_share_codes`), the page `/check` (`src/features/verify`) by the lead.
+- **The store's answer** gains its report rows (newest first, at most `lookup_report_rows`; a claim under review
+  shows type and month only, no link; dismissed, removed, pulled back and private claims never show; a public
+  dispute links to its thread), a timeline (first seen, owner verified, name changes, first report, first
+  public dispute, resolved, decided; a private claim gives only a month), "since your last check" (signed in),
+  and the store's `profile_id` and `name` (both null until the store has something public, so a lookup never
+  reveals a store known only through a private claim). Company lookups gain rows and timeline too; numbers
+  gain nothing.
+- **My checks** (`GET /me/checks`, `DELETE /me/checks/{id}`): followed stores, then the other checked stores, each
+  with today's state and what changed since that check. One live row per reader and store keeps the last and
+  the previous snapshot. Only stores with something public are kept; a number never.
+- **Share** (`POST /lookup/store/share`, `GET /public/checks/{code}`): one 8-character code per store, a neutral
+  preview (name, level, counts) and nothing else; a number answers `400 not_a_store`; an unknown store and a
+  store with only private claims answer the same `404`.
+- **Following a store needs a verified owner, not a page here** (lead, at the join): `PUT /stores/{id}/follow`
+  used to need the store to be in the directory or to have posted; Vérifier follows from the report, so the
+  page rule is dropped (an unverified owner still answers `422 store_not_verified`).
+- **The page:** the hero search (store link or number; words go to the home), the scan steps in place, then the
+  report as the page (in short, the level and its rule, the timeline, the rows, identity and answers, photos
+  with the side-by-side window, orders and ratings apart), a sticky "Déposer une réclamation"; a store's
+  report opens from `?q=<store link>`; a number's report is private (signed in) and never travels in a URL.
+  The drawing's Darija second lines ("Bel mokhtasar", "Chkoun 9al chnowa ?"…) are kept as written.
+- **Not in this section:** "Signaler une erreur dans ce rapport" (VER-5, needs tickets), save (SAV-1), the receipt
+  proof action, the `/check/s/<code>` preview page (the API answers; the page comes with sharing previews).
+
+## Build section 5 — Claims, Mes litiges, the post page (2026-10-05)
+Contract: `docs/contracts/section-5-claims.md`. Schema by the lead (migrations 0029: drafts, views, dispute
+follows, reporter masks, shared-dispute posts, post follows, comment mentions; 0030: one open claim per
+incident), backend by two helpers (A: claims, B: posts), the three pages by the lead.
+- **A claim needs a photo** (user, 2026-10-05): at least `claim_min_photos` (1) image among its proofs; a PDF or a
+  video alone answers `422 photo_required`. Hard rule updated in CLAUDE.md.
+- **Another incident with the same target is allowed** (CLM-1): the open-claim uniqueness is now per claimant,
+  target, incident date and order. `POST /claims/open-check` says an open dispute exists ("déposez quand même"),
+  never blocks; `POST /claims` answers `open_dispute` too.
+- **Drafts live on the account** (CLM-2; the drawing said "sur cet appareil"): the client makes the id, the data
+  is encrypted at rest, at most `claim_drafts_max` (10) of `claim_draft_max_kb`; filing with `draft_id` removes it.
+  Mes litiges lists them with "Reprendre" (`/disputes/new?draft=<id>`).
+- **The reporter masks their own screenshots** (CLM-3): `GET /evidence/{id}/mask-suggestions` proposes zones
+  (numbers, faces), `POST /evidence/{id}/reporter-masks` keeps them; a moderator adopts or dismisses them before a
+  masked copy goes public. Masking never blocks sending (a moderator checks it anyway).
+- **The helper says which facts are missing, per field** (CLM-4: `missing[{field, code}]`). With the AI keys empty
+  it answers from the rules only.
+- **Counters and "moved since your last visit"** (CLM-5): `GET /me/claims/counts`, `POST /me/claims/seen`,
+  `POST /claims/{id}/seen`; each claim says `moved` and `seen_at`.
+- **Following a public dispute** (THR-5): anyone signed in may follow a public dispute; a `dispute.moved` notice at
+  most every `dispute_moved_notice_hours` (24).
+- **A dispute shared in a community** (COM-3): post kind `shared_dispute`, once per dispute per community, posted by
+  a party under their own nickname; the card is the public (masked) card; the store's reply under it is marked
+  "Réponse de la boutique"; a comment never marks anyone as the buyer except the post's author when they are the
+  reporter.
+- **Posts** (COM-6): follow a post (author follows by default), pictures and one PDF on replies with the same
+  automatic check (a visible number or face must be masked first), `@member` / store mentions.
+- **The claim window** (`/disputes/new`, drawing claim-desktop): steps Qui / Ce qui s'est passé / Les preuves, the
+  live public preview and "Avant l'envoi" checklist (target, story, date, facts not labels, required proofs, a
+  photo; masking only warns). "Un acheteur" is offered only to a verified store; a verified store reporting a
+  delivery company files as the store. Autosave 1.5 s after the last change.
+- **The post page** (`/posts/{id}`, drawing post-desktop): public to read, an account to reply / react / follow.
+  "Les règles, en 4 lignes" are the platform's four rules (no per-community rules in the API yet); a "moi aussi"
+  under a shared dispute gets the nudge to file a claim; "Traduire" is offered for Arabic script or Arabizi.
+- **Not in this section:** the "Suivis" tab of Mes litiges (followed disputes; the API exists: `GET
+  /me/followed-disputes`), the store name on Mes litiges rows (the list items carry no target yet), the
+  "Je ne sais pas" type chip, drawing a mask zone by hand (zones are proposed only), a demo shared-dispute post.
+
+## Build section 6 — catalogue and Marché (2026-10-05)
+Contract: `docs/contracts/section-6-catalogue.md`. Schema by the lead (migration 0031: product lookups,
+categories' forms, products, variants, events, alerts, comments, product photos as media, shared-product posts,
+category communities, the parcel supplement; 0032: a draft may have no price), backend by two helpers (A: the
+store's catalogue CAT-1…5, CAT-10, step 4; B: the Marché CAT-6…9, COM-4, the demo seed), the pages by the lead.
+- **One hashtag key** (`services/catalogue/hashtags.py`): the shop-hashtag normaliser, then the Derja base
+  normaliser, then the Marché's own word list (`data/hashtag_terms.json`) — never the AI's live glossary, so a
+  stored key never changes under a product. "#Lin", "kattan" and "كتان" meet; "lin" never finds "lina".
+- **A draft may have no price** (lead, migration 0032; the helper had a 0.001 placeholder): publishing needs a
+  price (0.100 to 1,000,000 TND), a photo, stock, a name and the form's needed fields (`missing[]`).
+- **Stock lives on variants** (one live cell per options); a product without options has one cell `{}`; the free
+  option's value is keyed `free`. A cell crossing 0 logs `sold_out` / `back_in_stock`; the latter (on a product
+  that was public) queues `product.back_in_stock`, which tells the matching "Me prévenir" alerts once.
+- **The category can change** only while the product is a draft, refused or paused (409 `category_locked`). A
+  sensitive category (Beauté, Alimentation) goes to a moderator on first publication; forbidden categories are
+  refused (`category_forbidden`). Moderator queue `/admin/products/review`, decision with a written reason to
+  refuse or remove.
+- **Totals**: price (or the running promotion) + the store's fee for the reader's governorate + the store's
+  supplement for the parcel size (lead wired it); nothing else, no money passes through the site. The reader's
+  governorate is kept on the device and on the account (`/me/market/governorate`).
+- **The price history** is facts (`price_changed` events): a promotion's old price is never typed by hand.
+- **Comments on a product**: comments and questions in one thread, one reply level, the store answers as the
+  store; a store's message asking to pay first is flagged with a warning, never blocked (`pay_first_phrases`,
+  a setting). Reports reuse `content_reports` (target types `product`, `pcomment`); a product is never hidden
+  by reports, only queued (`/moderation/market`); removal stays a moderator decision.
+- **Shared products in posts** (COM-4): anyone may share a published product; a store shares its own only in a
+  category community (`communities.product_category_code`), once a day per community.
+- **The pages**: the Marché `/market` (the home's switch gains "Marché"; neutral sorts, search, filters, four
+  categories then "Toutes les catégories", "Arrivés récemment", feed or grid, "Voir plus"), the product window
+  (`?p=<id>` over the Marché, `/products/<id>` as a page), "Ma boutique › Produits" `/dashboard/products` and its
+  product window (eight steps, autosave, the buyer's preview; `/dashboard` opens on Produits until slice 9), and
+  "Créer mon premier produit" in the new-store steps. Placeholders show the store tint and the category's icon
+  (the demo has no real photos).
+- **Not in this section:** ordering ("Commander", the basket: section 7), "comme sur la photo" and "a commandé"
+  (need orders), the Marché's right column beyond "Acheter ici, c'est" (my order, my questions, saved products,
+  recently seen, saved searches), the "Suivies" sort, per-category filters, search by photo on the page (the API
+  exists), duplicate a product, the store's header chip and "Voir comme un acheteur", the delivery toggles of the
+  product window (free delivery, own delivery, exchange, pickup).
+
+## Build section 7a — orders on the Marché (2026-10-05)
+Contract: `docs/contracts/section-7a-orders.md`. Schema by the lead (migration 0033), backend by two Sonnet helpers
+(A: the basket, the ordering, the buyer's orders, the order record PDF; B: the store's orders, the timers, the demo
+orders), every page by the lead.
+- **Section 7 is split.** 7a = orders (ORD-1…7, REV-2, CLM-6, typed tracking); 7b = Messages (MSG-1…6) and tickets
+  (TKT-1). Reviews as drawn (REV-1) wait for the user's answer; the existing four-criteria rating stays.
+- **One table for both kinds of order**: `orders.source` is `book` (typed by the store in its order book, WhatsApp
+  confirmation, as before) or `market` (placed on the Marché). The states are a lookup (`order_statuses`, new:
+  `declined`, `not_picked_up`); one state machine (`services/order_flow.py`) moves both, writes the event, the date,
+  and gives the stock back when a Marché order ends without the parcel (cancelled, declined, returned, not picked up,
+  refused). The order book's `POST /orders/{id}/status` refuses Marché orders.
+- **The basket lives on the server**, one group per store; one order = one store. Delivery modes are `carrier` (the
+  store's courier), `own` (the store delivers) and `pickup`; the fee comes from the store's governorates. The stock
+  is taken when ordering.
+- **A new buyer orders one at a time**: an account with no finished order has one open order; after
+  `missed_deliveries_limit` (2) missed deliveries the same limit comes back (`409 first_order_pending`, `reason`
+  first_order / missed_deliveries, with the order to finish first). A store born here keeps its own limit (5 open
+  orders until 3 are finished).
+- **Consent and commitment** are two required ticks. The store sees the buyer's phone and address only inside a
+  confirmed order, until `order_contact_access_days` (14) after delivery; each display is logged
+  (`order_contact_views`) and listed for the buyer under "Vos données, pour cette commande". The store also sees
+  the buyer's facts (received, returned, not picked up) inside a confirmed order, logged the same way.
+- **Timers** (`order_jobs.py`, every 5 minutes): not confirmed after `order_confirm_hours` (24) → cancelled;
+  delivered without an answer after `order_auto_received_days` (3) → received; pickup not collected after
+  `pickup_hold_days` (3) → not picked up; "how it went" shown after `order_outcome_days` (7).
+- **How it went (REV-2)**: the buyer answers "Comme sur la photo ?", the store "Tout s'est bien passé avec cet
+  acheteur ?"; both show together (or at the timer). A "no" is never a mark: it opens a claim draft, the buyer's
+  with the order record PDF attached (`order_record` evidence, CLM-6), the store's on the seller→buyer path, which
+  still needs the store's proof.
+- **Declining needs a reason code** (setting `order_decline_reasons`); the buyer may contest a returned / refused /
+  not picked up order (an event note; the next-order rule then ignores it).
+- **Tracking is the typed number** given at "Remis au livreur" (carrier connectors stay dropped, 2026-09-29).
+- **The ordering page opens in a new tab**, opened at the click itself (popup blockers), then sent to
+  `/checkout?store=<profile id>` once the basket line is saved. It opens on the first step not done; after that only
+  "Continuer" moves to the next step (filling a field never jumps). It is a bare page (route group `(bare)`).
+- **Mes commandes**: parcel labels grouped "À vous / En route / Terminées" with counts on the tabs; "Oui, je l'ai
+  reçu" answers from the list; "Non, pas reçu" opens the order first (what happens next is explained there).
+- **One order page for both sides**: `/orders/<id>` is the buyer's view, `?as=store` the store's (confirm, decline
+  with a reason, typed tracking, delivered, returned, not picked up, private note, contact, "how it went"). A
+  verified store opening a buyer link (a notification) is sent to its view.
+- **Ma boutique › Commandes** `/dashboard/orders`: tabs with counts, bulk confirm, "à encaisser", the packing list.
+- **Notifications**: words for `order.*` (placed, confirmed, declined, shipped, delivered, returned, not picked up,
+  expired, auto received, outcome shown, cancelled, contested) and `product.*` (back in stock, approved, refused,
+  removed, comment, reply); a `product_id` opens the product.
+- **Words written during the build, not in the drawings**: the bell sentences above; the order page's status pill
+  and its "La boutique" card; the list's section hints ("une réponse de votre part", "rien à faire, on vous
+  prévient à chaque étape", "reçues ou fermées"); the decline reasons (Plus en stock, Erreur de prix, Livraison
+  impossible, Acheteur injoignable, Autre raison).
+- **Not in this section:** messages of an order and "Dernier message" (7b), "Trajet du colis" (no carrier
+  tracking), "Je ne serai pas là", printed labels and the photo before shipping (ORD-5 rest), the store's facts in
+  the order's store card (confirmed orders, answers in, "comme sur la photo" 9 sur 10: with the store page), reviews
+  as drawn (REV-1), a store cancelling a confirmed order.
+
+## Build section 7b — messages and tickets (2026-10-05)
+Contract: `docs/contracts/section-7b-messages-tickets.md`. Schema by the lead (migration 0034: conversations, their
+messages, ready replies, tickets with subjects / reasons / states as lookups, proof attachments, the ticket thread),
+backend by two Sonnet helpers (A: conversations MSG-1…6; B: tickets TKT-1 + the staff queue), every page by the lead.
+- **Conversations exist only around a product question or an order.** A question is opened from the product window
+  ("Écrire à la boutique"), one per buyer and product; an order's conversation from the order page ("Messages avec
+  …"), one per order. Nobody else reads them; staff only through a ticket about one of its messages (each reading
+  audited, refused to staff who are a side), or the order record of a dispute opened from that order (the record
+  PDF now lists the conversation).
+- **One place for conversations:** the order page links to its conversation in Messages instead of copying the
+  thread (the drawing showed it inside the order page).
+- **Guards on the server** (`guard_message`): a label word refuses the message (the community's envelope, the
+  composer shows the hint while typing), a phone number is masked before saving ("numéro masqué" under it), a store
+  asking to be paid first is saved with a flag and the buyer sees the warning under it, never a block. A question
+  stays anonymous for the store (no nickname, no record) until an order exists.
+- **The order's events are merged when reading** (not copied); a conversation closes `conversation_close_days` (7)
+  after the order is finished (closed or received) and stays readable; empty conversations are listed.
+- **Read state:** each side's read time; "vu" under my message once the other side read it; unread counts in the
+  list, the filters and the left menu (`messages_unread`); `message.new` only when the other side had nothing
+  unread (no flood).
+- **The store's side:** "À répondre" (the last message is the buyer's), ready replies (a store's own rows; the first
+  time, four defaults in the owner's language; variables {pseudo}, {commande}, {jour}), the buyer's phone and
+  address on the slip behind "Afficher" (logged, shown to the buyer), the buyer's record only in a confirmed order
+  (logged once per 10 minutes, watermarked). MSG-6: the store's reply time (median, 90 days, at least 3 answers).
+- **Tickets** ("Contacter un modérateur" in the account menu, "Signaler" on a message): one window for the site, the
+  four questions of the drawing with the slip; subjects and reasons are lookups; "which one" offers what the account
+  met recently (its orders, basket, comments, follows, checks…) or a pasted link; proof required for a store, a buyer
+  or a delivery company (private evidence rows, never public, never shown to the reported side, never reusable in a
+  claim); a ticket about a post or a comment also files a content report so the community queue keeps working. Staff
+  queue `/admin/tickets` (open first, 48-hour due time), answers and states notify the author. A suspended account
+  can still write a ticket (to contest a decision).
+- **Words written during the build, not in the drawings:** the bell sentences (new message, ticket answered, ticket
+  state); "numéro masqué" under a masked message; "Vu par votre boutique · <commande> · enregistré" on the buyer's
+  record; "Écrire à la boutique"; "Messages avec …" on the order page; the ticket window's "Un problème avec une
+  commande ?" for both kinds of account.
+- **Not in this section:** the "Mes tickets" page (Paramètres, slice 8; its API exists), the dashboard's Messages
+  tab and "Gérer" for ready replies (slice 9), an AI draft in a conversation, the FAQ proposal from repeated
+  questions, "Dernier message" on the order cards, moderator screens (slice 10).
+
+## Build section 8a — the store page and the buyer profile (2026-10-05)
+Contract: `docs/contracts/section-8a-store-profile.md`. Schema by the lead (migration 0035: a buyer's one line and
+colour, "notify me of new products" on a follow, a store's pins and showcase order), backend by two Sonnet helpers
+(A: the store page SPG-1…6; B: the buyer profile ACC-1, ACC-2), every page by the lead.
+- **URLs:** `/stores/{slug}` (public, no sign-in) and `/profile/{nickname}` (reached by its nickname only; people are
+  never listed). A store's nickname leads to its page (its "Profil" is its page). Every verified store has a slug.
+- **The facts record is TrustLinkTN's** (`services/store_page/facts.py`): finished orders (the buyer said "reçu") by
+  month, "comme sur la photo" (only answers already shown), reply time, buyers' rating (mean of the four criteria),
+  delivery days, photos seen elsewhere, public disputes, the evidence state (the Vérifier tier), a stable record
+  number; never the trust score (a test checks no "score" or "trust" key). The store can neither edit nor hide it; the
+  owner's "Affichage" panel says so.
+- **The showcase** is the store's choice of blocks (À la une: 5 pins at most; Nouveautés; Les plus commandés, a
+  count; Dernières publications), in its order; sorts stay neutral (never "recommended").
+- **"Vous et cette boutique"** shows the reader's own orders and disputes with the store, to the reader only.
+- **Notify me of new products:** a follower's choice; `store.new_product` once per product, at its first publication.
+- **The buyer's record** (`GET /me/record`) is the same function a store reads inside a confirmed order (7a); the
+  profile shows it to her, with "Le public" and "Une boutique" eyes to see what others see; a store sees it only with
+  its own confirmed order (`?order=`), watermarked "VU PAR <store> · <commande> · <date>" and logged; "Qui a regardé"
+  merges the order views (record, phone, address) and the buyer checks by verified stores.
+- **Left out on purpose:** "disputes opened by this account" in her record (a store could link her to the anonymous
+  "Acheteur" of its own dispute); buyer photos on reviews (a parcel photo may show an address label).
+- **Words written during the build, not in the drawings:** "Vu par votre boutique · <commande> · enregistré" on the
+  record, "Me prévenir des nouveaux produits", the display panel's note ("La fiche de faits n'est pas ici : personne
+  ne la modifie"), the empty states of each tab, "Signaler une erreur dans ce rapport" opening the ticket window.
+- **Not in this section:** the lookbook and journal layouts, video or slide covers, "Ajouter un produit" and the
+  composer on the store page, the owner's preview while the store is in preparation, REV-1 reviews as drawn.
+
+## Build section 8b — the settings page (2026-10-05)
+Contract: `docs/contracts/section-8b-settings.md`. Schema by the lead (migration 0036: saved addresses, the date of the
+last nickname change), backend by two Sonnet helpers (A: account and security ACC-3, ACC-6; B: notification choices
+and addresses ACC-4, ACC-5), the page by the lead.
+- **One section at a time** (`/settings/{section}`), numbered on the left; "/" searches every section's lines; the
+  account card counts the account's own protections ("3 sur 4": number, password, sign-in alert, confirmed e-mail),
+  never the trust score.
+- **Every change is confirmed:** a nickname once every 30 days; a new e-mail by the link or the 6-digit code of the
+  same mail (the pending change waits in Redis: the e-mail token table only knows "verify_email"); a new number by an
+  SMS code to the new number, and a notice to the old one; a new password asks the current one and signs out the
+  other devices.
+- **Notifications are groups** (data file): a channel switched off is not sent; a dispute always shows in the app
+  (locked); during quiet hours WhatsApp and e-mail wait for the morning (an outbox job with a later run), the bell
+  does not; e-mail only to a confirmed address.
+- **Addresses** are encrypted (address, recipient, second phone), one default, at most five, soft-deleted; the word
+  for the delivery person is three ready choices.
+- **Confidentialité** shows her two profile switches (8a) and leads to "Qui a regardé" on her profile.
+- **Words written during the build, not in the drawings:** the e-mail code step, "Ce lien ne marche plus", the help
+  section's text.
+- **Not in this section (8b-2):** Boutique (a store's settings), hidden accounts, data export, account deletion, the
+  account-level "second number" row of the drawing (a second number is per address).
+
+## Build section 8c — the saved page (2026-10-05)
+Contract: `docs/contracts/section-8c-saved.md`. Schema by the lead (migration 0037: saved lists, the details around a
+saved thing, saved searches), backend by two Sonnet helpers (A: the saved things, lists, "seen", SAV-1 and SAV-2; B:
+alerts, saved searches, a store's "Prix à suivre" and weekly saves, SAV-3 and SAV-4), the page by the lead.
+- **A saved thing stays where it lives:** a product or a post is a save reaction, a public dispute is its follow, a
+  store is its follow, a search is a `saved_searches` row. The page only reads them together and adds what is its
+  own (`saved_details`: list, private note, price at save, price alert, seen date). So "Suivre" and the bookmark of
+  a dispute are one state: both light up together (the dispute page now wires them).
+- **Never a person:** only products, posts, public disputes, stores and searches can be saved.
+- **"Depuis votre dernière visite"** counts facts, not guesses: a price lower than at save, back in stock, no longer
+  for sale, new results / products / posts / messages, a dispute whose state changed. "Tout marquer comme vu" starts
+  it again (a saved search also takes its result count then). The menu badge is `saved_unseen`; a chip at zero is
+  not shown, and "rien de neuf" says so.
+- **One list per thing** (the schema holds one `list_id`): "Ranger dans une liste" moves it.
+- **A dispute's id on the page is its case number** (public), never the claim id.
+- **Alerts:** a price drop on a saved product (when its alert is on) and new results of a saved search (when its alert
+  is on), through `notify_user` and the member's groups (8b); a daily job at 09:15 and a check on each price event.
+- **A store's "Prix à suivre"** lists the other stores' products it saved with their price history and its own
+  closest product (same category, closest price now); it never learns who saved its own products, only how many
+  ("saves-week").
+- **The Marché's "Enregistrer la recherche"** (a search with words, signed in) keeps the words and filters with the
+  alert on; saving the same search twice counts as done.
+- **Not in this section:** the Marché's right column of saved searches, editing a saved search from the page (the
+  routes exist), a bulk "retirer ce qui n'est plus en vente".

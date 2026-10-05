@@ -1,0 +1,31 @@
+/* The settings page (docs/design/settings-desktop.dc.html): the identity card with its code line,
+   one section at a time with a coloured spine. */
+
+.card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-xl);
+  background:
+    repeating-radial-gradient(
+      circle at 92% 30%,
+      color-mix(in srgb, var(--text) 4%, transparent) 0 1px,
+      transparent 1px 9px
+    ),
+    var(--panel);
+}
+
+.panel {
+  --spine: var(--step-blue);
+  overflow: hidden;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-xl);
+  background: var(--panel);
+  box-shadow: inset 3px 0 0 var(--spine);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}

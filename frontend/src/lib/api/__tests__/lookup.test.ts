@@ -154,7 +154,10 @@ describe("lookupPhone", () => {
     authStore.setToken("tok");
     const net = routedFetch({ "/api/v1/lookup/phone": () => envelope(403, "lookups_suspended") });
     vi.stubGlobal("fetch", net.fetch);
-    await expect(lookupPhone("20123456")).rejects.toMatchObject({ status: 403, code: "lookups_suspended" });
+    await expect(lookupPhone("20123456")).rejects.toMatchObject({
+      status: 403,
+      code: "lookups_suspended",
+    });
   });
 });
 

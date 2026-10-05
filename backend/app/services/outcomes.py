@@ -22,6 +22,7 @@ from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.credibility import reverse_outcome
+from app.services.dispute_notices import notify_followers
 from app.services.inbox import notify_user
 from app.services.parties import party_role, party_user_ids
 from app.services.permissions import is_staff
@@ -140,6 +141,7 @@ class OutcomeService:
         claim.resolved_at = now
         self.s.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
         await notify_parties(self.s, claim, "claim.outcome", _outcome_payload(claim))
+        await notify_followers(self.s, claim, "outcome")
         await self.s.flush()
         return claim
 
@@ -197,6 +199,7 @@ class OutcomeService:
         )
         self.s.add(OutboxJob(job_type="claim.closed", payload={"claim_id": str(claim.id)}))
         await notify_parties(self.s, claim, "claim.outcome", _outcome_payload(claim))
+        await notify_followers(self.s, claim, "outcome")
         await self.s.flush()
         return claim
 

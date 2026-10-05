@@ -6,15 +6,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.models.system import Setting
+from app.services.account.settings import DEFAULTS as _ACCOUNT_DEFAULTS
+from app.services.account_data.settings import DEFAULTS as _ACCOUNT_DATA_DEFAULTS
+from app.services.addresses.settings import DEFAULTS as _ADDRESS_DEFAULTS
 from app.services.ai.settings import DEFAULTS as _AI_DEFAULTS
+from app.services.catalogue.market_settings import DEFAULTS as _MARKET_DEFAULTS
 from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
+from app.services.conversations.settings import DEFAULTS as _CONVERSATION_DEFAULTS
+from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
+from app.services.market_orders.store_settings import DEFAULTS as _STORE_ORDER_DEFAULTS
+from app.services.preferences.settings import DEFAULTS as _PREFERENCE_DEFAULTS
+from app.services.profiles.settings import DEFAULTS as _PROFILE_DEFAULTS
+from app.services.saved.settings import DEFAULTS as _SAVED_DEFAULTS
+from app.services.saved_alerts.settings import DEFAULTS as _SAVED_ALERTS_DEFAULTS
+from app.services.store_page.settings import DEFAULTS as _STORE_PAGE_DEFAULTS
+from app.services.store_settings.settings import DEFAULTS as _STORE_SETTINGS_DEFAULTS
+from app.services.tickets.settings import DEFAULTS as _TICKET_DEFAULTS
 
 DEFAULTS: dict[str, Any] = {
-    # A reporter's pending claims show publicly as "under review" only if established.
+    # Automatic check reporter_in_good_standing: the account is at least this old.
     "reporter_established_min_account_days": 7,
     "claims_per_user_per_day": 5,
+    # A claim needs at least this many photos or screenshots (images): a PDF or a video
+    # alone is not enough (user, 2026-10-05). Replies need a proof of any kind.
+    "claim_min_photos": 1,
+    # Thread turns (services/turns.py): turns after the opening, per side; the first
+    # answer of the reported side has `default_response_window_days` (claims with a type:
+    # that type's own window), every later turn `thread_turn_window_days`.
     "thread_max_rounds_per_side": 3,
-    "default_response_window_days": 14,  # unclassified claims
+    "thread_turn_window_days": 10,
+    "default_response_window_days": 10,  # unclassified claims
     "moderation_assignment_minutes": 30,  # a claim stays with one moderator this long
     "evidence_max_image_mb": 15,
     "evidence_max_video_mb": 200,
@@ -23,6 +44,13 @@ DEFAULTS: dict[str, Any] = {
     "evidence_upload_url_ttl_seconds": 900,
     "phone_lookups_per_user_per_day": 30,
     "store_lookups_per_ip_per_hour": 60,
+    # Vérifier (services/lookup.py, services/checks.py): the report rows and timeline events of a
+    # store / company answer (newest ones), what "my checks" keeps and lists, and the share links.
+    "lookup_report_rows": 20,
+    "my_checks_recent_max": 20,  # GET /me/checks: the other (not followed) stores I checked
+    "my_checks_followed_max": 50,  # ...and the stores I follow
+    "check_share_per_ip_per_hour": 30,  # POST /lookup/store/share
+    "check_share_code_length": 8,  # /check/s/<code>
     # Store ownership
     "ownership_challenge_ttl_hours": 48,
     "ownership_valid_days": 90,  # re-verify after this (stores with a page elsewhere only)
@@ -44,6 +72,15 @@ DEFAULTS: dict[str, Any] = {
     # The delivery step's ready choices start from these fees (DT; the store changes them).
     "store_default_flat_fee": 7,
     "store_default_south_fee": 9,
+    # The store's catalogue (services/catalogue/): what one product may hold. The name stops at 120
+    # characters and the hashtags at 20 whatever the setting says (the columns' own caps).
+    "product_photos_max": 8,
+    "product_hashtags_max": 8,
+    "product_name_max": 120,
+    "product_description_max": 4000,
+    "product_facts_max": 20,  # lines of the sheet + the store's own lines
+    "product_variants_max": 60,  # cells of the stock grid
+    "product_low_stock": 2,  # "plus que 2": a cell with this much stock or less
     # E-mail confirmation by its 6-digit code: tries per account per hour (then 429).
     "email_code_tries_per_hour": 5,
     # A store must be verified this long before it can check buyers (no fresh store
@@ -51,13 +88,14 @@ DEFAULTS: dict[str, Any] = {
     "buyer_check_min_ownership_days": 7,
     # Reporter credibility (0..1)
     "credibility_start": 0.5,
-    "credibility_min_established": 0.4,  # below: pending claims stay private
+    # Not used since the public states (every claim starts private); kept for old rows.
+    "credibility_min_established": 0.4,
     "credibility_gain_upheld": 0.05,  # claim held up (not answered / not contradicted)
     "credibility_gain_resolved": 0.02,  # claim led to a settlement
     "strikes_to_suspend_filing": 3,
     "strike_suspension_days": 90,
     # Appeals
-    "appeal_window_days": 30,
+    "appeal_window_days": 7,
     # Trust score (internal 0..100) and tiers
     "score_saturation": 2.0,  # higher = more claims needed to approach 100
     "score_half_life_days": 365,  # a claim's weight halves every year
@@ -112,6 +150,64 @@ DEFAULTS: dict[str, Any] = {
     "email_resend_per_user_hour": 3,
     # Claims
     "claim_deadline_reminder_days": 2,  # in-app reminder before the reply deadline
+    # The claim window (build map section 5): drafts kept on the account (CLM-2: how many an
+    # account keeps, how big one may be), the reporter's own masking boxes on a screenshot
+    # (CLM-3: at most this many per image), and how often a follower of a public dispute is told
+    # that it moved (THR-5: at most one notice per dispute in this many hours).
+    "claim_drafts_max": 10,
+    "claim_draft_max_kb": 64,
+    "reporter_masks_max_boxes": 20,
+    "dispute_moved_notice_hours": 24,
+    # The home page's Litiges side (services/home.py): "À vous" news and quotes, the week's
+    # platform counts (cached in Redis), what changed at the stores you follow.
+    "home_info_days": 7,  # "Pour info": news of the last days that needs nothing
+    "home_info_max": 5,
+    "home_quote_chars": 280,  # the other side's last entry, shortened in "À vous"
+    "home_week_cache_seconds": 300,  # GET /stats/week is computed at most this often
+    "home_news_max_items": 20,  # GET /me/following/stores/news
+    "home_following_max_stores": 100,  # followed stores read for that news (the newest follows)
+    # Public disputes (claims against stores and delivery companies, services/public_disputes.py).
+    # Every required automatic check passed, the fast-track conditions not met: published at
+    # once as "Non vérifié" (weight 0 until a moderator's final review). False: such claims
+    # wait private for a moderator.
+    "claims_publish_unverified": True,
+    "public_case_prefix": "TL",  # case numbers: TL-2026-0143
+    # Text masking before a text is public (services/text_masking.py): a street address is
+    # masked from one of these words to the end of its clause (at most this many characters);
+    # the parties' names are masked whole and by parts of at least this many letters; with an
+    # AI provider on, it labels other person names too.
+    "public_mask_address_words": [
+        "rue",
+        "avenue",
+        "av.",
+        "boulevard",
+        "bd",
+        "impasse",
+        "route de",
+        "route du",
+        "cité",
+        "cite",
+        "résidence",
+        "residence",
+        "immeuble",
+        "imm.",
+        "appartement",
+        "appt",
+        "lotissement",
+        "nahj",
+        "nahej",
+        "نهج",
+        "شارع",
+        "حي",
+        "طريق",
+        "زنقة",
+        "عمارة",
+        "إقامة",
+        "اقامة",
+    ],
+    "public_mask_address_max_chars": 80,
+    "public_mask_name_min_length": 3,
+    "public_mask_ai_names": True,
     # Label words: never how we describe people. Flagged in the moderation queue and
     # hinted in the claim form ("describe what happened"). Lowercase; admins edit the list.
     "label_words": [
@@ -152,6 +248,20 @@ DEFAULTS: dict[str, Any] = {
 # Module settings (each module owns its defaults).
 DEFAULTS.update(_COMMUNITY_DEFAULTS)
 DEFAULTS.update(_AI_DEFAULTS)
+DEFAULTS.update(_MARKET_DEFAULTS)
+DEFAULTS.update(_ORDER_DEFAULTS)
+DEFAULTS.update(_STORE_ORDER_DEFAULTS)
+DEFAULTS.update(_CONVERSATION_DEFAULTS)
+DEFAULTS.update(_STORE_PAGE_DEFAULTS)
+DEFAULTS.update(_TICKET_DEFAULTS)
+DEFAULTS.update(_PROFILE_DEFAULTS)
+DEFAULTS.update(_ACCOUNT_DEFAULTS)
+DEFAULTS.update(_ACCOUNT_DATA_DEFAULTS)
+DEFAULTS.update(_PREFERENCE_DEFAULTS)
+DEFAULTS.update(_ADDRESS_DEFAULTS)
+DEFAULTS.update(_SAVED_DEFAULTS)
+DEFAULTS.update(_SAVED_ALERTS_DEFAULTS)
+DEFAULTS.update(_STORE_SETTINGS_DEFAULTS)
 
 # Demo defaults (only with the demo tools on: APP_ENV=dev and DEMO_TOOLS). On demo day
 # everything reaches the backend from one laptop and one IP (the web app's proxy, the

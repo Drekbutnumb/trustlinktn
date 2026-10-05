@@ -8,6 +8,8 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -77,6 +79,59 @@ class User(UUIDPk, Timestamps, Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))  # argon2id
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     account_type: Mapped[str | None] = mapped_column(String(8))  # picked at sign-up
+    # The public profile (ACC-1): one line about oneself and a colour (a store tint code).
+    # Opt-in switches live in `preferences["profile"]`.
+    bio: Mapped[str | None] = mapped_column(String(120))
+    profile_tint_code: Mapped[str | None] = mapped_column(ForeignKey("store_tints.code"))
+    # A nickname changes once every `nickname_change_days` (ACC-3).
+    nickname_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Account deletion (ACC-7): asked, then done by a job at `deletion_due_at` unless she signs in
+    # again before (that cancels it). Done = `deleted_at` + status "deleted"; her disputes stay,
+    # without her name.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deletion_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserHide(UUIDPk, CreatedAt, Base):
+    """ "Comptes que vous ne voulez plus voir" (ACC-7): their posts and comments no longer show to
+    her. Only what she reads changes: never a report, a sanction, a tier or a fact. Removing it
+    keeps the row (`removed_at`)."""
+
+    __tablename__ = "user_hides"
+    __table_args__ = (
+        CheckConstraint("user_id <> hidden_user_id", name="not_self"),
+        Index(
+            "uq_user_hides_live",
+            "user_id",
+            "hidden_user_id",
+            unique=True,
+            postgresql_where=text("removed_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    hidden_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DataExport(UUIDPk, CreatedAt, Base):
+    """ "Mes données" (ACC-7): one copy of what TrustLinkTN keeps on her, built by a job into one
+    file in the object store, downloadable by her until `expires_at`."""
+
+    __tablename__ = "data_exports"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'ready', 'failed', 'expired')", name="status"),
+        Index("ix_data_exports_user", "user_id", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(16), server_default="queued")
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    object_key: Mapped[str | None] = mapped_column(String(300))
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    error: Mapped[str | None] = mapped_column(String(200))
 
 
 class EmailToken(UUIDPk, CreatedAt, Base):
@@ -195,3 +250,29 @@ class UserSanction(UUIDPk, CreatedAt, Base):
     lifted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lifted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     lift_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class UserAddress(UUIDPk, Timestamps, Base):
+    """A saved delivery address (ACC-5): the address, the recipient and a second phone are
+    encrypted together (`details_encrypted`, JSON, like an order's delivery); the governorate and
+    the city stay readable for the fee. One default per account. Soft-deleted.
+    """
+
+    __tablename__ = "user_addresses"
+    __table_args__ = (
+        Index(
+            "uq_user_addresses_default",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_default AND removed_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    label: Mapped[str | None] = mapped_column(String(40))  # "Maison", "Travail"
+    governorate_code: Mapped[str] = mapped_column(ForeignKey("governorates.code"))
+    city: Mapped[str | None] = mapped_column(String(80))
+    details_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+    note: Mapped[str | None] = mapped_column(String(200))  # a word for the delivery person
+    is_default: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

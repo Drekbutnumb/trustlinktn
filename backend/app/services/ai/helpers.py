@@ -18,8 +18,9 @@ import json
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -301,11 +302,35 @@ class ClaimDraft:
     label_words_found: list[str]  # in the story: describe what happened instead
 
 
+@dataclass(frozen=True)
+class MissingFact:
+    """What the claim still lacks, for the window: the form field it goes to and a code (the fact
+    asked about, or a rule such as photo_required): never free text, the page words it (CLM-4)."""
+
+    field: str  # story | incident_date | amount | platform | carrier | evidence
+    code: str
+
+
 @dataclass
 class ClaimHelp:
     questions: list[str]
     draft: ClaimDraft
     engine: str  # external | internal | rules
+    missing: list[MissingFact] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ClaimKnown:
+    """What the claim window already holds (all optional): the helper only reports what is
+    really missing. evidence_kinds / photos: None = the window did not say (no evidence checks)."""
+
+    type_code: str | None = None
+    incident_date: date | None = None
+    amount: Decimal | None = None
+    platform: str | None = None
+    carrier_code: str | None = None
+    evidence_kinds: list[str] | None = None
+    photos: int | None = None
 
 
 _DMY = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b")
@@ -356,6 +381,53 @@ def rules_questions(story: str, type_code: str | None, direction: str, lang: str
     return questions[: int(data.get("max_questions", 5))]
 
 
+def rules_missing(
+    story: str,
+    type_code: str | None,
+    direction: str,
+    known: ClaimKnown,
+    *,
+    required_evidence: list[list[str]] | None = None,
+    min_photos: int = 1,
+    today: date | None = None,
+) -> list[MissingFact]:
+    """The facts a claim of this type usually needs that neither the story nor the fields already
+    given have, each with the field it goes to (data: help_claim_questions.json, "fields"). Works
+    without any AI. Evidence facts are judged on the files only when the window sent their kinds."""
+    data = load_data("help_claim_questions.json")
+    wanted = data["by_type"].get(type_code or "") or data["by_direction"].get(direction, [])
+    lowered = story.lower()
+    given = {
+        "date": known.incident_date is not None,
+        "amount": known.amount is not None,
+        "platform": bool(known.platform),
+        "delivery_company": bool(known.carrier_code),
+    }
+    out: list[MissingFact] = []
+    today = today or tunis_today()
+    if known.incident_date is not None and known.incident_date > today:
+        out.append(MissingFact("incident_date", "date_in_future"))
+    for key in wanted:
+        fact, spec = data["facts"].get(key), data.get("fields", {}).get(key)
+        if not fact or not spec:
+            continue
+        if spec["field"] == "evidence":
+            if known.evidence_kinds is None or set(known.evidence_kinds) & set(spec["kinds"]):
+                continue
+        elif given.get(key) or any(re.search(p, lowered) for p in fact["patterns"]):
+            continue
+        item = MissingFact(spec["field"], key)
+        if item not in out:
+            out.append(item)
+    if known.photos is not None and known.photos < min_photos:
+        out.append(MissingFact("evidence", "photo_required"))
+    if required_evidence and known.evidence_kinds is not None:
+        have = set(known.evidence_kinds)
+        if any(not have.intersection(group) for group in required_evidence):
+            out.append(MissingFact("evidence", "required_evidence"))
+    return out
+
+
 def _rules_title(story: str, suggestion: TypeSuggestion | None, avoid: list[str]) -> str:
     """The story's first factual sentence (none with label words), else the type."""
     avoid = [w.casefold() for w in avoid]
@@ -381,9 +453,11 @@ async def claim_helper(
     story: str,
     direction: str = "buyer_to_seller",
     target_hint: str | None = None,
+    known: ClaimKnown | None = None,
 ) -> ClaimHelp:
     """Turns a free story into a claim draft: title, factual text, storyline, questions
-    about missing facts, type suggestion + the evidence that type needs, label words.
+    about missing facts, type suggestion + the evidence that type needs, label words, and
+    `missing` (per form field, as codes) judged against what the window already holds (`known`).
     Nothing is filed: the user edits and submits the claim form."""
     await check_rate(session, redis, f"helpers:{user.id}", "ai_helpers_per_hour")
     story = story.strip()
@@ -475,6 +549,21 @@ async def claim_helper(
         code = str(routed.label)
         suggestion = TypeSuggestion(code, types[code].description, None, [], "external")
 
+    # What is missing per field (rules, so it works with the AI off): the type the person picked
+    # decides the facts and the evidence asked for; else the type the helper suggested.
+    known = known or ClaimKnown()
+    wanted_type = known.type_code if known.type_code in types else None
+    if wanted_type is None and suggestion is not None:
+        wanted_type = suggestion.code
+    missing = rules_missing(
+        story,
+        wanted_type,
+        direction,
+        known,
+        required_evidence=types[wanted_type].required_evidence if wanted_type else None,
+        min_photos=int(await get_setting(session, "claim_min_photos")),
+    )
+
     return ClaimHelp(
         questions=questions,
         draft=ClaimDraft(
@@ -486,6 +575,7 @@ async def claim_helper(
             label_words_found=label_words,
         ),
         engine=engine,
+        missing=missing,
     )
 
 

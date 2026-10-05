@@ -1,0 +1,302 @@
+{
+  "fr": {
+    "home": {
+      "avous": {
+        "k": "À VOUS · {n}",
+        "open": "Ouvrir « À vous »",
+        "close": "Fermer « À vous »",
+        "days": "{d} j",
+        "before": "avant {when}",
+        "more": "+{n}",
+        "catsAria": "Filtrer « À vous »",
+        "cats": {
+          "all": "Tout",
+          "dispute": "Litiges",
+          "orders": "Commandes",
+          "store": "Boutique"
+        },
+        "buyer": "L'acheteur",
+        "store": "La boutique",
+        "quoteMeta": "sa dernière entrée · {date} · {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+        "upToDate": "Rien d'autre à faire pour ce filtre.",
+        "infoK": "POUR INFO",
+        "info": {
+          "claim_published": "Votre réclamation est en ligne : {state, select, unverified {non vérifiée} final_review {en revue finale} other {vérifiée}}.",
+          "claim_verified": "Votre réclamation est vérifiée par un modérateur.",
+          "order_received": "L'acheteur a confirmé la réception de #{reference}.",
+          "proposal_accepted": "Votre proposition d'accord est acceptée : le litige est clos."
+        },
+        "cta": {
+          "dispute_turn": "Répondre",
+          "dispute_late": "Répondre",
+          "dispute_proposal": "Voir l'accord",
+          "dispute_evidence": "Ajouter la preuve",
+          "order_confirm": "Voir la commande",
+          "orders_to_ship": "Carnet de commandes",
+          "rating_unanswered": "Répondre",
+          "photo_elsewhere": "Voir"
+        },
+        "title": {
+          "short": {
+            "dispute_turn": "Répondre à {store}",
+            "dispute_late": "Répondre encore : le délai est passé",
+            "dispute_proposal": "Un accord vous est proposé",
+            "dispute_evidence": "Une preuve de plus est demandée",
+            "order_confirm": "Commande #{reference} à confirmer",
+            "orders_to_ship": "{n, plural, one {# commande à expédier} other {# commandes à expédier}}",
+            "rating_unanswered": "{n, plural, one {# avis sans réponse} other {# avis sans réponse}}",
+            "photo_elsewhere": "Votre photo apparaît ailleurs",
+            "dispute_turn_buyer": "Répondre à la réclamation"
+          },
+          "long": {
+            "dispute_turn": "À vous de répondre à {store}",
+            "dispute_late": "Le délai est passé : une réponse avec vos preuves rouvre le litige",
+            "dispute_proposal": "{store} vous propose un accord",
+            "dispute_evidence": "Le modérateur demande une preuve de plus",
+            "order_confirm": "Commande #{reference} : l'avez-vous reçue ?",
+            "orders_to_ship": "{n, plural, one {# commande à expédier} other {# commandes à expédier}}",
+            "rating_unanswered": "{n, plural, one {# avis sans réponse} other {# avis sans réponse}}",
+            "photo_elsewhere": "Votre photo apparaît sur une autre boutique",
+            "dispute_turn_buyer": "À vous de répondre à la réclamation"
+          }
+        }
+      },
+      "agenda": {
+        "title": "VOS ÉCHÉANCES",
+        "range": "{from} → {to}",
+        "dayAria": "{date} : {n, plural, =0 {rien} one {# échéance} other {# échéances}}",
+        "nothing": "Rien ce jour-là.",
+        "mine": "à vous",
+        "theirs": "vous attendez l'autre partie",
+        "kind": {
+          "dispute_first_answer": "{mine, select, yes {Répondre à la réclamation} other {Réponse attendue}}",
+          "dispute_turn": "{mine, select, yes {À vous d'écrire} other {L'autre partie écrit}}"
+        }
+      },
+      "week": {
+        "title": "CETTE SEMAINE SUR TRUSTLINKTN",
+        "filed": "déposés",
+        "inTime": "répondus à temps",
+        "resolved": "résolus",
+        "legendFiled": "déposés",
+        "legendResolved": "résolus",
+        "barsAria": "Litiges déposés et résolus, jour par jour"
+      },
+      "news": {
+        "title": "CHEZ LES BOUTIQUES SUIVIES",
+        "kind": {
+          "dispute_new": "nouveau litige public",
+          "dispute_answered": "a répondu à un litige",
+          "dispute_resolved": "litige résolu avec l'acheteur",
+          "dispute_decided": "issue d'un modérateur"
+        }
+      },
+      "tour": {
+        "k": "PREMIÈRE VISITE",
+        "title": "Ici, des litiges racontés avec des preuves.",
+        "text": "Chaque litige a un état : Non vérifié (contrôles automatiques passés), Revue finale, Vérifié par un modérateur. Seul un litige vérifié compte dans le niveau d'une boutique. Noms et numéros sont masqués.",
+        "ok": "Compris"
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "avous": {
+        "k": "دورك · {n}",
+        "open": "فتح «دورك»",
+        "close": "إغلاق «دورك»",
+        "days": "{d} ي",
+        "before": "قبل {when}",
+        "more": "+{n}",
+        "catsAria": "تصفية «دورك»",
+        "cats": {
+          "all": "الكل",
+          "dispute": "النزاعات",
+          "orders": "الطلبيات",
+          "store": "المتجر"
+        },
+        "buyer": "المشتري",
+        "store": "المتجر",
+        "quoteMeta": "آخر مدخل · {date} · {proofs, plural, =0 {دون دليل} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "upToDate": "لا شيء آخر لهذا التصفية.",
+        "infoK": "للعلم",
+        "info": {
+          "claim_published": "شكواك منشورة: {state, select, unverified {غير متحقَّق منها} final_review {في المراجعة النهائية} other {متحقَّق منها}}.",
+          "claim_verified": "تحقّق مشرف من شكواك.",
+          "order_received": "أكد المشتري استلام #{reference}.",
+          "proposal_accepted": "قُبل اقتراح الاتفاق: أُغلق النزاع."
+        },
+        "cta": {
+          "dispute_turn": "ردّ",
+          "dispute_late": "ردّ",
+          "dispute_proposal": "عرض الاتفاق",
+          "dispute_evidence": "إضافة الدليل",
+          "order_confirm": "عرض الطلبية",
+          "orders_to_ship": "دفتر الطلبيات",
+          "rating_unanswered": "ردّ",
+          "photo_elsewhere": "عرض"
+        },
+        "title": {
+          "short": {
+            "dispute_turn": "الرد على {store}",
+            "dispute_late": "الرد ممكن: انقضى الأجل",
+            "dispute_proposal": "اتفاق مقترح عليك",
+            "dispute_evidence": "مطلوب دليل إضافي",
+            "order_confirm": "الطلبية #{reference} للتأكيد",
+            "orders_to_ship": "{n, plural, one {طلبية واحدة للشحن} two {طلبيتان للشحن} few {# طلبيات للشحن} many {# طلبية للشحن} other {# طلبية للشحن}}",
+            "rating_unanswered": "{n, plural, one {تقييم واحد دون رد} two {تقييمان دون رد} few {# تقييمات دون رد} many {# تقييمًا دون رد} other {# تقييم دون رد}}",
+            "photo_elsewhere": "صورتك تظهر في مكان آخر",
+            "dispute_turn_buyer": "الرد على الشكوى"
+          },
+          "long": {
+            "dispute_turn": "دورك للرد على {store}",
+            "dispute_late": "انقضى الأجل: ردّ بأدلتك يُعيد فتح النزاع",
+            "dispute_proposal": "{store} يقترح عليك اتفاقًا",
+            "dispute_evidence": "يطلب المشرف دليلًا إضافيًا",
+            "order_confirm": "الطلبية #{reference}: هل استلمتها؟",
+            "orders_to_ship": "{n, plural, one {طلبية واحدة للشحن} two {طلبيتان للشحن} few {# طلبيات للشحن} many {# طلبية للشحن} other {# طلبية للشحن}}",
+            "rating_unanswered": "{n, plural, one {تقييم واحد دون رد} two {تقييمان دون رد} few {# تقييمات دون رد} many {# تقييمًا دون رد} other {# تقييم دون رد}}",
+            "photo_elsewhere": "صورتك تظهر في متجر آخر",
+            "dispute_turn_buyer": "دورك للرد على الشكوى"
+          }
+        }
+      },
+      "agenda": {
+        "title": "مواعيدك",
+        "range": "{from} ← {to}",
+        "dayAria": "{date}: {n, plural, =0 {لا شيء} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
+        "nothing": "لا شيء في ذلك اليوم.",
+        "mine": "دورك",
+        "theirs": "تنتظر الطرف الآخر",
+        "kind": {
+          "dispute_first_answer": "{mine, select, yes {الرد على الشكوى} other {الرد منتظَر}}",
+          "dispute_turn": "{mine, select, yes {دورك للكتابة} other {الطرف الآخر يكتب}}"
+        }
+      },
+      "week": {
+        "title": "هذا الأسبوع على TrustLinkTN",
+        "filed": "مودَعة",
+        "inTime": "رُدّ عليها في الأجل",
+        "resolved": "محلولة",
+        "legendFiled": "مودَعة",
+        "legendResolved": "محلولة",
+        "barsAria": "النزاعات المودَعة والمحلولة، يومًا بيوم"
+      },
+      "news": {
+        "title": "لدى المتاجر المتابَعة",
+        "kind": {
+          "dispute_new": "نزاع عام جديد",
+          "dispute_answered": "ردّ على نزاع",
+          "dispute_resolved": "نزاع حُلّ مع المشتري",
+          "dispute_decided": "قرار من مشرف"
+        }
+      },
+      "tour": {
+        "k": "الزيارة الأولى",
+        "title": "هنا نزاعات تُروى بالأدلة.",
+        "text": "لكل نزاع حالة: غير متحقَّق منه (نجحت الفحوص الآلية)، مراجعة نهائية، متحقَّق منه من مشرف. وحده النزاع المتحقَّق منه يُحتسب في مستوى المتجر. الأسماء والأرقام مُخفاة.",
+        "ok": "فهمت"
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "avous": {
+        "k": "YOUR TURN · {n}",
+        "open": "Open \"Your turn\"",
+        "close": "Close \"Your turn\"",
+        "days": "{d} d",
+        "before": "before {when}",
+        "more": "+{n}",
+        "catsAria": "Filter \"Your turn\"",
+        "cats": {
+          "all": "All",
+          "dispute": "Disputes",
+          "orders": "Orders",
+          "store": "Store"
+        },
+        "buyer": "The buyer",
+        "store": "The store",
+        "quoteMeta": "last entry · {date} · {proofs, plural, =0 {no proof} one {# proof} other {# proofs}}",
+        "upToDate": "Nothing else to do for this filter.",
+        "infoK": "FOR YOUR INFORMATION",
+        "info": {
+          "claim_published": "Your claim is online: {state, select, unverified {not verified} final_review {in final review} other {verified}}.",
+          "claim_verified": "Your claim is verified by a moderator.",
+          "order_received": "The buyer confirmed receiving #{reference}.",
+          "proposal_accepted": "Your settlement proposal was accepted: the dispute is closed."
+        },
+        "cta": {
+          "dispute_turn": "Answer",
+          "dispute_late": "Answer",
+          "dispute_proposal": "See the settlement",
+          "dispute_evidence": "Add the proof",
+          "order_confirm": "See the order",
+          "orders_to_ship": "Order book",
+          "rating_unanswered": "Answer",
+          "photo_elsewhere": "See"
+        },
+        "title": {
+          "short": {
+            "dispute_turn": "Answer {store}",
+            "dispute_late": "Answer late: the deadline passed",
+            "dispute_proposal": "A settlement is proposed to you",
+            "dispute_evidence": "One more proof is requested",
+            "order_confirm": "Order #{reference} to confirm",
+            "orders_to_ship": "{n, plural, one {# order to ship} other {# orders to ship}}",
+            "rating_unanswered": "{n, plural, one {# review without an answer} other {# reviews without an answer}}",
+            "photo_elsewhere": "Your photo appears elsewhere",
+            "dispute_turn_buyer": "Answer the claim"
+          },
+          "long": {
+            "dispute_turn": "Your turn to answer {store}",
+            "dispute_late": "The deadline passed: an answer with your evidence reopens the dispute",
+            "dispute_proposal": "{store} proposes a settlement",
+            "dispute_evidence": "The moderator asks for one more proof",
+            "order_confirm": "Order #{reference}: did you receive it?",
+            "orders_to_ship": "{n, plural, one {# order to ship} other {# orders to ship}}",
+            "rating_unanswered": "{n, plural, one {# review without an answer} other {# reviews without an answer}}",
+            "photo_elsewhere": "Your photo appears on another store",
+            "dispute_turn_buyer": "Your turn to answer the claim"
+          }
+        }
+      },
+      "agenda": {
+        "title": "YOUR DEADLINES",
+        "range": "{from} → {to}",
+        "dayAria": "{date}: {n, plural, =0 {nothing} one {# deadline} other {# deadlines}}",
+        "nothing": "Nothing that day.",
+        "mine": "your turn",
+        "theirs": "you wait for the other side",
+        "kind": {
+          "dispute_first_answer": "{mine, select, yes {Answer the claim} other {Answer expected}}",
+          "dispute_turn": "{mine, select, yes {Your turn to write} other {The other side writes}}"
+        }
+      },
+      "week": {
+        "title": "THIS WEEK ON TRUSTLINKTN",
+        "filed": "filed",
+        "inTime": "answered in time",
+        "resolved": "resolved",
+        "legendFiled": "filed",
+        "legendResolved": "resolved",
+        "barsAria": "Disputes filed and resolved, day by day"
+      },
+      "news": {
+        "title": "AT THE STORES YOU FOLLOW",
+        "kind": {
+          "dispute_new": "new public dispute",
+          "dispute_answered": "answered a dispute",
+          "dispute_resolved": "dispute resolved with the buyer",
+          "dispute_decided": "a moderator's outcome"
+        }
+      },
+      "tour": {
+        "k": "FIRST VISIT",
+        "title": "Here, disputes are told with evidence.",
+        "text": "Each dispute has a state: Not verified (automatic checks passed), Final review, Verified by a moderator. Only a verified dispute counts in a store's level. Names and numbers are masked.",
+        "ok": "Got it"
+      }
+    }
+  }
+}

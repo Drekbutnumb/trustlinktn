@@ -1,0 +1,572 @@
+{
+  "fr": {
+    "market": {
+      "pageTitle": "Marché",
+      "homeTitle": "Accueil",
+      "views": {
+        "aria": "Vue de l'accueil",
+        "disputes": "Litiges",
+        "communities": "Communautés",
+        "market": "Marché"
+      },
+      "sortAria": "Ordre des produits",
+      "sorts": {
+        "newest": "Nouveautés",
+        "price_asc": "Prix ↑",
+        "price_desc": "Prix ↓"
+      },
+      "searchAria": "Chercher un produit, une boutique, un hashtag",
+      "search": "Chercher",
+      "understood": "Compris :",
+      "chips": {
+        "priceMax": "moins de {value} DT",
+        "priceMin": "plus de {value} DT",
+        "size": "taille {value}",
+        "colour": "couleur {value}",
+        "category": "{value}"
+      },
+      "clear": "Effacer",
+      "try": "Essayer :",
+      "filters": "Filtres",
+      "condition": "État",
+      "priceMax": "Prix max",
+      "dt": "DT",
+      "inStock": "En stock",
+      "recent": "Arrivés récemment",
+      "recentNote": "par date, jamais par classement",
+      "titleSearch": "Marché · recherche",
+      "title": {
+        "newest": "Marché · nouveautés",
+        "price_asc": "Marché · du moins cher au plus cher",
+        "price_desc": "Marché · du plus cher au moins cher"
+      },
+      "count": "{n, plural, =0 {aucun produit} one {# produit} other {# produits}}",
+      "layoutAria": "Affichage",
+      "layout": {
+        "feed": "Fil",
+        "grid": "Grille"
+      },
+      "all": "Tout",
+      "deliveredTo": "Livré à",
+      "pickGov": "Choisir",
+      "regions": {
+        "grandTunis": "Grand Tunis",
+        "northEast": "Nord-Est",
+        "northWest": "Nord-Ouest",
+        "centreEast": "Centre-Est",
+        "centreWest": "Centre-Ouest",
+        "southEast": "Sud-Est",
+        "southWest": "Sud-Ouest"
+      },
+      "empty": {
+        "title": "Rien pour ces filtres.",
+        "text": "Essayez un autre mot, retirez un filtre : les boutiques publient tous les jours.",
+        "all": "Tout afficher"
+      },
+      "more": "Voir plus",
+      "ago": {
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} j"
+      },
+      "buy": {
+        "k": "Acheter ici, c'est",
+        "cod": {
+          "b": "Paiement à la livraison, toujours.",
+          "text": "Aucun argent ne passe par TrustLinkTN."
+        },
+        "trace": {
+          "b": "Chaque commande laisse une trace :",
+          "text": "la commande, les messages, la livraison. Si ça tourne mal, les preuves existent déjà."
+        },
+        "level": {
+          "b": "Le même niveau pour toutes les boutiques,",
+          "text": "qu'elles vendent ici ou seulement sur Instagram."
+        }
+      },
+      "priceAria": "{price} dinars",
+      "save": "Enregistrer",
+      "saved": "Enregistré",
+      "open": "Ouvrir {name}",
+      "photoN": "Photo {n} de {name}",
+      "soldOut": "Épuisé",
+      "drop": "{from} → {to} DT le {date}",
+      "total": "{price} + {fee} livraison = {total} DT au livreur",
+      "notDelivered": "Pas livré dans votre gouvernorat",
+      "ask": "Poser une question",
+      "comments": "{n, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}}",
+      "window": {
+        "pageTitle": "Produit",
+        "loading": "Chargement…",
+        "missing": "Ce produit n'existe pas ou n'est plus en ligne.",
+        "failed": "Le produit n'a pas pu s'afficher. Réessayez.",
+        "photoN": "Photo {n}",
+        "copy": "Copier le lien",
+        "copied": "Lien copié",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "close": "Fermer",
+        "verified": "Propriétaire vérifié",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
+        "history": "Prix : {prices} DT",
+        "warranty": "garantie {n} mois",
+        "alert": "Me prévenir quand il revient",
+        "alertOn": "Vous serez prévenu",
+        "deliveredTo": "Livré à {gov}",
+        "delay": "{n, plural, =0 {délai à confirmer} one {# jour} other {# jours}} · {fee} DT",
+        "toCourier": "À donner au livreur",
+        "toCourierShort": "Au livreur",
+        "dt": "DT",
+        "notDelivered": "Cette boutique ne livre pas à {gov}.",
+        "pickGov": "Choisissez votre gouvernorat sur le Marché pour voir le total.",
+        "promises": {
+          "cod": "paiement à la livraison",
+          "kept": "la commande et les messages sont gardés",
+          "returns": "retour : selon la boutique, écrit sur la commande"
+        },
+        "description": "Description",
+        "hashtagHint": "un clic = tous les produits qui portent ce hashtag",
+        "others": "Chez {store}",
+        "published": "En ligne depuis le {date}",
+        "ask": "Poser une question",
+        "inBasket": "Dans le panier ✓",
+        "addToBasket": "Ajouter au panier",
+        "order": "Commander",
+        "signInToOrder": "Se connecter pour commander",
+        "basketFailed": "Ça n'a pas marché. Réessayez.",
+        "askStore": "Écrire à la boutique",
+        "notOrderable": "Cette boutique est en pause ou fermée : on ne peut pas commander pour l'instant."
+      },
+      "thread": {
+        "title": "Questions et commentaires",
+        "filters": {
+          "all": "Tous",
+          "questions": "Questions",
+          "buyers": "Acheteurs"
+        },
+        "sorts": {
+          "best": "Les plus utiles",
+          "new": "Les plus récents"
+        },
+        "failed": "Le message n'est pas parti. Réessayez.",
+        "replyingTo": "Réponse à {name}",
+        "cancel": "Annuler",
+        "kindAria": "Type de message",
+        "kinds": {
+          "question": "Question",
+          "comment": "Commentaire"
+        },
+        "placeholder": "Une question sur la taille, la matière, le délai…",
+        "placeholderStore": "Répondre en tant que boutique",
+        "send": "Envoyer",
+        "signIn": "Connectez-vous pour poser une question.",
+        "empty": "Pas encore de question. La première aide les suivantes.",
+        "more": "Voir plus",
+        "hidden": "Un message est masqué en attendant un modérateur.",
+        "payFirst": "Ce message demande de payer avant la livraison. Ici, on paie seulement au livreur.",
+        "useful": "Utile · {n}",
+        "reply": "Répondre",
+        "private": "Cette boutique reçoit les questions en privé : « Écrire à la boutique »."
+      },
+      "allCategories": "Toutes les catégories · {n}",
+      "fewerCategories": "Moins de catégories",
+      "basketButton": "Panier",
+      "basket": {
+        "title": "Panier",
+        "close": "Fermer",
+        "empty": "Le panier est vide. Ajoutez un produit depuis sa fenêtre.",
+        "toChoose": "à choisir : {list}",
+        "remove": "Retirer",
+        "toCourier": "à donner au livreur",
+        "notDelivered": "pas livré dans votre gouvernorat",
+        "pickGov": "sans la livraison : choisissez « Livré à »",
+        "dt": "DT",
+        "firstOrder": "Une commande à la fois pour commencer : celle-ci attend la fin de la première.",
+        "orderAt": "Commander chez {store}",
+        "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici."
+      },
+      "saveSearch": "Enregistrer la recherche",
+      "searchSaved": "Recherche enregistrée"
+    }
+  },
+  "ar": {
+    "market": {
+      "pageTitle": "السوق",
+      "homeTitle": "الرئيسية",
+      "views": {
+        "aria": "عرض الرئيسية",
+        "disputes": "النزاعات",
+        "communities": "المجتمعات",
+        "market": "السوق"
+      },
+      "sortAria": "ترتيب المنتجات",
+      "sorts": {
+        "newest": "الجديد",
+        "price_asc": "السعر ↑",
+        "price_desc": "السعر ↓"
+      },
+      "searchAria": "ابحث عن منتج أو متجر أو وسم",
+      "search": "بحث",
+      "understood": "فهمنا:",
+      "chips": {
+        "priceMax": "أقل من {value} د.ت",
+        "priceMin": "أكثر من {value} د.ت",
+        "size": "مقاس {value}",
+        "colour": "لون {value}",
+        "category": "{value}"
+      },
+      "clear": "مسح",
+      "try": "جرّب:",
+      "filters": "تصفية",
+      "condition": "الحالة",
+      "priceMax": "أقصى سعر",
+      "dt": "د.ت",
+      "inStock": "متوفر",
+      "recent": "وصل حديثًا",
+      "recentNote": "حسب التاريخ، لا حسب الترتيب",
+      "titleSearch": "السوق · بحث",
+      "title": {
+        "newest": "السوق · الجديد",
+        "price_asc": "السوق · من الأرخص إلى الأغلى",
+        "price_desc": "السوق · من الأغلى إلى الأرخص"
+      },
+      "count": "{n, plural, =0 {لا منتج} one {منتج واحد} other {# منتجات}}",
+      "layoutAria": "طريقة العرض",
+      "layout": {
+        "feed": "قائمة",
+        "grid": "شبكة"
+      },
+      "all": "الكل",
+      "deliveredTo": "التوصيل إلى",
+      "pickGov": "اختر",
+      "regions": {
+        "grandTunis": "تونس الكبرى",
+        "northEast": "الشمال الشرقي",
+        "northWest": "الشمال الغربي",
+        "centreEast": "الوسط الشرقي",
+        "centreWest": "الوسط الغربي",
+        "southEast": "الجنوب الشرقي",
+        "southWest": "الجنوب الغربي"
+      },
+      "empty": {
+        "title": "لا شيء بهذه التصفية.",
+        "text": "جرّب كلمة أخرى أو أزل تصفية: المتاجر تنشر كل يوم.",
+        "all": "عرض الكل"
+      },
+      "more": "عرض المزيد",
+      "ago": {
+        "minutes": "{n} د",
+        "hours": "{n} س",
+        "days": "{n} ي"
+      },
+      "buy": {
+        "k": "الشراء هنا يعني",
+        "cod": {
+          "b": "الدفع عند الاستلام دائمًا.",
+          "text": "لا يمرّ أي مال عبر TrustLinkTN."
+        },
+        "trace": {
+          "b": "كل طلبية تترك أثرًا:",
+          "text": "الطلبية والرسائل والتوصيل. إن ساءت الأمور، فالأدلة موجودة مسبقًا."
+        },
+        "level": {
+          "b": "المستوى نفسه لكل المتاجر،",
+          "text": "سواء باعت هنا أو على إنستغرام فقط."
+        }
+      },
+      "priceAria": "{price} دينار",
+      "save": "حفظ",
+      "saved": "محفوظ",
+      "open": "فتح {name}",
+      "photoN": "الصورة {n} من {name}",
+      "soldOut": "نفد",
+      "drop": "{from} ← {to} د.ت يوم {date}",
+      "total": "{price} + {fee} توصيل = {total} د.ت للموزّع",
+      "notDelivered": "لا توصيل إلى ولايتك",
+      "ask": "اطرح سؤالًا",
+      "comments": "{n, plural, =0 {لا تعليق} one {تعليق واحد} other {# تعليقات}}",
+      "window": {
+        "pageTitle": "منتج",
+        "loading": "جارٍ التحميل…",
+        "missing": "هذا المنتج غير موجود أو لم يعد منشورًا.",
+        "failed": "تعذّر عرض المنتج. أعد المحاولة.",
+        "photoN": "الصورة {n}",
+        "copy": "نسخ الرابط",
+        "copied": "نُسخ الرابط",
+        "save": "حفظ",
+        "saved": "محفوظ",
+        "close": "إغلاق",
+        "verified": "مالك متحقَّق منه",
+        "verifiedHere": "متحقَّق منه على TrustLinkTN",
+        "history": "السعر: {prices} د.ت",
+        "warranty": "ضمان {n} أشهر",
+        "alert": "أعلمني عند توفّره",
+        "alertOn": "سيتم إعلامك",
+        "deliveredTo": "التوصيل إلى {gov}",
+        "delay": "{n, plural, =0 {المدة تُحدَّد لاحقًا} one {يوم واحد} other {# أيام}} · {fee} د.ت",
+        "toCourier": "يُدفع للموزّع",
+        "toCourierShort": "للموزّع",
+        "dt": "د.ت",
+        "notDelivered": "هذا المتجر لا يوصل إلى {gov}.",
+        "pickGov": "اختر ولايتك في السوق لترى المجموع.",
+        "promises": {
+          "cod": "الدفع عند الاستلام",
+          "kept": "الطلبية والرسائل محفوظة",
+          "returns": "الإرجاع: حسب المتجر، مكتوب على الطلبية"
+        },
+        "description": "الوصف",
+        "hashtagHint": "نقرة = كل المنتجات التي تحمل هذا الوسم",
+        "others": "عند {store}",
+        "published": "منشور منذ {date}",
+        "ask": "اطرح سؤالًا",
+        "inBasket": "في السلة ✓",
+        "addToBasket": "إضافة إلى السلة",
+        "order": "اطلب",
+        "signInToOrder": "سجّل الدخول للطلب",
+        "basketFailed": "لم ينجح ذلك. أعد المحاولة.",
+        "askStore": "راسل المتجر",
+        "notOrderable": "هذا المتجر متوقف أو مغلق: لا يمكن الطلب الآن."
+      },
+      "thread": {
+        "title": "أسئلة وتعليقات",
+        "filters": {
+          "all": "الكل",
+          "questions": "أسئلة",
+          "buyers": "مشترون"
+        },
+        "sorts": {
+          "best": "الأكثر فائدة",
+          "new": "الأحدث"
+        },
+        "failed": "لم تُرسل الرسالة. أعد المحاولة.",
+        "replyingTo": "ردّ على {name}",
+        "cancel": "إلغاء",
+        "kindAria": "نوع الرسالة",
+        "kinds": {
+          "question": "سؤال",
+          "comment": "تعليق"
+        },
+        "placeholder": "سؤال عن المقاس أو المادة أو المدة…",
+        "placeholderStore": "الرد باسم المتجر",
+        "send": "إرسال",
+        "signIn": "سجّل الدخول لطرح سؤال.",
+        "empty": "لا أسئلة بعد. السؤال الأول يفيد من بعده.",
+        "more": "عرض المزيد",
+        "hidden": "رسالة مخفية في انتظار مشرف.",
+        "payFirst": "هذه الرسالة تطلب الدفع قبل التوصيل. هنا، الدفع للموزّع فقط.",
+        "useful": "مفيد · {n}",
+        "reply": "رد",
+        "private": "هذا المتجر يستقبل الأسئلة بشكل خاص: «راسل المتجر»."
+      },
+      "allCategories": "كل الفئات · {n}",
+      "fewerCategories": "فئات أقل",
+      "basketButton": "السلة",
+      "basket": {
+        "title": "السلة",
+        "close": "إغلاق",
+        "empty": "السلة فارغة. أضف منتجًا من نافذته.",
+        "toChoose": "للاختيار: {list}",
+        "remove": "إزالة",
+        "toCourier": "يُدفع للموزّع",
+        "notDelivered": "لا توصيل إلى ولايتك",
+        "pickGov": "دون التوصيل: اختر «التوصيل إلى»",
+        "dt": "د.ت",
+        "firstOrder": "طلبية واحدة في كل مرة للبداية: هذه تنتظر نهاية الأولى.",
+        "orderAt": "اطلب من {store}",
+        "note": "متجر واحد = طلبية واحدة: لكل متجر زرّه وموزّعه ومجموعه. لا تدفع شيئًا هنا."
+      },
+      "saveSearch": "حفظ البحث",
+      "searchSaved": "تم حفظ البحث"
+    }
+  },
+  "en": {
+    "market": {
+      "pageTitle": "Market",
+      "homeTitle": "Home",
+      "views": {
+        "aria": "Home view",
+        "disputes": "Disputes",
+        "communities": "Communities",
+        "market": "Market"
+      },
+      "sortAria": "Order of the products",
+      "sorts": {
+        "newest": "Newest",
+        "price_asc": "Price ↑",
+        "price_desc": "Price ↓"
+      },
+      "searchAria": "Search a product, a store, a hashtag",
+      "search": "Search",
+      "understood": "Understood:",
+      "chips": {
+        "priceMax": "under {value} TND",
+        "priceMin": "over {value} TND",
+        "size": "size {value}",
+        "colour": "colour {value}",
+        "category": "{value}"
+      },
+      "clear": "Clear",
+      "try": "Try:",
+      "filters": "Filters",
+      "condition": "Condition",
+      "priceMax": "Max price",
+      "dt": "TND",
+      "inStock": "In stock",
+      "recent": "Just arrived",
+      "recentNote": "by date, never by rank",
+      "titleSearch": "Market · search",
+      "title": {
+        "newest": "Market · newest",
+        "price_asc": "Market · cheapest first",
+        "price_desc": "Market · dearest first"
+      },
+      "count": "{n, plural, =0 {no product} one {# product} other {# products}}",
+      "layoutAria": "Layout",
+      "layout": {
+        "feed": "Feed",
+        "grid": "Grid"
+      },
+      "all": "All",
+      "deliveredTo": "Delivered to",
+      "pickGov": "Choose",
+      "regions": {
+        "grandTunis": "Greater Tunis",
+        "northEast": "North-East",
+        "northWest": "North-West",
+        "centreEast": "Centre-East",
+        "centreWest": "Centre-West",
+        "southEast": "South-East",
+        "southWest": "South-West"
+      },
+      "empty": {
+        "title": "Nothing for these filters.",
+        "text": "Try another word or remove a filter: stores publish every day.",
+        "all": "Show everything"
+      },
+      "more": "See more",
+      "ago": {
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} d"
+      },
+      "buy": {
+        "k": "Buying here means",
+        "cod": {
+          "b": "Cash on delivery, always.",
+          "text": "No money ever goes through TrustLinkTN."
+        },
+        "trace": {
+          "b": "Every order leaves a record:",
+          "text": "the order, the messages, the delivery. If it goes wrong, the proof already exists."
+        },
+        "level": {
+          "b": "The same level for every store,",
+          "text": "whether it sells here or only on Instagram."
+        }
+      },
+      "priceAria": "{price} dinars",
+      "save": "Save",
+      "saved": "Saved",
+      "open": "Open {name}",
+      "photoN": "Photo {n} of {name}",
+      "soldOut": "Sold out",
+      "drop": "{from} → {to} TND on {date}",
+      "total": "{price} + {fee} delivery = {total} TND to the courier",
+      "notDelivered": "Not delivered to your governorate",
+      "ask": "Ask a question",
+      "comments": "{n, plural, =0 {no comment} one {# comment} other {# comments}}",
+      "window": {
+        "pageTitle": "Product",
+        "loading": "Loading…",
+        "missing": "This product doesn't exist or is no longer online.",
+        "failed": "The product couldn't be shown. Try again.",
+        "photoN": "Photo {n}",
+        "copy": "Copy the link",
+        "copied": "Link copied",
+        "save": "Save",
+        "saved": "Saved",
+        "close": "Close",
+        "verified": "Verified owner",
+        "verifiedHere": "Verified on TrustLinkTN",
+        "history": "Price: {prices} TND",
+        "warranty": "{n}-month warranty",
+        "alert": "Tell me when it's back",
+        "alertOn": "You'll be told",
+        "deliveredTo": "Delivered to {gov}",
+        "delay": "{n, plural, =0 {time to be confirmed} one {# day} other {# days}} · {fee} TND",
+        "toCourier": "To give the courier",
+        "toCourierShort": "To the courier",
+        "dt": "TND",
+        "notDelivered": "This store doesn't deliver to {gov}.",
+        "pickGov": "Choose your governorate on the Market to see the total.",
+        "promises": {
+          "cod": "cash on delivery",
+          "kept": "the order and the messages are kept",
+          "returns": "returns: as the store says, written on the order"
+        },
+        "description": "Description",
+        "hashtagHint": "a click = every product with this hashtag",
+        "others": "At {store}",
+        "published": "Online since {date}",
+        "ask": "Ask a question",
+        "inBasket": "In the basket ✓",
+        "addToBasket": "Add to basket",
+        "order": "Order",
+        "signInToOrder": "Sign in to order",
+        "basketFailed": "That didn't work. Try again.",
+        "askStore": "Write to the store",
+        "notOrderable": "This store is paused or closed: nobody can order for now."
+      },
+      "thread": {
+        "title": "Questions and comments",
+        "filters": {
+          "all": "All",
+          "questions": "Questions",
+          "buyers": "Buyers"
+        },
+        "sorts": {
+          "best": "Most useful",
+          "new": "Newest"
+        },
+        "failed": "The message didn't go through. Try again.",
+        "replyingTo": "Reply to {name}",
+        "cancel": "Cancel",
+        "kindAria": "Kind of message",
+        "kinds": {
+          "question": "Question",
+          "comment": "Comment"
+        },
+        "placeholder": "A question about the size, the material, the delay…",
+        "placeholderStore": "Answer as the store",
+        "send": "Send",
+        "signIn": "Sign in to ask a question.",
+        "empty": "No question yet. The first one helps the next.",
+        "more": "See more",
+        "hidden": "A message is hidden until a moderator decides.",
+        "payFirst": "This message asks to pay before delivery. Here, you only pay the courier.",
+        "useful": "Useful · {n}",
+        "reply": "Reply",
+        "private": "This store takes questions privately: \"Write to the store\"."
+      },
+      "allCategories": "All categories · {n}",
+      "fewerCategories": "Fewer categories",
+      "basketButton": "Basket",
+      "basket": {
+        "title": "Basket",
+        "close": "Close",
+        "empty": "The basket is empty. Add a product from its window.",
+        "toChoose": "to choose: {list}",
+        "remove": "Remove",
+        "toCourier": "to give the courier",
+        "notDelivered": "not delivered to your governorate",
+        "pickGov": "without delivery: choose “Delivered to”",
+        "dt": "TND",
+        "firstOrder": "One order at a time to start with: this one waits for the first to end.",
+        "orderAt": "Order from {store}",
+        "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here."
+      },
+      "saveSearch": "Save this search",
+      "searchSaved": "Search saved"
+    }
+  }
+}

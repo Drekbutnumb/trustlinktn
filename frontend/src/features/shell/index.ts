@@ -4,3 +4,4 @@
  */
 export { AppFrame } from "./components/AppFrame";
 export { AppPage, type AppPageProps } from "./components/AppPage";
+export { useTicketWindow, type TicketPreset } from "./tickets/TicketWindow";

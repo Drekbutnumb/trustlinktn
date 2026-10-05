@@ -54,6 +54,7 @@ export function deliveryDraftOf(delivery: StoreDelivery | null): DeliveryDraft {
     south_fee: delivery?.south_fee ?? null,
     default_delay_days: delivery?.default_delay_days ?? null,
     zones: delivery?.zones ?? [],
+    parcel_supplements: delivery?.parcel_supplements ?? {},
   };
 }
 

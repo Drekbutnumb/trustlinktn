@@ -1,0 +1,329 @@
+{
+  "fr": {
+    "dispute": {
+      "band": {
+        "verifiedStore": "Propriétaire vérifié",
+        "hiddenTitle": "Réclamation en cours d'examen",
+        "state": {
+          "verified": "Vérifié par un modérateur",
+          "final_review": "Revue finale",
+          "unverified": "Non vérifié",
+          "private": "Privée · en cours d'examen"
+        },
+        "stateTitle": {
+          "verified": "Un modérateur a vérifié les preuves et le masquage.",
+          "final_review": "Publié après les vérifications automatiques ; un modérateur fait la revue finale.",
+          "unverified": "Publié après les vérifications automatiques des preuves ; un modérateur le vérifiera.",
+          "private": "Pas encore publique : un modérateur l'examine."
+        },
+        "status": {
+          "sent": "Envoyée",
+          "proof": "Preuve demandée",
+          "awaiting": "En attente de réponse",
+          "unanswered": "Sans réponse",
+          "disputed": "Contesté",
+          "resolved": "Résolu",
+          "decided": "Décision rendue"
+        },
+        "steps": {
+          "filed": "Déposé",
+          "verified": "Vérifié",
+          "answer": "Réponse",
+          "reply": "Réplique",
+          "outcome": "Issue"
+        },
+        "stepLabel": "Étape {n} sur 5 · {name}",
+        "done": "Terminé",
+        "fold": "Replier le litige : garder le résumé",
+        "unfold": "Déplier le litige",
+        "follow": "Suivre",
+        "followed": "Suivi",
+        "followTitle": "Suivre ce litige",
+        "save": "Enregistrer pour plus tard",
+        "saved": "Enregistré · retirer",
+        "share": "Partager le lien du litige",
+        "shareTitle": "Partager",
+        "shareK": "PARTAGER CE LITIGE",
+        "shareText": "Le lien ouvre la version publique : masquée, sans nom ni numéro.",
+        "copy": "Copier le lien",
+        "copied": "Lien copié",
+        "whatsapp": "WhatsApp",
+        "viewGroup": "Ce que vous regardez",
+        "originals": "Originaux",
+        "publicView": "Vue publique",
+        "viewTag": {
+          "public": "Vue publique",
+          "notYet": "Pas encore public",
+          "hidden": "Contenu non visible",
+          "private": "Privée"
+        },
+        "viewTitle": {
+          "outside": "Noms, numéros, adresses et visages sont masqués. Les originaux restent entre les deux parties et les modérateurs.",
+          "private": "Visible par vous et les modérateurs tant qu'elle n'est pas examinée."
+        },
+        "note": {
+          "guest": "TrustLinkTN : des litiges racontés avec des preuves, où chaque partie répond. La lecture est libre ; un compte sert à suivre un litige ou à déposer une réclamation.",
+          "asPublic": "Vue publique : c'est exactement ce que voit une personne qui n'est pas partie au litige.",
+          "reporterPrivate": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra une fois la réclamation examinée ; le public ne voit que la version masquée.",
+          "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
+          "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée."
+        }
+      },
+      "folded": {
+        "type": "TYPE",
+        "amount": "MONTANT",
+        "incident": "COMMANDE",
+        "case": "LITIGE",
+        "caseValue": "n° {case} · ouvert le {date}",
+        "lastEvent": "DERNIER ÉVÉNEMENT",
+        "buyerSide": "{entries, plural, one {# entrée} other {# entrées}} · {proofs, plural, one {# preuve} other {# preuves}} · dernière : {when}",
+        "sellerSide": "{entries, plural, one {# réponse} other {# réponses}} · {proofs, plural, one {# preuve} other {# preuves}} · dernière : {when}",
+        "noAnswer": "Pas encore de réponse",
+        "summary": "{entries, plural, one {# entrée} other {# entrées}} · {proofs, plural, one {# preuve} other {# preuves}}",
+        "openThread": "Ouvrir le fil",
+        "accept": "Accepter",
+        "decline": "Refuser",
+        "next": {
+          "hidden": "EN COURS D'EXAMEN",
+          "deal": "ACCORD PROPOSÉ PAR LA BOUTIQUE",
+          "yours": "À VOUS",
+          "waiting": "EN ATTENTE",
+          "waitingModerator": "EN ATTENTE D'UN MODÉRATEUR"
+        },
+        "cta": {
+          "reply": "Répliquer",
+          "answer": "Répondre",
+          "proof": "Ajouter la preuve",
+          "add": "Ajouter une précision",
+          "appeal": "Faire appel"
+        },
+        "paidAtDelivery": "PAYÉ À LA LIVRAISON",
+        "ordered": "COMMANDÉE",
+        "received": "REÇUE",
+        "order": "COMMANDE"
+      },
+      "sides": {
+        "you": "Vous",
+        "buyer": "Acheteur"
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "band": {
+        "verifiedStore": "مالك متحقَّق منه",
+        "hiddenTitle": "شكوى قيد الفحص",
+        "state": {
+          "verified": "تحقّق منه مشرف",
+          "final_review": "مراجعة نهائية",
+          "unverified": "غير متحقَّق منه",
+          "private": "خاصة · قيد الفحص"
+        },
+        "stateTitle": {
+          "verified": "تحقّق مشرف من الأدلة ومن الإخفاء.",
+          "final_review": "نُشر بعد الفحوص الآلية؛ مشرف يُجري المراجعة النهائية.",
+          "unverified": "نُشر بعد الفحوص الآلية للأدلة؛ سيتحقق منه مشرف.",
+          "private": "ليست عامة بعد: مشرف يفحصها."
+        },
+        "status": {
+          "sent": "أُرسلت",
+          "proof": "دليل مطلوب",
+          "awaiting": "في انتظار الرد",
+          "unanswered": "دون رد",
+          "disputed": "متنازع عليه",
+          "resolved": "حُلّ",
+          "decided": "صدر قرار"
+        },
+        "steps": {
+          "filed": "أُودع",
+          "verified": "تحقّق",
+          "answer": "رد",
+          "reply": "تعقيب",
+          "outcome": "النتيجة"
+        },
+        "stepLabel": "المرحلة {n} من 5 · {name}",
+        "done": "انتهى",
+        "fold": "طيّ النزاع: إبقاء الملخص",
+        "unfold": "فتح النزاع",
+        "follow": "متابعة",
+        "followed": "متابَع",
+        "followTitle": "متابعة هذا النزاع",
+        "save": "حفظ لوقت لاحق",
+        "saved": "محفوظ · إزالة",
+        "share": "مشاركة رابط النزاع",
+        "shareTitle": "مشاركة",
+        "shareK": "مشاركة هذا النزاع",
+        "shareText": "يفتح الرابط النسخة العامة: مُخفاة، دون اسم ولا رقم.",
+        "copy": "نسخ الرابط",
+        "copied": "نُسخ الرابط",
+        "whatsapp": "واتساب",
+        "viewGroup": "ما تشاهده",
+        "originals": "الأصول",
+        "publicView": "العرض العام",
+        "viewTag": {
+          "public": "العرض العام",
+          "notYet": "ليس عامًا بعد",
+          "hidden": "محتوى غير ظاهر",
+          "private": "خاصة"
+        },
+        "viewTitle": {
+          "outside": "الأسماء والأرقام والعناوين والوجوه مُخفاة. تبقى الأصول بين الطرفين والمشرفين.",
+          "private": "ظاهرة لك وللمشرفين ما دامت لم تُفحص."
+        },
+        "note": {
+          "guest": "TrustLinkTN: نزاعات تُروى بالأدلة، يردّ فيها كل طرف. القراءة حرّة؛ الحساب يفيد لمتابعة نزاع أو لتقديم شكوى.",
+          "asPublic": "العرض العام: هذا بالضبط ما يراه شخص ليس طرفًا في النزاع.",
+          "reporterPrivate": "أصولك ظاهرة لك وللمشرفين. سيراها المتجر بعد فحص الشكوى؛ الجمهور لا يرى إلا النسخة المُخفاة.",
+          "reporter": "أصولك ظاهرة لك وللمتجر وللمشرفين. الجمهور يرى النسخة المُخفاة.",
+          "store": "ترى الأصول لأن مشرفًا وافق على الشكوى. الجمهور يرى النسخة المُخفاة."
+        }
+      },
+      "folded": {
+        "type": "النوع",
+        "amount": "المبلغ",
+        "incident": "الطلب",
+        "case": "النزاع",
+        "caseValue": "رقم {case} · فُتح في {date}",
+        "lastEvent": "آخر حدث",
+        "buyerSide": "{entries, plural, one {مدخل واحد} two {مدخلان} few {# مدخلات} many {# مدخلًا} other {# مدخل}} · {proofs, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}} · الأخير: {when}",
+        "sellerSide": "{entries, plural, one {رد واحد} two {ردّان} few {# ردود} many {# ردًّا} other {# رد}} · {proofs, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}} · الأخير: {when}",
+        "noAnswer": "لا رد بعد",
+        "summary": "{entries, plural, one {مدخل واحد} two {مدخلان} few {# مدخلات} many {# مدخلًا} other {# مدخل}} · {proofs, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "openThread": "فتح الخيط",
+        "accept": "قبول",
+        "decline": "رفض",
+        "next": {
+          "hidden": "قيد الفحص",
+          "deal": "اتفاق اقترحه المتجر",
+          "yours": "دورك",
+          "waiting": "في الانتظار",
+          "waitingModerator": "في انتظار مشرف"
+        },
+        "cta": {
+          "reply": "التعقيب",
+          "answer": "الرد",
+          "proof": "إضافة الدليل",
+          "add": "إضافة توضيح",
+          "appeal": "الطعن"
+        },
+        "paidAtDelivery": "الدفع عند التسليم",
+        "ordered": "تاريخ الطلب",
+        "received": "تاريخ الاستلام",
+        "order": "الطلبية"
+      },
+      "sides": {
+        "you": "أنت",
+        "buyer": "المشتري"
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "band": {
+        "verifiedStore": "Verified owner",
+        "hiddenTitle": "Claim under review",
+        "state": {
+          "verified": "Verified by a moderator",
+          "final_review": "Final review",
+          "unverified": "Not verified",
+          "private": "Private · under review"
+        },
+        "stateTitle": {
+          "verified": "A moderator checked the evidence and the masking.",
+          "final_review": "Published after the automatic checks; a moderator does the final review.",
+          "unverified": "Published after the automatic checks of the evidence; a moderator will verify it.",
+          "private": "Not public yet: a moderator is reviewing it."
+        },
+        "status": {
+          "sent": "Sent",
+          "proof": "Evidence requested",
+          "awaiting": "Awaiting an answer",
+          "unanswered": "No answer",
+          "disputed": "Disputed",
+          "resolved": "Resolved",
+          "decided": "Decision made"
+        },
+        "steps": {
+          "filed": "Filed",
+          "verified": "Verified",
+          "answer": "Answer",
+          "reply": "Reply",
+          "outcome": "Outcome"
+        },
+        "stepLabel": "Step {n} of 5 · {name}",
+        "done": "Finished",
+        "fold": "Fold the dispute: keep the summary",
+        "unfold": "Unfold the dispute",
+        "follow": "Follow",
+        "followed": "Following",
+        "followTitle": "Follow this dispute",
+        "save": "Save for later",
+        "saved": "Saved · remove",
+        "share": "Share the dispute's link",
+        "shareTitle": "Share",
+        "shareK": "SHARE THIS DISPUTE",
+        "shareText": "The link opens the public version: masked, no name or number.",
+        "copy": "Copy the link",
+        "copied": "Link copied",
+        "whatsapp": "WhatsApp",
+        "viewGroup": "What you are looking at",
+        "originals": "Originals",
+        "publicView": "Public view",
+        "viewTag": {
+          "public": "Public view",
+          "notYet": "Not public yet",
+          "hidden": "Content not visible",
+          "private": "Private"
+        },
+        "viewTitle": {
+          "outside": "Names, numbers, addresses and faces are masked. The originals stay between the two parties and the moderators.",
+          "private": "Visible to you and the moderators until it is reviewed."
+        },
+        "note": {
+          "guest": "TrustLinkTN: disputes told with evidence, where each side answers. Reading is free; an account lets you follow a dispute or file a claim.",
+          "asPublic": "Public view: this is exactly what someone who is not a party sees.",
+          "reporterPrivate": "Your originals are visible to you and the moderators. The store will see them once the claim is reviewed; the public only sees the masked version.",
+          "reporter": "Your originals are visible to you, the store and the moderators. The public sees the masked version.",
+          "store": "You see the originals because a moderator approved the claim. The public sees the masked version."
+        }
+      },
+      "folded": {
+        "type": "TYPE",
+        "amount": "AMOUNT",
+        "incident": "ORDER",
+        "case": "DISPUTE",
+        "caseValue": "no. {case} · opened {date}",
+        "lastEvent": "LAST EVENT",
+        "buyerSide": "{entries, plural, one {# entry} other {# entries}} · {proofs, plural, one {# proof} other {# proofs}} · last: {when}",
+        "sellerSide": "{entries, plural, one {# answer} other {# answers}} · {proofs, plural, one {# proof} other {# proofs}} · last: {when}",
+        "noAnswer": "No answer yet",
+        "summary": "{entries, plural, one {# entry} other {# entries}} · {proofs, plural, one {# proof} other {# proofs}}",
+        "openThread": "Open the thread",
+        "accept": "Accept",
+        "decline": "Refuse",
+        "next": {
+          "hidden": "UNDER REVIEW",
+          "deal": "SETTLEMENT PROPOSED BY THE STORE",
+          "yours": "YOUR TURN",
+          "waiting": "WAITING",
+          "waitingModerator": "WAITING FOR A MODERATOR"
+        },
+        "cta": {
+          "reply": "Reply",
+          "answer": "Answer",
+          "proof": "Add the proof",
+          "add": "Add a detail",
+          "appeal": "Appeal"
+        },
+        "paidAtDelivery": "PAID AT DELIVERY",
+        "ordered": "ORDERED",
+        "received": "RECEIVED",
+        "order": "ORDER"
+      },
+      "sides": {
+        "you": "You",
+        "buyer": "Buyer"
+      }
+    }
+  }
+}

@@ -107,7 +107,11 @@ async def test_overturned_strike_lifts_the_automatic_suspension(api, signup, mod
         await dismiss(api, mod1, claim_id)
         await apply_claim_closed(session, redis, claim_id)
         await session.commit()
+    detail = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
+    assert detail["appeal_until"] is not None and detail["appealed"] is False
     appeal_id = (await appeal(api, buyer, "claim_outcome", claim_id)).json()["id"]
+    detail = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
+    assert detail["appealed"] is True and detail["target"] is None  # a phone number: never named
     r = await api.post(
         f"/api/v1/moderation/appeals/{appeal_id}/decision",
         json={"decision": "overturn", "reason": "Original file verified on the phone"},

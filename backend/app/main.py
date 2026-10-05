@@ -10,32 +10,57 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api import health
 from app.api.v1 import (
+    account,
+    account_data,
     admin,
+    admin_products,
+    admin_tickets,
     ai,
     appeals,
     auth,
     auth_email,
+    catalogue_reference,
+    checks,
+    claim_drafts,
     claims,
     commerce,
     community,
     community_feed,
     community_moderation,
+    conversations,
     dev,
+    dispute_follows,
     evidence,
+    home,
     images,
     internal_identity,
     lookup,
+    market,
+    market_alerts,
+    market_comments,
+    market_moderation,
+    market_orders,
     me,
     moderation_claims,
     moderation_evidence,
     moderation_scores,
     moderation_users,
+    my_products,
     my_store,
     outcomes,
+    preferences,
+    profiles,
     public,
+    public_disputes,
     reference,
+    saved,
+    saved_alerts,
     store_details,
+    store_orders,
+    store_page,
+    store_settings,
     stores,
+    tickets,
 )
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -97,6 +122,14 @@ OPENAPI_TAGS = [
     },
     {"name": "me", "description": "The signed-in account: profile, language, menus to show."},
     {
+        "name": "account",
+        "description": "The account and its security (settings page): name, language, "
+        "nickname (once every 30 days), e-mail and phone (changed only once the new one is "
+        "proved), password, the devices signed in (list, sign one or all the others out) and "
+        "the alert on a new sign-in. Private: her own full name, e-mail and phone appear here "
+        "and nowhere else.",
+    },
+    {
         "name": "evidence",
         "description": "Evidence files: presigned upload (request, PUT the bytes, complete), "
         "short-lived view links.",
@@ -110,6 +143,12 @@ OPENAPI_TAGS = [
         "name": "lookup",
         "description": "Check a store link, a phone number or a delivery company. Lookup "
         "only: you must know the link or number.",
+    },
+    {
+        "name": "checks",
+        "description": "Vérifier, the reader's side: my store checks (private, what changed "
+        "since my last check) and the shared report of a store (a short code, the neutral "
+        "public preview). Only stores: a phone number is never kept or shared.",
     },
     {
         "name": "outcomes",
@@ -132,15 +171,93 @@ OPENAPI_TAGS = [
         "a store's ratings). No sign-in unless stated.",
     },
     {
+        "name": "public disputes",
+        "description": "Disputes against stores and delivery companies as public, masked "
+        "threads (feed, one thread, masked proofs, a store's or a company's disputes; the "
+        "buyer is the anonymous Acheteur), and the author's preview of the public text. No "
+        "sign-in unless stated. People, numbers and buyers are never here.",
+    },
+    {
+        "name": "home",
+        "description": "The home page's Litiges side: what the reader has to do (À vous) and "
+        "what is due, the week on the platform (public counts), what changed at the stores "
+        "they follow, the scan box's one-line answer for a store link. Codes and facts: the "
+        "app writes the words. Only stores and companies are ever named.",
+    },
+    {
+        "name": "store page",
+        "description": "The public store page, by the store's short name, readable without an "
+        "account: who it is and how it was verified (Vérifiée / Vérifiée sur TrustLinkTN), the "
+        "facts record kept by TrustLinkTN (never editable by the store, never the trust "
+        "score), the Vitrine, its products with search inside the store, reviews of verified "
+        "purchases, its public disputes (masked). The owner pins products, orders the blocks and "
+        "picks the look. A reader's own orders and disputes with the store are private.",
+    },
+    {
         "name": "images",
         "description": "Original photo registry (verified stores), notifications, image "
         "matching tools for moderators.",
+    },
+    {
+        "name": "notification settings",
+        "description": "What the account is told and where (the bell, WhatsApp, e-mail), by group "
+        "of events, and its quiet hours. A dispute is always shown in the app.",
+    },
+    {
+        "name": "saved",
+        "description": "The saved page 'Enregistrés': everything a member kept (products, posts, "
+        "public disputes, followed stores, searches) in one list with what changed since "
+        "('Depuis votre dernière visite'), lists and private notes. Private to the member: "
+        "nobody sees another's saves. Never a person; facts only.",
+    },
+    {
+        "name": "saved alerts",
+        "description": "The saved page's alerts and the store's extras: saved Marché searches "
+        "(the words and filters, how many results now and how many are new, told once a day at "
+        "most), 'Prix à suivre' (the products of other stores a verified store saved, with their "
+        "price history and its own nearest product) and 'Chez vous' (how many times a store's "
+        "own products were saved this week: a count, never who). Private to the member.",
+    },
+    {
+        "name": "saved addresses",
+        "description": "Up to five delivery addresses (encrypted, read in clear only by their "
+        "owner), one default, a second number and a word for the delivery person.",
     },
     {"name": "appeals", "description": "Contest a moderator decision; another moderator decides."},
     {
         "name": "reference",
         "description": "Everything a form needs (claim types, evidence kinds, platforms, "
         "carriers, outcomes, payment methods, limits). Public.",
+    },
+    {
+        "name": "conversations",
+        "description": "Messages between a buyer and a store, only around a product (a question "
+        "before ordering) or an order: my list with tabs and counts, one conversation with the "
+        "order's own steps merged in, writing (label words refused, numbers masked, a store's "
+        "'pay first' flagged, one photo), reading marks, a store's ready replies. Nobody else "
+        "reads a conversation; a question is anonymous for the store.",
+    },
+    {
+        "name": "profiles",
+        "description": "The buyer profile: public by nickname (a line, a colour, confirmed facts, "
+        "posts, reviews, communities; never orders, parcels or disputes; a store's nickname "
+        "answers with its page), my profile and its two switches, my record (facts over my "
+        "orders, private: a store reads it only inside an order confirmed with me, "
+        "watermarked and logged) and who looked at it. People are never listed, searched or "
+        "suggested.",
+    },
+    {
+        "name": "tickets",
+        "description": "Tickets to the moderators (for the platform and the communities; an "
+        "order problem is a dispute): the lists the window is built from, 'which one' "
+        "suggestions, sending a ticket with proof, my tickets and their thread. The reported "
+        "side never learns who wrote a ticket; nothing lists the tickets about someone.",
+    },
+    {
+        "name": "moderation: tickets",
+        "description": "Staff: the tickets queue, one ticket in full, answers, status, "
+        "assignment, and removing a message of an order conversation (only through a ticket "
+        "about it).",
     },
     {"name": "moderation: claims", "description": "Staff: the claim review queue and case view."},
     {
@@ -264,14 +381,30 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(auth_email.router)
 app.include_router(me.router)
+app.include_router(account.router)
+app.include_router(account_data.router)
 app.include_router(evidence.router)
 app.include_router(claims.router)
+app.include_router(claim_drafts.router)
 app.include_router(lookup.router)
+app.include_router(checks.router)
 app.include_router(outcomes.router)
 app.include_router(moderation_evidence.router)
 app.include_router(stores.router)
 app.include_router(my_store.router)
 app.include_router(store_details.router)
+app.include_router(my_products.router)
+app.include_router(store_orders.router)
+app.include_router(conversations.router)
+app.include_router(catalogue_reference.router)
+app.include_router(admin_products.router)
+app.include_router(tickets.router)
+app.include_router(admin_tickets.router)
+app.include_router(market.router)
+app.include_router(market_alerts.router)
+app.include_router(market_comments.router)
+app.include_router(market_moderation.router)
+app.include_router(market_orders.router)
 app.include_router(moderation_users.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)
@@ -279,7 +412,19 @@ app.include_router(appeals.router)
 app.include_router(moderation_scores.router)
 app.include_router(images.router)
 app.include_router(commerce.router)
+app.include_router(preferences.router)
+app.include_router(profiles.router)
 app.include_router(public.router)
+# Before public_disputes: its /public/stores/{profile_id}/disputes is also answered by
+# /public/stores/{slug}/disputes (a profile id in place of the short name), and after public:
+# /public/stores/ratings must not be read as a short name.
+app.include_router(store_page.router)
+app.include_router(store_settings.router)
+app.include_router(public_disputes.router)
+app.include_router(dispute_follows.router)
+app.include_router(saved.router)
+app.include_router(saved_alerts.router)
+app.include_router(home.router)
 app.include_router(internal_identity.router)
 app.include_router(reference.router)
 # Modules (switchable in .env).

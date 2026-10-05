@@ -1,0 +1,227 @@
+{
+  "fr": {
+    "dispute": {
+      "ending": {
+        "aria": "Issue du litige",
+        "k": {
+          "resolved": "LITIGE CLOS · {date}",
+          "decided": "DÉCISION DU MODÉRATEUR · {date}"
+        },
+        "resolvedTitle": "Résolu : {outcome}",
+        "sub": {
+          "resolved": "Accord accepté par les deux parties. Les deux parties ont clos le litige.",
+          "decided": "Un modérateur a examiné les entrées et les preuves des deux parties, puis a écrit sa décision."
+        },
+        "reason": "Raison écrite :",
+        "facts": {
+          "filed": "DÉPOSÉ",
+          "agreed": "ACCORD",
+          "duration": "DURÉE",
+          "proofs": "PREUVES",
+          "decided": "DÉCISION",
+          "turns": "TOURS",
+          "appeal": "APPEL"
+        },
+        "days": "{n, plural, one {# jour} other {# jours}}",
+        "proofCount": "{n} · {both, select, yes {des deux parties} other {d'une partie}}",
+        "appealFiled": "déposé · en cours",
+        "appealUntil": "jusqu'au {date}",
+        "foot": {
+          "resolved": "Rien ne peut plus être ajouté ; l'historique reste visible.",
+          "appealed": "Appel déposé : un autre modérateur l'examine. La décision actuelle reste affichée d'ici là.",
+          "decided": "Chaque partie peut faire appel une fois ; un autre modérateur décide."
+        },
+        "appeal": "Faire appel"
+      },
+      "fact": {
+        "hidden": "Contenu non visible pour l'instant",
+        "private": "Privée · en cours d'examen",
+        "proofRequested": "Privée · une preuve de plus est demandée",
+        "resolved": "Réglé en {days, plural, one {# jour} other {# jours}} · accord des deux parties",
+        "decided": "Issue : {outcome}",
+        "proposal": "Une proposition d'accord est en attente",
+        "unanswered": "Délai de réponse passé",
+        "finalReview": "Revue finale en attente · ne compte pas encore dans le niveau",
+        "unverified": "Non vérifié · ne compte pas encore dans le niveau",
+        "verified": "Vérifié par un modérateur · compte dans le niveau de la boutique",
+        "metaPublic": " · version publique, masquée",
+        "metaOriginals": " · originaux"
+      },
+      "outside": {
+        "sameK": "MÊME BOUTIQUE, MÊME PROBLÈME ?",
+        "same": "Pas de commentaire ici : un litige se raconte avec des preuves. Votre réclamation compte comme un signalement indépendant si c'est une autre commande.",
+        "file": "Déposer ma réclamation",
+        "othersK": "LES AUTRES LITIGES DE CETTE BOUTIQUE",
+        "none": "Aucun autre litige public pour l'instant.",
+        "level": "Niveau public : {level}",
+        "report": "Rapport de la boutique"
+      },
+      "viewer": {
+        "k": "PREUVE · P{n}",
+        "version": "Version de la preuve",
+        "original": "Original",
+        "public": "Vue publique",
+        "prev": "Preuve précédente",
+        "next": "Preuve suivante",
+        "close": "Fermer",
+        "compare": "COMPARER AVEC",
+        "noteOriginal": "Original : visible par les deux parties et les modérateurs.",
+        "notePublic": "Version publique : noms et numéros masqués.",
+        "alt": "Preuve P{n} : {label}",
+        "unavailable": "Aperçu indisponible",
+        "maskedBadge": "noms et numéros masqués",
+        "by": "{side, select, buyer {acheteur} other {boutique}} · {date}"
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "ending": {
+        "aria": "نتيجة النزاع",
+        "k": {
+          "resolved": "نزاع مُغلق · {date}",
+          "decided": "قرار المشرف · {date}"
+        },
+        "resolvedTitle": "حُلّ: {outcome}",
+        "sub": {
+          "resolved": "اتفاق قبله الطرفان. أغلق الطرفان النزاع.",
+          "decided": "فحص مشرف مدخلات الطرفين وأدلتهما، ثم كتب قراره."
+        },
+        "reason": "السبب المكتوب:",
+        "facts": {
+          "filed": "الإيداع",
+          "agreed": "الاتفاق",
+          "duration": "المدة",
+          "proofs": "الأدلة",
+          "decided": "القرار",
+          "turns": "الأدوار",
+          "appeal": "الطعن"
+        },
+        "days": "{n, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+        "proofCount": "{n} · {both, select, yes {من الطرفين} other {من طرف واحد}}",
+        "appealFiled": "مُودَع · قيد الفحص",
+        "appealUntil": "حتى {date}",
+        "foot": {
+          "resolved": "لم يعد ممكنًا إضافة شيء؛ السجل يبقى ظاهرًا.",
+          "appealed": "طعن مُودَع: مشرف آخر يفحصه. يبقى القرار الحالي ظاهرًا حتى ذلك الحين.",
+          "decided": "يمكن لكل طرف الطعن مرة واحدة؛ مشرف آخر يقرر."
+        },
+        "appeal": "تقديم طعن"
+      },
+      "fact": {
+        "hidden": "المحتوى غير ظاهر حاليًا",
+        "private": "خاصة · قيد الفحص",
+        "proofRequested": "خاصة · مطلوب دليل إضافي",
+        "resolved": "سُوّي في {days, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}} · باتفاق الطرفين",
+        "decided": "النتيجة: {outcome}",
+        "proposal": "اقتراح اتفاق في الانتظار",
+        "unanswered": "انقضى أجل الرد",
+        "finalReview": "المراجعة النهائية في الانتظار · لا يُحتسب بعد في المستوى",
+        "unverified": "غير متحقَّق منه · لا يُحتسب بعد في المستوى",
+        "verified": "تحقّق منه مشرف · يُحتسب في مستوى المتجر",
+        "metaPublic": " · النسخة العامة، مُخفاة",
+        "metaOriginals": " · الأصول"
+      },
+      "outside": {
+        "sameK": "نفس المتجر، نفس المشكلة؟",
+        "same": "لا تعليقات هنا: النزاع يُروى بالأدلة. شكواك تُحتسب بلاغًا مستقلًا إن كانت طلبية أخرى.",
+        "file": "إيداع شكواي",
+        "othersK": "النزاعات الأخرى لهذا المتجر",
+        "none": "لا نزاع عام آخر حاليًا.",
+        "level": "المستوى العام: {level}",
+        "report": "تقرير المتجر"
+      },
+      "viewer": {
+        "k": "دليل · P{n}",
+        "version": "نسخة الدليل",
+        "original": "الأصل",
+        "public": "النسخة العامة",
+        "prev": "الدليل السابق",
+        "next": "الدليل التالي",
+        "close": "إغلاق",
+        "compare": "مقارنة مع",
+        "noteOriginal": "الأصل: يراه الطرفان والمشرفون.",
+        "notePublic": "النسخة العامة: الأسماء والأرقام مُخفاة.",
+        "alt": "الدليل P{n}: {label}",
+        "unavailable": "المعاينة غير متاحة",
+        "maskedBadge": "الأسماء والأرقام مُخفاة",
+        "by": "{side, select, buyer {المشتري} other {المتجر}} · {date}"
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "ending": {
+        "aria": "Outcome of the dispute",
+        "k": {
+          "resolved": "DISPUTE CLOSED · {date}",
+          "decided": "MODERATOR'S DECISION · {date}"
+        },
+        "resolvedTitle": "Resolved: {outcome}",
+        "sub": {
+          "resolved": "Settlement accepted by both sides. Both sides closed the dispute.",
+          "decided": "A moderator reviewed both sides' entries and evidence, then wrote the decision."
+        },
+        "reason": "Written reason:",
+        "facts": {
+          "filed": "FILED",
+          "agreed": "AGREED",
+          "duration": "DURATION",
+          "proofs": "PROOFS",
+          "decided": "DECIDED",
+          "turns": "TURNS",
+          "appeal": "APPEAL"
+        },
+        "days": "{n, plural, one {# day} other {# days}}",
+        "proofCount": "{n} · {both, select, yes {from both sides} other {from one side}}",
+        "appealFiled": "filed · in review",
+        "appealUntil": "until {date}",
+        "foot": {
+          "resolved": "Nothing can be added any more; the history stays visible.",
+          "appealed": "Appeal filed: another moderator reviews it. The current decision stays shown until then.",
+          "decided": "Each side may appeal once; another moderator decides."
+        },
+        "appeal": "Appeal"
+      },
+      "fact": {
+        "hidden": "Content not visible for now",
+        "private": "Private · under review",
+        "proofRequested": "Private · one more proof is requested",
+        "resolved": "Settled in {days, plural, one {# day} other {# days}} · agreed by both sides",
+        "decided": "Outcome: {outcome}",
+        "proposal": "A settlement proposal is waiting",
+        "unanswered": "Answer deadline passed",
+        "finalReview": "Final review pending · doesn't count in the level yet",
+        "unverified": "Not verified · doesn't count in the level yet",
+        "verified": "Verified by a moderator · counts in the store's level",
+        "metaPublic": " · public version, masked",
+        "metaOriginals": " · originals"
+      },
+      "outside": {
+        "sameK": "SAME STORE, SAME PROBLEM?",
+        "same": "No comments here: a dispute is told with evidence. Your claim counts as an independent report if it is another order.",
+        "file": "File my claim",
+        "othersK": "THIS STORE'S OTHER DISPUTES",
+        "none": "No other public dispute for now.",
+        "level": "Public level: {level}",
+        "report": "Store report"
+      },
+      "viewer": {
+        "k": "PROOF · P{n}",
+        "version": "Version of the proof",
+        "original": "Original",
+        "public": "Public view",
+        "prev": "Previous proof",
+        "next": "Next proof",
+        "close": "Close",
+        "compare": "COMPARE WITH",
+        "noteOriginal": "Original: seen by both sides and moderators.",
+        "notePublic": "Public version: names and numbers masked.",
+        "alt": "Proof P{n}: {label}",
+        "unavailable": "Preview unavailable",
+        "maskedBadge": "names and numbers masked",
+        "by": "{side, select, buyer {buyer} other {store}} · {date}"
+      }
+    }
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "fr": {
+    "saved": {
+      "title": "Enregistrés",
+      "private": "vous seule les voyez",
+      "searchPh": "Chercher dans vos enregistrés",
+      "dt": "DT",
+      "since": {
+        "k": "Depuis votre dernière visite",
+        "drops": "{n} prix en baisse",
+        "back": "{n} de retour en stock",
+        "fresh": "{n} du nouveau",
+        "gone": "{n} plus en vente",
+        "markSeen": "Tout marquer comme vu",
+        "none": "rien de neuf"
+      },
+      "tabsAria": "Ce que vous avez enregistré",
+      "kinds": {
+        "all": "Tout",
+        "product": "Produits",
+        "post": "Publications",
+        "dispute": "Litiges",
+        "search": "Recherches",
+        "store": "Boutiques suivies"
+      },
+      "kindOne": {
+        "product": "Produit",
+        "post": "Publication",
+        "dispute": "Litige",
+        "search": "Recherche",
+        "store": "Boutique"
+      },
+      "lists": {
+        "k": "Vos listes",
+        "all": "Tout",
+        "new": "Nouvelle liste",
+        "add": "Créer",
+        "move": "Ranger dans une liste",
+        "none": "+ liste"
+      },
+      "onlyCount": "Une boutique voit seulement combien de personnes ont enregistré son produit. Jamais qui.",
+      "empty": "Rien d'enregistré ici. Le signet sur un produit, une publication ou un litige le garde pour vous.",
+      "changes": {
+        "dropped": "↓ {n} DT depuis que vous l'avez enregistré",
+        "back": "de retour en stock",
+        "soldOut": "plus en vente",
+        "newResults": "{n} nouveaux résultats",
+        "newProducts": "{n} nouveaux produits",
+        "newPosts": "{n} nouvelles publications",
+        "newTurns": "{n} nouveaux messages",
+        "state": "l'état du litige a changé"
+      },
+      "alertPrice": "prix",
+      "note": "note",
+      "remove": "Retirer des enregistrés",
+      "watch": {
+        "k": "Prix à suivre",
+        "dt": "DT",
+        "yours": "le vôtre le plus proche :"
+      }
+    }
+  },
+  "ar": {
+    "saved": {
+      "title": "المحفوظات",
+      "private": "أنت وحدك تراها",
+      "searchPh": "البحث في محفوظاتك",
+      "dt": "د.ت",
+      "since": {
+        "k": "منذ زيارتك الأخيرة",
+        "drops": "{n} سعر انخفض",
+        "back": "{n} عاد إلى المخزون",
+        "fresh": "{n} جديد",
+        "gone": "{n} لم يعد للبيع",
+        "markSeen": "تعليم الكل كمُشاهَد",
+        "none": "لا جديد"
+      },
+      "tabsAria": "ما حفظته",
+      "kinds": {
+        "all": "الكل",
+        "product": "المنتجات",
+        "post": "المنشورات",
+        "dispute": "النزاعات",
+        "search": "عمليات البحث",
+        "store": "المتاجر المتابَعة"
+      },
+      "kindOne": {
+        "product": "منتج",
+        "post": "منشور",
+        "dispute": "نزاع",
+        "search": "بحث",
+        "store": "متجر"
+      },
+      "lists": {
+        "k": "قوائمك",
+        "all": "الكل",
+        "new": "قائمة جديدة",
+        "add": "إنشاء",
+        "move": "ترتيب في قائمة",
+        "none": "+ قائمة"
+      },
+      "onlyCount": "يرى المتجر فقط كم شخصًا حفظ منتجه. أبدًا من.",
+      "empty": "لا شيء محفوظ هنا. علامة الحفظ على منتج أو منشور أو نزاع تحفظه لك.",
+      "changes": {
+        "dropped": "↓ {n} د.ت منذ حفظه",
+        "back": "عاد إلى المخزون",
+        "soldOut": "لم يعد للبيع",
+        "newResults": "{n} نتائج جديدة",
+        "newProducts": "{n} منتجات جديدة",
+        "newPosts": "{n} منشورات جديدة",
+        "newTurns": "{n} رسائل جديدة",
+        "state": "تغيّرت حالة النزاع"
+      },
+      "alertPrice": "السعر",
+      "note": "ملاحظة",
+      "remove": "إزالة من المحفوظات",
+      "watch": {
+        "k": "أسعار للمتابعة",
+        "dt": "د.ت",
+        "yours": "الأقرب من منتجاتك:"
+      }
+    }
+  },
+  "en": {
+    "saved": {
+      "title": "Saved",
+      "private": "only you see them",
+      "searchPh": "Search your saved things",
+      "dt": "DT",
+      "since": {
+        "k": "Since your last visit",
+        "drops": "{n} price drops",
+        "back": "{n} back in stock",
+        "fresh": "{n} new",
+        "gone": "{n} no longer for sale",
+        "markSeen": "Mark all as seen",
+        "none": "nothing new"
+      },
+      "tabsAria": "What you saved",
+      "kinds": {
+        "all": "All",
+        "product": "Products",
+        "post": "Posts",
+        "dispute": "Disputes",
+        "search": "Searches",
+        "store": "Followed stores"
+      },
+      "kindOne": {
+        "product": "Product",
+        "post": "Post",
+        "dispute": "Dispute",
+        "search": "Search",
+        "store": "Store"
+      },
+      "lists": {
+        "k": "Your lists",
+        "all": "All",
+        "new": "New list",
+        "add": "Create",
+        "move": "Put in a list",
+        "none": "+ list"
+      },
+      "onlyCount": "A store only sees how many people saved its product. Never who.",
+      "empty": "Nothing saved here. The bookmark on a product, a post or a dispute keeps it for you.",
+      "changes": {
+        "dropped": "↓ {n} DT since you saved it",
+        "back": "back in stock",
+        "soldOut": "no longer for sale",
+        "newResults": "{n} new results",
+        "newProducts": "{n} new products",
+        "newPosts": "{n} new posts",
+        "newTurns": "{n} new messages",
+        "state": "the dispute's state changed"
+      },
+      "alertPrice": "price",
+      "note": "note",
+      "remove": "Remove from saved",
+      "watch": {
+        "k": "Prices to watch",
+        "dt": "DT",
+        "yours": "your nearest:"
+      }
+    }
+  }
+}

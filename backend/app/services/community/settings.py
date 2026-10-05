@@ -104,3 +104,129 @@ DEFAULTS.update(
         "search_per_minute": 60,  # per user (or per IP signed out)
     }
 )
+
+# ---------- proposals, animateurs, the week of a community (build map section 3) ----------
+DEFAULTS.update(
+    {
+        # COM-1: a member proposes a community; an admin decides, with a written reason.
+        "community_proposals_per_week": 3,  # per member, any outcome; 0 = proposals closed
+        "community_proposal_name_min_chars": 3,
+        "community_proposal_description_min_chars": 8,
+        # COM-2: members an admin names to animate one community. They pin and hide until a
+        # moderator decides: nothing else, and never anything about tiers, facts or ratings.
+        "community_animateurs_max": 3,  # per community
+        "community_pins_per_community": 3,  # pinned posts at the top of one community's feed
+        "community_animateur_hides_per_day": 10,  # per animateur; 0 = hiding off
+        "community_hidden_lines_max": 20,  # "waiting for a moderator" lines in one community
+        # COM-5: the week of a community, the subjects people talk about, "for you here".
+        "community_subjects_max": 8,  # subjects returned
+        "community_subjects_min_posts": 2,  # a subject needs this many posts (never a lone word)
+        "community_subjects_max_days": 30,  # ?days= of the subjects, at most
+        "community_subjects_scan_max": 2000,  # newest posts read to find the subjects
+        "community_subjects_cache_seconds": 120,  # same for all: kept this long (0 = not kept)
+        "community_for_you_max_items": 5,  # posts listed per "for you here" line
+        # Subjects found by keywords: {key, label, words}. A post that holds one of the words
+        # (compared without accents, case or doubled letters) is about that subject. Labels are
+        # the French default; the app translates `key`. Hashtags (#word) in a post and the
+        # topics the AI may write in post.ai_facts["topics"] count too; every candidate goes
+        # through the text rules (no phone number, no label word), and a word that is a store's
+        # name or handle or a member's nickname is never a subject.
+        "community_subject_lexicon": [
+            {
+                "key": "advance_payment",
+                "label": "paiement d'avance",
+                "words": [
+                    "paiement d'avance",
+                    "payer d'avance",
+                    "payé d'avance",
+                    "paiement avance",
+                    "paiement anticipé",
+                    "دفع مسبق",
+                    "الدفع المسبق",
+                    "men9bal",
+                ],
+            },
+            {
+                "key": "sizes",
+                "label": "tailles",
+                "words": [
+                    "taille",
+                    "tailles",
+                    "mesure",
+                    "mesures",
+                    "pointure",
+                    "size",
+                    "مقاس",
+                    "قياس",
+                ],
+            },
+            {
+                "key": "late_delivery",
+                "label": "retard de livraison",
+                "words": [
+                    "retard",
+                    "en retard",
+                    "toujours pas livré",
+                    "pas encore reçu",
+                    "تأخير",
+                    "تاخير",
+                ],
+            },
+            {
+                "key": "different_product",
+                "label": "produit différent",
+                "words": [
+                    "produit différent",
+                    "article différent",
+                    "pas conforme",
+                    "pas le même",
+                    "différent de la photo",
+                    "مختلف عن الصورة",
+                ],
+            },
+            {
+                "key": "cash_on_delivery",
+                "label": "paiement à la livraison",
+                "words": [
+                    "paiement à la livraison",
+                    "payer à la livraison",
+                    "à la livraison",
+                    "cash on delivery",
+                    "الدفع عند الاستلام",
+                    "الدفع عند التسليم",
+                ],
+            },
+            {
+                "key": "parcel_opening",
+                "label": "ouverture du colis",
+                "words": [
+                    "ouverture du colis",
+                    "ouvrir le colis",
+                    "ouvrir le paquet",
+                    "فتح الطرد",
+                ],
+            },
+        ],
+    }
+)
+
+# ---------- shared disputes, post follows, reply files and mentions (section 5) ----------
+DEFAULTS.update(
+    {
+        # COM-3: in a post that shares a public dispute, the reported store's own replies (as the
+        # store) come first, whatever the sort; this many at most (oldest first).
+        "community_dispute_store_replies_pinned": 3,
+        # COM-6: follow / unfollow a post, per member per hour (toggles).
+        "community_post_follows_per_hour": 120,
+        # COM-6: files in one reply (PDF, 5 MB at most); photos stay community_media_per_comment.
+        # 0 = no file in replies. Posts never take a file.
+        "community_files_per_comment": 1,
+        "community_media_file_mimes": ["application/pdf"],
+        "community_media_file_max_mb": 5,
+        # The automatic check when a photo is sent: lines of text with a phone number and faces
+        # are found (OCR + face detector). `blocks`: what must be masked or removed before the
+        # photo can join a post or a reply ("phone", "face"); faces are only shown by default.
+        "community_media_check": True,
+        "community_media_check_blocks": ["phone"],
+    }
+)

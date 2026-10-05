@@ -132,6 +132,18 @@ class ReactionService:
                 return False
         return True
 
+    async def counts_toward(
+        self,
+        user: User,
+        target_type: str,
+        target: Post | Comment,
+        kind: str,
+        device_hash: bytes | None,
+    ) -> bool:
+        """Whether this reaction counts (the rules above), for content that is not a post or a
+        reply: a product's comment (CAT-8) has the same author / store fields, its own counter."""
+        return await self._counts(user, target_type, target, kind, device_hash)  # type: ignore
+
     async def react(
         self,
         user: User,

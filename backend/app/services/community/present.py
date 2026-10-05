@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.v1.community_schemas import (
+    AnimateurOut,
     AuthorOut,
     CommentCountsOut,
     CommentOut,
@@ -38,8 +39,11 @@ from app.api.v1.community_schemas import (
     CommunityOut,
     CommunityRefOut,
     CommunityViewerOut,
+    MediaBoxOut,
+    MediaCheckOut,
     MediaFactsOut,
     MediaOut,
+    MemberMentionOut,
     MentionOut,
     MyCommentOut,
     PhotoMatchOut,
@@ -51,12 +55,24 @@ from app.api.v1.community_schemas import (
     PostRefOut,
     PostViewerOut,
     PriceFactOut,
+    SharedDisputeOut,
+    SharedProductOut,
     StoreRefOut,
 )
+from app.api.v1.public_disputes import DisputeCardOut
 from app.core.config import get_settings
+from app.core.crypto import get_crypto
 from app.core.errors import ValidationFailedError
 from app.models.commerce import CarrierRepresentative, Order, StoreRating
-from app.models.community import Comment, Community, CommunityFollow, Media, Post, Reaction
+from app.models.community import (
+    Comment,
+    Community,
+    CommunityAnimateur,
+    CommunityFollow,
+    Media,
+    Post,
+    Reaction,
+)
 from app.models.identity import Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
@@ -67,8 +83,12 @@ from app.services.community.filters import (
     find_label_words,
     find_phone_numbers,
 )
+from app.services.community.follows import PostFollowService
+from app.services.community.media import CHECK_KEY, check_state
+from app.services.community.shared_disputes import Sides, sides_of
 from app.services.native_store import verification_kinds
 from app.services.permissions import is_staff
+from app.services.public_disputes import PublicDisputes
 from app.services.settings import get_setting
 
 MAX_CARD_MEDIA = 4
@@ -248,7 +268,7 @@ def comment_counts(comment: Comment) -> CommentCountsOut:
 REPORTED = "_reported"
 
 
-def _post_viewer(kinds: set[str], is_author: bool) -> PostViewerOut:
+def _post_viewer(kinds: set[str], is_author: bool, following: bool = False) -> PostViewerOut:
     return PostViewerOut(
         upvoted="upvote" in kinds,
         helpful="helpful" in kinds,
@@ -256,6 +276,7 @@ def _post_viewer(kinds: set[str], is_author: bool) -> PostViewerOut:
         shared="share" in kinds,
         is_author=is_author,
         reported=REPORTED in kinds,
+        following=following,
     )
 
 
@@ -266,6 +287,23 @@ def _comment_viewer(kinds: set[str], is_author: bool) -> CommentViewerOut:
         is_author=is_author,
         reported=REPORTED in kinds,
     )
+
+
+def dispute_side(
+    comment: Comment, sides: Sides | None, post_author: uuid.UUID | None
+) -> str | None:
+    """Under a post that shares a dispute: "store" for the reported store's own reply (written as
+    the store; a company: its official representatives'), "reporter" for the post's author when
+    they posted as the buyer. Never anyone else: a comment never marks a person as the buyer."""
+    if sides is None:
+        return None
+    if comment.store_profile_id is not None:
+        return "store" if comment.store_profile_id == sides.store_profile_id else None
+    if comment.author_user_id in sides.company_user_ids:
+        return "store"
+    if sides.poster_role == "reporter" and comment.author_user_id == post_author:
+        return "reporter"
+    return None
 
 
 def _ai_facts(post: Post) -> PostAiFactsOut | None:
@@ -378,10 +416,19 @@ class Presenter:
         )
 
     async def media(self, rows: Iterable[Media]) -> list[MediaOut]:
+        """Pictures and files the viewer just sent (upload, complete, mask): with the result of
+        the automatic check (`check`), which no public list shows."""
+        ttl = (await self._settings())["ttl"]
+        blocks = [str(k) for k in await get_setting(self.s, "community_media_check_blocks")]
+        return [self._media_out(m, ttl, blocks) for m in rows]
+
+    async def media_public(self, rows: Iterable[Media]) -> list[MediaOut]:
+        """Pictures in public content (a product's comment): the link and the photo facts, never the
+        sender's own check."""
         ttl = (await self._settings())["ttl"]
         return [self._media_out(m, ttl) for m in rows]
 
-    def _media_out(self, m: Media, ttl: int) -> MediaOut:
+    def _media_out(self, m: Media, ttl: int, check_blocks: Sequence[str] | None = None) -> MediaOut:
         ready = m.status == "ready"
         return MediaOut(
             id=m.id,
@@ -392,6 +439,25 @@ class Presenter:
             width=m.width,
             height=m.height,
             facts=media_facts(m.facts),
+            check=self._check_out(m, check_blocks) if check_blocks is not None and ready else None,
+        )
+
+    @staticmethod
+    def _check_out(m: Media, blocks: Sequence[str]) -> MediaCheckOut:
+        if not m.mime.startswith("image/"):
+            return MediaCheckOut(state="not_checked")  # a file: no reader for it here
+        check = (m.facts or {}).get(CHECK_KEY) or {}
+        masked = set(check.get("masked") or [])
+
+        def boxes(kind: str, key: str) -> list[MediaBoxOut]:
+            if kind in masked:  # covered since: nothing left to show
+                return []
+            return [MediaBoxOut(x=x, y=y, w=w, h=h) for x, y, w, h in check.get(key) or []]
+
+        return MediaCheckOut(
+            state=check_state(check, blocks),  # type: ignore[arg-type]
+            phones=boxes("phone", "phones"),
+            faces=boxes("face", "faces"),
         )
 
     async def _media_by(
@@ -565,8 +631,33 @@ class Presenter:
     def community_ref(c: Community) -> CommunityRefOut:
         return CommunityRefOut(id=c.id, slug=c.slug, name=c.name, icon=c.icon)
 
+    async def _animateurs(
+        self, community_ids: Iterable[uuid.UUID]
+    ) -> dict[uuid.UUID, list[tuple[uuid.UUID, str]]]:
+        """Active animateurs per community: [(user id, nickname)], in the order they were named.
+        One query for all the communities of a page."""
+        ids = list(set(community_ids))
+        out: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = defaultdict(list)
+        if not ids:
+            return out
+        rows = await self.s.execute(
+            select(CommunityAnimateur.community_id, User.id, User.nickname)
+            .join(User, User.id == CommunityAnimateur.user_id)
+            .where(
+                CommunityAnimateur.community_id.in_(ids),
+                CommunityAnimateur.removed_at.is_(None),
+                User.status == "active",
+                User.nickname.is_not(None),
+            )
+            .order_by(CommunityAnimateur.created_at, CommunityAnimateur.id)
+        )
+        for community_id, user_id, nickname in rows:
+            out[community_id].append((user_id, nickname))
+        return out
+
     async def communities(self, rows: Sequence[Community]) -> list[CommunityOut]:
         following = await self._following(c.id for c in rows)
+        animateurs = await self._animateurs(c.id for c in rows)
         return [
             CommunityOut(
                 id=c.id,
@@ -578,8 +669,14 @@ class Presenter:
                 member_count=c.member_count,
                 post_count=c.post_count,
                 archived=c.archived_at is not None,
+                product_category_code=c.product_category_code,
                 created_at=c.created_at,
-                viewer=CommunityViewerOut(following=c.id in following),
+                viewer=CommunityViewerOut(
+                    following=c.id in following,
+                    is_animateur=self.viewer_id is not None
+                    and any(uid == self.viewer_id for uid, _ in animateurs.get(c.id, [])),
+                ),
+                animateurs=[AnimateurOut(nickname=nick) for _, nick in animateurs.get(c.id, [])],
             )
             for c in rows
         ]
@@ -605,17 +702,21 @@ class Presenter:
             return None
 
     @classmethod
-    def _mention_profile_ids(cls, posts: Sequence[Post]) -> set[uuid.UUID]:
+    def _mention_profile_ids(cls, rows: Sequence[Post | Comment]) -> set[uuid.UUID]:
         return {
-            pid for p in posts for m in p.mentions or [] if (pid := cls._mention_id(m)) is not None
+            pid for p in rows for m in p.mentions or [] if (pid := cls._mention_id(m)) is not None
         }
 
     @classmethod
     def _mentions(
-        cls, post: Post, profiles: dict[uuid.UUID, Profile], verified: dict[uuid.UUID, str]
+        cls,
+        post: Post | Comment,
+        profiles: dict[uuid.UUID, Profile],
+        verified: dict[uuid.UUID, str],
     ) -> list[MentionOut]:
         """Stored mentions (filters.resolve_mentions) with today's store data: a store
-        link names its page (profile_id set only for verified stores)."""
+        link names its page (profile_id set only for verified stores). Member mentions of a
+        reply (kind "member") are not stores: see `_member_mentions`."""
         out = []
         seen = set()
         for m in post.mentions or []:
@@ -640,6 +741,99 @@ class Presenter:
             )
         return out
 
+    async def _member_names(self, rows: Sequence[Comment]) -> dict[uuid.UUID, User]:
+        """The active members the replies name (kind "member" mentions), by id: their nickname
+        today. One query for all of them."""
+        ids: set[uuid.UUID] = set()
+        for c in rows:
+            for m in c.mentions or []:
+                if isinstance(m, dict) and m.get("kind") == "member":
+                    try:
+                        ids.add(uuid.UUID(str(m.get("user_id"))))
+                    except ValueError:
+                        continue
+        if not ids:
+            return {}
+        return {
+            u.id: u
+            for u in await self.s.scalars(
+                select(User).where(
+                    User.id.in_(ids), User.status == "active", User.nickname.is_not(None)
+                )
+            )
+        }
+
+    @staticmethod
+    def _member_mentions(row: Comment, members: dict[uuid.UUID, User]) -> list[MemberMentionOut]:
+        out: list[MemberMentionOut] = []
+        for m in row.mentions or []:
+            if not isinstance(m, dict) or m.get("kind") != "member":
+                continue
+            try:
+                user = members.get(uuid.UUID(str(m.get("user_id"))))
+            except ValueError:
+                continue
+            if user is not None and user.nickname and all(x.user_id != user.id for x in out):
+                out.append(MemberMentionOut(user_id=user.id, nickname=user.nickname))
+        return out
+
+    async def _followed_posts(self, post_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+        if self.viewer is None:
+            return set()
+        return await PostFollowService(self.s, None).followed(self.viewer.id, post_ids)
+
+    async def _shared_disputes(self, posts: Sequence[Post]) -> dict[uuid.UUID, SharedDisputeOut]:
+        """By post id: the live public card of the dispute a post shares (the same projection
+        as the disputes feed), and the poster's side. A dispute that is no longer public has no
+        card (`available` false)."""
+        shared = [p for p in posts if p.shared_claim_id is not None and self.sees_content(p)]
+        if not shared:
+            return {}
+        cards = await PublicDisputes(self.s, get_crypto()).cards_of(
+            [p.shared_claim_id for p in shared], self.viewer
+        )
+        sides = await sides_of(self.s, shared)
+        out = {}
+        for p in shared:
+            card = cards.get(p.shared_claim_id)
+            side = sides.get(p.id)
+            out[p.id] = SharedDisputeOut(
+                available=card is not None,
+                poster_role=side.poster_role if side else None,  # type: ignore[arg-type]
+                card=DisputeCardOut.model_validate(card) if card is not None else None,
+            )
+        return out
+
+    async def _shared_products(self, posts: Sequence[Post]) -> dict[uuid.UUID, SharedProductOut]:
+        """By post id: the live Marché card of the product a post shares (today's price and stock),
+        in the shape the poster chose. A product the Marché no longer shows has no card."""
+        shared = [p for p in posts if p.shared_product_id is not None and self.sees_content(p)]
+        if not shared:
+            return {}
+        from app.models.catalogue import Product  # (import cycle)
+        from app.services.catalogue.market import MarketService
+        from app.services.catalogue.visibility import public_clause
+
+        products = list(
+            await self.s.scalars(
+                select(Product).where(
+                    Product.id.in_({p.shared_product_id for p in shared}), public_clause()
+                )
+            )
+        )
+        market = MarketService(self.s, self.viewer, s3_public=self.s3_public, bucket=self.bucket)
+        cards = {c.id: c for c in await market.cards_for(products)}
+        out = {}
+        for p in shared:
+            card = cards.get(p.shared_product_id)
+            out[p.id] = SharedProductOut(
+                available=card is not None,
+                shape="mini" if p.product_card == "mini" else "big",
+                card=card,
+                verified_purchase=False,  # until orders exist (section 7)
+            )
+        return out
+
     async def _post_parts(self, posts: Sequence[Post], all_media: bool) -> list[dict[str, Any]]:
         conf = await self._settings()
         ids = [p.id for p in posts]
@@ -649,6 +843,9 @@ class Presenter:
         )
         media = await self._media_by(post_ids=ids)
         reactions = await self.viewer_reactions("post", ids)
+        following = await self._followed_posts(ids)
+        shared = await self._shared_disputes(posts)
+        products = await self._shared_products(posts)
         parts = []
         for p in posts:
             full = self.sees_content(p)
@@ -670,10 +867,15 @@ class Presenter:
                     "mentions": self._mentions(p, profiles, verified) if full else [],
                     "counts": post_counts(p),
                     "viewer": _post_viewer(
-                        reactions.get(p.id, set()), p.author_user_id == self.viewer_id
+                        reactions.get(p.id, set()),
+                        p.author_user_id == self.viewer_id,
+                        p.id in following,
                     ),
                     "ai_facts": _ai_facts(p),
                     "has_accepted_answer": p.accepted_comment_id is not None,
+                    "shared_dispute": shared.get(p.id),
+                    "shared_product": products.get(p.id),
+                    "pinned": p.pinned_at is not None and p.status == "visible",
                     "created_at": p.created_at,
                     "edited_at": p.edited_at,
                     "last_activity_at": p.last_activity_at,
@@ -710,10 +912,11 @@ class Presenter:
 
     async def post_reactions(self, post: Post, counted: bool) -> PostReactionsOut:
         kinds = (await self.viewer_reactions("post", [post.id])).get(post.id, set())
+        following = post.id in await self._followed_posts([post.id])
         return PostReactionsOut(
             post_id=post.id,
             counts=post_counts(post),
-            viewer=_post_viewer(kinds, post.author_user_id == self.viewer_id),
+            viewer=_post_viewer(kinds, post.author_user_id == self.viewer_id, following),
             counted=counted,
         )
 
@@ -761,7 +964,19 @@ class Presenter:
             )
         conf = await self._settings()
         ids = [c.id for c in everything]
-        authors, _, _ = await self.authors(everything)
+        authors, verified, profiles = await self.authors(
+            everything, extra_profile_ids=self._mention_profile_ids(everything)
+        )
+        members = await self._member_names(everything)
+        shared_posts = list(
+            await self.s.scalars(
+                select(Post).where(
+                    Post.id.in_({c.post_id for c in everything}), Post.shared_claim_id.is_not(None)
+                )
+            )
+        )
+        sides = await sides_of(self.s, shared_posts)
+        post_authors = {p.id: p.author_user_id for p in shared_posts}
         media = await self._media_by(comment_ids=ids)
         reactions = await self.viewer_reactions("comment", ids)
         children: dict[uuid.UUID, list[Comment]] = defaultdict(list)
@@ -789,6 +1004,12 @@ class Presenter:
                     reactions.get(c.id, set()), c.author_user_id == self.viewer_id
                 ),
                 is_accepted=c.id in accepted_ids,
+                mentions=self._mentions(c, profiles, verified) if full else [],
+                member_mentions=self._member_mentions(c, members) if full else [],
+                dispute_side=dispute_side(c, sides.get(c.post_id), post_authors.get(c.post_id))
+                if full
+                else None,
+                pinned=c.pinned_at is not None and c.status == "visible",
                 created_at=c.created_at,
                 edited_at=c.edited_at,
                 status=c.status,

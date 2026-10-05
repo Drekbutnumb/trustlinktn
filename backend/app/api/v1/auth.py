@@ -72,6 +72,11 @@ class TokenOut(BaseModel):
     user_id: str
     role: str = Field(description="user | moderator | admin")
     is_new: bool = Field(default=False, description="true: this request created the account")
+    deletion_cancelled: bool = Field(
+        default=False,
+        description="true: this sign-in cancelled an account deletion she had asked for (told "
+        'once; the app says "Votre suppression est annulée")',
+    )
 
 
 NICKNAME_DESCRIPTION = (
@@ -200,6 +205,7 @@ def respond_with_tokens(
         user_id=str(pair.user.id),
         role=pair.user.role_code,
         is_new=pair.is_new_user,
+        deletion_cancelled=pair.deletion_cancelled,
     )
 
 
@@ -235,10 +241,12 @@ async def verify_otp(
     x_client_type: ClientType = None,
 ) -> TokenOut:
     """Anyone with the code, for an existing account (sign-up never happens here).
-    Returns the access token (and the refresh token: body for mobile, cookie for web).
+    Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
+    during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
 
     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
-    codes), `404 no_account` (the number has no account: sign up; said only after the
+    codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
+    `404 no_account` (the number has no account: sign up; said only after the
     code is proven), `403 account_inactive`, `422 invalid_identifier`."""
     pair = await auth.verify_otp(
         body.phone,
@@ -324,8 +332,9 @@ async def signup_verify_phone(body: SignupVerifyIn, svc: Signup) -> SignupTokenO
     `expires_in` seconds).
 
     Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
-    already has an account: sign in; said only after the code is proven), `422
-    invalid_identifier`."""
+    already has an account: sign in; said only after the code is proven), `409
+    phone_account_deleted` (the account of this number was deleted: a moderator can free the
+    number), `422 invalid_identifier`."""
     token, ttl = await svc.verify_phone(body.phone, body.code)
     await svc.s.commit()
     return SignupTokenOut(signup_token=token, expires_in=ttl)
@@ -381,7 +390,7 @@ async def signup(
     `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
 
     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
-    account_exists`, `409 nickname_taken`, `409 email_taken`, `409
+    account_exists`, `409 phone_account_deleted`, `409 nickname_taken`, `409 email_taken`, `409
     store_already_verified`, `409 store_name_taken` (too close to a verified store's name
     or handle), `422 full_name_invalid`, `422 nickname_invalid`, `422
     nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
@@ -480,9 +489,11 @@ async def login(
     x_client_type: ClientType = None,
 ) -> TokenOut:
     """Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
-    password. Returns the tokens like `/otp/verify` (refresh cookie for web).
+    password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
+    the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
 
-    Errors: `401 invalid_credentials`, `429 rate_limited` (too many failures for this
+    Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
+    is due now), `429 rate_limited` (too many failures for this
     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`."""
     pair = await LoginService(auth).login(
         body.identifier,

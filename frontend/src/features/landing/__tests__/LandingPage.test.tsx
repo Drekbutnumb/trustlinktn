@@ -74,6 +74,8 @@ const CORROBORATED: StoreLookup = {
     previous_handles: ["bestdeals.demo"],
     name_changes: 1,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 3,
     answered: 0,
     settled: 0,
@@ -85,6 +87,9 @@ const CORROBORATED: StoreLookup = {
     ratings: { count: 0, averages: null },
   },
   link_unresolved: false,
+  reports: [],
+  timeline: [],
+  since_last_check: null,
 };
 
 /* ---- helpers ---------------------------------------------------------------------------- */

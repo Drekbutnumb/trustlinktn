@@ -1,0 +1,242 @@
+{
+  "fr": {
+    "claim": {
+      "title": "Déposer une réclamation",
+      "saved": "Brouillon enregistré",
+      "failed": "La réclamation n'est pas partie. Réessayez.",
+      "who": {
+        "title": "Qui",
+        "aboutAria": "C'est à propos de",
+        "about": {
+          "store": "Une boutique",
+          "number": "Un numéro ou un portefeuille",
+          "company": "Une société de livraison",
+          "buyer": "Un acheteur"
+        },
+        "company": "Société de livraison",
+        "pickCompany": "Choisir la société",
+        "placeholder": {
+          "store": "Lien de la boutique (Facebook, Instagram, TikTok, Tayara)",
+          "number": "Numéro de téléphone",
+          "buyer": "Numéro de l'acheteur"
+        },
+        "confirm": "Valider",
+        "note": {
+          "store": "Public, masqué : les noms et numéros sont cachés, vos preuves restent privées.",
+          "number": "Reste privé, jamais public.",
+          "company": "La société est publique, jamais le livreur.",
+          "buyer": "Privé : visible par les boutiques vérifiées et par l'acheteur seulement."
+        },
+        "notRecognised": "Pas reconnu. Vérifiez le lien ou le numéro.",
+        "open": "Vous avez déjà un litige ouvert avec eux. Une autre commande ou un autre jour : déposez quand même.",
+        "openWithCase": "Vous avez déjà un litige ouvert avec eux ({case}). Une autre commande ou un autre jour : déposez quand même."
+      },
+      "story": {
+        "title": "Ce qui s'est passé",
+        "label": "Racontez avec vos mots",
+        "langs": "derja, français, arabe",
+        "helper": "Mettre en forme",
+        "helperNote": "L'aide en tire un récit factuel, un titre, la date. Vous relisez tout.",
+        "willMask": "Sera masqué au public :",
+        "labels": "Pas d'étiquette : {words}. Décrivez les faits.",
+        "missing": "{n, plural, one {Il manque un fait utile : l'aide l'indique.} other {Il manque # faits utiles : l'aide les indique.}}",
+        "titleLabel": "Titre",
+        "titleHint": "le fait, en une ligne",
+        "titlePh": "Ex. : Robe reçue dans une autre couleur que la photo",
+        "date": "Date de l'incident",
+        "amount": "Montant (DT)",
+        "optional": "facultatif",
+        "type": "Type",
+        "typeHint": "facultatif ; il choisit les preuves demandées"
+      },
+      "proofs": {
+        "title": "Les preuves",
+        "summary": "{n, plural, =0 {aucune preuve} one {# preuve} other {# preuves}}",
+        "note": "{n, plural, one {Au moins une photo ou une capture d'écran.} other {Au moins # photos ou captures d'écran.}} Un PDF ou une vidéo seuls ne suffisent pas.",
+        "mask": "Masquer les zones proposées",
+        "masked": "masquée",
+        "add": "Ajouter une preuve",
+        "failed": "Le fichier n'a pas pu être envoyé."
+      },
+      "preview": {
+        "k": "APERÇU PUBLIC · LA CARTE DU LITIGE",
+        "noTarget": "La boutique ou la société",
+        "state": "Non vérifié",
+        "buyer": "Acheteur",
+        "foot": "En attente de réponse · ne compte pas encore dans le niveau"
+      },
+      "checks": {
+        "k": "AVANT L'ENVOI · {n} SUR {of}",
+        "target": "La cible est reconnue",
+        "story": "Un titre et un récit",
+        "date": "La date de l'incident",
+        "facts": "Des faits, pas d'étiquette",
+        "required": "Les preuves requises",
+        "photo": "Au moins une photo ou une capture",
+        "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}"
+      },
+      "send": "Envoyer la réclamation",
+      "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées."
+    }
+  },
+  "ar": {
+    "claim": {
+      "title": "إيداع شكوى",
+      "saved": "المسودة محفوظة",
+      "failed": "لم تُرسل الشكوى. أعد المحاولة.",
+      "who": {
+        "title": "من",
+        "aboutAria": "الأمر يتعلق بـ",
+        "about": {
+          "store": "متجر",
+          "number": "رقم أو محفظة",
+          "company": "شركة توصيل",
+          "buyer": "مشترٍ"
+        },
+        "company": "شركة التوصيل",
+        "pickCompany": "اختر الشركة",
+        "placeholder": {
+          "store": "رابط المتجر (Facebook أو Instagram أو TikTok أو Tayara)",
+          "number": "رقم الهاتف",
+          "buyer": "رقم المشتري"
+        },
+        "confirm": "تأكيد",
+        "note": {
+          "store": "عام، مُخفى: الأسماء والأرقام مخفية، أدلتك تبقى خاصة.",
+          "number": "يبقى خاصًا، لا يُنشر أبدًا.",
+          "company": "الشركة عامة، الموزّع أبدًا.",
+          "buyer": "خاص: تراه المتاجر المتحقَّق منها والمشتري فقط."
+        },
+        "notRecognised": "غير معروف. تحقّق من الرابط أو الرقم.",
+        "open": "لديك نزاع مفتوح معهم. طلبية أخرى أو يوم آخر: أودِع رغم ذلك.",
+        "openWithCase": "لديك نزاع مفتوح معهم ({case}). طلبية أخرى أو يوم آخر: أودِع رغم ذلك."
+      },
+      "story": {
+        "title": "ما الذي حدث",
+        "label": "احكِ بكلماتك",
+        "langs": "الدارجة، الفرنسية، العربية",
+        "helper": "تنسيق",
+        "helperNote": "المساعدة تستخرج رواية واقعية وعنوانًا وتاريخًا. أنت تراجع كل شيء.",
+        "willMask": "سيُخفى عن الجمهور:",
+        "labels": "لا أوصاف: {words}. صِف الوقائع.",
+        "missing": "{n, plural, one {ينقص أمر مفيد: المساعدة تشير إليه.} other {تنقص # أمور مفيدة: المساعدة تشير إليها.}}",
+        "titleLabel": "العنوان",
+        "titleHint": "الواقعة في سطر",
+        "titlePh": "مثال: فستان وصل بلون مختلف عن الصورة",
+        "date": "تاريخ الواقعة",
+        "amount": "المبلغ (د.ت)",
+        "optional": "اختياري",
+        "type": "النوع",
+        "typeHint": "اختياري؛ يحدد الأدلة المطلوبة"
+      },
+      "proofs": {
+        "title": "الأدلة",
+        "summary": "{n, plural, =0 {لا دليل} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "note": "{n, plural, one {صورة أو لقطة شاشة واحدة على الأقل.} other {# صور أو لقطات على الأقل.}} ملف PDF أو فيديو وحده لا يكفي.",
+        "mask": "إخفاء المناطق المقترحة",
+        "masked": "مُخفاة",
+        "add": "إضافة دليل",
+        "failed": "تعذّر إرسال الملف."
+      },
+      "preview": {
+        "k": "معاينة عامة · بطاقة النزاع",
+        "noTarget": "المتجر أو الشركة",
+        "state": "غير متحقَّق منه",
+        "buyer": "المشتري",
+        "foot": "في انتظار الرد · لا يُحتسب بعد في المستوى"
+      },
+      "checks": {
+        "k": "قبل الإرسال · {n} من {of}",
+        "target": "الجهة معروفة",
+        "story": "عنوان ورواية",
+        "date": "تاريخ الواقعة",
+        "facts": "وقائع، لا أوصاف",
+        "required": "الأدلة المطلوبة",
+        "photo": "صورة أو لقطة واحدة على الأقل",
+        "masking": "{n, plural, =0 {المعلومات الشخصية مُخفاة} one {معلومات شخصية للإخفاء: لقطة واحدة} other {معلومات شخصية للإخفاء: # لقطات}}"
+      },
+      "send": "إرسال الشكوى",
+      "sendNote": "مشرف يتحقق من الإخفاء أولًا. أدلتك الأصلية تبقى خاصة."
+    }
+  },
+  "en": {
+    "claim": {
+      "title": "File a claim",
+      "saved": "Draft saved",
+      "failed": "The claim didn't go through. Try again.",
+      "who": {
+        "title": "Who",
+        "aboutAria": "It is about",
+        "about": {
+          "store": "A store",
+          "number": "A number or a wallet",
+          "company": "A delivery company",
+          "buyer": "A buyer"
+        },
+        "company": "Delivery company",
+        "pickCompany": "Pick the company",
+        "placeholder": {
+          "store": "The store's link (Facebook, Instagram, TikTok, Tayara)",
+          "number": "Phone number",
+          "buyer": "The buyer's number"
+        },
+        "confirm": "Confirm",
+        "note": {
+          "store": "Public, masked: names and numbers are hidden, your evidence stays private.",
+          "number": "Stays private, never public.",
+          "company": "The company is public, never the courier.",
+          "buyer": "Private: seen only by verified stores and the buyer."
+        },
+        "notRecognised": "Not recognised. Check the link or the number.",
+        "open": "You already have an open dispute with them. Another order or another day: file anyway.",
+        "openWithCase": "You already have an open dispute with them ({case}). Another order or another day: file anyway."
+      },
+      "story": {
+        "title": "What happened",
+        "label": "Tell it in your words",
+        "langs": "Derja, French, Arabic",
+        "helper": "Tidy it up",
+        "helperNote": "The helper draws a factual story, a title and the date from it. You read everything.",
+        "willMask": "Masked for the public:",
+        "labels": "No labels: {words}. Describe the facts.",
+        "missing": "{n, plural, one {One useful fact is missing: the helper says which.} other {# useful facts are missing: the helper says which.}}",
+        "titleLabel": "Title",
+        "titleHint": "the fact, in one line",
+        "titlePh": "E.g.: Dress received in another colour than the photo",
+        "date": "Date of the incident",
+        "amount": "Amount (TND)",
+        "optional": "optional",
+        "type": "Type",
+        "typeHint": "optional; it picks the evidence asked for"
+      },
+      "proofs": {
+        "title": "The evidence",
+        "summary": "{n, plural, =0 {no proof} one {# proof} other {# proofs}}",
+        "note": "{n, plural, one {At least one photo or screenshot.} other {At least # photos or screenshots.}} A PDF or a video alone is not enough.",
+        "mask": "Mask the proposed areas",
+        "masked": "masked",
+        "add": "Add a proof",
+        "failed": "The file could not be sent."
+      },
+      "preview": {
+        "k": "PUBLIC PREVIEW · THE DISPUTE'S CARD",
+        "noTarget": "The store or the company",
+        "state": "Not verified",
+        "buyer": "Buyer",
+        "foot": "Awaiting an answer · doesn't count in the level yet"
+      },
+      "checks": {
+        "k": "BEFORE SENDING · {n} OF {of}",
+        "target": "The target is recognised",
+        "story": "A title and a story",
+        "date": "The date of the incident",
+        "facts": "Facts, no labels",
+        "required": "The evidence asked for",
+        "photo": "At least one photo or screenshot",
+        "masking": "{n, plural, =0 {Personal details masked} one {Personal details to mask: # screenshot} other {Personal details to mask: # screenshots}}"
+      },
+      "send": "Send the claim",
+      "sendNote": "A moderator checks the masking first. Your original evidence stays private."
+    }
+  }
+}

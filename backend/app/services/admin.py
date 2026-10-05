@@ -56,6 +56,19 @@ SETTING_MINIMUMS: dict[str, float] = {
     "default_response_window_days": 1,
     "moderation_assignment_minutes": 1,
     "thread_max_rounds_per_side": 1,
+    "thread_turn_window_days": 1,
+    "claim_min_photos": 1,
+    # claim window: 0 drafts would turn the saving off, a 0 KB draft could hold nothing
+    "claim_drafts_max": 1,
+    "claim_draft_max_kb": 1,
+    "reporter_masks_max_boxes": 1,
+    "dispute_moved_notice_hours": 1,
+    "home_info_days": 1,
+    "home_info_max": 1,
+    "home_quote_chars": 20,
+    "home_week_cache_seconds": 1,  # 0 would be refused by Redis (an expiry of 0)
+    "home_news_max_items": 1,
+    "home_following_max_stores": 1,
     "appeal_window_days": 1,
     "ownership_challenge_ttl_hours": 1,
     "ownership_valid_days": 1,
@@ -66,6 +79,19 @@ SETTING_MINIMUMS: dict[str, float] = {
     "store_photos_per_snapshot": 1,
     "carrier_stats_min_orders": 1,
     "carrier_stats_min_stores": 1,
+    # catalogue: a product needs a photo, a name that can be read, a grid cell, a description
+    # line; 0 hashtags stays allowed (= none), 0 for the low-stock mark means "never"
+    "product_photos_max": 1,
+    "product_name_max": 10,
+    "product_description_max": 50,
+    "product_facts_max": 1,
+    "product_variants_max": 1,
+    # Vérifier: 0 rows / 0 checks would empty the page; a share code needs enough characters
+    "lookup_report_rows": 1,
+    "my_checks_recent_max": 1,
+    "my_checks_followed_max": 1,
+    "check_share_per_ip_per_hour": 1,
+    "check_share_code_length": 6,
     # 0 would lock everyone out of sign-in / the trust card check
     "otp_per_phone_10min": 1,
     "otp_per_phone_day": 1,
@@ -74,6 +100,48 @@ SETTING_MINIMUMS: dict[str, float] = {
     # 0 would delete pictures while people are still writing their post
     "community_media_orphan_hours": 1,
     "community_media_unattached_days": 1,
+    # community proposals, animateurs, week and subjects (0 stays allowed where it means "off":
+    # proposals per week, pins, hides per day)
+    "community_proposal_name_min_chars": 1,
+    "community_proposal_description_min_chars": 1,
+    "community_animateurs_max": 1,
+    "community_hidden_lines_max": 1,
+    "community_subjects_max": 1,
+    "community_subjects_min_posts": 1,
+    "community_subjects_max_days": 1,
+    "community_subjects_scan_max": 1,
+    "community_for_you_max_items": 1,
+    # shared disputes, post follows, reply files (files per reply stays free to be 0 = no files)
+    "community_dispute_store_replies_pinned": 1,
+    "community_post_follows_per_hour": 1,
+    "community_media_file_max_mb": 1,
+    # the Marché: a page, a strip, a comment that can hold a word, an alert that can be kept
+    # (0 stays allowed where it means off: product posts of a store per day, other products, the
+    # stores listed in a search, the price-drop mark)
+    "market_page_size": 1,
+    "market_recent_count": 1,
+    "market_comments_page_size": 1,
+    "market_search_stores_scan": 1,
+    "market_photo_search_max": 1,
+    "product_comment_max": 1,
+    "product_alerts_max": 1,
+    # orders on the Marché: a window of 0 would cancel every order at once or never close it; a
+    # basket holds a line, a line holds a unit (0 days of contact access stays allowed: none)
+    "order_confirm_hours": 1,
+    "order_auto_received_days": 1,
+    "pickup_hold_days": 1,
+    "order_outcome_days": 1,
+    "missed_deliveries_limit": 1,
+    "basket_max_lines": 1,
+    "basket_line_quantity_max": 1,
+    # the store's orders: one order in a go, one confirmed order on the packing list
+    "store_orders_bulk_max": 1,
+    "store_orders_packing_max": 1,
+    # the saved page: a member keeps at least one list (the lists exist)
+    "saved_lists_max": 1,
+    # saved searches: 0 hours would alert a search at every run (0 searches stays allowed: none)
+    "saved_search_alert_hours": 1,
+    "saved_watch_history_max": 2,
 }
 # Settings that are fractions (0..1).
 SETTING_FRACTIONS = {

@@ -83,6 +83,18 @@
   --bg-glow: radial-gradient(900px 420px at 74% -6%, rgba(231, 0, 19, 0.16), transparent 62%);
   --bg-grid: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.05) 1px, transparent 1.6px);
 
+  /* dispute thread (dispute-desktop): the two sides' tints, the sticky band, masked spans */
+  --buyer: #e8b98a;
+  --seller: #5cc8da;
+  --text-soft: #dce2ea;
+  --band: rgba(6, 8, 12, 0.72);
+  --band-head: rgba(255, 255, 255, 0.05);
+  --ok-line: rgba(61, 220, 151, 0.32);
+  --mask: #000000;
+  --mask2: #2e3642;
+  --pop: rgba(18, 22, 29, 0.94);
+  --step-review: #b4bdc9;
+
   /* shadows */
   --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.4);
@@ -146,6 +158,17 @@
   --bg-glow: radial-gradient(900px 420px at 74% -6%, rgba(231, 0, 19, 0.1), transparent 62%);
   --bg-grid: radial-gradient(circle at 1px 1px, rgba(18, 21, 26, 0.07) 1px, transparent 1.6px);
 
+  --buyer: #8a4b14;
+  --seller: #0b6b7c;
+  --text-soft: #252a33;
+  --band: rgba(255, 255, 255, 0.88);
+  --band-head: rgba(18, 21, 26, 0.045);
+  --ok-line: rgba(11, 122, 92, 0.3);
+  --mask: #12151a;
+  --mask2: #3d4553;
+  --pop: rgba(255, 255, 255, 0.96);
+  --step-review: #59626f;
+
   --shadow-lg: 0 24px 60px rgba(18, 21, 26, 0.14);
   --shadow-md: 0 12px 30px rgba(18, 21, 26, 0.12);
   --shadow-hover: 0 26px 50px rgba(18, 21, 26, 0.16);
@@ -168,6 +191,7 @@
   --red: #e70013;
   --red-hi: #ff4d57;
   --on-red: #ffffff; /* text on red or WhatsApp surfaces */
+  --on-photo: #ffffff; /* text over a product photo (it sits on a dark scrim) */
   /* WhatsApp green: accents only (the 16 % "confirmé WhatsApp" chip tint,
      icons, borders); white text on it would be 3.09:1 */
   --whatsapp: #1fa855;

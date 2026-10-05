@@ -122,7 +122,7 @@ async def test_approve(api, signup, mods, session):
     claim = await session.get(Claim, claim_id)
     await session.refresh(claim)
     days = (claim.response_deadline - datetime.now(UTC)).days
-    assert days in (13, 14) and str(claim.reviewed_by) == mod_id
+    assert days in (9, 10) and str(claim.reviewed_by) == mod_id  # the type's own window
     assert (
         await session.scalar(select(func.count()).where(OutboxJob.job_type == "claim.approved"))
         == 1

@@ -29,3 +29,9 @@ export { Led } from "./Led";
 export type { LedProps } from "./Led";
 
 export type { CSSVarStyle } from "@/lib/css-vars";
+
+export { ProductPhoto, tintOf } from "./ProductPhoto";
+export type { ProductPhotoProps } from "./ProductPhoto";
+
+export { PriceTag } from "./PriceTag";
+export type { PriceTagProps } from "./PriceTag";

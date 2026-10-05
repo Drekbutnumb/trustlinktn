@@ -1,0 +1,109 @@
+"""The store's reviews (SPG-5): what buyers said after a purchase, and how it went.
+
+Only verified purchases: a published rating always has its proof (an order of the store, or a
+receipt photo a moderator checked), so every review here says `verified_purchase`. A pending or
+refused rating is never shown. The store answers once and can never delete a review: nothing here
+is written by the store except its single answer. A text or an answer that uses a label word stays
+hidden (the marks stay), as in the public ratings list.
+
+The summary says how it went, as counts of finished orders whose answers are shown (both sides
+answered, or the 7-day timer): `good` = the buyer said "comme sur la photo"; `problem` = she said it
+was not, or that she did not receive it. Never a mark on a person.
+"""
+
+import uuid
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.store_page_schemas import (
+    HowItWentOut,
+    PageReviewOut,
+    ReviewAuthorOut,
+    ReviewRatingsOut,
+    ReviewsPageOut,
+    ReviewSummaryOut,
+)
+from app.models.commerce import Order, StoreRating
+from app.models.users import User
+from app.services.paging import cut, decode_cursor, older_than
+from app.services.ratings import CRITERIA, uses_label_words
+from app.services.settings import get_setting
+from app.services.store_page.facts import as_pictured_record, ratings_record
+
+
+def stars_of(rating: StoreRating) -> int:
+    """The four marks' mean, rounded half up: 1-5."""
+    return int(sum(getattr(rating, c) for c in CRITERIA) / len(CRITERIA) + 0.5)
+
+
+async def how_it_went(session: AsyncSession, profile_ids: list[uuid.UUID]) -> HowItWentOut:
+    row = (
+        await session.execute(
+            select(
+                func.count().filter(Order.as_pictured.is_(True)),
+                func.count().filter(
+                    (Order.as_pictured.is_(False)) | (Order.buyer_not_received_at.is_not(None))
+                ),
+            ).where(
+                Order.store_profile_id.in_(profile_ids),
+                Order.outcome_shown_at.is_not(None),
+            )
+        )
+    ).one()
+    return HowItWentOut(good=row[0], problem=row[1])
+
+
+async def summary(session: AsyncSession, profile_ids: list[uuid.UUID]) -> ReviewSummaryOut:
+    ratings = await ratings_record(session, profile_ids)
+    return ReviewSummaryOut(
+        as_pictured=await as_pictured_record(session, profile_ids),
+        how_it_went=await how_it_went(session, profile_ids),
+        ratings=ReviewRatingsOut(average=ratings.average, count=ratings.count),
+    )
+
+
+async def reviews_page(
+    session: AsyncSession,
+    profile_ids: list[uuid.UUID],
+    *,
+    cursor: str | None,
+    limit: int | None,
+) -> ReviewsPageOut:
+    """A page of published reviews, newest first (keyset), with the summary."""
+    size = max(1, min(limit or int(await get_setting(session, "store_page_reviews_page_size")), 50))
+    stmt = (
+        select(StoreRating, User.nickname)
+        .join(User, User.id == StoreRating.rater_user_id)
+        .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
+        .order_by(StoreRating.created_at.desc(), StoreRating.id.desc())
+        .limit(size + 1)
+    )
+    after = decode_cursor(cursor)
+    if after is not None:
+        stmt = stmt.where(older_than(StoreRating.created_at, StoreRating.id, after))
+    rows = (await session.execute(stmt)).all()
+    page, next_cursor = cut([r[0] for r in rows], size)
+    nicknames = {r[0].id: r[1] for r in rows}
+    words = [str(w) for w in await get_setting(session, "label_words")]
+    items = []
+    for r in page:
+        hide_text = uses_label_words(r.comment, words)
+        hide_reply = uses_label_words(r.store_reply, words)
+        items.append(
+            PageReviewOut(
+                id=r.id,
+                stars=stars_of(r),
+                criteria={c: getattr(r, c) for c in CRITERIA},
+                text=None if hide_text else r.comment,
+                text_hidden=hide_text,
+                created_at=r.created_at,
+                verified_purchase=True,
+                store_reply=None if hide_reply else r.store_reply,
+                store_reply_hidden=hide_reply,
+                author=ReviewAuthorOut(nickname=nicknames.get(r.id)),
+            )
+        )
+    return ReviewsPageOut(
+        summary=await summary(session, profile_ids), items=items, next_cursor=next_cursor
+    )

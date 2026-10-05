@@ -8,10 +8,16 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 
 from app.api.deps import AppSettings, CurrentUser, DbSession, RedisDep, require_role
 from app.api.v1.lookup import LookupOut
+from app.api.v1.market_order_schemas import (
+    MyNotReceivedOut,
+    MyOrderDetailOut,
+    MyOrderOut,
+    MyOrdersSummaryOut,
+)
+from app.api.v1.market_orders import Buyer
 from app.api.v1.public import ClaimDraftOut, OrderItemOut, StoreOut
 from app.core.crypto import get_crypto
 from app.core.errors import AppError
@@ -338,105 +344,92 @@ async def issue_receipt(
 
 
 # ---------- my orders (as a buyer) ----------
+# The buyer's schemas (items, one order) live in market_order_schemas.py; the moves only the buyer
+# makes on a Marché order (cancel, "comme sur la photo ?", contest) in market_orders.py.
 
-
-class MyOrderOut(BaseModel):
-    id: uuid.UUID
-    reference: str
-    store: StoreOut
-    status: str
-    buyer_confirmed: bool
-    buyer_answer: str | None  # received | not_received | null
-    delivered: bool  # delivered, or you said received: you can rate the store
-    rated: bool
-    items: list[OrderItemOut]
-    total: Decimal
-    currency: str
-    payment_method: str
-    delivery_company: str | None
-    tracking_number: str | None
-    created_at: datetime
-
-
-async def my_order_out(session, order: Order) -> MyOrderOut:
-    store = await session.get_one(Profile, order.store_profile_id)
-    rated = await session.scalar(select(StoreRating.id).where(StoreRating.order_id == order.id))
-    return MyOrderOut(
-        id=order.id,
-        reference=order.reference,
-        store=StoreOut.of(store),
-        status=order.status,
-        buyer_confirmed=order.buyer_confirmed_at is not None,
-        buyer_answer=buyer_answer(order),
-        delivered=order.delivered_at is not None or order.buyer_received_at is not None,
-        rated=rated is not None,
-        items=order.items,
-        total=order.total,
-        currency=order.currency,
-        payment_method=order.payment_method,
-        delivery_company=order.delivery_company,
-        tracking_number=order.tracking_number,
-        created_at=order.created_at,
-    )
-
-
-class MyOrderDetailOut(MyOrderOut):
-    history: list[EventOut]  # statuses and dates (the store's notes stay private)
-
-
-class MyNotReceivedOut(BaseModel):
-    order: MyOrderOut
-    claim_draft: ClaimDraftOut  # pre-filled claim about the store: add evidence, then POST
+OrdersTab = Literal["all", "to_do", "on_the_way", "done"]
 
 
 @router.get("/me/orders", response_model=list[MyOrderOut], summary="My orders (as a buyer)")
 async def list_my_orders(
     user: CurrentUser,
-    svc: Orders,
+    buyer: Buyer,
+    tab: Annotated[
+        OrdersTab,
+        Query(description="all, or one group: to_do (waits for you), on_the_way, done"),
+    ] = "all",
+    q: Annotated[
+        str | None,
+        Query(max_length=80, description="a product, a store or an order number"),
+    ] = None,
     before: Annotated[
         datetime | None, Query(description="page: the created_at of the last order you have")
     ] = None,
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[MyOrderOut]:
-    """Signed-in, active user. Orders stores recorded for my phone number, newest
-    first."""
-    return [await my_order_out(svc.s, o) for o in await svc.list_for_buyer(user, limit, before)]
+    """Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your
+    phone number by a store), newest first. Each card has the store, the first product and the
+    number of lines, the state's name in three languages, the expected day, the total (the lines
+    plus the delivery fee: given to the delivery person), the tracking number, the last event and
+    `next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`
+    ("comme sur la photo ?"), `cancel_possible` (the store has not confirmed yet), or null.
+
+    The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
+    with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
+    an order number."""
+    return await buyer.items(await buyer.page(user, tab=tab, q=q, limit=limit, before=before))
+
+
+@router.get(
+    "/me/orders/summary",
+    response_model=MyOrdersSummaryOut,
+    summary="The four facts above my orders",
+)
+async def get_my_orders_summary(user: CurrentUser, buyer: Buyer) -> MyOrdersSummaryOut:
+    """Signed-in. The counts of the groups (`all`, `to_do`, `on_the_way`, `done`), the cash to
+    prepare for the delivery people (confirmed and shipped orders), and the nearest expected day."""
+    return await buyer.summary(user)
 
 
 @router.get("/me/orders/{order_id}", response_model=MyOrderDetailOut, summary="One of my orders")
-async def get_my_order(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderDetailOut:
-    """The buyer (the order's phone number). The order and its status history (dates
-    only: the store's notes stay private).
+async def get_my_order(order_id: uuid.UUID, user: CurrentUser, buyer: Buyer) -> MyOrderDetailOut:
+    """The buyer (the order's phone number). The order as it was placed: its lines (name, options
+    and price as they were), what you gave for it (address, name on the parcel, second number: in
+    clear, it is yours), the subtotal, the fee and the total, the steps with their dates, the times
+    the store displayed your phone, address or record (`contact_views`), and how it went (your
+    "comme sur la photo ?" and the store's answer: `theirs` stays null until both show). The status
+    history shows dates only: the store's notes stay private.
 
-    Errors: `404 not_found`, `403 not_the_buyer`."""
-    order = await svc.buyer_order(user, order_id=order_id, lock=False)
-    history = [
-        EventOut(status=e.status, note=None, at=e.created_at) for e in await svc.history(order)
-    ]
-    return MyOrderDetailOut(**(await my_order_out(svc.s, order)).model_dump(), history=history)
+    Errors: `404 not_found`."""
+    return await buyer.detail(await buyer.get(user, order_id))
 
 
 @router.post("/me/orders/{order_id}/confirm", response_model=MyOrderOut, summary="Confirm my order")
-async def confirm_my_order(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderOut:
+async def confirm_my_order(
+    order_id: uuid.UUID, user: CurrentUser, svc: Orders, buyer: Buyer
+) -> MyOrderOut:
     """The buyer. Confirms the order the store recorded (mutually confirmed order).
 
     Errors: `404 not_found`, `403 not_the_buyer`, `400 order_cancelled`."""
     order = await svc.confirm(user, order_id=order_id)
     await svc.s.commit()
-    return await my_order_out(svc.s, order)
+    return (await buyer.items([order]))[0]
 
 
 @router.post(
     "/me/orders/{order_id}/received", response_model=MyOrderOut, summary="I received my order"
 )
-async def mark_my_order_received(order_id: uuid.UUID, user: CurrentUser, svc: Orders) -> MyOrderOut:
+async def mark_my_order_received(
+    order_id: uuid.UUID, user: CurrentUser, svc: Orders, buyer: Buyer
+) -> MyOrderOut:
     """The buyer. "I received it": the order counts as delivered and you can rate the
-    store.
+    store. For a Marché order, the question "comme sur la photo ?" comes next
+    (`POST /me/orders/{id}/as-pictured`).
 
     Errors: `404 not_found`, `403 not_the_buyer`, `400 invalid_transition`."""
     order = await svc.mark_received(user, order_id=order_id)
     await svc.s.commit()
-    return await my_order_out(svc.s, order)
+    return (await buyer.items([order]))[0]
 
 
 @router.post(
@@ -445,7 +438,7 @@ async def mark_my_order_received(order_id: uuid.UUID, user: CurrentUser, svc: Or
     summary="I didn't receive my order",
 )
 async def mark_my_order_not_received(
-    order_id: uuid.UUID, user: CurrentUser, svc: Orders
+    order_id: uuid.UUID, user: CurrentUser, svc: Orders, buyer: Buyer
 ) -> MyNotReceivedOut:
     """The buyer. "I didn't receive it": the store sees your answer; you get a
     pre-filled claim about the store.
@@ -454,7 +447,7 @@ async def mark_my_order_not_received(
     invalid_transition`."""
     order, draft = await svc.mark_not_received(user, order_id=order_id)
     await svc.s.commit()
-    return MyNotReceivedOut(order=await my_order_out(svc.s, order), claim_draft=draft)
+    return MyNotReceivedOut(order=(await buyer.items([order]))[0], claim_draft=draft)
 
 
 # ---------- ratings ----------

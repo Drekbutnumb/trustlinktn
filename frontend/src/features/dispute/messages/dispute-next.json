@@ -1,0 +1,71 @@
+{
+  "fr": {
+    "dispute": {
+      "next": {
+        "filed": "Un modérateur examine la réclamation. Elle reste privée d'ici là ; la boutique sait seulement qu'elle existe.",
+        "proofAsked": "Le modérateur attend une preuve de plus, par exemple une capture où la boutique apparaît. Sans elle, la réclamation reste privée.",
+        "proposalMine": "Votre proposition d'accord est envoyée. {other, select, buyer {L'acheteur} company {La société de livraison} other {La boutique}} accepte ou refuse ; une seule partie ne peut jamais clore un litige.",
+        "deal": "{outcome}. N'acceptez qu'après avoir reçu le remboursement : accepter clôt le litige.",
+        "unansweredStore": "Le délai est passé. Une réponse avec vos preuves rouvre le litige en « contesté ».",
+        "unansweredReporter": "{target, select, company {La société de livraison} other {La boutique}} n'a pas répondu dans le délai. Une réponse reste possible : le litige serait rouvert.",
+        "yourAnswer": "Répondez avec vos preuves avant le {date}. Passé ce délai, une réponse reste possible : elle rouvre le litige.",
+        "yourReply": "Répliquez avec vos preuves avant le {date}. Sans réplique, un modérateur tranche.",
+        "answerAwaited": "{target, select, company {La société de livraison} other {La boutique}} a jusqu'au {date} pour répondre avec ses preuves.",
+        "replyAwaited": "L'acheteur a jusqu'au {date} pour répliquer. Sans réplique, un modérateur tranche.",
+        "limit": "Chaque partie a utilisé ses tours. Un modérateur décide à partir des entrées et des preuves."
+      },
+      "page": {
+        "footPublic": "Version publique : noms et numéros masqués. Les originaux restent privés.",
+        "footParty": "Les entrées ne se modifient pas et ne se suppriment pas : on ajoute.",
+        "how": "Comment on vérifie",
+        "report": "Signaler une erreur"
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "next": {
+        "filed": "مشرف يفحص الشكوى. تبقى خاصة حتى ذلك الحين؛ المتجر يعلم فقط بوجودها.",
+        "proofAsked": "المشرف ينتظر دليلًا إضافيًا، مثل لقطة شاشة يظهر فيها المتجر. بدونه، تبقى الشكوى خاصة.",
+        "proposalMine": "أُرسل اقتراح الاتفاق. {other, select, buyer {المشتري يقبل} company {شركة التوصيل تقبل} other {المتجر يقبل}} أو {other, select, buyer {يرفض} company {ترفض} other {يرفض}}؛ لا يمكن لطرف واحد أن يُغلق نزاعًا أبدًا.",
+        "deal": "{outcome}. لا تقبل إلا بعد استلام المبلغ: القبول يُغلق النزاع.",
+        "unansweredStore": "انقضى الأجل. ردّ بأدلتك يُعيد فتح النزاع كـ«متنازع عليه».",
+        "unansweredReporter": "{target, select, company {لم ترد شركة التوصيل} other {لم يرد المتجر}} في الأجل. الرد لا يزال ممكنًا: سيُعاد فتح النزاع.",
+        "yourAnswer": "ردّ بأدلتك قبل {date}. بعد هذا الأجل يبقى الرد ممكنًا: يُعيد فتح النزاع.",
+        "yourReply": "عقّب بأدلتك قبل {date}. دون تعقيب، يحسم مشرف.",
+        "answerAwaited": "{target, select, company {أمام شركة التوصيل} other {أمام المتجر}} حتى {date} للرد بأدلته.",
+        "replyAwaited": "أمام المشتري حتى {date} للتعقيب. دون تعقيب، يحسم مشرف.",
+        "limit": "استعمل كل طرف أدواره. يقرر مشرف انطلاقًا من المدخلات والأدلة."
+      },
+      "page": {
+        "footPublic": "النسخة العامة: الأسماء والأرقام مُخفاة. الأصول تبقى خاصة.",
+        "footParty": "المدخلات لا تُعدَّل ولا تُحذف: نُضيف فقط.",
+        "how": "كيف نتحقق",
+        "report": "الإبلاغ عن خطأ"
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "next": {
+        "filed": "A moderator is reviewing the claim. It stays private until then; the store only knows it exists.",
+        "proofAsked": "The moderator is waiting for one more proof, for example a screenshot where the store appears. Without it, the claim stays private.",
+        "proposalMine": "Your settlement proposal is sent. {other, select, buyer {The buyer} company {The delivery company} other {The store}} accepts or refuses; one side alone can never close a dispute.",
+        "deal": "{outcome}. Only accept once you received the refund: accepting closes the dispute.",
+        "unansweredStore": "The deadline has passed. An answer with your evidence reopens the dispute as “disputed”.",
+        "unansweredReporter": "{target, select, company {The delivery company} other {The store}} did not answer in time. An answer is still possible: the dispute would reopen.",
+        "yourAnswer": "Answer with your evidence before {date}. After that, an answer is still possible: it reopens the dispute.",
+        "yourReply": "Reply with your evidence before {date}. Without a reply, a moderator decides.",
+        "answerAwaited": "{target, select, company {The delivery company} other {The store}} has until {date} to answer with its evidence.",
+        "replyAwaited": "The buyer has until {date} to reply. Without a reply, a moderator decides.",
+        "limit": "Each side used its turns. A moderator decides from the entries and the evidence."
+      },
+      "page": {
+        "footPublic": "Public version: names and numbers masked. The originals stay private.",
+        "footParty": "Entries can't be edited or deleted: you add.",
+        "how": "How we verify",
+        "report": "Report a mistake"
+      }
+    }
+  }
+}

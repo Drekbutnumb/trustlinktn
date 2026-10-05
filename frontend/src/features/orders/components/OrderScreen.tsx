@@ -1,0 +1,550 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useState } from "react";
+
+import { PriceTag, ProductPhoto } from "@/components/brand";
+import { Button, Icon } from "@/components/ui";
+import { AppPage } from "@/features/shell";
+import { Link, useRouter } from "@/i18n";
+import { ApiError, ApiErrorCode, useMe } from "@/lib/api";
+import { RequireAuth } from "@/lib/auth/guard";
+import { formatDinars } from "@/lib/money";
+import { dashboardHref, orderHref, ROUTES, storeHref } from "@/lib/routes";
+
+import {
+  asPictured,
+  cancelMine,
+  contact,
+  getMine,
+  getStore,
+  openOrderConversation,
+  notReceived,
+  received,
+  storeAction,
+  wentWell,
+  type MyOrder,
+  type StoreOrder,
+} from "../api";
+import { DECLINE_REASONS } from "../data";
+import { sentenceOf } from "../rules";
+import { DayStub, RouteLine } from "./parts";
+
+type Order = MyOrder | StoreOrder;
+
+/**
+ * One order (docs/design/orders-desktop.dc.html; build map ORD-4…7): the journey card (one plain
+ * sentence, the route line with its times, the tracking line), "what to do now" for who looks, and
+ * on the right the amount for the delivery person, the other side, the data of this order. The buyer
+ * by default; `?as=store` for the store of the order.
+ */
+export function OrderScreen({ id }: { id: string }) {
+  const t = useTranslations("orders");
+  const params = useSearchParams();
+  const store = params.get("as") === "store";
+  return (
+    <RequireAuth fallback={<AppPage title={t("one.title")} narrow />} verifiedStore={store}>
+      <OneOrder id={id} store={store} />
+    </RequireAuth>
+  );
+}
+
+function OneOrder({ id, store }: { id: string; store: boolean }) {
+  const t = useTranslations("orders");
+  const errors = useTranslations("errors.codes");
+  const locale = useLocale();
+  const router = useRouter();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [tracking, setTracking] = useState("");
+  const [shown, setShown] = useState<{ phone?: string; address?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<(typeof DECLINE_REASONS)[number]>("out_of_stock");
+  // A notification links the order without saying which side reads it: a verified store that is
+  // not the buyer of this order goes to the store's view.
+  const { me } = useMe();
+  const isStore = !!me?.verified_store;
+
+  const load = useCallback(
+    (signal?: AbortSignal) =>
+      (store ? getStore(id, signal) : getMine(id, signal)).then(
+        (o) => setOrder(o as Order),
+        (e: unknown) => {
+          if (signal?.aborted) return;
+          if (!store && isStore && e instanceof ApiError && e.code === ApiErrorCode.notFound)
+            router.replace(`${orderHref(id)}?as=store`);
+          else setFailed(e instanceof ApiError ? e.code : "error");
+        },
+      ),
+    [id, store, isStore, router],
+  );
+  useEffect(() => {
+    const c = new AbortController();
+    void load(c.signal);
+    return () => c.abort();
+  }, [load]);
+
+  const act = async (run: () => Promise<unknown>) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await run();
+      await load();
+    } catch (e) {
+      setNotice(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("one.failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (failed)
+    return (
+      <AppPage title={t("one.title")} narrow>
+        <p className="text-muted" data-testid="order-missing">
+          {t("one.missing")}
+        </p>
+      </AppPage>
+    );
+  if (!order) return <AppPage title={t("one.title")} narrow />;
+
+  const o = order as MyOrder & StoreOrder;
+  const like = {
+    status: o.status,
+    received: o.buyer_answer === "received",
+    nextAction: o.next_action ?? null,
+  };
+  const sentence = sentenceOf(like);
+  const times: Record<string, string | null> = {};
+  for (const s of o.steps ?? []) times[s.status] = s.at;
+  if (o.buyer_answer === "received") times.received = o.last_event?.at ?? null;
+  const lines = o.lines ?? [];
+  // The right column; on screens without it (the frame hides it below 1181px) it ends the page.
+  const side = (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-red uppercase">
+          {t(store ? "one.toCollect" : "toCourier")}
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          <PriceTag amount={formatDinars(o.total, locale)} unit={t("dt")} />
+          <span className="text-[12px] text-muted">{t("one.atDelivery")}</span>
+        </div>
+        <dl className="m-0 mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-[13px]">
+          <dt className="text-muted">{t("one.products")}</dt>
+          <dd className="m-0 font-mono">
+            {formatDinars(o.subtotal ?? Number(o.total) - Number(o.fee ?? 0), locale)} {t("dt")}
+          </dd>
+          <dt className="text-muted">{t("one.delivery")}</dt>
+          <dd className="m-0 font-mono">
+            {formatDinars(o.fee ?? 0, locale)} {t("dt")}
+          </dd>
+        </dl>
+        <p className="m-0 mt-2 text-[11.5px] text-muted">{t("one.noMoneyHere")}</p>
+      </section>
+
+      {store ? (
+        <section className="rounded-xl border border-line bg-panel p-4" data-testid="buyer-side">
+          <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+            {t("one.buyerK")}
+          </p>
+          <strong className="block">@{o.buyer?.nickname ?? "—"}</strong>
+          {o.buyer_record ? (
+            <dl className="m-0 mt-2 grid grid-cols-[1fr_auto] gap-y-1 text-[12.5px]">
+              <dt className="text-muted">{t("record.received")}</dt>
+              <dd className="m-0 font-mono">{o.buyer_record.orders_received}</dd>
+              <dt className="text-muted">{t("record.returned")}</dt>
+              <dd className="m-0 font-mono">{o.buyer_record.orders_returned}</dd>
+              <dt className="text-muted">{t("record.notPickedUp")}</dt>
+              <dd className="m-0 font-mono">{o.buyer_record.not_picked_up}</dd>
+            </dl>
+          ) : (
+            <p className="m-0 mt-1 text-[12px] text-muted">{t("record.afterConfirm")}</p>
+          )}
+          <p className="m-0 mt-3 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+            {t("one.toDeliver")}
+          </p>
+          {(["phone", "address"] as const).map((f) => (
+            <div key={f} className="mt-1 flex items-center gap-2 text-[13px]">
+              <Icon name={f === "phone" ? "phone" : "mapPin"} size={13} />
+              {shown[f] ? (
+                <span className="font-mono" data-testid={`contact-${f}`}>
+                  {shown[f]}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!o.contact_open}
+                  className="border-0 bg-transparent p-0 text-[13px] font-bold text-text underline disabled:text-muted disabled:no-underline"
+                  onClick={() =>
+                    void act(async () => {
+                      const out = await contact(o.id, f);
+                      setShown((s) => ({
+                        ...s,
+                        [f]: String((out as { value?: string }).value ?? ""),
+                      }));
+                    })
+                  }
+                >
+                  {t(`one.show.${f}`)}
+                </button>
+              )}
+            </div>
+          ))}
+          <p className="m-0 mt-2 text-[11.5px] text-muted">{t("one.contactNote")}</p>
+        </section>
+      ) : (
+        <>
+          <section className="rounded-xl border border-line bg-panel p-4" data-testid="store-side">
+            <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+              {t("one.storeK")}
+            </p>
+            <strong className="mt-1 flex items-center gap-1.5 text-[14px]">
+              <Icon name="storefront" size={14} className="text-muted" />
+              {o.store?.slug ? (
+                <Link
+                  href={storeHref(o.store.slug)}
+                  className="text-text no-underline hover:underline"
+                >
+                  {o.store?.name}
+                </Link>
+              ) : (
+                o.store?.name
+              )}
+            </strong>
+            {o.store?.handle ? (
+              <span className="font-mono text-[11.5px] text-muted">
+                {o.store.platform} · {o.store.handle}
+              </span>
+            ) : null}
+          </section>
+          <section className="rounded-xl border border-line bg-panel p-4" data-testid="my-data">
+            <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+              {t("one.myDataK")}
+            </p>
+            <p className="m-0 mt-1 text-[12.5px]">{t("one.myDataText")}</p>
+            {(o.contact_views ?? []).length > 0 ? (
+              <ul className="m-0 mt-2 list-none p-0 text-[12px] text-muted">
+                {(o.contact_views ?? []).map((v, i) => (
+                  <li key={i}>
+                    {t(`one.viewed.${v.field as "phone"}`)} ·{" "}
+                    {new Date(v.at).toLocaleString(locale)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        </>
+      )}
+
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+          {t("one.problemK")}
+        </p>
+        <p className="m-0 mt-1 text-[12.5px]">
+          {t(store ? "one.problemStore" : "one.problemBuyer")}
+        </p>
+        <Link
+          href={`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`}
+          className="mt-2 inline-block text-[13px] font-bold text-text"
+        >
+          {t("one.openDispute")} ›
+        </Link>
+      </section>
+    </div>
+  );
+
+  return (
+    <AppPage
+      title={t("one.title")}
+      titleLead={
+        <button
+          type="button"
+          onClick={() => router.push(store ? dashboardHref("orders") : ROUTES.orders)}
+          aria-label={t("one.back")}
+          className="grid size-9 place-items-center rounded-full border border-line bg-transparent text-text"
+        >
+          <Icon name="arrowLeft" size={16} />
+        </button>
+      }
+      titleExtra={
+        <span className="flex items-center gap-3">
+          <span className="font-mono text-[12.5px] text-muted">{o.reference}</span>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-[12px] font-bold"
+            data-testid="order-status"
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-red" />
+            {(o.status_name as Record<string, string>)[locale] ?? o.status}
+          </span>
+        </span>
+      }
+      aside={side}
+    >
+      <div className="flex flex-col gap-4" data-testid="order">
+        <article className="rounded-xl border border-line bg-panel p-4">
+          <div className="flex items-start gap-3">
+            <span className="size-20 shrink-0 overflow-hidden rounded-md">
+              <ProductPhoto
+                url={lines[0]?.photo?.thumb_url}
+                seed={o.id}
+                category={null}
+                className="size-full"
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="m-0 font-display text-[22px]">
+                {t(`${store ? "sentenceStore" : "sentence"}.${sentence}`)}
+              </h2>
+              <p className="m-0 text-[13px] text-muted">
+                {lines.map((l) => `${l.quantity} × ${l.name}`).join(" · ")}
+              </p>
+              <p className="m-0 text-[12.5px] font-bold">
+                {store ? `@${o.buyer?.nickname ?? ""}` : o.store?.name}
+              </p>
+            </div>
+            <DayStub
+              iso={o.expected_on}
+              label={t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`)}
+            />
+          </div>
+          <div className="mt-4">
+            <RouteLine order={like} times={times} />
+          </div>
+          <p className="m-0 mt-3 flex items-center gap-2 border-t border-line2 pt-3 text-[12.5px]">
+            <Icon name="truck" size={14} />
+            {o.tracking_number ? (
+              <span className="font-mono">{o.tracking_number}</span>
+            ) : (
+              <span className="text-muted">{t("one.noTracking")}</span>
+            )}
+          </p>
+        </article>
+
+        <section className="rounded-xl border border-red/50 bg-panel p-4" data-testid="todo">
+          <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-red uppercase">
+            {t("one.toYouK")}
+          </p>
+          {store ? storeTodo() : buyerTodo()}
+          {notice ? (
+            <p className="m-0 mt-2 text-[12.5px] text-red" role="alert">
+              {notice}
+            </p>
+          ) : null}
+        </section>
+
+        {o.how_it_went && (like.received || o.how_it_went.shown) ? (
+          <section className="rounded-xl border border-line bg-panel p-4" data-testid="how-it-went">
+            <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+              {t("went.k")}
+            </p>
+            {o.how_it_went.shown ? (
+              <p className="m-0 mt-1 text-[13.5px]">
+                {t("went.both", {
+                  mine: t(o.how_it_went.mine ? "went.yes" : "went.no"),
+                  theirs: t(o.how_it_went.theirs ? "went.yes" : "went.no"),
+                })}
+              </p>
+            ) : (
+              <p className="m-0 mt-1 text-[13px] text-muted">{t("went.waiting")}</p>
+            )}
+          </section>
+        ) : null}
+
+        <section
+          className="rounded-xl border border-line bg-panel p-4"
+          data-testid="order-messages"
+        >
+          <div className="flex items-baseline gap-3">
+            <h2 className="m-0 flex-1 font-display text-[17px] font-bold">
+              {t("talk.title", {
+                name: store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? ""),
+              })}
+            </h2>
+            <span className="text-[12px] text-muted">{t("talk.kept")}</span>
+          </div>
+          <p className="m-0 mt-1 text-[13px] text-muted">{t("talk.text")}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                const c = await openOrderConversation(o.id);
+                router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
+              })
+            }
+            data-testid="order-write"
+          >
+            <Icon name="chat" size={14} /> {t("talk.write")}
+          </Button>
+        </section>
+        <div className="min-[1181px]:hidden">{side}</div>
+      </div>
+    </AppPage>
+  );
+
+  function buyerTodo() {
+    if (o.can_cancel)
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.cancelTitle")}</p>
+          <p className="m-0 text-[13px] text-muted">{t("todo.cancelText")}</p>
+          <Button
+            variant="secondary"
+            className="mt-2"
+            disabled={busy}
+            onClick={() => void act(() => cancelMine(o.id))}
+            data-testid="cancel-order"
+          >
+            {t("todo.cancel")}
+          </Button>
+        </>
+      );
+    if (o.next_action === "answer_received")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.receivedTitle")}</p>
+          <p className="m-0 text-[13px] text-muted">{t("todo.receivedText")}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => received(o.id))}
+              data-testid="received-yes"
+            >
+              {t("todo.yesReceived")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => notReceived(o.id))}
+            >
+              {t("todo.notReceived")}
+            </Button>
+          </div>
+        </>
+      );
+    if (o.next_action === "answer_as_pictured")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.asPicturedTitle")}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => asPictured(o.id, true))}
+              data-testid="as-pictured-yes"
+            >
+              {t("todo.yes")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => asPictured(o.id, false))}
+            >
+              {t("todo.no")}
+            </Button>
+          </div>
+        </>
+      );
+    return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>;
+  }
+
+  function storeTodo() {
+    if (o.status === "pending_confirmation")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.confirmTitle")}</p>
+          <p className="m-0 text-[13px] text-muted">{t("todo.confirmText")}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => storeAction(o.id, "confirm"))}
+              data-testid="store-confirm"
+            >
+              {t("todo.confirm")}
+            </Button>
+            <select
+              value={reason}
+              onChange={(e) => setReason(e.target.value as (typeof DECLINE_REASONS)[number])}
+              aria-label={t("todo.declineWhy")}
+              className="h-10 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+            >
+              {DECLINE_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`decline.${r}`)}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => storeAction(o.id, "decline", { reason }))}
+            >
+              {t("todo.decline")}
+            </Button>
+          </div>
+        </>
+      );
+    if (o.status === "confirmed")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.shipTitle")}</p>
+          <p className="m-0 text-[13px] text-muted">{t("todo.shipText")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={tracking}
+              onChange={(e) => setTracking(e.target.value)}
+              placeholder={t("todo.trackingPh")}
+              aria-label={t("todo.trackingPh")}
+              className="h-10 min-w-56 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[13px] text-text"
+              data-testid="tracking-input"
+            />
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
+              }
+              data-testid="store-ship"
+            >
+              {t("todo.ship")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => storeAction(o.id, "delivered"))}
+            >
+              {t("todo.handedOver")}
+            </Button>
+          </div>
+        </>
+      );
+    if (o.next_action === "answer_how_it_went")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.wentTitle")}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => wentWell(o.id, true))}
+              data-testid="went-well-yes"
+            >
+              {t("todo.yes")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => wentWell(o.id, false))}
+            >
+              {t("todo.aProblem")}
+            </Button>
+          </div>
+        </>
+      );
+    return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>;
+  }
+}

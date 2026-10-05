@@ -1,0 +1,257 @@
+{
+  "fr": {
+    "home": {
+      "side": {
+        "mine": {
+          "title": "MES LITIGES",
+          "all": "Tout voir",
+          "toAnswer": "{n, plural, =0 {rien à répondre pour l'instant} one {litige où c'est à vous} other {litiges où c'est à vous}}"
+        },
+        "guide": {
+          "title": "LIRE UN LITIGE",
+          "clear": "Tout afficher",
+          "edges": {
+            "unanswered": "Sans réponse",
+            "awaiting": "En attente de réponse",
+            "disputed": "Contesté",
+            "resolved": "Résolu"
+          },
+          "note": "Un clic filtre le fil. Seul un litige vérifié par un modérateur compte dans le niveau d'une boutique."
+        },
+        "suggested": {
+          "title": "BOUTIQUES VÉRIFIÉES À SUIVRE",
+          "note": "Annuaire des boutiques vérifiées qui l'ont choisi. Rien n'est payé ni classé."
+        },
+        "footer": {
+          "how": "Comment on vérifie",
+          "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+        },
+        "communities": {
+          "mine": "VOS COMMUNAUTÉS",
+          "facts": "{members, plural, one {# membre} other {# membres}} · {posts, plural, one {# publication} other {# publications}}",
+          "discover": "À DÉCOUVRIR",
+          "members": "{n, plural, one {# membre} other {# membres}}",
+          "join": "Rejoindre",
+          "joined": "Rejointe"
+        },
+        "forYou": {
+          "title": "POUR VOUS ICI",
+          "answers": {
+            "title": "{n, plural, one {nouvelle réponse} other {nouvelles réponses}} à vos questions",
+            "sub": "sous vos publications"
+          },
+          "replies": {
+            "title": "{n, plural, one {réponse} other {réponses}} à vos commentaires",
+            "sub": "dans les fils où vous écrivez"
+          },
+          "accepted": {
+            "title": "{n, plural, one {réponse acceptée} other {réponses acceptées}}",
+            "sub": "vos réponses ont aidé"
+          },
+          "unanswered": {
+            "title": "{n, plural, one {question où vous pouvez aider} other {questions où vous pouvez aider}}",
+            "sub": "sans réponse, dans vos communautés"
+          }
+        },
+        "pulse": {
+          "title": "VOS COMMUNAUTÉS",
+          "legend": "7 j · nouveau",
+          "facts": "{unanswered} sans réponse · {week} cette semaine",
+          "newTitle": "Nouveau depuis votre dernière visite"
+        },
+        "propose": {
+          "title": "Il manque une communauté ?",
+          "text": "Proposez-la : un admin décide, avec une raison.",
+          "open": "Proposer une communauté",
+          "name": "Nom de la communauté",
+          "description": "De quoi on y parle (des faits, pas de personnes)",
+          "reason": "Pourquoi elle manque",
+          "send": "Envoyer la proposition",
+          "sent": "Proposition envoyée : un admin décide et vous dit pourquoi.",
+          "error": "La proposition n'est pas partie. Réessayez."
+        },
+        "subjects": {
+          "title": "SUJETS DE LA SEMAINE",
+          "note": "Ce dont on parle le plus. Jamais une boutique, jamais une personne."
+        }
+      },
+      "why": {
+        "recent_activity": "il a bougé récemment",
+        "followed_store": "vous suivez cette boutique",
+        "same_platform": "il est sur la plateforme que vous filtrez",
+        "unanswered": "la boutique n'a pas encore répondu",
+        "resolved": "il est résolu"
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "side": {
+        "mine": {
+          "title": "نزاعاتي",
+          "all": "عرض الكل",
+          "toAnswer": "{n, plural, =0 {لا شيء للرد عليه حاليًا} one {نزاع دورك فيه} two {نزاعان دورك فيهما} few {نزاعات دورك فيها} many {نزاعًا دورك فيه} other {نزاع دورك فيه}}"
+        },
+        "guide": {
+          "title": "قراءة نزاع",
+          "clear": "عرض الكل",
+          "edges": {
+            "unanswered": "دون رد",
+            "awaiting": "في انتظار الرد",
+            "disputed": "متنازع عليه",
+            "resolved": "محلول"
+          },
+          "note": "النقر يصفّي الخيط. وحده النزاع الذي تحقّق منه مشرف يُحتسب في مستوى المتجر."
+        },
+        "suggested": {
+          "title": "متاجر متحقَّق منها للمتابعة",
+          "note": "دليل المتاجر المتحقَّق منها التي اختارت الظهور. لا شيء مدفوع ولا مُرتَّب."
+        },
+        "footer": {
+          "how": "كيف نتحقق",
+          "copy": "© 2026 TrustLinkTN · مشروع ختم الدروس"
+        },
+        "communities": {
+          "mine": "مجتمعاتك",
+          "facts": "{members, plural, one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}} · {posts, plural, one {منشور واحد} two {منشوران} few {# منشورات} many {# منشورًا} other {# منشور}}",
+          "discover": "للاكتشاف",
+          "members": "{n, plural, one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
+          "join": "انضمام",
+          "joined": "انضممت"
+        },
+        "forYou": {
+          "title": "لك هنا",
+          "answers": {
+            "title": "{n, plural, one {إجابة جديدة} two {إجابتان جديدتان} few {إجابات جديدة} many {إجابة جديدة} other {إجابة جديدة}} على أسئلتك",
+            "sub": "تحت منشوراتك"
+          },
+          "replies": {
+            "title": "{n, plural, one {رد} two {ردّان} few {ردود} many {ردًا} other {رد}} على تعليقاتك",
+            "sub": "في الخيوط التي تكتب فيها"
+          },
+          "accepted": {
+            "title": "{n, plural, one {إجابة مقبولة} two {إجابتان مقبولتان} few {إجابات مقبولة} many {إجابة مقبولة} other {إجابة مقبولة}}",
+            "sub": "إجاباتك ساعدت"
+          },
+          "unanswered": {
+            "title": "{n, plural, one {سؤال يمكنك المساعدة فيه} two {سؤالان يمكنك المساعدة فيهما} few {أسئلة يمكنك المساعدة فيها} many {سؤالًا يمكنك المساعدة فيه} other {سؤال يمكنك المساعدة فيه}}",
+            "sub": "دون رد، في مجتمعاتك"
+          }
+        },
+        "pulse": {
+          "title": "مجتمعاتك",
+          "legend": "7 أيام · جديد",
+          "facts": "{unanswered} دون رد · {week} هذا الأسبوع",
+          "newTitle": "جديد منذ زيارتك الأخيرة"
+        },
+        "propose": {
+          "title": "ينقص مجتمع؟",
+          "text": "اقترحه: يقرر مسؤول، مع سبب.",
+          "open": "اقتراح مجتمع",
+          "name": "اسم المجتمع",
+          "description": "عمّ يُتحدّث فيه (وقائع، لا أشخاص)",
+          "reason": "لماذا ينقص",
+          "send": "إرسال الاقتراح",
+          "sent": "أُرسل الاقتراح: يقرر مسؤول ويخبرك بالسبب.",
+          "error": "لم يُرسل الاقتراح. أعد المحاولة."
+        },
+        "subjects": {
+          "title": "مواضيع الأسبوع",
+          "note": "أكثر ما يُتحدّث عنه. ليس متجرًا أبدًا، ولا شخصًا."
+        }
+      },
+      "why": {
+        "recent_activity": "تحرّك مؤخرًا",
+        "followed_store": "تتابع هذا المتجر",
+        "same_platform": "هو على المنصة التي تصفّيها",
+        "unanswered": "لم يرد المتجر بعد",
+        "resolved": "هو محلول"
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "side": {
+        "mine": {
+          "title": "MY DISPUTES",
+          "all": "See all",
+          "toAnswer": "{n, plural, =0 {nothing to answer for now} one {dispute where it's your turn} other {disputes where it's your turn}}"
+        },
+        "guide": {
+          "title": "READING A DISPUTE",
+          "clear": "Show all",
+          "edges": {
+            "unanswered": "Unanswered",
+            "awaiting": "Awaiting an answer",
+            "disputed": "Disputed",
+            "resolved": "Resolved"
+          },
+          "note": "A click filters the feed. Only a dispute verified by a moderator counts in a store's level."
+        },
+        "suggested": {
+          "title": "VERIFIED STORES TO FOLLOW",
+          "note": "Directory of verified stores that chose to be listed. Nothing is paid or ranked."
+        },
+        "footer": {
+          "how": "How we verify",
+          "copy": "© 2026 TrustLinkTN · final-year project"
+        },
+        "communities": {
+          "mine": "YOUR COMMUNITIES",
+          "facts": "{members, plural, one {# member} other {# members}} · {posts, plural, one {# post} other {# posts}}",
+          "discover": "TO DISCOVER",
+          "members": "{n, plural, one {# member} other {# members}}",
+          "join": "Join",
+          "joined": "Joined"
+        },
+        "forYou": {
+          "title": "FOR YOU HERE",
+          "answers": {
+            "title": "new {n, plural, one {answer} other {answers}} to your questions",
+            "sub": "under your posts"
+          },
+          "replies": {
+            "title": "{n, plural, one {reply} other {replies}} to your comments",
+            "sub": "in threads you write in"
+          },
+          "accepted": {
+            "title": "{n, plural, one {accepted answer} other {accepted answers}}",
+            "sub": "your answers helped"
+          },
+          "unanswered": {
+            "title": "{n, plural, one {question you can help with} other {questions you can help with}}",
+            "sub": "unanswered, in your communities"
+          }
+        },
+        "pulse": {
+          "title": "YOUR COMMUNITIES",
+          "legend": "7 d · new",
+          "facts": "{unanswered} unanswered · {week} this week",
+          "newTitle": "New since your last visit"
+        },
+        "propose": {
+          "title": "A community is missing?",
+          "text": "Propose it: an admin decides, with a reason.",
+          "open": "Propose a community",
+          "name": "Community name",
+          "description": "What it is about (facts, not people)",
+          "reason": "Why it is missing",
+          "send": "Send the proposal",
+          "sent": "Proposal sent: an admin decides and tells you why.",
+          "error": "The proposal didn't go through. Try again."
+        },
+        "subjects": {
+          "title": "SUBJECTS OF THE WEEK",
+          "note": "What people talk about most. Never a store, never a person."
+        }
+      },
+      "why": {
+        "recent_activity": "it moved recently",
+        "followed_store": "you follow this store",
+        "same_platform": "it is on the platform you filter",
+        "unanswered": "the store hasn't answered yet",
+        "resolved": "it is resolved"
+      }
+    }
+  }
+}

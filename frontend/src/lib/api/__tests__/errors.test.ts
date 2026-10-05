@@ -97,15 +97,25 @@ describe("parseErrorEnvelope", () => {
 
   it("reads Retry-After from the headers when the body has none", () => {
     const headers = new Headers({ "retry-after": "30" });
-    const error = parseErrorEnvelope(429, { error: { code: "rate_limited", message: "" } }, headers);
+    const error = parseErrorEnvelope(
+      429,
+      { error: { code: "rate_limited", message: "" } },
+      headers,
+    );
     expect(error.retryAfterSeconds).toBe(30);
     expect(error.message).toBe("rate_limited");
   });
 
   it("flags auth errors that a refresh may fix", () => {
-    expect(parseErrorEnvelope(401, { error: { code: "token_expired", message: "" } }).isAuthError).toBe(true);
-    expect(parseErrorEnvelope(401, { error: { code: "otp_invalid", message: "" } }).isAuthError).toBe(false);
-    expect(parseErrorEnvelope(404, { error: { code: "not_found", message: "" } }).isModuleOff).toBe(true);
+    expect(
+      parseErrorEnvelope(401, { error: { code: "token_expired", message: "" } }).isAuthError,
+    ).toBe(true);
+    expect(
+      parseErrorEnvelope(401, { error: { code: "otp_invalid", message: "" } }).isAuthError,
+    ).toBe(false);
+    expect(parseErrorEnvelope(404, { error: { code: "not_found", message: "" } }).isModuleOff).toBe(
+      true,
+    );
   });
 });
 

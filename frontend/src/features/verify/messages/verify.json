@@ -1,0 +1,620 @@
+{
+  "fr": {
+    "verify": {
+      "title": "Vérifier",
+      "lead": "Une boutique avant de payer, un numéro avant de répondre. Des faits, jamais une étiquette.",
+      "words": "Les mots ne sont pas vérifiés ici. Pour un produit ou une question, cherchez depuis l'accueil.",
+      "unresolved": "Ce lien ne mène pas à une page reconnue. Collez l'adresse de la page de la boutique (Facebook, Instagram, TikTok ou Tayara).",
+      "errors": {
+        "rateLimited": "Trop de vérifications d'affilée. Réessayez dans une minute.",
+        "generic": "La vérification n'a pas abouti. Réessayez."
+      },
+      "search": {
+        "aria": "Vérifier une boutique ou un numéro",
+        "label": "Lien de boutique ou numéro",
+        "placeholder": "Lien d'une boutique ou numéro de téléphone",
+        "paste": "Coller",
+        "check": "Vérifier",
+        "help": "Boutiques : Facebook, Instagram, TikTok, Tayara · Numéros : rapport privé, lié à votre compte · jamais une liste",
+        "try": "Essayer :",
+        "samples": {
+          "store": "une boutique",
+          "number": "un numéro",
+          "verified": "une boutique vérifiée"
+        }
+      },
+      "scan": {
+        "identity": "Identité de la page",
+        "reports": "Signalements examinés",
+        "answers": "Réponses de la boutique",
+        "photos": "Photos vues ailleurs",
+        "orders": "Commandes confirmées",
+        "private": "Rapport privé"
+      },
+      "idle": {
+        "how": {
+          "paste": {
+            "k": "COLLER",
+            "title": "Un lien ou un numéro",
+            "text": "Facebook, Instagram, TikTok, Tayara ou un numéro complet. Les liens courts sont résolus quand c'est possible."
+          },
+          "gather": {
+            "k": "RASSEMBLER",
+            "title": "Les faits, pas une note",
+            "text": "Signalements examinés, réponses, anciens noms, photos vues ailleurs, commandes confirmées. L'IA lit, un modérateur décide."
+          },
+          "decide": {
+            "k": "DÉCIDER",
+            "title": "Vous décidez",
+            "text": "Le rapport décrit l'état des preuves. Il ne dit jamais « arnaque » : il montre ce qui est sur le dossier."
+          }
+        },
+        "never": "Ce que vous ne verrez jamais ici : les preuves des autres (visibles seulement par les deux parties et les modérateurs), une liste de personnes signalées, une note globale. Une boutique inconnue affiche « aucun signalement enregistré », ce qui ne veut pas dire sans risque."
+      },
+      "report": {
+        "ownerVerified": "Propriétaire vérifié",
+        "seen": "vue pour la première fois en {date}",
+        "share": "Partager",
+        "copied": "Lien copié",
+        "briefK": "EN BREF",
+        "brief": {
+          "reports": "{n, plural, one {# signalement examiné} other {# signalements examinés}}{under, plural, =0 {} other {, # sous examen}}",
+          "none": "Aucun signalement enregistré, ce qui ne veut pas dire sans risque.",
+          "owner": "Propriétaire vérifié depuis {since}",
+          "notOwner": "Propriétaire non vérifié",
+          "answers": "A répondu à {answered} sur {n} · {settled, plural, =0 {aucun réglé à l'amiable} one {# réglé à l'amiable} other {# réglés à l'amiable}}",
+          "photos": "{n, plural, one {# photo vue} other {# photos vues}} sur d'autres boutiques",
+          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}} par des acheteurs"
+        },
+        "youDecide": "Vous décidez.",
+        "tierText": {
+          "no_reports": "Aucun signalement examiné.",
+          "under_review": "Des signalements attendent un modérateur.",
+          "under_final_review": "Publié, un modérateur fait la revue finale.",
+          "disputed": "La boutique a répondu avec des preuves contraires.",
+          "single_report": "Un signalement examiné.",
+          "multiple_reports": "Plusieurs signalements examinés.",
+          "corroborated": "Plusieurs acheteurs indépendants, preuves différentes.",
+          "resolved": "Réglé à l'amiable avec les acheteurs."
+        },
+        "why": "Pourquoi ce niveau",
+        "whyClose": "Fermer",
+        "ruleK": "RÈGLE",
+        "rule": {
+          "no_reports": "Aucun signalement n'a été examiné par un modérateur pour cette page.",
+          "under_review": "Il y a des signalements, mais aucun n'est encore examiné : ils ne comptent pas.",
+          "under_final_review": "Un signalement est publié après les contrôles automatiques ; il ne compte pas avant la revue finale.",
+          "disputed": "La boutique a répondu avec des preuves qui contredisent le signalement ; un modérateur les a lues.",
+          "single_report": "Un seul signalement examiné par un modérateur.",
+          "multiple_reports": "Plusieurs signalements examinés, sans assez d'acheteurs indépendants pour parler de corroboration.",
+          "corroborated": "Au moins trois acheteurs indépendants, avec des preuves différentes, examinés par un modérateur.",
+          "resolved": "Les signalements ont été réglés : accepté par les deux parties."
+        },
+        "since": "Depuis votre dernière vérification ({date}) :",
+        "change": {
+          "new_reports": "{n, plural, one {+# signalement examiné} other {+# signalements examinés}}",
+          "new_under_review": "{n, plural, one {+# signalement sous examen} other {+# signalements sous examen}}",
+          "answered": "{n, plural, one {+# réponse de la boutique} other {+# réponses de la boutique}}",
+          "settled": "{n, plural, one {+# réglé à l'amiable} other {+# réglés à l'amiable}}",
+          "new_orders": "{n, plural, one {+# commande confirmée} other {+# commandes confirmées}}",
+          "tier_changed": "le niveau a changé"
+        },
+        "timelineK": "CHRONOLOGIE",
+        "timeline": {
+          "first_seen": "Première fois vue",
+          "owner_verified": "Propriétaire vérifié",
+          "name_change": "Changement de nom : @{from} → @{to}",
+          "first_report": "Premier signalement examiné",
+          "first_public_dispute": "Premier litige public",
+          "resolved": "Un litige résolu avec l'acheteur",
+          "decided": "Une issue de modérateur"
+        },
+        "reportsK": "SIGNALEMENTS",
+        "tiles": {
+          "reviewed": "{n, plural, one {signalement examiné} other {signalements examinés}}",
+          "under": "sous examen",
+          "answers": "réponses de la boutique",
+          "settled": "réglés à l'amiable"
+        },
+        "untyped": "Type pas encore classé",
+        "rowState": {
+          "under_review": "Sous examen",
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        },
+        "locked": "compte et type seulement",
+        "open": "Voir le litige",
+        "noReports": "Aucun signalement pour cette page. Ses photos sont indexées : si l'une apparaît ailleurs, ou si un signalement avec preuves arrive, ce rapport change.",
+        "reportsNote": "Un litige public montre le récit, les captures masquées et la réponse de la boutique. Jamais les preuves originales, jamais un nom de personne. Les signalements classés sans suite n'apparaissent pas.",
+        "identityK": "IDENTITÉ · RENOMMER N'EFFACE PAS L'HISTORIQUE",
+        "identity": {
+          "handle": "Identifiant actuel",
+          "previous": "Anciens noms",
+          "none": "aucun",
+          "phone": "Numéro professionnel",
+          "phoneConfirmed": "confirmé · jamais affiché",
+          "owner": "Propriétaire",
+          "ownerSince": "vérifié depuis {since}",
+          "ownerNot": "non vérifié",
+          "answered": "A répondu",
+          "settled": "Réglé à l'amiable"
+        },
+        "photos": {
+          "k": "PHOTOS",
+          "indexed": "photos indexées",
+          "elsewhere": "vues sur d'autres boutiques",
+          "originals": "originales enregistrées",
+          "compare": "Voir la comparaison en grand",
+          "compareTitle": "La même photo, deux boutiques",
+          "close": "Fermer",
+          "thisStore": "cette boutique",
+          "match": {
+            "identical": "Photo identique.",
+            "same_photo": "La même photo, recadrée ou retouchée.",
+            "similar": "Photo très proche."
+          }
+        },
+        "ordersK": "COMMANDES ET NOTES",
+        "orders": {
+          "confirmed": "commandes confirmées",
+          "buyers": "acheteurs différents",
+          "ratings": "avis"
+        },
+        "ordersNote": "Les commandes et les notes sont des faits séparés des signalements : ils ne se mélangent jamais dans une note globale.",
+        "footer": "Rapport public : il décrit l'état des preuves, il ne juge personne.",
+        "actionsLine": "Un problème avec cette boutique ? Racontez-le avec vos preuves.",
+        "file": "Déposer une réclamation",
+        "follow": "Suivre",
+        "followed": "Suivie",
+        "reportError": "Signaler une erreur dans ce rapport"
+      },
+      "phone": {
+        "gateTitle": "Un numéro se vérifie avec un compte",
+        "gateText": "Son rapport est privé : il est lié à votre compte, filigrané et noté. Un numéro n'apparaît jamais dans une liste.",
+        "signIn": "Se connecter",
+        "private": "Rapport privé · filigrané",
+        "counts": "{reviewed} examinés · {under} sous examen",
+        "buyerK": "Rapport acheteur",
+        "buyerReported": "{n, plural, one {# signalement examiné} other {# signalements examinés}} chez {stores, plural, one {# boutique} other {# boutiques}}.",
+        "buyerClean": "Aucun signalement examiné.",
+        "buyerOrders": "{n, plural, =0 {Aucune commande finie} one {# commande finie} other {# commandes finies}} chez {stores, plural, one {# boutique} other {# boutiques}}.",
+        "watermark": "Filigrane {code}",
+        "note": "Jamais l'identité des personnes qui ont signalé, jamais leurs preuves, jamais un signalement classé sans suite."
+      },
+      "checks": {
+        "title": "Vos vérifications récentes",
+        "private": "privées",
+        "note": "Visibles par vous seulement · jamais pour un numéro",
+        "followedK": "SUIVIES · VOUS ÊTES PRÉVENU QUAND ÇA CHANGE",
+        "recentK": "RÉCENTES",
+        "followedTag": "Suivie",
+        "again": "Revoir",
+        "forget": "Oublier",
+        "never": "pas encore vérifiée",
+        "nothingNew": "rien de nouveau",
+        "summary": {
+          "reviewed_claims": "{n} examinés",
+          "under_review": "{n} sous examen",
+          "public_disputes": "{n, plural, one {# litige public} other {# litiges publics}}",
+          "answered": "{n} réponses",
+          "settled": "{n} réglés",
+          "confirmed_orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}",
+          "photos_elsewhere": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}"
+        }
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "title": "تحقّق",
+      "lead": "متجر قبل الدفع، رقم قبل الرد. وقائع، لا أوصاف أبدًا.",
+      "words": "الكلمات لا يُتحقّق منها هنا. لمنتج أو سؤال، ابحث من الصفحة الرئيسية.",
+      "unresolved": "هذا الرابط لا يؤدي إلى صفحة معروفة. الصق عنوان صفحة المتجر (Facebook أو Instagram أو TikTok أو Tayara).",
+      "errors": {
+        "rateLimited": "تحققات كثيرة متتالية. أعد المحاولة بعد دقيقة.",
+        "generic": "لم ينجح التحقق. أعد المحاولة."
+      },
+      "search": {
+        "aria": "التحقق من متجر أو رقم",
+        "label": "رابط متجر أو رقم",
+        "placeholder": "رابط متجر أو رقم هاتف",
+        "paste": "لصق",
+        "check": "تحقّق",
+        "help": "المتاجر: Facebook وInstagram وTikTok وTayara · الأرقام: تقرير خاص مرتبط بحسابك · لا قائمة أبدًا",
+        "try": "جرّب:",
+        "samples": {
+          "store": "متجر",
+          "number": "رقم",
+          "verified": "متجر متحقَّق منه"
+        }
+      },
+      "scan": {
+        "identity": "هوية الصفحة",
+        "reports": "البلاغات المفحوصة",
+        "answers": "ردود المتجر",
+        "photos": "صور ظهرت في مكان آخر",
+        "orders": "طلبيات مؤكدة",
+        "private": "تقرير خاص"
+      },
+      "idle": {
+        "how": {
+          "paste": {
+            "k": "الصق",
+            "title": "رابط أو رقم",
+            "text": "Facebook أو Instagram أو TikTok أو Tayara أو رقم كامل. الروابط القصيرة تُحلّ عندما يكون ذلك ممكنًا."
+          },
+          "gather": {
+            "k": "اجمع",
+            "title": "الوقائع، لا علامة",
+            "text": "بلاغات مفحوصة، ردود، أسماء سابقة، صور ظهرت في مكان آخر، طلبيات مؤكدة. الذكاء الاصطناعي يقرأ، والمشرف يقرر."
+          },
+          "decide": {
+            "k": "قرّر",
+            "title": "أنت تقرر",
+            "text": "التقرير يصف حالة الأدلة. لا يقول أبدًا «احتيال»: يُظهر ما في الملف."
+          }
+        },
+        "never": "ما لن تراه هنا أبدًا: أدلة الآخرين (يراها الطرفان والمشرفون فقط)، قائمة أشخاص مُبلَّغ عنهم، علامة إجمالية. المتجر غير المعروف يُظهر «لا بلاغ مسجّل»، وهذا لا يعني أنه بلا خطر."
+      },
+      "report": {
+        "ownerVerified": "مالك متحقَّق منه",
+        "seen": "رُصدت لأول مرة في {date}",
+        "share": "مشاركة",
+        "copied": "نُسخ الرابط",
+        "briefK": "باختصار",
+        "brief": {
+          "reports": "{n, plural, one {بلاغ مفحوص واحد} two {بلاغان مفحوصان} few {# بلاغات مفحوصة} many {# بلاغًا مفحوصًا} other {# بلاغ مفحوص}}{under, plural, =0 {} other {، # قيد الفحص}}",
+          "none": "لا بلاغ مسجّل، وهذا لا يعني أنه بلا خطر.",
+          "owner": "مالك متحقَّق منه منذ {since}",
+          "notOwner": "مالك غير متحقَّق منه",
+          "answers": "ردّ على {answered} من {n} · {settled, plural, =0 {لا تسوية ودية} one {تسوية ودية واحدة} two {تسويتان وديتان} few {# تسويات ودية} many {# تسوية ودية} other {# تسوية ودية}}",
+          "photos": "{n, plural, one {صورة واحدة ظهرت} two {صورتان ظهرتا} few {# صور ظهرت} many {# صورة ظهرت} other {# صورة ظهرت}} في متاجر أخرى",
+          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}} من مشترين"
+        },
+        "youDecide": "أنت تقرر.",
+        "tierText": {
+          "no_reports": "لا بلاغ مفحوص.",
+          "under_review": "بلاغات تنتظر مشرفًا.",
+          "under_final_review": "منشور، ومشرف يجري المراجعة النهائية.",
+          "disputed": "ردّ المتجر بأدلة مخالفة.",
+          "single_report": "بلاغ مفحوص واحد.",
+          "multiple_reports": "عدة بلاغات مفحوصة.",
+          "corroborated": "عدة مشترين مستقلين، بأدلة مختلفة.",
+          "resolved": "سُوّي وديًا مع المشترين."
+        },
+        "why": "لماذا هذا المستوى",
+        "whyClose": "إغلاق",
+        "ruleK": "القاعدة",
+        "rule": {
+          "no_reports": "لم يفحص أي مشرف بلاغًا عن هذه الصفحة.",
+          "under_review": "هناك بلاغات، لكن لم يُفحص أي منها بعد: لا تُحتسب.",
+          "under_final_review": "بلاغ نُشر بعد الفحوص الآلية؛ لا يُحتسب قبل المراجعة النهائية.",
+          "disputed": "ردّ المتجر بأدلة تخالف البلاغ؛ وقد قرأها مشرف.",
+          "single_report": "بلاغ واحد فحصه مشرف.",
+          "multiple_reports": "عدة بلاغات مفحوصة، دون عدد كافٍ من المشترين المستقلين للحديث عن تأكيد.",
+          "corroborated": "ثلاثة مشترين مستقلين على الأقل، بأدلة مختلفة، فحصها مشرف.",
+          "resolved": "سُوّيت البلاغات: قبلها الطرفان."
+        },
+        "since": "منذ تحققك الأخير ({date}):",
+        "change": {
+          "new_reports": "{n, plural, one {+بلاغ مفحوص واحد} other {+# بلاغ مفحوص}}",
+          "new_under_review": "{n, plural, one {+بلاغ واحد قيد الفحص} other {+# بلاغ قيد الفحص}}",
+          "answered": "{n, plural, one {+رد واحد من المتجر} other {+# رد من المتجر}}",
+          "settled": "{n, plural, one {+تسوية ودية واحدة} other {+# تسوية ودية}}",
+          "new_orders": "{n, plural, one {+طلبية مؤكدة واحدة} other {+# طلبية مؤكدة}}",
+          "tier_changed": "تغيّر المستوى"
+        },
+        "timelineK": "التسلسل الزمني",
+        "timeline": {
+          "first_seen": "رُصدت لأول مرة",
+          "owner_verified": "تحقّق من المالك",
+          "name_change": "تغيير الاسم: @{from} ← @{to}",
+          "first_report": "أول بلاغ مفحوص",
+          "first_public_dispute": "أول نزاع عام",
+          "resolved": "نزاع حُلّ مع المشتري",
+          "decided": "قرار من مشرف"
+        },
+        "reportsK": "البلاغات",
+        "tiles": {
+          "reviewed": "{n, plural, one {بلاغ مفحوص} other {بلاغات مفحوصة}}",
+          "under": "قيد الفحص",
+          "answers": "ردود المتجر",
+          "settled": "سُوّيت وديًا"
+        },
+        "untyped": "النوع لم يُصنّف بعد",
+        "rowState": {
+          "under_review": "قيد الفحص",
+          "unverified": "غير متحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "متحقَّق منه من مشرف"
+        },
+        "locked": "العدد والنوع فقط",
+        "open": "عرض النزاع",
+        "noReports": "لا بلاغ عن هذه الصفحة. صورها مفهرسة: إن ظهرت إحداها في مكان آخر، أو وصل بلاغ بأدلة، يتغيّر هذا التقرير.",
+        "reportsNote": "النزاع العام يُظهر الرواية واللقطات المُخفاة ورد المتجر. لا الأدلة الأصلية أبدًا، ولا اسم شخص. البلاغات المحفوظة دون متابعة لا تظهر.",
+        "identityK": "الهوية · تغيير الاسم لا يمحو السجل",
+        "identity": {
+          "handle": "المعرّف الحالي",
+          "previous": "الأسماء السابقة",
+          "none": "لا شيء",
+          "phone": "الرقم المهني",
+          "phoneConfirmed": "مؤكد · لا يُعرض أبدًا",
+          "owner": "المالك",
+          "ownerSince": "متحقَّق منه منذ {since}",
+          "ownerNot": "غير متحقَّق منه",
+          "answered": "ردّ",
+          "settled": "سُوّي وديًا"
+        },
+        "photos": {
+          "k": "الصور",
+          "indexed": "صور مفهرسة",
+          "elsewhere": "ظهرت في متاجر أخرى",
+          "originals": "أصلية مسجّلة",
+          "compare": "عرض المقارنة بالحجم الكبير",
+          "compareTitle": "الصورة نفسها، متجران",
+          "close": "إغلاق",
+          "thisStore": "هذا المتجر",
+          "match": {
+            "identical": "صورة مطابقة.",
+            "same_photo": "الصورة نفسها، مقصوصة أو معدّلة.",
+            "similar": "صورة قريبة جدًا."
+          }
+        },
+        "ordersK": "الطلبيات والتقييمات",
+        "orders": {
+          "confirmed": "طلبيات مؤكدة",
+          "buyers": "مشترون مختلفون",
+          "ratings": "تقييمات"
+        },
+        "ordersNote": "الطلبيات والتقييمات وقائع منفصلة عن البلاغات: لا تختلط أبدًا في علامة إجمالية.",
+        "footer": "تقرير عام: يصف حالة الأدلة، ولا يحكم على أحد.",
+        "actionsLine": "مشكلة مع هذا المتجر؟ احكِها بأدلتك.",
+        "file": "إيداع شكوى",
+        "follow": "متابعة",
+        "followed": "متابَع",
+        "reportError": "الإبلاغ عن خطأ في هذا التقرير"
+      },
+      "phone": {
+        "gateTitle": "الرقم يُتحقّق منه بحساب",
+        "gateText": "تقريره خاص: مرتبط بحسابك، بعلامة مائية ومسجّل. الرقم لا يظهر أبدًا في قائمة.",
+        "signIn": "تسجيل الدخول",
+        "private": "تقرير خاص · بعلامة مائية",
+        "counts": "{reviewed} مفحوصة · {under} قيد الفحص",
+        "buyerK": "تقرير المشتري",
+        "buyerReported": "{n, plural, one {بلاغ مفحوص واحد} other {# بلاغ مفحوص}} لدى {stores, plural, one {متجر واحد} other {# متاجر}}.",
+        "buyerClean": "لا بلاغ مفحوص.",
+        "buyerOrders": "{n, plural, =0 {لا طلبية منتهية} one {طلبية منتهية واحدة} other {# طلبية منتهية}} لدى {stores, plural, one {متجر واحد} other {# متاجر}}.",
+        "watermark": "العلامة المائية {code}",
+        "note": "لا هوية من أبلغ أبدًا، ولا أدلتهم، ولا بلاغ محفوظ دون متابعة."
+      },
+      "checks": {
+        "title": "تحققاتك الأخيرة",
+        "private": "خاصة",
+        "note": "تراها وحدك · لا رقم أبدًا",
+        "followedK": "المتابَعة · تُنبَّه عندما يتغيّر شيء",
+        "recentK": "الأخيرة",
+        "followedTag": "متابَع",
+        "again": "إعادة الفتح",
+        "forget": "نسيان",
+        "never": "لم يُتحقّق منه بعد",
+        "nothingNew": "لا جديد",
+        "summary": {
+          "reviewed_claims": "{n} مفحوصة",
+          "under_review": "{n} قيد الفحص",
+          "public_disputes": "{n, plural, one {نزاع عام واحد} other {# نزاع عام}}",
+          "answered": "{n} ردود",
+          "settled": "{n} سُوّيت",
+          "confirmed_orders": "{n, plural, one {طلبية مؤكدة واحدة} other {# طلبية مؤكدة}}",
+          "photos_elsewhere": "{n, plural, one {صورة ظهرت في مكان آخر} other {# صور ظهرت في مكان آخر}}"
+        }
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "title": "Check",
+      "lead": "A store before you pay, a number before you answer. Facts, never a label.",
+      "words": "Words are not checked here. For a product or a question, search from the home page.",
+      "unresolved": "This link doesn't lead to a page we recognise. Paste the address of the store's page (Facebook, Instagram, TikTok or Tayara).",
+      "errors": {
+        "rateLimited": "Too many checks in a row. Try again in a minute.",
+        "generic": "The check didn't go through. Try again."
+      },
+      "search": {
+        "aria": "Check a store or a number",
+        "label": "Store link or number",
+        "placeholder": "A store's link or a phone number",
+        "paste": "Paste",
+        "check": "Check",
+        "help": "Stores: Facebook, Instagram, TikTok, Tayara · Numbers: private report, tied to your account · never a list",
+        "try": "Try:",
+        "samples": {
+          "store": "a store",
+          "number": "a number",
+          "verified": "a verified store"
+        }
+      },
+      "scan": {
+        "identity": "Page identity",
+        "reports": "Reviewed reports",
+        "answers": "The store's answers",
+        "photos": "Photos seen elsewhere",
+        "orders": "Confirmed orders",
+        "private": "Private report"
+      },
+      "idle": {
+        "how": {
+          "paste": {
+            "k": "PASTE",
+            "title": "A link or a number",
+            "text": "Facebook, Instagram, TikTok, Tayara or a full number. Short links are resolved when possible."
+          },
+          "gather": {
+            "k": "GATHER",
+            "title": "Facts, not a score",
+            "text": "Reviewed reports, answers, former names, photos seen elsewhere, confirmed orders. The AI reads, a moderator decides."
+          },
+          "decide": {
+            "k": "DECIDE",
+            "title": "You decide",
+            "text": "The report describes the state of the evidence. It never says \"scam\": it shows what is on file."
+          }
+        },
+        "never": "What you will never see here: other people's evidence (seen only by both sides and moderators), a list of reported people, an overall score. An unknown store shows \"no report on file\", which doesn't mean risk-free."
+      },
+      "report": {
+        "ownerVerified": "Verified owner",
+        "seen": "first seen in {date}",
+        "share": "Share",
+        "copied": "Link copied",
+        "briefK": "IN SHORT",
+        "brief": {
+          "reports": "{n, plural, one {# reviewed report} other {# reviewed reports}}{under, plural, =0 {} other {, # under review}}",
+          "none": "No report on file, which doesn't mean risk-free.",
+          "owner": "Verified owner since {since}",
+          "notOwner": "Owner not verified",
+          "answers": "Answered {answered} of {n} · {settled, plural, =0 {none settled} one {# settled amicably} other {# settled amicably}}",
+          "photos": "{n, plural, one {# photo seen} other {# photos seen}} on other stores",
+          "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers"
+        },
+        "youDecide": "You decide.",
+        "tierText": {
+          "no_reports": "No reviewed report.",
+          "under_review": "Reports are waiting for a moderator.",
+          "under_final_review": "Published; a moderator does the final review.",
+          "disputed": "The store answered with contradicting evidence.",
+          "single_report": "One reviewed report.",
+          "multiple_reports": "Several reviewed reports.",
+          "corroborated": "Several independent buyers, different evidence.",
+          "resolved": "Settled amicably with the buyers."
+        },
+        "why": "Why this level",
+        "whyClose": "Close",
+        "ruleK": "RULE",
+        "rule": {
+          "no_reports": "No moderator has reviewed a report about this page.",
+          "under_review": "There are reports, but none is reviewed yet: they don't count.",
+          "under_final_review": "A report is published after the automatic checks; it doesn't count before the final review.",
+          "disputed": "The store answered with evidence that contradicts the report; a moderator read it.",
+          "single_report": "A single report reviewed by a moderator.",
+          "multiple_reports": "Several reviewed reports, without enough independent buyers to call it corroborated.",
+          "corroborated": "At least three independent buyers, with different evidence, reviewed by a moderator.",
+          "resolved": "The reports were settled: accepted by both sides."
+        },
+        "since": "Since your last check ({date}):",
+        "change": {
+          "new_reports": "{n, plural, one {+# reviewed report} other {+# reviewed reports}}",
+          "new_under_review": "{n, plural, one {+# report under review} other {+# reports under review}}",
+          "answered": "{n, plural, one {+# answer from the store} other {+# answers from the store}}",
+          "settled": "{n, plural, one {+# settled amicably} other {+# settled amicably}}",
+          "new_orders": "{n, plural, one {+# confirmed order} other {+# confirmed orders}}",
+          "tier_changed": "the level changed"
+        },
+        "timelineK": "TIMELINE",
+        "timeline": {
+          "first_seen": "First seen",
+          "owner_verified": "Owner verified",
+          "name_change": "Name change: @{from} → @{to}",
+          "first_report": "First reviewed report",
+          "first_public_dispute": "First public dispute",
+          "resolved": "A dispute resolved with the buyer",
+          "decided": "A moderator's outcome"
+        },
+        "reportsK": "REPORTS",
+        "tiles": {
+          "reviewed": "{n, plural, one {reviewed report} other {reviewed reports}}",
+          "under": "under review",
+          "answers": "store's answers",
+          "settled": "settled amicably"
+        },
+        "untyped": "Type not classified yet",
+        "rowState": {
+          "under_review": "Under review",
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        },
+        "locked": "count and type only",
+        "open": "See the dispute",
+        "noReports": "No report about this page. Its photos are indexed: if one shows up elsewhere, or a report with evidence arrives, this report changes.",
+        "reportsNote": "A public dispute shows the story, the masked screenshots and the store's answer. Never the original evidence, never a person's name. Dismissed reports don't appear.",
+        "identityK": "IDENTITY · RENAMING DOESN'T ERASE THE HISTORY",
+        "identity": {
+          "handle": "Current handle",
+          "previous": "Former names",
+          "none": "none",
+          "phone": "Business number",
+          "phoneConfirmed": "confirmed · never shown",
+          "owner": "Owner",
+          "ownerSince": "verified since {since}",
+          "ownerNot": "not verified",
+          "answered": "Answered",
+          "settled": "Settled amicably"
+        },
+        "photos": {
+          "k": "PHOTOS",
+          "indexed": "photos indexed",
+          "elsewhere": "seen on other stores",
+          "originals": "originals registered",
+          "compare": "See the comparison large",
+          "compareTitle": "The same photo, two stores",
+          "close": "Close",
+          "thisStore": "this store",
+          "match": {
+            "identical": "Identical photo.",
+            "same_photo": "The same photo, cropped or retouched.",
+            "similar": "A very close photo."
+          }
+        },
+        "ordersK": "ORDERS AND RATINGS",
+        "orders": {
+          "confirmed": "confirmed orders",
+          "buyers": "different buyers",
+          "ratings": "reviews"
+        },
+        "ordersNote": "Orders and ratings are facts kept apart from the reports: they never blend into an overall score.",
+        "footer": "Public report: it describes the state of the evidence, it judges no one.",
+        "actionsLine": "A problem with this store? Tell it with your evidence.",
+        "file": "File a claim",
+        "follow": "Follow",
+        "followed": "Following",
+        "reportError": "Report an error in this report"
+      },
+      "phone": {
+        "gateTitle": "A number is checked with an account",
+        "gateText": "Its report is private: tied to your account, watermarked and logged. A number never appears in a list.",
+        "signIn": "Sign in",
+        "private": "Private report · watermarked",
+        "counts": "{reviewed} reviewed · {under} under review",
+        "buyerK": "Buyer report",
+        "buyerReported": "{n, plural, one {# reviewed report} other {# reviewed reports}} at {stores, plural, one {# store} other {# stores}}.",
+        "buyerClean": "No reviewed report.",
+        "buyerOrders": "{n, plural, =0 {No finished order} one {# finished order} other {# finished orders}} at {stores, plural, one {# store} other {# stores}}.",
+        "watermark": "Watermark {code}",
+        "note": "Never who reported, never their evidence, never a dismissed report."
+      },
+      "checks": {
+        "title": "Your recent checks",
+        "private": "private",
+        "note": "Seen by you only · never for a number",
+        "followedK": "FOLLOWED · YOU ARE TOLD WHEN IT CHANGES",
+        "recentK": "RECENT",
+        "followedTag": "Following",
+        "again": "See again",
+        "forget": "Forget",
+        "never": "not checked yet",
+        "nothingNew": "nothing new",
+        "summary": {
+          "reviewed_claims": "{n} reviewed",
+          "under_review": "{n} under review",
+          "public_disputes": "{n, plural, one {# public dispute} other {# public disputes}}",
+          "answered": "{n} answers",
+          "settled": "{n} settled",
+          "confirmed_orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}",
+          "photos_elsewhere": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}"
+        }
+      }
+    }
+  }
+}

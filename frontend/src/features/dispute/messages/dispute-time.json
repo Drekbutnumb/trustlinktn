@@ -1,0 +1,59 @@
+{
+  "fr": {
+    "dispute": {
+      "band": { "countdown": "{d} j {h} h" },
+      "mask": { "short": "•••" },
+      "deadline": {
+        "privateReporter": "Un modérateur va l'examiner. Vous serez prévenu.",
+        "privateStore": "Contenu visible après l'examen d'un modérateur.",
+        "privatePublic": "Pas encore public.",
+        "resolved": "Clos par accord des deux parties le {date}.",
+        "decided": "Décision du {date}.",
+        "decidedAppeal": "Décision du {date} · appel jusqu'au {until}.",
+        "passed": "Délai passé le {date}.",
+        "yourAnswer": "À vous de répondre avant {until}.",
+        "yourReply": "À vous de répliquer avant {until}.",
+        "answerAwaited": "Réponse attendue avant {until}.",
+        "replyAwaited": "Réplique attendue avant {until}."
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "band": { "countdown": "{d} ي {h} س" },
+      "mask": { "short": "•••" },
+      "deadline": {
+        "privateReporter": "سيفحصها مشرف. ستصلك إشارة.",
+        "privateStore": "المحتوى ظاهر بعد فحص مشرف.",
+        "privatePublic": "ليست عامة بعد.",
+        "resolved": "أُغلق باتفاق الطرفين في {date}.",
+        "decided": "قرار بتاريخ {date}.",
+        "decidedAppeal": "قرار بتاريخ {date} · الطعن حتى {until}.",
+        "passed": "انقضى الأجل في {date}.",
+        "yourAnswer": "دورك للرد قبل {until}.",
+        "yourReply": "دورك للتعقيب قبل {until}.",
+        "answerAwaited": "الرد منتظر قبل {until}.",
+        "replyAwaited": "التعقيب منتظر قبل {until}."
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "band": { "countdown": "{d} d {h} h" },
+      "mask": { "short": "•••" },
+      "deadline": {
+        "privateReporter": "A moderator will review it. You will be told.",
+        "privateStore": "Content visible after a moderator's review.",
+        "privatePublic": "Not public yet.",
+        "resolved": "Closed by agreement of both sides on {date}.",
+        "decided": "Decision of {date}.",
+        "decidedAppeal": "Decision of {date} · appeal until {until}.",
+        "passed": "Deadline passed on {date}.",
+        "yourAnswer": "Your turn to answer before {until}.",
+        "yourReply": "Your turn to reply before {until}.",
+        "answerAwaited": "Answer awaited before {until}.",
+        "replyAwaited": "Reply awaited before {until}."
+      }
+    }
+  }
+}

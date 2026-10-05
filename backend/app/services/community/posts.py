@@ -7,6 +7,15 @@
   price. Their photos go into the image index (stolen-photo fact, media.py).
 - Text goes through filters (no phone numbers, no labels: describe facts or file a
   claim) and store mentions are kept as fact cards.
+- Kind `shared_dispute` (COM-3, shared_disputes.py): shares a public dispute the member is a
+  party to (`case_number`), under their own nickname, once per dispute per community; no photo,
+  no store; the title is the dispute's public title unless the member wrote one.
+- Kind `shared_product` (COM-4): shares a published product of the Marché as a big or a mini
+  card (`product_id`, `product_card`). Anyone may share one, under their own nickname; a store
+  sharing its own product posts as the store ("publication de boutique"), only in a category
+  community (`communities.product_category_code`) and at most `store_product_posts_per_day` per
+  community per day; never a paid boost. The post's card is the product's live card (today's
+  price and stock); the title is the product's name unless the member wrote one.
 - Counters (community post_count, comment/view counts) and scores change in the same
   transaction as the action. Status changes go through apply_post_status so counters
   stay right (moderation uses it too).
@@ -16,29 +25,49 @@
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from redis.asyncio import Redis
 from sqlalchemy import Select, and_, func, not_, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError, ValidationFailedError
+from app.core.rate_limit import RateLimitedError
+from app.models.catalogue import Product
 from app.models.community import Community, Post, PostKind, PostView, Reaction
 from app.models.identity import Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services.auth import ForbiddenError
+from app.services.catalogue.visibility import get_public_product, owns_store
 from app.services.claims import ConflictError
 from app.services.community import filters, limits
 from app.services.community.media import MediaService
 from app.services.community.present import active_staff, paginate
 from app.services.community.ranking import Weights, load_weights, rescore_post
+from app.services.community.shared_disputes import (
+    SHARED_KIND,
+    Shareable,
+    already_shared,
+    claim_to_share,
+    tell_other_side,
+)
 from app.services.settings import get_setting
 
 AUTHOR_DELETED = "deleted_by_author"
+PRODUCT_KIND = "shared_product"  # COM-4
+PRODUCT_CARDS = ("big", "mini")
+
+
+class StoreProductPostLimitError(RateLimitedError):
+    """429 store_product_post_limit: this store already shared products here today."""
+
+    code = "store_product_post_limit"
+
 
 # ---------- helpers shared with comments ----------
 
@@ -150,6 +179,18 @@ class PostInput:
     price: Decimal | None = None
     store_profile_id: uuid.UUID | None = None
     language: str | None = None
+    case_number: str | None = None  # kind shared_dispute: the public dispute to share
+    product_id: uuid.UUID | None = None  # kind shared_product: the product to share
+    product_card: str | None = None  # kind shared_product: big | mini
+
+
+@dataclass
+class SharedProduct:
+    """What kind shared_product shares: the product, and the store it is posted as (the poster's
+    own store when the product is theirs, else None: their own nickname)."""
+
+    product: Product
+    store: Profile | None
 
 
 class PostService:
@@ -222,8 +263,23 @@ class PostService:
         kind = await self.s.get(PostKind, data.kind)
         if kind is None or not kind.active:
             raise ValidationFailedError(f"unknown post kind: {data.kind}", code="invalid_kind")
+        shared = await self._shared(user, community, data) if kind.code == SHARED_KIND else None
+        if shared is None and data.case_number:
+            raise ValidationFailedError(
+                "only a post that shares a dispute has a case number",
+                code="case_number_not_allowed",
+            )
+        product: SharedProduct | None = None
+        if kind.code == PRODUCT_KIND:
+            product = await self._shared_product(user, community, data)
+        elif data.product_id is not None or data.product_card is not None:
+            raise ValidationFailedError(
+                "only a post that shares a product has a product", code="product_not_allowed"
+            )
         store = None
-        if data.store_profile_id is not None:
+        if product is not None:
+            store = product.store
+        elif data.store_profile_id is not None:
             store = await owned_store(self.s, user, data.store_profile_id)
         if kind.store_only and store is None:
             raise ForbiddenError(
@@ -234,11 +290,19 @@ class PostService:
             raise ValidationFailedError(
                 "only store posts can have a price", code="price_not_allowed"
             )
-        title, body = data.title.strip(), (data.body or "").strip()
+        typed_title, body = data.title.strip(), (data.body or "").strip()
+        title = typed_title or (shared.title if shared else "")
+        if not title and product is not None:
+            max_title = int(await get_setting(self.s, "community_title_max_chars"))
+            title = product.product.name[:max_title]
         await self._check_text_limits(title, body)
         max_media = int(await get_setting(self.s, "community_media_per_post"))
         media = await self.media.attachable(user, data.media_ids, max_media)
-        check = await filters.ensure_allowed(self.s, title=title, body=body)
+        # The dispute's own public title is already masked: only what the member wrote is checked.
+        written = bool(typed_title) or not (shared or product)  # else the title is not theirs
+        check = await filters.ensure_allowed(
+            self.s, title=typed_title if written else None, body=body
+        )
         if self.redis is not None:
             await limits.check_posting(self.s, self.redis, user, "post")
 
@@ -253,19 +317,119 @@ class PostService:
             price=data.price,
             language=data.language or detect_language(f"{title}\n{body}"),
             mentions=check.mentions or None,
+            shared_claim_id=shared.claim.id if shared else None,
+            shared_product_id=product.product.id if product else None,
+            product_card=data.product_card if product else None,
             last_activity_at=now,
         )
-        self.s.add(post)
-        await self.s.flush()
+        await self._flush_new(post, community, shared)
         await self.s.refresh(post)
         self.media.attach(media, post_id=post.id)
         rescore_post(post, await self.weights())
         await adjust_community_posts(self.s, community.id, 1)
         if store is not None and media:
             await self.media.index_store_photos(media, store, user)
+        if shared is not None:
+            await tell_other_side(
+                self.s, shared.claim, post, user, shared.poster_role, community.slug
+            )
         self.s.add(OutboxJob(job_type="community.post_created", payload={"post_id": str(post.id)}))
         await self.s.flush()
         return post
+
+    async def _shared(self, user: User, community: Community, data: PostInput) -> Shareable:
+        """Kind shared_dispute: the dispute to share, after the rules of the kind."""
+        if data.store_profile_id is not None:
+            raise ValidationFailedError(
+                "a shared dispute is posted under your own nickname, not as a store",
+                code="store_not_allowed",
+            )
+        if data.media_ids:
+            raise ValidationFailedError(
+                "a shared dispute has no photo of its own: its masked proofs are in the card",
+                code="media_not_allowed",
+            )
+        if not (data.case_number or "").strip():
+            raise ValidationFailedError(
+                "say which dispute to share (case_number)", code="case_number_required"
+            )
+        return await claim_to_share(self.s, user, community, data.case_number or "")
+
+    async def _shared_product(
+        self, user: User, community: Community, data: PostInput
+    ) -> SharedProduct:
+        """Kind shared_product: the product to share, after the rules of the kind."""
+        if data.product_id is None:
+            raise ValidationFailedError(
+                "say which product to share (product_id)", code="product_required"
+            )
+        if data.product_card not in PRODUCT_CARDS:
+            raise ValidationFailedError(
+                "choose the card: big or mini (product_card)", code="product_card_required"
+            )
+        product = await get_public_product(self.s, data.product_id)
+        owner = await owns_store(self.s, user, product.profile_id)
+        if data.store_profile_id is not None and (
+            not owner or data.store_profile_id != product.profile_id
+        ):
+            raise ValidationFailedError(
+                "a product is shared as its own store, or under your own nickname",
+                code="store_not_allowed",
+            )
+        if not owner:
+            return SharedProduct(product, None)
+        # A store's own product: category communities only, a few a day (never a paid boost).
+        if community.product_category_code is None:
+            raise ConflictError(
+                "a store shares its products in the category communities (Fashion, Beauté...), "
+                "not in the help communities",
+                code="not_a_category_community",
+            )
+        cap = int(await get_setting(self.s, "store_product_posts_per_day"))
+        now = datetime.now(UTC)
+        recent = list(
+            await self.s.scalars(
+                select(Post.created_at)
+                .where(
+                    Post.community_id == community.id,
+                    Post.store_profile_id == product.profile_id,
+                    Post.kind == PRODUCT_KIND,
+                    Post.created_at > now - timedelta(days=1),
+                )
+                .order_by(Post.created_at)
+            )
+        )
+        if cap <= 0 or len(recent) >= cap:
+            wait = int((recent[0] + timedelta(days=1) - now).total_seconds()) if recent else 86_400
+            raise StoreProductPostLimitError(
+                f"this store already shared {cap} product(s) here today",
+                retry_after_seconds=max(wait, 1),
+            )
+        return SharedProduct(product, await owned_store(self.s, user, product.profile_id))
+
+    async def _flush_new(self, post: Post, community: Community, shared: Shareable | None) -> None:
+        """Adds and saves the new post. Sharing a dispute twice at once loses to the unique index:
+        the loser gets the same 409 already_shared as a later one (the failed insert is undone
+        in its own savepoint, so the post never stays half-added in the session)."""
+        if shared is None:
+            self.s.add(post)
+            await self.s.flush()
+            return
+        try:
+            async with self.s.begin_nested():
+                self.s.add(post)
+                await self.s.flush()
+        except IntegrityError as exc:
+            existing = await self.s.scalar(
+                select(Post.id).where(
+                    Post.community_id == community.id,
+                    Post.shared_claim_id == shared.claim.id,
+                    Post.removed_at.is_(None),
+                )
+            )
+            if existing is None:
+                raise
+            raise already_shared(existing) from exc
 
     async def edit(
         self,

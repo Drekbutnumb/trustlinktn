@@ -17,6 +17,9 @@ export interface AppPageProps {
   titleLead?: ReactNode;
   /** Small words next to the title (e.g. the live label of the home). */
   titleExtra?: ReactNode;
+  /** The page has its own `h1` (a profile's or a store's name in its hero): the row keeps only the
+   * lead, the extra and the controls. `title` still names the page for the browser's tab. */
+  titleHidden?: boolean;
   /** The right column (home: "Mes litiges", stores to follow, communities). None = one wide column. */
   aside?: ReactNode;
   /** Width of the main column when there is no right column (Vérifier, a thread: 960px). */
@@ -38,7 +41,15 @@ const ROW_LINE =
  * The language pill, the theme switch and the bell sit at the end of the title row, or at the
  * top of the right column when there is one (as drawn: same height, same line).
  */
-export function AppPage({ title, titleLead, titleExtra, aside, narrow, children }: AppPageProps) {
+export function AppPage({
+  title,
+  titleLead,
+  titleExtra,
+  titleHidden,
+  aside,
+  narrow,
+  children,
+}: AppPageProps) {
   const t = useTranslations("shell.controls");
   const frame = useFrame();
   const controls = (
@@ -56,7 +67,9 @@ export function AppPage({ title, titleLead, titleExtra, aside, narrow, children 
       <div className={cn("flex min-h-10 items-center justify-between gap-4 pb-3.5", ROW_LINE)}>
         <div className={cn("flex min-w-0 gap-3", titleLead ? "items-center" : "items-baseline")}>
           {titleLead}
-          <h1 className="m-0 font-display text-[24px] font-bold tracking-[-0.02em]">{title}</h1>
+          {titleHidden ? null : (
+            <h1 className="m-0 font-display text-[24px] font-bold tracking-[-0.02em]">{title}</h1>
+          )}
           {titleExtra}
         </div>
         {/* With a right column the controls live on top of it; it is hidden under 1180px. */}

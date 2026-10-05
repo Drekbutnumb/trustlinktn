@@ -12,6 +12,9 @@ for an admin retry ("failing" in the admin dashboard).
 Job types without a handler (e.g. a hypothetical "store.renamed" written before
 its worker function exists) are "parked": they wait in the table until one is
 registered. claim.submitted has a handler (AI claim analysis, ai/events.py).
+
+A job whose payload carries `run_after` (an ISO time) is held until then (quiet hours, see
+services/preferences).
 """
 
 import functools
@@ -21,13 +24,17 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import DateTime, cast, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.system import OutboxJob
+from app.services.account_data.events import OUTBOX as _ACCOUNT_DATA_OUTBOX
 from app.services.ai.events import OUTBOX as _AI_OUTBOX
+from app.services.catalogue.events import OUTBOX as _CATALOGUE_OUTBOX
 from app.services.community.events import OUTBOX as _COMMUNITY_OUTBOX
 from app.services.email_verification import OUTBOX as _EMAIL_OUTBOX
+from app.services.preferences.events import OUTBOX as _NOTIFICATION_OUTBOX
+from app.services.saved_alerts.events import OUTBOX as _SAVED_ALERTS_OUTBOX
 
 logger = logging.getLogger(__name__)
 
@@ -52,9 +59,20 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
 # Module events (each module owns its job types).
 HANDLERS.update(_COMMUNITY_OUTBOX)
 HANDLERS.update(_AI_OUTBOX)
+HANDLERS.update(_CATALOGUE_OUTBOX)
 HANDLERS.update(_EMAIL_OUTBOX)
+HANDLERS.update(_NOTIFICATION_OUTBOX)
+HANDLERS.update(_SAVED_ALERTS_OUTBOX)
+HANDLERS.update(_ACCOUNT_DATA_OUTBOX)
 
 Enqueue = Callable[..., Awaitable[Any]]
+
+
+def _due():
+    """A job whose payload has a `run_after` (an ISO time) waits in the table until then (a
+    notification held for the end of someone's quiet hours); the others are due at once."""
+    run_after = OutboxJob.payload["run_after"].astext
+    return or_(run_after.is_(None), cast(run_after, DateTime(timezone=True)) <= func.now())
 
 
 async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) -> int:
@@ -65,6 +83,7 @@ async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) ->
                 OutboxJob.dispatched_at.is_(None),
                 OutboxJob.job_type.in_(HANDLERS),
                 or_(OutboxJob.last_error.is_(None), OutboxJob.attempts < MAX_ATTEMPTS),
+                _due(),
             )
             .order_by(OutboxJob.created_at)
             .limit(batch)

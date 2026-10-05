@@ -1,0 +1,316 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Icon } from "@/components/ui";
+import { Link } from "@/i18n";
+import { ApiError } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+
+import {
+  getComment,
+  hideComment,
+  pinComment,
+  reactComment,
+  report,
+  translate,
+  type Comment,
+} from "../api";
+import { isMeToo, looksForeign, REPORT_REASONS, tagsOf, type Tag } from "../rules";
+import { Composer } from "./Composer";
+import { Chip, initials, nameOf, Picture, useAgo, type PostCtx } from "./parts";
+
+const TAG_TONE: Record<Tag, "warn" | "seller" | "ok" | "plain"> = {
+  accepted: "ok",
+  pinned: "plain",
+  store: "seller",
+  reporter: "warn",
+  author: "plain",
+  animateur: "warn",
+};
+
+/** One comment and its replies: who, the facts it says, Utile / Répondre / Traduire, the menu. */
+export function CommentItem({
+  comment,
+  ctx,
+  boxed = false,
+}: {
+  comment: Comment;
+  ctx: PostCtx;
+  /** The store's pinned reply, shown inside the post (drawing). */
+  boxed?: boolean;
+}) {
+  const t = useTranslations("post.comment");
+  const errors = useTranslations("errors.codes");
+  const locale = useLocale();
+  const ago = useAgo();
+  const [c, setC] = useState(comment);
+  const [upvoted, setUpvoted] = useState(comment.viewer.upvoted);
+  const [replying, setReplying] = useState(false);
+  const [menu, setMenu] = useState<null | "menu" | "report" | "hide">(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [tr, setTr] = useState<string | null | undefined>(undefined);
+  const { post } = ctx;
+
+  if (c.status === "hidden" || c.status === "removed" || !c.author) {
+    return (
+      <div
+        className="rounded-lg border border-dashed border-line px-4 py-3 text-[13px] text-muted"
+        data-testid="comment-hidden"
+      >
+        {t("hidden")}
+      </div>
+    );
+  }
+
+  const name = nameOf(c.author);
+  const tags = tagsOf({
+    authorId: c.author.user_id ?? null,
+    authorName: name,
+    postAuthorId: post.author.user_id ?? null,
+    animateurs: ctx.animateurs,
+    disputeSide: c.dispute_side ?? null,
+    isStore: c.author.kind === "store",
+    accepted: c.is_accepted,
+    pinned: c.pinned,
+  });
+  const upvotes = c.counts.upvotes + (upvoted ? 1 : 0) - (comment.viewer.upvoted ? 1 : 0);
+  const meToo = post.shared_dispute !== null && !c.dispute_side && isMeToo(c.body);
+  const canAccept =
+    post.kind === "question" && post.viewer.is_author && !c.viewer.is_author && c.depth === 0;
+  const fail = (e: unknown) =>
+    setNotice(
+      e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed"),
+    );
+
+  const toggleUseful = async () => {
+    const on = !upvoted;
+    setUpvoted(on);
+    await reactComment(c.id, on).catch((e: unknown) => {
+      setUpvoted(!on);
+      fail(e);
+    });
+  };
+  const doTranslate = async () => {
+    if (tr !== undefined) return setTr(undefined);
+    setTr(null);
+    const out = await translate(c.body, locale).catch(() => null);
+    setTr(out ?? "");
+  };
+  const moreReplies = async () => {
+    const full = await getComment(c.id, ctx.sort).catch(() => null);
+    if (full) setC(full);
+  };
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg border bg-panel px-4 py-3",
+        boxed ? "border-seller/60" : "border-line",
+        c.is_accepted && "border-ok-line",
+      )}
+      data-testid="comment"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-7 place-items-center rounded-full text-[11.5px] font-bold",
+            c.author.kind === "store" ? "bg-panel2 text-seller" : "bg-panel2 text-text",
+          )}
+        >
+          {initials(name)}
+        </span>
+        <strong className={cn("text-[13.5px]", c.author.kind === "store" && "text-seller")}>
+          {name}
+        </strong>
+        {tags.map((tag) => (
+          <Chip key={tag} tone={TAG_TONE[tag]}>
+            {t(`tags.${tag}`)}
+          </Chip>
+        ))}
+        <span className="font-mono text-[11.5px] text-muted">{ago(c.created_at, ctx.now)}</span>
+        <span className="flex-1" />
+        {ctx.signedIn && !c.viewer.is_author ? (
+          <button
+            type="button"
+            aria-label={t("menu")}
+            aria-expanded={menu !== null}
+            onClick={() => setMenu(menu ? null : "menu")}
+            className="grid size-7 place-items-center rounded-md border-0 bg-transparent text-muted hover:bg-panel2"
+          >
+            <Icon name="more" size={16} />
+          </button>
+        ) : null}
+      </div>
+
+      <p className="mt-1.5 mb-0 text-[14.5px] leading-[1.55] whitespace-pre-line">{c.body}</p>
+      {tr !== undefined ? (
+        <p
+          className="mt-1.5 mb-0 border-s-2 border-line ps-3 text-[13.5px] text-text-soft"
+          data-testid="translation"
+        >
+          {tr === null ? t("translating") : tr || t("noTranslation")}
+        </p>
+      ) : null}
+      {c.media.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {c.media.map((m) => (
+            <Picture key={m.id} url={m.thumb_url ?? m.url} masked={m.check?.state === "masked"} />
+          ))}
+        </div>
+      ) : null}
+      {meToo ? (
+        <p className="mt-2 mb-0 text-[12.5px] text-muted" data-testid="me-too">
+          {t("meToo")}{" "}
+          <Link href={ROUTES.newClaim} className="font-bold text-text">
+            {t("file")} ›
+          </Link>
+        </p>
+      ) : null}
+
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-[12.5px]">
+        <button
+          type="button"
+          aria-pressed={upvoted}
+          disabled={!ctx.signedIn || c.viewer.is_author}
+          onClick={() => void toggleUseful()}
+          className={cn(
+            "inline-flex h-7 items-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-bold text-text-soft hover:bg-panel2 disabled:opacity-60",
+            upvoted && "text-green",
+          )}
+        >
+          <Icon name="check" size={13} /> {t("useful", { n: upvotes })}
+        </button>
+        {ctx.signedIn ? (
+          <button
+            type="button"
+            onClick={() => setReplying(!replying)}
+            className="inline-flex h-7 items-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-bold text-text-soft hover:bg-panel2"
+          >
+            <Icon name="message" size={13} /> {t("reply")}
+          </button>
+        ) : null}
+        {looksForeign(c.body, locale) ? (
+          <button
+            type="button"
+            onClick={() => void doTranslate()}
+            className="h-7 rounded-md border-0 bg-transparent px-1.5 font-bold text-text-soft hover:bg-panel2"
+          >
+            {tr !== undefined ? t("hideTranslation") : t("translate")}
+          </button>
+        ) : null}
+        {canAccept ? (
+          <button
+            type="button"
+            onClick={() => void ctx.onAccept(c.is_accepted ? null : c.id)}
+            className="ms-auto h-7 rounded-md border border-ok-line bg-transparent px-2 font-bold text-green"
+            data-testid="accept-answer"
+          >
+            {c.is_accepted ? t("unaccept") : t("accept")}
+          </button>
+        ) : null}
+      </div>
+
+      {menu ? (
+        <div className="mt-2 rounded-md border border-line bg-bg p-2 text-[13px]" role="group">
+          {menu === "menu" ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={MENU_BTN} onClick={() => setMenu("report")}>
+                {t("report")}
+              </button>
+              {ctx.isAnimateur ? (
+                <>
+                  <button
+                    type="button"
+                    className={MENU_BTN}
+                    onClick={async () => {
+                      await pinComment(c.id, !c.pinned).then(
+                        () => setC({ ...c, pinned: !c.pinned }),
+                        fail,
+                      );
+                      setMenu(null);
+                    }}
+                  >
+                    {c.pinned ? t("unpin") : t("pin")}
+                  </button>
+                  <button type="button" className={MENU_BTN} onClick={() => setMenu("hide")}>
+                    {t("hide")}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <p className="m-0 mb-2 text-muted">
+                {menu === "report" ? t("reportWhy") : t("hideWhy")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {REPORT_REASONS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={MENU_BTN}
+                    onClick={async () => {
+                      const run =
+                        menu === "report" ? report("comment", c.id, r) : hideComment(c.id, r);
+                      await run.then(
+                        () =>
+                          menu === "report"
+                            ? setNotice(t("reported"))
+                            : setC({ ...c, status: "hidden" }),
+                        fail,
+                      );
+                      setMenu(null);
+                    }}
+                  >
+                    {t(`reasons.${r}`)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
+      {notice ? <p className="mt-2 mb-0 text-[12.5px] text-muted">{notice}</p> : null}
+
+      {replying ? (
+        <div className="mt-2">
+          <Composer
+            postId={post.id}
+            parentId={c.id}
+            me={null}
+            onPosted={(r) => {
+              setReplying(false);
+              setC((prev) => ({ ...prev, replies: [...(prev.replies ?? []), r] }));
+            }}
+          />
+        </div>
+      ) : null}
+
+      {(c.replies ?? []).length > 0 ? (
+        <ul className="m-0 mt-3 flex list-none flex-col gap-2 border-s-2 border-line2 p-0 ps-3">
+          {(c.replies ?? []).map((r) => (
+            <li key={r.id}>
+              <CommentItem comment={r} ctx={ctx} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {c.more_replies > 0 ? (
+        <button
+          type="button"
+          onClick={() => void moreReplies()}
+          className="mt-2 h-7 rounded-md border-0 bg-transparent px-1.5 text-[12.5px] font-bold text-text"
+        >
+          {t("moreReplies", { n: c.more_replies })}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+const MENU_BTN =
+  "h-8 rounded-md border border-line bg-transparent px-2.5 text-[12.5px] font-bold text-text hover:bg-panel2";

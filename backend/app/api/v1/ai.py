@@ -19,7 +19,8 @@ router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
 # =====================================================================================
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import Depends, Request
@@ -261,6 +262,42 @@ class ClaimHelperIn(BaseModel):
     target_hint: str | None = Field(
         default=None, max_length=512, description="store link / delivery company (optional)"
     )
+    # What the window already holds (all optional): `missing` only lists what is really missing.
+    type: str | None = Field(
+        default=None, max_length=32, description="the claim type the person picked (optional)"
+    )
+    incident_date: date | None = Field(default=None, description="the date field, if filled")
+    amount: Decimal | None = Field(default=None, ge=0, description="the amount field, if filled")
+    platform: str | None = Field(default=None, max_length=32, description="the platform, if known")
+    carrier_code: str | None = Field(
+        default=None, max_length=32, description="to_delivery: the delivery company, if chosen"
+    )
+    evidence_kinds: list[str] | None = Field(
+        default=None,
+        max_length=20,
+        description="the evidence kinds of the files uploaded so far (null: say nothing about "
+        "the proofs, no evidence check)",
+    )
+    photos: int | None = Field(
+        default=None, ge=0, le=20, description="how many of those files are photos or screenshots"
+    )
+
+
+class ClaimHelperMissingOut(BaseModel):
+    """One thing the claim still lacks: the form field it goes to and a code (never text: the
+    page words it)."""
+
+    field: Literal["story", "incident_date", "amount", "platform", "carrier", "evidence"] = Field(
+        description="the claim window's field: story, incident_date, amount, platform, carrier "
+        "(the delivery company) or evidence (the proofs)"
+    )
+    code: str = Field(
+        description="date | amount | payment_method | platform | product | chat_confirmation | "
+        "received_item | other_side_answer | delivery_company | tracking | call_logs | "
+        "returned_parcel (the fact asked about), date_in_future, photo_required (no photo or "
+        "screenshot among the files), required_evidence (the picked type needs another kind of "
+        "proof)"
+    )
 
 
 class ClaimHelperTypeOut(BaseModel):
@@ -289,6 +326,10 @@ class AiClaimHelpOut(BaseModel):
     questions: list[str]  # missing facts to ask the user
     draft: ClaimHelperDraftOut
     engine: Engine
+    missing: list[ClaimHelperMissingOut] = Field(
+        description="per form field, what the claim still lacks, as codes (rules: also when the "
+        "AI is off); the window shows each as a chip that goes to the field"
+    )
 
 
 @router.post("/claim-helper", response_model=AiClaimHelpOut)
@@ -296,9 +337,27 @@ async def claim_helper(
     body: ClaimHelperIn, user: CurrentUser, session: DbSession, redis: RedisDep
 ) -> AiClaimHelpOut:
     """Turn a story into a claim draft (title, factual text, storyline, suggested type
-    and its required evidence) + questions about missing facts. Nothing is filed."""
+    and its required evidence) + questions about missing facts + `missing`: per form field what
+    the claim still lacks, as codes, judged against the fields and proofs the window already
+    holds (send them: `type`, `incident_date`, `amount`, `platform`, `carrier_code`,
+    `evidence_kinds`, `photos`). Rules-based, so it answers when the AI is off too. Nothing is
+    filed."""
     h = await ai_helpers.claim_helper(
-        session, redis, user, body.story, body.direction, body.target_hint
+        session,
+        redis,
+        user,
+        body.story,
+        body.direction,
+        body.target_hint,
+        known=ai_helpers.ClaimKnown(
+            type_code=body.type,
+            incident_date=body.incident_date,
+            amount=body.amount,
+            platform=body.platform,
+            carrier_code=body.carrier_code,
+            evidence_kinds=body.evidence_kinds,
+            photos=body.photos,
+        ),
     )
     await session.commit()
     d, ts = h.draft, h.draft.type_suggestion
@@ -321,6 +380,7 @@ async def claim_helper(
             label_words_found=d.label_words_found,
         ),
         engine=h.engine,
+        missing=[ClaimHelperMissingOut(field=m.field, code=m.code) for m in h.missing],
     )
 
 

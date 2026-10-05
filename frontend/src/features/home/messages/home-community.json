@@ -1,0 +1,293 @@
+{
+  "fr": {
+    "home": {
+      "community": {
+        "tabsAria": "Trier les publications",
+        "tabs": {
+          "for_you": "Pour vous",
+          "latest": "Récents",
+          "unanswered": "Sans réponse",
+          "following": "Suivis"
+        },
+        "title": "Communautés · {tab}",
+        "loading": "chargement…",
+        "count": "{n, plural, one {# publication} other {# publications}}",
+        "chipsAria": "Filtrer par communauté",
+        "all": "Toutes",
+        "error": "Les publications n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "empty": "Rien ici pour l'instant. Posez la première question.",
+        "more": "Voir plus de publications",
+        "open": {
+          "members": "{n, plural, one {# membre} other {# membres}}",
+          "animatedBy": "animée par {who}",
+          "posts": "publications cette semaine",
+          "replies": "réponses",
+          "newMembers": "nouveaux membres",
+          "open": "questions ouvertes",
+          "since": "Depuis votre dernière visite : {posts, plural, =0 {} one {# publication} other {# publications}}{replies, plural, =0 {} one { · # réponse} other { · # réponses}}",
+          "hidden": {
+            "reports": "Une publication est masquée : signalée par des membres, un modérateur décide.",
+            "animateur": "Une publication est masquée par l'animateur : un modérateur décide."
+          }
+        }
+      },
+      "post": {
+        "ago": {
+          "now": "à l'instant",
+          "minutes": "il y a {n} min",
+          "hours": "il y a {n} h",
+          "yesterday": "hier"
+        },
+        "verifiedStore": "Boutique vérifiée",
+        "in": "dans",
+        "accepted": "Réponse acceptée",
+        "unanswered": "Sans réponse",
+        "answers": "{n, plural, =0 {Répondre} one {# réponse} other {# réponses}}",
+        "comments": "{n, plural, =0 {Commenter} one {# commentaire} other {# commentaires}}",
+        "useful": "{n, plural, =0 {Utile} other {Utile · #}}",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "share": "Partager",
+        "copied": "Lien copié",
+        "open": "Ouvrir",
+        "pinned": "Épinglée",
+        "animateur": {
+          "menu": "Actions de l'animateur",
+          "pin": "Épingler en haut de la communauté",
+          "unpin": "Désépingler",
+          "hide": {
+            "personal_info": "Masquer : info personnelle visible",
+            "accusation": "Masquer : accuse quelqu'un",
+            "spam": "Masquer : publicité ou spam"
+          },
+          "hiddenLine": "Masquée en attendant la décision d'un modérateur."
+        }
+      },
+      "composer": {
+        "signedOut": "Une question avant d'acheter ? Les membres répondent avec ce qu'ils savent.",
+        "signIn": "Se connecter pour poser une question",
+        "communityLabel": "Communauté",
+        "kindAria": "Type de publication",
+        "kind": {
+          "question": "Question",
+          "discussion": "Discussion"
+        },
+        "asWho": "Vous publiez en tant que <strong>{who}</strong>",
+        "titleLabel": "Titre",
+        "titlePh": {
+          "question": "Ex. : Quelqu'un a déjà commandé chez… ?",
+          "discussion": "Ex. : Ce que j'ai appris en commandant en ligne"
+        },
+        "bodyLabel": "Détails",
+        "bodyPh": "Les détails : ce que vous savez déjà, ce que vous hésitez à faire.",
+        "quick": {
+          "store": "Cette boutique, quelqu'un connaît ?",
+          "size": "Une taille ?",
+          "delay": "Un délai ?"
+        },
+        "rule": "Des faits, pas d'étiquettes · ni numéro ni nom · @ pour citer une boutique",
+        "missing": "il manque : un titre",
+        "send": {
+          "question": "Poser la question",
+          "discussion": "Publier"
+        },
+        "error": "La publication n'est pas partie. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "community": {
+        "tabsAria": "ترتيب المنشورات",
+        "tabs": {
+          "for_you": "لك",
+          "latest": "الأحدث",
+          "unanswered": "دون رد",
+          "following": "المتابَعة"
+        },
+        "title": "المجتمعات · {tab}",
+        "loading": "جارٍ التحميل…",
+        "count": "{n, plural, zero {لا منشور} one {منشور واحد} two {منشوران} few {# منشورات} many {# منشورًا} other {# منشور}}",
+        "chipsAria": "تصفية حسب المجتمع",
+        "all": "الكل",
+        "error": "تعذّر تحميل المنشورات.",
+        "retry": "إعادة المحاولة",
+        "empty": "لا شيء هنا بعد. اطرح السؤال الأول.",
+        "more": "عرض منشورات أخرى",
+        "open": {
+          "members": "{n, plural, one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
+          "animatedBy": "ينشّطه {who}",
+          "posts": "منشورات هذا الأسبوع",
+          "replies": "ردود",
+          "newMembers": "أعضاء جدد",
+          "open": "أسئلة مفتوحة",
+          "since": "منذ زيارتك الأخيرة: {posts} منشور · {replies} رد",
+          "hidden": {
+            "reports": "منشور مُخفى: أبلغ عنه أعضاء، يقرر مشرف.",
+            "animateur": "منشور أخفاه المنشّط: يقرر مشرف."
+          }
+        }
+      },
+      "post": {
+        "ago": {
+          "now": "الآن",
+          "minutes": "منذ {n} د",
+          "hours": "منذ {n} س",
+          "yesterday": "أمس"
+        },
+        "verifiedStore": "متجر متحقَّق منه",
+        "in": "في",
+        "accepted": "إجابة مقبولة",
+        "unanswered": "دون رد",
+        "answers": "{n, plural, =0 {أجب} one {إجابة واحدة} two {إجابتان} few {# إجابات} many {# إجابة} other {# إجابة}}",
+        "comments": "{n, plural, =0 {علّق} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}",
+        "useful": "{n, plural, =0 {مفيد} other {مفيد · #}}",
+        "save": "حفظ",
+        "saved": "محفوظ",
+        "share": "مشاركة",
+        "copied": "نُسخ الرابط",
+        "open": "فتح",
+        "pinned": "مثبَّت",
+        "animateur": {
+          "menu": "إجراءات المنشّط",
+          "pin": "تثبيت في أعلى المجتمع",
+          "unpin": "إلغاء التثبيت",
+          "hide": {
+            "personal_info": "إخفاء: معلومة شخصية ظاهرة",
+            "accusation": "إخفاء: يتّهم شخصًا",
+            "spam": "إخفاء: إشهار أو رسائل مزعجة"
+          },
+          "hiddenLine": "مُخفى في انتظار قرار مشرف."
+        }
+      },
+      "composer": {
+        "signedOut": "سؤال قبل الشراء؟ الأعضاء يجيبون بما يعرفون.",
+        "signIn": "سجّل الدخول لطرح سؤال",
+        "communityLabel": "المجتمع",
+        "kindAria": "نوع المنشور",
+        "kind": {
+          "question": "سؤال",
+          "discussion": "نقاش"
+        },
+        "asWho": "تنشر باسم <strong>{who}</strong>",
+        "titleLabel": "العنوان",
+        "titlePh": {
+          "question": "مثال: هل طلب أحد من…؟",
+          "discussion": "مثال: ما تعلّمته من الطلب عبر الإنترنت"
+        },
+        "bodyLabel": "التفاصيل",
+        "bodyPh": "التفاصيل: ما تعرفه، وما تتردد في فعله.",
+        "quick": {
+          "store": "هذا المتجر، هل يعرفه أحد؟",
+          "size": "مقاس؟",
+          "delay": "مدة التوصيل؟"
+        },
+        "rule": "وقائع، لا أوصاف · لا رقم ولا اسم · @ للإشارة إلى متجر",
+        "missing": "ينقص: عنوان",
+        "send": {
+          "question": "اطرح السؤال",
+          "discussion": "انشر"
+        },
+        "error": "لم يُنشر المنشور. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "community": {
+        "tabsAria": "Sort the posts",
+        "tabs": {
+          "for_you": "For you",
+          "latest": "Recent",
+          "unanswered": "Unanswered",
+          "following": "Following"
+        },
+        "title": "Communities · {tab}",
+        "loading": "loading…",
+        "count": "{n, plural, one {# post} other {# posts}}",
+        "chipsAria": "Filter by community",
+        "all": "All",
+        "error": "The posts could not be loaded.",
+        "retry": "Try again",
+        "empty": "Nothing here yet. Ask the first question.",
+        "more": "See more posts",
+        "open": {
+          "members": "{n, plural, one {# member} other {# members}}",
+          "animatedBy": "animated by {who}",
+          "posts": "posts this week",
+          "replies": "replies",
+          "newMembers": "new members",
+          "open": "open questions",
+          "since": "Since your last visit: {posts, plural, =0 {} one {# post} other {# posts}}{replies, plural, =0 {} one { · # reply} other { · # replies}}",
+          "hidden": {
+            "reports": "A post is hidden: reported by members, a moderator decides.",
+            "animateur": "A post is hidden by the animateur: a moderator decides."
+          }
+        }
+      },
+      "post": {
+        "ago": {
+          "now": "just now",
+          "minutes": "{n} min ago",
+          "hours": "{n} h ago",
+          "yesterday": "yesterday"
+        },
+        "verifiedStore": "Verified store",
+        "in": "in",
+        "accepted": "Accepted answer",
+        "unanswered": "Unanswered",
+        "answers": "{n, plural, =0 {Answer} one {# answer} other {# answers}}",
+        "comments": "{n, plural, =0 {Comment} one {# comment} other {# comments}}",
+        "useful": "{n, plural, =0 {Useful} other {Useful · #}}",
+        "save": "Save",
+        "saved": "Saved",
+        "share": "Share",
+        "copied": "Link copied",
+        "open": "Open",
+        "pinned": "Pinned",
+        "animateur": {
+          "menu": "Animateur actions",
+          "pin": "Pin at the top of the community",
+          "unpin": "Unpin",
+          "hide": {
+            "personal_info": "Hide: personal detail visible",
+            "accusation": "Hide: accuses someone",
+            "spam": "Hide: advertising or spam"
+          },
+          "hiddenLine": "Hidden until a moderator decides."
+        }
+      },
+      "composer": {
+        "signedOut": "A question before you buy? Members answer with what they know.",
+        "signIn": "Sign in to ask a question",
+        "communityLabel": "Community",
+        "kindAria": "Kind of post",
+        "kind": {
+          "question": "Question",
+          "discussion": "Discussion"
+        },
+        "asWho": "You post as <strong>{who}</strong>",
+        "titleLabel": "Title",
+        "titlePh": {
+          "question": "E.g.: Has anyone ordered from…?",
+          "discussion": "E.g.: What I learned ordering online"
+        },
+        "bodyLabel": "Details",
+        "bodyPh": "The details: what you already know, what you are unsure about.",
+        "quick": {
+          "store": "This store, does anyone know it?",
+          "size": "A size?",
+          "delay": "A delivery time?"
+        },
+        "rule": "Facts, no labels · no number, no name · @ to quote a store",
+        "missing": "missing: a title",
+        "send": {
+          "question": "Ask the question",
+          "discussion": "Post"
+        },
+        "error": "The post didn't go through. Try again."
+      }
+    }
+  }
+}

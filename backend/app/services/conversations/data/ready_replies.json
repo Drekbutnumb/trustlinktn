@@ -1,0 +1,41 @@
+{
+  "_comment": "The ready replies a store starts with (MSG-5). {pseudo}, {commande} and {jour} stay as written: the page fills them in when the store picks a reply.",
+  "replies": [
+    {
+      "key": "available",
+      "title": {"fr": "Disponible", "ar": "متوفر", "en": "Available"},
+      "body": {
+        "fr": "Bonjour {pseudo}, oui, le produit est disponible. Je peux l'envoyer dès que vous commandez.",
+        "ar": "مرحبا {pseudo}، نعم المنتج متوفر. نرسله فور تأكيد طلبك.",
+        "en": "Hello {pseudo}, yes, the product is available. I can send it as soon as you order."
+      }
+    },
+    {
+      "key": "shipping",
+      "title": {"fr": "Délai de livraison", "ar": "مدة التوصيل", "en": "Delivery time"},
+      "body": {
+        "fr": "Bonjour {pseudo}, votre commande {commande} part sous 24 h. La livraison prend 2 à 3 jours.",
+        "ar": "مرحبا {pseudo}، طلبك {commande} يُشحن في ظرف 24 ساعة. التوصيل يستغرق من يومين إلى 3 أيام.",
+        "en": "Hello {pseudo}, your order {commande} ships within 24 hours. Delivery takes 2 to 3 days."
+      }
+    },
+    {
+      "key": "confirmed",
+      "title": {"fr": "Commande confirmée", "ar": "تأكيد الطلب", "en": "Order confirmed"},
+      "body": {
+        "fr": "Bonjour {pseudo}, votre commande {commande} est confirmée. Le livreur passera le {jour} : le paiement se fait à la livraison.",
+        "ar": "مرحبا {pseudo}، تم تأكيد طلبك {commande}. سيمر الموصّل يوم {jour} والدفع عند الاستلام.",
+        "en": "Hello {pseudo}, your order {commande} is confirmed. The courier comes on {jour}: you pay on delivery."
+      }
+    },
+    {
+      "key": "size_guide",
+      "title": {"fr": "Guide des tailles", "ar": "دليل المقاسات", "en": "Size guide"},
+      "body": {
+        "fr": "Bonjour {pseudo}, le guide des tailles est sur la fiche du produit. Dites-moi votre taille habituelle et je vous conseille.",
+        "ar": "مرحبا {pseudo}، دليل المقاسات موجود في صفحة المنتج. أخبرني بمقاسك المعتاد وأنصحك.",
+        "en": "Hello {pseudo}, the size guide is on the product page. Tell me your usual size and I will advise you."
+      }
+    }
+  ]
+}

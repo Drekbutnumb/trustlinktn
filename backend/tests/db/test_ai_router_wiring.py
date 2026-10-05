@@ -424,13 +424,14 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     assert claim.ai_checks["route"]["teacher_label"] == fasttrack.FAST_TRACK
     assert gemini.calls == 0  # the type was the reporter's: nothing to ask
 
-    # 3. No type given: the teacher reads another type than the local model -> left
-    #    for a moderator, with the reason.
+    # 3. No type given: the teacher reads another type than the local model -> no
+    #    fast-track (no "Revue finale"), with the reason; its required checks passed, so it
+    #    is public as "Non vérifié" (the type is optional, a moderator classifies it).
     untyped = await new_claim(api, buyer, 3, type=None)
     await read_by_teacher(session, untyped)
-    assert await analyze(session, untyped) == "checked"
+    assert await analyze(session, untyped) == "published_unverified"
     claim = await session.get(Claim, untyped, populate_existing=True)
-    assert claim.fast_tracked_at is None and claim.status == "submitted"
+    assert claim.fast_tracked_at is None and claim.unverified_published_at is not None
     assert claim.ai_checks["reasons"] == [
         "the external AI reads the claim type as paid_not_received"
     ]
@@ -441,22 +442,23 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     await read_by_teacher(session, agreed)
     assert await analyze(session, agreed) == "fast_tracked"
 
-    # 4. An image the external AI didn't read: left for a moderator.
+    # 4. An image the external AI didn't read: no fast-track, with the reason (the
+    #    required checks passed: public as "Non vérifié", the AI never gates publishing).
     partly = await new_claim(api, buyer, 5)
     await read_by_teacher(session, partly, skip=1)
-    assert await analyze(session, partly) == "checked"
+    assert await analyze(session, partly) == "published_unverified"
     claim = await session.get(Claim, partly, populate_existing=True)
     assert claim.ai_checks["reasons"] == ["1 image(s) not read by the external AI"]
 
-    # 5. The checks already leave it to a moderator: the teacher isn't asked anything
-    #    and its answer isn't counted as a disagreement.
+    # 5. The fast-track is off: the teacher isn't asked anything and its answer isn't
+    #    counted as a disagreement (the passed checks still publish it as "Non vérifié").
     await session.merge(Setting(key="ai_fast_track_enabled", value=False))
     await session.commit()
     calls = gemini.calls
     other, _ = await signup("22333333")  # (claims per reporter are rate limited)
     off = await new_claim(api, other, 6, type=None, title="Bag not as shown, again")
     await read_by_teacher(session, off)
-    assert await analyze(session, off) == "checked" and gemini.calls == calls
+    assert await analyze(session, off) == "published_unverified" and gemini.calls == calls
     route = (await routes(session, "fast_track"))[-1]
     assert (route["engine"], route["teacher_label"], route["agree"]) == ("teacher", None, None)
 

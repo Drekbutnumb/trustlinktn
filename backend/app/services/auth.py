@@ -25,6 +25,8 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
 from app.models.identity import Identifier
 from app.models.users import Device, OtpChallenge, Session, User
+from app.services.account.alerts import alert_new_device
+from app.services.account_data.pending import cancel_if_pending
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.settings import get_setting
@@ -52,6 +54,8 @@ class TokenPair:
     access_expires_in: int
     user: User
     is_new_user: bool = False
+    # This sign-in cancelled a pending account deletion (ACC-7): told once.
+    deletion_cancelled: bool = False
 
 
 @dataclass
@@ -243,6 +247,9 @@ class AuthService:
             self.s.add(user)
             await self.s.flush()
             await self.s.refresh(user)
+        # A deleted account cannot sign in; a sign-in before the due date cancels a pending
+        # deletion (ACC-7).
+        cancelled = await cancel_if_pending(self.s, user, now)
         # Suspended accounts still sign in: replying to claims and appealing are never
         # blocked. Routes pick what they allow (CurrentUser vs CurrentUserAllowSuspended).
         if user.status not in SIGN_IN_STATUSES:
@@ -252,6 +259,7 @@ class AuthService:
         device = await self._upsert_device(user.id, device_key, platform, user_agent, ip)
         pair = await self._new_session(user, device.id if device else None, uuid.uuid4())
         pair.is_new_user = is_new
+        pair.deletion_cancelled = cancelled
         return pair
 
     async def _sign_in_user(
@@ -263,11 +271,14 @@ class AuthService:
         ip: str | None,
     ) -> TokenPair:
         """A new session for an account already proven (password sign-in, password reset)."""
+        cancelled = await cancel_if_pending(self.s, user)  # ACC-7, as in `_sign_in`
         if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
         user.last_active_at = datetime.now(UTC)
         device = await self._upsert_device(user.id, device_key, platform, user_agent, ip)
-        return await self._new_session(user, device.id if device else None, uuid.uuid4())
+        pair = await self._new_session(user, device.id if device else None, uuid.uuid4())
+        pair.deletion_cancelled = cancelled
+        return pair
 
     # ---------- sessions ----------
 
@@ -285,6 +296,7 @@ class AuthService:
         device = await self.s.scalar(
             select(Device).where(Device.user_id == user_id, Device.device_key_hash == key_hash)
         )
+        is_new = device is None
         if device is None:
             device = Device(user_id=user_id, device_key_hash=key_hash, platform=platform)
             self.s.add(device)
@@ -292,6 +304,8 @@ class AuthService:
         device.ip_hash = self._ip_hash(ip)
         device.last_seen = datetime.now(UTC)
         await self.s.flush()
+        if is_new:  # ACC-6: a device never seen on this account tells her (not her first one)
+            await alert_new_device(self.s, user_id, device)
         return device
 
     async def _new_session(

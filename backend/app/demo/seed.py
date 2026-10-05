@@ -21,6 +21,7 @@ Then re-run the seed. The cheat sheet printed at the end lists the ids the demo 
 import argparse
 import asyncio
 import hashlib
+import io
 import re
 import sys
 import uuid
@@ -29,13 +30,23 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+from PIL import Image
 from sqlalchemy import select, text, update
 
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
+from app.demo.account import build_account
+from app.demo.market import COMMUNITY_CATEGORIES, build_market
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
+from app.demo.preferences import build_preferences
+from app.demo.profiles import build_profiles
+from app.demo.saved import build_saved
+from app.demo.saved_alerts import build_saved_alerts
+from app.demo.store_page import build_store_page
+from app.demo.store_settings import build_store_settings
+from app.demo.tickets import build_tickets
 from app.models.ai import AiModel, WatcherAlert
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.commerce import Carrier, CarrierRepresentative, Order
@@ -85,6 +96,11 @@ from app.services.trust_score import SIDES, TrustScoreService
 from app.storage import create_s3_client
 
 DATA_TABLES = [
+    "product_comments",
+    "product_alerts",
+    "product_events",
+    "product_variants",
+    "products",
     "assistant_messages",
     "ai_feedback",
     "ai_predictions",
@@ -155,6 +171,9 @@ STOLEN = [0, 2, 3, 4]  # product photos bestdeals copies from chic
 # When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
 # BestDeals renamed itself recently, the new shop just appeared.
 STORE_AGE_DAYS = {
+    "https://www.facebook.com/dar.rayhana.demo": 80,
+    "https://www.instagram.com/atelier.bois.sousse.demo/": 120,
+    "https://www.facebook.com/tech.monastir.demo": 160,
     CHIC: 420,
     BESTDEALS_OLD: 200,
     BESTDEALS: 35,
@@ -1032,6 +1051,8 @@ class Seeder:
         await ModerationService(self.s, self.crypto, self.redaction).approve(
             self.users["moderator"], claim.id, None, note, target_confirmed=True
         )
+        if claim.case_number:  # a public dispute: the moderator also checked the masking
+            await self.redaction.publish_claim(claim.id, self.users["moderator"])
 
     async def close(self, claim: Claim) -> None:
         await apply_claim_closed(self.s, self.redis, claim.id)
@@ -1132,6 +1153,32 @@ class Seeder:
                 .execution_options(synchronize_session=False)
             )
         await self.s.execute(text("ALTER TABLE claims ENABLE TRIGGER claims_guard"))
+        # The thread follows: the opening entry at filing, each later entry after the review,
+        # spread before now (the dispute page shows these dates). Same lift, entries trigger.
+        # (pending deferred checks fire first: a table with pending trigger events can't change)
+        entries_guard = "ALTER TABLE claim_entries {} TRIGGER claim_entries_immutable"
+        await self.s.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
+        await self.s.execute(text(entries_guard.format("DISABLE")))
+        for claim_id, ago in self.filed_ago.items():
+            filed = now - ago
+            reviewed = filed + min(timedelta(hours=5), ago / 2)
+            entry_ids = (
+                await self.s.scalars(
+                    select(ClaimEntry.id)
+                    .where(ClaimEntry.claim_id == claim_id)
+                    .order_by(ClaimEntry.created_at, ClaimEntry.id)
+                )
+            ).all()
+            step = (now - reviewed) / (len(entry_ids) + 1)
+            for i, entry_id in enumerate(entry_ids):
+                await self.s.execute(
+                    update(ClaimEntry)
+                    .where(ClaimEntry.id == entry_id)
+                    .values(created_at=filed if i == 0 else reviewed + step * i)
+                    .execution_options(synchronize_session=False)
+                )
+        await self.s.execute(text(entries_guard.format("ENABLE")))
+        await self.s.execute(text("SET CONSTRAINTS ALL DEFERRED"))
         await self.s.flush()
 
     async def watch(self) -> None:
@@ -1171,6 +1218,16 @@ class Seeder:
         "scene_fast_track",
         "scene_community",
         "scene_store_setup",
+        "scene_public_disputes",
+        "scene_market",
+        "scene_tickets",
+        "scene_store_page",
+        "scene_profiles",
+        "scene_account",
+        "scene_preferences",
+        "scene_saved",
+        "scene_saved_alerts",
+        "scene_store_settings",
     )
 
     async def scene_chic(self) -> None:
@@ -1795,7 +1852,13 @@ class Seeder:
         communities = CommunityService(self.s)
         for slug, name, icon, category, description in COMMUNITIES:
             await communities.create(
-                u["moderator"], slug, name, icon=icon, category=category, description=description
+                u["moderator"],
+                slug,
+                name,
+                icon=icon,
+                category=category,
+                description=description,
+                product_category_code=COMMUNITY_CATEGORIES.get(slug),  # stores share products here
             )
         members: dict[str, set[str]] = defaultdict(set)
         for who, slugs in COMMUNITY_FOLLOWS.items():
@@ -1971,6 +2034,132 @@ class Seeder:
             ("Step 14: fast-tracked claim waiting for final review", str(claim.id)),
             ("Step 14: the store's public lookup (tier under final review)", MONTRES),
         ]
+
+    async def scene_public_disputes(self) -> None:
+        """19. Public disputes (build map section 2): every claim against a store or a
+        delivery company is a public, masked thread once published, in one of three states.
+        Verified by a moderator: BestDeals, Chic, Mode Sfax (twice), ColisExpress (twice),
+        their files masked by the moderator. Revue finale: the fast-tracked Montres Sousse
+        claim (scene_fast_track). Non vérifié (this scene): a buyer in good standing files
+        about Promo Nabeul; every required check passes (the store's handle is in her chat
+        screenshot), but the amount she typed (the total with delivery) is not in the
+        screenshot and her photo went through an editor (a sign, not a proof), so the
+        confidence stays under the fast-track threshold: the claim goes public at once as
+        "Non vérifié", weight 0, its photos waiting for a moderator's masking."""
+        u = self.users
+        claim = await self.claim(
+            u["buyer_salma"],
+            {"type": "profile", "value": PROMO},
+            type_code="wrong_variant",
+            title="Sweat commandé en L, reçu en S",
+            text_="Commandit sweat noir taille L men el page, 79 DT w 7 DT livraison. "
+            "Jani taille S. Ba3atht photo mta3 l'étiquette w ma jawbounich.",
+            kinds=[
+                (
+                    "chat_screenshot",
+                    art.chat_screenshot(
+                        "promo.nabeul.demo",
+                        [
+                            ("me", "sweat noir taille L dispo?"),
+                            ("them", "ey L dispo, 79 DT + livraison 7 DT"),
+                            ("me", "jani taille S, chnoua el 7al?"),
+                        ],
+                        time="18:41",
+                    ),
+                ),
+                ("item_photo", _edited(art.product_photo(23, "SWEAT S"), "Snapseed 2.21")),
+            ],
+            amount="86.000",
+            days_ago=6,
+            filed_ago=timedelta(minutes=12),
+        )
+        outcome = await fasttrack.analyze_claim(self.s, claim.id, self.crypto, wait=False)
+        await self.s.refresh(claim)
+        if outcome != "published_unverified":
+            reasons = (claim.ai_checks or {}).get("reasons")
+            self.mismatches.append(f"Non vérifié: {outcome} ({reasons})")
+            return
+        self.unverified = claim
+        cases = {
+            "Non vérifié (Promo Nabeul)": claim,
+            "Revue finale (Montres Sousse)": getattr(self, "fast_tracked", None),
+            "Vérifié (BestDeals)": self.c1,
+            "Vérifié, résolu (Chic Store)": self.c5,
+            "Vérifié, issue du modérateur (Mode Sfax)": self.c4,
+            "Vérifié (ColisExpress)": self.unpaid,
+        }
+        self.report.append(
+            "Public disputes: "
+            + ", ".join(f"{c.case_number} {what}" for what, c in cases.items() if c is not None)
+        )
+        self.cheat += [
+            (f"Step 19: public dispute, {what}", f"GET /api/v1/public/disputes/{c.case_number}")
+            for what, c in cases.items()
+            if c is not None
+        ]
+        self.cheat.append(("Step 19: the public disputes feed", "GET /api/v1/public/disputes"))
+
+    async def scene_market(self) -> None:
+        """20. The Marché (build map section 6): products of open stores (fashion with colours and
+        sizes, cosmetics, furniture, a reconditioned phone), comments and one store answer that asks
+        to be paid first (flagged), a waiting list for a sold-out basket, products shared in the
+        category communities. Written by app/demo/market.py."""
+        await build_market(self, {"chic_owner": CHIC, "mode_owner": MODE, "promo_owner": PROMO})
+
+    async def scene_tickets(self) -> None:
+        """23. Tickets to the moderators (build map section 7b): the six tickets of the settings
+        drawing, three for buyer_amira and three for chic_owner, each with the platform's answer
+        (written by app/demo/tickets.py through the real services)."""
+        await build_tickets(self, {"chic": CHIC, "mode": MODE})
+
+    async def scene_store_page(self) -> None:
+        """24. The store page (build map section 8a, SPG-1…6): Chic Store's page with 3 pinned
+        products and its own block order, a follower who asked to hear of new products, and a short
+        name for every verified store (app/demo/store_page.py). The facts record, the reviews and
+        the disputes it shows come from the scenes before."""
+        await build_store_page(self, {"chic": CHIC, "mode": MODE})
+
+    async def scene_profiles(self) -> None:
+        """25. The buyer profile (build map section 8a, ACC-1 / ACC-2): Amira's line, tint and both
+        switches on, Youssef's with both off, and the stores that looked at Amira ("Qui a regardé":
+        Chic Store, Tech Monastir, Atelier Bois Sousse, and Tech Monastir's buyer check). Written by
+        app/demo/profiles.py through the real services; after the Marché, it needs her orders."""
+        await build_profiles(self)
+
+    async def scene_account(self) -> None:
+        """26. The account and its security (build map section 8b, ACC-3 / ACC-6): Amira's two
+        devices signed in (an Android phone, an older laptop), the sign-in alert on and her
+        e-mail still to confirm, so the settings page shows "compte protégé 3 sur 4"
+        (app/demo/account.py)."""
+        await build_account(self)
+
+    async def scene_preferences(self) -> None:
+        """27. Notification choices and saved addresses (build map section 8b, ACC-4 / ACC-5):
+        Amira's two delivery addresses (Sfax default, Tunis) and her default word, her quiet hours
+        22 h to 7 h and one group of notifications switched off (app/demo/preferences.py)."""
+        await build_preferences(self)
+
+    async def scene_saved(self) -> None:
+        """28. The saved page (build map section 8c, SAV-1 / SAV-2): Amira keeps three products (the
+        dress whose price dropped, the watch back in stock, a tray with a note), a post with a
+        note, Chic Store, one public dispute that moved; two lists, "Cadeaux" and "Pour la
+        maison" (app/demo/saved.py). After the Marché and the public disputes."""
+        await build_saved(self)
+
+    async def scene_saved_alerts(self) -> None:
+        """29. The saved page's alerts and the store's extras (build map section 8c, SAV-3 /
+        SAV-4): Amira's saved searches ("robe lin" with two new results), Chic Store's "Prix à
+        suivre" (two Mode Sfax products, the jeans' price down) and the week's saves of its own
+        products; the daily price alerts run once (app/demo/saved_alerts.py). After the Marché,
+        it needs its products."""
+        await build_saved_alerts(self)
+
+    async def scene_store_settings(self) -> None:
+        """31. A store's settings (build map section 8b-2, ACC-8): no store paused or closed (the
+        presenter does it live); the morning summary runs once, so the stores with something
+        waiting have it in the bell (app/demo/store_settings.py). After the orders and the
+        questions."""
+        await build_store_settings(self)
 
     def who(self, name: str) -> User:
         return self.users[WHO[name]]
@@ -2269,6 +2458,16 @@ class Seeder:
         return created.order
 
 
+def _edited(data: bytes, software: str) -> bytes:
+    """The same picture saved again by a photo editor (EXIF Software): a sign, not a proof."""
+    img = Image.open(io.BytesIO(data))
+    exif = Image.Exif()
+    exif[0x0131] = software  # Software
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=90, exif=exif)
+    return buf.getvalue()
+
+
 def _step(item: tuple[str, str]) -> int:
     """Cheat sheet order: by demo-script step."""
     m = re.match(r"Step (\d+)", item[0])
@@ -2314,6 +2513,7 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
     print("        mode.sfax.demo (Facebook), electro.bizerte.demo (Facebook, unverified),")
     print("        promo.nabeul.demo (Facebook, verified, reposts a Chic photo in Fashion),")
     print("        montres.sousse.demo (Instagram, a fast-tracked claim under final review)")
+    print("        dar.rayhana.demo, atelier.bois.sousse.demo, tech.monastir.demo (Marché stores)")
     print("Communities:", ", ".join(slug for slug, *_ in COMMUNITIES))
     for line in report:
         print(" -", line)

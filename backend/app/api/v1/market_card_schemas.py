@@ -1,0 +1,99 @@
+"""The Marché's product card (CAT-6): shared by the Marché routes (market.py), the product page and
+the cards of community posts that share a product (community_schemas.py, COM-4).
+
+No imports from other API modules: community_schemas imports this file, not the other way round.
+
+Wording: facts only. A price is what the product costs, a total is price + delivery (what is given
+to the delivery person: no money passes through the site), a tier describes the evidence state of
+the store (never a verdict), "sold out" is a stock fact.
+"""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class MarketPhotoOut(BaseModel):
+    id: uuid.UUID
+    url: str  # short-lived link
+    thumb_url: str | None
+    width: int | None
+    height: int | None
+
+
+class MarketStoreOut(BaseModel):
+    """The store that sells: a public entity (never its owner)."""
+
+    profile_id: uuid.UUID
+    name: str
+    slug: str | None  # the store page: /stores/<slug>
+    # How its ownership was verified: "social" (a code on its page elsewhere) or "native" (born on
+    # TrustLinkTN). Always set on the Marché: only verified stores sell.
+    verification_kind: Literal["social", "native"] | None
+    # The public evidence-state tier (GET /reference): describes the evidence, never the store.
+    tier: str
+
+
+class MarketColourOut(BaseModel):
+    code: str  # a colour option value (GET /reference/catalogue)
+    hex: str | None
+
+
+class MarketSizeOut(BaseModel):
+    axis: str  # size_clothes | size_shoes | ...
+    code: str
+    in_stock: bool  # false = sold out in this size (struck on the card)
+
+
+class MarketDeliveryOut(BaseModel):
+    """What delivery to the reader's governorate costs for this product. `total` = price now + fee,
+    the amount given to the delivery person (paid at delivery only)."""
+
+    governorate: str
+    delivered: bool  # false: the store does not deliver this product there (it can't be ordered)
+    fee: Decimal | None
+    total: Decimal | None
+    delay_days: int | None
+
+
+class MarketPriceDropOut(BaseModel):
+    """The price was lowered: "99 → 89 DT le 28/09" (the mark stays `market_price_drop_days`)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: Decimal = Field(alias="from")
+    to: Decimal
+    at: datetime
+
+
+class MarketCardViewerOut(BaseModel):
+    """The signed-in reader's own state (all false when signed out)."""
+
+    saved: bool = False
+    alert: bool = False  # waiting for it to come back ("me prévenir")
+    is_owner: bool = False  # their own product: "Votre produit", "Modifier"
+
+
+class MarketCardOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    price: Decimal
+    promo_price: Decimal | None  # only while the promotion lasts
+    currency: str
+    photos: list[MarketPhotoOut]  # the first 4
+    store: MarketStoreOut
+    category_code: str
+    condition_code: str
+    colours: list[MarketColourOut]  # in stock
+    sizes: list[MarketSizeOut]
+    sold_out: bool
+    # false while the store is paused (or closed): the product shows, nothing can be ordered
+    orderable: bool
+    delivery: MarketDeliveryOut | None  # null without a governorate (no totals then)
+    comments: int  # visible comments and questions
+    price_drop: MarketPriceDropOut | None
+    published_at: datetime | None
+    viewer: MarketCardViewerOut

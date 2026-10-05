@@ -6,7 +6,7 @@ both import from here. Change a shape only as the lead, then save openapi.json a
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -159,6 +159,12 @@ class StoreDeliveryIn(BaseModel):
     south_fee: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=3)
     default_delay_days: int | None = Field(default=None, ge=0, le=30)
     zones: list[DeliveryZoneIO] = []  # per_governorate plan: one line per governorate
+    # What a bigger parcel adds to the fee, by parcel size code (parcel_sizes):
+    # {"medium": "3.000", "large": "15.000"}. A size left out adds nothing. The quote adds it for
+    # a product of that size.
+    parcel_supplements: dict[
+        str, Annotated[Decimal, Field(ge=0, max_digits=8, decimal_places=3)]
+    ] = {}
 
 
 class StoreDeliveryOut(StoreDeliveryIn):

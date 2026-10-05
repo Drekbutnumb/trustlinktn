@@ -1,4 +1,4 @@
-"""E-commerce side: order book, receipts, ratings, trust cards.
+"""E-commerce side: order book and Marché orders, the basket, receipts, ratings, trust cards.
 
 Everything here feeds trust as *facts* (delivered orders, verified receipts, ratings
 with proof), kept separate from claims and from the trust score.
@@ -12,10 +12,12 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     SmallInteger,
     String,
@@ -28,6 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.stores import _Labelled
 
 ORDER_STATUSES = (
     "pending_confirmation",
@@ -55,7 +58,7 @@ class Order(UUIDPk, Timestamps, Base):
 
     __tablename__ = "orders"
     __table_args__ = (
-        CheckConstraint(f"status IN {ORDER_STATUSES}", name="status"),
+        CheckConstraint("source IN ('book', 'market')", name="source"),
         CheckConstraint("total >= 0", name="total"),
         Index("ix_orders_store_created", "store_profile_id", "created_at"),
         Index("ix_orders_buyer", "buyer_identifier_id"),
@@ -76,7 +79,9 @@ class Order(UUIDPk, Timestamps, Base):
     tracking_number: Mapped[str | None] = mapped_column(String(64))
     city: Mapped[str | None] = mapped_column(String(64))
     note: Mapped[str | None] = mapped_column(Text)  # seller's private note
-    status: Mapped[str] = mapped_column(String(24), server_default="pending_confirmation")
+    status: Mapped[str] = mapped_column(
+        ForeignKey("order_statuses.code"), server_default="pending_confirmation"
+    )
     # Public token for the buyer's confirmation link (WhatsApp message).
     confirm_token: Mapped[str] = mapped_column(String(32), unique=True)
     buyer_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -89,6 +94,100 @@ class Order(UUIDPk, Timestamps, Base):
     # The buyer's own answer (from the order link / "My orders").
     buyer_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     buyer_not_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # ---- Marché orders (section 7a): placed by the buyer on the Marché ----
+    # "book": typed by the store in its order book (WhatsApp confirmation); "market": placed here.
+    source: Mapped[str] = mapped_column(String(8), server_default="book")
+    delivery_mode_code: Mapped[str | None] = mapped_column(ForeignKey("delivery_modes.code"))
+    governorate_code: Mapped[str | None] = mapped_column(ForeignKey("governorates.code"))
+    # Address, the name on the parcel, a second number for the courier: encrypted (JSON), seen by
+    # the store of this order only, while `access_until` (each display logged: order_contact_views).
+    delivery_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary)
+    delivery_note: Mapped[str | None] = mapped_column(Text)  # the buyer's word for the courier
+    subtotal: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    expected_on: Mapped[Any | None] = mapped_column(Date)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    access_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    commitment_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    shipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "Est-ce comme sur la photo ?" (the buyer, once received) and an optional photo of the parcel.
+    as_pictured: Mapped[bool | None] = mapped_column(Boolean)
+    as_pictured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    as_pictured_media_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("media.id"))
+    # "Tout s'est bien passé avec cet acheteur ?" (the store); both answers show together (REV-2).
+    store_went_well: Mapped[bool | None] = mapped_column(Boolean)
+    store_answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    went_well_auto: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    outcome_shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OrderStatus(_Labelled, Base):
+    """An order's state (ORD-3): pending_confirmation, confirmed, shipped, delivered, refused,
+    returned, cancelled, declined (the store said no), not_picked_up. `open`: still moving."""
+
+    __tablename__ = "order_statuses"
+
+    open: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+class OrderLine(UUIDPk, Base):
+    """One product of a Marché order, as it was when ordered (name, options, price): the stock of
+    its variant is taken at ordering, given back if the order is cancelled, declined or returned."""
+
+    __tablename__ = "order_lines"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity"),
+        CheckConstraint("unit_price > 0", name="unit_price"),
+    )
+
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"), index=True)
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_variants.id"))
+    options: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    name: Mapped[str] = mapped_column(String(120))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    quantity: Mapped[int] = mapped_column(SmallInteger)
+    stock_returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BasketLine(UUIDPk, Timestamps, Base):
+    """The buyer's basket on the server (ORD-1): a product, its options (may be empty: chosen when
+    ordering), a quantity. Grouped by store when shown; one store = one order."""
+
+    __tablename__ = "basket_lines"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity"),
+        Index(
+            "uq_basket_lines_live",
+            "user_id",
+            "product_id",
+            text("COALESCE(options, '{}'::jsonb)"),
+            unique=True,
+            postgresql_where=text("removed_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
+    options: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    quantity: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OrderContactView(UUIDPk, CreatedAt, Base):
+    """Each time the store of an order displays the buyer's phone, address or record (ORD-6, the
+    buyer's record rule): logged and shown to the buyer ("vos données, pour cette commande")."""
+
+    __tablename__ = "order_contact_views"
+    __table_args__ = (CheckConstraint("field IN ('phone', 'address', 'record')", name="field"),)
+
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    viewer_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    field: Mapped[str] = mapped_column(String(8))
 
 
 class OrderEvent(UUIDPk, CreatedAt, Base):

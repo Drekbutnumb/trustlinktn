@@ -133,6 +133,7 @@ async def test_delivery_starts_empty(api, store):
         "south_fee": None,
         "default_delay_days": None,
         "zones": [],
+        "parcel_supplements": {},
         "updated_at": None,
     }
 
@@ -561,3 +562,90 @@ async def test_a_code_switched_off_later_stays_where_it_is_saved(api, store, ses
             update(DeliveryMode).where(DeliveryMode.code == "pickup").values(active=True)
         )
         await session.commit()
+
+
+# ---------- what a bigger parcel adds (section 6, part A) ----------
+
+
+def quote_size_url(profile_id, governorate: str, size: str) -> str:
+    return f"{quote_url(profile_id, governorate)}&parcel_size={size}"
+
+
+async def test_parcel_supplements_are_saved_whole_and_logged(api, store, session):
+    headers, _, profile = await store()
+    body = {**FLAT, "parcel_supplements": {"medium": "3", "large": "15.5"}}
+    r = await api.put(DELIVERY, json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["parcel_supplements"] == {"medium": "3.000", "large": "15.500"}
+    got = (await api.get(DELIVERY, headers=headers)).json()
+    assert got["parcel_supplements"] == {"large": "15.500", "medium": "3.000"}
+    log = [
+        c for c in await changes(session, profile.id) if c.field == "delivery.parcel_supplements"
+    ]
+    assert len(log) == 1 and log[0].old_value == {}
+    assert log[0].new_value == {"large": "15.500", "medium": "3.000"}
+    # the same set-up again changes nothing; a smaller one replaces it (sent whole, like zones)
+    await api.put(DELIVERY, json=body, headers=headers)
+    assert (
+        len(
+            [
+                c
+                for c in await changes(session, profile.id)
+                if c.field == "delivery.parcel_supplements"
+            ]
+        )
+        == 1
+    )
+    r = await api.put(
+        DELIVERY, json={**FLAT, "parcel_supplements": {"large": "9"}}, headers=headers
+    )
+    assert r.json()["parcel_supplements"] == {"large": "9.000"}
+    r = await api.put(DELIVERY, json=FLAT, headers=headers)  # left out = none
+    assert r.json()["parcel_supplements"] == {}
+
+
+async def test_parcel_supplements_need_real_sizes_and_no_negative_money(api, store):
+    headers, _, _ = await store()
+    r = await api.put(DELIVERY, json={**FLAT, "parcel_supplements": {"huge": "3"}}, headers=headers)
+    assert r.status_code == 422 and err(r)["code"] == "unknown_code"
+    assert err(r)["field"] == "parcel_supplements"
+    for bad in ("-1", "3.0001", "abc"):
+        r = await api.put(
+            DELIVERY, json={**FLAT, "parcel_supplements": {"medium": bad}}, headers=headers
+        )
+        assert r.status_code == 422 and err(r)["code"] == "invalid_input", bad
+    assert (await api.get(DELIVERY, headers=headers)).json()["parcel_supplements"] == {}
+
+
+async def test_the_quote_adds_the_supplement_of_the_parcel_size(api, store):
+    headers, _, profile = await store()
+    await api.put(
+        DELIVERY,
+        json={**FLAT, "parcel_supplements": {"medium": "3", "large": "15.5"}},
+        headers=headers,
+    )
+    for size, fee in (("small", "7"), ("medium", "10"), ("large", "22.5")):
+        out = (await api.get(quote_size_url(profile.id, "sfax", size))).json()
+        assert out["served"] is True and money(out["fee"]) == Decimal(fee), size
+    plain = (await api.get(quote_url(profile.id, "sfax"))).json()  # no size: the fee as before
+    assert money(plain["fee"]) == Decimal("7")
+    assert (await api.get(quote_size_url(profile.id, "sfax", "MEDIUM"))).json()["fee"] == "10.000"
+    r = await api.get(quote_size_url(profile.id, "sfax", "huge"))
+    assert r.status_code == 422 and err(r)["code"] == "unknown_code"
+    assert err(r)["field"] == "parcel_size"
+
+
+async def test_the_supplement_follows_every_fee_plan(api, store):
+    headers, _, profile = await store()
+    extra = {"parcel_supplements": {"large": "5"}}
+    await api.put(DELIVERY, json={**FLAT_SOUTH, **extra}, headers=headers)
+    north = (await api.get(quote_size_url(profile.id, "tunis", "large"))).json()
+    south = (await api.get(quote_size_url(profile.id, "tozeur", "large"))).json()
+    assert money(north["fee"]) == Decimal("12") and money(south["fee"]) == Decimal("15.5")
+    await api.put(DELIVERY, json={**PER_GOVERNORATE, **extra}, headers=headers)
+    tunis = (await api.get(quote_size_url(profile.id, "tunis", "large"))).json()
+    assert money(tunis["fee"]) == Decimal("10") and tunis["delay_days"] == 1
+    free = (await api.get(quote_size_url(profile.id, "ariana", "large"))).json()
+    assert money(free["fee"]) == Decimal("5")  # a free zone still pays the bigger parcel
+    unserved = (await api.get(quote_size_url(profile.id, "tozeur", "large"))).json()
+    assert unserved["served"] is False and unserved["fee"] is None  # nothing to add to

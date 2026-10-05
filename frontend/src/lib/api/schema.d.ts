@@ -81,10 +81,12 @@ export interface paths {
         /**
          * Sign in with the SMS code
          * @description Anyone with the code, for an existing account (sign-up never happens here).
-         *     Returns the access token (and the refresh token: body for mobile, cookie for web).
+         *     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
+         *     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
          *
          *     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
-         *     codes), `404 no_account` (the number has no account: sign up; said only after the
+         *     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
+         *     `404 no_account` (the number has no account: sign up; said only after the
          *     code is proven), `403 account_inactive`, `422 invalid_identifier`.
          */
         post: operations["verifyOtp"];
@@ -180,8 +182,9 @@ export interface paths {
          *     `expires_in` seconds).
          *
          *     Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
-         *     already has an account: sign in; said only after the code is proven), `422
-         *     invalid_identifier`.
+         *     already has an account: sign in; said only after the code is proven), `409
+         *     phone_account_deleted` (the account of this number was deleted: a moderator can free the
+         *     number), `422 invalid_identifier`.
          */
         post: operations["signupVerifyPhone"];
         delete?: never;
@@ -209,7 +212,7 @@ export interface paths {
          *     `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
          *
          *     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
-         *     account_exists`, `409 nickname_taken`, `409 email_taken`, `409
+         *     account_exists`, `409 phone_account_deleted`, `409 nickname_taken`, `409 email_taken`, `409
          *     store_already_verified`, `409 store_name_taken` (too close to a verified store's name
          *     or handle), `422 full_name_invalid`, `422 nickname_invalid`, `422
          *     nickname_reserved`, `422 nickname_not_allowed` (phone number or label word), `422
@@ -262,9 +265,11 @@ export interface paths {
         /**
          * Sign in with a password
          * @description Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
-         *     password. Returns the tokens like `/otp/verify` (refresh cookie for web).
+         *     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
+         *     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
          *
-         *     Errors: `401 invalid_credentials`, `429 rate_limited` (too many failures for this
+         *     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
+         *     is due now), `429 rate_limited` (too many failures for this
          *     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`.
          */
         post: operations["login"];
@@ -494,6 +499,437 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/tours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tours I have seen
+         * @description Signed in (a suspended account too). The keys of the guided tours and first-visit hints
+         *     this account has seen: the app shows a tour only when its key is not here.
+         */
+        get: operations["getMyTours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tours/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * I have seen this tour
+         * @description Signed in. The account has seen this tour. Idempotent. A new tour is a new key: no
+         *     server change. Returns the keys seen.
+         *
+         *     Errors: `422 invalid_input` (a key is lowercase letters, digits, dots and dashes, 1 to 48).
+         */
+        put: operations["markMyTourSeen"];
+        post?: never;
+        /**
+         * Replay this tour
+         * @description Signed in. The tour counts as not seen again, so the app shows it next time ("replay
+         *     the tour"). Idempotent. Returns the keys still seen.
+         *
+         *     Errors: `422 invalid_input` (invalid key).
+         */
+        delete: operations["resetMyTour"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My account settings
+         * @description Signed-in user (a suspended account too). Her own account as the settings page shows it:
+         *     nickname and when it can change again (`nickname_change_after`, null = now), full name, e-mail
+         *     (and whether it is confirmed), her own phone in E.164, whether a password is set and when it
+         *     last changed, language, and `protection` ("compte protégé 3 sur 4": phone, confirmed e-mail,
+         *     password, alert on a new sign-in; facts of her own account, not the trust score). Private to
+         *     her: nobody else's response ever carries these.
+         */
+        get: operations["getAccountSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my name, language or nickname
+         * @description Signed-in, active user. Send only what changes (`null` or a missing field: unchanged).
+         *     Returns the settings as they are now.
+         *
+         *     The nickname is the public name and follows the sign-up's rules; it changes once every
+         *     `nickname_change_days` (30). Errors: `409 nickname_too_soon` (with `next_at`), `409
+         *     nickname_taken`, `422 nickname_invalid`, `422 nickname_reserved`, `422 nickname_not_allowed`
+         *     (a phone number or a label word), `422 full_name_invalid` (2 to 80 characters), `422
+         *     invalid_input` (an unknown language).
+         */
+        patch: operations["updateAccountSettings"];
+        trace?: never;
+    };
+    "/api/v1/me/email/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change my e-mail
+         * @description Signed-in, active user. Mails the NEW address a link and a 6-digit code; the account keeps
+         *     its address until one of them is sent back to `POST /me/email/confirm`. Only the newest e-mail
+         *     works; both last `email_token_ttl_hours`.
+         *
+         *     Errors: `422 email_invalid`, `409 email_unchanged` (already hers), `409 email_taken` (another
+         *     account has it), `429 rate_limited` (3 asks per hour), `503 email_unavailable` (the e-mail
+         *     server did not accept it).
+         */
+        post: operations["startEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm my new e-mail
+         * @description Signed-in, active user (the same account that asked). Send the `token` of the e-mail's link
+         *     or its 6-digit `code`: the new address becomes the account's and counts as confirmed (so a
+         *     store born on TrustLinkTN waiting for its e-mail is verified, `native_store_verified`).
+         *
+         *     Errors: `400 email_token_invalid` (token), `400 email_code_invalid` (code): wrong, used,
+         *     expired, or replaced by a newer e-mail; `409 email_taken` (someone took it meanwhile); `429
+         *     rate_limited` (5 tries per hour); `422 invalid_input` (send the token or the code, one of
+         *     them).
+         */
+        post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/change/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change my sign-in phone
+         * @description Signed-in, active user. Texts a 6-digit code to the NEW number (Tunisian only); the account
+         *     keeps its number until `POST /me/phone/change/verify` gets the code back.
+         *
+         *     Errors: `422 invalid_identifier` (not a phone number), `422 phone_not_tunisian`, `409
+         *     phone_unchanged` (already hers), `409 phone_taken` (another account has it), `429
+         *     rate_limited` (5 asks per day, and the sign-up's code limits).
+         */
+        post: operations["startPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/change/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm my new sign-in phone with the code
+         * @description Signed-in, active user (the same account that asked). The code sent to the new number moves
+         *     the account to it: it becomes the sign-in number, and the OLD number gets a notice SMS. The
+         *     move is written to the audit log.
+         *
+         *     Errors: `401 otp_invalid` (wrong code, expired, replaced by a newer one, or not this
+         *     account's challenge), `401 otp_locked` (too many wrong codes), `409 phone_taken` (taken
+         *     meanwhile).
+         */
+        post: operations["verifyPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change my password
+         * @description Signed-in user (a suspended account too). Sets a new password (argon2id, the sign-up's
+         *     strength rules) and signs every other device out; this one stays signed in. `current` may be
+         *     left out only while the account has no password yet.
+         *
+         *     Errors: `400 wrong_password`, `422 password_too_short`, `422 password_too_long`, `422
+         *     password_too_common`, `422 password_contains_personal` (nickname or phone digits), `422
+         *     password_unchanged` (the same as now), `429 rate_limited` (10 tries per hour).
+         */
+        post: operations["changeMyPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The devices signed in to my account
+         * @description Signed-in user (a suspended account too). Every device signed in to the account, the one
+         *     making this request first (`current`), then the latest used. A device is named by browser and
+         *     system read from its user agent; there is no address, token or hash. Also says whether the
+         *     alert on a new sign-in is on (`PUT /me/security`).
+         */
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign my other devices out
+         * @description Signed-in user (a suspended account too). Signs every other device out at once (their
+         *     access and refresh tokens stop working); this one stays. Returns how many were signed out.
+         */
+        post: operations["revokeMyOtherSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign one device out
+         * @description Signed-in user (a suspended account too). Signs that device out (its access and refresh
+         *     tokens stop working). No body.
+         *
+         *     Errors: `409 current_session` (the device making this request: use the sign-out), `404
+         *     session_not_found` (unknown, not hers, or already signed out).
+         */
+        delete: operations["revokeMySession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the alert on a new sign-in
+         * @description Signed-in user (a suspended account too). Turns "Me prévenir à chaque nouvelle connexion"
+         *     on or off (on until she chooses). A sign-in from a device never seen on the account then
+         *     writes a bell notification `account.new_sign_in` (with the device's browser and system).
+         */
+        put: operations["setMySecurity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hidden-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The accounts I no longer want to see
+         * @description Signed-in user (a suspended account too). The accounts you hide, the latest first, and how
+         *     many you may hide (`limit`). A hidden account's posts, comments, answers and questions no
+         *     longer show to you in the communities, the search and under products, and you are not told
+         *     of what it writes. Nothing else changes: orders, messages around an order, disputes, reports,
+         *     Vérifier and a store's facts stay as they are.
+         */
+        get: operations["listHiddenAccounts"];
+        put?: never;
+        /**
+         * Hide an account
+         * @description Signed-in user (a suspended account too). Hides a member by nickname (with or without the
+         *     "@"). Hiding twice is fine (the first date stays). It changes only what you read.
+         *
+         *     Errors: `404 not_found` (no member with this nickname), `422 cannot_hide_self`, `409
+         *     too_many_hidden` (over `hidden_accounts_max`, 200: show one again first).
+         */
+        post: operations["hideAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hidden-accounts/{nickname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Show an account again
+         * @description Signed-in user (a suspended account too). Takes the hide off: the account shows to you
+         *     again (the row stays, with the date it ended). Nothing happens when you were not hiding it.
+         *     No body.
+         *
+         *     Errors: `404 not_found` (no member with this nickname).
+         */
+        delete: operations["showAccountAgain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My latest copy of my data
+         * @description Signed-in user (a suspended account too). Your latest copy (or `null` when you never asked
+         *     for one): `queued` (being built), `ready` (with a `download_url` valid
+         *     `data_export_link_minutes`, 15: ask again for a new link), `failed` (ask again) or `expired`
+         *     (the file was deleted after `data_export_ttl_hours`, 72).
+         */
+        get: operations["getDataExport"];
+        put?: never;
+        /**
+         * Ask for a copy of my data
+         * @description Signed-in user (a suspended account too). Asks for ONE zip of JSON files with what
+         *     TrustLinkTN keeps on you: your account, addresses, notification choices, devices, the disputes
+         *     you filed and the answers you wrote, your orders, ratings and messages, your posts and comments,
+         *     what you saved, your tickets, who looked at your record, and, for a store, its products and
+         *     orders (without any buyer). It holds nobody else's phone number or address, nobody who reported
+         *     you, and nobody's evidence but a list of your own files. A job builds it; you are told in the
+         *     bell (`account.data_export_ready`) and `GET /me/data-export` gives the link. One copy every
+         *     `data_export_every_hours` (24).
+         *
+         *     Errors: `409 export_too_soon` (with `next_at`).
+         */
+        post: operations["requestDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete my account (in 14 days)
+         * @description Signed-in user (a suspended account too). Asks to delete your account: type your own
+         *     nickname and your password. Every device is signed out (this one too), an e-mail notice goes to
+         *     your address when it is confirmed, and the account is deleted `account_deletion_days` (14)
+         *     later. **Signing in again before that date cancels it** (password or SMS code: the sign-in
+         *     answer then says `deletion_cancelled: true`). Once deleted: your name, e-mail, bio and nickname
+         *     are gone (the nickname is free again), your addresses, saved things, lists, follows, basket,
+         *     devices and sessions are removed, your posts and comments are removed. Your disputes, their
+         *     entries and evidence, your ratings and your orders stay, without your name. The number cannot
+         *     sign up again (`409 phone_account_deleted`) until a moderator frees it.
+         *
+         *     Errors: `422 nickname_mismatch`, `400 wrong_password`, `429 rate_limited` (tries at the
+         *     password), `409 store_must_close_first` (you run a verified store that is not closed: close it
+         *     first), `409 orders_in_progress` (an order of yours is still on its way).
+         */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evidence/uploads": {
         parameters: {
             query?: never;
@@ -573,6 +1009,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/{evidence_id}/mask-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zones proposed to hide on my screenshot
+         * @description The uploader, an image. The zones the evidence pipeline already found (faces, lines with a
+         *     phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
+         *     takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
+         *     this; nothing is public.
+         *
+         *     Errors: `404 not_found` (unknown or not yours), `422 not_an_image`.
+         */
+        get: operations["getMaskSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/{evidence_id}/reporter-masks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide parts of my screenshot
+         * @description The uploader, an image not attached to a claim yet. Keeps the zones you want hidden
+         *     (replacing the earlier ones). They are a proposal for the masked copy of a public dispute:
+         *     a moderator adopts or dismisses them, and confirms the masking before any copy is public.
+         *     Your original is never touched; the other side and staff still see it.
+         *
+         *     Errors: `404 not_found` (unknown or not yours), `409 evidence_attached` (already part of a
+         *     claim), `422 not_an_image`, `422 too_many_boxes`, `422 invalid_box` (outside the image).
+         */
+        post: operations["setReporterMasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/claims": {
         parameters: {
             query?: never;
@@ -585,17 +1072,55 @@ export interface paths {
         /**
          * File a claim
          * @description Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs
-         *     evidence. Returns the new thread; it goes live as "under review" (count + type
-         *     only) until a moderator reviews it.
+         *     evidence. Returns the new thread. Every claim starts private (`public_state` null):
+         *     the automatic checks publish it when every required check passed ("Non vérifié" /
+         *     "Revue finale"), otherwise a moderator does ("Vérifié par un modérateur"). A claim
+         *     against a store or a delivery company then becomes a public thread, masked (preview
+         *     the public text first: `POST /claims/public-preview`).
          *
-         *     Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you
-         *     already have an open claim on this target), `422 missing_evidence`,
-         *     `evidence_invalid`, `too_much_evidence`, `invalid_type`, `invalid_direction`,
-         *     `invalid_platform`, `invalid_target`, `invalid_identifier`, `invalid_carrier`,
-         *     `invalid_reporter`, `invalid_date`, `invalid_timeline`, `invalid_order`,
-         *     `invalid_related`, `self_claim`; `429 rate_limited`.
+         *     A claim about a Marché order you bought (`order_id`) also gets the order's record, made by the
+         *     server (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking
+         *     number), attached to its first entry as evidence of kind `order_record`; the claim still needs
+         *     its own photo.
+         *
+         *     Another claim of yours on the same target that is still open does not stop this one (it
+         *     may be another order or another problem): the answer carries it as `open_dispute`. Only a
+         *     real double (the same incident day and the same order) is refused. With `draft_id` the
+         *     draft this claim was written from is deleted.
+         *
+         *     Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already
+         *     have an open claim about this same incident: same day, same order), `422
+         *     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
+         *     claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,
+         *     `invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,
+         *     `invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,
+         *     `invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.
          */
         post: operations["fileClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/open-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do I already have an open claim on this target?
+         * @description Signed in. The claim window's notice, before sending: your own open claim on this target
+         *     (CLM-1: said, never blocked). Only your own claims are looked at; nothing is created, the
+         *     target is never named in the answer.
+         *
+         *     Errors: `422 invalid_identifier` (the number or the link can't be read).
+         */
+        post: operations["checkOpenClaim"];
         delete?: never;
         options?: never;
         head?: never;
@@ -616,6 +1141,9 @@ export interface paths {
          *     proposal and what the viewer may do now (`allowed_entry_types`,
          *     `can_propose_resolution`). Before moderation the respondent sees that a claim exists,
          *     not its content (`content_hidden`).
+         *
+         *     `moved` / `seen_at`: what changed since the viewer's last look (this call does not mark it
+         *     seen: `POST /claims/{claim_id}/seen` does).
          *
          *     Errors: `404 not_found` (unknown or not a party), `403 account_inactive`.
          */
@@ -638,7 +1166,8 @@ export interface paths {
         /**
          * Claims I filed
          * @description Signed-in user (a suspended account too). Returns the claims you filed, as
-         *     summaries (open one with `getClaim`).
+         *     summaries (open one with `getClaim`), each with `moved` since your last look and
+         *     `seen_at` (CLM-5).
          */
         get: operations["listMyClaims"];
         put?: never;
@@ -660,11 +1189,83 @@ export interface paths {
          * Claims about me
          * @description Signed-in user (a suspended account too). Self-check: every claim you answer for
          *     (your number and its wallets, your stores, the delivery companies you represent).
-         *     Content shows once a moderator made it public (`content_hidden` until then).
+         *     Content shows once a moderator made it public (`content_hidden` until then). `moved`
+         *     since your last look: a claim about you you never opened counts as moved.
          */
         get: operations["listClaimsAgainstMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/claims/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My dispute numbers
+         * @description Signed-in user (a suspended account too). The numbers of the "Mes litiges" tiles:
+         *     `to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts
+         *     your saved drafts; `moved_since_visit` is what "Depuis votre dernière visite" shows.
+         *
+         *     Errors: `401 unauthorized`.
+         */
+        get: operations["myClaimCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/claims/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark everything as seen
+         * @description Signed-in user. "Tout marquer comme vu": every claim you filed or answer for, and every
+         *     public dispute you follow, counts as seen now (`moved` goes back to false until something
+         *     new happens). Nothing about the claims themselves changes.
+         *
+         *     Errors: `401 unauthorized`.
+         */
+        post: operations["markAllClaimsSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{claim_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I looked at this claim
+         * @description A party of the claim (a suspended account too). Marks the thread as seen now: opening a
+         *     row of "Mes litiges" calls it. Only a party has a last look; staff do not.
+         *
+         *     Errors: `404 not_found` (unknown or not a party).
+         */
+        post: operations["markClaimSeen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -682,16 +1283,76 @@ export interface paths {
         put?: never;
         /**
          * Reply in a claim thread
-         * @description The claimant or the respondent. Reply in the thread. Each entry needs its own
-         *     evidence; entries can't be edited. A suspended account keeps its right of reply
-         *     (respondent side only). Returns the updated thread.
+         * @description The claimant or the respondent. Reply in the thread; the two sides write in turns
+         *     (`turn` in the thread says whose turn it is). A reply passes the turn at once and you
+         *     keep one more entry for that turn (the ajout, `correction`), even while it is the other
+         *     side's turn. Each entry needs its own evidence; entries can't be edited. A suspended
+         *     account keeps its right of reply (respondent side only). Returns the updated thread.
          *
          *     Errors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409
-         *     newer_claim_open`, `400 rounds_exhausted` (no replies left for your side), `422
+         *     newer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`
+         *     (you already added to this turn), `400 rounds_exhausted` (every turn used), `422
          *     invalid_entry_type`, `missing_evidence`, `evidence_invalid`.
          */
         post: operations["addClaimEntry"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/claim-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My claim drafts
+         * @description Signed in. The drafts kept on your account, last saved first (the "Brouillons" tab). A
+         *     draft is private to you and never published.
+         *
+         *     Errors: `401 unauthorized`.
+         */
+        get: operations["listClaimDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/claim-drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a claim draft
+         * @description Signed in. Creates the draft with this id (the window makes a uuid when it opens) or
+         *     replaces its content: the whole `data` and `evidence_ids` are the new state (autosave).
+         *     An account keeps at most `claim_drafts_max` drafts.
+         *
+         *     Errors: `404 draft_not_found` (the id is another account's), `409 draft_closed` (the draft
+         *     was sent or deleted: start a new one with a new id), `422 too_many_drafts`,
+         *     `422 draft_too_large`, `422 evidence_invalid` (a file is not yours, or already used),
+         *     `422 too_much_evidence`.
+         */
+        put: operations["saveClaimDraft"];
+        post?: never;
+        /**
+         * Delete a claim draft
+         * @description Signed in. Deletes one of your drafts (the files you uploaded stay yours). Deleting a
+         *     draft twice is fine.
+         *
+         *     Errors: `404 draft_not_found`.
+         */
+        delete: operations["deleteClaimDraft"];
         options?: never;
         head?: never;
         patch?: never;
@@ -712,14 +1373,45 @@ export interface paths {
          *     Instagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'
          *     claims (`claims_by_buyers`: under review / under final review as count + type,
          *     reviewed claims by type, status and outcome, the evidence tier), the store's fact
-         *     sheet, photo facts and confirmed orders. Never a verdict, never linked numbers; an
-         *     unknown store is all zeros (`link_unresolved` = a share link we couldn't match: ask
-         *     for the page address). Logged.
+         *     sheet (with its `profile_id` and `name` once it has something public), the reports as
+         *     rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
+         *     verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
+         *     link we couldn't match: ask for the page address). Logged.
+         *
+         *     Signed in (send the token): the check is kept as your last result for that store (private to
+         *     you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
          *
          *     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
          *     invalid_identifier` (not a supported store link), `429 rate_limited`.
          */
         post: operations["lookupStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/store/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share a store's report
+         * @description Signed in or not (rate-limited per IP). The short code and web address of a store's
+         *     shareable report: one code per store, the same every time. The page behind it is the
+         *     neutral preview (`GET /public/checks/{code}`): no evidence, no person. Only stores can be
+         *     shared.
+         *
+         *     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number can never
+         *     be shared), `404 store_unknown` (unknown, or nothing public on this store yet), `422
+         *     invalid_identifier`, `429 rate_limited`.
+         */
+        post: operations["shareStore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -794,6 +1486,77 @@ export interface paths {
          *     Errors: none specific.
          */
         get: operations["listCarriers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My checks
+         * @description Private to you. `followed`: the stores you follow; `recent`: the other stores you checked
+         *     (signed in), newest first. Each with today's tier and counts and `changes` since your last
+         *     check. A phone number is never kept here.
+         *
+         *     Errors: `401 unauthorized`.
+         */
+        get: operations["myChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget a check
+         * @description Forget one kept check: it leaves your list (the next check of that store starts again, with
+         *     no "since your last check"). Only your own.
+         *
+         *     Errors: `404 check_not_found`.
+         */
+        delete: operations["forgetCheck"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/checks/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shared store report
+         * @description Public, no sign-in (rate-limited per IP). The preview behind a share link
+         *     (`/check/s/<code>`).
+         *
+         *     Errors: `404 not_found` (unknown code, or the store has nothing public any more), `429
+         *     rate_limited`.
+         */
+        get: operations["sharedReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -986,6 +1749,31 @@ export interface paths {
          *     (outside the image).
          */
         post: operations["addRedactionBox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/evidence/{evidence_id}/reporter-masks/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt or dismiss the reporter's masks
+         * @description Moderator or admin (not a party). The reporter's own zones (CLM-3) are only a proposal:
+         *     adopt them (confirmed boxes, the published copy is re-rendered if there is one) or dismiss
+         *     them. Until you decide, the file cannot be published.
+         *
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
+         *     no_reporter_masks` (nothing waiting), `400 not_processed` (image size not known yet).
+         */
+        post: operations["decideReporterMasks"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1460,7 +2248,8 @@ export interface paths {
          *     buyers can order.
          *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 setup_incomplete` (with the missing
-         *     steps in the message), `409 already_open`.
+         *     steps in the message), `409 already_open` (also a paused store), `409 store_closed` (reopen it
+         *     with `POST /me/store/reopen`).
          */
         post: operations["openMyStore"];
         delete?: never;
@@ -1522,7 +2311,9 @@ export interface paths {
          *     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
          *     `422 unknown_code` (with `field`), `422 fee_required` (the plan needs its fee: `flat` the
          *     flat fee, `flat_south` both fees, `per_governorate` a zone and a fee for each served
-         *     zone), `422 zone_duplicate`.
+         *     zone), `422 zone_duplicate`. `parcel_supplements` (what a bigger parcel adds, by `parcel_sizes`
+         *     code) is part of the set-up: sent whole like the zones (left out = none), `422 unknown_code`
+         *     (field `parcel_supplements`) for a size that does not exist.
          */
         put: operations["setMyStoreDelivery"];
         post?: never;
@@ -1541,9 +2332,11 @@ export interface paths {
         };
         /**
          * What delivery to a governorate costs
-         * @description Anyone. The store's delivery to that governorate (served, fee, delay, modes).
+         * @description Anyone. The store's delivery to that governorate (served, fee, delay, modes). With
+         *     `parcel_size`, the fee includes the supplement the store set for that size.
          *
-         *     Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code`.
+         *     Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code` (with
+         *     `field`: governorate or parcel_size).
          */
         get: operations["getDeliveryQuote"];
         put?: never;
@@ -1568,6 +2361,1783 @@ export interface paths {
         get: operations["getStoreReference"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's products
+         * @description The store's products, newest first, a page at a time (removed ones only with
+         *     `status=removed`), with the counts of all its products (`counts`).
+         *
+         *     Errors: `422 status_invalid`, `422 invalid_cursor`.
+         */
+        get: operations["listMyProducts"];
+        put?: never;
+        /**
+         * Start a product (a draft)
+         * @description A draft in a category, with the form's defaults (parcel size, warranty); any other field
+         *     of PATCH can come with it. Not online until published.
+         *
+         *     Errors: `422 category_invalid`, `422 category_forbidden` (medicine, weapons, alcohol, tobacco,
+         *     counterfeits, live animals), and every field error of PATCH.
+         */
+        post: operations["createMyProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of my products
+         * @description The owner's view: what is missing to publish (`missing`), how complete it is
+         *     (`completeness`), a moderator's words (`review_note`), the latest events.
+         */
+        get: operations["getMyProduct"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a product
+         * @description Soft delete (status `removed`, an event); nothing is erased. Already removed: nothing
+         *     happens.
+         */
+        delete: operations["deleteMyProduct"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a product
+         * @description Any subset of fields (the window autosaves); every field is checked before anything is
+         *     written; `null` clears one. The price of a published product changes with a `price_changed`
+         *     event; a promotion is `promo_price` + `promo_ends_at`. The category can change only while the
+         *     product is a draft, refused or paused. Changing the axes or the free option drops the cells
+         *     that no longer fit (send the grid again with `PUT …/variants`).
+         *
+         *     Errors: `409 product_state_invalid` (removed), `409 category_locked`, `422 <field>_invalid`
+         *     (`category_invalid`, `type_invalid`, `name_invalid`, `description_invalid`, `price_invalid`,
+         *     `promo_invalid`, `condition_invalid`, `parcel_size_invalid`, `option_axes_invalid`,
+         *     `free_option_invalid`, `facts_invalid`, `extra_lines_invalid`, `size_guide_invalid`,
+         *     `excluded_governorates_invalid`, `hashtag_invalid`; each with `field`), `422
+         *     category_forbidden`, `422 too_many_hashtags`, `422 too_many_facts`, `422
+         *     phone_number_not_allowed` / `accusation_not_allowed` (the community rules, with `field` and
+         *     `index` for a hashtag or a line).
+         */
+        patch: operations["updateMyProduct"];
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the stock grid
+         * @description Replaces the grid: one cell for each combination sold (`options`: a value for each axis of
+         *     the product, plus `free` for its free option; `{}` for a product without options). Cells left
+         *     out are removed. A cell that crosses 0 on a product that has been online writes `sold_out` or
+         *     `back_in_stock`.
+         *
+         *     Errors: `409 product_state_invalid` (removed), `422 variants_invalid` (a cell that does not use
+         *     the product's axes, an unknown value, a combination twice, too many cells).
+         */
+        put: operations["setMyProductVariants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a product
+         * @description `published`; `scheduled` with a future `release_at` (a job puts it online on the day);
+         *     `review` when the category is sensitive (Beauté, Alimentation: a moderator checks it first).
+         *
+         *     Errors: `409 product_state_invalid` (only a draft, a refused or a scheduled product),
+         *     `422 product_incomplete` (with `missing`: name, price, category, photo, stock, the form's
+         *     needed lines such as brand), `422 category_forbidden`, `422 release_at_invalid`.
+         */
+        post: operations["publishMyProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause a product
+         * @description Takes a published product off the Marché for now.
+         *
+         *     Errors: `409 product_state_invalid` (only a published product).
+         */
+        post: operations["pauseMyProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a product back online
+         * @description A paused product goes back online (`review` if its category is sensitive and it was
+         *     never approved).
+         *
+         *     Errors: `409 product_state_invalid` (only a paused product), `422 product_incomplete`,
+         *     `422 category_forbidden`.
+         */
+        post: operations["resumeMyProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo
+         * @description Attaches a picture of mine (uploaded with `POST /media/uploads` and completed, not used
+         *     anywhere yet) as the last photo. It joins the image index as the store's photo: when another
+         *     store showed or registered it, the photo carries that fact (never a block).
+         *
+         *     Errors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),
+         *     `422 too_many_photos`, `409 product_state_invalid` (removed).
+         */
+        post: operations["addMyProductPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/photos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the photos in order
+         * @description Every photo of the product, each once, in the new order (the first one is the cover).
+         *
+         *     Errors: `422 photos_invalid`.
+         */
+        put: operations["orderMyProductPhotos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/photos/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a photo
+         * @description Detaches the photo. A product that is online, scheduled or in review keeps at least one.
+         *
+         *     Errors: `404 media_not_found` (not a photo of this product), `422 product_incomplete`
+         *     (the last photo of a product that is sent).
+         */
+        delete: operations["removeMyProductPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened to a product
+         * @description The product's history, newest first: added, submitted, published, price_changed,
+         *     promo_started, promo_ended, sold_out, back_in_stock, paused, resumed, removed, approved,
+         *     refused. Never edited.
+         */
+        get: operations["listMyProductEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's orders
+         * @description The order book and the Marché orders of the store, newest first, a page at a time. Tabs:
+         *     `to_do` (something waits for the store), `on_the_way` (the courier or the buyer has the turn),
+         *     `done`. `counts` and `to_collect` cover all the store's orders, whatever the tab or the search.
+         *
+         *     Errors: `422 invalid_cursor`.
+         */
+        get: operations["listStoreOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to prepare
+         * @description The confirmed orders as one packing list: each product with its options, the quantity and the
+         *     order references it serves.
+         */
+        get: operations["getStoreOrdersPacking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm several orders
+         * @description Placed Marché orders confirmed in one go. An order that cannot be confirmed is listed in
+         *     `skipped` with its code (`not_found`, `not_a_market_order`, `invalid_transition`); the others go
+         *     through. The buyers are told.
+         *
+         *     Errors: `422 too_many_orders` (`store_orders_bulk_max`).
+         */
+        post: operations["confirmStoreOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One order
+         * @description Lines, delivery (without the buyer's contact), steps, the private note, the tracking, how it
+         *     went (the buyer's answer only once both are in), `contact_open`. `buyer_record` (counts over the
+         *     buyer's other orders) comes only once the order is confirmed and while the contact is open:
+         *     each read is logged and the buyer sees it.
+         */
+        get: operations["getStoreOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an order
+         * @description A placed Marché order: the store takes it. The buyer is told (`order.confirmed`).
+         *
+         *     Errors: `422 not_a_market_order`, `400 invalid_transition`.
+         */
+        post: operations["confirmStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an order
+         * @description A placed Marché order the store cannot serve: the stock goes back on sale and the buyer is
+         *     told with the reason's code (`order.declined`).
+         *
+         *     Errors: `422 not_a_market_order`, `422 reason_invalid`, `400 invalid_transition`.
+         */
+        post: operations["declineStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand to the courier
+         * @description A confirmed order is handed to the courier (or on its way, for the store's own delivery). The
+         *     tracking is typed here: a number and the company (no carrier connection). The buyer is told
+         *     (`order.shipped`).
+         *
+         *     Errors: `409 pickup_order`, `422 invalid_carrier`, `400 invalid_transition`.
+         */
+        post: operations["shipStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/delivered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark delivered
+         * @description The parcel reached the buyer: the store's own delivery, a pickup handed over, or the courier
+         *     said so. The buyer is told and asked "reçue ?" (`order.delivered`); the store's access to her
+         *     contact runs `order_contact_access_days` from now.
+         *
+         *     Errors: `400 invalid_transition` (also: a carrier order that was never handed over).
+         */
+        post: operations["deliverStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/returned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parcel came back
+         * @description The parcel came back to the store: the stock goes back on sale, the fact stays on the buyer's
+         *     account (she may contest it) and she is told (`order.returned`).
+         *
+         *     Errors: `400 invalid_transition`.
+         */
+        post: operations["returnStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/not-picked-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nobody came for it
+         * @description A pickup order nobody came for, once `pickup_hold_days` have passed since its confirmation
+         *     (the timer closes it too). The stock goes back on sale; the buyer is told
+         *     (`order.not_picked_up`).
+         *
+         *     Errors: `422 not_a_market_order`, `409 not_a_pickup_order`, `409 pickup_hold_not_over`, `400
+         *     invalid_transition`.
+         */
+        post: operations["notPickedUpStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Private note
+         * @description The store's private note on the order (the buyer never sees it); an empty text clears it.
+         */
+        put: operations["putStoreOrderNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/went-well": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How it went (store)
+         * @description "Tout s'est bien passé avec cet acheteur ?", once, after the buyer received the parcel. Both
+         *     answers show at the same time (`shown`). `yes: false` is not a mark: it comes with a
+         *     seller-to-buyer claim draft (`claim_draft`, while the contact is open) the store completes with
+         *     its proof.
+         *
+         *     Errors: `422 not_a_market_order`, `409 not_received_yet`, `409 already_answered`.
+         */
+        post: operations["answerStoreOrderWentWell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Display the buyer's contact
+         * @description The buyer's confirmed number (`phone`, with the second number for the courier) or her address
+         *     and the name on the parcel (`address`). Only the store of the order, once it is confirmed, until
+         *     `access_until`. Each display is logged and the buyer sees it.
+         *
+         *     Errors: `422 not_a_market_order`, `403 contact_closed`.
+         */
+        post: operations["displayStoreOrderContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My conversations
+         * @description Newest activity first. A verified store sees both the conversations of its store and the ones
+         *     where it is a buyer. Each row: my `side`, the `other` side (a store's public line; a buyer's
+         *     nickname on an order, null on a question), what it is `about` (the product or the order with
+         *     its lines), the `last` message (at most 120 characters), `unread` (the other side's messages
+         *     after my last read), `to_answer` (store side: the buyer wrote last), `closed` / `closes_at`.
+         *     `counts` cover all my conversations, whatever the tab or the search.
+         *
+         *     Errors: `422 invalid_cursor`.
+         */
+        get: operations["myConversations"];
+        put?: never;
+        /**
+         * Open a conversation about a product or an order
+         * @description Signed-in. Give a `product_id` (a question before ordering: one conversation per buyer and
+         *     product) or an `order_id` (the conversation of that order: only its buyer or its store, an
+         *     order-book order needs a buyer with an account). `201` when it is new, `200` when it already
+         *     existed. With a `body` and / or a `media_id` the first message is sent too (checked before
+         *     anything is written).
+         *
+         *     A question is anonymous for the store: it never sees the buyer's nickname until an order exists.
+         *
+         *     Errors: `422 target_required` (neither or both), `404 product_not_found` (not on the Marché
+         *     now), `403 own_product`, `404 not_found` (an order that is not yours), `403 store_not_verified`
+         *     (the store side without its verified store), `409 buyer_without_account`, and the errors of
+         *     sending a message: `409 conversation_closed`, `422 invalid_body` / `accusation_not_allowed` /
+         *     `media_invalid` / `media_flagged`, `429 rate_limited`.
+         */
+        post: operations["openConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a message
+         * @description A side of the conversation. `body` (1 to `message_max_chars` characters) and / or one photo
+         *     (`media_id`: a ready image you uploaded, used nowhere else). Label words are refused; phone
+         *     numbers are replaced by a mask (`masked: true`); a store's message that asks to be paid before
+         *     delivery is saved with `pay_first: true` (the buyer sees a warning). Your last read moves to
+         *     now; the other side gets `message.new` only if it had nothing unread. Returns the new stream
+         *     item.
+         *
+         *     Errors: `404 not_found` (not your conversation), `403 store_not_verified`, `409
+         *     conversation_closed`, `422 empty_message` / `invalid_body` / `accusation_not_allowed` (`field`
+         *     `body`, the `spans`, `suggest: file_claim`) / `media_invalid` / `media_flagged`, `429
+         *     rate_limited` (`messages_per_minute`).
+         */
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations/{conversation_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a conversation read
+         * @description A side of the conversation. Your last read moves to now (opening a conversation does not do
+         *     it: call this once the messages are on screen). The bell's lines for this conversation are read
+         *     too. Idempotent.
+         *
+         *     Errors: `404 not_found`.
+         */
+        post: operations["readConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One conversation and its stream
+         * @description A side of the conversation. `conversation` is the head and the context column: the order
+         *     slip (lines, steps, totals, how it is delivered: never the buyer's phone or address) or the
+         *     product, `store_facts` (buyer side: how the store is verified, its reply time, orders finished),
+         *     `buyer_record` (store side, an order conversation, once the order is confirmed: counts over the
+         *     buyer's other orders; each read is logged for the buyer), `ready_replies` (store side), whether
+         *     I `can_write`. `items` are the newest messages of the page with the order's own state changes
+         *     merged in by time, oldest first; pass `next_before` as `before` for the older ones. Opening
+         *     does not mark the conversation read (`POST …/read`).
+         *
+         *     Errors: `404 not_found` (not your conversation), `422 invalid_cursor`.
+         */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/ready-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's ready replies
+         * @description The store's replies, in its order. A store that never had one starts with the defaults (in
+         *     the owner's language, kept as its own rows so each can be changed or removed). `{pseudo}`,
+         *     `{commande}` and `{jour}` stay as written: the page fills them in.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["listReadyReplies"];
+        put?: never;
+        /**
+         * Add a ready reply
+         * @description A title (1 to 64 characters) and a text (1 to `message_max_chars`). A label word is refused
+         *     here too (it could never be sent).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_ready_reply` /
+         *     `accusation_not_allowed`, `409 ready_replies_full` (`ready_replies_max`).
+         */
+        post: operations["addReadyReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/ready-replies/{reply_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a ready reply
+         * @description Soft: the reply leaves the list (kept in the history).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`.
+         */
+        delete: operations["removeReadyReply"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a ready reply
+         * @description Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not one of my replies),
+         *     `422 invalid_ready_reply` / `accusation_not_allowed`.
+         */
+        patch: operations["changeReadyReply"];
+        trace?: never;
+    };
+    "/api/v1/reference/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Categories, forms, options and limits of the catalogue
+         * @description Anyone. Categories (with the form each one opens, whether a moderator checks it, its default
+         *     parcel size and warranty), the categories never sold here, the kinds of product of each,
+         *     conditions, parcel sizes, statuses, the axes of the stock grid with their values (colours have
+         *     a hex), the ready lines of the product sheet and the limits. Active rows only, in their order;
+         *     a new colour, size or line is a row, never code.
+         */
+        get: operations["getCatalogueReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products waiting for a moderator
+         * @description Products of a sensitive category sent for review, oldest first, with their photos and
+         *     sheet. `total` counts the whole queue.
+         */
+        get: operations["listProductsToReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{product_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or refuse
+         * @description `approve`: the product goes `published` (or `scheduled` if its store chose a day). `refuse`
+         *     needs a written `reason`; the store can edit the product and send it again. The store is
+         *     told (`product.approved`, `product.refused`) and the decision is audited.
+         *
+         *     Errors: `404 not_found`, `409 product_state_invalid` (not in review), `422 reason_required`.
+         */
+        post: operations["decideProductReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{product_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a product down
+         * @description Any product that is not removed already (status `removed`, history kept). A written
+         *     `reason` is required; the store is told (`product.removed`) and it is audited.
+         *
+         *     Errors: `404 not_found`, `409 product_state_invalid` (already removed),
+         *     `422 reason_required`.
+         */
+        post: operations["removeProductAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subjects, reasons and statuses of tickets
+         * @description Anyone, no sign-in. Active subjects in their order, each with the kind of thing it points at
+         *     (`target_type`, null when nothing), whether a proof is required and its reasons; and the
+         *     statuses (`open`: still waiting for the platform). A new reason is a row, never code.
+         */
+        get: operations["getTicketReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tickets/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lequel, exactement ? The things you met recently
+         * @description Signed in. At most `ticket_targets_max` (5) things the account met, newest first, for one
+         *     subject: products of its orders, basket and comments; stores of its orders, follows and checks;
+         *     buyers (a verified store's: nicknames of its orders; anyone's: accounts that commented under its
+         *     posts); posts and comments around it; reviews on its store and its own; the last message of its
+         *     order conversations; delivery companies of its orders. Empty for "account" and "idea". A
+         *     pasted link stays possible (`target_url`).
+         *
+         *     Errors: `422 invalid_subject`.
+         */
+        get: operations["suggestTicketTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My tickets
+         * @description Signed in. Your tickets, newest first (`next_cursor` for the next page): number, subject,
+         *     reason, status, what it is about, the platform's last answer and whether an answer is unread.
+         *
+         *     Errors: `422 invalid_cursor`.
+         */
+        get: operations["listMyTickets"];
+        put?: never;
+        /**
+         * Send a ticket to the moderators
+         * @description Signed in. A subject, one of its reasons, which one it is about, what happened (at least
+         *     `ticket_body_min_chars` = 20 characters, no label words: describe facts), and proof files
+         *     (`evidence_ids`, uploaded with `POST /evidence/uploads`: yours, attached to nothing else).
+         *     A ticket about a post, a comment or a product's comment also files a content report. Phone
+         *     numbers are allowed in the text: only the moderators read a ticket.
+         *
+         *     Errors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of
+         *     another subject), `422 target_required` (which one? pick it or paste its link),
+         *     `422 invalid_target` (it does not exist, is yours, or this subject points at nothing),
+         *     `422 invalid_target_url`, `404 not_found` (a message you are not a side of),
+         *     `403 own_content` (your own post or comment), `422 body_too_short`, `422 body_too_long`,
+         *     `422 accusation_not_allowed` (a label word: `suggest: file_claim`), `422 proof_required`,
+         *     `422 evidence_invalid`, `422 too_much_evidence`, `429 rate_limited` (`tickets_per_day`).
+         */
+        post: operations["sendTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of my tickets
+         * @description The author only: what you wrote, the proof files by name, the thread with the platform
+         *     (follow-ups, oldest first) and the status history.
+         *
+         *     Errors: `404 not_found` (unknown, or not yours).
+         */
+        get: operations["getMyTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tickets/{ticket_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in my ticket
+         * @description The author only, while the ticket is not handled.
+         *
+         *     Errors: `404 not_found`, `409 ticket_handled`, `422 body_too_short`, `422 body_too_long`,
+         *     `422 accusation_not_allowed`, `429 rate_limited` (`ticket_messages_per_day`).
+         */
+        post: operations["replyToMyTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tickets/{ticket_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I read the answer
+         * @description The author opened the ticket: its answer and status notices are read (`unread_answer`
+         *     becomes false).
+         *
+         *     Errors: `404 not_found`.
+         */
+        post: operations["markMyTicketRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tickets queue
+         * @description Open tickets first, oldest first, then the handled ones. `due_at` = created +
+         *     `ticket_answer_hours` (48); `overdue` = still open, no answer yet, past it. `counts` cover the
+         *     whole queue, whatever the filters.
+         *
+         *     Errors: `422 invalid_status`, `422 invalid_cursor`.
+         */
+        get: operations["listTicketsForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One ticket in full
+         * @description The author (nickname), the thing it is about with an app link, the proofs (originals as
+         *     short-lived links: each opening is audited), the community report filed with it, the thread
+         *     and the status history. For a ticket about a message, that conversation's stream: the only way
+         *     staff reads one (audited).
+         *
+         *     Errors: `404 not_found`, `403 conflict_of_interest` (you wrote the ticket, or you are a side of
+         *     that conversation).
+         */
+        get: operations["getTicketForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tickets/{ticket_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a ticket
+         * @description Writes in the ticket's thread and tells the author (`ticket.answered {ticket_id}`). A first
+         *     answer moves "received" to "in progress".
+         *
+         *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 body_invalid`.
+         */
+        post: operations["answerTicketAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tickets/{ticket_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the status
+         * @description Moves the ticket to a status of `GET /reference/tickets` and tells the author
+         *     (`ticket.status {ticket_id, status}`); a status that is not open sets `handled_at`, an open one
+         *     clears it. The same status again changes nothing (`changed: false`, nobody is told). The
+         *     optional `note` stays in the history staff see.
+         *
+         *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_status`.
+         */
+        post: operations["setTicketStatusAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tickets/{ticket_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take or hand over
+         * @description No body (or `{}`): you take the ticket. `assignee_id`: another active moderator or admin.
+         *     `release: true`: nobody has it any more.
+         *
+         *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_assignee`.
+         */
+        post: operations["assignTicketAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/conversations/messages/{message_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a message of an order conversation
+         * @description Soft removal (the text stays for staff): both sides then read "retiré par un modérateur".
+         *     Only through a ticket about that message; a written reason is required and goes to the audit
+         *     log.
+         *
+         *     Errors: `404 not_found` (unknown, or no ticket is about it), `403 conflict_of_interest` (you
+         *     are a side of that conversation), `409 already_removed`, `422 reason_required`.
+         */
+        post: operations["removeConversationMessageAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Marché: products to buy
+         * @description Public, no sign-in. Published products of verified stores that are open, newest first or by
+         *     price (`sort`: `newest`, `price_asc`, `price_desc`: nothing is paid, boosted or recommended).
+         *     Filters: `category`, `type`, `condition`, `price_min`, `price_max` (the price now, the promotion
+         *     price while it lasts), `size` and `colour` (in stock in that size / colour; both = one cell with
+         *     both), `in_stock`, `store` (a profile id), `store_type`, `hashtag` (any spelling: "kattan" and
+         *     "lin" are the same one). A page ends with `next_cursor` ("Voir plus"), never endless.
+         *
+         *     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
+         *     each card carries what delivery there costs and the total given to the delivery person;
+         *     without one, `delivery` is null. A product the store does not deliver there says so and is
+         *     still listed.
+         *
+         *     Errors: `422 unknown_governorate`, `invalid_cursor`.
+         */
+        get: operations["listMarketProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Arrivés récemment
+         * @description Public. The newest products (`market_recent_count`), by date: never by rank.
+         *
+         *     Errors: `422 unknown_governorate`.
+         */
+        get: operations["listMarketRecent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the Marché
+         * @description Public. Words become filters: "moins de 100", "< 100", "taht 100" (a price), "taille M",
+         *     "pointure 42", "xl" (a size), a colour or a category in French, Arabic, English, Derja or
+         *     Arabizi ("a7mar", "أحمر"). Every other word finds the products that carry it as a hashtag
+         *     (any spelling: "kattan", "كتان" and "lin" are one hashtag; "lin" never finds "Maison Lina"),
+         *     or have it in their name or description; a product must match every word. `understood` says
+         *     what was read (shown as removable chips). `stores`: the stores that carry the word as one of
+         *     their own shop hashtags. The filters of the list (`category`, `colour`...) can be added; they
+         *     win over what the words say. Newest first (or by price): nothing is ranked.
+         *
+         *     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
+         *     Vérifier, signed in). At most `search_per_minute` searches a minute per reader.
+         *
+         *     Errors: `422 unknown_governorate`, `invalid_cursor`, `phone_number_not_allowed`;
+         *     `429 rate_limited`.
+         */
+        get: operations["searchMarket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/search/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search by photo
+         * @description Signed-in, active member. Finds the products whose photos match a picture you uploaded
+         *     (`createMediaUpload`, `completeMediaUpload`) in the image index: the same file (`identical`) or
+         *     the same photo resized or recompressed (`same_photo`), best match first. Your picture is never
+         *     added to the index or attached to anything. A fact about photos, not about the store.
+         *
+         *     Errors: `404 media_not_found`, `422 not_a_picture`, `unknown_governorate`;
+         *     `429 rate_limited`.
+         */
+        post: operations["searchMarketByPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A product
+         * @description Public. One product: all its photos (with where else the same photo was seen, when it was),
+         *     the sheet, the options with what is in stock (`low_stock`: "plus que 2"; never the exact
+         *     stock), the price history and the promotion, what delivery to the reader's governorate costs
+         *     and the total given to the delivery person (no money passes through the site), the store (its
+         *     page, how it was verified, its evidence tier, its numbers), the number of comments and six
+         *     other products of the store. `as_pictured` ("reçu comme sur la photo") is not available until
+         *     orders exist. Comments: `GET /market/products/{id}/comments`.
+         *
+         *     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
+         *     open), `422 unknown_governorate`.
+         */
+        get: operations["getMarketProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/products/{product_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a product
+         * @description Signed-in, active member. Saves the product to your own list (nothing public). Idempotent.
+         *
+         *     Errors: `404 product_not_found`, `429 rate_limited`.
+         */
+        put: operations["saveMarketProduct"];
+        post?: never;
+        /**
+         * Unsave a product
+         * @description Signed-in, active member. Takes the product off your list. Idempotent.
+         *
+         *     Errors: `404 product_not_found`.
+         */
+        delete: operations["unsaveMarketProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/market/governorate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My governorate on the Marché
+         * @description Signed-in. The governorate the Marché computes your delivery totals for; null = none.
+         */
+        get: operations["getMyMarketGovernorate"];
+        /**
+         * Choose my governorate on the Marché
+         * @description Signed-in. "Livré à Sfax": kept on your account, so every card shows the delivery to it.
+         *     Errors: `422 unknown_governorate`.
+         */
+        put: operations["setMyMarketGovernorate"];
+        post?: never;
+        /**
+         * Forget my governorate on the Marché
+         * @description Signed-in. No governorate any more: the cards carry no delivery totals.
+         */
+        delete: operations["clearMyMarketGovernorate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/products/{product_id}/alert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Warn me when it is back
+         * @description Signed-in, active member. "Me prévenir quand il revient": for the whole product
+         *     (`options` null) or for one option of it (`{"size_clothes": "xl"}`). You are told once
+         *     (`product.back_in_stock`, payload `product_id` and the `options` that came back). Only for
+         *     what is sold out now. Idempotent. Returns your live alerts on this product.
+         *
+         *     Errors: `404 product_not_found`, `409 in_stock` (it can be bought now), `409 own_product`,
+         *     `409 too_many_alerts` (setting `product_alerts_max`), `422 options_invalid` (no such
+         *     option).
+         */
+        put: operations["putMarketAlert"];
+        post?: never;
+        /**
+         * Stop waiting for it
+         * @description Signed-in, active member. Takes your alert back: the one on `options`, or every alert of
+         *     yours on the product when no options are sent. Idempotent. Returns the alerts left.
+         */
+        delete: operations["deleteMarketAlert"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many readers wait for this product
+         * @description The product's own store. How many readers wait for each option to come back: counts only,
+         *     never who (buyers are never listed or ranked).
+         *
+         *     Errors: `404 product_not_found` (not your product).
+         */
+        get: operations["getMyProductAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/products/{product_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The thread under a product
+         * @description Public, no sign-in. Comments and questions under a product, each top-level one with its
+         *     replies (one level). `filter`: `all`, `questions`, `buyers` (the words of people who ordered
+         *     it: empty until orders exist). `sort`: `best` (most "Utile" first) or `new`. `counts` gives the
+         *     three tabs. A removed comment that still has replies is a placeholder. `ordered` is null until
+         *     orders exist. A store's answer has `author.kind` "store"; `warning: "pay_first"` marks a
+         *     store's message that asks to be paid before delivery (the message stays).
+         *
+         *     Errors: `404 product_not_found`, `422 invalid_cursor`.
+         */
+        get: operations["listMarketComments"];
+        put?: never;
+        /**
+         * Comment, ask or answer
+         * @description Signed-in, active member. A comment, or a question (`kind`), under a product; a reply with
+         *     `parent_id` (a top-level comment of this product; a reply is always a comment, and a reply to
+         *     a reply goes under the same comment). The product's own store answers as the store. A reader's
+         *     picture (`media_ids`, sent first with `createMediaUpload` and `completeMediaUpload`; a picture
+         *     where a phone number is visible is refused until it is masked). Same text rules as
+         *     communities. A store's message that asks to be paid first is flagged (`flags.pay_first`,
+         *     `warning`), never blocked. Tells the product's owner (`product.comment`) or the author of the
+         *     comment answered (`product.reply`).
+         *
+         *     Errors: `404 product_not_found`, `comment_not_found` (parent), `422
+         *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
+         *     `invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,
+         *     `media_flagged` (+ `media_ids`), `file_not_allowed`; `403 posting_paused`, `403
+         *     public_questions_off` (a question when the store turned public questions off: write to it
+         *     privately); `429 rate_limited`.
+         */
+        post: operations["createMarketComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete my comment under a product
+         * @description The author only. Deletes it (the row stays, its replies stay under a placeholder).
+         *     Idempotent. Errors: `404 comment_not_found`.
+         */
+        delete: operations["deleteMarketComment"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit my comment under a product
+         * @description The author only. Edits the text (sets `edited_at`); same text rules as when writing.
+         *
+         *     Errors: `404 comment_not_found`, `409 comment_not_editable` (hidden), `422
+         *     phone_number_not_allowed` / `accusation_not_allowed`, `invalid_body`.
+         */
+        patch: operations["editMarketComment"];
+        trace?: never;
+    };
+    "/api/v1/market/comments/{comment_id}/reactions/upvote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a comment under a product useful
+         * @description Signed-in, active member. "Utile". Idempotent. `counted` false = kept for you but not
+         *     counted (your own comment or your store's, an account younger than the setting, another
+         *     account on the same device already counted). Sorts the thread only: it never touches a
+         *     store's level, facts or ratings.
+         *
+         *     Errors: `404 comment_not_found`, `429 rate_limited`.
+         */
+        put: operations["upvoteMarketComment"];
+        post?: never;
+        /**
+         * Take back my 'useful' on a comment
+         * @description Signed-in, active member. Idempotent. Errors: `404 comment_not_found`.
+         */
+        delete: operations["removeMarketCommentUpvote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Marché report queue
+         * @description Moderator or admin. Reported comments under a product and reported products, one item per
+         *     target, with the reasons, the report count and the author's account facts (never a phone
+         *     number; reporters are never shown). open: oldest report first; actioned / dismissed: history,
+         *     latest decision first. `can_decide` is false on your own content.
+         *
+         *     Errors: `403 forbidden`, `422 invalid_cursor`.
+         */
+        get: operations["listMarketReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/market/{target_type}/{target_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One reported comment or product of the Marché
+         * @description Moderator or admin. One comment under a product, or one product, with every report (any
+         *     status). Errors: `403 forbidden`, `404 not_found`.
+         */
+        get: operations["getMarketReportCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/market/{target_type}/{target_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide on a reported comment or product of the Marché
+         * @description Moderator or admin, never on their own content. A comment: remove | hide (written reason
+         *     required) | restore | dismiss (the reports). A product: dismiss only; take a product down with
+         *     `POST /admin/products/{id}/remove`. Closes the open reports, tells the author
+         *     (`content.removed` / `content.hidden` / `content.restored`) and the reporters, audited.
+         *
+         *     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
+         *     `not_restorable`, `no_open_reports`, `use_product_removal`; `422 reason_required`,
+         *     `invalid_action`.
+         */
+        post: operations["decideMarketReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/basket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My basket, grouped by store
+         * @description Signed-in. The basket's live lines grouped by store (in the order the stores were first
+         *     added). Each group has its subtotal, `delivery` to the governorate (null without one: the
+         *     total is `subtotal + fee`, what is given to the delivery person), the `modes` the store offers
+         *     (`carrier`, `own`, `pickup`: pickup is free and always possible), where it ships from, the
+         *     shop's address for a pickup, `can_order` and, when not, `blocked`: `first_order_pending` (an
+         *     account with no finished order has one open order, or two missed deliveries without a contest
+         *     put it back to one at a time: only the first group that could be ordered is not blocked),
+         *     `not_delivered` (a store that brings the parcel does not serve the governorate),
+         *     `options_missing`, `out_of_stock`, `store_paused` (the store takes no new order for now),
+         *     `store_closed`. `phone_masked` is the account's confirmed number, the one that goes with the
+         *     order.
+         *
+         *     Errors: `422 unknown_governorate`.
+         */
+        get: operations["getMyBasket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/basket/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a product to the basket
+         * @description Signed-in. Adds a product with the options chosen so far (they may be empty: chosen when
+         *     ordering), or adds the quantity to the line that has the same product and options. Returns the
+         *     basket. Nothing is reserved: stock is taken when the order is placed.
+         *
+         *     Errors: `404 product_not_found` (not on the Marché now), `403 own_store`, `422
+         *     invalid_options`, `409 out_of_stock` (nothing left for this choice), `409
+         *     quantity_exceeds_stock`, `409 basket_full`, `409 store_paused` (the store takes no new order for
+         *     now), `409 store_closed`, `422 unknown_governorate`.
+         */
+        put: operations["addToBasket"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/basket/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a line out of the basket
+         * @description Signed-in. Takes the line out (kept in the history). Returns the basket.
+         *
+         *     Errors: `404 not_found`, `422 unknown_governorate`.
+         */
+        delete: operations["removeBasketLine"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a basket line
+         * @description Signed-in. Changes the options and / or the quantity of one of your lines. Options that
+         *     make it the same as another line merge the two (the quantities add up). Returns the basket.
+         *
+         *     Errors: `404 not_found`, `404 product_not_found`, `422 invalid_options`, `409 out_of_stock` /
+         *     `quantity_exceeds_stock`, `422 unknown_governorate`.
+         */
+        patch: operations["changeBasketLine"];
+        trace?: never;
+    };
+    "/api/v1/me/orders/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place an order on the Marché
+         * @description Signed-in. Places an order with one store: the products with their complete options, how to
+         *     get the parcel (`delivery.mode`: one the store offers; `pickup` is free and takes no address),
+         *     and the two boxes (`consent`: the store sees the confirmed number, the name and the address for
+         *     this order only, 14 days after delivery; `commitment`: the buyer will be reachable). Nothing is
+         *     paid here: the total (the lines at today's price, a running promotion included, plus the
+         *     delivery fee) is given to the courier. The stock is taken, the basket lines used
+         *     (`basket_line_ids`) leave the basket, the store is told. The store has 24 hours to confirm.
+         *     Returns the order as its buyer sees it.
+         *
+         *     Errors: `422 consent_required`, `404 store_not_found`, `404 product_not_found`, `403
+         *     own_store`, `422 one_store_per_order`, `422 invalid_options`, `422 options_missing`, `422
+         *     unknown_mode`, `422 mode_not_offered`, `422 unknown_governorate`, `422 not_delivered`, `422
+         *     governorate_required`, `422 city_required`, `422 address_required`, `422 recipient_required`,
+         *     `422 phone2_invalid`, `422 phone_number_not_allowed` (a number in the note), `409
+         *     out_of_stock`, `409 quantity_exceeds_stock`, `409 first_order_pending` (`reason`:
+         *     `first_order` or `missed_deliveries`; `order` is the open one), `409 new_store_order_limit`,
+         *     `409 store_paused` (the store takes no new order for now), `409 store_closed`.
+         */
+        post: operations["placeMarketOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel my order
+         * @description The buyer. Cancels a Marché order until the store confirms it (free: the stock goes back on
+         *     sale and the store is told).
+         *
+         *     Errors: `404 not_found`, `400 invalid_transition` (the store already confirmed it, or it is
+         *     not a Marché order).
+         */
+        post: operations["cancelMyOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{order_id}/as-pictured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Is it as pictured?"
+         * @description The buyer, once the order is received (say it with `/received` first). Yes or no, with an
+         *     optional photo of the parcel (`media_id`: a ready upload of yours). The store does not see the
+         *     answer before it has answered too (or 7 days passed): then both show together. "No" returns a
+         *     pre-filled claim about the store (add the photos, then `POST /claims`: the order's record is
+         *     attached by the server); nothing is counted against anyone.
+         *
+         *     Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
+         *     already_answered`, `422 media_invalid`.
+         */
+        post: operations["answerAsPictured"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{order_id}/contest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say a missed delivery did not go as written
+         * @description The buyer, on an order that came back (returned, refused, not picked up). Your reason is
+         *     written on the order (the store reads it); a contested miss does not count for the "one open
+         *     order at a time" rule.
+         *
+         *     Errors: `404 not_found`, `400 invalid_transition` (not one of those states), `409
+         *     already_contested`, `422 phone_number_not_allowed` / `accusation_not_allowed` (the usual
+         *     guard).
+         */
+        post: operations["contestMyOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2966,10 +5536,39 @@ export interface paths {
         };
         /**
          * My orders (as a buyer)
-         * @description Signed-in, active user. Orders stores recorded for my phone number, newest
-         *     first.
+         * @description Signed-in, active user. Your orders as a buyer (placed on the Marché, or recorded for your
+         *     phone number by a store), newest first. Each card has the store, the first product and the
+         *     number of lines, the state's name in three languages, the expected day, the total (the lines
+         *     plus the delivery fee: given to the delivery person), the tracking number, the last event and
+         *     `next_action`: `answer_received` (it says delivered: did you get it?), `answer_as_pictured`
+         *     ("comme sur la photo ?"), `cancel_possible` (the store has not confirmed yet), or null.
+         *
+         *     The groups (`tab`): `to_do` is what waits for you, `done` is closed orders and delivered ones
+         *     with nothing left to answer, `on_the_way` is the rest. `q` finds a product, a store's name or
+         *     an order number.
          */
         get: operations["listMyOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The four facts above my orders
+         * @description Signed-in. The counts of the groups (`all`, `to_do`, `on_the_way`, `done`), the cash to
+         *     prepare for the delivery people (confirmed and shipped orders), and the nearest expected day.
+         */
+        get: operations["getMyOrdersSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2987,10 +5586,14 @@ export interface paths {
         };
         /**
          * One of my orders
-         * @description The buyer (the order's phone number). The order and its status history (dates
-         *     only: the store's notes stay private).
+         * @description The buyer (the order's phone number). The order as it was placed: its lines (name, options
+         *     and price as they were), what you gave for it (address, name on the parcel, second number: in
+         *     clear, it is yours), the subtotal, the fee and the total, the steps with their dates, the times
+         *     the store displayed your phone, address or record (`contact_views`), and how it went (your
+         *     "comme sur la photo ?" and the store's answer: `theirs` stays null until both show). The status
+         *     history shows dates only: the store's notes stay private.
          *
-         *     Errors: `404 not_found`, `403 not_the_buyer`.
+         *     Errors: `404 not_found`.
          */
         get: operations["getMyOrder"];
         put?: never;
@@ -3035,7 +5638,8 @@ export interface paths {
         /**
          * I received my order
          * @description The buyer. "I received it": the order counts as delivered and you can rate the
-         *     store.
+         *     store. For a Marché order, the question "comme sur la photo ?" comes next
+         *     (`POST /me/orders/{id}/as-pictured`).
          *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `400 invalid_transition`.
          */
@@ -3231,6 +5835,318 @@ export interface paths {
          *     Errors: `404 not_found`.
          */
         delete: operations["revokeTrustCard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My notification choices
+         * @description Signed-in. The groups of events of my audience (a verified store has the store's groups,
+         *     anyone else the buyer's), each with its three channels (`app` = the bell, `whatsapp`, `email`)
+         *     and the channels that cannot be switched off (`locked`: a dispute is always shown in the app);
+         *     which channels exist for me (`email`: only with a confirmed address; a choice is kept until
+         *     then); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them
+         *     WhatsApp and e-mail wait until they end, the bell does not.
+         */
+        get: operations["getNotificationSettings"];
+        /**
+         * Change my notification choices
+         * @description Signed-in. Send only what changes: `groups` as `{group code: {channel: on or off}}` and/or
+         *     `quiet_hours` as `{start, end}` (0-23; `null` removes them, leaving the key out keeps them).
+         *     All or nothing. Returns the whole state, like the GET.
+         *
+         *     Errors: `422 unknown_group` (not a group of my audience), `422 unknown_channel`,
+         *     `422 locked_channel` (`disputes.app` cannot be switched off), `422 invalid_quiet_hours`
+         *     (the start and the end must differ), `422 invalid_input` (hours outside 0-23).
+         */
+        put: operations["putNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My saved delivery addresses
+         * @description Signed-in. My addresses in clear (the default first, then the oldest first) and the default
+         *     word for the delivery person (`default_note`). The ordering page starts from the default
+         *     address and its note (else `default_note`); an order keeps its own copy.
+         */
+        get: operations["listMyAddresses"];
+        put?: never;
+        /**
+         * Save a delivery address
+         * @description Signed-in. Address and recipient are required; the governorate is a code of the 24. The
+         *     second number is normalized (Tunisian numbers by default). The first address becomes the
+         *     default; `is_default: true` makes this one the default.
+         *
+         *     Errors: `409 addresses_full` (at most `addresses_max`, 5), `422 invalid_governorate`,
+         *     `422 invalid_phone`, `422 own_phone` (the second number is my own), `422 invalid_input`.
+         */
+        post: operations["createMyAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{address_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a delivery address
+         * @description Signed-in. The address is kept out of sight (soft delete). When it was the
+         *     default, the oldest address left becomes the default.
+         *
+         *     Errors: `404 address_not_found`.
+         */
+        delete: operations["deleteMyAddress"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a delivery address
+         * @description Signed-in. Send only the fields to change (`label`, `city`, `phone2` and `note`
+         *     accept null to clear). The default moves with `POST /me/addresses/{id}/default`.
+         *
+         *     Errors: `404 address_not_found`, `422 invalid_governorate`, `422 invalid_phone`,
+         *     `422 own_phone`, `422 address_required` (address, recipient or governorate sent as null),
+         *     `422 invalid_input`.
+         */
+        patch: operations["updateMyAddress"];
+        trace?: never;
+    };
+    "/api/v1/me/addresses/{address_id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a delivery address the default
+         * @description Signed-in. This address becomes the default (the previous one stops being it).
+         *     Doing it twice is fine. Errors: `404 address_not_found`.
+         */
+        post: operations["setDefaultAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/delivery-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set my default word for the delivery person
+         * @description Signed-in. The word an order starts from ("sonner deux fois"): at most 200 characters;
+         *     `null` or an empty text removes it. An address's own note comes first when it has one.
+         */
+        put: operations["putDeliveryNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/profiles/{nickname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A buyer's public profile
+         * @description Anyone, no sign-in. The profile of a buyer: nickname, one line, a colour, member since, what
+         *     is confirmed (never the number), counts, the "utile" received. Her orders, parcels and disputes
+         *     are never here; `shown` holds the two numbers she chose to show (both off at the start).
+         *
+         *     A store's nickname answers `{kind: "store", slug}` only: its profile is its page.
+         *
+         *     With a verified store's token and `?order_id=`: when that store has a confirmed order with this
+         *     buyer (confirmed, not declined or cancelled, inside the access window), the answer adds her
+         *     record (`record`: the same numbers she reads at `GET /me/record`), the order and a watermark;
+         *     the display is logged (she sees it in "Qui a regardé"). In every other case, for any reason,
+         *     the answer is the public profile and says nothing about orders.
+         *
+         *     Errors: `404 profile_not_found` (unknown, suspended or deleted), `422 invalid_input`.
+         */
+        get: operations["getPublicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/profiles/{nickname}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A buyer's public posts
+         * @description Anyone. Her visible posts, newest first (posts as herself: not a store's, not a shared
+         *     dispute). Errors: `404 profile_not_found` (also for a store nickname), `422 invalid_cursor`.
+         */
+        get: operations["listPublicProfilePosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/profiles/{nickname}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The reviews a buyer wrote
+         * @description Anyone. The ratings she wrote about stores, newest first; each one is a verified purchase
+         *     (`verified_purchase: true`). Errors: `404 profile_not_found`, `422 invalid_cursor`.
+         */
+        get: operations["listPublicProfileReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/profiles/{nickname}/communities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The communities a buyer joined
+         * @description Anyone. The (live) communities she joined, by name. Errors: `404 profile_not_found`,
+         *     `422 invalid_cursor`.
+         */
+        get: operations["listPublicProfileCommunities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My profile
+         * @description Signed in. What the public sees of me, plus my two switches and my governorate.
+         *     `public_kind: "store"` when a verified store owns this nickname's public page.
+         */
+        get: operations["getMyProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit my profile
+         * @description Signed in, active. Send only what changes: `bio` (120 characters; null or empty clears it),
+         *     `tint_code` (one of the six tints), `governorate_code`, and `switches` (`show_finished_orders`,
+         *     `show_governorate`, both off at the start).
+         *
+         *     The line is public next to my nickname, so it follows the community text rules: `422
+         *     phone_number_not_allowed` and `422 accusation_not_allowed` (label words, always) with `field:
+         *     "bio"` and the `spans`. Also `422 invalid_tint`, `422 invalid_governorate`, `422 invalid_input`
+         *     (more than 120 characters).
+         */
+        patch: operations["updateMyProfile"];
+        trace?: never;
+    };
+    "/api/v1/me/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My record
+         * @description Signed in (a suspended account too). The facts over my orders in every store, how they went,
+         *     and the reports a moderator reviewed against my number: exactly what a store reads inside an
+         *     order confirmed with me, and nothing more. Never a score, a label or a rank.
+         */
+        get: operations["getMyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/record/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who looked at my record
+         * @description Signed in. "Qui a regardé": every time the store of one of my orders displayed my record, my
+         *     phone or my address (`why: "order"`), and every time a verified store checked my number
+         *     (`why: "buyer_report"`), newest first, each with the store and the order. Errors: `422
+         *     invalid_cursor`.
+         */
+        get: operations["listMyRecordViews"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3469,6 +6385,1012 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/stores/by-profile/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The short name of a store, by its profile id
+         * @description Anyone, no sign-in. For links that only know the profile id (a dispute, a card, a post):
+         *     where the store's page is. Same rule as the page.
+         *
+         *     Errors: `404 store_not_found` (not verified, closed, not open yet, or no short name).
+         */
+        get: operations["getStoreSlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's page
+         * @description Anyone, no sign-in (a token makes `viewer` richer: whether you follow it, "me prévenir des
+         *     nouveaux produits", whether it is your store, and "Vous et cette boutique": your own orders and
+         *     disputes with it, private). Who the store is and how it was verified (`social`: "Vérifiée", a
+         *     code on its page elsewhere; `native`: "Vérifiée sur TrustLinkTN", a store born here), its look,
+         *     the real shop with hours (`open_now`), returns, delivery by governorate, the counts (the
+         *     followers' number only), its **facts record** (kept by TrustLinkTN: the store can neither edit
+         *     nor hide it, and it carries no trust score) and the Vitrine (`showcase`: pinned, new, most
+         *     ordered, latest posts, in the store's block order). A paused store is shown with its `status`
+         *     and its products (no new order); a closed one with its `status`, its facts, reviews and
+         *     disputes, no shop and no products. `business_phone` carries the store's business number only
+         *     when it switched "show the number without a click" on. The owner's view is this page with
+         *     `viewer.is_owner`.
+         *
+         *     Errors: `404 store_not_found` (not verified, or not open yet), `422
+         *     unknown_governorate`.
+         */
+        get: operations["getPublicStorePage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{slug}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's products
+         * @description Anyone, no sign-in. The store's products the Marché shows (published, the store verified
+         *     and open or paused; none once it is closed), as Marché cards. Sorts are neutral: `new`,
+         *     `price_asc`, `price_desc`, or `most_ordered` (how many orders the store took: a count, nothing
+         *     is paid).
+         *     `categories` counts the store's categories among what the search finds; `groups` (with
+         *     `group=month`) is the timeline: how many products went online each month.
+         *
+         *     Errors: `404 store_not_found`, `422 invalid_cursor`, `unknown_governorate`, `invalid_sort`.
+         */
+        get: operations["listStoreProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's reviews
+         * @description Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt
+         *     a moderator checked), newest first, with the store's single answer (it can never delete a
+         *     review). `summary`: "comme sur la photo" and how it went (counts of finished orders whose
+         *     answers are shown) and the ratings' average. Each review shows its author's nickname.
+         *
+         *     Errors: `404 store_not_found`, `422 invalid_cursor`.
+         */
+        get: operations["listStoreReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{slug}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's public disputes
+         * @description Anyone, no sign-in. The public disputes about the store (also under its earlier names), the
+         *     newest activity first: section 2's masked cards, nothing else. The buyer is "Acheteur", texts
+         *     and proofs are masked; people, buyers, delivery agents and seller-to-buyer claims are never
+         *     here. A profile id in place of the short name is also accepted
+         *     (`GET /public/stores/{profile_id}/disputes` of the public disputes).
+         *
+         *     Errors: `404 store_not_found` (a short name), `404 not_found` (a profile id), `422
+         *     invalid_cursor`.
+         */
+        get: operations["listStorePageDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my store's page
+         * @description The store owner. Saves the fields sent (every change is logged) and answers the page as the
+         *     owner sees it: the layout and the tint (lookup tables), up to `store_page_pins_max` pinned
+         *     products (the store's own published ones, in order), the blocks shown and their order (an empty
+         *     list = the default order), the cover and the logo (finished uploads of the owner). The facts
+         *     record, the reviews and the disputes are not the owner's to change.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,
+         *     tint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,
+         *     `422 duplicate_block`, `422 media_not_found`.
+         */
+        patch: operations["patchMyStorePage"];
+        trace?: never;
+    };
+    "/api/v1/me/store/post-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where my store may share products from its page
+         * @description The store owner. The category communities of the store's categories (the rule of shared
+         *     products: a store shares its products in category communities only, a few a day), each with how
+         *     many it shared there today and how many it still may.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStorePostTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's settings
+         * @description The verified store owner. Where the store stands (`in_preparation`, `open`, `paused`,
+         *     `closed` with `reopen_until`), what it sells (the categories of its published products), the
+         *     switches of its settings page (`show_phone_without_click`, `public_questions`,
+         *     `daily_summary`), the delivery modes `pickup` and `own_delivery`, its own business number
+         *     (E.164, never the owner's phone) and what the page needs to link to it (`profile_id`, `slug`).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my store's settings
+         * @description The verified store owner. Saves the switches sent: `show_phone_without_click` (the
+         *     business number on the public page without a click), `public_questions` (off: a question under
+         *     a product answers `403 public_questions_off`; a private question stays), `daily_summary` (the
+         *     morning summary), `pickup` and `own_delivery` (the delivery modes of the same names). Every
+         *     change is logged. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 delivery_not_set` (a delivery mode
+         *     while the store has not set its delivery).
+         */
+        patch: operations["updateMyStoreSettings"];
+        trace?: never;
+    };
+    "/api/v1/me/store/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause my store
+         * @description The verified store owner. `open` -> `paused`: the store and its products stay on the Marché
+         *     and its page, but nobody can add a product to a basket or place a new order
+         *     (`409 store_paused`); the orders already placed go on. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`.
+         */
+        post: operations["pauseMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume my store
+         * @description The verified store owner. `paused` -> `open`. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_paused`.
+         */
+        post: operations["resumeMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/close/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the code to close my store
+         * @description The verified store owner. Texts a 6-digit code to the owner's own number (the account's
+         *     phone, never the store's business number). `POST /me/store/close` takes it back.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (only an open or
+         *     paused store can close), `409 store_closed`, `429 rate_limited` (the sign-up's code limits).
+         */
+        post: operations["startStoreClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close my store
+         * @description The verified store owner, with the typed store name (case and spaces ignored) and the code
+         *     texted by `POST /me/store/close/start`. The store closes: its products leave the Marché and the
+         *     baskets, no new order (`409 store_closed`), the orders in progress go on to the end. Its page
+         *     stays public with its facts, reviews and disputes (status `closed`). It can be reopened for
+         *     `store_reopen_days` (30) days. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`, `409 store_closed`,
+         *     `422 name_mismatch` (the code is not used), `401 otp_invalid` (wrong code, expired, replaced by
+         *     a newer one, or not this account's), `401 otp_locked`.
+         */
+        post: operations["closeMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen my store
+         * @description The verified store owner. `closed` -> `open`, within `store_reopen_days` (30) days of the
+         *     closing. Returns the settings.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_closed`, `409
+         *     reopen_window_over`.
+         */
+        post: operations["reopenMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public disputes feed
+         * @description Anyone, no sign-in. Public disputes against stores and delivery companies, the
+         *     newest activity first (the app groups them by day). Never a person, a number or a
+         *     buyer. A signed-in reader (send the token) no longer gets the disputes they marked
+         *     "pas intéressé" (`POST /public/disputes/{case}/not-interested`).
+         *
+         *     Errors: `422 invalid_cursor` (damaged cursor: reload the first page).
+         */
+        get: operations["listPublicDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes/{case_number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One public dispute
+         * @description Anyone, no sign-in. The public, masked thread: facts, the storyline, every entry, the
+         *     proofs (P1, P2...: masked copies only) and the automatic checks that passed, with the
+         *     reader's role (a party gets `claim_id` to switch to the originals).
+         *
+         *     Errors: `404 not_found` (unknown, private, pulled back or dismissed).
+         */
+        get: operations["getPublicDispute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes/{case_number}/not-interested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not interested in this dispute
+         * @description Signed in. The feed leaves this dispute out for you from now on. Only your own feed
+         *     changes: nothing about the dispute, the store or its level. Idempotent.
+         *
+         *     Errors: `404 not_found` (unknown, private, pulled back or dismissed).
+         */
+        post: operations["markDisputeNotInterested"];
+        /**
+         * Undo: not interested
+         * @description Signed in. Undo the mark: the dispute can show in your feed again. Idempotent (the
+         *     mark is kept with a removal date).
+         *
+         *     Errors: `404 not_found`.
+         */
+        delete: operations["unmarkDisputeNotInterested"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes/{case_number}/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why a dispute is in the feed
+         * @description Anyone, no sign-in (a signed-in reader may also get `followed_store`). Facts that
+         *     explain why this dispute is listed: when it last moved, whether you follow the store,
+         *     your platform filter, no answer yet, settled. Never a ranking, never "recommended".
+         *
+         *     Errors: `404 not_found`.
+         */
+        get: operations["whyInFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes/{case_number}/evidence/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A masked proof
+         * @description Anyone, no sign-in. The masked copy of a proof (JPEG re-encoded without metadata, the
+         *     boxes a moderator confirmed). Originals are never served here.
+         *
+         *     Errors: `404 not_found`, `404 not_public` (no confirmed masked copy yet, or not an image).
+         */
+        get: operations["getPublicDisputeProof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{profile_id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A store's public disputes
+         * @description Anyone, no sign-in. The public disputes against this store (also under its earlier
+         *     names), newest activity first.
+         *
+         *     Errors: `404 not_found` (unknown store), `422 invalid_cursor`.
+         */
+        get: operations["listStorePublicDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/companies/{code}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A delivery company's public disputes
+         * @description Anyone, no sign-in. The public disputes against this delivery company (never its
+         *     agents), newest activity first.
+         *
+         *     Errors: `404 not_found` (unknown company), `422 invalid_cursor`.
+         */
+        get: operations["listCompanyPublicDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/public-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the public text
+         * @description Signed in. What the public will read (dry run, nothing saved): numbers, e-mails,
+         *     addresses and names become "•••"; a text with a label word stays private (its words and
+         *     where they are). For a new claim (your own names are hidden) or an entry in a claim you
+         *     are a party to (`claim_id`: both sides' names hidden, the store's name kept).
+         *
+         *     Errors: `404 not_found` (claim_id: unknown or not a party).
+         */
+        post: operations["previewPublicText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/disputes/{case_number}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Follow a public dispute
+         * @description Signed in, not a party. You will hear (a `dispute.moved` notification, at most one per
+         *     dispute per day) when the dispute moves, and find it in `GET /me/followed-disputes`. Only
+         *     public disputes against stores and delivery companies can be followed. Idempotent.
+         *
+         *     Errors: `404 not_found` (unknown, private, pulled back or dismissed), `409
+         *     party_cannot_follow` (you are a party: it is already in your disputes).
+         */
+        put: operations["followDispute"];
+        post?: never;
+        /**
+         * Stop following a public dispute
+         * @description Signed in. Stops the notices; the dispute leaves your "Suivis". Idempotent (the follow is
+         *     kept with a removal date). Works on a dispute that is no longer public too.
+         *
+         *     Errors: `404 not_found` (no such case number).
+         */
+        delete: operations["unfollowDispute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/followed-disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public disputes I follow
+         * @description Signed in. The "Suivis" list: the public disputes you follow (those still public), newest
+         *     activity first, as public cards (masked, the buyer anonymous) with `moved` since your last
+         *     look and `followed_at`. Never a person, a number or a buyer.
+         *
+         *     Errors: `401 unauthorized`, `422 invalid_cursor`.
+         */
+        get: operations["myFollowedDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/followed-disputes/{case_number}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I looked at a dispute I follow
+         * @description Signed in. Marks one followed dispute as seen: `moved` goes back to false until it moves
+         *     again. (Your own claims: `POST /claims/{claim_id}/seen`; everything: `POST /me/claims/seen`.)
+         *
+         *     Errors: `404 not_found` (not a dispute you follow).
+         */
+        post: operations["followedDisputeSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My saved things
+         * @description Signed-in, active member. Everything you saved, newest saved first: products, posts, public
+         *     disputes (their masked card), the stores you follow and your saved searches. Each item has its
+         *     card (`item`), what changed on it as facts (`changes`) and `unseen` (changed since your last
+         *     look, else since you saved it). `counts` (the tabs and the strip "Depuis votre dernière
+         *     visite") and `lists` are over everything you saved, whatever the filters. A thing that is no
+         *     longer shown (a product off sale, a hidden post, a dispute that left the public list) stays
+         *     with `available: false` and no card, so you can take it off. Pass `next_cursor` back as
+         *     `?cursor=`.
+         *
+         *     Errors: `404 list_not_found`, `422 invalid_cursor`.
+         */
+        get: operations["listSavedItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/items/{type}/{ident}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a saved thing: list, note, price alert
+         * @description Signed-in, active member. Only for a thing you saved. `list_id` puts it in one of your lists
+         *     (`null` takes it out), `note` is your private note (`""` clears it), `alert_price` turns on
+         *     "tell me when the price drops" (products only). Send only what changes. Returns the item.
+         *
+         *     Errors: `404 not_saved`, `list_not_found`; `422 alert_price_only_products`.
+         */
+        put: operations["putSavedItem"];
+        post?: never;
+        /**
+         * Take something off my saved things
+         * @description Signed-in, active member. Takes it off the page through the path each kind already has (the
+         *     save is removed, the dispute or the store is unfollowed); its list and note go with it. Works
+         *     on a thing that is no longer shown too.
+         *
+         *     Errors: `404 not_saved`.
+         */
+        delete: operations["removeSavedItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I looked at my saved things
+         * @description Signed-in, active member. "Depuis votre dernière visite" starts again: the things in `keys`
+         *     (`"product:<id>"`; all of them when `keys` is empty or missing) stop counting as changed until
+         *     something new happens. A saved search takes its results as counted now. Keys that are not
+         *     saved things are ignored.
+         *
+         *     Errors: `422 invalid_key`.
+         */
+        post: operations["markSavedSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My saved lists
+         * @description Signed-in, active member. Your lists ("Cadeaux", "Pour la maison") with how many saved
+         *     things are in each, and how many lists you can keep.
+         */
+        get: operations["listSavedLists"];
+        put?: never;
+        /**
+         * Make a saved list
+         * @description Signed-in, active member. A new list, last in your order.
+         *
+         *     Errors: `409 too_many_lists` (`saved_lists_max`), `list_name_taken` (same name, any case);
+         *     `422 invalid_name`.
+         */
+        post: operations["createSavedList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/lists/{list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a saved list
+         * @description Signed-in, active member. Deletes the list (kept with a removal date); what was in it goes
+         *     back to "no list": nothing you saved is lost.
+         *
+         *     Errors: `404 list_not_found`.
+         */
+        delete: operations["deleteSavedList"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or move a saved list
+         * @description Signed-in, active member. Rename a list and / or change its place. Send only what changes.
+         *
+         *     Errors: `404 list_not_found`; `409 list_name_taken`; `422 invalid_name`.
+         */
+        patch: operations["updateSavedList"];
+        trace?: never;
+    };
+    "/api/v1/me/saved/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My saved searches
+         * @description Signed-in, active member. My saved Marché searches, newest first: the query, the results
+         *     now (`last_count`), how many of them are new since my last look (`new_results`) and whether I
+         *     am told of new ones (`alert_new`). Private: nobody else sees them. `limit` is how many I can
+         *     keep.
+         */
+        get: operations["listMySavedSearches"];
+        put?: never;
+        /**
+         * Save a search
+         * @description Signed-in, active member. Keeps the words and filters of a Marché search (`query`: `q`,
+         *     `category`, `governorate`, `price_min`, `price_max`, `sort`; at least the words, a category or a
+         *     price). I have just looked at it: nothing is new yet. With `alert_new` (the default) I am told,
+         *     once a day at most, when it has new results (`saved.search_new`).
+         *
+         *     Errors: `409 too_many_searches` (setting `saved_searches_max`), `409 search_already_saved`,
+         *     `422 search_empty`, `phone_number_not_allowed`, `unknown_category`, `unknown_governorate`,
+         *     `invalid_price_range`.
+         */
+        post: operations["createMySavedSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/searches/{search_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a saved search
+         * @description Signed-in, active member. Takes a saved search off my list (kept, never shown again; it
+         *     stops alerting).
+         *
+         *     Errors: `404 search_not_found` (not mine, or already taken off).
+         */
+        delete: operations["deleteMySavedSearch"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a saved search
+         * @description Signed-in, active member. Renames one of my saved searches, switches its alert on or off
+         *     (`alert_new`) or writes a private note; only what is sent changes (`name: null` takes the name
+         *     from the words again, `note: null` clears it).
+         *
+         *     Errors: `404 search_not_found` (not mine, or taken off my list).
+         */
+        patch: operations["updateMySavedSearch"];
+        trace?: never;
+    };
+    "/api/v1/me/saved/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prix à suivre: the products of other stores I saved
+         * @description Signed-in, active member with a verified store. "Prix à suivre": the products of other stores
+         *     my account saved, as any buyer sees them (the card, today's price), newest saved first. Each
+         *     comes with its `price_history` (oldest first: the first price, each change, the price now) and
+         *     `nearest_own` (my own published product of the same category with the closest price, or null).
+         *     A product no longer shown on the Marché drops out. Nothing is ranked or judged.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["listMySavedWatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/saves-week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chez vous: how many times my products were saved this week
+         * @description Signed-in, active member with a verified store. How many times the store's own products were
+         *     saved in the last 7 Tunis days (`week_start` is the first one): the total and a count per
+         *     product, most saved first. Counts only, never who saved.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreSavesWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/todo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What I have to do (À vous)
+         * @description Signed in (a suspended account too: it can still answer its disputes). Everything the
+         *     reader must do, across their disputes, orders and store, soonest deadline first, with
+         *     `counts` per category for the filters and `info`: the last days' news that needs nothing.
+         *
+         *     A dispute is one item at most: the other side's open settlement (`dispute_proposal`), else
+         *     their turn (`dispute_turn`), a moderator's request for evidence (`dispute_evidence`) or a late
+         *     answer still possible (`dispute_late`). `quote` is the other side's last entry, shortened:
+         *     only a party reads it. The app writes the words from `kind`.
+         */
+        get: operations["getMyTodo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deadlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My next days' deadlines
+         * @description Signed in. The next `days` Tunis days with what is due in the reader's open disputes:
+         *     the reported side's first answer (`dispute_first_answer`) and every later turn
+         *     (`dispute_turn`). `mine`: the reader must write; otherwise they wait for the other side. A turn
+         *     already late shows today. Orders join later.
+         *
+         *     Errors: `422 invalid_input` (`days` not between 1 and 14).
+         */
+        get: operations["getMyDeadlines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The week on the platform
+         * @description Anyone, no sign-in. Counts only for the last 7 Tunis days on the whole platform: claims
+         *     filed, first answers due and answered in time, disputes settled by both sides, and the same
+         *     per day. Nothing is listed. Cached a few minutes (setting `home_week_cache_seconds`).
+         */
+        get: operations["getWeekStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/following/stores/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed at the stores I follow
+         * @description Signed in. The last `days` days on the public disputes of the stores the reader follows,
+         *     newest first: a dispute went public, the store answered, both sides settled, a moderator
+         *     decided. Public disputes only (a private, pulled-back or dismissed claim never shows).
+         *     Products join later.
+         *
+         *     Errors: `422 invalid_input` (`days` not between 1 and 60).
+         */
+        get: operations["getFollowedStoresNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/store/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The scan box's one line for a store link
+         * @description Anyone, no sign-in (rate-limited per IP, like the store lookup; logged). The short answer
+         *     for a pasted store link: who it is, whether its owner is verified, its public tier and how
+         *     many public disputes it has. An unknown store, or one with nothing public, answers `known:
+         *     false` with zeros. The full facts are `POST /lookup/store`.
+         *
+         *     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number never answers
+         *     in place), `422 invalid_identifier` (not a supported store link), `429 rate_limited`.
+         */
+        get: operations["getStoreBrief"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/internal/identifiers": {
         parameters: {
             query?: never;
@@ -3669,11 +7591,38 @@ export interface paths {
         put?: never;
         /**
          * Create a community
-         * @description Admin only. Creates a community (audited).
+         * @description Admin only. Creates a community (audited). `product_category_code` makes it a category
+         *     community: stores may share their products there.
          *
-         *     Errors: `403 forbidden`, `409 slug_taken`, `422 invalid_slug`.
+         *     Errors: `403 forbidden`, `409 slug_taken`, `422 invalid_slug`, `invalid_category`.
          */
         post: operations["createCommunity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subjects of the week
+         * @description Public, no sign-in. What people talk about: short subjects with the number of posts
+         *     that carry them, most talked about first. Found in the text of visible posts (a keyword
+         *     lexicon, #hashtags, AI topics); a subject needs several posts, and a phone number, a
+         *     label word, a store's name or a member's nickname is never one: subjects, never stores or
+         *     people. Click one to filter the feed (the app filters on the subject's posts).
+         *
+         *     Errors: `404 community_not_found`.
+         */
+        get: operations["listCommunitySubjects"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3702,10 +7651,11 @@ export interface paths {
         head?: never;
         /**
          * Edit a community
-         * @description Admin only. Edits name, description, category, icon (audited; the slug never
-         *     changes).
+         * @description Admin only. Edits name, description, category, icon and the product category it is tied to
+         *     (audited; the slug never changes).
          *
-         *     Errors: `403 forbidden`, `404 community_not_found`, `422 invalid_name`.
+         *     Errors: `403 forbidden`, `404 community_not_found`, `422 invalid_name`,
+         *     `invalid_category`.
          */
         patch: operations["editCommunity"];
         trace?: never;
@@ -3776,9 +7726,35 @@ export interface paths {
         };
         /**
          * Communities I follow
-         * @description Signed-in, active member. The communities you follow, by name.
+         * @description Signed-in, active member. The communities you follow, by name, each with how many posts
+         *     are new since your last visit (`POST /communities/{slug}/visit` moves it), its questions
+         *     without a reply, and the week's pulse (posts per day) for the little bars.
          */
         get: operations["listMyCommunities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/communities/for-you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What moved for me in the communities
+         * @description Signed-in, active member. The lines of "for you here": new comments on your posts and
+         *     replies to your comments (your unread notifications), answers of yours marked as the best,
+         *     new posts since your last visit and questions without a reply in the communities you follow,
+         *     and, for an animateur, the content of their communities waiting for a look (a count only).
+         *     Counts and ids: nothing here lists or ranks a person.
+         */
+        get: operations["getMyCommunitiesForYou"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3800,15 +7776,39 @@ export interface paths {
          * Create a post
          * @description Signed-in, active member (store_post kinds: as a verified store you own, via
          *     `store_profile_id`; the post then shows the store, never you). Pictures: upload
-         *     them first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids.
-         *     Text rules: no phone numbers, no labels on people (describe facts or file a claim).
+         *     them first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids (a
+         *     picture where a phone number is visible must be masked first: `maskMedia`). Text rules:
+         *     no phone numbers, no labels on people (describe facts or file a claim).
          *
-         *     Errors: `404 community_not_found`, `409 community_archived`, `403 store_required`,
-         *     `not_your_store`, `posting_paused` (+ `until`), `422 phone_number_not_allowed` /
-         *     `accusation_not_allowed` (+ `suggest`: `file_claim` | `remove_phone`, `field`,
-         *     `spans`, `label_words`), `invalid_kind`, `invalid_title`, `body_too_long`,
-         *     `price_not_allowed`, `too_many_media`, `media_invalid`; `429 rate_limited` (+
-         *     `action`, `window`, `limit`, `retry_after_seconds`).
+         *     Kind `shared_dispute` (COM-3): shares a public dispute with `case_number` (and your own
+         *     words in `body`; `title` may stay empty). Only a party to the dispute can share it (the
+         *     buyer who filed it, or the reported store / company), always under your own nickname (never
+         *     as a store), once per dispute per community, with no photo of its own: the post shows the
+         *     live public card of the dispute (`shared_dispute`: masked, the buyer is "Acheteur") and
+         *     nothing else. The other side is told (`community.dispute_shared`). A private claim (a
+         *     person, a buyer, a number, a delivery agent), or one pulled back, can't be shared.
+         *
+         *     Kind `shared_product` (COM-4): shares a published product of the Marché with `product_id` and
+         *     the shape of its card, `product_card` `big` or `mini` (and your own words in `body`; `title`
+         *     may stay empty: the product's name is used). Anyone may share one, under their own nickname;
+         *     pictures (`media_ids`) are allowed like in any post. The post's card (`shared_product`) is the
+         *     product's live Marché card: today's price and stock, `verified_purchase` false until orders
+         *     exist; `available` false once the product is no longer on the Marché. When the poster owns the
+         *     product's store, the post is the store's ("publication de boutique", shown as the store), only
+         *     in a category community (a community tied to a product category) and at most
+         *     `store_product_posts_per_day` per store per community per day (never a paid boost).
+         *
+         *     Errors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409
+         *     community_archived`, `not_a_category_community` (a store's product, a help community),
+         *     `already_shared` (+ `post_id`), `403 store_required`, `not_your_store`, `not_a_party`,
+         *     `posting_paused` (+ `until`), `422 phone_number_not_allowed` / `accusation_not_allowed`
+         *     (+ `suggest`: `file_claim` | `remove_phone`, `field`, `spans`, `label_words`),
+         *     `invalid_kind`, `invalid_title`, `body_too_long`, `price_not_allowed`, `too_many_media`,
+         *     `media_invalid`, `media_flagged` (+ `media_ids`), `file_not_allowed`, `case_number_required`,
+         *     `case_number_not_allowed`, `store_not_allowed`, `media_not_allowed` (shared disputes);
+         *     `product_required`, `product_card_required`, `product_not_allowed` (shared products);
+         *     `429 rate_limited` (+ `action`, `window`, `limit`, `retry_after_seconds`),
+         *     `store_product_post_limit` (a store's second product post in a community today).
          */
         post: operations["createPost"];
         delete?: never;
@@ -3905,13 +7905,23 @@ export interface paths {
          * @description Signed-in, active member (optionally as a verified store you own). Comment on a
          *     post, or reply to a comment (`parent_id`, up to depth 8). Same text rules as
          *     `createPost`. Notifies the post's author (`community.comment`) or the parent's
-         *     author (`community.reply`).
+         *     author (`community.reply`), the members it names (`community.mention`) and the
+         *     followers of the post (`community.followed_reply`), each person once.
+         *
+         *     Attachments (COM-6): `media_ids` of pictures (at most `limits.media_per_comment`; a picture
+         *     where a phone number is visible is refused until it is masked) and of one file (a PDF,
+         *     `limits.files_per_comment`, 5 MB), all sent first with `createMediaUpload` and
+         *     `completeMediaUpload`.
+         *     Mentions: store links and `@handle` of a verified store, and `@nickname` of an active
+         *     member, are kept on the comment (`mentions`, `member_mentions`); typed by the writer,
+         *     never suggested.
          *
          *     Errors: `404 post_not_found`, `comment_not_found` (parent), `409
          *     community_archived`, `403 not_your_store`, `posting_paused`, `422
          *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,
          *     `spans`, `label_words`), `thread_too_deep`, `invalid_body`, `too_many_media`,
-         *     `media_invalid`; `429 rate_limited`.
+         *     `too_many_files`, `file_not_allowed`, `media_invalid`, `media_flagged` (+ `media_ids`);
+         *     `429 rate_limited`.
          */
         post: operations["createComment"];
         delete?: never;
@@ -3945,6 +7955,36 @@ export interface paths {
          *     Errors: `404 post_not_found`, `403 not_post_author`.
          */
         delete: operations["unacceptAnswer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Follow a post (new replies)
+         * @description Signed-in, active member. You are told about new replies on this post
+         *     (`community.followed_reply`: one unread notification per post, more replies wait behind
+         *     it). Idempotent; `viewer.following` on the post says whether you follow it. Following
+         *     changes nothing about ranking.
+         *
+         *     Errors: `404 post_not_found`, `409 community_archived`, `429 rate_limited`.
+         */
+        put: operations["followPost"];
+        post?: never;
+        /**
+         * Stop following a post
+         * @description Signed-in, active member. Stop following (also a post that was hidden or whose
+         *     community was archived). Idempotent. Errors: `404 post_not_found`, `429 rate_limited`.
+         */
+        delete: operations["unfollowPost"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4060,7 +8100,8 @@ export interface paths {
          * Start a picture upload
          * @description Signed-in, active member. Step 1 of a post / comment picture: returns an upload
          *     URL; PUT the exact bytes to it with exactly `headers` (no Authorization header),
-         *     then call `completeMediaUpload`. Types and size: `getCommunityReference` limits.
+         *     then call `completeMediaUpload`. Types and size: `getCommunityReference` limits (a PDF
+         *     is only for a reply, 5 MB at most).
          *
          *     Errors: `422 invalid_file_type`, `file_too_large`; `429 rate_limited` (uploads per
          *     day).
@@ -4085,7 +8126,9 @@ export interface paths {
          * Finish a picture upload
          * @description The uploader. Step 2, after the PUT: the server checks the real type (magic
          *     bytes) and size, and makes a clean JPEG copy (no EXIF/GPS) + thumbnail
-         *     (`status: ready`). Then pass the id in `media_ids` of a post or comment (once).
+         *     (`status: ready`); a PDF is kept as sent, from a frozen copy. A picture also goes through
+         *     the automatic check (`check`: a phone number visible on it = `state: flag`, with the boxes;
+         *     faces are shown too). Then pass the id in `media_ids` of a post or comment (once).
          *     Idempotent once ready.
          *
          *     Errors: `404 media_not_found`, `400 upload_missing` (PUT not done yet: retry),
@@ -4093,6 +8136,32 @@ export interface paths {
          *     `invalid_image`.
          */
         post: operations["completeMediaUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{media_id}/mask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cover the numbers and faces
+         * @description The uploader, on a picture not published yet. Covers with solid boxes what the
+         *     automatic check found (`kinds`: the lines with a phone number, the faces; default both)
+         *     and replaces the clean copy and its thumbnail (the unmasked copy is gone); `check.state`
+         *     becomes `masked` once nothing blocking is left. Then the picture can join a post or reply.
+         *
+         *     Errors: `404 media_not_found`, `409 media_attached`, `422 not_maskable` (a file, or the
+         *     check did not run), `nothing_to_mask`.
+         */
+        post: operations["maskMedia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4164,6 +8233,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communities/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose a community
+         * @description Signed-in, active member. "A community is missing?": propose a name, what it is about
+         *     and (optionally) why. An admin decides, with a written reason, and you are told
+         *     (`community.proposal_decided`). The texts follow the community rules (no phone number, no
+         *     label word, no store named). At most `community_proposals_per_week` a week.
+         *
+         *     Errors: `422 invalid_name`, `invalid_description`, `invalid_reason`,
+         *     `phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
+         *     `mention_not_allowed`; `409 community_exists` (+ `slug`), `proposal_exists`; `429
+         *     rate_limited` (+ `retry_after_seconds`, `limit`, `window`).
+         */
+        post: operations["proposeCommunity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/community-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My community proposals
+         * @description Signed-in, active member. Your proposals, newest first (at most 50), each with its
+         *     status and, once decided, the admin's reason and the community that was created.
+         */
+        get: operations["listMyCommunityProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/community-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Community proposals to decide
+         * @description Admin only. Proposals with the member's nickname (never a phone number). Pending ones
+         *     oldest first (the one waiting longest), decided ones and `all` newest first.
+         *
+         *     Errors: `403 forbidden`, `422 invalid_cursor`.
+         */
+        get: operations["listCommunityProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/community-proposals/{proposal_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide on a community proposal
+         * @description Admin only, never on your own proposal. `accept` creates the community (through the
+         *     same service as `createCommunity`; slug from the name unless given) and links it;
+         *     `refuse` keeps the proposal. A written reason is required either way; the member is told
+         *     (`community.proposal_decided`) and reads the reason in `listMyCommunityProposals`.
+         *
+         *     Errors: `403 forbidden`, `403 own_proposal`, `404 proposal_not_found`, `409
+         *     already_decided`, `slug_taken`; `422 reason_required`, `invalid_slug`, `slug_needed` (the
+         *     name has no Latin letter: give a slug).
+         */
+        post: operations["decideCommunityProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/communities/{community_id}/animateurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A community's animateurs, with history
+         * @description Admin only. Current animateurs first, then the ones who were taken off (history).
+         *
+         *     Errors: `403 forbidden`, `404 community_not_found`.
+         */
+        get: operations["listCommunityAnimateurs"];
+        put?: never;
+        /**
+         * Name an animateur
+         * @description Admin only. Names a member (by nickname) animateur of this community: they can pin
+         *     posts and replies and hide content until a moderator decides, there only. They are told
+         *     (`community.animateur_named`); audited. At most `community_animateurs_max` per community.
+         *
+         *     Errors: `403 forbidden`, `404 community_not_found`, `user_not_found`; `409
+         *     already_animateur`, `animateurs_full` (+ `limit`), `user_not_active`, `community_archived`.
+         */
+        post: operations["nameCommunityAnimateur"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/communities/{community_id}/animateurs/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take an animateur off
+         * @description Admin only. Takes the role back (the line stays in the history; what they pinned or
+         *     hid stays as it is). They are told (`community.animateur_removed`); audited.
+         *
+         *     Errors: `403 forbidden`, `404 community_not_found`, `animateur_not_found`.
+         */
+        delete: operations["removeCommunityAnimateur"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin a post
+         * @description Signed-in animateur of the post's community. The post comes first in that community's
+         *     feed (at most `community_pins_per_community`; pinned ones, the last pinned first).
+         *     Idempotent. Audited. Pinning never touches tiers, facts or ratings.
+         *
+         *     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_visible`, `pin_limit` (+
+         *     `limit`), `community_archived`.
+         */
+        post: operations["pinPost"];
+        /**
+         * Unpin a post
+         * @description Signed-in animateur of the post's community. Idempotent.
+         *
+         *     Errors: `403 not_animateur`, `404 post_not_found`, `409 community_archived`.
+         */
+        delete: operations["unpinPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{comment_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin a reply
+         * @description Signed-in animateur of the community the comment's post belongs to. The reply comes
+         *     first under its post; one per post (a new pin takes the place of the old one). A reply
+         *     directly under the post only. Idempotent. Audited.
+         *
+         *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_visible`,
+         *     `community_archived`; `422 not_top_level`.
+         */
+        post: operations["pinComment"];
+        /**
+         * Unpin a reply
+         * @description Signed-in animateur of the community the comment's post belongs to. Idempotent.
+         *
+         *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 community_archived`.
+         */
+        delete: operations["unpinComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{post_id}/animateur-hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a post until a moderator decides
+         * @description Signed-in animateur of the post's community, not on your own post. The post becomes
+         *     hidden (a line "waiting for a moderator" in the community's feed, see
+         *     `listFeedHiddenPosts`) and an open report with source `animateur` goes to the
+         *     moderators' queue; they restore, dismiss or remove it, with a written reason. The author is
+         *     told (`content.hidden`). Take it back yourself with `animateurRestorePost` while no
+         *     moderator has decided. Audited; at most `community_animateur_hides_per_day` a day.
+         *
+         *     Errors: `403 not_animateur`, `own_content`; `404 post_not_found`; `409 not_visible`,
+         *     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
+         *     rate_limited`.
+         */
+        post: operations["animateurHidePost"];
+        /**
+         * Take a hide back
+         * @description Signed-in animateur who hid the post, while no moderator has decided: the post is
+         *     visible again, the report is closed (note `undone_by_animateur`) and the author is told
+         *     (`content.restored`). Member reports that came in meanwhile still count.
+         *
+         *     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_hidden_by_you`,
+         *     `community_archived`.
+         */
+        delete: operations["animateurRestorePost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{comment_id}/animateur-hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a reply until a moderator decides
+         * @description Signed-in animateur of the community the comment's post belongs to, not on your own
+         *     reply. Same as `animateurHidePost`, for a comment or reply (a pin on it is dropped).
+         *
+         *     Errors: `403 not_animateur`, `own_content`; `404 comment_not_found`; `409 not_visible`,
+         *     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
+         *     rate_limited`.
+         */
+        post: operations["animateurHideComment"];
+        /**
+         * Take a reply hide back
+         * @description Signed-in animateur who hid the reply, while no moderator has decided. Same as
+         *     `animateurRestorePost`.
+         *
+         *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_hidden_by_you`,
+         *     `community_archived`.
+         */
+        delete: operations["animateurRestoreComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed": {
         parameters: {
             query?: never;
@@ -4177,7 +8532,9 @@ export interface paths {
          *     needs one). Tabs: for_you (hot boosted by what you follow, read and react to;
          *     signed out or personalization off: hot, see `tab` / `personalized`), hot, latest,
          *     top / most_discussed (within ?period=), unanswered (questions without an answer:
-         *     the last 7 days oldest first, then older ones), following. Posts you marked "not
+         *     the last 7 days oldest first, then older ones), following, shared ("Litiges partagés":
+         *     the posts that share a public dispute, newest first, each with its live public card).
+         *     A post leaves every list once its dispute is no longer public. Posts you marked "not
          *     interested" are left out. Pass next_cursor as ?cursor= with the same tab and
          *     filters for the next page. Authors are display names + badges or stores, never a
          *     phone number.
@@ -4257,6 +8614,81 @@ export interface paths {
          *     Errors: `404 post_not_found`.
          */
         get: operations["explainFeedPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A community's week
+         * @description Public, no sign-in (a token adds `since_last_visit` for a member). The last 7 Tunis days
+         *     of one community: posts, replies and new members, per day, and how its questions went.
+         *     Facts about talk; nothing lists a person.
+         *
+         *     Errors: `404 community_not_found`.
+         */
+        get: operations["getCommunityWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/communities/{slug}/visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I opened a community
+         * @description Signed-in, active member. Call it when the community's feed is opened, after reading
+         *     `getCommunityWeek` (which counts what is new since the previous visit): your last visit
+         *     moves to now. Not a member: nothing is kept (`following` false).
+         *
+         *     Errors: `404 community_not_found`.
+         */
+        post: operations["visitCommunity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/hidden-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Posts waiting for a moderator
+         * @description Public, no sign-in. The lines "a post is hidden, a moderator decides" of the feed (of one
+         *     community with `?community=`, else of the live ones): posts hidden by several member reports
+         *     or by the community's animateur, newest hidden first (at most `community_hidden_lines_max`).
+         *     No text, no author: only where, when, and who hid it (`reports` | `animateur`);
+         *     `can_restore` is true for the animateur who hid it. Place a line with `created_at`. Once a
+         *     moderator decides, the post is visible again (back in the feed) or gone (no line).
+         *
+         *     Errors: `404 community_not_found`.
+         */
+        get: operations["listFeedHiddenPosts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4368,7 +8800,9 @@ export interface paths {
         };
         /**
          * A store's posts
-         * @description Public. The store's visible posts, newest first (same access as the store page).
+         * @description Public. The store's visible posts, newest first (same access as the store page). The
+         *     store's owner (signed in) also gets `owner_numbers` under each post: the raw numbers of
+         *     readers, reactions and comments that only they see.
          *
          *     Errors: `404 store_page_not_found`, `422 invalid_cursor`.
          */
@@ -4392,7 +8826,10 @@ export interface paths {
         /**
          * Follow a store
          * @description Signed-in, active member. Its posts show in your "following" tab and weigh more
-         *     in "for you". Verified stores only, not your own. Idempotent.
+         *     in "for you". Verified stores only, not your own. Idempotent. The body is optional:
+         *     `{notify_products}` switches "me prévenir des nouveaux produits" on or off (a notice
+         *     `store.new_product` when the store puts a product online, once per product); sending the
+         *     request again without it leaves the choice as it is.
          *
          *     Errors: `404 store_page_not_found`, `422 own_store`, `store_not_verified`, `429
          *     rate_limited`.
@@ -4490,10 +8927,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Report a post or comment
+         * Report a post, a comment, a product or a comment under a product
          * @description Signed-in, active member. Reports a post or comment to the moderators (once per
          *     target; not your own content). Enough reports from different established members
-         *     hide it until a moderator decides (`content_hidden` true).
+         *     hide it until a moderator decides (`content_hidden` true). `pcomment` (a comment under a
+         *     product) works the same way; `product` (a published product of the Marché) is only queued
+         *     for the moderators: a product is never hidden by reports.
          *
          *     Errors: `404 not_found` (unknown or not visible), `403 own_content`, `409
          *     already_reported`, `422 invalid_reason`, `note_required` (reason "other"),
@@ -4567,7 +9006,8 @@ export interface paths {
          * @description Moderator or admin. Reported posts and comments, one item per target, with a
          *     preview, the reasons, the report count, AI flags and the author (account facts,
          *     never a phone number; reporters are never shown). open: oldest report first;
-         *     actioned / dismissed: history, latest decision first. source=ai: AI flags only.
+         *     actioned / dismissed: history, latest decision first. source=ai: AI flags only;
+         *     source=animateur: content an animateur hid until a moderator decides.
          *     `can_decide` false on your own content.
          *
          *     Errors: `403 forbidden`, `422 invalid_cursor`.
@@ -4765,7 +9205,11 @@ export interface paths {
         /**
          * Claim Helper
          * @description Turn a story into a claim draft (title, factual text, storyline, suggested type
-         *     and its required evidence) + questions about missing facts. Nothing is filed.
+         *     and its required evidence) + questions about missing facts + `missing`: per form field what
+         *     the claim still lacks, as codes, judged against the fields and proofs the window already
+         *     holds (send them: `type`, `incident_date`, `amount`, `platform`, `carrier_code`,
+         *     `evidence_kinds`, `photos`). Rules-based, so it answers when the AI is off too. Nothing is
+         *     filed.
          */
         post: operations["claimHelper"];
         delete?: never;
@@ -5299,6 +9743,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutLinesOut */
+        AboutLinesOut: {
+            /** First Name */
+            first_name: string | null;
+            /** Count */
+            count: number;
+            photo: components["schemas"]["PhotoOut"] | null;
+        };
+        /** AboutOrderOut */
+        AboutOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["Labels"];
+            lines_summary: components["schemas"]["AboutLinesOut"];
+        };
+        /** AboutOut */
+        AboutOut: {
+            product: components["schemas"]["AboutProductOut"] | null;
+            order: components["schemas"]["AboutOrderOut"] | null;
+        };
+        /** AboutProductOut */
+        AboutProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            photo: components["schemas"]["PhotoOut"] | null;
+            /**
+             * Price
+             * @description today's price (a running promotion included)
+             */
+            price: string | null;
+        };
         /** AcceptIn */
         AcceptIn: {
             /**
@@ -5306,6 +9793,46 @@ export interface components {
              * Format: uuid
              */
             comment_id: string;
+        };
+        /** AcceptedAnswerOut */
+        AcceptedAnswerOut: {
+            post: components["schemas"]["PostRefOut"];
+            /** Comment Id */
+            comment_id: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** AcceptedAnswersOut */
+        AcceptedAnswersOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["AcceptedAnswerOut"][];
+        };
+        /** AccountDeletionIn */
+        AccountDeletionIn: {
+            /**
+             * Nickname
+             * @description your own nickname, typed to confirm
+             */
+            nickname: string;
+            /**
+             * Password
+             * @description your password; may be left out only while the account has none
+             */
+            password?: string | null;
+        };
+        /** AccountDeletionOut */
+        AccountDeletionOut: {
+            /**
+             * Due At
+             * Format: date-time
+             * @description when the account will be deleted; signing in again before cancels it
+             */
+            due_at: string;
         };
         /** AccountOut */
         AccountOut: {
@@ -5420,6 +9947,36 @@ export interface components {
             claimant_strike: boolean;
             /** Active */
             active: boolean;
+        };
+        /** AdminProposalOut */
+        AdminProposalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "refused";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            community: components["schemas"]["CommunityRefOut"] | null;
+            proposer: components["schemas"]["ProposerOut"];
         };
         /** AgentReportItemOut */
         AgentReportItemOut: {
@@ -5553,6 +10110,11 @@ export interface components {
              * @enum {string}
              */
             engine: "internal" | "external" | "rules";
+            /**
+             * Missing
+             * @description per form field, what the claim still lacks, as codes (rules: also when the AI is off); the window shows each as a chip that goes to the field
+             */
+            missing: components["schemas"]["ClaimHelperMissingOut"][];
         };
         /** AiClassMetricOut */
         AiClassMetricOut: {
@@ -6219,6 +10781,79 @@ export interface components {
             /** Model */
             model: string;
         };
+        /** AnimatedOut */
+        AnimatedOut: {
+            community: components["schemas"]["CommunityRefOut"];
+            /** Open Reports */
+            open_reports: number;
+        };
+        /** AnimateurHideIn */
+        AnimateurHideIn: {
+            /**
+             * Reason Code
+             * @description a code from GET /content-reports/reasons
+             */
+            reason_code: string;
+            /**
+             * Note
+             * @description for the moderators; required for "other"
+             */
+            note?: string | null;
+        };
+        /** AnimateurHideOut */
+        AnimateurHideOut: {
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "post" | "comment";
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Status */
+            status: string;
+        };
+        /** AnimateurIn */
+        AnimateurIn: {
+            /**
+             * Nickname
+             * @description the member's nickname (a leading @ is fine)
+             */
+            nickname: string;
+        };
+        /**
+         * AnimateurOut
+         * @description A member an admin named to animate a community: pins, and hides until a moderator
+         *     decides. Only the public nickname.
+         */
+        AnimateurOut: {
+            /** Nickname */
+            nickname: string;
+        };
+        /** AnimateurRowOut */
+        AnimateurRowOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Nickname */
+            nickname: string | null;
+            /**
+             * Named At
+             * Format: date-time
+             */
+            named_at: string;
+            /** Removed At */
+            removed_at: string | null;
+        };
         /** AppealDecisionIn */
         AppealDecisionIn: {
             /**
@@ -6303,6 +10938,25 @@ export interface components {
         ArchiveIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /** AsPicturedIn */
+        AsPicturedIn: {
+            /**
+             * Yes
+             * @description the product is as pictured on the Marché
+             */
+            yes: boolean;
+            /**
+             * Media Id
+             * @description an optional photo of the parcel (a ready upload of yours)
+             */
+            media_id?: string | null;
+        };
+        /** AsPicturedOut */
+        AsPicturedOut: {
+            order: components["schemas"]["MarketOrderOut"];
+            /** @description when the answer is no: a pre-filled claim about the store (add the photos, then POST /claims); null for yes */
+            claim_draft: components["schemas"]["ClaimDraftOut"] | null;
         };
         /** AssistantActionOut */
         AssistantActionOut: {
@@ -6474,6 +11128,174 @@ export interface components {
             badges?: string[];
         };
         /**
+         * BasketDeliveryOut
+         * @description What delivery to the governorate costs for this store's group. `total` = the group's
+         *     subtotal + the fee: the amount given to the delivery person.
+         */
+        BasketDeliveryOut: {
+            /** Governorate */
+            governorate: string;
+            /** Delivered */
+            delivered: boolean;
+            /** Fee */
+            fee: string | null;
+            /** Total */
+            total: string | null;
+            /** Delay Days */
+            delay_days: number | null;
+        };
+        /** BasketGroupOut */
+        BasketGroupOut: {
+            store: components["schemas"]["BasketStoreOut"];
+            /** Lines */
+            lines: components["schemas"]["BasketLineOut"][];
+            /** Subtotal */
+            subtotal: string;
+            /** @description null without a governorate */
+            delivery: components["schemas"]["BasketDeliveryOut"] | null;
+            /** Modes */
+            modes: components["schemas"]["BasketModeOut"][];
+            ships_from: components["schemas"]["BasketShipsFromOut"] | null;
+            /**
+             * Pickup Address
+             * @description the shop's address, when the store has a shop
+             */
+            pickup_address: string | null;
+            /** Can Order */
+            can_order: boolean;
+            /** Blocked */
+            blocked: ("first_order_pending" | "not_delivered" | "options_missing" | "out_of_stock" | "store_paused" | "store_closed") | null;
+        };
+        /** BasketLineIn */
+        BasketLineIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Options
+             * @description the colour, size... chosen so far (may be empty: chosen when ordering)
+             */
+            options?: {
+                [key: string]: string;
+            };
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /** BasketLineOut */
+        BasketLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            product: components["schemas"]["BasketProductOut"];
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /**
+             * Missing Options
+             * @description axis codes still to choose (`free` included)
+             */
+            missing_options: string[];
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: string;
+            /** Line Total */
+            line_total: string;
+            /**
+             * In Stock
+             * @description a cell that fits the choice holds this quantity
+             */
+            in_stock: boolean;
+        };
+        /** BasketLinePatchIn */
+        BasketLinePatchIn: {
+            /**
+             * Options
+             * @description replaces the options
+             */
+            options?: {
+                [key: string]: string;
+            } | null;
+            /** Quantity */
+            quantity?: number | null;
+        };
+        /**
+         * BasketModeOut
+         * @description One way to get the order that the store offers (`carrier`, `own`, `pickup`).
+         */
+        BasketModeOut: {
+            /** Code */
+            code: string;
+            /** Fee */
+            fee: string | null;
+            /** Delivered */
+            delivered: boolean | null;
+            /** Delay Days */
+            delay_days: number | null;
+        };
+        /** BasketOut */
+        BasketOut: {
+            /**
+             * Count
+             * @description lines in the basket
+             */
+            count: number;
+            /**
+             * Phone Masked
+             * @description the account's confirmed number, masked ("+216 •• ••• 418")
+             */
+            phone_masked: string | null;
+            /** Groups */
+            groups: components["schemas"]["BasketGroupOut"][];
+        };
+        /** BasketProductOut */
+        BasketProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            photo: components["schemas"]["OrderPhotoOut"] | null;
+            /** Category Code */
+            category_code: string;
+            /** Sold Out */
+            sold_out: boolean;
+            /**
+             * Available
+             * @description false: the Marché no longer shows this product
+             */
+            available: boolean;
+        };
+        /** BasketShipsFromOut */
+        BasketShipsFromOut: {
+            /** Code */
+            code: string;
+        };
+        /** BasketStoreOut */
+        BasketStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Verification Kind */
+            verification_kind: ("social" | "native") | null;
+        };
+        /**
          * BoxIn
          * @description A box to blur, in the image's pixels (`width` x `height` of the review).
          */
@@ -6508,6 +11330,45 @@ export interface components {
              * @example 60
              */
             h: number;
+        };
+        /** BriefFactsOut */
+        BriefFactsOut: {
+            /**
+             * Public Disputes
+             * @description public disputes against this store
+             */
+            public_disputes: number;
+            /**
+             * Resolved
+             * @description settled by both sides
+             */
+            resolved: number;
+            /**
+             * Unanswered
+             * @description no answer from the store yet
+             */
+            unanswered: number;
+        };
+        /** BriefStoreOut */
+        BriefStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Platform */
+            platform: string | null;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Verification Kind
+             * @description social: "Vérifiée" (a code on its page elsewhere); native: "Vérifiée sur TrustLinkTN" (a store born here)
+             */
+            verification_kind: ("social" | "native") | null;
         };
         /** BriefingOut */
         BriefingOut: {
@@ -6623,6 +11484,17 @@ export interface components {
             /** Views */
             views: number;
         };
+        /** CardReplyOut */
+        CardReplyOut: {
+            text: components["schemas"]["PublicTextOut"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Proofs */
+            proofs: number;
+        };
         /**
          * CarrierIn
          * @description Send only the fields to change (a new company needs a name).
@@ -6714,6 +11586,14 @@ export interface components {
             /** Suggested Target Confirmed */
             suggested_target_confirmed: boolean;
         };
+        /** CategoryCountOut */
+        CategoryCountOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Count */
+            count: number;
+        };
         /** CategoryRef */
         CategoryRef: {
             /** Code */
@@ -6746,6 +11626,19 @@ export interface components {
             last_check_message?: string | null;
             /** Instructions */
             instructions: string;
+        };
+        /** ChangeOut */
+        ChangeOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new_reports" | "new_under_review" | "answered" | "settled" | "new_orders" | "tier_changed";
+            /**
+             * N
+             * @description how many are new (1 for tier_changed)
+             */
+            n: number;
         };
         /** CheckIn */
         CheckIn: {
@@ -6792,8 +11685,85 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /**
+         * CheckStoreOut
+         * @description A store as the checks show it. Public facts about the store, never its owner.
+         */
+        CheckStoreOut: {
+            /** Profile Id */
+            profile_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Url
+             * @description the store's page elsewhere
+             */
+            url: string;
+            /** Platform */
+            platform: string | null;
+            /** Handle */
+            handle: string | null;
+            /**
+             * Verified
+             * @description its owner proved it (a code on its page, or born here)
+             */
+            verified: boolean;
+            /**
+             * Verification Kind
+             * @description social: "Vérifiée"; native: "Vérifiée sur TrustLinkTN"
+             */
+            verification_kind: ("social" | "native") | null;
+        };
+        /**
+         * ClaimCountsOut
+         * @description The four numbers of "Mes litiges" (my claims = filed by me + about me, no overlap: a
+         *     claim is in exactly one of to_answer, open, finished).
+         */
+        ClaimCountsOut: {
+            /**
+             * To Answer
+             * @description À vous: it is your move (the menu badge counts the same)
+             */
+            to_answer: number;
+            /**
+             * Open
+             * @description En cours: still open and not waiting for you
+             */
+            open: number;
+            /**
+             * Finished
+             * @description Terminés: closed, whatever the outcome
+             */
+            finished: number;
+            /**
+             * Drafts
+             * @description Brouillons: your claim drafts (GET /me/claim-drafts)
+             */
+            drafts: number;
+            /**
+             * Moved Since Visit
+             * @description how many of your claims and of the public disputes you follow moved since your last look at them
+             */
+            moved_since_visit: number;
+            /**
+             * Followed
+             * @description the public disputes you follow (GET /me/followed-disputes): Suivis
+             */
+            followed: number;
+        };
         /** ClaimDetailOut */
         ClaimDetailOut: {
+            /**
+             * Moved
+             * @description the other side or the platform did something since the reader's last look (an entry, a settlement proposal, an outcome, an approval); the reader's own moves never count; a claim about you that you never opened counts as moved
+             * @default false
+             */
+            moved: boolean;
+            /**
+             * Seen At
+             * @description the reader's last look at the thread (`POST /claims/{claim_id}/seen`); null = never
+             */
+            seen_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -6848,6 +11818,10 @@ export interface components {
              * @default false
              */
             final_review_pending: boolean;
+            /** Public State */
+            public_state?: ("unverified" | "final_review" | "verified") | null;
+            /** Case Number */
+            case_number?: string | null;
             /**
              * Viewer Role
              * @description claimant | respondent | staff
@@ -6869,8 +11843,42 @@ export interface components {
             allowed_entry_types: string[];
             /** Can Propose Resolution */
             can_propose_resolution: boolean;
+            turn: components["schemas"]["TurnOut"];
             /** Entries */
             entries: components["schemas"]["EntryOut"][];
+            /**
+             * Public Title Withheld
+             * @default false
+             */
+            public_title_withheld: boolean;
+            /**
+             * Public Withheld Entry Ids
+             * @default []
+             */
+            public_withheld_entry_ids: string[];
+            target?: components["schemas"]["ClaimTargetOut"] | null;
+            /** Appeal Until */
+            appeal_until?: string | null;
+            /**
+             * Appealed
+             * @default false
+             */
+            appealed: boolean;
+        };
+        /** ClaimDraftIn */
+        ClaimDraftIn: {
+            /**
+             * Data
+             * @description the window's fields as the page keeps them (free JSON, never read by the server; stored encrypted). Its size is limited (setting claim_draft_max_kb)
+             */
+            data?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Evidence Ids
+             * @description your uploads (not attached to a claim yet) kept with the draft
+             */
+            evidence_ids?: string[];
         };
         /**
          * ClaimDraftOut
@@ -6916,6 +11924,125 @@ export interface components {
             /** Value */
             value: string;
         };
+        /**
+         * ClaimFiledOut
+         * @description The answer to `POST /claims`: the new thread, and what to say about an open dispute.
+         */
+        ClaimFiledOut: {
+            /**
+             * Moved
+             * @description the other side or the platform did something since the reader's last look (an entry, a settlement proposal, an outcome, an approval); the reader's own moves never count; a claim about you that you never opened counts as moved
+             * @default false
+             */
+            moved: boolean;
+            /**
+             * Seen At
+             * @description the reader's last look at the thread (`POST /claims/{claim_id}/seen`); null = never
+             */
+            seen_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string | null;
+            /** Classified By */
+            classified_by: string | null;
+            /** Carrier Code */
+            carrier_code: string | null;
+            /** Reporter Role */
+            reporter_role: string | null;
+            /** Direction */
+            direction: string;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string | null;
+            /** Visibility */
+            visibility: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Incident Date
+             * Format: date
+             */
+            incident_date: string;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Content Hidden
+             * @default false
+             */
+            content_hidden: boolean;
+            /**
+             * Fast Tracked
+             * @default false
+             */
+            fast_tracked: boolean;
+            /**
+             * Final Review Pending
+             * @default false
+             */
+            final_review_pending: boolean;
+            /** Public State */
+            public_state?: ("unverified" | "final_review" | "verified") | null;
+            /** Case Number */
+            case_number?: string | null;
+            /**
+             * Viewer Role
+             * @description claimant | respondent | staff
+             */
+            viewer_role: string;
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEventOut"][] | null;
+            /** Related Claim Id */
+            related_claim_id: string | null;
+            /** Response Deadline */
+            response_deadline: string | null;
+            /** Outcome Reason */
+            outcome_reason: string | null;
+            /** Outcome Set At */
+            outcome_set_at: string | null;
+            open_resolution: components["schemas"]["OpenResolutionOut"] | null;
+            more_evidence_request: components["schemas"]["MoreEvidenceOut"] | null;
+            /** Allowed Entry Types */
+            allowed_entry_types: string[];
+            /** Can Propose Resolution */
+            can_propose_resolution: boolean;
+            turn: components["schemas"]["TurnOut"];
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /**
+             * Public Title Withheld
+             * @default false
+             */
+            public_title_withheld: boolean;
+            /**
+             * Public Withheld Entry Ids
+             * @default []
+             */
+            public_withheld_entry_ids: string[];
+            target?: components["schemas"]["ClaimTargetOut"] | null;
+            /** Appeal Until */
+            appeal_until?: string | null;
+            /**
+             * Appealed
+             * @default false
+             */
+            appealed: boolean;
+            /** @description you already have another open claim on the same target (another order or another day): said, never blocked (CLM-1); null = none */
+            open_dispute?: components["schemas"]["OpenDisputeOut"] | null;
+        };
         /** ClaimHelperDraftOut */
         ClaimHelperDraftOut: {
             /** Title */
@@ -6955,6 +12082,59 @@ export interface components {
              * @description store link / delivery company (optional)
              */
             target_hint?: string | null;
+            /**
+             * Type
+             * @description the claim type the person picked (optional)
+             */
+            type?: string | null;
+            /**
+             * Incident Date
+             * @description the date field, if filled
+             */
+            incident_date?: string | null;
+            /**
+             * Amount
+             * @description the amount field, if filled
+             */
+            amount?: number | string | null;
+            /**
+             * Platform
+             * @description the platform, if known
+             */
+            platform?: string | null;
+            /**
+             * Carrier Code
+             * @description to_delivery: the delivery company, if chosen
+             */
+            carrier_code?: string | null;
+            /**
+             * Evidence Kinds
+             * @description the evidence kinds of the files uploaded so far (null: say nothing about the proofs, no evidence check)
+             */
+            evidence_kinds?: string[] | null;
+            /**
+             * Photos
+             * @description how many of those files are photos or screenshots
+             */
+            photos?: number | null;
+        };
+        /**
+         * ClaimHelperMissingOut
+         * @description One thing the claim still lacks: the form field it goes to and a code (never text: the
+         *     page words it).
+         */
+        ClaimHelperMissingOut: {
+            /**
+             * Field
+             * @description the claim window's field: story, incident_date, amount, platform, carrier (the delivery company) or evidence (the proofs)
+             * @enum {string}
+             */
+            field: "story" | "incident_date" | "amount" | "platform" | "carrier" | "evidence";
+            /**
+             * Code
+             * @description date | amount | payment_method | platform | product | chat_confirmation | received_item | other_side_answer | delivery_company | tracking | call_logs | returned_parcel (the fact asked about), date_in_future, photo_required (no photo or screenshot among the files), required_evidence (the picked type needs another kind of proof)
+             */
+            code: string;
         };
         /** ClaimHelperTypeOut */
         ClaimHelperTypeOut: {
@@ -7046,6 +12226,11 @@ export interface components {
              * @description another claim about the same incident
              */
             related_claim_id?: string | null;
+            /**
+             * Draft Id
+             * @description the draft this claim was written from (`PUT /me/claim-drafts/{id}`): it is deleted once the claim is filed; an unknown id changes nothing
+             */
+            draft_id?: string | null;
         };
         /** ClaimOutcomeOut */
         ClaimOutcomeOut: {
@@ -7132,6 +12317,32 @@ export interface components {
              * @default false
              */
             final_review_pending: boolean;
+            /** Public State */
+            public_state?: ("unverified" | "final_review" | "verified") | null;
+            /** Case Number */
+            case_number?: string | null;
+        };
+        /**
+         * ClaimTargetOut
+         * @description The reported store or delivery company, as the public sees it.
+         */
+        ClaimTargetOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "store" | "company";
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Slug
+             * @description the store's page on TrustLinkTN (/stores/<slug>)
+             */
+            slug: string | null;
+            /** Owner Verified */
+            owner_verified: boolean;
         };
         /**
          * ClaimTypeIn
@@ -7241,6 +12452,12 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CodeNameOut */
+        CodeNameOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
         /** CommentCountsOut */
         CommentCountsOut: {
             /** Replies */
@@ -7296,6 +12513,17 @@ export interface components {
             viewer: components["schemas"]["CommentViewerOut"];
             /** Is Accepted */
             is_accepted: boolean;
+            /** Mentions */
+            mentions?: components["schemas"]["MentionOut"][];
+            /** Member Mentions */
+            member_mentions?: components["schemas"]["MemberMentionOut"][];
+            /** Dispute Side */
+            dispute_side?: ("reporter" | "store") | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /**
              * Created At
              * Format: date-time
@@ -7388,6 +12616,11 @@ export interface components {
              * @description icon name for the UI
              */
             icon?: string | null;
+            /**
+             * Product Category Code
+             * @description a product category: stores share their products in this community (COM-4)
+             */
+            product_category_code?: string | null;
         };
         /** CommunityLimitsOut */
         CommunityLimitsOut: {
@@ -7407,6 +12640,20 @@ export interface components {
             media_max_mb: number;
             /** Media Mimes */
             media_mimes: string[];
+            /** Files Per Comment */
+            files_per_comment: number;
+            /** File Mimes */
+            file_mimes: string[];
+            /** File Max Mb */
+            file_max_mb: number;
+        };
+        /** CommunityNewOut */
+        CommunityNewOut: {
+            community: components["schemas"]["CommunityRefOut"];
+            /** Posts */
+            posts: number;
+            /** Unanswered */
+            unanswered: number;
         };
         /** CommunityOut */
         CommunityOut: {
@@ -7431,12 +12678,16 @@ export interface components {
             post_count: number;
             /** Archived */
             archived: boolean;
+            /** Product Category Code */
+            product_category_code?: string | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
             viewer: components["schemas"]["CommunityViewerOut"];
+            /** Animateurs */
+            animateurs?: components["schemas"]["AnimateurOut"][];
         };
         /** CommunityPatchIn */
         CommunityPatchIn: {
@@ -7448,6 +12699,20 @@ export interface components {
             category?: string | null;
             /** Icon */
             icon?: string | null;
+            /**
+             * Product Category Code
+             * @description null makes it a help community again
+             */
+            product_category_code?: string | null;
+        };
+        /** CommunityQuestionsOut */
+        CommunityQuestionsOut: {
+            /** Posted */
+            posted: number;
+            /** Answered */
+            answered: number;
+            /** Open */
+            open: number;
         };
         /** CommunityRefOut */
         CommunityRefOut: {
@@ -7473,6 +12738,13 @@ export interface components {
             report_reasons: components["schemas"]["ReportReasonOut"][];
             limits: components["schemas"]["CommunityLimitsOut"];
         };
+        /** CommunitySinceVisitOut */
+        CommunitySinceVisitOut: {
+            /** Posts */
+            posts: number;
+            /** Replies */
+            replies: number;
+        };
         /** CommunityViewerOut */
         CommunityViewerOut: {
             /**
@@ -7480,6 +12752,48 @@ export interface components {
              * @default false
              */
             following: boolean;
+            /**
+             * Is Animateur
+             * @default false
+             */
+            is_animateur: boolean;
+        };
+        /** CommunityVisitOut */
+        CommunityVisitOut: {
+            /** Following */
+            following: boolean;
+            /** Last Visit At */
+            last_visit_at: string | null;
+            /** New Since */
+            new_since: string | null;
+        };
+        /** CommunityWeekDayOut */
+        CommunityWeekDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Posts */
+            posts: number;
+            /** Replies */
+            replies: number;
+        };
+        /**
+         * CommunityWeekOut
+         * @description A community's last 7 Tunis days, today included (counts of visible content).
+         */
+        CommunityWeekOut: {
+            /** Posts */
+            posts: number;
+            /** Replies */
+            replies: number;
+            /** New Members */
+            new_members: number;
+            /** Days */
+            days: components["schemas"]["CommunityWeekDayOut"][];
+            questions: components["schemas"]["CommunityQuestionsOut"];
+            since_last_visit: components["schemas"]["CommunitySinceVisitOut"] | null;
         };
         /** ComposerHintsOut */
         ComposerHintsOut: {
@@ -7508,13 +12822,26 @@ export interface components {
              */
             post_id?: string | null;
         };
+        /**
+         * ConfirmedOut
+         * @description The facts of the account that were confirmed: never the phone or the e-mail themselves.
+         */
+        ConfirmedOut: {
+            /**
+             * Phone
+             * @description always true: an account exists only after the SMS code
+             */
+            phone: boolean;
+            /** Email */
+            email: boolean;
+        };
         /** ContentReportIn */
         ContentReportIn: {
             /**
              * Target Type
              * @enum {string}
              */
-            target_type: "post" | "comment";
+            target_type: "post" | "comment" | "pcomment" | "product";
             /**
              * Target Id
              * Format: uuid
@@ -7557,6 +12884,222 @@ export interface components {
             /** Content Hidden */
             content_hidden: boolean;
         };
+        /** ContestIn */
+        ContestIn: {
+            /**
+             * Reason
+             * @description what really happened
+             */
+            reason: string;
+        };
+        /**
+         * ConversationCountsOut
+         * @description Over all my conversations, whatever the tab or the search.
+         */
+        ConversationCountsOut: {
+            /** All */
+            all: number;
+            /** Orders */
+            orders: number;
+            /** Questions */
+            questions: number;
+            /** Unread */
+            unread: number;
+            /** Todo */
+            todo: number;
+        };
+        /** ConversationOpenIn */
+        ConversationOpenIn: {
+            /**
+             * Product Id
+             * @description a question about a product
+             */
+            product_id?: string | null;
+            /**
+             * Order Id
+             * @description the conversation of an order
+             */
+            order_id?: string | null;
+            /**
+             * Body
+             * @description the first message
+             */
+            body?: string | null;
+            /**
+             * Media Id
+             * @description its photo
+             */
+            media_id?: string | null;
+        };
+        /** ConversationOrderOut */
+        ConversationOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["Labels"];
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Subtotal */
+            subtotal: string | null;
+            /** Fee */
+            fee: string | null;
+            /**
+             * Total
+             * @description lines + delivery fee: what the courier collects (TND)
+             */
+            total: string;
+            /** Expected On */
+            expected_on: string | null;
+            delivery: components["schemas"]["OrderDeliveryOut"];
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "order";
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            other: components["schemas"]["OtherOut"];
+            about: components["schemas"]["AboutOut"];
+            /** Can Write */
+            can_write: boolean;
+            /** Closed */
+            closed: boolean;
+            /** Closes At */
+            closes_at: string | null;
+            order: components["schemas"]["ConversationOrderOut"] | null;
+            product: components["schemas"]["ConversationProductOut"] | null;
+            /** @description buyer side only */
+            store_facts: components["schemas"]["ConversationStoreFactsOut"] | null;
+            /** @description store side, an order conversation, once the order is confirmed: facts over the buyer's other orders; each read is logged and the buyer sees it */
+            buyer_record: components["schemas"]["StoreOrderBuyerRecordOut"] | null;
+            /**
+             * Ready Replies
+             * @description store side only
+             */
+            ready_replies: components["schemas"]["ReadyReplyOut"][] | null;
+        };
+        /** ConversationPageOut */
+        ConversationPageOut: {
+            /** Items */
+            items: components["schemas"]["ConversationRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            counts: components["schemas"]["ConversationCountsOut"];
+        };
+        /** ConversationProductOut */
+        ConversationProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string | null;
+            photo: components["schemas"]["PhotoOut"] | null;
+            /** In Stock */
+            in_stock: boolean;
+            /**
+             * Published
+             * @description the Marché shows it now
+             */
+            published: boolean;
+        };
+        /** ConversationRowOut */
+        ConversationRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "order";
+            /**
+             * Side
+             * @description my side of it
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            other: components["schemas"]["OtherOut"];
+            about: components["schemas"]["AboutOut"];
+            last: components["schemas"]["LastMessageOut"] | null;
+            /**
+             * Unread
+             * @description the other side's messages after my last read
+             */
+            unread: number;
+            /**
+             * To Answer
+             * @description store side: the buyer wrote last
+             */
+            to_answer: boolean;
+            /** Closed */
+            closed: boolean;
+            /** Closes At */
+            closes_at: string | null;
+        };
+        /**
+         * ConversationStoreFactsOut
+         * @description The buyer side's three facts about the store (never a mark).
+         */
+        ConversationStoreFactsOut: {
+            /** Verification Kind */
+            verification_kind: ("social" | "native") | null;
+            /**
+             * Reply Hours
+             * @description median hours between a buyer's message and the store's next one, last 90 days; null under 3 samples
+             */
+            reply_hours: number | null;
+            /**
+             * Orders Finished
+             * @description orders delivered and confirmed by the buyer
+             */
+            orders_finished: number;
+        };
+        /** ConversationStreamOut */
+        ConversationStreamOut: {
+            conversation: components["schemas"]["ConversationOut"];
+            /**
+             * Items
+             * @description oldest first inside the page
+             */
+            items: (components["schemas"]["MessageItemOut"] | components["schemas"]["EventItemOut"])[];
+            /**
+             * Next Before
+             * @description pass it as `before` for the older page
+             */
+            next_before: string | null;
+        };
+        /** CountedPostsOut */
+        CountedPostsOut: {
+            /** Count */
+            count: number;
+            /** Posts */
+            posts: components["schemas"]["PostCountOut"][];
+        };
         /**
          * CountersOut
          * @description The numbers of the app frame: the left menu's badges and the bell.
@@ -7572,6 +13115,8 @@ export interface components {
             store_to_do: number | null;
             /** Messages Unread */
             messages_unread: number | null;
+            /** Saved Unseen */
+            saved_unseen: number;
         };
         /** CreatedOrderOut */
         CreatedOrderOut: {
@@ -7583,6 +13128,56 @@ export interface components {
             whatsapp_message: string;
             /** Whatsapp Link */
             whatsapp_link: string;
+        };
+        /** DataExportOut */
+        DataExportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "ready" | "failed" | "expired";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ready At */
+            ready_at: string | null;
+            /**
+             * Expires At
+             * @description the file is deleted from this moment
+             */
+            expires_at: string | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /**
+             * Download Url
+             * @description a link to the zip while it is ready (valid a few minutes: ask again for a new one), else null
+             */
+            download_url: string | null;
+        };
+        /** DataExportQueuedOut */
+        DataExportQueuedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "queued";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** DayOut */
         DayOut: {
@@ -7606,6 +13201,65 @@ export interface components {
             lookups: number;
         } & {
             [key: string]: unknown;
+        };
+        /** DeadlineDayOut */
+        DeadlineDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Items
+             * @description soonest first
+             */
+            items: components["schemas"]["DeadlineItemOut"][];
+        };
+        /** DeadlineItemOut */
+        DeadlineItemOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dispute_first_answer" | "dispute_turn";
+            /**
+             * Mine
+             * @description you must write (à vous); false: you wait for the other side
+             */
+            mine: boolean;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /**
+             * Claim Id
+             * Format: uuid
+             */
+            claim_id: string;
+            /** Case Number */
+            case_number: string | null;
+            /** Title */
+            title: string | null;
+        };
+        /** DeadlinesOut */
+        DeadlinesOut: {
+            /**
+             * From
+             * Format: date
+             * @description today (Africa/Tunis)
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /**
+             * Days
+             * @description every day of the range, even without items
+             */
+            days: components["schemas"]["DeadlineDayOut"][];
         };
         /** DecisionIn */
         DecisionIn: {
@@ -7644,6 +13298,19 @@ export interface components {
             reports_closed: number;
             /** Reason Code */
             reason_code: string | null;
+        };
+        /** DeliveryNoteIn */
+        DeliveryNoteIn: {
+            /**
+             * Note
+             * @description null or an empty text removes it
+             */
+            note: string | null;
+        };
+        /** DeliveryNoteOut */
+        DeliveryNoteOut: {
+            /** Note */
+            note: string | null;
         };
         /** DeliveryQuoteOut */
         DeliveryQuoteOut: {
@@ -7686,6 +13353,15 @@ export interface components {
             /** Delay Days */
             delay_days?: number | null;
         };
+        /** DeliveryZoneOut */
+        DeliveryZoneOut: {
+            /** Code */
+            code: string;
+            /** Fee */
+            fee: string | null;
+            /** Delay Days */
+            delay_days: number | null;
+        };
         /** DevMessageOut */
         DevMessageOut: {
             /**
@@ -7701,6 +13377,385 @@ export interface components {
             persona: string | null;
             /** Text */
             text: string;
+        };
+        /**
+         * DisputeCardOut
+         * @description A public dispute in a list (feed, a store's or a company's disputes).
+         */
+        DisputeCardOut: {
+            /** Case Number */
+            case_number: string;
+            title: components["schemas"]["PublicTextOut"];
+            /** @description the claim's text (the opening entry), masked */
+            story: components["schemas"]["PublicTextOut"];
+            respondent: components["schemas"]["DisputeRespondentOut"];
+            claimant: components["schemas"]["DisputeClaimantOut"];
+            /**
+             * Public State
+             * @description unverified ("Non vérifié"), final_review ("Revue finale"), verified ("Vérifié par un modérateur"); only verified counts in the level
+             * @enum {string}
+             */
+            public_state: "unverified" | "final_review" | "verified";
+            /**
+             * Status
+             * @description awaiting_response | disputed | unanswered | resolved_by_agreement | closed_by_moderation
+             */
+            status: string;
+            /**
+             * Answered
+             * @description the store / company replied in the thread
+             */
+            answered: boolean;
+            outcome: components["schemas"]["DisputeOutcomeOut"] | null;
+            /**
+             * Type
+             * @description claim type code; null = not classified yet
+             */
+            type: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Incident Date
+             * Format: date
+             */
+            incident_date: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Activity At
+             * Format: date-time
+             * @description the last move: lists are sorted by it
+             */
+            activity_at: string;
+            /** Response Deadline */
+            response_deadline: string | null;
+            claimant_side: components["schemas"]["DisputeSideOut"];
+            respondent_side: components["schemas"]["DisputeSideOut"];
+            last_move: components["schemas"]["DisputeMoveOut"];
+            /**
+             * Proofs
+             * @description the claim's first proofs (P1…, at most 4): masked copies only
+             */
+            proofs: components["schemas"]["PublicFileOut"][];
+            /** @description the store's / company's latest answer: its first words (masked), when, proofs */
+            reply: components["schemas"]["CardReplyOut"] | null;
+            /**
+             * Mine
+             * @description the signed-in reader is a party (their claim, their store); null otherwise
+             */
+            mine: ("reporter" | "store") | null;
+        };
+        /**
+         * DisputeCheckOut
+         * @description An automatic check that passed (the details are for moderators).
+         */
+        DisputeCheckOut: {
+            /**
+             * Code
+             * @description target_in_evidence | required_evidence | evidence_not_reused | reporter_in_good_standing | facts_only_wording | dates_consistent | amount_in_evidence | no_edit_signs | type_confident
+             */
+            code: string;
+            /**
+             * Proofs
+             * @description the proofs it is about, by number
+             */
+            proofs: number[];
+        };
+        /**
+         * DisputeClaimantOut
+         * @description Never who: the page shows "Acheteur" (buyer) or a store's delivery report (store).
+         */
+        DisputeClaimantOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buyer" | "store";
+            /**
+             * Member Since
+             * @description the year the account was created
+             */
+            member_since: number | null;
+        };
+        /** DisputeFollowOut */
+        DisputeFollowOut: {
+            /** Case Number */
+            case_number: string;
+            /** Following */
+            following: boolean;
+        };
+        /** DisputeMarkOut */
+        DisputeMarkOut: {
+            /** Case Number */
+            case_number: string;
+            /**
+             * Not Interested
+             * @description true: the feed leaves it out for this reader
+             */
+            not_interested: boolean;
+        };
+        /** DisputeMoveOut */
+        DisputeMoveOut: {
+            /**
+             * Kind
+             * @description published | opening | response | rebuttal | correction | outcome
+             */
+            kind: string;
+            /** Side */
+            side: ("claimant" | "respondent") | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** DisputeOrderOut */
+        DisputeOrderOut: {
+            /** Reference */
+            reference: string;
+            /**
+             * Ordered On
+             * Format: date
+             */
+            ordered_on: string;
+            /** Delivered On */
+            delivered_on: string | null;
+            /** Payment Method */
+            payment_method: string;
+        };
+        /**
+         * DisputeOutcomeOut
+         * @description How it ended, as a fact (never won / lost).
+         */
+        DisputeOutcomeOut: {
+            /** Code */
+            code: string;
+            /**
+             * Category
+             * @description resolved | unanswered | contested | dismissed
+             */
+            category: string;
+            /**
+             * Set By
+             * @description both_parties | moderator | system
+             */
+            set_by: string;
+            /** At */
+            at: string | null;
+            /** @description the moderator's written reason, masked */
+            reason: components["schemas"]["PublicTextOut"] | null;
+        };
+        /**
+         * DisputePageOut
+         * @description Newest activity first. Pass next_cursor back as ?cursor= for more; null = no more.
+         */
+        DisputePageOut: {
+            /** Items */
+            items: components["schemas"]["DisputeCardOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** DisputeProposalOut */
+        DisputeProposalOut: {
+            /** Outcome */
+            outcome: string;
+            /**
+             * Proposed By
+             * @enum {string}
+             */
+            proposed_by: "claimant" | "respondent";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * DisputeRespondentOut
+         * @description The store or the delivery company the dispute is about (public).
+         */
+        DisputeRespondentOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "store" | "company";
+            /** Name */
+            name: string;
+            /**
+             * Platform
+             * @description the store's platform; null for a company
+             */
+            platform: string | null;
+            /** Handle */
+            handle: string | null;
+            /**
+             * Url
+             * @description the store's page elsewhere, or the company's website
+             */
+            url: string | null;
+            /**
+             * Profile Id
+             * @description the store (its page, its disputes)
+             */
+            profile_id: string | null;
+            /**
+             * Slug
+             * @description the store's page on TrustLinkTN (/stores/<slug>)
+             */
+            slug: string | null;
+            /**
+             * Carrier Code
+             * @description the company's code (its disputes)
+             */
+            carrier_code: string | null;
+            /** Owner Verified */
+            owner_verified: boolean;
+            /**
+             * Verification Kind
+             * @description social: "Vérifiée" (a code on its page elsewhere); native: "Vérifiée sur TrustLinkTN" (a store born here)
+             */
+            verification_kind: ("social" | "native") | null;
+        };
+        /** DisputeSeenOut */
+        DisputeSeenOut: {
+            /** Case Number */
+            case_number: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+        };
+        /** DisputeSideOut */
+        DisputeSideOut: {
+            /** Entries */
+            entries: number;
+            /** Proofs */
+            proofs: number;
+            /** Last At */
+            last_at: string | null;
+        };
+        /** DisputeThreadOut */
+        DisputeThreadOut: {
+            /** Case Number */
+            case_number: string;
+            title: components["schemas"]["PublicTextOut"];
+            /** @description the claim's text (the opening entry), masked */
+            story: components["schemas"]["PublicTextOut"];
+            respondent: components["schemas"]["DisputeRespondentOut"];
+            claimant: components["schemas"]["DisputeClaimantOut"];
+            /**
+             * Public State
+             * @description unverified ("Non vérifié"), final_review ("Revue finale"), verified ("Vérifié par un modérateur"); only verified counts in the level
+             * @enum {string}
+             */
+            public_state: "unverified" | "final_review" | "verified";
+            /**
+             * Status
+             * @description awaiting_response | disputed | unanswered | resolved_by_agreement | closed_by_moderation
+             */
+            status: string;
+            /**
+             * Answered
+             * @description the store / company replied in the thread
+             */
+            answered: boolean;
+            outcome: components["schemas"]["DisputeOutcomeOut"] | null;
+            /**
+             * Type
+             * @description claim type code; null = not classified yet
+             */
+            type: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Incident Date
+             * Format: date
+             */
+            incident_date: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Activity At
+             * Format: date-time
+             * @description the last move: lists are sorted by it
+             */
+            activity_at: string;
+            /** Response Deadline */
+            response_deadline: string | null;
+            claimant_side: components["schemas"]["DisputeSideOut"];
+            respondent_side: components["schemas"]["DisputeSideOut"];
+            last_move: components["schemas"]["DisputeMoveOut"];
+            /**
+             * Proofs
+             * @description the claim's first proofs (P1…, at most 4): masked copies only
+             */
+            proofs: components["schemas"]["PublicFileOut"][];
+            /** @description the store's / company's latest answer: its first words (masked), when, proofs */
+            reply: components["schemas"]["CardReplyOut"] | null;
+            /**
+             * Mine
+             * @description the signed-in reader is a party (their claim, their store); null otherwise
+             */
+            mine: ("reporter" | "store") | null;
+            /**
+             * Viewer Role
+             * @description reporter / store: a party reading the public view (offer Originaux / Vue publique); public: signed in, not a party; guest: signed out
+             * @enum {string}
+             */
+            viewer_role: "reporter" | "store" | "public" | "guest";
+            /**
+             * Claim Id
+             * @description parties only: their original thread is GET /claims/{claim_id}
+             */
+            claim_id: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            /** Timeline */
+            timeline: components["schemas"]["PublicTimelineEventOut"][];
+            /** Entries */
+            entries: components["schemas"]["PublicEntryOut"][];
+            /** Files */
+            files: components["schemas"]["PublicFileOut"][];
+            /** Checks */
+            checks: components["schemas"]["DisputeCheckOut"][];
+            open_proposal: components["schemas"]["DisputeProposalOut"] | null;
+            order: components["schemas"]["DisputeOrderOut"] | null;
+            /**
+             * Turn Holder
+             * @description whose turn it is (open threads only)
+             */
+            turn_holder?: ("claimant" | "respondent") | null;
+            /**
+             * Turn Deadline
+             * @description until when (the clock)
+             */
+            turn_deadline?: string | null;
         };
         /** DraftReplyIn */
         DraftReplyIn: {
@@ -7738,6 +13793,57 @@ export interface components {
             reason: string;
             /** Status */
             status: string;
+        };
+        /**
+         * EmailChangeConfirmIn
+         * @description The link's token or the 6-digit code of the same e-mail: one of the two.
+         */
+        EmailChangeConfirmIn: {
+            /**
+             * Token
+             * @description the token of the e-mail's link
+             */
+            token?: string | null;
+            /**
+             * Code
+             * @description the 6-digit code of the e-mail
+             * @example 482913
+             */
+            code?: string | null;
+        };
+        /** EmailChangeConfirmOut */
+        EmailChangeConfirmOut: {
+            /**
+             * Email
+             * @description the new address, now the account's
+             */
+            email: string;
+            /**
+             * Email Verified
+             * @default true
+             */
+            email_verified: boolean;
+            /**
+             * Native Store Verified
+             * @description the account's store born on TrustLinkTN is verified (by this confirmation, or before)
+             */
+            native_store_verified: boolean;
+        };
+        /** EmailChangeStartIn */
+        EmailChangeStartIn: {
+            /**
+             * Email
+             * @description the new address
+             */
+            email: string;
+        };
+        /** EmailChangeStartOut */
+        EmailChangeStartOut: {
+            /**
+             * Sent
+             * @default true
+             */
+            sent: boolean;
         };
         /** EmailCodeIn */
         EmailCodeIn: {
@@ -7781,7 +13887,7 @@ export interface components {
         EntryIn: {
             /**
              * Entry Type
-             * @description respondent: response; claimant: rebuttal or correction (the thread's `allowed_entry_types` says which one is possible now)
+             * @description the thread's `allowed_entry_types` says which one is possible now: response (the reported side's first answer), rebuttal (a later reply, either side) or correction (the ajout: the one more entry of your turn, or the answer to a moderator's request for evidence)
              * @enum {string}
              */
             entry_type: "response" | "rebuttal" | "correction";
@@ -7806,6 +13912,13 @@ export interface components {
             entry_type: string;
             /** Round */
             round: number;
+            /** Turn */
+            turn?: number | null;
+            /**
+             * Slot
+             * @description opening | reply | ajout | review
+             */
+            slot?: string | null;
             /** Text */
             text: string;
             /** Status */
@@ -7860,6 +13973,25 @@ export interface components {
          */
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * EventItemOut
+         * @description One of the order's own state changes, merged in the stream by time.
+         */
+        EventItemOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["Labels"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** EventOut */
         EventOut: {
@@ -7979,12 +14111,44 @@ export interface components {
             /** Reasons */
             reasons: components["schemas"]["FeedReasonOut"][];
         };
+        /**
+         * FactsRecordOut
+         * @description The store's facts record, kept by TrustLinkTN: the store can neither edit nor hide it.
+         *     Built from facts (orders, answers, ratings, disputes), never from the trust score.
+         */
+        FactsRecordOut: {
+            /** Record Number */
+            record_number: string;
+            /** Evidence State */
+            evidence_state: string;
+            orders: components["schemas"]["PageRecordOrdersOut"];
+            as_pictured: components["schemas"]["PageAsPicturedOut"];
+            /** Reply Hours */
+            reply_hours: number | null;
+            ratings: components["schemas"]["RecordRatingsOut"];
+            /** Last Active At */
+            last_active_at: string | null;
+            /** Delivery Days Median */
+            delivery_days_median: number | null;
+            /** Photos Elsewhere */
+            photos_elsewhere: number;
+            disputes: components["schemas"]["RecordDisputesOut"];
+            /** Since */
+            since: string | null;
+        };
         /** FaqItem */
         FaqItem: {
             /** Question */
             question: string;
             /** Answer */
             answer: string;
+        };
+        /** FaqLineOut */
+        FaqLineOut: {
+            /** Q */
+            q: string;
+            /** A */
+            a: string;
         };
         /** FastTrackOut */
         FastTrackOut: {
@@ -8044,6 +14208,130 @@ export interface components {
              */
             phone: string;
         };
+        /**
+         * FollowedDisputeOut
+         * @description A public dispute card + the reader's own side of it.
+         */
+        FollowedDisputeOut: {
+            /** Case Number */
+            case_number: string;
+            title: components["schemas"]["PublicTextOut"];
+            /** @description the claim's text (the opening entry), masked */
+            story: components["schemas"]["PublicTextOut"];
+            respondent: components["schemas"]["DisputeRespondentOut"];
+            claimant: components["schemas"]["DisputeClaimantOut"];
+            /**
+             * Public State
+             * @description unverified ("Non vérifié"), final_review ("Revue finale"), verified ("Vérifié par un modérateur"); only verified counts in the level
+             * @enum {string}
+             */
+            public_state: "unverified" | "final_review" | "verified";
+            /**
+             * Status
+             * @description awaiting_response | disputed | unanswered | resolved_by_agreement | closed_by_moderation
+             */
+            status: string;
+            /**
+             * Answered
+             * @description the store / company replied in the thread
+             */
+            answered: boolean;
+            outcome: components["schemas"]["DisputeOutcomeOut"] | null;
+            /**
+             * Type
+             * @description claim type code; null = not classified yet
+             */
+            type: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Incident Date
+             * Format: date
+             */
+            incident_date: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Activity At
+             * Format: date-time
+             * @description the last move: lists are sorted by it
+             */
+            activity_at: string;
+            /** Response Deadline */
+            response_deadline: string | null;
+            claimant_side: components["schemas"]["DisputeSideOut"];
+            respondent_side: components["schemas"]["DisputeSideOut"];
+            last_move: components["schemas"]["DisputeMoveOut"];
+            /**
+             * Proofs
+             * @description the claim's first proofs (P1…, at most 4): masked copies only
+             */
+            proofs: components["schemas"]["PublicFileOut"][];
+            /** @description the store's / company's latest answer: its first words (masked), when, proofs */
+            reply: components["schemas"]["CardReplyOut"] | null;
+            /**
+             * Mine
+             * @description the signed-in reader is a party (their claim, their store); null otherwise
+             */
+            mine: ("reporter" | "store") | null;
+            /**
+             * Followed At
+             * Format: date-time
+             * @description since when the reader follows it
+             */
+            followed_at: string;
+            /**
+             * Seen At
+             * @description the reader's last look; null = never
+             */
+            seen_at: string | null;
+            /**
+             * Moved
+             * @description it moved since the last look (an entry of either side, an outcome); never looked: since the reader followed it
+             */
+            moved: boolean;
+        };
+        /**
+         * FollowedDisputePageOut
+         * @description Newest activity first. Pass next_cursor back as ?cursor= for more; null = no more.
+         */
+        FollowedDisputePageOut: {
+            /** Items */
+            items: components["schemas"]["FollowedDisputeOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ForYouOut
+         * @description What moved for you in the communities: counts and ids, the app writes the words. Each
+         *     line opens the feed (`GET /feed?community=slug`) or the post.
+         */
+        ForYouOut: {
+            answers_to_my_posts: components["schemas"]["CountedPostsOut"];
+            replies_to_my_comments: components["schemas"]["CountedPostsOut"];
+            accepted: components["schemas"]["AcceptedAnswersOut"];
+            new_in_my_communities: components["schemas"]["NewInMyCommunitiesOut"];
+            /** Animated */
+            animated: components["schemas"]["AnimatedOut"][];
+        };
+        /** GovernorateOut */
+        GovernorateOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
         /** GovernorateRef */
         GovernorateRef: {
             /** Code */
@@ -8082,10 +14370,105 @@ export interface components {
             /** Actions */
             actions: components["schemas"]["AssistantActionOut"][];
         };
+        /** HiddenAccountOut */
+        HiddenAccountOut: {
+            /** Nickname */
+            nickname: string;
+            /**
+             * Name
+             * @description the public name of the store this account runs (a verified one), else null
+             */
+            name: string | null;
+            /**
+             * Since
+             * Format: date-time
+             * @description when you hid it
+             */
+            since: string;
+        };
+        /** HiddenAccountsOut */
+        HiddenAccountsOut: {
+            /**
+             * Items
+             * @description the latest first
+             */
+            items: components["schemas"]["HiddenAccountOut"][];
+            /**
+             * Limit
+             * @description how many accounts one member may hide
+             */
+            limit: number;
+        };
+        /**
+         * HiddenPostOut
+         * @description A line "waiting for a moderator" in the feed: no text, no author.
+         */
+        HiddenPostOut: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            community: components["schemas"]["CommunityRefOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Hidden At */
+            hidden_at: string | null;
+            /**
+             * Hidden By
+             * @enum {string}
+             */
+            hidden_by: "reports" | "animateur";
+            /** Can Restore */
+            can_restore: boolean;
+        };
+        /** HideAccountIn */
+        HideAccountIn: {
+            /**
+             * Nickname
+             * @description the member's nickname, with or without the "@", any case
+             */
+            nickname: string;
+        };
         /** HideIn */
         HideIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * HomeStoreOut
+         * @description A store (the only kind of entity the home names).
+         */
+        HomeStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description its page on TrustLinkTN (/stores/<slug>), if it has one
+             */
+            slug: string | null;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Verified
+             * @description its owner proved it (a code on its page, or born here)
+             */
+            verified: boolean;
+        };
+        /** HowItWentOut */
+        HowItWentOut: {
+            /** Good */
+            good: number;
+            /** Problem */
+            problem: number;
         };
         /** IdentifierIn */
         IdentifierIn: {
@@ -8139,6 +14522,30 @@ export interface components {
             /** Matches */
             matches: components["schemas"]["MatchOut"][];
             web_search: components["schemas"]["WebLinksOut"] | null;
+        };
+        /** InfoOut */
+        InfoOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "claim_published" | "claim_verified" | "order_received" | "proposal_accepted";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Claim Id */
+            claim_id: string | null;
+            /** Case Number */
+            case_number: string | null;
+            /** Order Reference */
+            order_reference: string | null;
+            /**
+             * Public State
+             * @description claim_published / claim_verified: unverified ("Non vérifié"), final_review ("Revue finale") or verified ("Vérifié par un modérateur")
+             */
+            public_state: ("unverified" | "final_review" | "verified") | null;
         };
         /** ItemIn */
         ItemIn: {
@@ -8212,6 +14619,26 @@ export interface components {
             /** En */
             en: string;
         };
+        /** LastMessageOut */
+        LastMessageOut: {
+            /**
+             * Text
+             * @description at most 120 characters, as saved (numbers masked)
+             */
+            text: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /** Photo */
+            photo: boolean;
+        };
         /** LiftIn */
         LiftIn: {
             /** Reason */
@@ -8276,6 +14703,1133 @@ export interface components {
              * @default false
              */
             link_unresolved: boolean;
+            /**
+             * Reports
+             * @default []
+             */
+            reports: components["schemas"]["ReportRowOut"][];
+            /**
+             * Timeline
+             * @default []
+             */
+            timeline: components["schemas"]["LookupTimelineEventOut"][];
+            since_last_check?: components["schemas"]["SinceLastCheckOut"] | null;
+        };
+        /**
+         * LookupTimelineEventOut
+         * @description A dated fact. `values` by kind: owner_verified {kind: social | native}; name_change
+         *     {from, to: handles}; first_report {month}; first_public_dispute {case_number}; resolved and
+         *     decided {outcome, case_number?}. A claim that is not a public dispute only gives a month.
+         */
+        LookupTimelineEventOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "first_seen" | "owner_verified" | "name_change" | "first_report" | "first_public_dispute" | "resolved" | "decided";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+        };
+        /** MarketAlertCountOut */
+        MarketAlertCountOut: {
+            /** Options */
+            options: {
+                [key: string]: string;
+            } | null;
+            /** Count */
+            count: number;
+        };
+        /**
+         * MarketAlertCountsOut
+         * @description For the store: how many readers wait for each option. Counts only, never who.
+         */
+        MarketAlertCountsOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Total */
+            total: number;
+            /** By Options */
+            by_options: components["schemas"]["MarketAlertCountOut"][];
+        };
+        /** MarketAlertIn */
+        MarketAlertIn: {
+            /**
+             * Options
+             * @description one size or colour: {"size_clothes": "xl"}; null = any option of the product
+             */
+            options?: {
+                [key: string]: string;
+            } | null;
+        };
+        /** MarketAlertOut */
+        MarketAlertOut: {
+            /** Options */
+            options: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MarketAlertsOut
+         * @description The reader's live alerts on this product.
+         */
+        MarketAlertsOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Alerts */
+            alerts: components["schemas"]["MarketAlertOut"][];
+        };
+        /**
+         * MarketAsPicturedOut
+         * @description "Reçu comme sur la photo": what buyers who received it answered. Not available until orders
+         *     exist; shown from 3 answers, and the store can't change it.
+         */
+        MarketAsPicturedOut: {
+            /**
+             * Available
+             * @default false
+             */
+            available: boolean;
+        };
+        /**
+         * MarketAxisOut
+         * @description One option of the product (colour, size, storage...) with the values the store sells.
+         */
+        MarketAxisOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Kind */
+            kind: string;
+            /** Values */
+            values: components["schemas"]["MarketAxisValueOut"][];
+        };
+        /** MarketAxisValueOut */
+        MarketAxisValueOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Hex */
+            hex: string | null;
+            /** In Stock */
+            in_stock: boolean;
+            /** Low Stock */
+            low_stock: boolean;
+        };
+        /** MarketCardOut */
+        MarketCardOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: string;
+            /** Promo Price */
+            promo_price: string | null;
+            /** Currency */
+            currency: string;
+            /** Photos */
+            photos: components["schemas"]["MarketPhotoOut"][];
+            store: components["schemas"]["MarketStoreOut"];
+            /** Category Code */
+            category_code: string;
+            /** Condition Code */
+            condition_code: string;
+            /** Colours */
+            colours: components["schemas"]["MarketColourOut"][];
+            /** Sizes */
+            sizes: components["schemas"]["MarketSizeOut"][];
+            /** Sold Out */
+            sold_out: boolean;
+            /** Orderable */
+            orderable: boolean;
+            delivery: components["schemas"]["MarketDeliveryOut"] | null;
+            /** Comments */
+            comments: number;
+            price_drop: components["schemas"]["MarketPriceDropOut"] | null;
+            /** Published At */
+            published_at: string | null;
+            viewer: components["schemas"]["MarketCardViewerOut"];
+        };
+        /**
+         * MarketCardViewerOut
+         * @description The signed-in reader's own state (all false when signed out).
+         */
+        MarketCardViewerOut: {
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
+            /**
+             * Alert
+             * @default false
+             */
+            alert: boolean;
+            /**
+             * Is Owner
+             * @default false
+             */
+            is_owner: boolean;
+        };
+        /** MarketColourOut */
+        MarketColourOut: {
+            /** Code */
+            code: string;
+            /** Hex */
+            hex: string | null;
+        };
+        /**
+         * MarketCommentAuthorOut
+         * @description Who wrote it: a member's public nickname, or the store (it answers as the store, in its
+         *     colour). Never a phone number.
+         */
+        MarketCommentAuthorOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "user" | "store";
+            /** Display Name */
+            display_name: string;
+            /** User Id */
+            user_id?: string | null;
+            /** Store Profile Id */
+            store_profile_id?: string | null;
+            /** Store Slug */
+            store_slug?: string | null;
+        };
+        /** MarketCommentCountsOut */
+        MarketCommentCountsOut: {
+            /** Upvotes */
+            upvotes: number;
+            /** Replies */
+            replies: number;
+        };
+        /** MarketCommentFlagsOut */
+        MarketCommentFlagsOut: {
+            /**
+             * Pay First
+             * @default false
+             */
+            pay_first: boolean;
+        };
+        /** MarketCommentIn */
+        MarketCommentIn: {
+            /**
+             * Body
+             * @description 1 to `product_comment_max` characters
+             */
+            body: string;
+            /**
+             * Kind
+             * @default comment
+             * @enum {string}
+             */
+            kind: "comment" | "question";
+            /**
+             * Parent Id
+             * @description a top-level comment of this product (a reply is always a comment)
+             */
+            parent_id?: string | null;
+            /** Media Ids */
+            media_ids?: string[];
+        };
+        /**
+         * MarketCommentOut
+         * @description A comment or a question under a product and, in the thread, its replies (one level). A
+         *     removed or hidden comment that still has replies stays as a placeholder (no author, no body).
+         */
+        MarketCommentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "comment" | "question";
+            /** Body */
+            body: string;
+            author: components["schemas"]["MarketCommentAuthorOut"] | null;
+            /** Media */
+            media?: components["schemas"]["MediaOut"][];
+            flags?: components["schemas"]["MarketCommentFlagsOut"];
+            /** Warning */
+            warning?: "pay_first" | null;
+            ordered?: components["schemas"]["MarketOrderedOut"] | null;
+            counts: components["schemas"]["MarketCommentCountsOut"];
+            viewer: components["schemas"]["MarketCommentViewerOut"];
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Replies */
+            replies?: components["schemas"]["MarketCommentOut"][];
+        };
+        /** MarketCommentPatchIn */
+        MarketCommentPatchIn: {
+            /** Body */
+            body: string;
+        };
+        /** MarketCommentReactionOut */
+        MarketCommentReactionOut: {
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            counts: components["schemas"]["MarketCommentCountsOut"];
+            viewer: components["schemas"]["MarketCommentViewerOut"];
+            /** Counted */
+            counted: boolean;
+        };
+        /** MarketCommentTabsOut */
+        MarketCommentTabsOut: {
+            /** All */
+            all: number;
+            /** Questions */
+            questions: number;
+            /** Buyers */
+            buyers: number;
+        };
+        /** MarketCommentViewerOut */
+        MarketCommentViewerOut: {
+            /**
+             * Upvoted
+             * @default false
+             */
+            upvoted: boolean;
+            /**
+             * Is Author
+             * @default false
+             */
+            is_author: boolean;
+            /**
+             * Reported
+             * @default false
+             */
+            reported: boolean;
+        };
+        /** MarketCommentsOut */
+        MarketCommentsOut: {
+            /** Items */
+            items: components["schemas"]["MarketCommentOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            counts: components["schemas"]["MarketCommentTabsOut"];
+        };
+        /** MarketDecisionIn */
+        MarketDecisionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "remove" | "hide" | "restore" | "dismiss";
+            /**
+             * Reason
+             * @description written reason; required for remove / hide
+             */
+            reason?: string | null;
+        };
+        /** MarketDecisionOut */
+        MarketDecisionOut: {
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "pcomment" | "product";
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Action */
+            action: string;
+            /** Previous Status */
+            previous_status: string;
+            /** Status */
+            status: string;
+            /** Reports Closed */
+            reports_closed: number;
+        };
+        /**
+         * MarketDeliveryOut
+         * @description What delivery to the reader's governorate costs for this product. `total` = price now + fee,
+         *     the amount given to the delivery person (paid at delivery only).
+         */
+        MarketDeliveryOut: {
+            /** Governorate */
+            governorate: string;
+            /** Delivered */
+            delivered: boolean;
+            /** Fee */
+            fee: string | null;
+            /** Total */
+            total: string | null;
+            /** Delay Days */
+            delay_days: number | null;
+        };
+        /** MarketExtraLineOut */
+        MarketExtraLineOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * MarketFactOut
+         * @description One line of the product sheet: a ready field ("material") or the store's own line (null).
+         */
+        MarketFactOut: {
+            /** Field */
+            field: string | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * MarketFreeOptionOut
+         * @description The store's own option of a general product ("Parfum": Rose, Jasmin): values as written;
+         *     the stock of each is in `variants`.
+         */
+        MarketFreeOptionOut: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: string[];
+        };
+        /** MarketGovernorateIn */
+        MarketGovernorateIn: {
+            /**
+             * Code
+             * @description a governorate code
+             */
+            code: string;
+        };
+        /**
+         * MarketGovernorateOut
+         * @description The governorate the reader's totals are computed for (kept on the account); null = none.
+         */
+        MarketGovernorateOut: {
+            /** Code */
+            code: string | null;
+        };
+        /**
+         * MarketOrderContactViewOut
+         * @description The store displayed the buyer's `phone`, `address` or `record` (the counts of finished
+         *     orders) on this date.
+         */
+        MarketOrderContactViewOut: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "phone" | "address" | "record";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** MarketOrderDeliveryIn */
+        MarketOrderDeliveryIn: {
+            /**
+             * Mode
+             * @description a mode the store offers: carrier, own, pickup
+             */
+            mode: string;
+            /**
+             * Governorate
+             * @description needed to be delivered; optional for a pickup
+             */
+            governorate?: string | null;
+            /** City */
+            city?: string | null;
+            /**
+             * Address
+             * @description none for a pickup
+             */
+            address?: string | null;
+            /**
+             * Recipient
+             * @description the name on the parcel
+             */
+            recipient?: string | null;
+            /**
+             * Phone2
+             * @description a second number for the delivery person
+             */
+            phone2?: string | null;
+            /**
+             * Note
+             * @description a short word for the delivery (the usual guard)
+             */
+            note?: string | null;
+        };
+        /**
+         * MarketOrderDeliveryOut
+         * @description What the buyer gave for this order, in clear for the buyer (the store sees it only inside the
+         *     order, logged).
+         */
+        MarketOrderDeliveryOut: {
+            /** Mode */
+            mode: string | null;
+            /** Governorate */
+            governorate: string | null;
+            /** City */
+            city: string | null;
+            /** Address */
+            address: string | null;
+            /** Recipient */
+            recipient: string | null;
+            /** Phone2 */
+            phone2: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /**
+         * MarketOrderHowOut
+         * @description "Comme sur la photo ?" (the buyer) and "tout s'est bien passé ?" (the store): both show at
+         *     the same time, never one before the other.
+         */
+        MarketOrderHowOut: {
+            /** Mine */
+            mine: boolean | null;
+            /**
+             * Theirs
+             * @description null until both answered (or the 7 days passed)
+             */
+            theirs: boolean | null;
+            /** Shown */
+            shown: boolean;
+        };
+        /** MarketOrderIn */
+        MarketOrderIn: {
+            /**
+             * Store Profile Id
+             * Format: uuid
+             */
+            store_profile_id: string;
+            /** Lines */
+            lines: components["schemas"]["MarketOrderLineIn"][];
+            delivery: components["schemas"]["MarketOrderDeliveryIn"];
+            /**
+             * Consent
+             * @description the buyer agreed that the store sees the confirmed number, the name and the address for this order only (14 days after delivery)
+             */
+            consent: boolean;
+            /**
+             * Commitment
+             * @description the buyer read the missed-delivery rules and is reachable
+             */
+            commitment: boolean;
+            /**
+             * Basket Line Ids
+             * @description basket lines used: taken out of the basket
+             */
+            basket_line_ids?: string[];
+        };
+        /** MarketOrderLineIn */
+        MarketOrderLineIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Options
+             * @description complete: every axis chosen
+             */
+            options?: {
+                [key: string]: string;
+            };
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /**
+         * MarketOrderLineOut
+         * @description A line as it was when ordered (name, options, price). `id` and `product_id` are null on an
+         *     order the store typed in its order book.
+         */
+        MarketOrderLineOut: {
+            /** Id */
+            id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Name */
+            name: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Unit Price */
+            unit_price: string;
+            /** Quantity */
+            quantity: number;
+            /** Line Total */
+            line_total: string;
+            photo: components["schemas"]["OrderPhotoOut"] | null;
+        };
+        /**
+         * MarketOrderOut
+         * @description The buyer's view of a Marché order (the answer of every action on it).
+         */
+        MarketOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @description book: the store typed it in its order book; market: placed on the Marché
+             * @enum {string}
+             */
+            source: "book" | "market";
+            store: components["schemas"]["MyOrderStoreOut"];
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["Labels"];
+            /** Buyer Confirmed */
+            buyer_confirmed: boolean;
+            /** Buyer Answer */
+            buyer_answer: string | null;
+            /** Delivered */
+            delivered: boolean;
+            /** Rated */
+            rated: boolean;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            lines_summary: components["schemas"]["OrderLinesSummaryOut"];
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /** Payment Method */
+            payment_method: string;
+            /** Delivery Company */
+            delivery_company: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /**
+             * Next Action
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             */
+            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            last_event: components["schemas"]["OrderLastEventOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** History */
+            history: components["schemas"]["MyOrderEventOut"][];
+            /** Lines */
+            lines: components["schemas"]["MarketOrderLineOut"][];
+            delivery: components["schemas"]["MarketOrderDeliveryOut"];
+            /** Subtotal */
+            subtotal: string | null;
+            /** Fee */
+            fee: string | null;
+            /** Steps */
+            steps: components["schemas"]["MarketOrderStepOut"][];
+            /** Contact Views */
+            contact_views: components["schemas"]["MarketOrderContactViewOut"][];
+            how_it_went: components["schemas"]["MarketOrderHowOut"];
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Contest */
+            can_contest: boolean;
+        };
+        /** MarketOrderStepOut */
+        MarketOrderStepOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * MarketOrderedOut
+         * @description "A commandé · reçue le 21/09": a fact next to a buyer's comment. Null until orders exist.
+         */
+        MarketOrderedOut: {
+            /** Received At */
+            received_at?: string | null;
+        };
+        /**
+         * MarketPageOut
+         * @description A page of cards. `next_cursor` goes back as `?cursor=` for "Voir plus"; null = the end.
+         */
+        MarketPageOut: {
+            /** Items */
+            items: components["schemas"]["MarketCardOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** MarketPhotoMatchOut */
+        MarketPhotoMatchOut: {
+            /** Match */
+            match: string;
+            product: components["schemas"]["MarketCardOut"];
+        };
+        /** MarketPhotoOut */
+        MarketPhotoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+        };
+        /** MarketPhotoSearchIn */
+        MarketPhotoSearchIn: {
+            /**
+             * Media Id
+             * Format: uuid
+             * @description a picture you uploaded (POST /media/uploads, complete)
+             */
+            media_id: string;
+        };
+        /**
+         * MarketPhotoSearchOut
+         * @description The products whose photos match yours in the image index (best match first). A fact about
+         *     photos: it says nothing about the store.
+         */
+        MarketPhotoSearchOut: {
+            /** Items */
+            items: components["schemas"]["MarketPhotoMatchOut"][];
+        };
+        /**
+         * MarketPriceDropOut
+         * @description The price was lowered: "99 → 89 DT le 28/09" (the mark stays `market_price_drop_days`).
+         */
+        MarketPriceDropOut: {
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * MarketPriceHistoryOut
+         * @description A price the product had, and since when. Newest first; the last line is the first price.
+         */
+        MarketPriceHistoryOut: {
+            /** Price */
+            price: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** MarketProductOut */
+        MarketProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Price */
+            price: string;
+            /** Promo Price */
+            promo_price: string | null;
+            /** Promo Ends At */
+            promo_ends_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code: string | null;
+            /** Condition Code */
+            condition_code: string;
+            /** Warranty Months */
+            warranty_months: number | null;
+            /** Warranty By */
+            warranty_by: string | null;
+            /** Parcel Size Code */
+            parcel_size_code: string;
+            /** Photos */
+            photos: components["schemas"]["MarketProductPhotoOut"][];
+            /** Axes */
+            axes: components["schemas"]["MarketAxisOut"][];
+            free_option: components["schemas"]["MarketFreeOptionOut"] | null;
+            /** Variants */
+            variants: components["schemas"]["MarketVariantOut"][];
+            /** Sold Out */
+            sold_out: boolean;
+            /** Orderable */
+            orderable: boolean;
+            /** Public Questions */
+            public_questions: boolean;
+            /** Facts */
+            facts: components["schemas"]["MarketFactOut"][];
+            /** Extra Lines */
+            extra_lines: components["schemas"]["MarketExtraLineOut"][];
+            /** Size Guide */
+            size_guide: {
+                [key: string]: unknown;
+            } | null;
+            /** Hashtags */
+            hashtags: string[];
+            /** Price History */
+            price_history: components["schemas"]["MarketPriceHistoryOut"][];
+            delivery: components["schemas"]["MarketDeliveryOut"] | null;
+            store: components["schemas"]["MarketProductStoreOut"];
+            as_pictured: components["schemas"]["MarketAsPicturedOut"];
+            /** Comments */
+            comments: number;
+            /** Others */
+            others: components["schemas"]["MarketCardOut"][];
+            viewer: components["schemas"]["MarketCardViewerOut"];
+            /** Published At */
+            published_at: string | null;
+        };
+        /** MarketProductPhotoOut */
+        MarketProductPhotoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            facts?: components["schemas"]["MediaFactsOut"] | null;
+        };
+        /** MarketProductStoreOut */
+        MarketProductStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Verification Kind */
+            verification_kind: ("social" | "native") | null;
+            /** Tier */
+            tier: string;
+            numbers: components["schemas"]["MarketStoreNumbersOut"];
+        };
+        /**
+         * MarketRecentOut
+         * @description Arrivés récemment: the newest products, by date (never by rank).
+         */
+        MarketRecentOut: {
+            /** Items */
+            items: components["schemas"]["MarketCardOut"][];
+        };
+        /**
+         * MarketReportAuthorOut
+         * @description The account behind the content (moderators only). Never a phone number.
+         */
+        MarketReportAuthorOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
+        /** MarketReportItemOut */
+        MarketReportItemOut: {
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "pcomment" | "product";
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Store Name */
+            store_name: string;
+            /** Status */
+            status: string;
+            /** Body */
+            body: string | null;
+            /** Kind */
+            kind: string | null;
+            author: components["schemas"]["MarketReportAuthorOut"] | null;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonCountOut"][];
+            /** Report Count */
+            report_count: number;
+            /** Reports */
+            reports: components["schemas"]["ModReportOut"][];
+            /** First Reported At */
+            first_reported_at: string | null;
+            /** Last Reported At */
+            last_reported_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Cannot Decide Reason */
+            cannot_decide_reason: string | null;
+        };
+        /** MarketSaveOut */
+        MarketSaveOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Saved */
+            saved: boolean;
+        };
+        /** MarketSearchOut */
+        MarketSearchOut: {
+            understood: components["schemas"]["MarketUnderstoodOut"];
+            products: components["schemas"]["MarketPageOut"];
+            /** Stores */
+            stores: components["schemas"]["MarketSearchStoreOut"][];
+        };
+        /**
+         * MarketSearchStoreOut
+         * @description A store that carries the searched word as one of its own shop hashtags.
+         */
+        MarketSearchStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** MarketSizeOut */
+        MarketSizeOut: {
+            /** Axis */
+            axis: string;
+            /** Code */
+            code: string;
+            /** In Stock */
+            in_stock: boolean;
+        };
+        /**
+         * MarketStoreNumbersOut
+         * @description The store's public numbers, from orders buyers confirmed and ratings (never who).
+         */
+        MarketStoreNumbersOut: {
+            /** Orders Confirmed */
+            orders_confirmed: number;
+            /** Buyers */
+            buyers: number;
+            /** Ratings Count */
+            ratings_count: number;
+        };
+        /**
+         * MarketStoreOut
+         * @description The store that sells: a public entity (never its owner).
+         */
+        MarketStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /** Verification Kind */
+            verification_kind: ("social" | "native") | null;
+            /** Tier */
+            tier: string;
+        };
+        /**
+         * MarketUnderstoodOut
+         * @description What the search understood in the words (facts about the query, shown as removable chips).
+         */
+        MarketUnderstoodOut: {
+            /** Price Max */
+            price_max?: string | null;
+            /** Price Min */
+            price_min?: string | null;
+            /** Size */
+            size?: string | null;
+            /** Colour */
+            colour?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Hashtags */
+            hashtags?: string[];
+            /** Words */
+            words?: string[];
+        };
+        /**
+         * MarketVariantOut
+         * @description One combination of the options and whether it is in stock (never the exact stock).
+         */
+        MarketVariantOut: {
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** In Stock */
+            in_stock: boolean;
+            /** Low Stock */
+            low_stock: boolean;
+            /** Price */
+            price: string | null;
+        };
+        /**
+         * MaskBoxIn
+         * @description A zone to hide, as shares of the image: x, y = top left corner, w, h = size (0..1).
+         */
+        MaskBoxIn: {
+            /**
+             * X
+             * @example 0.12
+             */
+            x: number;
+            /**
+             * Y
+             * @example 0.4
+             */
+            y: number;
+            /**
+             * W
+             * @example 0.3
+             */
+            w: number;
+            /**
+             * H
+             * @example 0.05
+             */
+            h: number;
+        };
+        /** MaskBoxOut */
+        MaskBoxOut: {
+            /**
+             * X
+             * @example 0.12
+             */
+            x: number;
+            /**
+             * Y
+             * @example 0.4
+             */
+            y: number;
+            /**
+             * W
+             * @example 0.3
+             */
+            w: number;
+            /**
+             * H
+             * @example 0.05
+             */
+            h: number;
+        };
+        /** MaskSuggestionsOut */
+        MaskSuggestionsOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Boxes */
+            boxes: components["schemas"]["MaskBoxOut"][];
+            /**
+             * Processing Status
+             * @description pending: the image is still being read, `suggestions` is empty for now (ask again); done | skipped | failed
+             */
+            processing_status: string;
+            /**
+             * Suggestions
+             * @description zones the system proposes (faces, lines with a phone number), not decided by anyone yet; `boxes` are yours
+             */
+            suggestions: components["schemas"]["SuggestedMaskOut"][];
         };
         /** MatchOut */
         MatchOut: {
@@ -8369,6 +15923,42 @@ export interface components {
             preferences?: components["schemas"]["PreferencesIn"] | null;
         };
         /**
+         * MediaBoxOut
+         * @description A part of a picture, as fractions of its width and height (0..1).
+         */
+        MediaBoxOut: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
+        /**
+         * MediaCheckOut
+         * @description What the automatic check found in a picture the member sent (only the member who sent it
+         *     sees this, until it is attached; never in a public list).
+         *
+         *     state: `ok` (nothing to hide), `flag` (a phone number, or what the setting
+         *     `community_media_check_blocks` lists, is visible: mask it with `POST /media/{id}/mask` or
+         *     send another picture; a flagged picture can't join a post or a reply), `masked` (hidden
+         *     since), `not_checked` (a file, or the check could not run). Lines of text holding a phone
+         *     number are `phones`, faces are `faces`; each box is what a mask would cover.
+         */
+        MediaCheckOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "flag" | "masked" | "not_checked";
+            /** Phones */
+            phones?: components["schemas"]["MediaBoxOut"][];
+            /** Faces */
+            faces?: components["schemas"]["MediaBoxOut"][];
+        };
+        /**
          * MediaFactsOut
          * @description Facts, not verdicts: 'this photo is a registered original of store X' / 'this
          *     photo was seen earlier on store X'.
@@ -8376,6 +15966,18 @@ export interface components {
         MediaFactsOut: {
             registered_original_of?: components["schemas"]["PhotoMatchOut"] | null;
             seen_earlier_on?: components["schemas"]["PhotoMatchOut"] | null;
+        };
+        /** MediaMaskIn */
+        MediaMaskIn: {
+            /**
+             * Kinds
+             * @description what to cover: the lines with a phone number, the faces (as found by the automatic check: `check.phones`, `check.faces`)
+             * @default [
+             *       "phone",
+             *       "face"
+             *     ]
+             */
+            kinds: ("phone" | "face")[];
         };
         /** MediaOut */
         MediaOut: {
@@ -8397,6 +15999,7 @@ export interface components {
             /** Height */
             height: number | null;
             facts?: components["schemas"]["MediaFactsOut"] | null;
+            check?: components["schemas"]["MediaCheckOut"] | null;
         };
         /**
          * MediaRef
@@ -8415,7 +16018,7 @@ export interface components {
         MediaUploadIn: {
             /**
              * Mime
-             * @description image/jpeg, image/png, image/webp, image/heic
+             * @description image/jpeg, image/png, image/webp, image/heic; application/pdf for a file in a reply (GET /community/reference: limits.file_mimes)
              */
             mime: string;
             /** Size Bytes */
@@ -8443,6 +16046,20 @@ export interface components {
             expires_in: number;
         };
         /**
+         * MemberMentionOut
+         * @description A member named in a reply (@nickname): the nickname only (never a phone number). Typed by
+         *     the writer: nobody is suggested or listed, and a mention says nothing about the member.
+         */
+        MemberMentionOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Nickname */
+            nickname: string;
+        };
+        /**
          * MentionOut
          * @description A store named in the text (@handle or link), shown as a fact card (open it with
          *     the store lookup: POST /api/v1/lookup/store {"url": ...}).
@@ -8460,6 +16077,93 @@ export interface components {
             verified: boolean;
             /** Verification Kind */
             verification_kind?: ("social" | "native") | null;
+        };
+        /** MessageIn */
+        MessageIn: {
+            /** Body */
+            body?: string | null;
+            /**
+             * Media Id
+             * @description a ready image you uploaded (POST /media/uploads, then complete), used nowhere
+             */
+            media_id?: string | null;
+        };
+        /** MessageItemOut */
+        MessageItemOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "message";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /** Mine */
+            mine: boolean;
+            /**
+             * Body
+             * @description null when a moderator removed the message
+             */
+            body: string | null;
+            photo: components["schemas"]["PhotoOut"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Masked
+             * @description a phone number was replaced by a mask
+             */
+            masked: boolean;
+            /**
+             * Pay First
+             * @description a store's message that asks to be paid before delivery: show a warning
+             */
+            pay_first: boolean;
+            /**
+             * Seen
+             * @description mine only: the other side read it
+             */
+            seen: boolean;
+            /**
+             * Removed
+             * @description removed by a moderator
+             */
+            removed: boolean;
+        };
+        /** MessageRemoveIn */
+        MessageRemoveIn: {
+            /**
+             * Reason
+             * @description a written reason (at least 3 characters)
+             */
+            reason: string;
+        };
+        /** MessageRemoveOut */
+        MessageRemoveOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Removed At
+             * Format: date-time
+             */
+            removed_at: string;
         };
         /**
          * ModAuthorOut
@@ -8565,6 +16269,8 @@ export interface components {
             status: string;
             /** Auto Hidden */
             auto_hidden: boolean;
+            /** Hidden By */
+            hidden_by?: ("reports" | "animateur" | "moderator") | null;
             content: components["schemas"]["ModContentOut"];
             author: components["schemas"]["ModAuthorOut"] | null;
             /** Reasons */
@@ -8609,6 +16315,23 @@ export interface components {
              * @description written reason citing the evidence
              */
             reason: string;
+        };
+        /** MonthCountOut */
+        MonthCountOut: {
+            /**
+             * Month
+             * @description YYYY-MM, Tunis time
+             */
+            month: string;
+            /** N */
+            n: number;
+        };
+        /** MonthGroupOut */
+        MonthGroupOut: {
+            /** Month */
+            month: string;
+            /** Count */
+            count: number;
         };
         /**
          * MoreEvidenceOut
@@ -8666,6 +16389,156 @@ export interface components {
             appeal_id: string | null;
         };
         /**
+         * MyCheckOut
+         * @description One store you follow or checked: today's public state and what is new since your last
+         *     check. Never a phone number, never a buyer.
+         */
+        MyCheckOut: {
+            /**
+             * Id
+             * @description your kept check (forget it: DELETE /me/checks/{id}); null = never checked
+             */
+            id: string | null;
+            store: components["schemas"]["CheckStoreOut"];
+            /**
+             * Tier
+             * @description today's evidence tier, as in the lookup
+             */
+            tier: string;
+            /**
+             * Summary
+             * @description today's counts that are not zero
+             */
+            summary: components["schemas"]["SummaryItemOut"][];
+            /**
+             * Checked At
+             * @description your last check; null = never checked
+             */
+            checked_at: string | null;
+            /**
+             * Changes
+             * @description new since that check (empty: nothing new)
+             */
+            changes: components["schemas"]["ChangeOut"][];
+        };
+        /** MyChecksOut */
+        MyChecksOut: {
+            /**
+             * Followed
+             * @description the stores you follow, newest follow first
+             */
+            followed: components["schemas"]["MyCheckOut"][];
+            /**
+             * Recent
+             * @description your other store checks, newest first (at most `my_checks_recent_max`)
+             */
+            recent: components["schemas"]["MyCheckOut"][];
+        };
+        /** MyClaimDraftOut */
+        MyClaimDraftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /**
+             * Evidence
+             * @description the files of `evidence_ids` that are still usable (yours, not rejected, not attached to a claim)
+             */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MyClaimOut
+         * @description A claim in my lists (`GET /me/claims`, `GET /me/claims-against`).
+         */
+        MyClaimOut: {
+            /**
+             * Moved
+             * @description the other side or the platform did something since the reader's last look (an entry, a settlement proposal, an outcome, an approval); the reader's own moves never count; a claim about you that you never opened counts as moved
+             * @default false
+             */
+            moved: boolean;
+            /**
+             * Seen At
+             * @description the reader's last look at the thread (`POST /claims/{claim_id}/seen`); null = never
+             */
+            seen_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string | null;
+            /** Classified By */
+            classified_by: string | null;
+            /** Carrier Code */
+            carrier_code: string | null;
+            /** Reporter Role */
+            reporter_role: string | null;
+            /** Direction */
+            direction: string;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string | null;
+            /** Visibility */
+            visibility: string;
+            /** Platform */
+            platform: string | null;
+            /**
+             * Incident Date
+             * Format: date
+             */
+            incident_date: string;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Content Hidden
+             * @default false
+             */
+            content_hidden: boolean;
+            /**
+             * Fast Tracked
+             * @default false
+             */
+            fast_tracked: boolean;
+            /**
+             * Final Review Pending
+             * @default false
+             */
+            final_review_pending: boolean;
+            /** Public State */
+            public_state?: ("unverified" | "final_review" | "verified") | null;
+            /** Case Number */
+            case_number?: string | null;
+        };
+        /**
          * MyCommentOut
          * @description A comment in 'my comments', with the post it belongs to.
          */
@@ -8693,6 +16566,17 @@ export interface components {
             viewer: components["schemas"]["CommentViewerOut"];
             /** Is Accepted */
             is_accepted: boolean;
+            /** Mentions */
+            mentions?: components["schemas"]["MentionOut"][];
+            /** Member Mentions */
+            member_mentions?: components["schemas"]["MemberMentionOut"][];
+            /** Dispute Side */
+            dispute_side?: ("reporter" | "store") | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /**
              * Created At
              * Format: date-time
@@ -8711,6 +16595,77 @@ export interface components {
             more_replies: number;
             post: components["schemas"]["PostRefOut"];
         };
+        /**
+         * MyCommunityOut
+         * @description A community I follow, with what moved there.
+         */
+        MyCommunityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Member Count */
+            member_count: number;
+            /** Post Count */
+            post_count: number;
+            /** Archived */
+            archived: boolean;
+            /** Product Category Code */
+            product_category_code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            viewer: components["schemas"]["CommunityViewerOut"];
+            /** Animateurs */
+            animateurs?: components["schemas"]["AnimateurOut"][];
+            /** New Since Visit */
+            new_since_visit: number;
+            /** Unanswered */
+            unanswered: number;
+            /** Last Visit At */
+            last_visit_at: string | null;
+            /** Pulse */
+            pulse: components["schemas"]["PulseDayOut"][];
+        };
+        /** MyDisputeOut */
+        MyDisputeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** State */
+            state: string;
+            /** Case Number */
+            case_number: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MyDisputesOut */
+        MyDisputesOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["MyDisputeOut"][];
+        };
         /** MyNotReceivedOut */
         MyNotReceivedOut: {
             order: components["schemas"]["MyOrderOut"];
@@ -8725,9 +16680,16 @@ export interface components {
             id: string;
             /** Reference */
             reference: string;
-            store: components["schemas"]["StoreOut"];
+            /**
+             * Source
+             * @description book: the store typed it in its order book; market: placed on the Marché
+             * @enum {string}
+             */
+            source: "book" | "market";
+            store: components["schemas"]["MyOrderStoreOut"];
             /** Status */
             status: string;
+            status_name: components["schemas"]["Labels"];
             /** Buyer Confirmed */
             buyer_confirmed: boolean;
             /** Buyer Answer */
@@ -8738,6 +16700,7 @@ export interface components {
             rated: boolean;
             /** Items */
             items: components["schemas"]["OrderItemOut"][];
+            lines_summary: components["schemas"]["OrderLinesSummaryOut"];
             /** Total */
             total: string;
             /** Currency */
@@ -8748,13 +16711,49 @@ export interface components {
             delivery_company: string | null;
             /** Tracking Number */
             tracking_number: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /**
+             * Next Action
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             */
+            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            last_event: components["schemas"]["OrderLastEventOut"] | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
             /** History */
-            history: components["schemas"]["EventOut"][];
+            history: components["schemas"]["MyOrderEventOut"][];
+            /** Lines */
+            lines: components["schemas"]["MarketOrderLineOut"][];
+            delivery: components["schemas"]["MarketOrderDeliveryOut"];
+            /** Subtotal */
+            subtotal: string | null;
+            /** Fee */
+            fee: string | null;
+            /** Steps */
+            steps: components["schemas"]["MarketOrderStepOut"][];
+            /** Contact Views */
+            contact_views: components["schemas"]["MarketOrderContactViewOut"][];
+            how_it_went: components["schemas"]["MarketOrderHowOut"];
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Contest */
+            can_contest: boolean;
+        };
+        /** MyOrderEventOut */
+        MyOrderEventOut: {
+            /** Status */
+            status: string;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** MyOrderOut */
         MyOrderOut: {
@@ -8765,9 +16764,16 @@ export interface components {
             id: string;
             /** Reference */
             reference: string;
-            store: components["schemas"]["StoreOut"];
+            /**
+             * Source
+             * @description book: the store typed it in its order book; market: placed on the Marché
+             * @enum {string}
+             */
+            source: "book" | "market";
+            store: components["schemas"]["MyOrderStoreOut"];
             /** Status */
             status: string;
+            status_name: components["schemas"]["Labels"];
             /** Buyer Confirmed */
             buyer_confirmed: boolean;
             /** Buyer Answer */
@@ -8778,6 +16784,7 @@ export interface components {
             rated: boolean;
             /** Items */
             items: components["schemas"]["OrderItemOut"][];
+            lines_summary: components["schemas"]["OrderLinesSummaryOut"];
             /** Total */
             total: string;
             /** Currency */
@@ -8788,11 +16795,130 @@ export interface components {
             delivery_company: string | null;
             /** Tracking Number */
             tracking_number: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /**
+             * Next Action
+             * @description what waits for the buyer now: answer 'received?', answer 'comme sur la photo ?', or cancel (still possible until the store confirms)
+             */
+            next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
+            last_event: components["schemas"]["OrderLastEventOut"] | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+        };
+        /** MyOrderStoreOut */
+        MyOrderStoreOut: {
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+            /** Url */
+            url: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** MyOrdersOut */
+        MyOrdersOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["PageMyOrderOut"][];
+        };
+        /**
+         * MyOrdersSummaryOut
+         * @description The four facts above the list.
+         */
+        MyOrdersSummaryOut: {
+            /** All */
+            all: number;
+            /** To Do */
+            to_do: number;
+            /** On The Way */
+            on_the_way: number;
+            /** Done */
+            done: number;
+            /**
+             * To Pay On Delivery
+             * @description the cash to prepare for the delivery people (confirmed and shipped orders)
+             */
+            to_pay_on_delivery: string;
+            /**
+             * Next Expected On
+             * @description the nearest expected day among open orders
+             */
+            next_expected_on: string | null;
+        };
+        /**
+         * MyProfileIn
+         * @description Send only the fields to change; null (or an empty bio) clears a field.
+         */
+        MyProfileIn: {
+            /**
+             * Bio
+             * @description one line about yourself, 120 characters
+             */
+            bio?: string | null;
+            /**
+             * Tint Code
+             * @description one of the six tints
+             */
+            tint_code?: string | null;
+            /**
+             * Governorate Code
+             * @description a governorate code (GET /reference/stores)
+             */
+            governorate_code?: string | null;
+            switches?: components["schemas"]["SwitchesIn"] | null;
+        };
+        /** MyProfileOut */
+        MyProfileOut: {
+            /** Nickname */
+            nickname: string;
+            /** Bio */
+            bio: string | null;
+            /**
+             * Tint Code
+             * @description a tint code (GET /reference/stores tints: the six colours)
+             */
+            tint_code: string | null;
+            /**
+             * Member Since
+             * @description YYYY-MM
+             */
+            member_since: string;
+            confirmed: components["schemas"]["ConfirmedOut"];
+            counts: components["schemas"]["ProfileCountsOut"];
+            /**
+             * Useful Received
+             * @description "utile" on her posts and comments, counted ones
+             */
+            useful_received: number;
+            shown: components["schemas"]["ShownOut"];
+            /**
+             * Kind
+             * @default buyer
+             * @constant
+             */
+            kind: "buyer";
+            switches: components["schemas"]["SwitchesOut"];
+            /** @description the governorate she set, shown only while `switches.show_governorate` is on */
+            governorate: components["schemas"]["GovernorateOut"] | null;
+            /**
+             * Public Kind
+             * @description what a visitor opens at this nickname: `store` = the account's verified store page (this profile is then not shown)
+             * @enum {string}
+             */
+            public_kind: "buyer" | "store";
         };
         /**
          * MySanctionOut
@@ -8828,6 +16954,229 @@ export interface components {
             /** Appeal Status */
             appeal_status: string | null;
         };
+        /** MySavedSearchIn */
+        MySavedSearchIn: {
+            /**
+             * Name
+             * @description a name of her own; left out, the words of the search (or its category) are
+             */
+            name?: string | null;
+            query: components["schemas"]["MySavedSearchQueryIn"];
+            /**
+             * Alert New
+             * @description tell me when there are new results
+             * @default true
+             */
+            alert_new: boolean;
+        };
+        /** MySavedSearchOut */
+        MySavedSearchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            query: components["schemas"]["MySavedSearchQueryOut"];
+            /** Alert New */
+            alert_new: boolean;
+            /** Note */
+            note: string | null;
+            /**
+             * Last Count
+             * @description results now (public products that match the query)
+             */
+            last_count: number;
+            /**
+             * New Results
+             * @description of those, published since her last look at the search (a count, never a ranking)
+             */
+            new_results: number;
+            /**
+             * Last Seen At
+             * @description her last look at the results
+             */
+            last_seen_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MySavedSearchPatchIn
+         * @description Only what is sent changes; `name: null` takes the name from the words again, `note: null`
+         *     clears the note.
+         */
+        MySavedSearchPatchIn: {
+            /** Name */
+            name?: string | null;
+            /** Alert New */
+            alert_new?: boolean | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * MySavedSearchQueryIn
+         * @description What was searched on the Marché. At least the words, a category or a price must be given.
+         */
+        MySavedSearchQueryIn: {
+            /**
+             * Q
+             * @description the words, as typed in the Marché search (prices, a size, a colour and plain words are read as there); never a phone number
+             */
+            q?: string | null;
+            /**
+             * Category
+             * @description a category code
+             */
+            category?: string | null;
+            /**
+             * Governorate
+             * @description a governorate code: only the delivery totals of the cards, never a filter
+             */
+            governorate?: string | null;
+            /** Price Min */
+            price_min?: number | string | null;
+            /** Price Max */
+            price_max?: number | string | null;
+            /**
+             * Sort
+             * @default newest
+             * @enum {string}
+             */
+            sort: "newest" | "price_asc" | "price_desc";
+        };
+        /** MySavedSearchQueryOut */
+        MySavedSearchQueryOut: {
+            /** Q */
+            q: string | null;
+            /** Category */
+            category: string | null;
+            /** Governorate */
+            governorate: string | null;
+            /** Price Min */
+            price_min: string | null;
+            /** Price Max */
+            price_max: string | null;
+            /**
+             * Sort
+             * @enum {string}
+             */
+            sort: "newest" | "price_asc" | "price_desc";
+        };
+        /**
+         * MySavedSearchesOut
+         * @description Newest first. `limit`: how many searches one account keeps (setting `saved_searches_max`).
+         */
+        MySavedSearchesOut: {
+            /** Items */
+            items: components["schemas"]["MySavedSearchOut"][];
+            /** Limit */
+            limit: number;
+        };
+        /** MySessionOut */
+        MySessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description the sign-in: stays the same while its token rotates; `DELETE /me/sessions/{id}`
+             */
+            id: string;
+            device: components["schemas"]["SessionDeviceOut"];
+            /**
+             * First Seen
+             * Format: date-time
+             */
+            first_seen: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /**
+             * Current
+             * @description the device making this request
+             */
+            current: boolean;
+        };
+        /** MySessionsOut */
+        MySessionsOut: {
+            /**
+             * Items
+             * @description the current device first, then the latest used
+             */
+            items: components["schemas"]["MySessionOut"][];
+            /**
+             * Alert New Sign In
+             * @description the alert on a new sign-in is on
+             */
+            alert_new_sign_in: boolean;
+        };
+        /** MySettingsOut */
+        MySettingsOut: {
+            /**
+             * Nickname
+             * @description the public name; null for an account made before it
+             */
+            nickname: string | null;
+            /**
+             * Nickname Change After
+             * @description when the nickname can change again; null = now
+             */
+            nickname_change_after: string | null;
+            /**
+             * Full Name
+             * @description private: only herself and staff
+             */
+            full_name: string | null;
+            /**
+             * Email
+             * @description private: only herself and staff
+             */
+            email: string | null;
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Phone
+             * @description her own number, E.164 (never shown to anyone else)
+             */
+            phone: string;
+            /** Password Set */
+            password_set: boolean;
+            /** Password Changed At */
+            password_changed_at: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "ar" | "fr" | "en";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            protection: components["schemas"]["SettingsProtectionOut"];
+        };
+        /**
+         * MySettingsPatchIn
+         * @description Send only what changes.
+         */
+        MySettingsPatchIn: {
+            /**
+             * Full Name
+             * @description 2 to 80 characters once cleaned
+             */
+            full_name?: string | null;
+            /** Language */
+            language?: ("ar" | "fr" | "en") | null;
+            /**
+             * Nickname
+             * @description 3-20 characters, a-z 0-9 . _ (stored lowercase), unique; no phone number, label word or reserved name; changes once every `nickname_change_days`
+             */
+            nickname?: string | null;
+        };
         /** MyStoreOut */
         MyStoreOut: {
             /**
@@ -8856,6 +17205,18 @@ export interface components {
             business_phone: string | null;
         };
         /**
+         * NamesOut
+         * @description A lookup row's name in the three languages.
+         */
+        NamesOut: {
+            /** Fr */
+            fr: string;
+            /** Ar */
+            ar: string;
+            /** En */
+            en: string;
+        };
+        /**
          * NativeStoreOut
          * @description A store born here (store_kind 'here'): its page on TrustLinkTN, verified once the
          *     account's e-mail is confirmed (`POST /auth/email/verify`).
@@ -8869,6 +17230,15 @@ export interface components {
             url: string;
             /** Name */
             name: string;
+        };
+        /** NewInMyCommunitiesOut */
+        NewInMyCommunitiesOut: {
+            /** Posts */
+            posts: number;
+            /** Unanswered */
+            unanswered: number;
+            /** Communities */
+            communities: components["schemas"]["CommunityNewOut"][];
         };
         /** NicknameAvailableOut */
         NicknameAvailableOut: {
@@ -8916,6 +17286,38 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** NotificationChannelOut */
+        NotificationChannelOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "app" | "whatsapp" | "email";
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * NotificationGroupOut
+         * @description One line of the mixing desk: a group of events and its three channels.
+         */
+        NotificationGroupOut: {
+            /**
+             * Code
+             * @example orders
+             */
+            code: string;
+            /** App */
+            app: boolean;
+            /** Whatsapp */
+            whatsapp: boolean;
+            /** Email */
+            email: boolean;
+            /**
+             * Locked
+             * @description channels that cannot be switched off (a dispute is always shown in the app)
+             */
+            locked: ("app" | "whatsapp" | "email")[];
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -8951,6 +17353,80 @@ export interface components {
             unread_count: number;
         };
         /**
+         * NotificationSettingsIn
+         * @description Send only what changes. Unknown groups and channels are refused; `disputes.app` cannot be
+         *     switched off. `quiet_hours: null` removes the quiet hours; leaving the key out keeps them.
+         */
+        NotificationSettingsIn: {
+            /**
+             * Groups
+             * @description {group code: {channel: on or off}}
+             * @example {
+             *       "orders": {
+             *         "whatsapp": false
+             *       }
+             *     }
+             */
+            groups?: {
+                [key: string]: {
+                    [key: string]: boolean;
+                };
+            } | null;
+            quiet_hours?: components["schemas"]["QuietHoursIn"] | null;
+        };
+        /** NotificationSettingsOut */
+        NotificationSettingsOut: {
+            /**
+             * Audience
+             * @description which groups the account has: a verified store the store's, else the buyer's
+             * @enum {string}
+             */
+            audience: "buyer" | "store";
+            /** Channels */
+            channels: components["schemas"]["NotificationChannelOut"][];
+            /** Groups */
+            groups: components["schemas"]["NotificationGroupOut"][];
+            quiet_hours: components["schemas"]["QuietHoursOut"] | null;
+        };
+        /** OpenCheckIn */
+        OpenCheckIn: {
+            target: components["schemas"]["TargetIn"];
+            /**
+             * Incident Date
+             * @description with it, `duplicate` says whether this would be a real double
+             */
+            incident_date?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /** OpenCheckOut */
+        OpenCheckOut: {
+            /** @description your open claim on this target (the newest), null = none */
+            open_dispute: components["schemas"]["OpenDisputeOut"] | null;
+            /**
+             * Duplicate
+             * @description filing with this incident day and order would be refused (409 duplicate_claim)
+             */
+            duplicate: boolean;
+        };
+        /**
+         * OpenDisputeOut
+         * @description Your other claim on the same target that is still open (CLM-1: said, never blocked: it may
+         *     be another order or another problem).
+         */
+        OpenDisputeOut: {
+            /**
+             * Claim Id
+             * Format: uuid
+             */
+            claim_id: string;
+            /**
+             * Case Number
+             * @description its public code when it is a public dispute (GET /public/disputes/{case})
+             */
+            case_number: string | null;
+        };
+        /**
          * OpenResolutionOut
          * @description A settlement one side proposed; the other side accepts or declines it.
          */
@@ -8973,6 +17449,23 @@ export interface components {
             created_at: string;
             /** Can Answer */
             can_answer: boolean;
+            /**
+             * Can Withdraw
+             * @default false
+             */
+            can_withdraw: boolean;
+        };
+        /**
+         * OrderDeliveryOut
+         * @description How it is delivered. The buyer's address and phone are not here: they stay on the order.
+         */
+        OrderDeliveryOut: {
+            /** Mode */
+            mode: string | null;
+            /** Governorate */
+            governorate: string | null;
+            /** City */
+            city: string | null;
         };
         /** OrderDetailOut */
         OrderDetailOut: {
@@ -9080,6 +17573,37 @@ export interface components {
              */
             unit_price: string;
         };
+        /** OrderLastEventOut */
+        OrderLastEventOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** OrderLineOut */
+        OrderLineOut: {
+            /** Name */
+            name: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: string;
+        };
+        /** OrderLinesSummaryOut */
+        OrderLinesSummaryOut: {
+            /** First Name */
+            first_name: string | null;
+            /** Count */
+            count: number;
+            photo: components["schemas"]["OrderPhotoOut"] | null;
+        };
         /** OrderOut */
         OrderOut: {
             /**
@@ -9123,6 +17647,20 @@ export interface components {
              */
             created_at: string;
         };
+        /** OrderPhotoOut */
+        OrderPhotoOut: {
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /** OrdersMonthOut */
+        OrdersMonthOut: {
+            /** Month */
+            month: string;
+            /** N */
+            n: number;
+        };
         /** OriginalOut */
         OriginalOut: {
             /**
@@ -9139,6 +17677,34 @@ export interface components {
             width: number | null;
             /** Height */
             height: number | null;
+        };
+        /**
+         * OtherOut
+         * @description The other side. A store: its public line. A buyer: her nickname on an order, nothing on a
+         *     question (anonymous until an order exists).
+         */
+        OtherOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "store" | "buyer";
+            /** Name */
+            name: string | null;
+            /** Profile Id */
+            profile_id?: string | null;
+            /** Slug */
+            slug?: string | null;
+            /** Verification Kind */
+            verification_kind?: ("social" | "native") | null;
+        };
+        /** OtherSessionsRevokedOut */
+        OtherSessionsRevokedOut: {
+            /**
+             * Revoked
+             * @description devices signed out
+             */
+            revoked: number;
         };
         /** OtherStoreOut */
         OtherStoreOut: {
@@ -9269,6 +17835,155 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * PageAccountOut
+         * @description A page elsewhere the owner proved they control (the confirmed accounts).
+         */
+        PageAccountOut: {
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+            /** Url */
+            url: string;
+        };
+        /**
+         * PageAsPicturedOut
+         * @description "Reçu comme sur la photo ?": answers shown (both sides answered, or the 7-day timer).
+         */
+        PageAsPicturedOut: {
+            /** Yes */
+            yes: number;
+            /** Answered */
+            answered: number;
+        };
+        /** PageCountsOut */
+        PageCountsOut: {
+            /** Followers */
+            followers: number;
+            /** Products */
+            products: number;
+            /** Posts */
+            posts: number;
+            /** Reviews */
+            reviews: number;
+            /** Disputes */
+            disputes: number;
+        };
+        /**
+         * PageDeliveryOut
+         * @description What the store delivers, by governorate: the zones it serves, with fee and delay (a
+         *     governorate that is not listed is not served). Pickup at the shop is a mode.
+         */
+        PageDeliveryOut: {
+            /** Ships From */
+            ships_from: string | null;
+            /** Modes */
+            modes: string[];
+            /** Governorates */
+            governorates: components["schemas"]["DeliveryZoneOut"][];
+        };
+        /** PageMyOrderOut */
+        PageMyOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["Labels"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PageRecordOrdersOut
+         * @description Finished orders: delivered, and the buyer said she received it (or the timer counted it).
+         */
+        PageRecordOrdersOut: {
+            /** Finished Total */
+            finished_total: number;
+            /** By Month */
+            by_month: components["schemas"]["OrdersMonthOut"][];
+        };
+        /**
+         * PageReviewOut
+         * @description A review of a verified purchase (an order of the store, or a receipt a moderator checked).
+         */
+        PageReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Stars */
+            stars: number;
+            /** Criteria */
+            criteria: {
+                [key: string]: number;
+            };
+            /** Text */
+            text: string | null;
+            /** Text Hidden */
+            text_hidden: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Verified Purchase */
+            verified_purchase: boolean;
+            /** Store Reply */
+            store_reply: string | null;
+            /** Store Reply Hidden */
+            store_reply_hidden: boolean;
+            author: components["schemas"]["ReviewAuthorOut"];
+        };
+        /**
+         * PageVerificationOut
+         * @description How the store was verified. `social`: "Vérifiée", by a code on its page elsewhere.
+         *     `native`: "Vérifiée sur TrustLinkTN", a store born here, by its number and its e-mail: nothing
+         *     was checked elsewhere. `accounts`: the pages elsewhere it proved (a native store may have some
+         *     too). `verified_at`: its first verification.
+         */
+        PageVerificationOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "social" | "native";
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+            /** Accounts */
+            accounts: components["schemas"]["PageAccountOut"][];
+        };
+        /** PageViewerOut */
+        PageViewerOut: {
+            /** Signed In */
+            signed_in: boolean;
+            /** Follows */
+            follows: boolean;
+            /** Notify Products */
+            notify_products: boolean;
+            /** Is Owner */
+            is_owner: boolean;
+            you_and_store: components["schemas"]["YouAndStoreOut"] | null;
+        };
+        /** Page[AdminProposalOut] */
+        Page_AdminProposalOut_: {
+            /** Items */
+            items: components["schemas"]["AdminProposalOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[AiExampleOut] */
         Page_AiExampleOut_: {
             /** Items */
@@ -9304,6 +18019,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[MarketReportItemOut] */
+        Page_MarketReportItemOut_: {
+            /** Items */
+            items: components["schemas"]["MarketReportItemOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ModerationItemOut] */
         Page_ModerationItemOut_: {
             /** Items */
@@ -9329,6 +18051,13 @@ export interface components {
         Page_StoreCardOut_: {
             /** Items */
             items: components["schemas"]["StoreCardOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[StorePostCardOut] */
+        Page_StorePostCardOut_: {
+            /** Items */
+            items: components["schemas"]["StorePostCardOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -9373,6 +18102,29 @@ export interface components {
             /** Phone Display */
             phone_display?: string | null;
         };
+        /** PasswordChangeIn */
+        PasswordChangeIn: {
+            /**
+             * Current
+             * @description the password now; may be left out only while the account has none
+             */
+            current?: string | null;
+            /** New */
+            new: string;
+        };
+        /** PasswordChangeOut */
+        PasswordChangeOut: {
+            /**
+             * Changed
+             * @default true
+             */
+            changed: boolean;
+            /**
+             * Other Sessions Revoked
+             * @description devices signed out by the change
+             */
+            other_sessions_revoked: number;
+        };
         /** PaymentMethodRef */
         PaymentMethodRef: {
             /** Code */
@@ -9395,6 +18147,49 @@ export interface components {
             /** Can Sign In */
             can_sign_in: boolean;
             account: components["schemas"]["AccountOut"] | null;
+        };
+        /** PhoneChangeStartIn */
+        PhoneChangeStartIn: {
+            /**
+             * Phone
+             * @description the new Tunisian number, any usual writing
+             * @example +216 22 555 666
+             */
+            phone: string;
+        };
+        /** PhoneChangeStartOut */
+        PhoneChangeStartOut: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** PhoneChangeVerifyIn */
+        PhoneChangeVerifyIn: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /**
+             * Code
+             * @description the 6-digit code sent to the NEW number
+             */
+            code: string;
+        };
+        /** PhoneChangeVerifyOut */
+        PhoneChangeVerifyOut: {
+            /**
+             * Phone
+             * @description the new number, E.164: now the account's
+             */
+            phone: string;
         };
         /** PhoneLookupIn */
         PhoneLookupIn: {
@@ -9432,6 +18227,13 @@ export interface components {
             /** Match */
             match?: string | null;
         };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
         /** PhotosOut */
         PhotosOut: {
             /** Photos Indexed */
@@ -9445,6 +18247,33 @@ export interface components {
              * @default []
              */
             examples: components["schemas"]["PhotoExampleOut"][];
+        };
+        /**
+         * PictureOut
+         * @description The logo or the cover: short-lived links (a picture of the community's media).
+         */
+        PictureOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /** PlatformWeekDayOut */
+        PlatformWeekDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Filed */
+            filed: number;
+            /** Resolved */
+            resolved: number;
         };
         /**
          * PostAiFactsOut
@@ -9497,6 +18326,13 @@ export interface components {
             ai_facts?: components["schemas"]["PostAiFactsOut"] | null;
             /** Has Accepted Answer */
             has_accepted_answer: boolean;
+            shared_dispute?: components["schemas"]["SharedDisputeOut"] | null;
+            shared_product?: components["schemas"]["SharedProductOut"] | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /**
              * Created At
              * Format: date-time
@@ -9511,6 +18347,17 @@ export interface components {
             last_activity_at: string;
             /** Status */
             status: string;
+        };
+        /** PostCountOut */
+        PostCountOut: {
+            post: components["schemas"]["PostRefOut"];
+            /** Count */
+            count: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
         };
         /**
          * PostCountsOut
@@ -9531,6 +18378,16 @@ export interface components {
             /** Views */
             views: number;
         };
+        /** PostFollowOut */
+        PostFollowOut: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Following */
+            following: boolean;
+        };
         /** PostIn */
         PostIn: {
             /**
@@ -9543,8 +18400,17 @@ export interface components {
              * @default discussion
              */
             kind: string;
-            /** Title */
+            /**
+             * Title
+             * @description 3 to 200 characters; kind shared_dispute may leave it empty (the dispute's public title is used)
+             * @default
+             */
             title: string;
+            /**
+             * Case Number
+             * @description kind shared_dispute only: the public dispute to share (TL-2026-0143)
+             */
+            case_number?: string | null;
             /**
              * Body
              * @default
@@ -9564,6 +18430,16 @@ export interface components {
              * @description ar|derja|fr|en
              */
             language?: string | null;
+            /**
+             * Product Id
+             * @description kind shared_product only: the product to share (a Marché product id)
+             */
+            product_id?: string | null;
+            /**
+             * Product Card
+             * @description kind shared_product only: a big card or a mini line
+             */
+            product_card?: ("big" | "mini") | null;
         };
         /** PostKindOut */
         PostKindOut: {
@@ -9609,6 +18485,13 @@ export interface components {
             ai_facts?: components["schemas"]["PostAiFactsOut"] | null;
             /** Has Accepted Answer */
             has_accepted_answer: boolean;
+            shared_dispute?: components["schemas"]["SharedDisputeOut"] | null;
+            shared_product?: components["schemas"]["SharedProductOut"] | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
             /**
              * Created At
              * Format: date-time
@@ -9630,6 +18513,27 @@ export interface components {
             accepted_comment?: components["schemas"]["CommentOut"] | null;
             /** Removal Reason */
             removal_reason?: string | null;
+        };
+        /**
+         * PostOwnerNumbersOut
+         * @description What only the store's owner sees under each of its posts: the raw numbers (every reader,
+         *     counted or not, which the public numbers leave out).
+         */
+        PostOwnerNumbersOut: {
+            /** Views */
+            views: number;
+            /** Reactions */
+            reactions: number;
+            /** Reactions By Kind */
+            reactions_by_kind: {
+                [key: string]: number;
+            };
+            /** Comments */
+            comments: number;
+            /** Saves */
+            saves: number;
+            /** Shares */
+            shares: number;
         };
         /** PostPatchIn */
         PostPatchIn: {
@@ -9669,6 +18573,28 @@ export interface components {
             community: components["schemas"]["CommunityRefOut"];
         };
         /**
+         * PostTargetOut
+         * @description A community the store may share products in from its page: a category community of one of
+         *     its categories (COM-4), with what is left of today's limit.
+         */
+        PostTargetOut: {
+            community: components["schemas"]["CommunityRefOut"];
+            /** Product Category Code */
+            product_category_code: string;
+            category: components["schemas"]["Labels"];
+            /** Posted Today */
+            posted_today: number;
+            /** Remaining Today */
+            remaining_today: number;
+        };
+        /** PostTargetsOut */
+        PostTargetsOut: {
+            /** Limit Per Day */
+            limit_per_day: number;
+            /** Items */
+            items: components["schemas"]["PostTargetOut"][];
+        };
+        /**
          * PostViewerOut
          * @description The signed-in viewer's own state (all false when signed out).
          */
@@ -9703,6 +18629,11 @@ export interface components {
              * @default false
              */
             reported: boolean;
+            /**
+             * Following
+             * @default false
+             */
+            following: boolean;
         };
         /** PostingLimitsOut */
         PostingLimitsOut: {
@@ -9751,6 +18682,765 @@ export interface components {
             /** Median Price */
             median_price?: string | null;
         };
+        /** ProductCategoryRef */
+        ProductCategoryRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "fashion" | "furniture" | "electronics" | "general";
+            /** Sensitive */
+            sensitive: boolean;
+            /** Default Parcel Size */
+            default_parcel_size: string | null;
+            /** Default Warranty Months */
+            default_warranty_months: number | null;
+        };
+        /**
+         * ProductCreateIn
+         * @description A new draft: the category comes first (it decides the form); every other field is the
+         *     same as in PATCH and can wait.
+         */
+        ProductCreateIn: {
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Price */
+            price?: number | string | null;
+            /** Promo Price */
+            promo_price?: number | string | null;
+            /** Promo Ends At */
+            promo_ends_at?: string | null;
+            /** Condition Code */
+            condition_code?: string | null;
+            /** Warranty Months */
+            warranty_months?: number | null;
+            /** Warranty By */
+            warranty_by?: ("store" | "maker") | null;
+            /** Parcel Size Code */
+            parcel_size_code?: string | null;
+            /** Option Axes */
+            option_axes?: string[] | null;
+            free_option?: components["schemas"]["ProductFreeOption"] | null;
+            /** Facts */
+            facts?: components["schemas"]["ProductFactIn"][] | null;
+            /** Extra Lines */
+            extra_lines?: components["schemas"]["ProductExtraLineIn"][] | null;
+            size_guide?: components["schemas"]["ProductSizeGuide"] | null;
+            /** Excluded Governorates */
+            excluded_governorates?: string[] | null;
+            /** Hashtags */
+            hashtags?: string[] | null;
+        };
+        /** ProductDecisionIn */
+        ProductDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "refuse";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ProductDecisionOut */
+        ProductDecisionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Published At */
+            published_at: string | null;
+            /** Release At */
+            release_at: string | null;
+        };
+        /** ProductEventOut */
+        ProductEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ProductEventPage */
+        ProductEventPage: {
+            /** Items */
+            items: components["schemas"]["ProductEventOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
+         * ProductExtraLineIn
+         * @description A line the store adds under the sheet (its own words).
+         */
+        ProductExtraLineIn: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** ProductExtraLineOut */
+        ProductExtraLineOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ProductFactIn
+         * @description One line of the sheet: a ready line (`field`: a code of `fields`, the label is the ready
+         *     one) or the store's own line (`field` null, `label` typed). A number line takes a number, a
+         *     date line an ISO date (YYYY-MM-DD).
+         */
+        ProductFactIn: {
+            /** Field */
+            field?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** ProductFactOut */
+        ProductFactOut: {
+            /** Field */
+            field: string | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ProductFieldRef
+         * @description A ready line of the product sheet.
+         */
+        ProductFieldRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number" | "date";
+            /** Unit */
+            unit: string | null;
+            /** Category Codes */
+            category_codes: string[];
+            /** Required Forms */
+            required_forms: string[];
+        };
+        /**
+         * ProductForbiddenRef
+         * @description Never sold here (medicine, weapons, alcohol, tobacco, counterfeits, live animals).
+         */
+        ProductForbiddenRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /**
+         * ProductFreeOption
+         * @description The one free option of a general product: "Parfum" with "Rose", "Jasmin". Its values
+         *     are the stock grid's values under the key `free`.
+         */
+        ProductFreeOption: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: string[];
+        };
+        /** ProductLabelledRef */
+        ProductLabelledRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /** ProductOptionAxisRef */
+        ProductOptionAxisRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "colour" | "size" | "list";
+            /** Category Codes */
+            category_codes: string[];
+            /** Values */
+            values: components["schemas"]["ProductOptionValueRef"][];
+        };
+        /** ProductOptionValueRef */
+        ProductOptionValueRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Hex */
+            hex: string | null;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string;
+            /** Promo Price */
+            promo_price: string | null;
+            /** Promo Ends At */
+            promo_ends_at: string | null;
+            /** Condition Code */
+            condition_code: string;
+            /** Warranty Months */
+            warranty_months: number | null;
+            /** Warranty By */
+            warranty_by: string | null;
+            /** Parcel Size Code */
+            parcel_size_code: string;
+            /** Option Axes */
+            option_axes: string[];
+            free_option: components["schemas"]["ProductFreeOption"] | null;
+            /** Facts */
+            facts: components["schemas"]["ProductFactOut"][];
+            /** Extra Lines */
+            extra_lines: components["schemas"]["ProductExtraLineOut"][];
+            size_guide: components["schemas"]["ProductSizeGuide"] | null;
+            /** Excluded Governorates */
+            excluded_governorates: string[];
+            /** Hashtags */
+            hashtags: string[];
+            /** Status */
+            status: string;
+            /** Release At */
+            release_at: string | null;
+            /** Published At */
+            published_at: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /** Completeness */
+            completeness: number;
+            /** Missing */
+            missing: string[];
+            /** Variants */
+            variants: components["schemas"]["ProductVariantOut"][];
+            /** Stock Total */
+            stock_total: number;
+            /** Sold Out */
+            sold_out: boolean;
+            /** Photos */
+            photos: components["schemas"]["MediaOut"][];
+            /** Events */
+            events: components["schemas"]["ProductEventOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProductPage */
+        ProductPage: {
+            /** Items */
+            items: components["schemas"]["ProductRowOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ProductPatchIn
+         * @description Send only the fields to change (the product window saves as you go); `null` clears one.
+         *     Texts follow the community rules (no phone number, no label word).
+         */
+        ProductPatchIn: {
+            /** Category Code */
+            category_code?: string | null;
+            /** Type Code */
+            type_code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Price */
+            price?: number | string | null;
+            /** Promo Price */
+            promo_price?: number | string | null;
+            /** Promo Ends At */
+            promo_ends_at?: string | null;
+            /** Condition Code */
+            condition_code?: string | null;
+            /** Warranty Months */
+            warranty_months?: number | null;
+            /** Warranty By */
+            warranty_by?: ("store" | "maker") | null;
+            /** Parcel Size Code */
+            parcel_size_code?: string | null;
+            /** Option Axes */
+            option_axes?: string[] | null;
+            free_option?: components["schemas"]["ProductFreeOption"] | null;
+            /** Facts */
+            facts?: components["schemas"]["ProductFactIn"][] | null;
+            /** Extra Lines */
+            extra_lines?: components["schemas"]["ProductExtraLineIn"][] | null;
+            size_guide?: components["schemas"]["ProductSizeGuide"] | null;
+            /** Excluded Governorates */
+            excluded_governorates?: string[] | null;
+            /** Hashtags */
+            hashtags?: string[] | null;
+        };
+        /** ProductPhotoIn */
+        ProductPhotoIn: {
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+        };
+        /**
+         * ProductPhotoOrderIn
+         * @description Every photo of the product, in the new order.
+         */
+        ProductPhotoOrderIn: {
+            /** Media Ids */
+            media_ids: string[];
+        };
+        /** ProductPublishIn */
+        ProductPublishIn: {
+            /** Release At */
+            release_at?: string | null;
+        };
+        /** ProductReferenceOut */
+        ProductReferenceOut: {
+            /** Categories */
+            categories: components["schemas"]["ProductCategoryRef"][];
+            /** Forbidden */
+            forbidden: components["schemas"]["ProductForbiddenRef"][];
+            /** Types */
+            types: components["schemas"]["ProductTypeRef"][];
+            /** Conditions */
+            conditions: components["schemas"]["ProductLabelledRef"][];
+            /** Parcel Sizes */
+            parcel_sizes: components["schemas"]["ProductLabelledRef"][];
+            /** Statuses */
+            statuses: components["schemas"]["ProductStatusRef"][];
+            /** Option Axes */
+            option_axes: components["schemas"]["ProductOptionAxisRef"][];
+            /** Fields */
+            fields: components["schemas"]["ProductFieldRef"][];
+            /** Limits */
+            limits: {
+                [key: string]: unknown;
+            };
+        };
+        /** ProductRemoveIn */
+        ProductRemoveIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ProductReviewItemOut
+         * @description What a moderator checks: the sheet and the photos of a product waiting for its first
+         *     publication (or for a new one after a refusal).
+         */
+        ProductReviewItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            store: components["schemas"]["ProductReviewStoreOut"];
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Price */
+            price: string | null;
+            /** Condition Code */
+            condition_code: string;
+            /** Warranty Months */
+            warranty_months: number | null;
+            /** Warranty By */
+            warranty_by: string | null;
+            /** Facts */
+            facts: components["schemas"]["ProductFactOut"][];
+            /** Extra Lines */
+            extra_lines: components["schemas"]["ProductExtraLineOut"][];
+            /** Hashtags */
+            hashtags: string[];
+            /** Stock Total */
+            stock_total: number;
+            /** Photos */
+            photos: components["schemas"]["MediaOut"][];
+            /** Release At */
+            release_at: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+        };
+        /** ProductReviewPage */
+        ProductReviewPage: {
+            /** Items */
+            items: components["schemas"]["ProductReviewItemOut"][];
+            /** Total */
+            total: number;
+        };
+        /** ProductReviewStoreOut */
+        ProductReviewStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle: string | null;
+            /** Url */
+            url: string;
+            /** Name */
+            name: string | null;
+        };
+        /**
+         * ProductRowOut
+         * @description One line of the store's list of products.
+         */
+        ProductRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Category Code */
+            category_code: string;
+            /** Type Code */
+            type_code: string | null;
+            /** Price */
+            price: string | null;
+            /** Promo Price */
+            promo_price: string | null;
+            /** Stock Total */
+            stock_total: number;
+            /** Sold Out */
+            sold_out: boolean;
+            /** Variants */
+            variants: number;
+            photo: components["schemas"]["ProductRowPhoto"] | null;
+            /** Hashtags */
+            hashtags: string[];
+            /** Completeness */
+            completeness: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Published At */
+            published_at: string | null;
+            /** Release At */
+            release_at: string | null;
+        };
+        /**
+         * ProductRowPhoto
+         * @description Short-lived links to the first photo.
+         */
+        ProductRowPhoto: {
+            /** Url */
+            url: string | null;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /**
+         * ProductSizeGuide
+         * @description The size guide of a fashion product: a table of text cells (`rows` have `columns` cells).
+         */
+        ProductSizeGuide: {
+            /** Unit */
+            unit?: string | null;
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: string[][];
+        };
+        /** ProductStatusRef */
+        ProductStatusRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Public */
+            public: boolean;
+        };
+        /** ProductTypeRef */
+        ProductTypeRef: {
+            /** Code */
+            code: string;
+            /** Category Code */
+            category_code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /**
+         * ProductVariantIn
+         * @description One cell of the stock grid. `options` has one value for each axis of the product
+         *     (`{"colour": "beige", "size_clothes": "m"}`), plus `free` when the product has a free
+         *     option; a product without options has one cell with `options: {}`.
+         */
+        ProductVariantIn: {
+            /** Options */
+            options?: {
+                [key: string]: string;
+            };
+            /** Stock */
+            stock: number;
+            /** Price */
+            price?: number | string | null;
+        };
+        /** ProductVariantOut */
+        ProductVariantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Stock */
+            stock: number;
+            /** Price */
+            price: string | null;
+            /** Low Stock */
+            low_stock: boolean;
+        };
+        /**
+         * ProductVariantsIn
+         * @description The whole grid (PUT replaces it); an empty list clears it.
+         */
+        ProductVariantsIn: {
+            /** Variants */
+            variants: components["schemas"]["ProductVariantIn"][];
+        };
+        /** ProfileCountsOut */
+        ProfileCountsOut: {
+            /** Posts */
+            posts: number;
+            /** Reviews */
+            reviews: number;
+            /** Communities */
+            communities: number;
+        };
+        /**
+         * ProfileReviewOut
+         * @description A review she wrote: always a verified purchase (an order, or a checked receipt).
+         */
+        ProfileReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            store: components["schemas"]["ReviewStoreOut"];
+            /**
+             * Stars
+             * @description the average of the four criteria, one decimal
+             */
+            stars: number;
+            criteria: components["schemas"]["ReviewCriteriaOut"];
+            /**
+             * Text
+             * @description null when it is empty or hidden
+             */
+            text: string | null;
+            /**
+             * Text Hidden
+             * @description the text used a label word: not shown, the scores stay
+             */
+            text_hidden: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Verified Purchase
+             * @default true
+             * @constant
+             */
+            verified_purchase: true;
+            /**
+             * As Pictured
+             * @description her own "comme sur la photo ?", shown once both sides answered; else null
+             */
+            as_pictured: boolean | null;
+            /** Store Reply */
+            store_reply: string | null;
+            /** Store Reply Hidden */
+            store_reply_hidden: boolean;
+        };
+        /** ProfileReviewPageOut */
+        ProfileReviewPageOut: {
+            /** Items */
+            items: components["schemas"]["ProfileReviewOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ProfileStoreAnswerOut
+         * @description A store's nickname answers with its page only: a store's profile is its page.
+         */
+        ProfileStoreAnswerOut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "store";
+            /** Nickname */
+            nickname: string;
+            /**
+             * Slug
+             * @description /stores/<slug>; null while the store has no page yet
+             */
+            slug: string | null;
+        };
+        /** ProfileViewerOut */
+        ProfileViewerOut: {
+            /** Signed In */
+            signed_in: boolean;
+            /** Is Self */
+            is_self: boolean;
+            /**
+             * Record Visible
+             * @description `record` is in this response: a store inside an order confirmed with her
+             */
+            record_visible: boolean;
+        };
+        /** ProposalDecisionIn */
+        ProposalDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "refuse";
+            /**
+             * Reason
+             * @description the written reason, the member is told
+             */
+            reason: string;
+            /**
+             * Slug
+             * @description accept only: the community's slug (default: made from the name)
+             */
+            slug?: string | null;
+            /**
+             * Category
+             * @description accept only
+             */
+            category?: string | null;
+        };
+        /** ProposalIn */
+        ProposalIn: {
+            /**
+             * Name
+             * @description its name, e.g. Électroménager
+             */
+            name: string;
+            /**
+             * Description
+             * @description what people talk about there
+             * @default
+             */
+            description: string;
+            /**
+             * Reason
+             * @description why it is missing (optional)
+             * @default
+             */
+            reason: string;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "refused";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            community: components["schemas"]["CommunityRefOut"] | null;
+        };
         /** ProposeIn */
         ProposeIn: {
             /**
@@ -9761,6 +19451,16 @@ export interface components {
             outcome: string;
             /** Note */
             note?: string | null;
+        };
+        /** ProposerOut */
+        ProposerOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
         };
         /** PublicCardOut */
         PublicCardOut: {
@@ -9805,6 +19505,81 @@ export interface components {
             /** Story Url */
             story_url: string;
         };
+        /** PublicEntryOut */
+        PublicEntryOut: {
+            /** Number */
+            number: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "claimant" | "respondent";
+            /**
+             * Kind
+             * @description opening | response | rebuttal | correction
+             */
+            kind: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            text: components["schemas"]["PublicTextOut"];
+            /**
+             * Proofs
+             * @description its proofs, by number (P<n>)
+             */
+            proofs: number[];
+        };
+        /**
+         * PublicFileOut
+         * @description A proof (P1, P2...). Only a masked copy a moderator confirmed is ever shown.
+         */
+        PublicFileOut: {
+            /**
+             * Number
+             * @description P<number>, in thread order
+             */
+            number: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "claimant" | "respondent";
+            /**
+             * Kind
+             * @description evidence kind code
+             */
+            kind: string;
+            /**
+             * Media
+             * @enum {string}
+             */
+            media: "image" | "pdf" | "video" | "other";
+            /**
+             * Status
+             * @description masked: the masked copy is at url; awaiting_masking: a moderator has not confirmed its masked copy yet (no image); not_public: never shown in public (a PDF or a video)
+             * @enum {string}
+             */
+            status: "masked" | "awaiting_masking" | "not_public";
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * PublicMaskOut
+         * @description One hidden part of a public text: where its "•••" is, and what was hidden.
+         */
+        PublicMaskOut: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phone" | "email" | "address" | "name";
+        };
         /** PublicOrderOut */
         PublicOrderOut: {
             /** Reference */
@@ -9830,6 +19605,106 @@ export interface components {
             delivered: boolean;
             /** Rated */
             rated: boolean;
+        };
+        /** PublicPreviewIn */
+        PublicPreviewIn: {
+            /** Title */
+            title?: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Timeline
+             * @default []
+             */
+            timeline: string[];
+            /**
+             * Claim Id
+             * @description an entry in this claim (you are a party); empty: a new claim
+             */
+            claim_id?: string | null;
+        };
+        /** PublicPreviewOut */
+        PublicPreviewOut: {
+            title: components["schemas"]["PublicPreviewTextOut"] | null;
+            text: components["schemas"]["PublicPreviewTextOut"];
+            /** Timeline */
+            timeline: components["schemas"]["PublicPreviewTextOut"][];
+            /**
+             * Masked Kinds
+             * @description what is hidden: phone, email, address, name
+             */
+            masked_kinds: string[];
+            /**
+             * Public Thread
+             * @description this claim is a public thread (null: a new claim; the target decides)
+             */
+            public_thread: boolean | null;
+        };
+        /** PublicPreviewTextOut */
+        PublicPreviewTextOut: {
+            /**
+             * Text
+             * @description the public text: every hidden part (number, e-mail, address, name) is "•••" (see masks); null when withheld
+             */
+            text: string | null;
+            /** Masks */
+            masks: components["schemas"]["PublicMaskOut"][];
+            /**
+             * Withheld
+             * @description the text uses a label word, so it stays private (facts only)
+             */
+            withheld: boolean;
+            /**
+             * Label Words
+             * @description the label words that keep it private
+             */
+            label_words: string[];
+            /**
+             * Label Spans
+             * @description where they are in the text you sent (start, end)
+             */
+            label_spans: [
+                number,
+                number
+            ][];
+        };
+        /** PublicProfileOut */
+        PublicProfileOut: {
+            /** Nickname */
+            nickname: string;
+            /** Bio */
+            bio: string | null;
+            /**
+             * Tint Code
+             * @description a tint code (GET /reference/stores tints: the six colours)
+             */
+            tint_code: string | null;
+            /**
+             * Member Since
+             * @description YYYY-MM
+             */
+            member_since: string;
+            confirmed: components["schemas"]["ConfirmedOut"];
+            counts: components["schemas"]["ProfileCountsOut"];
+            /**
+             * Useful Received
+             * @description "utile" on her posts and comments, counted ones
+             */
+            useful_received: number;
+            shown: components["schemas"]["ShownOut"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "buyer";
+            viewer: components["schemas"]["ProfileViewerOut"];
+            record?: components["schemas"]["RecordOut"] | null;
+            order?: components["schemas"]["ViewedOrderOut"] | null;
+            /**
+             * Watermark
+             * @description "VU PAR <store> · <reference> · <date>": print it over the record
+             */
+            watermark?: string | null;
         };
         /** PublicRatingOut */
         PublicRatingOut: {
@@ -9866,6 +19741,85 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** PublicStorePageOut */
+        PublicStorePageOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Slug */
+            slug: string | null;
+            /** Name */
+            name: string;
+            /** Handle */
+            handle: string | null;
+            /** Platform */
+            platform: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "paused" | "in_preparation" | "closed";
+            /** Tagline */
+            tagline: string | null;
+            /** Description */
+            description: string | null;
+            type: components["schemas"]["CodeNameOut"] | null;
+            verification: components["schemas"]["PageVerificationOut"];
+            logo: components["schemas"]["PictureOut"] | null;
+            cover: components["schemas"]["PictureOut"] | null;
+            /** Tint Code */
+            tint_code: string | null;
+            /** Layout Code */
+            layout_code: string | null;
+            /** Hashtags */
+            hashtags: string[];
+            /** Categories */
+            categories: components["schemas"]["CodeNameOut"][];
+            shop: components["schemas"]["ShopOut"] | null;
+            returns: components["schemas"]["ReturnsOut"] | null;
+            /** Faq */
+            faq: components["schemas"]["FaqLineOut"][];
+            delivery: components["schemas"]["PageDeliveryOut"];
+            /** Business Phone */
+            business_phone: string | null;
+            counts: components["schemas"]["PageCountsOut"];
+            facts: components["schemas"]["FactsRecordOut"];
+            showcase: components["schemas"]["ShowcaseOut"];
+            viewer: components["schemas"]["PageViewerOut"];
+        };
+        /** PublicTextOut */
+        PublicTextOut: {
+            /**
+             * Text
+             * @description the public text: every hidden part (number, e-mail, address, name) is "•••" (see masks); null when withheld
+             */
+            text: string | null;
+            /** Masks */
+            masks: components["schemas"]["PublicMaskOut"][];
+            /**
+             * Withheld
+             * @description the text uses a label word, so it stays private (facts only)
+             */
+            withheld: boolean;
+        };
+        /** PublicTimelineEventOut */
+        PublicTimelineEventOut: {
+            /** At */
+            at: string;
+            text: components["schemas"]["PublicTextOut"];
+        };
+        /** PulseDayOut */
+        PulseDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Posts */
+            posts: number;
+        };
         /** QueueItemOut */
         QueueItemOut: {
             claim: components["schemas"]["ClaimSummaryOut"];
@@ -9890,6 +19844,27 @@ export interface components {
             fast_track: components["schemas"]["FastTrackOut"];
             /** Ai Failed Checks */
             ai_failed_checks: string[];
+        };
+        /**
+         * QuietHoursIn
+         * @description The same two hours, sent.
+         */
+        QuietHoursIn: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * QuietHoursOut
+         * @description Hours of the day in Tunisian time: `start` is the first quiet hour, `end` the first hour
+         *     that is not (22 -> 7: from 22:00 to 06:59).
+         */
+        QuietHoursOut: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
         };
         /** RatingDecisionIn */
         RatingDecisionIn: {
@@ -10048,6 +20023,40 @@ export interface components {
             /** As Written */
             as_written: string;
         };
+        /** ReadyRepliesOut */
+        ReadyRepliesOut: {
+            /** Items */
+            items: components["schemas"]["ReadyReplyOut"][];
+        };
+        /** ReadyReplyIn */
+        ReadyReplyIn: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** ReadyReplyOut */
+        ReadyReplyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @description {pseudo}, {commande} and {jour} stay raw: the page fills them
+             */
+            body: string;
+        };
+        /** ReadyReplyPatchIn */
+        ReadyReplyPatchIn: {
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+        };
         /** ReasonCountOut */
         ReasonCountOut: {
             /** Code */
@@ -10086,6 +20095,187 @@ export interface components {
         RecomputedOut: {
             /** Recomputed */
             recomputed: number;
+        };
+        /** RecordAccountOut */
+        RecordAccountOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended";
+            /**
+             * Since
+             * Format: date-time
+             * @description when the account was made
+             */
+            since: string;
+            /** Phone Confirmed */
+            phone_confirmed: boolean;
+            /** Email Confirmed */
+            email_confirmed: boolean;
+        };
+        /** RecordDisputesOut */
+        RecordDisputesOut: {
+            /** Public */
+            public: number;
+            /** Answered */
+            answered: number;
+            /** Resolved */
+            resolved: number;
+        };
+        /** RecordHowOut */
+        RecordHowOut: {
+            /**
+             * Good
+             * @description orders whose how-it-went is shown and the store said yes
+             */
+            good: number;
+            /**
+             * Problem
+             * @description ... and the store said no
+             */
+            problem: number;
+        };
+        /** RecordOrdersOut */
+        RecordOrdersOut: {
+            /**
+             * Placed
+             * @description every order she placed, any state
+             */
+            placed: number;
+            /**
+             * Confirmed
+             * @description the store accepted it
+             */
+            confirmed: number;
+            /**
+             * In Progress
+             * @description confirmed and still moving
+             */
+            in_progress: number;
+            /**
+             * Finished
+             * @description she said "reçu" and "how it went" is shown
+             */
+            finished: number;
+            /**
+             * Received
+             * @description she said "reçu" (or it became received by itself)
+             */
+            received: number;
+            /**
+             * Said Received Median Hours
+             * @description "DIT « REÇU » EN": the median time between "livré" and her own answer; the automatic answers do not count; null without any
+             */
+            said_received_median_hours: number | null;
+            /** Returned Or Refused */
+            returned_or_refused: number;
+            /** Not Picked Up */
+            not_picked_up: number;
+            /**
+             * Contested
+             * @description of the three above, those she answered
+             */
+            contested: number;
+            /**
+             * By Month
+             * @description confirmed orders per month, the last 12 months, oldest first
+             */
+            by_month: components["schemas"]["MonthCountOut"][];
+        };
+        /**
+         * RecordOut
+         * @description Facts over her orders in every store, never a score, a label or a rank.
+         */
+        RecordOut: {
+            /**
+             * Record Number
+             * @description a stable short code, "TL-" + 6 characters
+             */
+            record_number: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            account_state: components["schemas"]["RecordAccountOut"];
+            orders: components["schemas"]["RecordOrdersOut"];
+            reports: components["schemas"]["RecordReportsOut"];
+            how_it_went: components["schemas"]["RecordHowOut"];
+        };
+        /** RecordRatingsOut */
+        RecordRatingsOut: {
+            /** Average */
+            average: number | null;
+            /** Count */
+            count: number;
+            /** Spread */
+            spread: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * RecordReportsOut
+         * @description Only what a moderator reviewed counts. Never who reported, never the evidence.
+         */
+        RecordReportsOut: {
+            /**
+             * Reviewed
+             * @description seller to buyer claims a moderator approved
+             */
+            reviewed: number;
+            /**
+             * Stores
+             * @description different stores behind them
+             */
+            stores: number;
+            /**
+             * Answered
+             * @description of those, the ones she answered
+             */
+            answered: number;
+        };
+        /** RecordViewOut */
+        RecordViewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            store: components["schemas"]["RecordViewStoreOut"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Why
+             * @description `order`: inside an order with her (the order page, or its conversation: the log does not tell them apart); `buyer_report`: the store checked her number
+             * @enum {string}
+             */
+            why: "order" | "conversation" | "buyer_report";
+            /**
+             * What
+             * @description what it looked at: the record, the phone, the address, a buyer report
+             * @enum {string}
+             */
+            what: "record" | "phone" | "address" | "buyer_report";
+            /** Order Reference */
+            order_reference: string | null;
+        };
+        /** RecordViewPageOut */
+        RecordViewPageOut: {
+            /** Items */
+            items: components["schemas"]["RecordViewOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** RecordViewStoreOut */
+        RecordViewStoreOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
         };
         /** RedactionDecisionIn */
         RedactionDecisionIn: {
@@ -10194,6 +20384,119 @@ export interface components {
             code: string;
             /** Label */
             label: string;
+        };
+        /**
+         * ReportRowOut
+         * @description One report on a store or a delivery company: a fact about the claim, never who filed it,
+         *     never its text or evidence. Under review: only the type and the month.
+         */
+        ReportRowOut: {
+            /**
+             * Type
+             * @description the claim type; null = not classified yet
+             */
+            type: string | null;
+            /**
+             * State
+             * @description under_review: waiting to be seen (greyed, no link); unverified (Non vérifié) and final_review (Revue finale): published, weight 0; verified: a moderator confirmed it
+             * @enum {string}
+             */
+            state: "under_review" | "unverified" | "final_review" | "verified";
+            /**
+             * Status
+             * @description awaiting_response | disputed | resolved_by_agreement | unanswered | closed_by_moderation (submitted while under review)
+             */
+            status: string;
+            /**
+             * Outcome
+             * @description how it ended (a fact); null while under review
+             */
+            outcome: string | null;
+            /**
+             * Month
+             * @description YYYY-MM of the incident
+             * @example 2026-09
+             */
+            month: string;
+            /**
+             * Case Number
+             * @description only a public dispute: its page, /disputes/<case_number>
+             */
+            case_number: string | null;
+        };
+        /**
+         * ReporterMaskOut
+         * @description A zone the reporter drew on their own screenshot before sending (CLM-3): a proposal for the
+         *     masked copy, shares of the image (0..1). Adopt or dismiss them all with
+         *     `POST /moderation/evidence/{id}/reporter-masks/decision`; nothing is published without it.
+         */
+        ReporterMaskOut: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /** @description the same zone in the review's pixels (`width` x `height`); null while the image is not processed */
+            px: components["schemas"]["ReporterMaskPixelsOut"] | null;
+            /**
+             * Decision
+             * @description null = waiting for a moderator; adopted = now a confirmed box (see `redactions`); dismissed = left out
+             */
+            decision: ("adopted" | "dismissed") | null;
+        };
+        /** ReporterMaskPixelsOut */
+        ReporterMaskPixelsOut: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
+        /** ReporterMasksDecisionIn */
+        ReporterMasksDecisionIn: {
+            /**
+             * Decision
+             * @description adopt: each zone becomes a confirmed blur box of yours (reject one later with the box decision); dismiss: the reporter's zones are left out
+             * @enum {string}
+             */
+            decision: "adopt" | "dismiss";
+        };
+        /** ReporterMasksDecisionOut */
+        ReporterMasksDecisionOut: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "adopt" | "dismiss";
+            /**
+             * Redactions
+             * @description the confirmed boxes created (adopt)
+             */
+            redactions: components["schemas"]["RedactionOut"][];
+        };
+        /** ReporterMasksIn */
+        ReporterMasksIn: {
+            /**
+             * Boxes
+             * @description the zones to hide, replacing the earlier ones (empty: none). At most `reporter_masks_max_boxes` (setting)
+             */
+            boxes: components["schemas"]["MaskBoxIn"][];
+        };
+        /** ReporterMasksOut */
+        ReporterMasksOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Boxes */
+            boxes: components["schemas"]["MaskBoxOut"][];
         };
         /** ReporterOut */
         ReporterOut: {
@@ -10313,6 +20616,19 @@ export interface components {
             title: components["schemas"]["Labels"];
             text: components["schemas"]["Labels"];
         };
+        /**
+         * ReturnsOut
+         * @description Returns and exchanges: a ready rule (`code`, `name`) or the store's own words (`own`; the
+         *     same text in each language).
+         */
+        ReturnsOut: {
+            /** Code */
+            code: string | null;
+            name: components["schemas"]["Labels"] | null;
+            text: components["schemas"]["Labels"];
+            /** Own */
+            own: boolean;
+        };
         /** RevealPhoneOut */
         RevealPhoneOut: {
             /**
@@ -10321,6 +20637,22 @@ export interface components {
              * @example +21620123456
              */
             phone: string;
+        };
+        /** ReviewAuthorOut */
+        ReviewAuthorOut: {
+            /** Nickname */
+            nickname: string | null;
+        };
+        /** ReviewCriteriaOut */
+        ReviewCriteriaOut: {
+            /** Matches Photos */
+            matches_photos: number;
+            /** Delivery Time */
+            delivery_time: number;
+            /** Communication */
+            communication: number;
+            /** Packaging */
+            packaging: number;
         };
         /**
          * ReviewItemOut
@@ -10389,6 +20721,11 @@ export interface components {
             reading: components["schemas"]["EvidenceReadingOut"] | null;
             /** Redactions */
             redactions: components["schemas"]["RedactionOut"][];
+            /**
+             * Reporter Masks
+             * @description the zones the reporter hid on their own screenshot: the starting point of the masked copy, waiting for your decision (a file with undecided ones is not published)
+             */
+            reporter_masks: components["schemas"]["ReporterMaskOut"][];
             /** Similar */
             similar: components["schemas"]["SimilarOut"][];
             /** Published */
@@ -10401,6 +20738,34 @@ export interface components {
             preview_url: string;
             /** Published Url */
             published_url: string | null;
+        };
+        /** ReviewRatingsOut */
+        ReviewRatingsOut: {
+            /** Average */
+            average: number | null;
+            /** Count */
+            count: number;
+        };
+        /** ReviewStoreOut */
+        ReviewStoreOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** ReviewSummaryOut */
+        ReviewSummaryOut: {
+            as_pictured: components["schemas"]["PageAsPicturedOut"];
+            how_it_went: components["schemas"]["HowItWentOut"];
+            ratings: components["schemas"]["ReviewRatingsOut"];
+        };
+        /** ReviewsPageOut */
+        ReviewsPageOut: {
+            summary: components["schemas"]["ReviewSummaryOut"];
+            /** Items */
+            items: components["schemas"]["PageReviewOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** RoleIn */
         RoleIn: {
@@ -10454,6 +20819,600 @@ export interface components {
             /** Lift Reason */
             lift_reason: string | null;
         };
+        /** SavedAddressIn */
+        SavedAddressIn: {
+            /**
+             * Label
+             * @example Maison
+             */
+            label?: string | null;
+            /**
+             * Governorate Code
+             * @description a code of the governorates lookup (24)
+             * @example sfax
+             */
+            governorate_code: string;
+            /** City */
+            city?: string | null;
+            /** Address */
+            address: string;
+            /** Recipient */
+            recipient: string;
+            /**
+             * Phone2
+             * @description a second number for the delivery person (never your own)
+             */
+            phone2?: string | null;
+            /**
+             * Note
+             * @description a word for the delivery person, kept with this address
+             */
+            note?: string | null;
+            /**
+             * Is Default
+             * @description make it the default (the first address always is)
+             * @default false
+             */
+            is_default: boolean;
+        };
+        /** SavedAddressOut */
+        SavedAddressOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            governorate: components["schemas"]["GovernorateOut"];
+            /** City */
+            city: string | null;
+            /** Address */
+            address: string;
+            /** Recipient */
+            recipient: string;
+            /**
+             * Phone2
+             * @description E.164, as you gave it
+             */
+            phone2: string | null;
+            /** Note */
+            note: string | null;
+            /** Is Default */
+            is_default: boolean;
+        };
+        /**
+         * SavedAddressPatchIn
+         * @description Send only the fields to change. `label`, `city`, `phone2` and `note` accept null (or an
+         *     empty text) to clear; `address` and `recipient` cannot be empty. The default moves with
+         *     `POST /me/addresses/{id}/default`.
+         */
+        SavedAddressPatchIn: {
+            /** Label */
+            label?: string | null;
+            /** Governorate Code */
+            governorate_code?: string | null;
+            /** City */
+            city?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Recipient */
+            recipient?: string | null;
+            /** Phone2 */
+            phone2?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** SavedAddressesOut */
+        SavedAddressesOut: {
+            /**
+             * Items
+             * @description the default first, then the oldest first
+             */
+            items: components["schemas"]["SavedAddressOut"][];
+            /**
+             * Default Note
+             * @description the word for the delivery person an order starts from
+             */
+            default_note: string | null;
+        };
+        /**
+         * SavedItemCountsOut
+         * @description Over everything the member saved, whatever the filters of the page.
+         */
+        SavedItemCountsOut: {
+            /** All */
+            all: number;
+            /** Product */
+            product: number;
+            /** Post */
+            post: number;
+            /** Dispute */
+            dispute: number;
+            /** Store */
+            store: number;
+            /** Search */
+            search: number;
+            /**
+             * Unseen
+             * @description the strip "Depuis votre dernière visite"
+             */
+            unseen: number;
+        };
+        /** SavedItemDisputeChangesOut */
+        SavedItemDisputeChangesOut: {
+            /** @description its public state now against the one at your last look (or when you followed it); null when it did not change */
+            state_changed: components["schemas"]["SavedItemStateChangeOut"] | null;
+            /**
+             * New Turns
+             * @description entries of either side since the last look
+             */
+            new_turns: number;
+            /**
+             * Outcome Set
+             * @description an outcome was recorded since the last look
+             */
+            outcome_set: boolean;
+        };
+        /** SavedItemDisputeOut */
+        SavedItemDisputeOut: {
+            /**
+             * Key
+             * @description "<type>:<id>"; the id of a dispute is its case number (TL-2026-0143)
+             */
+            key: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * List Id
+             * @description the list it is in; null: no list
+             */
+            list_id: string | null;
+            /**
+             * Note
+             * @description the member's private note
+             */
+            note: string | null;
+            /**
+             * Unseen
+             * @description something changed since the last look
+             */
+            unseen: boolean;
+            /**
+             * Available
+             * @description false: it is no longer shown (a product off sale, a hidden post, a dispute that left the public list); `item` is null and it can only be taken off the list
+             */
+            available: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "dispute";
+            item: components["schemas"]["DisputeCardOut"] | null;
+            changes: components["schemas"]["SavedItemDisputeChangesOut"];
+        };
+        /**
+         * SavedItemIn
+         * @description Send only what to change. `list_id: null` takes the item out of its list; `note: ""` clears
+         *     the note.
+         */
+        SavedItemIn: {
+            /** Note */
+            note?: string | null;
+            /** List Id */
+            list_id?: string | null;
+            /**
+             * Alert Price
+             * @description products only: tell me when the price drops (SAV-3)
+             */
+            alert_price?: boolean | null;
+        };
+        /** SavedItemPostChangesOut */
+        SavedItemPostChangesOut: {
+            /**
+             * New Comments
+             * @description visible comments by others since the last look
+             */
+            new_comments: number;
+        };
+        /** SavedItemPostOut */
+        SavedItemPostOut: {
+            /**
+             * Key
+             * @description "<type>:<id>"; the id of a dispute is its case number (TL-2026-0143)
+             */
+            key: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * List Id
+             * @description the list it is in; null: no list
+             */
+            list_id: string | null;
+            /**
+             * Note
+             * @description the member's private note
+             */
+            note: string | null;
+            /**
+             * Unseen
+             * @description something changed since the last look
+             */
+            unseen: boolean;
+            /**
+             * Available
+             * @description false: it is no longer shown (a product off sale, a hidden post, a dispute that left the public list); `item` is null and it can only be taken off the list
+             */
+            available: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "post";
+            item: components["schemas"]["PostCardOut"] | null;
+            changes: components["schemas"]["SavedItemPostChangesOut"];
+        };
+        /**
+         * SavedItemProductChangesOut
+         * @description A saved product: the price now against the price when it was saved, and its stock.
+         */
+        SavedItemProductChangesOut: {
+            /**
+             * Price Now
+             * @description what it costs now (the promotion price while it lasts); null once it is no longer on sale
+             */
+            price_now: string | null;
+            /**
+             * Price At Save
+             * @description the price shown when it was saved; null for a save from before this page
+             */
+            price_at_save: string | null;
+            /**
+             * Dropped By
+             * @description price_at_save minus price_now, only when the price is lower; else null
+             */
+            dropped_by: string | null;
+            /**
+             * Back In Stock
+             * @description it came back in stock since the last look (since it was saved, if you never looked) and is in stock now
+             */
+            back_in_stock: boolean;
+            /**
+             * Sold Out
+             * @description nothing is in stock now
+             */
+            sold_out: boolean;
+            /**
+             * Low Stock
+             * @description the last few ("plus que 2"; never the exact stock)
+             */
+            low_stock: boolean;
+            /**
+             * Off Sale
+             * @description no longer on the Marché (paused, removed, store closed)
+             */
+            off_sale: boolean;
+        };
+        /** SavedItemProductOut */
+        SavedItemProductOut: {
+            /**
+             * Key
+             * @description "<type>:<id>"; the id of a dispute is its case number (TL-2026-0143)
+             */
+            key: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * List Id
+             * @description the list it is in; null: no list
+             */
+            list_id: string | null;
+            /**
+             * Note
+             * @description the member's private note
+             */
+            note: string | null;
+            /**
+             * Unseen
+             * @description something changed since the last look
+             */
+            unseen: boolean;
+            /**
+             * Available
+             * @description false: it is no longer shown (a product off sale, a hidden post, a dispute that left the public list); `item` is null and it can only be taken off the list
+             */
+            available: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "product";
+            item: components["schemas"]["MarketCardOut"] | null;
+            changes: components["schemas"]["SavedItemProductChangesOut"];
+            /**
+             * Alert Price
+             * @description "Me prévenir si le prix baisse" is on
+             */
+            alert_price: boolean;
+        };
+        /** SavedItemRemovedOut */
+        SavedItemRemovedOut: {
+            /** Key */
+            key: string;
+            /**
+             * Saved
+             * @default false
+             */
+            saved: boolean;
+        };
+        /** SavedItemSearchChangesOut */
+        SavedItemSearchChangesOut: {
+            /**
+             * New Results
+             * @description products published since the last look that match it
+             */
+            new_results: number;
+        };
+        /** SavedItemSearchOut */
+        SavedItemSearchOut: {
+            /**
+             * Key
+             * @description "<type>:<id>"; the id of a dispute is its case number (TL-2026-0143)
+             */
+            key: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * List Id
+             * @description the list it is in; null: no list
+             */
+            list_id: string | null;
+            /**
+             * Note
+             * @description the member's private note
+             */
+            note: string | null;
+            /**
+             * Unseen
+             * @description something changed since the last look
+             */
+            unseen: boolean;
+            /**
+             * Available
+             * @description false: it is no longer shown (a product off sale, a hidden post, a dispute that left the public list); `item` is null and it can only be taken off the list
+             */
+            available: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "search";
+            item: components["schemas"]["SavedLineSearchOut"] | null;
+            changes: components["schemas"]["SavedItemSearchChangesOut"];
+        };
+        /**
+         * SavedItemStateChangeOut
+         * @description A public dispute moved from one public state to another (they describe the evidence).
+         */
+        SavedItemStateChangeOut: {
+            /**
+             * From
+             * @description null: it was not public yet when you started to follow it
+             */
+            from: ("unverified" | "final_review" | "verified") | null;
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "unverified" | "final_review" | "verified";
+        };
+        /** SavedItemStoreChangesOut */
+        SavedItemStoreChangesOut: {
+            /**
+             * New Products
+             * @description products put online since the last look
+             */
+            new_products: number;
+            /**
+             * New Posts
+             * @description posts the store made since the last look
+             */
+            new_posts: number;
+        };
+        /** SavedItemStoreOut */
+        SavedItemStoreOut: {
+            /**
+             * Key
+             * @description "<type>:<id>"; the id of a dispute is its case number (TL-2026-0143)
+             */
+            key: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * List Id
+             * @description the list it is in; null: no list
+             */
+            list_id: string | null;
+            /**
+             * Note
+             * @description the member's private note
+             */
+            note: string | null;
+            /**
+             * Unseen
+             * @description something changed since the last look
+             */
+            unseen: boolean;
+            /**
+             * Available
+             * @description false: it is no longer shown (a product off sale, a hidden post, a dispute that left the public list); `item` is null and it can only be taken off the list
+             */
+            available: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "store";
+            item: components["schemas"]["SavedLineStoreOut"] | null;
+            changes: components["schemas"]["SavedItemStoreChangesOut"];
+        };
+        /**
+         * SavedItemsOut
+         * @description Newest saved first. Pass next_cursor back as ?cursor= for more; null = no more.
+         */
+        SavedItemsOut: {
+            /** Items */
+            items: (components["schemas"]["SavedItemProductOut"] | components["schemas"]["SavedItemPostOut"] | components["schemas"]["SavedItemDisputeOut"] | components["schemas"]["SavedItemStoreOut"] | components["schemas"]["SavedItemSearchOut"])[];
+            /** Next Cursor */
+            next_cursor: string | null;
+            counts: components["schemas"]["SavedItemCountsOut"];
+            /** Lists */
+            lists: components["schemas"]["SavedListOut"][];
+        };
+        /**
+         * SavedLineSearchOut
+         * @description A saved Marché search.
+         */
+        SavedLineSearchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Query
+             * @description {q, category, governorate, price_min, price_max, sort}
+             */
+            query: {
+                [key: string]: unknown;
+            };
+            /**
+             * Last Count
+             * @description results when it was last counted
+             */
+            last_count: number;
+        };
+        /**
+         * SavedLineStoreOut
+         * @description A followed store: a public line (never its owner).
+         */
+        SavedLineStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description the store page: /stores/<slug>
+             */
+            slug: string | null;
+            /**
+             * Verification Kind
+             * @description how it is verified now; null when it is not verified any more
+             */
+            verification_kind: ("social" | "native") | null;
+        };
+        /** SavedListIn */
+        SavedListIn: {
+            /** Name */
+            name: string;
+        };
+        /** SavedListOut */
+        SavedListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sort */
+            sort: number;
+            /**
+             * Count
+             * @description saved things in it
+             */
+            count: number;
+        };
+        /** SavedListPatchIn */
+        SavedListPatchIn: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Sort
+             * @description its place among the lists
+             */
+            sort?: number | null;
+        };
+        /** SavedListRemovedOut */
+        SavedListRemovedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Released
+             * @description items that went back to no list
+             */
+            released: number;
+        };
+        /** SavedListsOut */
+        SavedListsOut: {
+            /** Lists */
+            lists: components["schemas"]["SavedListOut"][];
+            /**
+             * Max
+             * @description how many lists a member can keep (saved_lists_max)
+             */
+            max: number;
+        };
+        /** SavedSeenIn */
+        SavedSeenIn: {
+            /**
+             * Keys
+             * @description item keys ("product:<id>"); empty or missing = everything
+             */
+            keys?: string[] | null;
+        };
+        /** SavedSeenOut */
+        SavedSeenOut: {
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /**
+             * Marked
+             * @description items marked as seen
+             */
+            marked: number;
+            /**
+             * Unseen
+             * @description items still unseen
+             */
+            unseen: number;
+        };
         /** ScoreOut */
         ScoreOut: {
             /**
@@ -10505,6 +21464,60 @@ export interface components {
             communities?: components["schemas"]["Page_CommunityOut_"] | null;
             stores?: components["schemas"]["Page_StoreCardOut_"] | null;
         };
+        /** SecurityChoicesIn */
+        SecurityChoicesIn: {
+            /** Alert New Sign In */
+            alert_new_sign_in: boolean;
+        };
+        /** SecurityChoicesOut */
+        SecurityChoicesOut: {
+            /** Alert New Sign In */
+            alert_new_sign_in: boolean;
+        };
+        /** SeenAllOut */
+        SeenAllOut: {
+            /**
+             * Marked
+             * @description how many threads were marked seen
+             */
+            marked: number;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+        };
+        /** SeenOut */
+        SeenOut: {
+            /**
+             * Claim Id
+             * Format: uuid
+             */
+            claim_id: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+        };
+        /** SessionDeviceOut */
+        SessionDeviceOut: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+            /**
+             * Browser
+             * @description Chrome, Firefox, Safari, Edge...; null = unknown
+             */
+            browser: string | null;
+            /**
+             * System
+             * @description Windows, macOS, Android, iOS, Linux...; null = unknown
+             */
+            system: string | null;
+        };
         /** SessionsRevokedOut */
         SessionsRevokedOut: {
             /** Sessions Revoked */
@@ -10538,6 +21551,37 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * SettingsProtectionOut
+         * @description "Compte protégé 3 sur 4": four facts of her own account (not the trust score).
+         */
+        SettingsProtectionOut: {
+            /**
+             * Phone
+             * @description always true: an account exists only after the SMS code
+             */
+            phone: boolean;
+            /**
+             * Email
+             * @description the e-mail address is confirmed
+             */
+            email: boolean;
+            /**
+             * Password
+             * @description a password is set
+             */
+            password: boolean;
+            /**
+             * Alert
+             * @description the alert on a new sign-in is on
+             */
+            alert: boolean;
+            /**
+             * Score
+             * @description how many of the four are true
+             */
+            score: number;
+        };
         /** SetupStepOut */
         SetupStepOut: {
             /**
@@ -10552,6 +21596,111 @@ export interface components {
              * @default false
              */
             skipped: boolean;
+        };
+        /** ShareIn */
+        ShareIn: {
+            /**
+             * Q
+             * @description the store's link
+             */
+            q: string;
+        };
+        /** ShareOut */
+        ShareOut: {
+            /**
+             * Code
+             * @description the short code of this store's shared report
+             */
+            code: string;
+            /**
+             * Url
+             * @description where it opens in the web app: <public base>/check/s/<code>
+             */
+            url: string;
+        };
+        /** SharedCountsOut */
+        SharedCountsOut: {
+            /** Public Disputes */
+            public_disputes: number;
+            /**
+             * Resolved
+             * @description settled by both sides
+             */
+            resolved: number;
+            /**
+             * Unanswered
+             * @description no answer from the store yet
+             */
+            unanswered: number;
+            /**
+             * Confirmed Orders
+             * @description delivered orders the buyer confirmed
+             */
+            confirmed_orders: number;
+        };
+        /**
+         * SharedDisputeOut
+         * @description The public dispute a post of kind `shared_dispute` carries: the live public card (the
+         *     same one as in the disputes feed: the buyer is "Acheteur", texts and proofs masked), never
+         *     anything else. `poster_role`: the poster's side in the dispute (they posted under their own
+         *     nickname, as the composer said): `reporter` (the buyer) or `store` (the reported store /
+         *     company); null when the poster is no longer a party. `available` false: the dispute is no
+         *     longer public (pulled back, dismissed), there is no card.
+         */
+        SharedDisputeOut: {
+            /** Available */
+            available: boolean;
+            /** Poster Role */
+            poster_role?: ("reporter" | "store") | null;
+            card?: components["schemas"]["DisputeCardOut"] | null;
+        };
+        /**
+         * SharedProductOut
+         * @description The product a post of kind `shared_product` carries: its live Marché card (today's price
+         *     and stock), shown as a big card or a mini line (`shape`). `available` false: the product is no
+         *     longer on the Marché (paused, removed, its store closed): there is no card.
+         *     `verified_purchase`: the poster really ordered it on the Marché (false until orders exist).
+         */
+        SharedProductOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "big" | "mini";
+            card?: components["schemas"]["MarketCardOut"] | null;
+            /**
+             * Verified Purchase
+             * @default false
+             */
+            verified_purchase: boolean;
+        };
+        /**
+         * SharedReportOut
+         * @description The neutral preview of a store's report: its public state and the counts of its public
+         *     disputes. No evidence, no person, no claim text.
+         */
+        SharedReportOut: {
+            store: components["schemas"]["CheckStoreOut"];
+            /**
+             * Tier
+             * @description the public evidence tier
+             */
+            tier: string;
+            counts: components["schemas"]["SharedCountsOut"];
+            /**
+             * As Of
+             * Format: date-time
+             * @description when these counts were read
+             */
+            as_of: string;
+        };
+        /** ShopGovernorateOut */
+        ShopGovernorateOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
         };
         /**
          * ShopHours
@@ -10570,6 +21719,51 @@ export interface components {
              * @default false
              */
             appointment: boolean;
+        };
+        /**
+         * ShopOut
+         * @description The real shop, as the store declared it (never verified by us). `open_now`: from the hours,
+         *     at the Tunis time of the request; null for "sur rendez-vous" or without hours.
+         */
+        ShopOut: {
+            /** Address */
+            address: string | null;
+            governorate: components["schemas"]["ShopGovernorateOut"] | null;
+            hours: components["schemas"]["ShopHours"] | null;
+            /** Maps Url */
+            maps_url: string | null;
+            /** Open Now */
+            open_now: boolean | null;
+        };
+        /**
+         * ShowcaseOut
+         * @description The Vitrine. `blocks`: the blocks shown, in order (the store's choice, else the default
+         *     order); the products of every block are given, so the page can show or hide them.
+         */
+        ShowcaseOut: {
+            /** Blocks */
+            blocks: string[];
+            /** Pinned */
+            pinned: components["schemas"]["MarketCardOut"][];
+            /** New */
+            new: components["schemas"]["MarketCardOut"][];
+            /** Most Ordered */
+            most_ordered: components["schemas"]["MarketCardOut"][];
+            /** Latest Posts */
+            latest_posts: components["schemas"]["PostCardOut"][];
+        };
+        /**
+         * ShownOut
+         * @description What the owner chose to show (two switches, both off at the start).
+         */
+        ShownOut: {
+            /**
+             * Finished Orders
+             * @description how many orders she finished, that number only; null while the switch is off
+             */
+            finished_orders: number | null;
+            /** @description null while the switch is off, or while she set none */
+            governorate: components["schemas"]["GovernorateOut"] | null;
         };
         /** SideOut */
         SideOut: {
@@ -10725,6 +21919,12 @@ export interface components {
              */
             is_new: boolean;
             /**
+             * Deletion Cancelled
+             * @description true: this sign-in cancelled an account deletion she had asked for (told once; the app says "Votre suppression est annulée")
+             * @default false
+             */
+            deletion_cancelled: boolean;
+            /**
              * Email Verification Sent
              * @description a confirmation link is on its way
              */
@@ -10779,6 +21979,23 @@ export interface components {
             /** Distance */
             distance: number;
         };
+        /**
+         * SinceLastCheckOut
+         * @description What changed at this store since you last checked it (you are signed in).
+         */
+        SinceLastCheckOut: {
+            /**
+             * Checked At
+             * Format: date-time
+             * @description your last check of this store
+             */
+            checked_at: string;
+            /**
+             * Changes
+             * @description empty: nothing new
+             */
+            changes: components["schemas"]["ChangeOut"][];
+        };
         /** SnapshotIn */
         SnapshotIn: {
             /**
@@ -10826,6 +22043,11 @@ export interface components {
             /** End */
             end: number;
         };
+        /** StaffAnswerIn */
+        StaffAnswerIn: {
+            /** Body */
+            body: string;
+        };
         /** StaffAppealOut */
         StaffAppealOut: {
             /**
@@ -10864,6 +22086,327 @@ export interface components {
             };
             /** Decision Current */
             decision_current: boolean;
+        };
+        /** StaffAssignIn */
+        StaffAssignIn: {
+            /**
+             * Assignee Id
+             * @description a moderator or admin; omitted: you take the ticket
+             */
+            assignee_id?: string | null;
+            /**
+             * Release
+             * @description true: nobody has the ticket any more
+             * @default false
+             */
+            release: boolean;
+        };
+        /** StaffAssignOut */
+        StaffAssignOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            assigned_to: components["schemas"]["StaffPersonOut"] | null;
+        };
+        /** StaffConversationMessageOut */
+        StaffConversationMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /** Body */
+            body: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Masked */
+            masked: boolean;
+            /** Pay First */
+            pay_first: boolean;
+            /** Removed */
+            removed: boolean;
+            photo: components["schemas"]["StaffPhotoOut"] | null;
+            /** Flagged */
+            flagged: boolean;
+        };
+        /**
+         * StaffConversationOut
+         * @description The conversation a message ticket is about: the only way staff reads one.
+         */
+        StaffConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Order Reference */
+            order_reference: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Store Name */
+            store_name: string;
+            buyer: components["schemas"]["StaffPersonOut"];
+            /**
+             * Flagged Message Id
+             * Format: uuid
+             */
+            flagged_message_id: string;
+            /** Messages */
+            messages: components["schemas"]["StaffConversationMessageOut"][];
+        };
+        /** StaffHistoryOut */
+        StaffHistoryOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            by?: components["schemas"]["StaffPersonOut"] | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * StaffPersonOut
+         * @description An account as staff see it: nickname only, never a phone number.
+         */
+        StaffPersonOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Nickname */
+            nickname: string;
+            /** Status */
+            status?: string | null;
+            /** Joined At */
+            joined_at?: string | null;
+        };
+        /** StaffPhotoOut */
+        StaffPhotoOut: {
+            /** Url */
+            url: string | null;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /** StaffProofOut */
+        StaffProofOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string;
+            /** Url */
+            url: string | null;
+            /** Expires In */
+            expires_in: number;
+        };
+        /**
+         * StaffReportOut
+         * @description The community report filed with a ticket about a post or a comment.
+         */
+        StaffReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Target Type */
+            target_type: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /** StaffStatusIn */
+        StaffStatusIn: {
+            /**
+             * Status
+             * @description a code of GET /reference/tickets (statuses)
+             */
+            status: string;
+            /**
+             * Note
+             * @description kept in the history staff see (the author reads only the messages)
+             */
+            note?: string | null;
+        };
+        /** StaffStatusOut */
+        StaffStatusOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["NamesOut"];
+            /** Handled At */
+            handled_at: string | null;
+            /** Changed */
+            changed: boolean;
+        };
+        /** StaffTargetOut */
+        StaffTargetOut: {
+            /** Type */
+            type: string | null;
+            /** Id */
+            id: string | null;
+            /** Label */
+            label: string | null;
+            /** Link */
+            link: string | null;
+            /** Exists */
+            exists: boolean;
+        };
+        /** StaffTicketCounts */
+        StaffTicketCounts: {
+            /** Open */
+            open: number;
+            /** Received */
+            received: number;
+            /** In Progress */
+            in_progress: number;
+            /** Handled */
+            handled: number;
+            /** Overdue */
+            overdue: number;
+        };
+        /** StaffTicketOut */
+        StaffTicketOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            subject_name: components["schemas"]["NamesOut"];
+            /** Reason */
+            reason: string;
+            reason_name: components["schemas"]["NamesOut"];
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["NamesOut"];
+            /** Target Label */
+            target_label: string | null;
+            author: components["schemas"]["StaffPersonOut"];
+            assigned_to: components["schemas"]["StaffPersonOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Overdue */
+            overdue: boolean;
+            /** First Answer At */
+            first_answer_at: string | null;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Messages Count */
+            messages_count: number;
+            /** Proofs Count */
+            proofs_count: number;
+            /** Body */
+            body: string;
+            /** Target Type */
+            target_type: string | null;
+            /** Target Url */
+            target_url: string | null;
+            target: components["schemas"]["StaffTargetOut"] | null;
+            /** Proofs */
+            proofs: components["schemas"]["StaffProofOut"][];
+            content_report: components["schemas"]["StaffReportOut"] | null;
+            conversation: components["schemas"]["StaffConversationOut"] | null;
+            /** Messages */
+            messages: components["schemas"]["TicketMessageOut"][];
+            /** History */
+            history: components["schemas"]["StaffHistoryOut"][];
+            /** Handled At */
+            handled_at: string | null;
+        };
+        /** StaffTicketPage */
+        StaffTicketPage: {
+            /** Items */
+            items: components["schemas"]["StaffTicketRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            counts: components["schemas"]["StaffTicketCounts"];
+        };
+        /** StaffTicketRowOut */
+        StaffTicketRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            subject_name: components["schemas"]["NamesOut"];
+            /** Reason */
+            reason: string;
+            reason_name: components["schemas"]["NamesOut"];
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["NamesOut"];
+            /** Target Label */
+            target_label: string | null;
+            author: components["schemas"]["StaffPersonOut"];
+            assigned_to: components["schemas"]["StaffPersonOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Overdue */
+            overdue: boolean;
+            /** First Answer At */
+            first_answer_at: string | null;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Messages Count */
+            messages_count: number;
+            /** Proofs Count */
+            proofs_count: number;
         };
         /** StartIn */
         StartIn: {
@@ -10958,6 +22501,36 @@ export interface components {
             /** Tracking Number */
             tracking_number?: string | null;
         };
+        /** StepOut */
+        StepOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** StoreBriefOut */
+        StoreBriefOut: {
+            /**
+             * Known
+             * @description TrustLinkTN has something public about it; false: all zeros
+             */
+            known: boolean;
+            store: components["schemas"]["BriefStoreOut"] | null;
+            /**
+             * Tier
+             * @description the public evidence tier: no_reports | under_review | under_final_review | resolved | disputed | single_report | multiple_reports | corroborated
+             */
+            tier: string;
+            facts: components["schemas"]["BriefFactsOut"];
+            /**
+             * Link Unresolved
+             * @description a share / short link we could not match: ask for the page address (known: false does not mean 'nothing on record')
+             */
+            link_unresolved: boolean;
+        };
         /**
          * StoreCardFactsOut
          * @description The same facts as a store lookup, in short. Facts, never a verdict.
@@ -11008,6 +22581,37 @@ export interface components {
             facts: components["schemas"]["StoreCardFactsOut"];
             viewer: components["schemas"]["StoreViewerOut"];
         };
+        /** StoreCloseIn */
+        StoreCloseIn: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /**
+             * Code
+             * @description the 6-digit code texted to the owner
+             */
+            code: string;
+            /**
+             * Name
+             * @description the store's name, typed again (case and spaces are ignored)
+             */
+            name: string;
+        };
+        /** StoreCloseStartOut */
+        StoreCloseStartOut: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /** StoreCommunityOut */
         StoreCommunityOut: {
             community: components["schemas"]["CommunityRefOut"];
@@ -11036,6 +22640,13 @@ export interface components {
              * @default []
              */
             zones: components["schemas"]["DeliveryZoneIO-Input"][];
+            /**
+             * Parcel Supplements
+             * @default {}
+             */
+            parcel_supplements: {
+                [key: string]: number | string;
+            };
         };
         /** StoreDeliveryOut */
         StoreDeliveryOut: {
@@ -11059,6 +22670,13 @@ export interface components {
              * @default []
              */
             zones: components["schemas"]["DeliveryZoneIO-Output"][];
+            /**
+             * Parcel Supplements
+             * @default {}
+             */
+            parcel_supplements: {
+                [key: string]: string;
+            };
             /** Updated At */
             updated_at?: string | null;
         };
@@ -11174,6 +22792,24 @@ export interface components {
             answered: number;
             /** Settled */
             settled: number;
+            /** Profile Id */
+            profile_id?: string | null;
+            /**
+             * Name
+             * @description the name the public disputes show: its own, else its handle
+             */
+            name?: string | null;
+        };
+        /**
+         * StoreFollowIn
+         * @description Optional body of `PUT /stores/{profile_id}/follow` (SPG-3).
+         */
+        StoreFollowIn: {
+            /**
+             * Notify Products
+             * @description me prévenir des nouveaux produits: true = a notice when the store puts a product online; false = no notice; left out = unchanged (off for a new follow)
+             */
+            notify_products?: boolean | null;
         };
         /** StoreFollowOut */
         StoreFollowOut: {
@@ -11186,11 +22822,421 @@ export interface components {
             following: boolean;
             /** Followers */
             followers: number;
+            /**
+             * Notify Products
+             * @default false
+             */
+            notify_products: boolean;
         };
         /** StoreLookupIn */
         StoreLookupIn: {
             /** Url */
             url: string;
+        };
+        /** StoreNewsItemOut */
+        StoreNewsItemOut: {
+            store: components["schemas"]["HomeStoreOut"];
+            /**
+             * Kind
+             * @description a dispute went public | the store answered | both sides settled | a moderator decided
+             * @enum {string}
+             */
+            kind: "dispute_new" | "dispute_answered" | "dispute_resolved" | "dispute_decided";
+            /** Case Number */
+            case_number: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** StoreNewsOut */
+        StoreNewsOut: {
+            /**
+             * Items
+             * @description newest first
+             */
+            items: components["schemas"]["StoreNewsItemOut"][];
+        };
+        /** StoreOrderBulkIn */
+        StoreOrderBulkIn: {
+            /** Ids */
+            ids: string[];
+        };
+        /** StoreOrderBulkOut */
+        StoreOrderBulkOut: {
+            /** Confirmed */
+            confirmed: string[];
+            /** Skipped */
+            skipped: components["schemas"]["StoreOrderSkippedOut"][];
+        };
+        /** StoreOrderBuyerOut */
+        StoreOrderBuyerOut: {
+            /** Nickname */
+            nickname: string;
+        };
+        /**
+         * StoreOrderBuyerRecordOut
+         * @description Counts over the buyer's other orders, in every store: facts, never a mark or a rank.
+         */
+        StoreOrderBuyerRecordOut: {
+            /** Orders Received */
+            orders_received: number;
+            /** Orders Returned */
+            orders_returned: number;
+            /** Not Picked Up */
+            not_picked_up: number;
+            /** Went Well */
+            went_well: number;
+            /** Contested */
+            contested: number;
+        };
+        /** StoreOrderContactIn */
+        StoreOrderContactIn: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "phone" | "address";
+        };
+        /** StoreOrderContactOut */
+        StoreOrderContactOut: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "phone" | "address";
+            /** Value */
+            value: string | null;
+            /** Recipient */
+            recipient: string | null;
+            /** Phone2 */
+            phone2: string | null;
+        };
+        /** StoreOrderCountsOut */
+        StoreOrderCountsOut: {
+            /** All */
+            all: number;
+            /** To Do */
+            to_do: number;
+            /** On The Way */
+            on_the_way: number;
+            /** Done */
+            done: number;
+        };
+        /** StoreOrderDeclineIn */
+        StoreOrderDeclineIn: {
+            /**
+             * Reason
+             * @description a code of the setting `order_decline_reasons`
+             */
+            reason: string;
+        };
+        /**
+         * StoreOrderDeliveryOut
+         * @description What the delivery is; the buyer's address, name and numbers are not here (POST …/contact).
+         */
+        StoreOrderDeliveryOut: {
+            /** Mode */
+            mode: string | null;
+            /** Governorate */
+            governorate: string | null;
+            /** City */
+            city: string | null;
+            /** Note */
+            note: string | null;
+            /** Expected On */
+            expected_on: string | null;
+        };
+        /** StoreOrderDetailOut */
+        StoreOrderDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "book" | "market";
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["StoreOrderStatusNameOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
+            /**
+             * Total
+             * @description lines + delivery fee: what the courier collects (TND)
+             */
+            total: string;
+            /** Fee */
+            fee: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /** Next Action */
+            next_action: ("confirm" | "ship" | "hand_over" | "answer_how_it_went") | null;
+            /** Actions */
+            actions: string[];
+            /**
+             * Confirm By
+             * @description the order cancels itself after this
+             */
+            confirm_by: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            last_event: components["schemas"]["StoreOrderLastEventOut"] | null;
+            /** Lines */
+            lines: components["schemas"]["StoreOrderLineOut"][];
+            delivery: components["schemas"]["StoreOrderDeliveryOut"];
+            /** Steps */
+            steps: components["schemas"]["StoreOrderStepOut"][];
+            /**
+             * Note
+             * @description the store's private note
+             */
+            note: string | null;
+            tracking: components["schemas"]["StoreOrderTrackingOut"] | null;
+            how_it_went: components["schemas"]["StoreOrderHowItWentOut"];
+            /** Contact Open */
+            contact_open: boolean;
+            /** Contact Until */
+            contact_until: string | null;
+            buyer_record: components["schemas"]["StoreOrderBuyerRecordOut"] | null;
+        };
+        /**
+         * StoreOrderHowItWentOut
+         * @description REV-2: both answers show at the same time. `mine` is the store's ("tout s'est bien passé ?"),
+         *     `theirs` the buyer's ("comme sur la photo ?"), null until `shown`.
+         */
+        StoreOrderHowItWentOut: {
+            /** Mine */
+            mine: boolean | null;
+            /** Theirs */
+            theirs: boolean | null;
+            /** Shown */
+            shown: boolean;
+            /** Auto */
+            auto: boolean;
+        };
+        /** StoreOrderItemOut */
+        StoreOrderItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "book" | "market";
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["StoreOrderStatusNameOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
+            /**
+             * Total
+             * @description lines + delivery fee: what the courier collects (TND)
+             */
+            total: string;
+            /** Fee */
+            fee: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /** Next Action */
+            next_action: ("confirm" | "ship" | "hand_over" | "answer_how_it_went") | null;
+            /** Actions */
+            actions: string[];
+            /**
+             * Confirm By
+             * @description the order cancels itself after this
+             */
+            confirm_by: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            last_event: components["schemas"]["StoreOrderLastEventOut"] | null;
+        };
+        /** StoreOrderLastEventOut */
+        StoreOrderLastEventOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** StoreOrderLineOut */
+        StoreOrderLineOut: {
+            /** Id */
+            id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Name */
+            name: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Unit Price */
+            unit_price: string;
+            /** Quantity */
+            quantity: number;
+            /** Line Total */
+            line_total: string;
+            photo: components["schemas"]["StoreOrderPhotoOut"] | null;
+        };
+        /** StoreOrderLinesSummaryOut */
+        StoreOrderLinesSummaryOut: {
+            /** First Name */
+            first_name: string | null;
+            /** Count */
+            count: number;
+            photo: components["schemas"]["StoreOrderPhotoOut"] | null;
+        };
+        /** StoreOrderNoteIn */
+        StoreOrderNoteIn: {
+            /**
+             * Text
+             * @description the store's private note; empty clears it
+             */
+            text: string;
+        };
+        /** StoreOrderPackingItemOut */
+        StoreOrderPackingItemOut: {
+            /** Product Id */
+            product_id: string | null;
+            /** Name */
+            name: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Quantity */
+            quantity: number;
+            /** Orders */
+            orders: string[];
+            photo: components["schemas"]["StoreOrderPhotoOut"] | null;
+        };
+        /** StoreOrderPackingOut */
+        StoreOrderPackingOut: {
+            /** Items */
+            items: components["schemas"]["StoreOrderPackingItemOut"][];
+            /** Orders Count */
+            orders_count: number;
+            /** Units */
+            units: number;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** StoreOrderPageOut */
+        StoreOrderPageOut: {
+            /** Items */
+            items: components["schemas"]["StoreOrderItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            counts: components["schemas"]["StoreOrderCountsOut"];
+            /**
+             * To Collect
+             * @description sum of the totals of the orders on the way (TND)
+             */
+            to_collect: string;
+        };
+        /** StoreOrderPhotoOut */
+        StoreOrderPhotoOut: {
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /** StoreOrderReturnedIn */
+        StoreOrderReturnedIn: {
+            /**
+             * Note
+             * @description private to the store
+             */
+            note?: string | null;
+        };
+        /** StoreOrderShipIn */
+        StoreOrderShipIn: {
+            /** Tracking Number */
+            tracking_number?: string | null;
+            /**
+             * Carrier Code
+             * @description a carrier code (GET /api/v1/reference)
+             */
+            carrier_code?: string | null;
+        };
+        /** StoreOrderSkippedOut */
+        StoreOrderSkippedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+        };
+        /** StoreOrderStatusNameOut */
+        StoreOrderStatusNameOut: {
+            /** Fr */
+            fr: string;
+            /** Ar */
+            ar: string;
+            /** En */
+            en: string;
+        };
+        /** StoreOrderStepOut */
+        StoreOrderStepOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Note */
+            note: string | null;
+        };
+        /** StoreOrderTrackingOut */
+        StoreOrderTrackingOut: {
+            /** Tracking Number */
+            tracking_number: string | null;
+            /** Carrier Code */
+            carrier_code: string | null;
+            /** Carrier Name */
+            carrier_name: string | null;
+        };
+        /** StoreOrderWentWellIn */
+        StoreOrderWentWellIn: {
+            /**
+             * Yes
+             * @description false = a problem: the answer comes with a claim draft
+             */
+            yes: boolean;
+        };
+        /** StoreOrderWentWellOut */
+        StoreOrderWentWellOut: {
+            order: components["schemas"]["StoreOrderItemOut"];
+            /** Shown */
+            shown: boolean;
+            claim_draft: components["schemas"]["ClaimDraftOut"] | null;
         };
         /** StoreOut */
         StoreOut: {
@@ -11217,6 +23263,102 @@ export interface components {
             /** Can Follow */
             can_follow: boolean;
             posts: components["schemas"]["Page_PostCardOut_"];
+        };
+        /**
+         * StorePagePatchIn
+         * @description What the owner changes on the page. Send only the fields to change; `null` clears the layout,
+         *     the tint, the cover or the logo (the page then uses its defaults). `pinned_product_ids`: up to
+         *     `store_page_pins_max` of its own published products, in order. `showcase_blocks`: the blocks
+         *     shown, in order (codes of the blocks list); an empty list goes back to the default order.
+         */
+        StorePagePatchIn: {
+            /** Layout Code */
+            layout_code?: string | null;
+            /** Tint Code */
+            tint_code?: string | null;
+            /** Pinned Product Ids */
+            pinned_product_ids?: string[] | null;
+            /** Showcase Blocks */
+            showcase_blocks?: string[] | null;
+            /** Cover Media Id */
+            cover_media_id?: string | null;
+            /** Logo Media Id */
+            logo_media_id?: string | null;
+        };
+        /**
+         * StorePostCardOut
+         * @description A post card of the store's posts; `owner_numbers` only for the store's owner.
+         */
+        StorePostCardOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            community: components["schemas"]["CommunityRefOut"];
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Body Preview */
+            body_preview: string;
+            author: components["schemas"]["AuthorOut"];
+            /** Media */
+            media: components["schemas"]["MediaOut"][];
+            /** Media Count */
+            media_count: number;
+            /** Price */
+            price?: string | null;
+            /** Currency */
+            currency: string;
+            /** Language */
+            language: string | null;
+            /** Mentions */
+            mentions: components["schemas"]["MentionOut"][];
+            counts: components["schemas"]["PostCountsOut"];
+            viewer: components["schemas"]["PostViewerOut"];
+            ai_facts?: components["schemas"]["PostAiFactsOut"] | null;
+            /** Has Accepted Answer */
+            has_accepted_answer: boolean;
+            shared_dispute?: components["schemas"]["SharedDisputeOut"] | null;
+            shared_product?: components["schemas"]["SharedProductOut"] | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Status */
+            status: string;
+            /** @description the store's owner only */
+            owner_numbers?: components["schemas"]["PostOwnerNumbersOut"] | null;
+        };
+        /**
+         * StoreProductsOut
+         * @description A page of the store's products as Marché cards. `groups`: with `group=month`, the timeline
+         *     (months, newest first, over every product the search finds); `categories`: the categories of
+         *     the products the search finds, with their counts.
+         */
+        StoreProductsOut: {
+            /** Items */
+            items: components["schemas"]["MarketCardOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Groups */
+            groups: components["schemas"]["MonthGroupOut"][] | null;
+            /** Categories */
+            categories: components["schemas"]["CategoryCountOut"][];
         };
         /** StoreProfileOut */
         StoreProfileOut: {
@@ -11278,6 +23420,140 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * StoreSavesWeekOut
+         * @description Chez vous: how many times the store's own products were saved in the last 7 days (Tunis
+         *     days, today included). Counts only, never who.
+         */
+        StoreSavesWeekOut: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Saves */
+            saves: number;
+            /**
+             * By Product
+             * @description most saved first
+             */
+            by_product: components["schemas"]["StoreSavesWeekProductOut"][];
+        };
+        /** StoreSavesWeekProductOut */
+        StoreSavesWeekProductOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Saves */
+            saves: number;
+        };
+        /**
+         * StoreSettingsOut
+         * @description A store's settings: where the store stands, the switches of its settings page, the modes of
+         *     its delivery, its own business number. Facts only.
+         */
+        StoreSettingsOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             * @description the store's profile id (business number routes)
+             */
+            profile_id: string;
+            /**
+             * Slug
+             * @description its public page: /stores/<slug> (null before it opened)
+             */
+            slug: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_preparation" | "open" | "paused" | "closed";
+            /**
+             * Paused At
+             * @description since when it is paused (status `paused`)
+             */
+            paused_at: string | null;
+            /**
+             * Closed At
+             * @description when it closed (status `closed`)
+             */
+            closed_at: string | null;
+            /**
+             * Reopen Until
+             * @description the last moment the owner can reopen it (status `closed`: closed_at + `store_reopen_days`)
+             */
+            reopen_until: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Verification Kind
+             * @description `social`: verified by a code on its page elsewhere; `native`: born on TrustLinkTN
+             * @enum {string}
+             */
+            verification_kind: "social" | "native";
+            /**
+             * Sells
+             * @description the categories of its published products
+             */
+            sells: components["schemas"]["CodeNameOut"][];
+            /**
+             * Show Phone Without Click
+             * @description its business number is on its public page without a click
+             */
+            show_phone_without_click: boolean;
+            /**
+             * Public Questions
+             * @description anyone can ask a question under its products (off: a private question)
+             */
+            public_questions: boolean;
+            /**
+             * Daily Summary
+             * @description the morning summary
+             */
+            daily_summary: boolean;
+            /**
+             * Pickup
+             * @description the delivery mode `pickup` is on
+             */
+            pickup: boolean;
+            /**
+             * Own Delivery
+             * @description the delivery mode `own` is on
+             */
+            own_delivery: boolean;
+            /**
+             * Business Phone
+             * @description its own SMS-confirmed business number, E.164 (never the owner's phone)
+             */
+            business_phone: string | null;
+        };
+        /**
+         * StoreSettingsPatchIn
+         * @description Send only the switches to change (a switch left out stays as it is).
+         */
+        StoreSettingsPatchIn: {
+            /** Show Phone Without Click */
+            show_phone_without_click?: boolean | null;
+            /** Public Questions */
+            public_questions?: boolean | null;
+            /** Daily Summary */
+            daily_summary?: boolean | null;
+            /**
+             * Pickup
+             * @description turns the delivery mode `pickup` on / off
+             */
+            pickup?: boolean | null;
+            /**
+             * Own Delivery
+             * @description turns the delivery mode `own` on / off
+             */
+            own_delivery?: boolean | null;
+        };
         /** StoreSetupOut */
         StoreSetupOut: {
             /** Kind */
@@ -11299,6 +23575,11 @@ export interface components {
             /** Page Url */
             page_url?: string | null;
         };
+        /** StoreSlugOut */
+        StoreSlugOut: {
+            /** Slug */
+            slug: string;
+        };
         /** StoreTypeRef */
         StoreTypeRef: {
             /** Code */
@@ -11319,10 +23600,103 @@ export interface components {
              */
             is_owner: boolean;
         };
+        /** StoreWatchItemOut */
+        StoreWatchItemOut: {
+            product: components["schemas"]["MarketCardOut"];
+            /**
+             * Price History
+             * @description oldest first: the first price, each change, today's price (at most `saved_watch_history_max` points)
+             */
+            price_history: components["schemas"]["StoreWatchPricePointOut"][];
+            nearest_own: components["schemas"]["StoreWatchNearestOut"] | null;
+        };
+        /**
+         * StoreWatchNearestOut
+         * @description The store's own published product of the same category with the closest price.
+         */
+        StoreWatchNearestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description its price now (the promotion price while it lasts)
+             */
+            price: string;
+        };
+        /**
+         * StoreWatchOut
+         * @description Prix à suivre: the products of other stores this store saved, as a buyer sees them
+         *     (nothing a buyer could not see). Newest saved first.
+         */
+        StoreWatchOut: {
+            /** Items */
+            items: components["schemas"]["StoreWatchItemOut"][];
+        };
+        /** StoreWatchPricePointOut */
+        StoreWatchPricePointOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Price */
+            price: string;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Posts */
+            posts: number;
+        };
         /** SuggestedCommunityOut */
         SuggestedCommunityOut: {
             community: components["schemas"]["CommunityOut"];
             reason: components["schemas"]["FeedReasonOut"];
+        };
+        /** SuggestedMaskOut */
+        SuggestedMaskOut: {
+            /**
+             * X
+             * @example 0.12
+             */
+            x: number;
+            /**
+             * Y
+             * @example 0.4
+             */
+            y: number;
+            /**
+             * W
+             * @example 0.3
+             */
+            w: number;
+            /**
+             * H
+             * @example 0.05
+             */
+            h: number;
+            /**
+             * Kind
+             * @description what the zone hides
+             * @enum {string}
+             */
+            kind: "face" | "phone" | "name" | "address" | "rib" | "plate" | "other";
+            /**
+             * Source
+             * @description who proposed it
+             * @enum {string}
+             */
+            source: "face_detector" | "ocr" | "ai";
+            /** Confidence */
+            confidence: number | null;
         };
         /** SuggestedStoreOut */
         SuggestedStoreOut: {
@@ -11336,6 +23710,33 @@ export interface components {
              * Format: uuid
              */
             claim_id: string;
+        };
+        /** SummaryItemOut */
+        SummaryItemOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "reviewed_claims" | "under_review" | "public_disputes" | "answered" | "settled" | "confirmed_orders" | "photos_elsewhere";
+            /** N */
+            n: number;
+        };
+        /**
+         * SwitchesIn
+         * @description Send only the switches to change.
+         */
+        SwitchesIn: {
+            /** Show Finished Orders */
+            show_finished_orders?: boolean | null;
+            /** Show Governorate */
+            show_governorate?: boolean | null;
+        };
+        /** SwitchesOut */
+        SwitchesOut: {
+            /** Show Finished Orders */
+            show_finished_orders: boolean;
+            /** Show Governorate */
+            show_governorate: boolean;
         };
         /**
          * TargetIn
@@ -11403,6 +23804,259 @@ export interface components {
             /** Mentions */
             mentions: components["schemas"]["CheckMentionOut"][];
         };
+        /** TicketCreatedOut */
+        TicketCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Target Label */
+            target_label: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TicketHistoryOut */
+        TicketHistoryOut: {
+            /** Status */
+            status: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** TicketIn */
+        TicketIn: {
+            /**
+             * Subject
+             * @description a code of GET /reference/tickets (subjects)
+             */
+            subject: string;
+            /**
+             * Reason
+             * @description a reason of that subject
+             */
+            reason: string;
+            /**
+             * Target Type
+             * @description which kind of thing, when the subject can point at several (a post, a comment, a product's comment); the subject's own kind otherwise
+             * @example comment
+             */
+            target_type?: string | null;
+            /**
+             * Target Id
+             * @description one of GET .../targets
+             */
+            target_id?: string | null;
+            /**
+             * Target Url
+             * @description a pasted link, instead of `target_id`
+             */
+            target_url?: string | null;
+            /**
+             * Body
+             * @description at least `ticket_body_min_chars` characters
+             */
+            body: string;
+            /**
+             * Evidence Ids
+             * @description proof files uploaded with POST /evidence/uploads (yours, attached nowhere)
+             */
+            evidence_ids?: string[];
+        };
+        /** TicketMessageOut */
+        TicketMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** From Staff */
+            from_staff: boolean;
+            /** Body */
+            body: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** TicketOut */
+        TicketOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Reason */
+            reason: string;
+            subject_name: components["schemas"]["NamesOut"];
+            reason_name: components["schemas"]["NamesOut"];
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["NamesOut"];
+            /** Target Label */
+            target_label: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Answer At */
+            last_answer_at: string | null;
+            /** Unread Answer */
+            unread_answer: boolean;
+            /** Body */
+            body: string;
+            /** Target Url */
+            target_url: string | null;
+            /** Can Write */
+            can_write: boolean;
+            /** Proofs */
+            proofs: components["schemas"]["TicketProofOut"][];
+            /** Messages */
+            messages: components["schemas"]["TicketMessageOut"][];
+            /** History */
+            history: components["schemas"]["TicketHistoryOut"][];
+        };
+        /** TicketPage */
+        TicketPage: {
+            /** Items */
+            items: components["schemas"]["TicketRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * TicketProofOut
+         * @description A proof file, by name only (the file stays private to its author and staff).
+         */
+        TicketProofOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /** TicketReasonRef */
+        TicketReasonRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["NamesOut"];
+        };
+        /** TicketReferenceOut */
+        TicketReferenceOut: {
+            /** Subjects */
+            subjects: components["schemas"]["TicketSubjectRef"][];
+            /** Statuses */
+            statuses: components["schemas"]["TicketStatusRef"][];
+        };
+        /** TicketReplyIn */
+        TicketReplyIn: {
+            /** Body */
+            body: string;
+        };
+        /** TicketRowOut */
+        TicketRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Reason */
+            reason: string;
+            subject_name: components["schemas"]["NamesOut"];
+            reason_name: components["schemas"]["NamesOut"];
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["NamesOut"];
+            /** Target Label */
+            target_label: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Answer At */
+            last_answer_at: string | null;
+            /** Unread Answer */
+            unread_answer: boolean;
+        };
+        /** TicketStatusRef */
+        TicketStatusRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["NamesOut"];
+            /** Open */
+            open: boolean;
+        };
+        /** TicketSubjectRef */
+        TicketSubjectRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["NamesOut"];
+            /** Target Type */
+            target_type: string | null;
+            /** Proof Required */
+            proof_required: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["TicketReasonRef"][];
+        };
+        /**
+         * TicketTargetOut
+         * @description Something the account met recently, offered as the thing a ticket is about.
+         */
+        TicketTargetOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "product" | "store" | "user" | "post" | "comment" | "rating" | "message" | "delivery_company";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sub */
+            sub: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Via */
+            via: string;
+        };
+        /** TicketTargetsOut */
+        TicketTargetsOut: {
+            /** Items */
+            items: components["schemas"]["TicketTargetOut"][];
+        };
         /** TimelineEventIn */
         TimelineEventIn: {
             /**
@@ -11463,6 +24117,133 @@ export interface components {
             /** Suggested Boxes */
             suggested_boxes: number;
         };
+        /** TodoCountsOut */
+        TodoCountsOut: {
+            /** All */
+            all: number;
+            /** Dispute */
+            dispute: number;
+            /** Orders */
+            orders: number;
+            /** Store */
+            store: number;
+        };
+        /** TodoListOut */
+        TodoListOut: {
+            /**
+             * Items
+             * @description soonest deadline first (none last), then newest
+             */
+            items: components["schemas"]["TodoOut"][];
+            /**
+             * Info
+             * @description the last days' news that needs nothing, newest first
+             */
+            info: components["schemas"]["InfoOut"][];
+            /** @description how many items, in all and per category */
+            counts: components["schemas"]["TodoCountsOut"];
+        };
+        /** TodoOut */
+        TodoOut: {
+            /**
+             * Kind
+             * @description dispute_turn: your turn in a dispute; dispute_late: a store can still answer a claim closed as not answered; dispute_proposal: the other side's open settlement to accept or refuse; dispute_evidence: a moderator asks you for more evidence; order_confirm: an order to confirm or to say it arrived (see order_status); orders_to_ship: confirmed orders not shipped yet (count); rating_unanswered: ratings without a reply (count); photo_elsewhere: an open 'photo used elsewhere' notice
+             * @enum {string}
+             */
+            kind: "dispute_turn" | "dispute_late" | "dispute_proposal" | "dispute_evidence" | "order_confirm" | "orders_to_ship" | "rating_unanswered" | "photo_elsewhere";
+            /**
+             * Category
+             * @description the filter it is under
+             * @enum {string}
+             */
+            category: "dispute" | "orders" | "store";
+            /**
+             * At
+             * Format: date-time
+             * @description when it started to wait for you
+             */
+            at: string;
+            /**
+             * Deadline
+             * @description until when (the other items have none)
+             */
+            deadline: string | null;
+            /**
+             * Started At
+             * @description when that clock started (for the ring)
+             */
+            started_at: string | null;
+            /** Claim Id */
+            claim_id: string | null;
+            /**
+             * Case Number
+             * @description the public code, while the dispute is public
+             */
+            case_number: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Order Reference */
+            order_reference: string | null;
+            /**
+             * Rating Id
+             * @description the newest rating without a reply
+             */
+            rating_id: string | null;
+            /** @description the store it is about: the reported store, the order's store, the store where your photo appears. null for a delivery company or a number */
+            store: components["schemas"]["HomeStoreOut"] | null;
+            /**
+             * Title
+             * @description a dispute's title, an order's first item
+             */
+            title: string | null;
+            quote: components["schemas"]["TodoQuoteOut"] | null;
+            /**
+             * Count
+             * @description orders_to_ship, rating_unanswered: how many
+             */
+            count: number | null;
+            /**
+             * Order Status
+             * @description order_confirm: pending_confirmation (confirm it) | shipped | delivered (say whether it arrived)
+             */
+            order_status: string | null;
+            /**
+             * Amount
+             * @description order_confirm: the order's total
+             */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Notification Id
+             * @description photo_elsewhere: mark this notification read to close the item
+             */
+            notification_id: string | null;
+        };
+        /**
+         * TodoQuoteOut
+         * @description The other side's last entry the reader may read (shortened, see setting home_quote_chars).
+         */
+        TodoQuoteOut: {
+            /**
+             * Side
+             * @description who wrote it
+             * @enum {string}
+             */
+            side: "claimant" | "respondent";
+            /** Text */
+            text: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Proofs
+             * @description how many files it carries
+             */
+            proofs: number;
+        };
         /** TokenOut */
         TokenOut: {
             /**
@@ -11498,6 +24279,12 @@ export interface components {
              * @default false
              */
             is_new: boolean;
+            /**
+             * Deletion Cancelled
+             * @description true: this sign-in cancelled an account deletion she had asked for (told once; the app says "Votre suppression est annulée")
+             * @default false
+             */
+            deletion_cancelled: boolean;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -11523,6 +24310,14 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ToursOut */
+        ToursOut: {
+            /**
+             * Seen
+             * @description the tours this account has seen, oldest first
+             */
+            seen: string[];
+        };
         /** TranslateIn */
         TranslateIn: {
             /** Text */
@@ -11532,6 +24327,77 @@ export interface components {
              * @enum {string}
              */
             target: "ar" | "fr" | "en";
+        };
+        /**
+         * TurnOut
+         * @description Whose turn it is in the thread, until when, and what the viewer can write now.
+         *     The page shows exactly this: it decides nothing itself (services/turns.py).
+         */
+        TurnOut: {
+            /**
+             * State
+             * @description in_review (not open yet) | open | limit_reached (every turn used: a moderator decides) | closed
+             */
+            state: string;
+            /**
+             * Holder
+             * @description claimant | respondent: whose turn it is (only while open)
+             */
+            holder: string | null;
+            /**
+             * Number
+             * @description the turn the holder is on (1 = the first answer)
+             */
+            number: number | null;
+            /**
+             * Turns Per Side
+             * @description setting thread_max_rounds_per_side
+             */
+            turns_per_side: number;
+            /**
+             * Turns Used
+             * @description replies taken so far: claimant, respondent
+             */
+            turns_used: {
+                [key: string]: number;
+            };
+            /**
+             * Entries Per Turn
+             * @description 2: the reply and one ajout
+             */
+            entries_per_turn: number;
+            /**
+             * Started At
+             * @description when the holder's turn started
+             */
+            started_at: string | null;
+            /**
+             * Deadline
+             * @description until when the holder should write (a late turn is not locked: a moderator is told)
+             */
+            deadline: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Can Write
+             * @description the viewer holds the turn: they may post `allowed_entry_types[0]` (also an answer to a moderator's evidence request, or a late response)
+             */
+            can_write: boolean;
+            /**
+             * Can Add
+             * @description the viewer may post their ajout now (entry type `correction`, once per turn, usable while it is the other side's turn)
+             */
+            can_add: boolean;
+            /**
+             * Next Entry
+             * @description 1 = the viewer's next entry is the reply, 2 = the ajout, null = none
+             */
+            next_entry: number | null;
+            /**
+             * Late Reply
+             * @description writing now reopens a claim closed as Not answered
+             */
+            late_reply: boolean;
         };
         /** UploadIn */
         UploadIn: {
@@ -11671,6 +24537,18 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** ViewedOrderOut */
+        ViewedOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+        };
         /**
          * WatcherAlertOut
          * @description A platform-watcher finding (staff only). Facts and ids, never a verdict.
@@ -11746,6 +24624,43 @@ export interface components {
             /** Thumbnail */
             thumbnail: string | null;
         };
+        /** WeekStatsOut */
+        WeekStatsOut: {
+            /**
+             * From
+             * Format: date
+             * @description the first of the 7 Tunis days
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             * @description today (Africa/Tunis)
+             */
+            to: string;
+            /**
+             * Filed
+             * @description claims filed in the 7 days, every kind, counted not listed
+             */
+            filed: number;
+            /**
+             * Answers Due
+             * @description first answers whose time ran out in the 7 days
+             */
+            answers_due: number;
+            /**
+             * Answered In Time
+             * @description of answers_due, how many came in time
+             */
+            answered_in_time: number;
+            /**
+             * Resolved
+             * @description disputes settled by both sides in the 7 days
+             */
+            resolved: number;
+            /** Days */
+            days: components["schemas"]["PlatformWeekDayOut"][];
+        };
         /** WhatsAppMessageOut */
         WhatsAppMessageOut: {
             /** Message */
@@ -11780,6 +24695,42 @@ export interface components {
             ok: boolean;
             /** Detail */
             detail: string | null;
+        };
+        /** WhyOut */
+        WhyOut: {
+            /**
+             * Reasons
+             * @description recent_activity first, then the true ones
+             */
+            reasons: components["schemas"]["WhyReasonOut"][];
+        };
+        /**
+         * WhyReasonOut
+         * @description One fact that explains why a dispute is in the feed. Never a rank, never a
+         *     recommendation: the app words it from the code and the values.
+         */
+        WhyReasonOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "recent_activity" | "followed_store" | "same_platform" | "unanswered" | "resolved";
+            /**
+             * Values
+             * @description recent_activity: date (Tunis day), move (the last move: published | opening | response | rebuttal | correction | outcome); followed_store: store; same_platform: platform; unanswered: since (date); resolved: outcome, date
+             */
+            values: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * YouAndStoreOut
+         * @description The signed-in reader's own orders and disputes with this store. Private, and nothing about
+         *     other people.
+         */
+        YouAndStoreOut: {
+            orders: components["schemas"]["MyOrdersOut"];
+            disputes: components["schemas"]["MyDisputesOut"];
         };
     };
     responses: never;
@@ -12668,6 +25619,810 @@ export interface operations {
             };
         };
     };
+    getMyTours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToursOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markMyTourSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a code the app chooses ("home", "home.communities"...) */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToursOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resetMyTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a code the app chooses ("home", "home.communities"...) */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToursOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getAccountSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateAccountSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySettingsPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    startEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeStartOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeConfirmOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    startPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeStartOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    verifyPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeVerifyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    changeMyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChangeOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMySessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySessionsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    revokeMyOtherSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherSessionsRevokedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    revokeMySession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a sign-in `id` of `GET /me/sessions` */
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setMySecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityChoicesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityChoicesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listHiddenAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenAccountsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    hideAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenAccountOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    showAccountAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a nickname of `GET /me/hidden-accounts` (with or without the "@") */
+                nickname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportOut"] | null;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    requestDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportQueuedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     createEvidenceUpload: {
         parameters: {
             query?: never;
@@ -12792,6 +26547,90 @@ export interface operations {
             };
         };
     };
+    getMaskSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaskSuggestionsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setReporterMasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReporterMasksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporterMasksOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     fileClaim: {
         parameters: {
             query?: never;
@@ -12811,7 +26650,49 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClaimDetailOut"];
+                    "application/json": components["schemas"]["ClaimFiledOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    checkOpenClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenCheckOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -12889,7 +26770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClaimSummaryOut"][];
+                    "application/json": components["schemas"]["MyClaimOut"][];
                 };
             };
             /** @description Error: see `error.code` */
@@ -12927,7 +26808,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClaimSummaryOut"][];
+                    "application/json": components["schemas"]["MyClaimOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    myClaimCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimCountsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markAllClaimsSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeenAllOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markClaimSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeenOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -12994,6 +26991,126 @@ export interface operations {
             };
         };
     };
+    listClaimDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClaimDraftOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    saveClaimDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClaimDraftOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteClaimDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     lookupStore: {
         parameters: {
             query?: never;
@@ -13014,6 +27131,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LookupOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    shareStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -13136,6 +27295,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarrierOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    myChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyChecksOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    forgetCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sharedReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the share code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReportOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -13466,6 +27742,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RedactionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideReporterMasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReporterMasksDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporterMasksDecisionOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -14461,6 +28781,8 @@ export interface operations {
             query: {
                 /** @description governorates code */
                 governorate: string;
+                /** @description a product's parcel size (parcel_sizes code): its supplement is added */
+                parcel_size?: string | null;
             };
             header?: never;
             path: {
@@ -14515,6 +28837,3507 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreReferenceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyProducts: {
+        parameters: {
+            query?: {
+                /** @description a product status, or `sold_out` (every cell at 0) */
+                status?: string | null;
+                /** @description a category code */
+                category?: string | null;
+                /** @description part of a name, or a hashtag */
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setMyProductVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductVariantsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    publishMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProductPublishIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    pauseMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resumeMyProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    addMyProductPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    orderMyProductPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPhotoOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeMyProductPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyProductEvents: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEventPage"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStoreOrders: {
+        parameters: {
+            query?: {
+                /** @description where the order sits */
+                tab?: "all" | "to_do" | "on_the_way" | "done";
+                /** @description an order number, a product, a buyer */
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreOrdersPacking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderPackingOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    confirmStoreOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderBulkOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderDetailOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    confirmStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    declineStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderDeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    shipStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderShipIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deliverStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    returnStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderReturnedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    notPickedUpStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putStoreOrderNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    answerStoreOrderWentWell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderWentWellIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderWentWellOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    displayStoreOrderContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderContactOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    myConversations: {
+        parameters: {
+            query?: {
+                /** @description all | orders | questions | unread | todo (a store: the buyer wrote last) */
+                filter?: "all" | "orders" | "questions" | "unread" | "todo";
+                /** @description a product, an order reference, the other side's name */
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    openConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationOpenIn"];
+            };
+        };
+        responses: {
+            /** @description the conversation already existed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    readConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: {
+                /** @description `next_before` of the page after */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationStreamOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listReadyReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyRepliesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    addReadyReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadyReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyReplyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeReadyReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    changeReadyReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadyReplyPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyReplyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getCatalogueReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReferenceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listProductsToReview: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReviewPage"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideProductReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeProductAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getTicketReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketReferenceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    suggestTicketTargets: {
+        parameters: {
+            query: {
+                /** @description a subject code */
+                subject: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTargetsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyTickets: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPage"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sendTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketCreatedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    replyToMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketMessageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markMyTicketRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listTicketsForStaff: {
+        parameters: {
+            query?: {
+                /** @description a status code, or `open` (every status still open) */
+                status?: string | null;
+                subject?: string | null;
+                assigned?: ("me" | "none") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTicketPage"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getTicketForStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTicketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    answerTicketAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketMessageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setTicketStatusAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffStatusOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    assignTicketAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StaffAssignIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeConversationMessageAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageRemoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRemoveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMarketProducts: {
+        parameters: {
+            query?: {
+                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                /** @description items per page (default: the setting market_page_size) */
+                limit?: number | null;
+                category?: string | null;
+                /** @description a product type */
+                type?: string | null;
+                condition?: string | null;
+                price_min?: number | string | null;
+                price_max?: number | string | null;
+                /** @description a size code, in stock */
+                size?: string | null;
+                /** @description a colour code, in stock */
+                colour?: string | null;
+                in_stock?: boolean;
+                /** @description a store's profile id */
+                store?: string | null;
+                store_type?: string | null;
+                /** @description a hashtag: any spelling of it */
+                hashtag?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMarketRecent: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRecentOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    searchMarket: {
+        parameters: {
+            query: {
+                q: string;
+                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                /** @description items per page (default: the setting market_page_size) */
+                limit?: number | null;
+                category?: string | null;
+                /** @description a product type */
+                type?: string | null;
+                condition?: string | null;
+                price_min?: number | string | null;
+                price_max?: number | string | null;
+                /** @description a size code, in stock */
+                size?: string | null;
+                /** @description a colour code, in stock */
+                colour?: string | null;
+                in_stock?: boolean;
+                /** @description a store's profile id */
+                store?: string | null;
+                store_type?: string | null;
+                /** @description a hashtag: any spelling of it */
+                hashtag?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    searchMarketByPhoto: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketPhotoSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPhotoSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMarketProduct: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    saveMarketProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSaveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unsaveMarketProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSaveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyMarketGovernorate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketGovernorateOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setMyMarketGovernorate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketGovernorateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketGovernorateOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    clearMyMarketGovernorate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketGovernorateOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putMarketAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarketAlertIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketAlertsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteMarketAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarketAlertIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketAlertsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyProductAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketAlertCountsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMarketComments: {
+        parameters: {
+            query?: {
+                filter?: "all" | "questions" | "buyers";
+                sort?: "best" | "new";
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCommentsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createMarketComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketCommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCommentOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteMarketComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    editMarketComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketCommentPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCommentOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    upvoteMarketComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCommentReactionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeMarketCommentUpvote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketCommentReactionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMarketReports: {
+        parameters: {
+            query?: {
+                status?: "open" | "actioned" | "dismissed";
+                target_type?: ("pcomment" | "product") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MarketReportItemOut_"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMarketReportCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_type: "pcomment" | "product";
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketReportItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideMarketReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_type: "pcomment" | "product";
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketDecisionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyBasket: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery is computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    addToBasket: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery is computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasketLineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeBasketLine: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery is computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    changeBasketLine: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery is computed for it (default: the one kept with PUT /me/market/governorate, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasketLinePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    placeMarketOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOrderOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    cancelMyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOrderOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    answerAsPictured: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsPicturedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsPicturedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    contestMyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketOrderOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -17049,6 +34872,10 @@ export interface operations {
     listMyOrders: {
         parameters: {
             query?: {
+                /** @description all, or one group: to_do (waits for you), on_the_way, done */
+                tab?: "all" | "to_do" | "on_the_way" | "done";
+                /** @description a product, a store or an order number */
+                q?: string | null;
                 /** @description page: the created_at of the last order you have */
                 before?: string | null;
                 limit?: number;
@@ -17066,6 +34893,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyOrderOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyOrdersSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrdersSummaryOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -17576,6 +35441,669 @@ export interface operations {
             };
         };
     };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAddressesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createMyAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedAddressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAddressOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteMyAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedAddressPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAddressOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setDefaultAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAddressOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putDeliveryNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryNoteOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getPublicProfile: {
+        parameters: {
+            query?: {
+                /** @description a store reading the buyer of one of ITS confirmed orders: the answer then also carries `record`, `order` and a `watermark`, and the display is logged for her */
+                order_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description her nickname (lowercase, 3-20 characters) */
+                nickname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfileOut"] | components["schemas"]["ProfileStoreAnswerOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listPublicProfilePosts: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description her nickname (lowercase, 3-20 characters) */
+                nickname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PostCardOut_"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listPublicProfileReviews: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description her nickname (lowercase, 3-20 characters) */
+                nickname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileReviewPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listPublicProfileCommunities: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description her nickname (lowercase, 3-20 characters) */
+                nickname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CommunityOut_"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyRecordViews: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordViewPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     listPublicStoreRatings: {
         parameters: {
             query: {
@@ -17962,6 +36490,1929 @@ export interface operations {
                 };
                 content: {
                     "image/png": string;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreSlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSlugOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getPublicStorePage: {
+        parameters: {
+            query?: {
+                /** @description a governorate code: delivery totals on the cards are computed for it (default: the one the reader kept, else none) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description the store's short name */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStorePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStoreProducts: {
+        parameters: {
+            query?: {
+                /** @description search inside the store: every word must be in the name or the description, or be one of the product's hashtags (any spelling) */
+                q?: string | null;
+                category?: string | null;
+                sort?: "new" | "price_asc" | "price_desc" | "most_ordered";
+                /** @description month: `groups` carries the timeline (products by month) */
+                group?: "month" | null;
+                price_min?: number | string | null;
+                price_max?: number | string | null;
+                in_stock?: boolean;
+                /** @description a hashtag of the store: any spelling */
+                hashtag?: string | null;
+                /** @description a governorate code: delivery totals on the cards are computed for it (default: the one the reader kept, else none) */
+                governorate?: string | null;
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                /** @description items per page */
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description the store's short name */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStoreReviews: {
+        parameters: {
+            query?: {
+                /** @description next_cursor */
+                cursor?: string | null;
+                /** @description items per page */
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description the store's short name */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewsPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStorePageDisputes: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description the store's short name */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    patchMyStorePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePagePatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStorePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStorePostTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostTargetsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSettingsPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    pauseMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resumeMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    startStoreClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCloseStartOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    closeMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    reopenMyStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listPublicDisputes: {
+        parameters: {
+            query?: {
+                /** @description latest: all; open: waiting for an answer or answered; unanswered: no answer from the store / company yet; resolved: settled by both sides */
+                tab?: "latest" | "open" | "unanswered" | "resolved";
+                platform?: string | null;
+                state?: ("unverified" | "final_review" | "verified") | null;
+                /** @description claim type code */
+                type?: string | null;
+                /** @description store: disputes against stores; company: delivery companies */
+                against?: ("store" | "company") | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getPublicDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeThreadOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markDisputeNotInterested: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeMarkOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unmarkDisputeNotInterested: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeMarkOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    whyInFeed: {
+        parameters: {
+            query?: {
+                /** @description the platform the reader filtered the feed by (adds `same_platform`) */
+                platform?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getPublicDisputeProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+                /** @description P<number> */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStorePublicDisputes: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listCompanyPublicDisputes: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    previewPublicText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPreviewOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    followDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeFollowOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unfollowDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeFollowOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    myFollowedDisputes: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowedDisputePageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    followedDisputeSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the dispute's public code */
+                case_number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeSeenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listSavedItems: {
+        parameters: {
+            query?: {
+                /** @description one tab of the page */
+                kind?: "all" | "product" | "post" | "dispute" | "store" | "search";
+                /** @description a list id, `none` (in no list) or `all` (default) */
+                list?: string | null;
+                /** @description search inside: every word in the name or the note */
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putSavedItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description what is saved (a saved search has its own routes) */
+                type: "product" | "post" | "dispute" | "store";
+                /** @description its id; for a public dispute its case number (TL-2026-0143) */
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemProductOut"] | components["schemas"]["SavedItemPostOut"] | components["schemas"]["SavedItemDisputeOut"] | components["schemas"]["SavedItemStoreOut"] | components["schemas"]["SavedItemSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeSavedItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description what is saved (a saved search has its own routes) */
+                type: "product" | "post" | "dispute" | "store";
+                /** @description its id; for a public dispute its case number (TL-2026-0143) */
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemRemovedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markSavedSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedSeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSeenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listSavedLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createSavedList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedListIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteSavedList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListRemovedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateSavedList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedListPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedListOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMySavedSearches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySavedSearchesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createMySavedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySavedSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySavedSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    deleteMySavedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMySavedSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySavedSearchPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySavedSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMySavedWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreWatchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreSavesWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSavesWeekOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyTodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoListOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyDeadlines: {
+        parameters: {
+            query?: {
+                /** @description how many days, today included */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeadlinesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getWeekStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekStatsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getFollowedStoresNews: {
+        parameters: {
+            query?: {
+                /** @description how far back */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreNewsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreBrief: {
+        parameters: {
+            query: {
+                /** @description a store link (never a number) */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBriefOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -18413,6 +38864,49 @@ export interface operations {
             };
         };
     };
+    listCommunitySubjects: {
+        parameters: {
+            query?: {
+                /** @description one community's slug (default: all) */
+                community?: string | null;
+                /** @description at most community_subjects_max_days */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     getCommunity: {
         parameters: {
             query?: never;
@@ -18676,7 +39170,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommunityOut"][];
+                    "application/json": components["schemas"]["MyCommunityOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyCommunitiesForYou: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForYouOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -19078,6 +39610,86 @@ export interface operations {
             };
         };
     };
+    followPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostFollowOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unfollowPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostFollowOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     getComment: {
         parameters: {
             query?: {
@@ -19448,6 +40060,50 @@ export interface operations {
             };
         };
     };
+    maskMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MediaMaskIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     listMySavedPosts: {
         parameters: {
             query?: {
@@ -19574,10 +40230,628 @@ export interface operations {
             };
         };
     };
+    proposeCommunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyCommunityProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listCommunityProposals: {
+        parameters: {
+            query?: {
+                status?: "pending" | "accepted" | "refused" | "all";
+                /** @description next_cursor of the last page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminProposalOut_"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideCommunityProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProposalOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listCommunityAnimateurs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurRowOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    nameCommunityAnimateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnimateurIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurRowOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeCommunityAnimateur: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                community_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    pinPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unpinPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    pinComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unpinComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    animateurHidePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnimateurHideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurHideOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    animateurRestorePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurHideOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    animateurHideComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnimateurHideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurHideOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    animateurRestoreComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimateurHideOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     listFeed: {
         parameters: {
             query?: {
-                tab?: "for_you" | "hot" | "latest" | "top" | "most_discussed" | "unanswered" | "following";
+                tab?: "for_you" | "hot" | "latest" | "top" | "most_discussed" | "unanswered" | "following" | "shared";
                 /** @description top / most_discussed only (default: week) */
                 period?: ("day" | "week" | "month" | "all") | null;
                 /** @description community slug */
@@ -19731,6 +41005,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExplainOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getCommunityWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityWeekOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    visitCommunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityVisitOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listFeedHiddenPosts: {
+        parameters: {
+            query?: {
+                /** @description one community's slug (default: all live ones) */
+                community?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenPostOut"][];
                 };
             };
             /** @description Error: see `error.code` */
@@ -19944,7 +41339,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_PostCardOut_"];
+                    "application/json": components["schemas"]["Page_StorePostCardOut_"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -19976,7 +41371,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StoreFollowIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -20299,7 +41698,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "open" | "actioned" | "dismissed";
-                source?: ("user" | "ai") | null;
+                source?: ("user" | "ai" | "animateur") | null;
                 target_type?: ("post" | "comment") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;

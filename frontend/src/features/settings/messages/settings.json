@@ -1,0 +1,1049 @@
+{
+  "fr": {
+    "settings": {
+      "title": "Paramètres",
+      "kindBuyer": "réglages d'un acheteur",
+      "kindStore": "réglages d'une boutique",
+      "searchPh": "Chercher un réglage",
+      "searchNone": "Aucun réglage ne correspond.",
+      "navAria": "Les sections des paramètres",
+      "autosave": "Tout s'enregistre tout seul.",
+      "sections": {
+        "account": {
+          "title": "Compte",
+          "sub": "Qui vous êtes, et comment vous vous connectez."
+        },
+        "privacy": {
+          "title": "Confidentialité",
+          "sub": "Ce que les autres voient de vous."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "sub": "Ce qui vous prévient, et où."
+        },
+        "delivery": {
+          "title": "Livraison",
+          "sub": "Vos adresses, pour commander plus vite."
+        },
+        "security": {
+          "title": "Sécurité",
+          "sub": "Vos appareils et vos connexions."
+        },
+        "tickets": {
+          "title": "Mes tickets",
+          "sub": "Vos messages aux modérateurs, et leurs réponses."
+        },
+        "help": {
+          "title": "Aide",
+          "sub": "Les réponses aux questions qu'on pose le plus."
+        }
+      },
+      "lines": {
+        "account": {
+          "nickname": "Pseudo",
+          "fullName": "Nom complet",
+          "email": "Adresse e-mail",
+          "phone": "Numéro de téléphone",
+          "password": "Mot de passe",
+          "language": "Langue",
+          "look": "Apparence, mode clair ou sombre"
+        },
+        "privacy": {
+          "finished": "Montrer mes commandes terminées",
+          "governorate": "Montrer mon gouvernorat",
+          "looked": "Qui a regardé ma fiche"
+        },
+        "notifications": {
+          "groups": "Ce qui me prévient, appli, WhatsApp, e-mail",
+          "quiet": "Heures calmes, la nuit"
+        },
+        "delivery": {
+          "addresses": "Mes adresses de livraison",
+          "phone2": "Un deuxième numéro pour le livreur",
+          "note": "Le mot pour le livreur"
+        },
+        "security": {
+          "devices": "Appareils connectés, déconnecter",
+          "alert": "Me prévenir à chaque nouvelle connexion",
+          "lastSignIn": "Dernière connexion"
+        },
+        "tickets": {
+          "tickets": "Mes tickets, réponses des modérateurs",
+          "newTicket": "Nouveau ticket, contacter un modérateur"
+        },
+        "help": {
+          "help": "Aide, questions fréquentes"
+        }
+      },
+      "card": {
+        "k": "Carte du compte",
+        "buyer": "Compte acheteur",
+        "store": "Compte boutique",
+        "score": "{n} sur 4",
+        "missing": "Il manque : {what}",
+        "allDone": "Votre compte est bien protégé.",
+        "checks": {
+          "phone": {
+            "on": "Numéro confirmé",
+            "off": "Numéro à confirmer",
+            "short": "le numéro"
+          },
+          "password": {
+            "on": "Mot de passe",
+            "off": "Pas de mot de passe",
+            "short": "un mot de passe"
+          },
+          "alert": {
+            "on": "Alerte de connexion",
+            "off": "Pas d'alerte de connexion",
+            "short": "l'alerte de connexion"
+          },
+          "email": {
+            "on": "E-mail confirmé",
+            "off": "E-mail à confirmer",
+            "short": "e-mail confirmé"
+          }
+        }
+      },
+      "account": {
+        "change": "Modifier",
+        "add": "Ajouter",
+        "show": "Voir",
+        "hide": "Masquer",
+        "save": "Enregistrer",
+        "saved": "Enregistré.",
+        "failed": "Le changement n'a pas été enregistré.",
+        "nickname": {
+          "k": "Pseudo",
+          "sub": "Public et unique. Il se change sur votre profil.",
+          "new": "Nouveau pseudo",
+          "rule": "Une fois tous les 30 jours.",
+          "after": "Prochain changement possible le {date}."
+        },
+        "fullName": {
+          "k": "Nom complet",
+          "sub": "Privé : il n'est jamais affiché, à personne."
+        },
+        "email": {
+          "k": "Adresse e-mail",
+          "sub": "Privée. Elle sert à retrouver votre compte.",
+          "toConfirm": "à confirmer",
+          "new": "Nouvelle adresse",
+          "hint": "Elle change quand vous cliquez sur le lien reçu.",
+          "sent": "Un lien de confirmation est parti à cette adresse.",
+          "code": "Le code reçu par e-mail",
+          "codeHint": "Six chiffres, dans le même e-mail que le lien.",
+          "confirmed": "Votre adresse est confirmée.",
+          "linkFailed": "Ce lien ne marche plus : demandez un nouvel e-mail."
+        },
+        "phone": {
+          "k": "Numéro de téléphone",
+          "sub": "Il sert à vous connecter. Personne ne le voit, sauf une boutique pendant une commande.",
+          "confirmed": "confirmé par SMS",
+          "new": "Nouveau numéro",
+          "sendCode": "Recevoir le code",
+          "code": "Code reçu par SMS",
+          "confirm": "Confirmer",
+          "oldTold": "Votre ancien numéro reçoit un SMS pour le prévenir.",
+          "failed": "Le numéro n'a pas changé.",
+          "done": "Votre numéro a changé."
+        },
+        "password": {
+          "k": "Mot de passe",
+          "changed": "Changé {when}.",
+          "none": "Pas encore de mot de passe.",
+          "current": "Mot de passe actuel",
+          "new": "Nouveau mot de passe",
+          "save": "Changer",
+          "others": "Vos autres appareils seront déconnectés.",
+          "failed": "Le mot de passe n'a pas changé.",
+          "done": "Mot de passe changé. Vos autres appareils sont déconnectés."
+        },
+        "language": "Langue",
+        "languages": {
+          "fr": {
+            "name": "Français",
+            "sentence": "Vous payez au livreur, jamais avant."
+          },
+          "ar": {
+            "name": "العربية",
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+          },
+          "en": {
+            "name": "English",
+            "sentence": "You pay the delivery person, never before."
+          }
+        },
+        "look": "Apparence",
+        "looks": {
+          "dark": "Sombre",
+          "light": "Clair"
+        }
+      },
+      "privacy": {
+        "show_finished_orders": {
+          "k": "Montrer mes commandes terminées au public",
+          "sub": "Le nombre seulement, sur votre profil. Éteint au départ."
+        },
+        "show_governorate": {
+          "k": "Montrer mon gouvernorat",
+          "sub": "À côté de votre pseudo."
+        },
+        "looked": {
+          "k": "Qui a regardé votre fiche",
+          "sub": "Chaque boutique qui a vu votre fiche, votre numéro ou votre adresse.",
+          "go": "Voir sur mon profil"
+        },
+        "never": "Votre nom complet, votre e-mail et vos litiges en détail ne sont jamais montrés au public."
+      },
+      "notifications": {
+        "k": "Ce qui vous prévient, et où",
+        "saved": "enregistré",
+        "locked": "Un litige s'affiche toujours dans l'appli",
+        "emailNeeded": "Confirmez votre e-mail pour recevoir aussi des e-mails.",
+        "channels": {
+          "app": "Appli",
+          "whatsapp": "WhatsApp",
+          "email": "E-mail"
+        },
+        "groups": {
+          "buyer": {
+            "orders": {
+              "k": "Les étapes de mes commandes",
+              "sub": "confirmée, en route, livrée"
+            },
+            "msgs": {
+              "k": "Les messages d'une boutique",
+              "sub": "autour d'une commande"
+            },
+            "disputes": {
+              "k": "Mes litiges",
+              "sub": "réponse, proposition, décision"
+            },
+            "follow": {
+              "k": "Nouveautés des boutiques suivies",
+              "sub": "un nouveau produit, une publication"
+            },
+            "stock": {
+              "k": "Retour en stock",
+              "sub": "un produit que vous attendez"
+            },
+            "replies": {
+              "k": "Réponses à mes publications",
+              "sub": "commentaires et « utile »"
+            }
+          },
+          "store": {
+            "orders": {
+              "k": "Une nouvelle commande",
+              "sub": "à confirmer sous 24 heures"
+            },
+            "msgs": {
+              "k": "Un message d'un acheteur",
+              "sub": "autour d'une commande"
+            },
+            "questions": {
+              "k": "Une question sur un produit",
+              "sub": "publique, sous le produit"
+            },
+            "reviews": {
+              "k": "Un nouvel avis",
+              "sub": "après une commande terminée"
+            },
+            "disputes": {
+              "k": "Un litige ou un signalement",
+              "sub": "réponse attendue, décision"
+            },
+            "stock": {
+              "k": "Stock bas",
+              "sub": "un produit sous son seuil"
+            },
+            "returns": {
+              "k": "Un colis retourné",
+              "sub": "refusé ou non récupéré"
+            },
+            "cash": {
+              "k": "Le reversement du livreur",
+              "sub": "l'argent des commandes livrées"
+            }
+          }
+        },
+        "quiet": {
+          "k": "Heures calmes",
+          "text": "{n} heures sans WhatsApp ni e-mail. Tout vous attend au réveil, dans l'appli.",
+          "off": "WhatsApp et e-mail peuvent arriver à toute heure.",
+          "start": "Début",
+          "end": "Fin",
+          "minus": "Une heure plus tôt",
+          "plus": "Une heure plus tard"
+        }
+      },
+      "delivery": {
+        "k": "Vos adresses",
+        "labelK": "Livraison",
+        "default": "par défaut",
+        "noLabel": "Adresse",
+        "makeDefault": "Par défaut",
+        "remove": "Retirer",
+        "add": "Ajouter une adresse",
+        "failed": "Le changement n'a pas été enregistré.",
+        "form": {
+          "label": "Nom (Maison, Travail…)",
+          "recipient": "Pour qui",
+          "address": "Adresse",
+          "city": "Ville",
+          "phone2": "Deuxième numéro pour le livreur (facultatif)",
+          "governorate": "Gouvernorat",
+          "save": "Enregistrer",
+          "cancel": "Annuler"
+        },
+        "note": {
+          "k": "Le mot pour le livreur",
+          "sub": "Ajouté d'office à vos commandes ; vous pouvez le changer à chaque fois.",
+          "choices": {
+            "none": "Aucun",
+            "after_17": "Après 17 h",
+            "call_first": "Appeler avant"
+          },
+          "values": {
+            "after_17": "Livrer après 17 h, s'il vous plaît.",
+            "call_first": "Appelez-moi avant de passer, s'il vous plaît."
+          }
+        }
+      },
+      "security": {
+        "devices": "Appareils connectés",
+        "revokeOthers": "Déconnecter partout ailleurs",
+        "deviceName": "{browser} sur {system}",
+        "now": "maintenant",
+        "thisDevice": "cet appareil",
+        "revoke": "Déconnecter",
+        "unknown": "Un appareil que vous ne reconnaissez pas ? Déconnectez-le, puis changez votre mot de passe.",
+        "alert": {
+          "k": "Me prévenir à chaque nouvelle connexion",
+          "sub": "Un message quand un appareil inconnu se connecte."
+        },
+        "last": {
+          "k": "Dernière connexion",
+          "sub": "Depuis cet appareil."
+        }
+      },
+      "tickets": {
+        "filters": {
+          "all": "Tous",
+          "open": "En cours",
+          "handled": "Traités"
+        },
+        "new": "Nouveau ticket",
+        "none": "Aucun ticket pour l'instant. « Contacter un modérateur » dans le menu de votre compte en ouvre un.",
+        "newAnswer": "nouvelle réponse",
+        "you": "Vous",
+        "moderator": "Modérateur",
+        "addPh": "Ajouter une précision",
+        "send": "Envoyer"
+      },
+      "help": {
+        "intro": "Les questions qu'on pose le plus. L'assistant répond aussi, en bas à droite de chaque page.",
+        "howWeVerify": "Comment on vérifie"
+      }
+    }
+  },
+  "ar": {
+    "settings": {
+      "title": "الإعدادات",
+      "kindBuyer": "إعدادات مشترٍ",
+      "kindStore": "إعدادات متجر",
+      "searchPh": "البحث عن إعداد",
+      "searchNone": "لا يوجد إعداد مطابق.",
+      "navAria": "أقسام الإعدادات",
+      "autosave": "كل شيء يُحفظ تلقائيًا.",
+      "sections": {
+        "account": {
+          "title": "الحساب",
+          "sub": "من أنت، وكيف تدخل."
+        },
+        "privacy": {
+          "title": "الخصوصية",
+          "sub": "ما يراه الآخرون منك."
+        },
+        "notifications": {
+          "title": "الإشعارات",
+          "sub": "ما ينبّهك، وأين."
+        },
+        "delivery": {
+          "title": "التوصيل",
+          "sub": "عناوينك، لتطلب أسرع."
+        },
+        "security": {
+          "title": "الأمان",
+          "sub": "أجهزتك ودخولك."
+        },
+        "tickets": {
+          "title": "تذاكري",
+          "sub": "رسائلك إلى المشرفين وردودهم."
+        },
+        "help": {
+          "title": "مساعدة",
+          "sub": "أجوبة الأسئلة الأكثر تكرارًا."
+        }
+      },
+      "lines": {
+        "account": {
+          "nickname": "الاسم المستعار",
+          "fullName": "الاسم الكامل",
+          "email": "البريد الإلكتروني",
+          "phone": "رقم الهاتف",
+          "password": "كلمة السر",
+          "language": "اللغة",
+          "look": "المظهر، فاتح أو داكن"
+        },
+        "privacy": {
+          "finished": "إظهار طلباتي المنتهية",
+          "governorate": "إظهار ولايتي",
+          "looked": "من اطّلع على بطاقتي"
+        },
+        "notifications": {
+          "groups": "ما ينبّهني، التطبيق، واتساب، البريد",
+          "quiet": "ساعات الهدوء، الليل"
+        },
+        "delivery": {
+          "addresses": "عناوين التوصيل",
+          "phone2": "رقم ثانٍ لعون التوصيل",
+          "note": "كلمة لعون التوصيل"
+        },
+        "security": {
+          "devices": "الأجهزة المتصلة، قطع الاتصال",
+          "alert": "إعلامي بكل دخول جديد",
+          "lastSignIn": "آخر دخول"
+        },
+        "tickets": {
+          "tickets": "تذاكري، ردود المشرفين",
+          "newTicket": "تذكرة جديدة، التواصل مع مشرف"
+        },
+        "help": {
+          "help": "مساعدة، أسئلة شائعة"
+        }
+      },
+      "card": {
+        "k": "بطاقة الحساب",
+        "buyer": "حساب مشترٍ",
+        "store": "حساب متجر",
+        "score": "{n} من 4",
+        "missing": "ينقص: {what}",
+        "allDone": "حسابك محميّ جيدًا.",
+        "checks": {
+          "phone": {
+            "on": "رقم مؤكَّد",
+            "off": "رقم للتأكيد",
+            "short": "الرقم"
+          },
+          "password": {
+            "on": "كلمة سر",
+            "off": "لا كلمة سر",
+            "short": "كلمة سر"
+          },
+          "alert": {
+            "on": "تنبيه الدخول",
+            "off": "لا تنبيه دخول",
+            "short": "تنبيه الدخول"
+          },
+          "email": {
+            "on": "بريد مؤكَّد",
+            "off": "بريد للتأكيد",
+            "short": "بريد مؤكَّد"
+          }
+        }
+      },
+      "account": {
+        "change": "تعديل",
+        "add": "إضافة",
+        "show": "إظهار",
+        "hide": "إخفاء",
+        "save": "حفظ",
+        "saved": "تمّ الحفظ.",
+        "failed": "لم يُحفظ التغيير.",
+        "nickname": {
+          "k": "الاسم المستعار",
+          "sub": "عام وفريد. يُغيَّر من ملفك.",
+          "new": "اسم مستعار جديد",
+          "rule": "مرة كل 30 يومًا.",
+          "after": "التغيير التالي ممكن يوم {date}."
+        },
+        "fullName": {
+          "k": "الاسم الكامل",
+          "sub": "خاص: لا يُعرض أبدًا لأحد."
+        },
+        "email": {
+          "k": "البريد الإلكتروني",
+          "sub": "خاص. يُستعمل لاسترجاع حسابك.",
+          "toConfirm": "للتأكيد",
+          "new": "عنوان جديد",
+          "hint": "يتغيّر عند النقر على الرابط المُرسل.",
+          "sent": "أُرسل رابط تأكيد إلى هذا العنوان.",
+          "code": "الرمز المستلم بالبريد",
+          "codeHint": "ستة أرقام، في نفس الرسالة مع الرابط.",
+          "confirmed": "تأكّد عنوانك.",
+          "linkFailed": "هذا الرابط لم يعد صالحًا: اطلب رسالة جديدة."
+        },
+        "phone": {
+          "k": "رقم الهاتف",
+          "sub": "يُستعمل للدخول. لا يراه أحد، إلا متجر أثناء طلب.",
+          "confirmed": "مؤكَّد بالرسالة",
+          "new": "رقم جديد",
+          "sendCode": "استلام الرمز",
+          "code": "الرمز المستلم",
+          "confirm": "تأكيد",
+          "oldTold": "يتلقّى رقمك القديم رسالة لإعلامه.",
+          "failed": "لم يتغيّر الرقم.",
+          "done": "تغيّر رقمك."
+        },
+        "password": {
+          "k": "كلمة السر",
+          "changed": "تغيّرت {when}.",
+          "none": "لا كلمة سر بعد.",
+          "current": "كلمة السر الحالية",
+          "new": "كلمة السر الجديدة",
+          "save": "تغيير",
+          "others": "ستُقطع أجهزتك الأخرى.",
+          "failed": "لم تتغيّر كلمة السر.",
+          "done": "تغيّرت كلمة السر. قُطعت أجهزتك الأخرى."
+        },
+        "language": "اللغة",
+        "languages": {
+          "fr": {
+            "name": "Français",
+            "sentence": "Vous payez au livreur, jamais avant."
+          },
+          "ar": {
+            "name": "العربية",
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+          },
+          "en": {
+            "name": "English",
+            "sentence": "You pay the delivery person, never before."
+          }
+        },
+        "look": "المظهر",
+        "looks": {
+          "dark": "داكن",
+          "light": "فاتح"
+        }
+      },
+      "privacy": {
+        "show_finished_orders": {
+          "k": "إظهار طلباتي المنتهية للعموم",
+          "sub": "العدد فقط، في ملفك. مُطفأ في البداية."
+        },
+        "show_governorate": {
+          "k": "إظهار ولايتي",
+          "sub": "بجانب اسمك المستعار."
+        },
+        "looked": {
+          "k": "من اطّلع على بطاقتك",
+          "sub": "كل متجر رأى بطاقتك أو رقمك أو عنوانك.",
+          "go": "عرضه في ملفي"
+        },
+        "never": "اسمك الكامل وبريدك ونزاعاتك بالتفصيل لا تُعرض أبدًا للعموم."
+      },
+      "notifications": {
+        "k": "ما ينبّهك، وأين",
+        "saved": "تمّ الحفظ",
+        "locked": "النزاع يظهر دائمًا في التطبيق",
+        "emailNeeded": "أكّد بريدك لتتلقّى الرسائل أيضًا.",
+        "channels": {
+          "app": "التطبيق",
+          "whatsapp": "واتساب",
+          "email": "البريد"
+        },
+        "groups": {
+          "buyer": {
+            "orders": {
+              "k": "مراحل طلباتي",
+              "sub": "مؤكَّد، في الطريق، مُسلَّم"
+            },
+            "msgs": {
+              "k": "رسائل متجر",
+              "sub": "حول طلب"
+            },
+            "disputes": {
+              "k": "نزاعاتي",
+              "sub": "ردّ، اقتراح، قرار"
+            },
+            "follow": {
+              "k": "جديد المتاجر المتابَعة",
+              "sub": "منتج جديد، منشور"
+            },
+            "stock": {
+              "k": "العودة إلى المخزون",
+              "sub": "منتج تنتظره"
+            },
+            "replies": {
+              "k": "الردود على منشوراتي",
+              "sub": "تعليقات و«مفيد»"
+            }
+          },
+          "store": {
+            "orders": {
+              "k": "طلب جديد",
+              "sub": "للتأكيد خلال 24 ساعة"
+            },
+            "msgs": {
+              "k": "رسالة من مشترٍ",
+              "sub": "حول طلب"
+            },
+            "questions": {
+              "k": "سؤال عن منتج",
+              "sub": "علني، تحت المنتج"
+            },
+            "reviews": {
+              "k": "تقييم جديد",
+              "sub": "بعد طلب منتهٍ"
+            },
+            "disputes": {
+              "k": "نزاع أو بلاغ",
+              "sub": "ردّ منتظر، قرار"
+            },
+            "stock": {
+              "k": "مخزون منخفض",
+              "sub": "منتج تحت حدّه"
+            },
+            "returns": {
+              "k": "طرد مُرجع",
+              "sub": "مرفوض أو غير مستلم"
+            },
+            "cash": {
+              "k": "تحويل عون التوصيل",
+              "sub": "مال الطلبات المسلَّمة"
+            }
+          }
+        },
+        "quiet": {
+          "k": "ساعات الهدوء",
+          "text": "{n} ساعات دون واتساب ولا بريد. كل شيء ينتظرك عند الاستيقاظ في التطبيق.",
+          "off": "قد يصل واتساب والبريد في أي ساعة.",
+          "start": "البداية",
+          "end": "النهاية",
+          "minus": "ساعة أبكر",
+          "plus": "ساعة أبطأ"
+        }
+      },
+      "delivery": {
+        "k": "عناوينك",
+        "labelK": "توصيل",
+        "default": "افتراضي",
+        "noLabel": "عنوان",
+        "makeDefault": "افتراضي",
+        "remove": "إزالة",
+        "add": "إضافة عنوان",
+        "failed": "لم يُحفظ التغيير.",
+        "form": {
+          "label": "الاسم (المنزل، العمل…)",
+          "recipient": "لمن",
+          "address": "العنوان",
+          "city": "المدينة",
+          "phone2": "رقم ثانٍ لعون التوصيل (اختياري)",
+          "governorate": "الولاية",
+          "save": "حفظ",
+          "cancel": "إلغاء"
+        },
+        "note": {
+          "k": "كلمة لعون التوصيل",
+          "sub": "تُضاف تلقائيًا إلى طلباتك؛ يمكنك تغييرها في كل مرة.",
+          "choices": {
+            "none": "لا شيء",
+            "after_17": "بعد الخامسة",
+            "call_first": "الاتصال قبل"
+          },
+          "values": {
+            "after_17": "التوصيل بعد الخامسة مساءً من فضلك.",
+            "call_first": "اتصل بي قبل المرور من فضلك."
+          }
+        }
+      },
+      "security": {
+        "devices": "الأجهزة المتصلة",
+        "revokeOthers": "قطع الاتصال في كل مكان آخر",
+        "deviceName": "{browser} على {system}",
+        "now": "الآن",
+        "thisDevice": "هذا الجهاز",
+        "revoke": "قطع الاتصال",
+        "unknown": "جهاز لا تعرفه؟ اقطع اتصاله ثم غيّر كلمة السر.",
+        "alert": {
+          "k": "إعلامي بكل دخول جديد",
+          "sub": "رسالة عندما يتصل جهاز مجهول."
+        },
+        "last": {
+          "k": "آخر دخول",
+          "sub": "من هذا الجهاز."
+        }
+      },
+      "tickets": {
+        "filters": {
+          "all": "الكل",
+          "open": "قيد المعالجة",
+          "handled": "عولجت"
+        },
+        "new": "تذكرة جديدة",
+        "none": "لا تذاكر بعد. «التواصل مع مشرف» في قائمة حسابك يفتح واحدة.",
+        "newAnswer": "ردّ جديد",
+        "you": "أنت",
+        "moderator": "مشرف",
+        "addPh": "إضافة توضيح",
+        "send": "إرسال"
+      },
+      "help": {
+        "intro": "الأسئلة الأكثر تكرارًا. يجيب المساعد أيضًا، أسفل كل صفحة.",
+        "howWeVerify": "كيف نتحقّق"
+      }
+    }
+  },
+  "en": {
+    "settings": {
+      "title": "Settings",
+      "kindBuyer": "a buyer's settings",
+      "kindStore": "a store's settings",
+      "searchPh": "Search a setting",
+      "searchNone": "No setting matches.",
+      "navAria": "The settings' sections",
+      "autosave": "Everything saves by itself.",
+      "sections": {
+        "account": {
+          "title": "Account",
+          "sub": "Who you are, and how you sign in."
+        },
+        "privacy": {
+          "title": "Privacy",
+          "sub": "What others see of you."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "sub": "What tells you, and where."
+        },
+        "delivery": {
+          "title": "Delivery",
+          "sub": "Your addresses, to order faster."
+        },
+        "security": {
+          "title": "Security",
+          "sub": "Your devices and sign-ins."
+        },
+        "tickets": {
+          "title": "My tickets",
+          "sub": "Your messages to the moderators, and their answers."
+        },
+        "help": {
+          "title": "Help",
+          "sub": "Answers to the questions asked most."
+        }
+      },
+      "lines": {
+        "account": {
+          "nickname": "Nickname",
+          "fullName": "Full name",
+          "email": "E-mail address",
+          "phone": "Phone number",
+          "password": "Password",
+          "language": "Language",
+          "look": "Look, light or dark mode"
+        },
+        "privacy": {
+          "finished": "Show my finished orders",
+          "governorate": "Show my governorate",
+          "looked": "Who looked at my record"
+        },
+        "notifications": {
+          "groups": "What tells me, app, WhatsApp, e-mail",
+          "quiet": "Quiet hours, at night"
+        },
+        "delivery": {
+          "addresses": "My delivery addresses",
+          "phone2": "A second number for the courier",
+          "note": "The word for the courier"
+        },
+        "security": {
+          "devices": "Connected devices, sign out",
+          "alert": "Tell me at every new sign-in",
+          "lastSignIn": "Last sign-in"
+        },
+        "tickets": {
+          "tickets": "My tickets, moderators' answers",
+          "newTicket": "New ticket, contact a moderator"
+        },
+        "help": {
+          "help": "Help, frequent questions"
+        }
+      },
+      "card": {
+        "k": "Account card",
+        "buyer": "Buyer account",
+        "store": "Store account",
+        "score": "{n} of 4",
+        "missing": "Missing: {what}",
+        "allDone": "Your account is well protected.",
+        "checks": {
+          "phone": {
+            "on": "Number confirmed",
+            "off": "Number to confirm",
+            "short": "the number"
+          },
+          "password": {
+            "on": "Password",
+            "off": "No password",
+            "short": "a password"
+          },
+          "alert": {
+            "on": "Sign-in alert",
+            "off": "No sign-in alert",
+            "short": "the sign-in alert"
+          },
+          "email": {
+            "on": "E-mail confirmed",
+            "off": "E-mail to confirm",
+            "short": "a confirmed e-mail"
+          }
+        }
+      },
+      "account": {
+        "change": "Change",
+        "add": "Add",
+        "show": "Show",
+        "hide": "Hide",
+        "save": "Save",
+        "saved": "Saved.",
+        "failed": "The change was not saved.",
+        "nickname": {
+          "k": "Nickname",
+          "sub": "Public and unique. It changes on your profile.",
+          "new": "New nickname",
+          "rule": "Once every 30 days.",
+          "after": "Next change possible on {date}."
+        },
+        "fullName": {
+          "k": "Full name",
+          "sub": "Private: never shown, to anyone."
+        },
+        "email": {
+          "k": "E-mail address",
+          "sub": "Private. It recovers your account.",
+          "toConfirm": "to confirm",
+          "new": "New address",
+          "hint": "It changes when you click the link you receive.",
+          "sent": "A confirmation link went to this address.",
+          "code": "The code received by e-mail",
+          "codeHint": "Six digits, in the same e-mail as the link.",
+          "confirmed": "Your address is confirmed.",
+          "linkFailed": "This link no longer works: ask for a new e-mail."
+        },
+        "phone": {
+          "k": "Phone number",
+          "sub": "It signs you in. Nobody sees it, except a store during an order.",
+          "confirmed": "confirmed by SMS",
+          "new": "New number",
+          "sendCode": "Get the code",
+          "code": "Code received by SMS",
+          "confirm": "Confirm",
+          "oldTold": "Your old number gets an SMS to tell it.",
+          "failed": "The number did not change.",
+          "done": "Your number changed."
+        },
+        "password": {
+          "k": "Password",
+          "changed": "Changed {when}.",
+          "none": "No password yet.",
+          "current": "Current password",
+          "new": "New password",
+          "save": "Change",
+          "others": "Your other devices will be signed out.",
+          "failed": "The password did not change.",
+          "done": "Password changed. Your other devices are signed out."
+        },
+        "language": "Language",
+        "languages": {
+          "fr": {
+            "name": "Français",
+            "sentence": "Vous payez au livreur, jamais avant."
+          },
+          "ar": {
+            "name": "العربية",
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+          },
+          "en": {
+            "name": "English",
+            "sentence": "You pay the delivery person, never before."
+          }
+        },
+        "look": "Look",
+        "looks": {
+          "dark": "Dark",
+          "light": "Light"
+        }
+      },
+      "privacy": {
+        "show_finished_orders": {
+          "k": "Show my finished orders to the public",
+          "sub": "The number only, on your profile. Off at first."
+        },
+        "show_governorate": {
+          "k": "Show my governorate",
+          "sub": "Next to your nickname."
+        },
+        "looked": {
+          "k": "Who looked at your record",
+          "sub": "Every store that saw your record, number or address.",
+          "go": "See on my profile"
+        },
+        "never": "Your full name, your e-mail and your disputes in detail are never shown to the public."
+      },
+      "notifications": {
+        "k": "What tells you, and where",
+        "saved": "saved",
+        "locked": "A dispute always shows in the app",
+        "emailNeeded": "Confirm your e-mail to get e-mails too.",
+        "channels": {
+          "app": "App",
+          "whatsapp": "WhatsApp",
+          "email": "E-mail"
+        },
+        "groups": {
+          "buyer": {
+            "orders": {
+              "k": "My orders' steps",
+              "sub": "confirmed, on the way, delivered"
+            },
+            "msgs": {
+              "k": "A store's messages",
+              "sub": "around an order"
+            },
+            "disputes": {
+              "k": "My disputes",
+              "sub": "answer, proposal, decision"
+            },
+            "follow": {
+              "k": "New from followed stores",
+              "sub": "a new product, a post"
+            },
+            "stock": {
+              "k": "Back in stock",
+              "sub": "a product you wait for"
+            },
+            "replies": {
+              "k": "Replies to my posts",
+              "sub": "comments and \"useful\""
+            }
+          },
+          "store": {
+            "orders": {
+              "k": "A new order",
+              "sub": "to confirm within 24 hours"
+            },
+            "msgs": {
+              "k": "A buyer's message",
+              "sub": "around an order"
+            },
+            "questions": {
+              "k": "A question on a product",
+              "sub": "public, under the product"
+            },
+            "reviews": {
+              "k": "A new review",
+              "sub": "after a finished order"
+            },
+            "disputes": {
+              "k": "A dispute or a report",
+              "sub": "answer expected, decision"
+            },
+            "stock": {
+              "k": "Low stock",
+              "sub": "a product under its threshold"
+            },
+            "returns": {
+              "k": "A returned parcel",
+              "sub": "refused or not picked up"
+            },
+            "cash": {
+              "k": "The courier's payout",
+              "sub": "the money of delivered orders"
+            }
+          }
+        },
+        "quiet": {
+          "k": "Quiet hours",
+          "text": "{n} hours without WhatsApp or e-mail. Everything waits for you in the app when you wake up.",
+          "off": "WhatsApp and e-mail may arrive at any hour.",
+          "start": "Start",
+          "end": "End",
+          "minus": "One hour earlier",
+          "plus": "One hour later"
+        }
+      },
+      "delivery": {
+        "k": "Your addresses",
+        "labelK": "Delivery",
+        "default": "default",
+        "noLabel": "Address",
+        "makeDefault": "Default",
+        "remove": "Remove",
+        "add": "Add an address",
+        "failed": "The change was not saved.",
+        "form": {
+          "label": "Name (Home, Work…)",
+          "recipient": "For whom",
+          "address": "Address",
+          "city": "City",
+          "phone2": "Second number for the courier (optional)",
+          "governorate": "Governorate",
+          "save": "Save",
+          "cancel": "Cancel"
+        },
+        "note": {
+          "k": "The word for the courier",
+          "sub": "Added to your orders; you can change it each time.",
+          "choices": {
+            "none": "None",
+            "after_17": "After 5 pm",
+            "call_first": "Call first"
+          },
+          "values": {
+            "after_17": "Please deliver after 5 pm.",
+            "call_first": "Please call me before coming."
+          }
+        }
+      },
+      "security": {
+        "devices": "Connected devices",
+        "revokeOthers": "Sign out everywhere else",
+        "deviceName": "{browser} on {system}",
+        "now": "now",
+        "thisDevice": "this device",
+        "revoke": "Sign out",
+        "unknown": "A device you don't know? Sign it out, then change your password.",
+        "alert": {
+          "k": "Tell me at every new sign-in",
+          "sub": "A message when an unknown device signs in."
+        },
+        "last": {
+          "k": "Last sign-in",
+          "sub": "From this device."
+        }
+      },
+      "tickets": {
+        "filters": {
+          "all": "All",
+          "open": "In progress",
+          "handled": "Handled"
+        },
+        "new": "New ticket",
+        "none": "No ticket yet. \"Contact a moderator\" in your account menu opens one.",
+        "newAnswer": "new answer",
+        "you": "You",
+        "moderator": "Moderator",
+        "addPh": "Add a detail",
+        "send": "Send"
+      },
+      "help": {
+        "intro": "The questions asked most. The assistant answers too, at the bottom of every page.",
+        "howWeVerify": "How we verify"
+      }
+    }
+  }
+}

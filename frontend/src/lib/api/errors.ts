@@ -124,9 +124,7 @@ export class ApiError extends Error {
     this.status = init.status;
     this.code = init.code;
     this.details = init.details ?? {};
-    this.fields = Array.isArray(this.details.fields)
-      ? (this.details.fields as ErrorField[])
-      : [];
+    this.fields = Array.isArray(this.details.fields) ? (this.details.fields as ErrorField[]) : [];
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
     Object.setPrototypeOf(this, new.target.prototype);
   }

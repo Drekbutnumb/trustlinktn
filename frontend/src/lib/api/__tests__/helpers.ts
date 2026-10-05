@@ -32,6 +32,7 @@ export function tokenOut(accessToken: string): components["schemas"]["TokenOut"]
     user_id: "u1",
     role: "user",
     is_new: false,
+    deletion_cancelled: false,
   };
 }
 
@@ -87,11 +88,16 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
     previous_handles: ["old.store"],
     name_changes: 1,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 2,
     answered: 1,
     settled: 1,
   },
   link_unresolved: false,
+  reports: [],
+  timeline: [],
+  since_last_check: null,
 };
 
 export type Responder = (request: Request, hit: number) => Response | Promise<Response>;

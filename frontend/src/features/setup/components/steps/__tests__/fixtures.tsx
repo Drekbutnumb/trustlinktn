@@ -219,6 +219,7 @@ export function deliveryOf(patch: Partial<DeliveryDraft> = {}): DeliveryDraft {
     south_fee: null,
     default_delay_days: null,
     zones: [],
+    parcel_supplements: {},
     ...patch,
   };
 }

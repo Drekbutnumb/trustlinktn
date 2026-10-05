@@ -9,17 +9,25 @@
   blurred copy. Changing a box after publishing re-renders the published copy at once.
 - Viewing: the reporter, the reported party and staff see the ORIGINAL (staff access is
   audited). The reported party only once the claim is past moderation (approved), and
-  only files of visible entries. Nobody else ever sees evidence. The blurred copy, if a
-  moderator made one, can be asked for with variant=redacted.
+  only files of visible entries. Nobody else ever sees the originals. The blurred copy,
+  if a moderator made one, can be asked for with variant=redacted.
+- Public disputes (claims against stores and delivery companies, services/public_disputes.py):
+  the public sees an image only as its published masked copy (redacted_key, after a
+  moderator's publish), never the original; so publishing a file of a public dispute is
+  the moderator's confirmation of its masking. Those files are in the review list until
+  then, closed disputes too.
+- The reporter's own boxes (CLM-3, services/reporter_masks.py) are a proposal: while a moderator
+  has not adopted or dismissed them (adopt_reporter_masks / dismiss_reporter_masks), the file is
+  not reviewed: it is not published from them, alone or with the claim's other files.
 - Staff who are a party to the claim are treated as a party (conflict of interest).
 """
 
 import asyncio
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
@@ -30,6 +38,8 @@ from app.services import imaging
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
+from app.services.reporter_masks import proposed as proposed_reporter_masks
+from app.services.reporter_masks import to_pixels
 
 VIEW_URL_TTL = 300
 SIMILAR_MAX_DISTANCE = 6  # of 64 bits
@@ -75,6 +85,8 @@ class EvidenceReview:
     similar: list[tuple[uuid.UUID, int]]  # other evidence with a near-identical image
     claim_id: uuid.UUID | None = None
     entry_role: str | None = None  # claimant | respondent | moderator
+    # The reporter's own boxes (shares of the image, with "decision" once a moderator decided).
+    reporter_masks: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -158,11 +170,14 @@ class RedactionService:
             similar,
             claim.id if claim else None,
             entry.role if entry else None,
+            list(ev.reporter_masks or []),
         )
 
     async def to_review(self, moderator: User, limit: int = 50) -> list[ToReview]:
-        """Evidence on open claims that the other party can't see yet, oldest first
-        (reply evidence especially: nothing else brings it to a moderator)."""
+        """Evidence without a published (masked) copy, oldest first: on open claims (reply
+        evidence especially: nothing else brings it to a moderator) and on every public
+        dispute, closed ones too (the public sees a file only as the masked copy a
+        moderator confirmed: services/public_disputes.py)."""
         suggested = (
             select(func.count())
             .where(Redaction.evidence_id == Evidence.id, Redaction.status == "suggested")
@@ -177,7 +192,14 @@ class RedactionService:
                 Evidence.status == "uploaded",
                 Evidence.redacted_key.is_(None),
                 ClaimEntry.status == "visible",
-                Claim.status.in_(OPEN_CLAIM_STATUSES),
+                or_(
+                    Claim.status.in_(OPEN_CLAIM_STATUSES),
+                    and_(
+                        Claim.case_number.is_not(None),
+                        Claim.visibility == "public",
+                        Claim.status != "removed_by_moderation",
+                    ),
+                ),
             )
             .order_by(Evidence.uploaded_at, Evidence.created_at)
             .limit(limit * 2)  # room for the ones this moderator can't review
@@ -186,6 +208,7 @@ class RedactionService:
         for ev, claim, entry, n in rows:
             if await party_role(self.s, moderator, claim) is not None:
                 continue  # conflict of interest: another moderator handles it
+            n += len(proposed_reporter_masks(ev))  # the reporter's boxes wait for a decision too
             out.append(ToReview(ev, claim.id, claim.status, entry.role, entry.entry_type, n))
             if len(out) == limit:
                 break
@@ -244,8 +267,58 @@ class RedactionService:
                 raise AppError("still processing, try again in a few seconds", code="not_processed")
             if any(b.status == "suggested" for b in await self._boxes(ev.id)):
                 raise AppError("review every suggested box first", code="unreviewed_redactions")
+            if proposed_reporter_masks(ev):
+                raise AppError(
+                    "adopt or dismiss the reporter's masks first", code="unreviewed_redactions"
+                )
         await self._publish(moderator, ev)
         return ev
+
+    async def decide_reporter_masks(
+        self, moderator: User, evidence_id: uuid.UUID, decision: str
+    ) -> list[Redaction]:
+        """The reporter's own boxes on this image (CLM-3): adopt = each becomes a confirmed box of
+        the moderator (they can still reject one with decide()), dismiss = left out. Either way
+        the proposal is decided and the file can be published. Returns the boxes created."""
+        ev = await self._evidence(evidence_id, lock=True)
+        await ensure_no_conflict(self.s, moderator, ev)
+        waiting = proposed_reporter_masks(ev)
+        if not waiting:
+            raise AppError("the reporter proposed no mask to decide", code="no_reporter_masks")
+        created: list[Redaction] = []
+        if decision == "adopt":
+            if ev.width is None or ev.height is None:
+                raise AppError("evidence not processed yet", code="not_processed")
+            now = datetime.now(UTC)
+            for b in waiting:
+                x, y, w, h = to_pixels(b, ev.width, ev.height)
+                box = Redaction(
+                    evidence_id=ev.id,
+                    source="moderator",
+                    kind="other",
+                    x=x,
+                    y=y,
+                    w=w,
+                    h=h,
+                    status="confirmed",
+                    reviewed_by=moderator.id,
+                    reviewed_at=now,
+                )
+                self.s.add(box)
+                created.append(box)
+        stamp = {"decision": "adopted" if decision == "adopt" else "dismissed"}
+        ev.reporter_masks = [
+            {**b, **stamp} if b.get("decision") is None else b for b in ev.reporter_masks or []
+        ]
+        await self.s.flush()
+        self._audit(
+            moderator,
+            f"redaction.reporter_masks.{decision}",
+            ev.id,
+            {"boxes": len(waiting)},
+        )
+        await self._refresh_published(moderator, ev)
+        return created
 
     async def publish_reviewed_for_claim(self, claim_id: uuid.UUID, actor: User) -> list[uuid.UUID]:
         """Publish every file of the claim's visible entries that is ready: processed
@@ -290,7 +363,9 @@ class RedactionService:
         )
         published, pending = [], []
         for ev in evs:
-            if _is_image(ev) and (ev.processing_status != "done" or ev.id in undecided):
+            if _is_image(ev) and (
+                ev.processing_status != "done" or ev.id in undecided or proposed_reporter_masks(ev)
+            ):
                 pending.append(ev.id)
                 continue
             await self._publish(actor, ev, auto=True)

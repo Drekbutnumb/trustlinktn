@@ -19,6 +19,7 @@ const COUNTERS: Counters = {
   orders_to_act: 2,
   store_to_do: null,
   messages_unread: null,
+  saved_unseen: 0,
 };
 
 describe("menuFor", () => {
@@ -121,8 +122,8 @@ describe("tabsFor", () => {
 });
 
 describe("account menu", () => {
-  it("has no 'Contacter un modérateur' until tickets exist", () => {
-    expect(ACCOUNT_ACTIONS.map((a) => a.id)).toEqual(["settings", "signOut"]);
+  it("has Paramètres, 'Contacter un modérateur' (the ticket window), then Se déconnecter", () => {
+    expect(ACCOUNT_ACTIONS.map((a) => a.id)).toEqual(["settings", "moderator", "signOut"]);
   });
 
   it("takes the first letter of a nickname for the avatar", () => {

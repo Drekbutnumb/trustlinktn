@@ -62,6 +62,7 @@ from app.services.community.present import Presenter
 from app.services.my_store import MyStoreRef, StoreNotVerifiedError, require_my_store
 from app.services.native_store import NativeStoreService
 from app.services.settings import get_setting
+from app.services.store_page.slugs import ensure_slug
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 HASHTAG_MIN, HASHTAG_MAX = 2, 40
@@ -298,6 +299,18 @@ class StoreDetailsService:
                     field=field,
                     old_value=to_json(old[field]),
                     new_value=to_json(value),
+                )
+            )
+        # A verified store with a name gets its page's short name now if it has none yet (kept for
+        # good: shared links, QR codes); a store opened later gets it when it opens (store_setup).
+        if ref.verified and row.name and await ensure_slug(self.s, row, ref.profile.current_handle):
+            self.s.add(
+                StoreDetailChange(
+                    profile_id=profile_id,
+                    changed_by=user.id,
+                    field="slug",
+                    old_value=None,
+                    new_value=row.slug,
                 )
             )
         await self.s.flush()

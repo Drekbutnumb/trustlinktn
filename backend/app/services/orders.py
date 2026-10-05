@@ -16,7 +16,7 @@
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
@@ -38,14 +38,10 @@ from app.services.identity.service import IdentityService
 from app.services.inbox import notify_user
 from app.services.lookup import LookupResult, LookupService
 from app.services.native_store import check_order_limit
+from app.services.order_flow import move
 from app.services.ownership import OwnershipService
+from app.services.settings import get_setting
 
-TRANSITIONS = {
-    "pending_confirmation": {"confirmed", "cancelled"},
-    "confirmed": {"shipped", "cancelled"},
-    "shipped": {"delivered", "refused", "returned"},
-    "delivered": {"returned"},
-}
 # The buyer's answer is possible once the store confirmed the order.
 RECEIVED_FROM = {"confirmed", "shipped", "delivered", "returned"}
 NOT_RECEIVED_FROM = {"confirmed", "shipped", "delivered"}
@@ -261,14 +257,12 @@ class OrderService:
         tracking_number: str | None,
     ) -> Order:
         order = await self.get_for_store(user, order_id, lock=True)
-        if status not in TRANSITIONS.get(order.status, set()):
-            raise AppError(f"can't go from {order.status} to {status}", code="invalid_transition")
-        order.status = status
+        if order.source != "book":
+            # a Marché order moves through "Ma boutique, tab Commandes" (its checks and notices)
+            raise AppError("a Marché order moves from Ma boutique", code="use_store_orders")
+        await move(self.s, order, status, actor_user_id=user.id, note=note)  # invalid_transition
         if tracking_number:
             order.tracking_number = tracking_number
-        if status == "delivered":
-            order.delivered_at = datetime.now(UTC)
-        self.s.add(OrderEvent(order_id=order.id, status=status, actor_user_id=user.id, note=note))
         await self.s.flush()
         return order
 
@@ -378,15 +372,18 @@ class OrderService:
         if order.buyer_confirmed_at is None:
             self._mark_confirmed(user, order)
             if order.status == "pending_confirmation":
-                order.status = "confirmed"
-            self.s.add(
-                OrderEvent(
-                    order_id=order.id,
-                    status=order.status,
-                    actor_user_id=user.id,
-                    note="confirmed by the buyer",
+                await move(
+                    self.s, order, "confirmed", actor_user_id=user.id, note="confirmed by the buyer"
                 )
-            )
+            else:
+                self.s.add(
+                    OrderEvent(
+                        order_id=order.id,
+                        status=order.status,
+                        actor_user_id=user.id,
+                        note="confirmed by the buyer",
+                    )
+                )
             await self.s.flush()
         return order
 
@@ -405,18 +402,17 @@ class OrderService:
         now = datetime.now(UTC)
         self._mark_confirmed(user, order)
         order.buyer_received_at = now
+        note = "received, confirmed by the buyer"
         if order.status in ("confirmed", "shipped"):
-            order.status = "delivered"
-        if order.status == "delivered" and order.delivered_at is None:
-            order.delivered_at = now
-        self.s.add(
-            OrderEvent(
-                order_id=order.id,
-                status=order.status,
-                actor_user_id=user.id,
-                note="received, confirmed by the buyer",
+            await move(self.s, order, "delivered", actor_user_id=user.id, note=note, now=now)
+        else:
+            self.s.add(
+                OrderEvent(order_id=order.id, status=order.status, actor_user_id=user.id, note=note)
             )
-        )
+        if order.source == "market" and order.access_until is None and order.delivered_at:
+            # the store may still read the buyer's contact for this order, for a while (ORD-6)
+            days = int(await get_setting(self.s, "order_contact_access_days"))
+            order.access_until = order.delivered_at + timedelta(days=days)
         await notify_user(
             self.s, order.seller_user_id, "order.received", {"order_id": str(order.id)}
         )

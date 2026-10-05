@@ -19,6 +19,7 @@ from app.services.ai import fasttrack, internal, router, teacher
 from app.services.ai.checks import run_checks
 from app.services.evidence_processing import process_evidence
 from app.services.ocr import RapidOcr, dates_in_text, fold, phones_in_text
+from app.services.public_disputes import public_state
 from app.services.trust_score import ClaimFacts, ScoreParams, compute
 from app.storage import create_s3_client
 from tests.db.test_claims import claim_body, upload
@@ -153,12 +154,13 @@ async def test_strong_claim_is_fast_tracked(api, signup, session, s3, test_bucke
     _, seller_id = await signup(SELLER)
     await established(session, buyer_id)
     claim_id = await file_with_images(api, session, s3, test_bucket, headers, evidence_images())
-    assert (await session.get(Claim, claim_id)).visibility == "pending_public"
+    assert (await session.get(Claim, claim_id)).visibility == "private"  # every claim starts so
 
     assert await analyze(session, claim_id) == "fast_tracked"
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert (claim.status, claim.visibility) == ("awaiting_response", "public")
     assert claim.fast_tracked_at and claim.reviewed_by is None and claim.response_deadline
+    assert claim.unverified_published_at is None and public_state(claim) == "final_review"
     assert claim.ai_confidence >= 0.9 and claim.ai_checks["decision"] == "fast_tracked"
     checks = {c["code"]: c["passed"] for c in claim.ai_checks["checks"]}
     assert checks["target_in_evidence"] and checks["required_evidence"]
@@ -310,7 +312,11 @@ async def test_moderator_on_the_case_blocks_fast_track(
 
 
 async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucket, no_type_model):
+    """Fast-track off: a claim whose required checks pass goes public as "Non vérifié"
+    (weight 0, a moderator's final review); with claims_publish_unverified off too, it
+    waits private for a moderator."""
     session.add(Setting(key="ai_fast_track_enabled", value=False))
+    session.add(Setting(key="claims_publish_unverified", value=False))
     await session.commit()
     headers, buyer_id = await signup(BUYER)
     await established(session, buyer_id)
@@ -318,6 +324,18 @@ async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucke
     assert await analyze(session, claim_id) == "checked"
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert claim.ai_confidence >= 0.9 and claim.status == "submitted"
+    assert public_state(claim) is None
+
+    setting = await session.get(Setting, "claims_publish_unverified")
+    setting.value = True
+    await session.commit()
+    assert await analyze(session, claim_id) == "published_unverified"
+    claim = await session.get(Claim, claim_id, populate_existing=True)
+    assert claim.status == "awaiting_response" and claim.visibility == "public"
+    assert claim.unverified_published_at and claim.fast_tracked_at is None
+    assert public_state(claim) == "unverified"
+    assert claim.ai_checks["decision"] == "published_unverified"
+    assert any("fast-track is turned off" in r for r in claim.ai_checks["reasons"])
 
 
 @pytest.fixture
@@ -412,7 +430,7 @@ async def test_pull_back(api, signup, session, s3, test_bucket, no_type_model):
         headers=headers,
     )
     assert r.status_code == 201, r.text
-    assert r.json()["visibility"] == "pending_public"
+    assert r.json()["visibility"] == "private"
     case = (await api.get(f"/api/v1/moderation/claims/{claim_id}", headers=mod)).json()
     assert case["reporter"]["dismissed"] == 0
 

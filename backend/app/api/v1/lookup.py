@@ -1,21 +1,25 @@
 """Lookup only: you must know the store link or number. Nothing here lists people."""
 
+import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from app.api.deps import CurrentUser, DbSession, RedisDep
+from app.api.deps import CurrentUser, DbSession, OptionalUser, RedisDep
 from app.core.crypto import get_crypto
+from app.services.checks import ChecksService, SinceLastCheck
 from app.services.image_match import PhotoFacts
 from app.services.lookup import (
     BuyerReport,
     CarrierSummary,
     LookupResult,
     LookupService,
+    ReportRow,
     SideFacts,
     StoreFacts,
+    TimelineEvent,
 )
 
 router = APIRouter(prefix="/api/v1/lookup", tags=["lookup"])
@@ -182,10 +186,86 @@ class StoreFactsOut(BaseModel):
     reviewed_claims: int
     answered: int  # the store replied in the thread
     settled: int  # resolved by agreement
+    # The store as TrustLinkTN names it: its page, the follow button (`PUT /stores/{profile_id}/
+    # follow`, verified stores only), the title of the report. Both are null until the store has
+    # something public (like `first_seen`): they would reveal a store that only has a private claim.
+    profile_id: uuid.UUID | None = None
+    name: str | None = Field(
+        default=None, description="the name the public disputes show: its own, else its handle"
+    )
 
     @classmethod
     def of(cls, f: StoreFacts) -> "StoreFactsOut":
         return cls(**f.__dict__, name_changes=len(f.previous_handles))
+
+
+ReportState = Literal["under_review", "unverified", "final_review", "verified"]
+TimelineKind = Literal[
+    "first_seen",
+    "owner_verified",
+    "name_change",
+    "first_report",
+    "first_public_dispute",
+    "resolved",
+    "decided",
+]
+ChangeKind = Literal[
+    "new_reports", "new_under_review", "answered", "settled", "new_orders", "tier_changed"
+]
+
+
+class ReportRowOut(BaseModel):
+    """One report on a store or a delivery company: a fact about the claim, never who filed it,
+    never its text or evidence. Under review: only the type and the month."""
+
+    type: str | None = Field(description="the claim type; null = not classified yet")
+    state: ReportState = Field(
+        description="under_review: waiting to be seen (greyed, no link); unverified (Non vérifié) "
+        "and final_review (Revue finale): published, weight 0; verified: a moderator confirmed it"
+    )
+    status: str = Field(
+        description="awaiting_response | disputed | resolved_by_agreement | unanswered | "
+        "closed_by_moderation (submitted while under review)"
+    )
+    outcome: str | None = Field(description="how it ended (a fact); null while under review")
+    month: str = Field(description="YYYY-MM of the incident", examples=["2026-09"])
+    case_number: str | None = Field(
+        description="only a public dispute: its page, /disputes/<case_number>"
+    )
+
+    @classmethod
+    def of(cls, r: ReportRow) -> "ReportRowOut":
+        return cls(**r.__dict__)
+
+
+class LookupTimelineEventOut(BaseModel):
+    """A dated fact. `values` by kind: owner_verified {kind: social | native}; name_change
+    {from, to: handles}; first_report {month}; first_public_dispute {case_number}; resolved and
+    decided {outcome, case_number?}. A claim that is not a public dispute only gives a month."""
+
+    kind: TimelineKind
+    at: datetime
+    values: dict[str, str]
+
+    @classmethod
+    def of(cls, e: TimelineEvent) -> "LookupTimelineEventOut":
+        return cls(**e.__dict__)
+
+
+class ChangeOut(BaseModel):
+    kind: ChangeKind
+    n: int = Field(description="how many are new (1 for tier_changed)")
+
+
+class SinceLastCheckOut(BaseModel):
+    """What changed at this store since you last checked it (you are signed in)."""
+
+    checked_at: datetime = Field(description="your last check of this store")
+    changes: list[ChangeOut] = Field(description="empty: nothing new")
+
+    @classmethod
+    def of(cls, s: SinceLastCheck) -> "SinceLastCheckOut":
+        return cls(checked_at=s.checked_at, changes=[ChangeOut(**c.__dict__) for c in s.changes])
 
 
 class RatingsOut(BaseModel):
@@ -235,6 +315,14 @@ class LookupOut(BaseModel):
     # True = a share / short link we couldn't match: ask for the page address
     # (the zeros above mean "nothing matched this link", not "nothing on record").
     link_unresolved: bool = False
+    # Store and delivery company lookups: the reports as rows (newest first, at most the setting
+    # `lookup_report_rows`) and the dated facts (oldest first). Always empty for a phone number
+    # (counts only).
+    reports: list[ReportRowOut] = []
+    timeline: list[LookupTimelineEventOut] = []
+    # Store lookups, signed in: what is new since your last check of this store. null = signed
+    # out, a first check, a store with nothing public yet, or not a store.
+    since_last_check: SinceLastCheckOut | None = None
 
     @classmethod
     def of(cls, r: LookupResult) -> "LookupOut":
@@ -254,6 +342,11 @@ class LookupOut(BaseModel):
             else None,
             store=StoreFactsOut.of(r.store) if r.store else None,
             link_unresolved=r.link_unresolved,
+            reports=[ReportRowOut.of(row) for row in r.reports],
+            timeline=[LookupTimelineEventOut.of(e) for e in r.timeline],
+            since_last_check=SinceLastCheckOut.of(r.since_last_check)
+            if r.since_last_check
+            else None,
             photos=PhotosOut.of(r.photos) if r.photos else None,
             commerce=CommerceOut(
                 orders_delivered_confirmed=r.commerce.orders_delivered_confirmed,
@@ -270,20 +363,50 @@ def _ip(request: Request) -> str | None:
 
 
 @router.post("/store", response_model=LookupOut, summary="Look up a store")
-async def lookup_store(body: StoreLookupIn, request: Request, svc: Service) -> LookupOut:
+async def lookup_store(
+    body: StoreLookupIn, request: Request, user: OptionalUser, svc: Service
+) -> LookupOut:
     """Public, no sign-in (rate-limited per IP). Paste a store link (Facebook,
     Instagram, TikTok, Tayara, Marketplace, share links). Returns the facts on buyers'
     claims (`claims_by_buyers`: under review / under final review as count + type,
     reviewed claims by type, status and outcome, the evidence tier), the store's fact
-    sheet, photo facts and confirmed orders. Never a verdict, never linked numbers; an
-    unknown store is all zeros (`link_unresolved` = a share link we couldn't match: ask
-    for the page address). Logged.
+    sheet (with its `profile_id` and `name` once it has something public), the reports as
+    rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
+    verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
+    link we couldn't match: ask for the page address). Logged.
+
+    Signed in (send the token): the check is kept as your last result for that store (private to
+    you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
 
     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
     invalid_identifier` (not a supported store link), `429 rate_limited`."""
-    result = await svc.store(body.url, user=None, ip=_ip(request))
+    result = await svc.store(body.url, user=user, ip=_ip(request))
     await svc.s.commit()
     return LookupOut.of(result)
+
+
+class ShareIn(BaseModel):
+    q: str = Field(min_length=3, max_length=2048, description="the store's link")
+
+
+class ShareOut(BaseModel):
+    code: str = Field(description="the short code of this store's shared report")
+    url: str = Field(description="where it opens in the web app: <public base>/check/s/<code>")
+
+
+@router.post("/store/share", response_model=ShareOut, summary="Share a store's report")
+async def share_store(body: ShareIn, request: Request, session: DbSession, redis: RedisDep):
+    """Signed in or not (rate-limited per IP). The short code and web address of a store's
+    shareable report: one code per store, the same every time. The page behind it is the
+    neutral preview (`GET /public/checks/{code}`): no evidence, no person. Only stores can be
+    shared.
+
+    Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number can never
+    be shared), `404 store_unknown` (unknown, or nothing public on this store yet), `422
+    invalid_identifier`, `429 rate_limited`."""
+    shared = await ChecksService(session, redis, get_crypto()).share(body.q, ip=_ip(request))
+    await session.commit()
+    return ShareOut(code=shared.code, url=shared.url)
 
 
 @router.post("/phone", response_model=LookupOut, summary="Look up a phone number")

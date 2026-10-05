@@ -61,7 +61,8 @@ describe("request headers", () => {
 describe("unwrap", () => {
   it("throws an ApiError parsed from the envelope on any non-2xx", async () => {
     const net = routedFetch({
-      "/api/v1/lookup/store": () => envelope(422, "invalid_identifier", { hint: "not a store link" }),
+      "/api/v1/lookup/store": () =>
+        envelope(422, "invalid_identifier", { hint: "not a store link" }),
     });
     const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store: makeStore(null) });
 
@@ -131,9 +132,7 @@ describe("401 -> refresh once -> retry once", () => {
     });
     const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store });
 
-    const data = await unwrap(
-      api.POST("/api/v1/lookup/phone", { body: { phone: "20 123 456" } }),
-    );
+    const data = await unwrap(api.POST("/api/v1/lookup/phone", { body: { phone: "20 123 456" } }));
 
     expect(data.display).toBe("+216 ** *** *56");
     expect(net.calls.map((r) => new URL(r.url).pathname)).toEqual([

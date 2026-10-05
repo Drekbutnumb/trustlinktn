@@ -1,0 +1,521 @@
+{
+  "fr": {
+    "profile": {
+      "title": "Profil",
+      "missing": "Ce profil n'existe pas, ou n'est plus visible.",
+      "back": "Retour",
+      "eyesAria": "Votre profil, vu par qui",
+      "eyes": {
+        "me": "Mon profil",
+        "public": "Le public",
+        "store": "Une boutique"
+      },
+      "eyeBadge": {
+        "me": "votre vue",
+        "public": "vu par tout le monde",
+        "store": "vu par une boutique",
+        "visitor": "profil public",
+        "storeOrder": "vu pour la commande {ref}"
+      },
+      "eyeNote": {
+        "public": "Voici votre profil comme tout le monde le voit : pas de commandes, pas de colis, pas de litiges.",
+        "store": "Voici ce qu'une boutique voit pendant une commande confirmée des deux côtés, et seulement pendant ce temps."
+      },
+      "backToMe": "Revenir à mon profil",
+      "edit": "Modifier le profil",
+      "editDone": "Terminer",
+      "phoneConfirmed": "Numéro confirmé",
+      "emailConfirmed": "E-mail confirmé",
+      "kindBuyer": "Compte acheteur",
+      "since": "membre depuis {date}",
+      "noBio": "Ajoutez une ligne sur vous : ce que vous achetez, comment vous dites si c'est comme sur la photo.",
+      "counts": {
+        "posts": "publications",
+        "reviews": "avis",
+        "communities": "communautés"
+      },
+      "share": "Partager",
+      "copied": "Lien copié ✓",
+      "editBio": "Une ligne sur vous",
+      "editTint": "Couleur",
+      "editNote": "Pas de numéro, pas d'étiquette sur quelqu'un. Tout s'enregistre tout seul.",
+      "saved": "Enregistré.",
+      "saveFailed": "Le changement n'a pas été enregistré.",
+      "tints": {
+        "sable": "Sable",
+        "terracotta": "Terracotta",
+        "olive": "Olive",
+        "ocean": "Océan",
+        "prune": "Prune",
+        "ardoise": "Ardoise"
+      },
+      "watermarkSample": "Vue d'une boutique · consultation enregistrée",
+      "strip": {
+        "phone": "Numéro confirmé",
+        "reviews": "{n, plural, one {# avis d'achat vérifié} other {# avis d'achats vérifiés}}",
+        "useful": "{n, plural, one {# « utile » reçu} other {# « utile » reçus}}",
+        "finished": "{n, plural, one {# commande terminée} other {# commandes terminées}}"
+      },
+      "tabsAria": "Ce que ce membre a publié",
+      "tabs": {
+        "posts": "Publications",
+        "reviews": "Avis",
+        "communities": "Communautés"
+      },
+      "empty": {
+        "posts": "Pas encore de publication.",
+        "reviews": "Pas encore d'avis.",
+        "communities": "Pas encore de communauté."
+      },
+      "inCommunity": "dans {name}",
+      "useful": "Utile · {n}",
+      "comments": "{n, plural, one {# commentaire} other {# commentaires}}",
+      "verifiedPurchase": "Achat vérifié",
+      "stars": "{n} sur 5",
+      "asPictured": "comme annoncé",
+      "notAsPictured": "différent de l'annonce",
+      "storeReply": "La boutique :",
+      "communityPosts": "{n, plural, one {# publication} other {# publications}}",
+      "members": "membres",
+      "record": {
+        "k": "Fiche de fiabilité",
+        "keptBy": "tenu par TrustLinkTN",
+        "state": "État du compte",
+        "stateOk": "Numéro confirmé",
+        "stateLimited": "Compte limité",
+        "stateClean": "aucun signalement revu contre ce compte",
+        "stateReports": "{n, plural, one {# signalement revu par un modérateur} other {# signalements revus par un modérateur}}",
+        "orders": "Commandes",
+        "ordersUnit": "passées",
+        "ordersSub": "{n, plural, one {# terminée} other {# terminées}}",
+        "finished": "Terminées",
+        "finishedUnit": "bien passées",
+        "finishedSub": "{n, plural, =0 {aucun colis retourné} one {# colis retourné ou non retiré} other {# colis retournés ou non retirés}}",
+        "saidReceived": "Dit « reçu » en",
+        "hours": "~{n} h",
+        "days": "{n, plural, one {~# jour} other {~# jours}}",
+        "saidReceivedSub": "après « livré », en moyenne",
+        "reports": "Signalements",
+        "none": "Aucun",
+        "reportsAgainst": "contre ce compte : {n}",
+        "reportsSub": "seuls ceux qu'un modérateur a revus comptent",
+        "noteMe": "Vous seule, et une boutique pendant une commande confirmée des deux côtés, voyez cette fiche. Jamais le public.",
+        "noteBorrowed": "Une boutique voit exactement ceci, et rien de plus. Chaque consultation est enregistrée.",
+        "noteStore": "Vue pour cette commande seulement. Cette consultation est enregistrée, et l'acheteur la voit.",
+        "why": "D'où viennent ces chiffres ?",
+        "whys": {
+          "orders": {
+            "k": "Les commandes",
+            "v": "comptées ici, sur TrustLinkTN : passées, confirmées par la boutique, puis terminées."
+          },
+          "wentWell": {
+            "k": "« Bien passée »",
+            "v": "après chaque commande terminée, la boutique répond à une seule question. Sans réponse après 7 jours : « bien passée »."
+          },
+          "reports": {
+            "k": "Les signalements",
+            "v": "seuls ceux qu'un modérateur a revus comptent. L'acheteur peut toujours répondre avec ses preuves."
+          }
+        }
+      },
+      "side": {
+        "whoK": "Qui voit quoi",
+        "whoSub": "c'est vous qui décidez",
+        "cols": {
+          "public": "Public",
+          "store": "Bout.",
+          "you": "Vous"
+        },
+        "matrix": {
+          "profile": "Pseudo, bio, publications, avis",
+          "phoneFact": "Le fait « numéro confirmé »",
+          "finished": "Commandes terminées (le nombre)",
+          "record": "La fiche de fiabilité",
+          "contact": "Numéro et adresse, pour livrer",
+          "disputes": "Vos litiges, en détail"
+        },
+        "matrixNote": "« Bout. » : une boutique, seulement pendant une commande confirmée des deux côtés. Votre nom complet et votre e-mail : personne.",
+        "switches": {
+          "show_finished_orders": {
+            "k": "Montrer mes commandes terminées au public",
+            "sub": "Ce nombre seulement. Éteint au départ."
+          },
+          "show_governorate": {
+            "k": "Montrer mon gouvernorat",
+            "sub": "À côté de votre pseudo."
+          }
+        },
+        "lookedK": "Qui a regardé",
+        "lookedAll": "tout est enregistré",
+        "lookedNone": "Aucune boutique n'a regardé votre fiche, votre numéro ou votre adresse.",
+        "lookedNote": "L'accès d'une boutique se ferme 14 jours après la livraison.",
+        "why": {
+          "order": "a regardé votre fiche (commande)",
+          "conversation": "a regardé votre fiche (conversation)",
+          "buyer_report": "a vérifié votre numéro",
+          "phone": "a regardé votre numéro",
+          "address": "a regardé votre adresse",
+          "record": "a regardé votre fiche de fiabilité"
+        },
+        "shortsK": "Vos raccourcis",
+        "shorts": {
+          "orders": "Mes commandes",
+          "disputes": "Mes litiges",
+          "saved": "Enregistrés",
+          "basket": "Mon panier"
+        },
+        "yourOrder": "Votre commande avec cet acheteur",
+        "seeOrder": "Voir la commande",
+        "problemK": "Un problème avec cette commande ?",
+        "problemText": "Un colis refusé, une fausse commande : déposez un signalement avec vos preuves. Un modérateur le revoit.",
+        "reportWithProof": "Signaler avec preuve"
+      }
+    }
+  },
+  "ar": {
+    "profile": {
+      "title": "الملف الشخصي",
+      "missing": "هذا الملف غير موجود، أو لم يعد ظاهرًا.",
+      "back": "رجوع",
+      "eyesAria": "ملفك، كما يراه",
+      "eyes": {
+        "me": "ملفي",
+        "public": "العموم",
+        "store": "متجر"
+      },
+      "eyeBadge": {
+        "me": "عرضك",
+        "public": "كما يراه الجميع",
+        "store": "كما يراه متجر",
+        "visitor": "ملف عام",
+        "storeOrder": "معروض للطلب {ref}"
+      },
+      "eyeNote": {
+        "public": "هكذا يرى الجميع ملفك: لا طلبات، لا طرود، لا نزاعات.",
+        "store": "هذا ما يراه متجر أثناء طلب مؤكَّد من الجهتين، وفقط خلال تلك المدة."
+      },
+      "backToMe": "العودة إلى ملفي",
+      "edit": "تعديل الملف",
+      "editDone": "إنهاء",
+      "phoneConfirmed": "رقم مؤكَّد",
+      "emailConfirmed": "بريد مؤكَّد",
+      "kindBuyer": "حساب مشترٍ",
+      "since": "عضو منذ {date}",
+      "noBio": "أضف سطرًا عنك: ما تشتريه، وكيف تقول إن كان مطابقًا للصورة.",
+      "counts": {
+        "posts": "منشورات",
+        "reviews": "تقييمات",
+        "communities": "مجتمعات"
+      },
+      "share": "مشاركة",
+      "copied": "نُسخ الرابط ✓",
+      "editBio": "سطر عنك",
+      "editTint": "اللون",
+      "editNote": "لا أرقام، ولا أوصاف لأحد. كل شيء يُحفظ تلقائيًا.",
+      "saved": "تمّ الحفظ.",
+      "saveFailed": "لم يُحفظ التغيير.",
+      "tints": {
+        "sable": "رملي",
+        "terracotta": "آجري",
+        "olive": "زيتوني",
+        "ocean": "محيطي",
+        "prune": "برقوقي",
+        "ardoise": "رمادي"
+      },
+      "watermarkSample": "معروض لمتجر · اطّلاع مُسجَّل",
+      "strip": {
+        "phone": "رقم مؤكَّد",
+        "reviews": "{n, plural, one {# تقييم شراء موثَّق} other {# تقييمات شراء موثَّقة}}",
+        "useful": "{n, plural, one {# «مفيد» مستلم} other {# «مفيد» مستلمة}}",
+        "finished": "{n, plural, one {# طلب منتهٍ} other {# طلبات منتهية}}"
+      },
+      "tabsAria": "ما نشره هذا العضو",
+      "tabs": {
+        "posts": "المنشورات",
+        "reviews": "التقييمات",
+        "communities": "المجتمعات"
+      },
+      "empty": {
+        "posts": "لا منشورات بعد.",
+        "reviews": "لا تقييمات بعد.",
+        "communities": "لا مجتمعات بعد."
+      },
+      "inCommunity": "في {name}",
+      "useful": "مفيد · {n}",
+      "comments": "{n, plural, one {# تعليق} other {# تعليقات}}",
+      "verifiedPurchase": "شراء موثَّق",
+      "stars": "{n} من 5",
+      "asPictured": "مطابق للإعلان",
+      "notAsPictured": "مختلف عن الإعلان",
+      "storeReply": "المتجر:",
+      "communityPosts": "{n, plural, one {# منشور} other {# منشورات}}",
+      "members": "أعضاء",
+      "record": {
+        "k": "بطاقة الموثوقية",
+        "keptBy": "تحتفظ بها TrustLinkTN",
+        "state": "حالة الحساب",
+        "stateOk": "رقم مؤكَّد",
+        "stateLimited": "حساب مقيَّد",
+        "stateClean": "لا بلاغ مُراجَع ضد هذا الحساب",
+        "stateReports": "{n, plural, one {# بلاغ راجعه مشرف} other {# بلاغات راجعها مشرف}}",
+        "orders": "الطلبات",
+        "ordersUnit": "مُرسلة",
+        "ordersSub": "{n, plural, one {# منتهٍ} other {# منتهية}}",
+        "finished": "المنتهية",
+        "finishedUnit": "جرت جيدًا",
+        "finishedSub": "{n, plural, =0 {لا طرد مُرجع} one {# طرد مُرجع أو غير مستلم} other {# طرود مُرجعة أو غير مستلمة}}",
+        "saidReceived": "قال «استلمت» بعد",
+        "hours": "~{n} س",
+        "days": "{n, plural, one {~# يوم} other {~# أيام}}",
+        "saidReceivedSub": "بعد «سُلّم»، في المتوسط",
+        "reports": "البلاغات",
+        "none": "لا شيء",
+        "reportsAgainst": "ضد هذا الحساب: {n}",
+        "reportsSub": "تُحتسب فقط التي راجعها مشرف",
+        "noteMe": "أنت وحدك، ومتجر أثناء طلب مؤكَّد من الجهتين، تريان هذه البطاقة. أبدًا العموم.",
+        "noteBorrowed": "يرى المتجر هذا بالضبط، ولا شيء أكثر. كل اطّلاع يُسجَّل.",
+        "noteStore": "معروضة لهذا الطلب فقط. هذا الاطّلاع مُسجَّل، ويراه المشتري.",
+        "why": "من أين تأتي هذه الأرقام؟",
+        "whys": {
+          "orders": {
+            "k": "الطلبات",
+            "v": "تُحسب هنا، على TrustLinkTN: مُرسلة، أكّدها المتجر، ثم انتهت."
+          },
+          "wentWell": {
+            "k": "«جرت جيدًا»",
+            "v": "بعد كل طلب منتهٍ، يجيب المتجر عن سؤال واحد. دون ردّ بعد 7 أيام: «جرت جيدًا»."
+          },
+          "reports": {
+            "k": "البلاغات",
+            "v": "تُحتسب فقط التي راجعها مشرف. يمكن للمشتري دائمًا الرد بأدلّته."
+          }
+        }
+      },
+      "side": {
+        "whoK": "من يرى ماذا",
+        "whoSub": "أنت من يقرّر",
+        "cols": {
+          "public": "العموم",
+          "store": "متجر",
+          "you": "أنت"
+        },
+        "matrix": {
+          "profile": "الاسم المستعار، النبذة، المنشورات، التقييمات",
+          "phoneFact": "واقعة «رقم مؤكَّد»",
+          "finished": "الطلبات المنتهية (العدد)",
+          "record": "بطاقة الموثوقية",
+          "contact": "الرقم والعنوان، للتوصيل",
+          "disputes": "نزاعاتك، بالتفصيل"
+        },
+        "matrixNote": "«متجر»: فقط أثناء طلب مؤكَّد من الجهتين. اسمك الكامل وبريدك: لا أحد.",
+        "switches": {
+          "show_finished_orders": {
+            "k": "إظهار طلباتي المنتهية للعموم",
+            "sub": "العدد فقط. مُطفأ في البداية."
+          },
+          "show_governorate": {
+            "k": "إظهار ولايتي",
+            "sub": "بجانب اسمك المستعار."
+          }
+        },
+        "lookedK": "من اطّلع",
+        "lookedAll": "كل شيء مُسجَّل",
+        "lookedNone": "لم يطّلع أي متجر على بطاقتك أو رقمك أو عنوانك.",
+        "lookedNote": "يُغلق وصول المتجر بعد 14 يومًا من التسليم.",
+        "why": {
+          "order": "اطّلع على بطاقتك (طلب)",
+          "conversation": "اطّلع على بطاقتك (محادثة)",
+          "buyer_report": "تحقّق من رقمك",
+          "phone": "اطّلع على رقمك",
+          "address": "اطّلع على عنوانك",
+          "record": "اطّلع على بطاقة موثوقيتك"
+        },
+        "shortsK": "اختصاراتك",
+        "shorts": {
+          "orders": "طلباتي",
+          "disputes": "نزاعاتي",
+          "saved": "المحفوظات",
+          "basket": "سلّتي"
+        },
+        "yourOrder": "طلبك مع هذا المشتري",
+        "seeOrder": "عرض الطلب",
+        "problemK": "مشكلة في هذا الطلب؟",
+        "problemText": "طرد مرفوض، طلب مزيّف: قدّم بلاغًا مع أدلّتك. يراجعه مشرف.",
+        "reportWithProof": "إبلاغ بدليل"
+      }
+    }
+  },
+  "en": {
+    "profile": {
+      "title": "Profile",
+      "missing": "This profile does not exist, or is no longer visible.",
+      "back": "Back",
+      "eyesAria": "Your profile, seen by",
+      "eyes": {
+        "me": "My profile",
+        "public": "The public",
+        "store": "A store"
+      },
+      "eyeBadge": {
+        "me": "your view",
+        "public": "seen by everyone",
+        "store": "seen by a store",
+        "visitor": "public profile",
+        "storeOrder": "seen for order {ref}"
+      },
+      "eyeNote": {
+        "public": "This is your profile as everyone sees it: no orders, no parcels, no disputes.",
+        "store": "This is what a store sees during an order confirmed on both sides, and only during that time."
+      },
+      "backToMe": "Back to my profile",
+      "edit": "Edit the profile",
+      "editDone": "Done",
+      "phoneConfirmed": "Number confirmed",
+      "emailConfirmed": "E-mail confirmed",
+      "kindBuyer": "Buyer account",
+      "since": "member since {date}",
+      "noBio": "Add a line about you: what you buy, how you say whether it matched the photo.",
+      "counts": {
+        "posts": "posts",
+        "reviews": "reviews",
+        "communities": "communities"
+      },
+      "share": "Share",
+      "copied": "Link copied ✓",
+      "editBio": "A line about you",
+      "editTint": "Colour",
+      "editNote": "No number, no label on anyone. Everything saves itself.",
+      "saved": "Saved.",
+      "saveFailed": "The change was not saved.",
+      "tints": {
+        "sable": "Sand",
+        "terracotta": "Terracotta",
+        "olive": "Olive",
+        "ocean": "Ocean",
+        "prune": "Plum",
+        "ardoise": "Slate"
+      },
+      "watermarkSample": "A store's view · recorded",
+      "strip": {
+        "phone": "Number confirmed",
+        "reviews": "{n, plural, one {# verified-purchase review} other {# verified-purchase reviews}}",
+        "useful": "{n, plural, one {# \"useful\" received} other {# \"useful\" received}}",
+        "finished": "{n, plural, one {# finished order} other {# finished orders}}"
+      },
+      "tabsAria": "What this member posted",
+      "tabs": {
+        "posts": "Posts",
+        "reviews": "Reviews",
+        "communities": "Communities"
+      },
+      "empty": {
+        "posts": "No post yet.",
+        "reviews": "No review yet.",
+        "communities": "No community yet."
+      },
+      "inCommunity": "in {name}",
+      "useful": "Useful · {n}",
+      "comments": "{n, plural, one {# comment} other {# comments}}",
+      "verifiedPurchase": "Verified purchase",
+      "stars": "{n} out of 5",
+      "asPictured": "as advertised",
+      "notAsPictured": "different from the ad",
+      "storeReply": "The store:",
+      "communityPosts": "{n, plural, one {# post} other {# posts}}",
+      "members": "members",
+      "record": {
+        "k": "Reliability record",
+        "keptBy": "kept by TrustLinkTN",
+        "state": "Account state",
+        "stateOk": "Number confirmed",
+        "stateLimited": "Account limited",
+        "stateClean": "no reviewed report against this account",
+        "stateReports": "{n, plural, one {# report reviewed by a moderator} other {# reports reviewed by a moderator}}",
+        "orders": "Orders",
+        "ordersUnit": "placed",
+        "ordersSub": "{n} finished",
+        "finished": "Finished",
+        "finishedUnit": "went well",
+        "finishedSub": "{n, plural, =0 {no parcel returned} one {# parcel returned or not picked up} other {# parcels returned or not picked up}}",
+        "saidReceived": "Said \"received\" in",
+        "hours": "~{n} h",
+        "days": "{n, plural, one {~# day} other {~# days}}",
+        "saidReceivedSub": "after \"delivered\", on average",
+        "reports": "Reports",
+        "none": "None",
+        "reportsAgainst": "against this account: {n}",
+        "reportsSub": "only those a moderator reviewed count",
+        "noteMe": "Only you, and a store during an order confirmed on both sides, see this record. Never the public.",
+        "noteBorrowed": "A store sees exactly this, and nothing more. Every look is recorded.",
+        "noteStore": "Shown for this order only. This look is recorded, and the buyer sees it.",
+        "why": "Where do these numbers come from?",
+        "whys": {
+          "orders": {
+            "k": "Orders",
+            "v": "counted here, on TrustLinkTN: placed, confirmed by the store, then finished."
+          },
+          "wentWell": {
+            "k": "\"Went well\"",
+            "v": "after each finished order, the store answers one question. No answer after 7 days: \"went well\"."
+          },
+          "reports": {
+            "k": "Reports",
+            "v": "only those a moderator reviewed count. The buyer can always answer with proof."
+          }
+        }
+      },
+      "side": {
+        "whoK": "Who sees what",
+        "whoSub": "you decide",
+        "cols": {
+          "public": "Public",
+          "store": "Store",
+          "you": "You"
+        },
+        "matrix": {
+          "profile": "Nickname, bio, posts, reviews",
+          "phoneFact": "The fact \"number confirmed\"",
+          "finished": "Finished orders (the number)",
+          "record": "The reliability record",
+          "contact": "Number and address, to deliver",
+          "disputes": "Your disputes, in detail"
+        },
+        "matrixNote": "\"Store\": only during an order confirmed on both sides. Your full name and e-mail: nobody.",
+        "switches": {
+          "show_finished_orders": {
+            "k": "Show my finished orders to the public",
+            "sub": "The number only. Off at first."
+          },
+          "show_governorate": {
+            "k": "Show my governorate",
+            "sub": "Next to your nickname."
+          }
+        },
+        "lookedK": "Who looked",
+        "lookedAll": "all recorded",
+        "lookedNone": "No store has looked at your record, number or address.",
+        "lookedNote": "A store's access closes 14 days after delivery.",
+        "why": {
+          "order": "looked at your record (order)",
+          "conversation": "looked at your record (conversation)",
+          "buyer_report": "checked your number",
+          "phone": "looked at your number",
+          "address": "looked at your address",
+          "record": "looked at your reliability record"
+        },
+        "shortsK": "Your shortcuts",
+        "shorts": {
+          "orders": "My orders",
+          "disputes": "My disputes",
+          "saved": "Saved",
+          "basket": "My basket"
+        },
+        "yourOrder": "Your order with this buyer",
+        "seeOrder": "See the order",
+        "problemK": "A problem with this order?",
+        "problemText": "A refused parcel, a fake order: file a report with your proof. A moderator reviews it.",
+        "reportWithProof": "Report with proof"
+      }
+    }
+  }
+}

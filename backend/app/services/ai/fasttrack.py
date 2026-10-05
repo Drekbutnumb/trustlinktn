@@ -10,12 +10,17 @@ worker analyze_claim_job (jobs.py) -> analyze_claim():
    moderator is on it AND the teacher agrees (task fast_track, high risk, router.py: the
    external AI read the claimant's images and, for a claim without a type, reads the
    same type; when it never saw the evidence, e.g. no provider, the checks decide) ->
-   ModerationService.fast_track(): the claim opens for replies like
-   an approval, shown publicly as "under final review" (count + type, no details);
-   a moderator still does the final review (confirm / pull back).
-Otherwise the claim simply waits for a moderator, who sees the checks in the case view
-(and approve's target_confirmed pre-filled when target_in_evidence passed).
-The AI never blocks, dismisses or sets outcomes.
+   ModerationService.fast_track(): the claim opens for replies like an approval, public
+   state "Revue finale" (final_review); a moderator still does the final review
+   (confirm / pull back);
+4. otherwise, when every required check passed anyway (setting
+   ai_fast_track_required_checks; no image still processing, no request for more
+   evidence) -> ModerationService.publish_unverified(): public at once as "Non vérifié"
+   (unverified), weight 0, waiting for the same final review (setting
+   claims_publish_unverified turns this off).
+Otherwise (a required check failed or couldn't run) the claim stays private and waits for a
+moderator, who sees the checks in the case view (and approve's target_confirmed pre-filled
+when target_in_evidence passed). The AI never blocks, dismisses or sets outcomes.
 """
 
 import time
@@ -211,11 +216,28 @@ async def decide(session: AsyncSession, claim: Claim, result: ChecksResult) -> D
     return Decision(not reasons, reasons)
 
 
+async def publish_blockers(session: AsyncSession, claim: Claim, result: ChecksResult) -> list[str]:
+    """Why the claim can't go public as "Non vérifié" (empty: it can): every required check
+    must have passed (setting ai_fast_track_required_checks: the reported side will see the
+    evidence), no image still being processed, no request for more evidence."""
+    reasons: list[str] = []
+    if claim.more_evidence_requested_at is not None:
+        reasons.append("a moderator asked for more evidence")
+    for code in await get_setting(session, "ai_fast_track_required_checks"):
+        check = result.get(code)
+        if check is None or check.passed is not True:
+            reasons.append(f"{code}: {check.detail if check else 'not run'}")
+    if result.evidence_pending:
+        reasons.append(f"{result.evidence_pending} image(s) still being processed")
+    return reasons
+
+
 async def analyze_claim(
     session: AsyncSession, claim_id: uuid.UUID, crypto: IdentifierCrypto, *, wait: bool = True
 ) -> str:
     """-> disabled | ignored | waiting (evidence still processing: call again later) |
-    checked (left for a moderator) | fast_tracked. The caller commits."""
+    checked (left private for a moderator) | fast_tracked ("Revue finale") |
+    published_unverified ("Non vérifié"). The caller commits."""
     if not get_settings().ai_enabled:
         return "disabled"
     claim = await session.get(Claim, claim_id, with_for_update=True)
@@ -248,6 +270,22 @@ async def analyze_claim(
         if done is not None:
             return "fast_tracked"
         decision.reasons.append("a moderator is already reviewing it")
+    elif not await publish_blockers(session, claim, result):
+        # Every required check passed, the fast-track conditions did not: "Non vérifié".
+        type_code = result.effective_type if claim.claim_type_code is None else None
+        checks = {
+            **claim.ai_checks,
+            "decision": "published_unverified",
+            "reasons": decision.reasons,
+        }
+        done = await ModerationService(session, crypto).publish_unverified(
+            claim.id, result.confidence, checks, type_code=type_code
+        )
+        if done is not None:
+            return "published_unverified"
+        decision.reasons.append(
+            "not published as Non vérifié (turned off, or a moderator is on it)"
+        )
     claim.ai_checks = {
         **claim.ai_checks,
         "decision": "left_for_moderator",

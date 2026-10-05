@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str = ""
     whatsapp_api_version: str = "v23.0"
     whatsapp_template_claim: str = "claim_published"
+    # Neutral notifications (ACC-4): one text variable, approved in fr / ar / en.
+    whatsapp_template_notice: str = "notification"
     whatsapp_template_lang: str = "fr"
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5

@@ -116,6 +116,28 @@ class AccountExistsError(ConflictError):
     code = "account_exists"
 
 
+class PhoneAccountDeletedError(ConflictError):
+    """The number belonged to an account that was deleted (ACC-7): the identity core keeps the
+    number, so it cannot sign up again; a moderator can free it."""
+
+    code = "phone_account_deleted"
+
+
+async def refuse_taken_phone(
+    session: AsyncSession, crypto: IdentifierCrypto, phone_e164: str
+) -> None:
+    """`409 account_exists` when an account holds this number, `409 phone_account_deleted` when
+    the account that held it was deleted."""
+    existing = await find_user_by_phone(session, crypto, phone_e164)
+    if existing is None:
+        return
+    if existing.status == "deleted":
+        raise PhoneAccountDeletedError(
+            "the account of this number was deleted: ask a moderator to free the number"
+        )
+    raise AccountExistsError("this number already has an account, sign in instead")
+
+
 class EmailTakenError(ConflictError):
     code = "email_taken"
 
@@ -167,11 +189,14 @@ class SignupService:
         return ttl
 
     async def verify_phone(self, raw_phone: str, code: str) -> tuple[str, int]:
-        """(signup token, seconds valid). Errors: otp_invalid, otp_locked, account_exists."""
+        """(signup token, seconds valid). Errors: otp_invalid, otp_locked, account_exists,
+        phone_account_deleted."""
         phone = await self.auth.check_phone_code(raw_phone, code, "signup")
-        if await find_user_by_phone(self.s, self.crypto, phone):
+        try:
+            await refuse_taken_phone(self.s, self.crypto, phone)
+        except (AccountExistsError, PhoneAccountDeletedError):
             await self.s.commit()  # the code is used up either way
-            raise AccountExistsError("this number already has an account, sign in instead")
+            raise
         ttl = int(await get_setting(self.s, "signup_token_ttl_seconds"))
         token = secrets.token_urlsafe(32)
         await self.redis.set(_token_key(token), phone, ex=ttl)
@@ -250,8 +275,7 @@ class SignupService:
                 store_url = await self._check_store_url(form.store_url)
             else:
                 raise ValidationFailedError("page or here", code="store_kind_invalid")
-        if await find_user_by_phone(self.s, self.crypto, phone):
-            raise AccountExistsError("this number already has an account, sign in instead")
+        await refuse_taken_phone(self.s, self.crypto, phone)
         password_hash = await hash_password_async(form.password)
 
         # ---- write, one transaction ----

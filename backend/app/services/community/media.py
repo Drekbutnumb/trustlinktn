@@ -11,6 +11,14 @@
 4. store-post photos go into the image index as the store's photos; if a photo is a
    registered original of another store (or was seen earlier on another store), the
    media gets that fact (media.facts), shown on the post. Facts, never verdicts.
+5. Files in replies (COM-6): one PDF (setting community_media_file_*), kept as sent after the
+   same checks (real type, size) and a frozen copy; posts never take a file.
+6. The automatic check (COM-6, setting community_media_check): when a picture is complete, the
+   lines of text holding a phone number (OCR) and the faces are found and kept in
+   media.facts["check"] (fractions of the picture). A picture where something listed in
+   community_media_check_blocks is visible ("flag") can't join a post or a reply until it is
+   masked (`mask`: solid boxes, a new clean copy) or replaced. Facts for the sender, never a
+   verdict; a check that can't run lets the picture through ("not_checked").
 """
 
 import asyncio
@@ -32,20 +40,25 @@ from sqlalchemy import and_, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
+from app.models.commerce import Order
 from app.models.community import Media, Post
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Image
+from app.models.messaging import ConversationMessage
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDetails
 from app.models.system import OutboxJob
 from app.models.users import User
 from app.services import embeddings, imaging
+from app.services.claims import ConflictError
 from app.services.evidence import sniff_matches
 from app.services.image_index import ImageIndexService
 from app.services.image_match import cluster_profile_ids, find_matches
+from app.services.ocr import get_ocr_engine, phones_in_text
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -53,9 +66,45 @@ logger = logging.getLogger(__name__)
 DISPLAY_MAX_PX = 2048
 THUMB_MAX_PX = 480
 JPEG_QUALITY = 85
+MASK_PADDING_PX = 4
 # media.facts key of a "seen earlier" match on a profile that isn't public (staff only,
 # never shown on the post).
 STAFF_SEEN_EARLIER = "seen_earlier_on_staff"
+# media.facts key of the automatic check: {"checked": bool, "phones": [[x, y, w, h]], "faces":
+# [[x, y, w, h]], "masked": ["phone", "face"]} (boxes as fractions of the picture).
+CHECK_KEY = "check"
+CHECK_KINDS = {"phone": "phones", "face": "faces"}  # a kind -> its list in the check
+
+
+class MediaFlaggedError(ValidationFailedError):
+    """422 media_flagged: a phone number (or a face, by setting) is visible on a picture."""
+
+    code = "media_flagged"
+
+    def __init__(self, media_ids: Sequence[uuid.UUID]):
+        super().__init__(
+            "a phone number or a face is visible on a picture: mask it or send another one",
+            code="media_flagged",
+        )
+        self.extra = {"media_ids": [str(i) for i in media_ids]}
+
+
+def check_state(check: dict[str, Any] | None, blocks: Sequence[str]) -> str:
+    """ok | flag | masked | not_checked, from media.facts["check"] and the blocking kinds."""
+    if not check or not check.get("checked"):
+        return "not_checked"
+    masked = set(check.get("masked") or [])
+    if any(check.get(CHECK_KINDS[k]) and k not in masked for k in blocks if k in CHECK_KINDS):
+        return "flag"
+    return "masked" if masked else "ok"
+
+
+def _with_check(old: dict[str, Any] | None, facts: dict[str, Any] | None) -> dict[str, Any] | None:
+    """New photo facts that keep the picture's automatic check."""
+    out = dict(facts or {})
+    if old and CHECK_KEY in old:
+        out[CHECK_KEY] = old[CHECK_KEY]
+    return out or None
 
 
 @dataclass
@@ -112,13 +161,25 @@ class MediaService:
 
     # ---------- upload ----------
 
+    async def file_mimes(self) -> list[str]:
+        """The file types a reply may carry (a PDF); none when replies take no file."""
+        if int(await get_setting(self.s, "community_files_per_comment")) <= 0:
+            return []
+        return [str(m) for m in await get_setting(self.s, "community_media_file_mimes")]
+
     async def create_upload(self, user: User, mime: str, size_bytes: int) -> MediaTicket:
-        allowed = list(await get_setting(self.s, "community_media_mimes"))
-        if mime not in allowed:
+        images = list(await get_setting(self.s, "community_media_mimes"))
+        files = await self.file_mimes()
+        if mime not in images and mime not in files:
             raise ValidationFailedError(
-                f"file type not allowed (allowed: {', '.join(allowed)})", code="invalid_file_type"
+                f"file type not allowed (allowed: {', '.join(images + files)})",
+                code="invalid_file_type",
             )
-        max_mb = int(await get_setting(self.s, "community_media_max_mb"))
+        max_mb = int(
+            await get_setting(
+                self.s, "community_media_file_max_mb" if mime in files else "community_media_max_mb"
+            )
+        )
         if not 0 < size_bytes <= max_mb * 1024 * 1024:
             raise ValidationFailedError(f"file too large (max {max_mb} MB)", code="file_too_large")
         if self.redis is not None:
@@ -172,6 +233,8 @@ class MediaService:
             raise ValidationFailedError(
                 "file content doesn't match its type", code="invalid_file_type"
             )
+        if media.mime in await self.file_mimes():
+            return await self._complete_file(media, raw_key, data)
         try:
             out = await asyncio.to_thread(render, data)
         except (OSError, ValueError, SyntaxError, PILImage.DecompressionBombError) as exc:
@@ -186,8 +249,110 @@ class MediaService:
         media.sha256, media.phash = out.sha256, out.phash
         media.width, media.height = out.width, out.height
         media.status = "ready"
+        check = await self._check(out.display)
+        if check is not None:
+            media.facts = {**(media.facts or {}), CHECK_KEY: check}
         await self.s.flush()
         await asyncio.to_thread(self._discard, raw_key)
+        return media
+
+    async def _complete_file(self, media: Media, raw_key: str, data: bytes) -> Media:
+        """A file (PDF) in a reply: kept as sent, but from a frozen copy (the upload URL can't
+        swap the bytes later)."""
+        key = f"media/{media.id}.pdf"
+        await asyncio.to_thread(self._put, key, data, media.mime)
+        media.storage_key = key
+        media.sha256 = hashlib.sha256(data).digest()
+        media.status = "ready"
+        await self.s.flush()
+        await asyncio.to_thread(self._discard, raw_key)
+        return media
+
+    # ---------- the automatic check: numbers and faces ----------
+
+    async def _check(self, display: bytes) -> dict[str, Any] | None:
+        """media.facts["check"] of a picture (its clean display copy), or None when the check
+        is off. Never fails the upload: a check that can't run says `checked: false`."""
+        if not bool(await get_setting(self.s, "community_media_check")):
+            return None
+        try:
+            img = await asyncio.to_thread(imaging.open_image, display)
+            words = await asyncio.to_thread(get_ocr_engine().read, img)
+            faces = await imaging.find_faces(img) if get_settings().face_detection else []
+        except Exception:  # a help, not a requirement (like the evidence pipeline)
+            logger.exception("the automatic check of a picture failed")
+            return {"checked": False}
+        width, height = img.size
+
+        def fractions(box: imaging.Box) -> list[float]:
+            return [
+                round(max(0.0, box.x / width), 4),
+                round(max(0.0, box.y / height), 4),
+                round(min(1.0, box.w / width), 4),
+                round(min(1.0, box.h / height), 4),
+            ]
+
+        return {
+            "checked": True,
+            "phones": [fractions(w.box) for w in words if phones_in_text(w.text)],
+            "faces": [fractions(b) for b in faces],
+            "masked": [],
+        }
+
+    async def mask(self, user: User, media_id: uuid.UUID, kinds: Sequence[str]) -> Media:
+        """Covers what the check found (the lines with a phone number, the faces: `kinds`) with
+        solid boxes, on a picture you sent and did not publish yet. The clean copy and its
+        thumbnail are replaced (the unmasked copy is gone), the picture is fingerprinted again."""
+        media = await self.s.get(Media, media_id, with_for_update=True, populate_existing=True)
+        if media is None or media.uploader_user_id != user.id:
+            raise NotFoundError("picture not found", code="media_not_found")
+        if (
+            media.post_id is not None
+            or media.comment_id is not None
+            or media.product_id is not None
+            or media.product_comment_id is not None
+        ):
+            raise ConflictError("this picture is already published", code="media_attached")
+        check = (media.facts or {}).get(CHECK_KEY)
+        if media.status != "ready" or not (check or {}).get("checked"):
+            raise ValidationFailedError("this picture can't be masked", code="not_maskable")
+        done = set(check.get("masked") or [])
+        todo = [
+            k
+            for k in dict.fromkeys(kinds)
+            if k in CHECK_KINDS and k not in done and check.get(CHECK_KINDS[k])
+        ]  # the kinds that have something to cover
+        fractions = [box for k in todo for box in check.get(CHECK_KINDS[k]) or []]
+        if not fractions:
+            raise ValidationFailedError("there is nothing to mask here", code="nothing_to_mask")
+        key = media.storage_key
+        data = await asyncio.to_thread(
+            lambda: self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+        )
+
+        def redraw() -> _Rendered:
+            img = imaging.open_image(data)
+            boxes = [
+                imaging.Box(
+                    round(x * img.width),
+                    round(y * img.height),
+                    round(w * img.width),
+                    round(h * img.height),
+                )
+                for x, y, w, h in fractions
+            ]
+            return render(imaging.render_redacted(img, boxes, MASK_PADDING_PX))
+
+        out = await asyncio.to_thread(redraw)
+        await asyncio.to_thread(self._put, media.storage_key, out.display)
+        await asyncio.to_thread(self._put, media.thumb_key, out.thumb)
+        media.sha256, media.phash = out.sha256, out.phash
+        media.width, media.height = out.width, out.height
+        media.facts = {
+            **(media.facts or {}),
+            CHECK_KEY: {**check, "masked": sorted(done | set(todo))},
+        }
+        await self.s.flush()
         return media
 
     def _read(self, key: str, expected: int) -> bytes | None:
@@ -196,8 +361,8 @@ class MediaService:
             return None
         return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
-    def _put(self, key: str, body: bytes) -> None:
-        self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType="image/jpeg")
+    def _put(self, key: str, body: bytes, content_type: str = "image/jpeg") -> None:
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
 
     def _discard(self, *keys: str) -> None:
         for key in keys:
@@ -213,14 +378,16 @@ class MediaService:
     # ---------- attach ----------
 
     async def attachable(
-        self, user: User, media_ids: Sequence[uuid.UUID], max_count: int
+        self, user: User, media_ids: Sequence[uuid.UUID], max_count: int, *, max_files: int = 0
     ) -> list[Media]:
         """The user's own ready, unattached media, in the given order (validated before
-        the post/comment is created)."""
+        the post/comment is created). `max_count` pictures and `max_files` files (a PDF; 0 =
+        none: posts take none). A picture where the automatic check found a phone number (or
+        what community_media_check_blocks lists) is refused until it is masked."""
         ids = list(dict.fromkeys(media_ids))
         if not ids:
             return []
-        if len(ids) > max_count:
+        if len(ids) > max_count + max_files:
             raise ValidationFailedError(
                 f"too many pictures (max {max_count})", code="too_many_media"
             )
@@ -228,6 +395,12 @@ class MediaService:
             m.id: m
             for m in await self.s.scalars(select(Media).where(Media.id.in_(ids)).with_for_update())
         }
+        # a photo sent in a conversation stays in that conversation (private to its two sides)
+        in_messages = set(
+            await self.s.scalars(
+                select(ConversationMessage.media_id).where(ConversationMessage.media_id.in_(ids))
+            )
+        )
         for media_id in ids:
             m = rows.get(media_id)
             if (
@@ -236,17 +409,47 @@ class MediaService:
                 or m.status != "ready"
                 or m.post_id is not None
                 or m.comment_id is not None
+                or m.product_id is not None
+                or m.product_comment_id is not None
+                or media_id in in_messages
             ):
                 raise ValidationFailedError(
                     "upload the pictures first (POST /media/uploads, then complete)",
                     code="media_invalid",
                 )
-        return [rows[i] for i in ids]
+        ordered = [rows[i] for i in ids]
+        files = [m for m in ordered if not m.mime.startswith("image/")]
+        if files and not max_files:
+            raise ValidationFailedError("a file can't join this", code="file_not_allowed")
+        if len(files) > max_files:
+            raise ValidationFailedError(f"too many files (max {max_files})", code="too_many_files")
+        if len(ordered) - len(files) > max_count:
+            raise ValidationFailedError(
+                f"too many pictures (max {max_count})", code="too_many_media"
+            )
+        blocks = [str(k) for k in await get_setting(self.s, "community_media_check_blocks")]
+        flagged = [
+            m.id
+            for m in ordered
+            if m.mime.startswith("image/")
+            and check_state((m.facts or {}).get(CHECK_KEY), blocks) == "flag"
+        ]
+        if flagged:
+            raise MediaFlaggedError(flagged)
+        return ordered
 
     @staticmethod
-    def attach(rows: Sequence[Media], *, post_id: uuid.UUID | None = None, comment_id=None) -> None:
+    def attach(
+        rows: Sequence[Media],
+        *,
+        post_id: uuid.UUID | None = None,
+        comment_id=None,
+        product_comment_id=None,
+    ) -> None:
+        """Puts the pictures on a post, a reply or a product's comment (CAT-8), in this order."""
         for position, m in enumerate(rows):
             m.post_id, m.comment_id, m.position = post_id, comment_id, position
+            m.product_comment_id = product_comment_id
 
     # ---------- store-post photos: image index + stolen-photo fact ----------
 
@@ -263,7 +466,9 @@ class MediaService:
         for m in rows:
             image = await self._store_image(m, store)
             m.image_id = image.id
-            m.facts = await self._photo_fact(image, user, own_profiles, seen_earlier)
+            m.facts = _with_check(
+                m.facts, await self._photo_fact(image, user, own_profiles, seen_earlier)
+            )
             # Tell the owner of a registered original + suggest the store link (as the
             # store crawler does).
             await indexer._react_to_matches(image)
@@ -278,7 +483,12 @@ class MediaService:
         owner of a registered original is told (once) like with the store crawler.
         -> embedded | skipped | unavailable"""
         media = await self.s.get(Media, media_id, with_for_update=True)
-        if media is None or media.image_id is None or media.post_id is None:
+        # store-post photos and product photos (CAT-3) are a store's photos
+        if (
+            media is None
+            or media.image_id is None
+            or (media.post_id is None and media.product_id is None)
+        ):
             return "skipped"
         image = await self.s.get(Image, media.image_id, with_for_update=True)
         if image is None or image.embedding is not None or not embeddings.enabled():
@@ -299,11 +509,13 @@ class MediaService:
         await self.s.flush()
         store = await self.s.get(Profile, image.profile_id) if image.profile_id else None
         user = await self.s.get(User, media.uploader_user_id)
-        public_fact = bool((media.facts or {}).keys() - {STAFF_SEEN_EARLIER})
+        public_fact = bool((media.facts or {}).keys() - {STAFF_SEEN_EARLIER, CHECK_KEY})
         if not public_fact and store is not None and user is not None:
             own_profiles = await self._own_profiles(store, user)
             seen_earlier = bool(await get_setting(self.s, "community_photo_fact_seen_earlier"))
-            media.facts = await self._photo_fact(image, user, own_profiles, seen_earlier)
+            media.facts = _with_check(
+                media.facts, await self._photo_fact(image, user, own_profiles, seen_earlier)
+            )
         await ImageIndexService(self.s, self.s3, self.bucket, get_crypto())._react_to_matches(image)
         await self.s.flush()
         return "embedded"
@@ -432,6 +644,7 @@ def media_keys(m: Media) -> set[str]:
     keys = {
         f"media/{m.uploader_user_id}/{m.id}",
         f"media/{m.id}.jpg",
+        f"media/{m.id}.pdf",
         f"media/thumbs/{m.id}.jpg",
         m.storage_key,
     }
@@ -442,10 +655,10 @@ def media_keys(m: Media) -> set[str]:
 
 async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
     """Deletes pictures nobody will use: never uploaded or refused after
-    community_media_orphan_hours, ready but never attached to a post or comment after
-    community_media_unattached_days. Storage objects first, then the rows (a missing
-    object is fine). Attached pictures, indexed store photos and a store's logo or cover
-    (`store_details`) are never touched.
+    community_media_orphan_hours, ready but never attached to a post, a reply, a product or a
+    product's comment after community_media_unattached_days. Storage objects first, then the rows
+    (a missing object is fine). Attached pictures, indexed store photos and a store's logo or cover
+    (`store_details`), a photo of a conversation's message or an order's parcel are never touched.
     The caller commits; returns how many rows were deleted."""
     now = datetime.now(UTC)
     orphan_cutoff = now - timedelta(
@@ -460,6 +673,8 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
             .where(
                 Media.post_id.is_(None),
                 Media.comment_id.is_(None),
+                Media.product_id.is_(None),
+                Media.product_comment_id.is_(None),
                 Media.image_id.is_(None),
                 # a store's logo or cover is a picture in use, never attached to a post
                 Media.id.not_in(
@@ -470,6 +685,17 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                 Media.id.not_in(
                     select(StoreDetails.cover_media_id).where(
                         StoreDetails.cover_media_id.is_not(None)
+                    )
+                ),
+                # a photo sent in a conversation, or kept as the parcel photo of an order, is in use
+                Media.id.not_in(
+                    select(ConversationMessage.media_id).where(
+                        ConversationMessage.media_id.is_not(None)
+                    )
+                ),
+                Media.id.not_in(
+                    select(Order.as_pictured_media_id).where(
+                        Order.as_pictured_media_id.is_not(None)
                     )
                 ),
                 or_(

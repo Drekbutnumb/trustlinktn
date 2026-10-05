@@ -1,0 +1,19 @@
+{
+  "lin": ["kattan", "kettan", "كتان", "linen"],
+  "coton": ["cotton", "9oton", "قطن", "koton"],
+  "robe": ["rouba", "roba", "روبة", "فستان", "fostan", "dress"],
+  "veste": ["jakit", "jacket", "jakita", "جاكيت", "فيستة", "vesta"],
+  "jean": ["jeans", "djins", "jins", "جينز", "دجين"],
+  "chaussures": ["sabbat", "sebbat", "صباط", "حذاء", "shoes", "chaussure"],
+  "sac": ["shkara", "chkara", "شكارة", "حقيبة", "bag"],
+  "pantalon": ["serwal", "sarwal", "سروال", "trousers"],
+  "parfum": ["3otr", "otr", "عطر", "perfume"],
+  "telephone": ["tilifoun", "tel", "portable", "هاتف", "تليفون", "phone"],
+  "ecouteurs": ["kit", "earphones", "سماعات"],
+  "canape": ["sofa", "fotey", "كنبة", "صالون"],
+  "artisanat": ["handmade", "fait_main", "صناعة_تقليدية"],
+  "occasion": ["msta3mel", "mosta3mel", "مستعمل", "used"],
+  "bebe": ["baby", "بيبي", "رضيع"],
+  "montre": ["montres", "watch", "saa", "sa3a", "ساعة"],
+  "chemise": ["chemises", "shirt", "qamis", "9amis", "قميص"]
+}

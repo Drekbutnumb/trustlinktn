@@ -1,0 +1,216 @@
+{
+  "channels": ["app", "whatsapp", "email"],
+  "own_sender": ["claim.approved"],
+  "generic": {
+    "fr": "Vous avez une nouvelle notification.",
+    "en": "You have a new notification.",
+    "ar": "لديك إشعار جديد."
+  },
+  "frame": {
+    "fr": {
+      "sms": "TrustLinkTN : {text}",
+      "subject": "TrustLinkTN : {text}",
+      "body": "{text}\n\nOuvrez TrustLinkTN pour voir le détail : {link}\n\nVous choisissez ce que vous recevez, et où, dans Paramètres > Notifications."
+    },
+    "en": {
+      "sms": "TrustLinkTN: {text}",
+      "subject": "TrustLinkTN: {text}",
+      "body": "{text}\n\nOpen TrustLinkTN to see the details: {link}\n\nYou choose what you receive, and where, in Settings > Notifications."
+    },
+    "ar": {
+      "sms": "TrustLinkTN: {text}",
+      "subject": "TrustLinkTN: {text}",
+      "body": "{text}\n\nافتح TrustLinkTN لمعرفة التفاصيل: {link}\n\nأنت تختار ما تتلقاه وأين، من الإعدادات > الإشعارات."
+    }
+  },
+  "fixed": {
+    "account.new_sign_in": {
+      "defaults": {"app": true, "whatsapp": true, "email": false},
+      "text": {
+        "fr": "Nouvelle connexion à votre compte depuis un appareil que nous ne connaissions pas. Si ce n'est pas vous, changez votre mot de passe.",
+        "en": "New sign-in to your account from a device we had not seen. If it was not you, change your password.",
+        "ar": "تسجيل دخول جديد إلى حسابك من جهاز لم نعرفه من قبل. إن لم تكن أنت، غيّر كلمة المرور."
+      }
+    }
+  },
+  "audiences": {
+    "buyer": [
+      {
+        "code": "orders",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": [
+          "order.confirmed", "order.declined", "order.shipped", "order.delivered",
+          "order.returned", "order.not_picked_up", "order.expired", "order.auto_received",
+          "order.outcome_shown"
+        ],
+        "text": {
+          "fr": "Une de vos commandes a changé d'étape.",
+          "en": "One of your orders moved to a new step.",
+          "ar": "إحدى طلباتك انتقلت إلى مرحلة جديدة."
+        }
+      },
+      {
+        "code": "msgs",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": ["message.new"],
+        "text": {
+          "fr": "Vous avez un nouveau message.",
+          "en": "You have a new message.",
+          "ar": "لديك رسالة جديدة."
+        }
+      },
+      {
+        "code": "disputes",
+        "defaults": {"app": true, "whatsapp": true, "email": true},
+        "locked": ["app"],
+        "kinds": [
+          "claim.approved", "claim.pulled_back", "claim.response", "claim.proposal",
+          "claim.outcome", "claim.reopened", "claim.deadline_soon", "claim.evidence_requested",
+          "dispute.moved", "appeal.decided", "sanction.imposed", "community.dispute_shared"
+        ],
+        "text": {
+          "fr": "Un litige qui vous concerne a avancé.",
+          "en": "A dispute that concerns you has moved.",
+          "ar": "نزاع يخصّك تقدّم."
+        }
+      },
+      {
+        "code": "follow",
+        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "locked": [],
+        "kinds": ["store.new_product", "saved.search_new"],
+        "text": {
+          "fr": "Une boutique que vous suivez ou une recherche enregistrée a du nouveau.",
+          "en": "A store you follow or a saved search has something new.",
+          "ar": "متجر تتابعه أو بحث محفوظ لديه جديد."
+        }
+      },
+      {
+        "code": "stock",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": ["product.back_in_stock", "saved.price_drop"],
+        "text": {
+          "fr": "Un produit que vous suivez a changé : de retour en stock, ou son prix a baissé.",
+          "en": "A product you follow changed: it is back in stock, or its price dropped.",
+          "ar": "منتج تتابعه تغيّر: عاد إلى المخزون أو انخفض سعره."
+        }
+      },
+      {
+        "code": "replies",
+        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "locked": [],
+        "kinds": [
+          "community.comment", "community.reply", "community.answer_accepted",
+          "community.followed_reply", "community.mention", "product.reply",
+          "rating.replied", "rating.decided"
+        ],
+        "text": {
+          "fr": "Quelqu'un a répondu à l'une de vos publications.",
+          "en": "Someone replied to one of your posts.",
+          "ar": "ردّ أحدهم على إحدى منشوراتك."
+        }
+      }
+    ],
+    "store": [
+      {
+        "code": "orders",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": [
+          "order.placed", "order.cancelled", "order.received", "order.not_received",
+          "order.expired", "order.auto_received", "order.outcome_shown", "store.daily_summary"
+        ],
+        "text": {
+          "fr": "Une commande de votre boutique attend votre attention.",
+          "en": "An order of your store needs your attention.",
+          "ar": "طلب في متجرك ينتظر اهتمامك."
+        }
+      },
+      {
+        "code": "msgs",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": ["message.new"],
+        "text": {
+          "fr": "Un acheteur vous a écrit.",
+          "en": "A buyer wrote to you.",
+          "ar": "كتب لك مشترٍ."
+        }
+      },
+      {
+        "code": "questions",
+        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "locked": [],
+        "kinds": ["product.comment"],
+        "text": {
+          "fr": "Une question a été posée sous l'un de vos produits.",
+          "en": "A question was asked under one of your products.",
+          "ar": "طُرح سؤال تحت أحد منتجاتك."
+        }
+      },
+      {
+        "code": "reviews",
+        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "locked": [],
+        "kinds": ["rating.new"],
+        "text": {
+          "fr": "Un nouvel avis a été publié sur votre boutique.",
+          "en": "A new review was published on your store.",
+          "ar": "نُشر تقييم جديد على متجرك."
+        }
+      },
+      {
+        "code": "disputes",
+        "defaults": {"app": true, "whatsapp": true, "email": true},
+        "locked": ["app"],
+        "kinds": [
+          "claim.approved", "claim.pulled_back", "claim.response", "claim.proposal",
+          "claim.outcome", "claim.reopened", "claim.deadline_soon", "claim.evidence_requested",
+          "dispute.moved", "appeal.decided", "sanction.imposed", "community.dispute_shared",
+          "photo_used_elsewhere"
+        ],
+        "text": {
+          "fr": "Un litige ou un signalement qui vous concerne a avancé.",
+          "en": "A dispute or a report that concerns you has moved.",
+          "ar": "نزاع أو بلاغ يخصّك تقدّم."
+        }
+      },
+      {
+        "code": "stock",
+        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "locked": [],
+        "kinds": [],
+        "text": {
+          "fr": "Un produit est sous son seuil de stock.",
+          "en": "A product is under its stock threshold.",
+          "ar": "منتج تحت حدّ المخزون."
+        }
+      },
+      {
+        "code": "returns",
+        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "locked": [],
+        "kinds": ["order.contested", "order.not_picked_up"],
+        "text": {
+          "fr": "Un colis est revenu, ou n'a pas été récupéré.",
+          "en": "A parcel came back, or was not picked up.",
+          "ar": "طرد عاد أو لم يُستلم."
+        }
+      },
+      {
+        "code": "cash",
+        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "locked": [],
+        "kinds": [],
+        "text": {
+          "fr": "Un reversement du livreur est arrivé.",
+          "en": "A delivery remittance has arrived.",
+          "ar": "وصل تحويل من شركة التوصيل."
+        }
+      }
+    ]
+  }
+}

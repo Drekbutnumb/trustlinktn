@@ -76,7 +76,7 @@ async def test_entry_order_rules(api, thread, session):
     ] == "invalid_entry_type"
     assert (await reply(api, buyer, claim_id, "rebuttal")).json()["error"][
         "code"
-    ] == "invalid_entry_type"
+    ] == "not_your_turn"  # the reported side writes first
     assert (await reply(api, buyer, claim_id, "correction")).status_code == 201
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
     assert (await reply(api, buyer, claim_id, "rebuttal")).status_code == 201
@@ -86,10 +86,13 @@ async def test_entry_order_rules(api, thread, session):
 async def test_rounds_are_capped(api, thread, session):
     session.add(Setting(key="thread_max_rounds_per_side", value=2))
     await session.commit()
-    _, seller, claim_id = thread
+    buyer, seller, claim_id = thread
     await approve(session, claim_id)
+    # Turns alternate: two replies per side, then every turn is used.
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
+    assert (await reply(api, buyer, claim_id, "rebuttal")).status_code == 201
     assert (await reply(api, seller, claim_id, "rebuttal")).status_code == 201
+    assert (await reply(api, buyer, claim_id, "rebuttal")).status_code == 201
     r = await reply(api, seller, claim_id, "rebuttal")
     assert r.json()["error"]["code"] == "rounds_exhausted"
 

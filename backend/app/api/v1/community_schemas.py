@@ -18,6 +18,8 @@ from fastapi import Request
 from pydantic import BaseModel, Field
 
 from app.api.deps import AppSettings, DbSession, OptionalUser, get_optional_user
+from app.api.v1.market_card_schemas import MarketCardOut
+from app.api.v1.public_disputes import DisputeCardOut
 
 if TYPE_CHECKING:
     from app.services.community.present import Presenter
@@ -77,8 +79,17 @@ class CommunityRefOut(BaseModel):
     icon: str | None
 
 
+class AnimateurOut(BaseModel):
+    """A member an admin named to animate a community: pins, and hides until a moderator
+    decides. Only the public nickname."""
+
+    nickname: str
+
+
 class CommunityViewerOut(BaseModel):
     following: bool = False
+    # The viewer animates this community: may pin / unpin and hide until a moderator decides.
+    is_animateur: bool = False
 
 
 class CommunityOut(BaseModel):
@@ -91,8 +102,12 @@ class CommunityOut(BaseModel):
     member_count: int
     post_count: int
     archived: bool  # read-only: no new posts
+    # A category community is tied to a product category: stores share their products here
+    # (COM-4). Null for the help communities.
+    product_category_code: str | None = None
     created_at: datetime
     viewer: CommunityViewerOut
+    animateurs: list[AnimateurOut] = Field(default_factory=list)  # named by the team
 
 
 class MentionOut(BaseModel):
@@ -105,6 +120,14 @@ class MentionOut(BaseModel):
     url: str
     verified: bool
     verification_kind: Literal["social", "native"] | None = None  # null: not verified
+
+
+class MemberMentionOut(BaseModel):
+    """A member named in a reply (@nickname): the nickname only (never a phone number). Typed by
+    the writer: nobody is suggested or listed, and a mention says nothing about the member."""
+
+    user_id: uuid.UUID
+    nickname: str
 
 
 # ---------- media ----------
@@ -128,15 +151,40 @@ class MediaFactsOut(BaseModel):
     seen_earlier_on: PhotoMatchOut | None = None
 
 
+class MediaBoxOut(BaseModel):
+    """A part of a picture, as fractions of its width and height (0..1)."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class MediaCheckOut(BaseModel):
+    """What the automatic check found in a picture the member sent (only the member who sent it
+    sees this, until it is attached; never in a public list).
+
+    state: `ok` (nothing to hide), `flag` (a phone number, or what the setting
+    `community_media_check_blocks` lists, is visible: mask it with `POST /media/{id}/mask` or
+    send another picture; a flagged picture can't join a post or a reply), `masked` (hidden
+    since), `not_checked` (a file, or the check could not run). Lines of text holding a phone
+    number are `phones`, faces are `faces`; each box is what a mask would cover."""
+
+    state: Literal["ok", "flag", "masked", "not_checked"]
+    phones: list[MediaBoxOut] = Field(default_factory=list)
+    faces: list[MediaBoxOut] = Field(default_factory=list)
+
+
 class MediaOut(BaseModel):
     id: uuid.UUID
     status: str  # pending_upload | ready | rejected
-    mime: str
+    mime: str  # image/jpeg once ready (a clean copy), or application/pdf (a file in a reply)
     url: str | None  # short-lived link (null until ready)
-    thumb_url: str | None  # max 480 px JPEG
+    thumb_url: str | None  # max 480 px JPEG (null for a file)
     width: int | None
     height: int | None
     facts: MediaFactsOut | None = None
+    check: MediaCheckOut | None = None  # the sender's own view while sending (see MediaCheckOut)
 
 
 class MediaUploadOut(BaseModel):
@@ -174,6 +222,7 @@ class PostViewerOut(BaseModel):
     shared: bool = False
     is_author: bool = False
     reported: bool = False  # already reported by the viewer: show "Reported", no button
+    following: bool = False  # the viewer follows this post: told about new replies (COM-6)
 
 
 class PriceFactOut(BaseModel):
@@ -190,12 +239,39 @@ class PostAiFactsOut(BaseModel):
     price: PriceFactOut | None = None
 
 
+class SharedDisputeOut(BaseModel):
+    """The public dispute a post of kind `shared_dispute` carries: the live public card (the
+    same one as in the disputes feed: the buyer is "Acheteur", texts and proofs masked), never
+    anything else. `poster_role`: the poster's side in the dispute (they posted under their own
+    nickname, as the composer said): `reporter` (the buyer) or `store` (the reported store /
+    company); null when the poster is no longer a party. `available` false: the dispute is no
+    longer public (pulled back, dismissed), there is no card."""
+
+    available: bool
+    poster_role: Literal["reporter", "store"] | None = None
+    card: DisputeCardOut | None = None
+
+
+class SharedProductOut(BaseModel):
+    """The product a post of kind `shared_product` carries: its live Marché card (today's price
+    and stock), shown as a big card or a mini line (`shape`). `available` false: the product is no
+    longer on the Marché (paused, removed, its store closed): there is no card.
+    `verified_purchase`: the poster really ordered it on the Marché (false until orders exist)."""
+
+    available: bool
+    shape: Literal["big", "mini"]
+    card: MarketCardOut | None = None
+    verified_purchase: bool = False
+
+
 class PostCardOut(BaseModel):
     """A post in a list (feed, search, saved...)."""
 
     id: uuid.UUID
     community: CommunityRefOut
-    kind: str  # discussion | question | store_post (GET /community/reference)
+    # discussion | question | store_post | shared_dispute | shared_product
+    # (GET /community/reference)
+    kind: str
     title: str
     body_preview: str
     author: AuthorOut
@@ -209,6 +285,9 @@ class PostCardOut(BaseModel):
     viewer: PostViewerOut
     ai_facts: PostAiFactsOut | None = None
     has_accepted_answer: bool  # question posts: the author marked an answer
+    shared_dispute: SharedDisputeOut | None = None  # kind shared_dispute only
+    shared_product: SharedProductOut | None = None  # kind shared_product only (COM-4)
+    pinned: bool = False  # pinned by the community's animateur: first in that community's feed
     created_at: datetime
     edited_at: datetime | None
     last_activity_at: datetime
@@ -252,6 +331,13 @@ class CommentOut(BaseModel):
     counts: CommentCountsOut
     viewer: CommentViewerOut
     is_accepted: bool
+    mentions: list[MentionOut] = Field(default_factory=list)  # stores named (@handle or a link)
+    member_mentions: list[MemberMentionOut] = Field(default_factory=list)  # members named (@nick)
+    # Under a post that shares a dispute: `store` = the reported store's own reply (written as the
+    # store; a company: its official representatives'), pinned first; `reporter` = the post's author
+    # when they posted as the buyer. Null everywhere else.
+    dispute_side: Literal["reporter", "store"] | None = None
+    pinned: bool = False  # pinned under its post by the community's animateur (one per post)
     created_at: datetime
     edited_at: datetime | None
     status: str

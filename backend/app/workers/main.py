@@ -11,8 +11,10 @@ from arq.connections import RedisSettings
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
-from app.services import email_verification, embeddings, maintenance, outbox
+from app.services import email_verification, embeddings, maintenance, order_jobs, outbox
+from app.services.account_data import jobs as account_data_jobs
 from app.services.ai import jobs as ai_jobs
+from app.services.catalogue import jobs as catalogue_jobs
 from app.services.community import jobs as community_jobs
 from app.services.credibility import apply_claim_closed
 from app.services.email import get_email_sender
@@ -20,8 +22,11 @@ from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
 from app.services.messaging import get_notifier
 from app.services.notifications import notify_claim_approved
+from app.services.preferences import jobs as preferences_jobs
 from app.services.sanctions import end_expired_account_suspensions
+from app.services.saved_alerts import jobs as saved_alerts_jobs
 from app.services.store_check import StoreCheckService
+from app.services.store_settings import jobs as store_settings_jobs
 from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
 
@@ -171,6 +176,23 @@ async def remind_deadlines(ctx: dict) -> int:
         return n
 
 
+async def alert_overdue_turns(ctx: dict) -> int:
+    async with ctx["session_factory"]() as session:
+        n = await maintenance.alert_overdue_turns(session)
+        await session.commit()
+        return n
+
+
+async def order_timers(ctx: dict) -> int:
+    """Marché orders: unconfirmed ones cancel, silent buyers count as received, unclaimed pickups
+    close, unanswered "how it went" shows, the conversation of a finished order closes
+    (services/order_jobs.py). Returns the orders and conversations moved."""
+    async with ctx["session_factory"]() as session:
+        moved = await order_jobs.run_order_timers(session)
+        await session.commit()
+        return sum(moved.values())
+
+
 async def expire_ownership_challenges(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         n = await maintenance.expire_ownership_challenges(session)
@@ -215,16 +237,27 @@ class WorkerSettings:
         send_email_verification_job,
         *community_jobs.FUNCTIONS,
         *ai_jobs.FUNCTIONS,
+        *catalogue_jobs.FUNCTIONS,
+        *preferences_jobs.FUNCTIONS,
+        *saved_alerts_jobs.FUNCTIONS,
+        *account_data_jobs.FUNCTIONS,
+        *store_settings_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
         cron(close_unanswered, minute={0, 15, 30, 45}),
         cron(remind_deadlines, minute={5, 35}),
+        cron(alert_overdue_turns, minute={10, 40}),
+        cron(order_timers, minute=set(range(2, 60, 5))),
         cron(expire_pending_uploads, minute={7}),
         cron(expire_ownership_challenges, minute={17}),
         cron(end_expired_suspensions, minute={27}),
         cron(recompute_all_scores, hour={3}, minute={0}),  # daily: age decay
         *community_jobs.CRONS,
+        *catalogue_jobs.CRONS,
+        *saved_alerts_jobs.CRONS,
+        *account_data_jobs.CRONS,
+        *store_settings_jobs.CRONS,
         *ai_jobs.CRONS,
     ]
     on_startup = startup

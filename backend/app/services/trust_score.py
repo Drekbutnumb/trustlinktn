@@ -18,8 +18,10 @@ score = 100 x (1 - exp(-sum_of_group_weights / saturation))  -> diminishing retu
 Tiers (describe the evidence, never the person):
     no_reports | under_review | under_final_review | resolved | disputed |
     single_report | multiple_reports | corroborated (needs a moderator's confirmation)
-under_final_review: claims published by the AI fast-track that no moderator has reviewed
-yet. Like pending claims they weigh 0 until a moderator confirms them.
+under_final_review: claims published by the AI fast-track ("Revue finale") that no
+moderator has reviewed yet. Claims published as "Non vérifié" (every required automatic
+check passed, no fast-track) count as under_review, like the old pending rows. Both weigh
+0 until a moderator confirms them (public states: services/public_disputes.py).
 The number is never returned by any public API.
 """
 
@@ -64,6 +66,8 @@ class ClaimFacts:
     age_days: float
     # Published by the AI fast-track, not reviewed by a moderator yet: weighs 0.
     final_review_pending: bool = False
+    # Published as "Non vérifié" (automatic checks), not reviewed yet: weighs 0, under review.
+    unverified: bool = False
 
 
 @dataclass
@@ -99,9 +103,22 @@ def claim_weight(c: ClaimFacts, p: ScoreParams) -> float:
 
 def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None) -> ScoreResult:
     """Pure function: same facts in, same score out (versioned as SCORE_VERSION)."""
-    pending = [c for c in claims if c.visibility == "pending_public" and c.status == "submitted"]
-    final = [c for c in claims if c.visibility == "public" and c.final_review_pending]
-    reviewed = [c for c in claims if c.visibility == "public" and not c.final_review_pending]
+    pending = [
+        c
+        for c in claims
+        if (c.visibility == "pending_public" and c.status == "submitted")
+        or (c.visibility == "public" and c.unverified)
+    ]
+    final = [
+        c
+        for c in claims
+        if c.visibility == "public" and c.final_review_pending and not c.unverified
+    ]
+    reviewed = [
+        c
+        for c in claims
+        if c.visibility == "public" and not c.final_review_pending and not c.unverified
+    ]
     live = [c for c in reviewed if _is_live(c)]
     details, groups, live_groups = [], {}, {}
     for c in reviewed:
@@ -207,6 +224,9 @@ class TrustScoreService:
                     outcome_weight=outcome.score_weight if outcome else None,
                     age_days=(now - incident).days,
                     final_review_pending=c.fast_tracked_at is not None and c.reviewed_by is None,
+                    unverified=c.unverified_published_at is not None
+                    and c.fast_tracked_at is None
+                    and c.reviewed_by is None,
                 )
             )
         row = await self.s.get(TrustScore, (cluster.id, side), with_for_update=True)

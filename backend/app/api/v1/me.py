@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Path
 from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
@@ -11,6 +11,7 @@ from app.models.identity import Identifier
 from app.services.community.filters import raise_if_blocked
 from app.services.community.present import check_display_name
 from app.services.counters import my_counters
+from app.services.home_feed import mark_tour_seen, reset_tour, seen_tours
 from app.services.inbox import unread_count
 from app.services.parties import represented_carriers
 from app.services.permissions import has_verified_store
@@ -135,8 +136,12 @@ class CountersOut(BaseModel):
     orders_to_act: int
     # Store accounts only (null otherwise): 1 while not verified, then confirmed orders to ship.
     store_to_do: int | None
-    # Conversations are not built yet: always null for now.
+    # Conversations with something unread for me, on either side (the other side's messages after
+    # my last read).
     messages_unread: int | None
+    # Saved things (products, posts, followed disputes and stores, searches) that changed since I
+    # last looked: the badge of "Enregistrés".
+    saved_unseen: int
 
 
 @router.get("/counters", response_model=CountersOut, summary="My counters (menu badges, bell)")
@@ -150,6 +155,7 @@ async def get_my_counters(user: CurrentUserAllowSuspended, session: DbSession) -
         orders_to_act=c.orders_to_act,
         store_to_do=c.store_to_do,
         messages_unread=c.messages_unread,
+        saved_unseen=c.saved_unseen,
     )
 
 
@@ -194,3 +200,51 @@ async def list_my_sanctions(
     past, newest first. Appeal an `appealable` one with `POST /appeals {target_type:
     "sanction", target_id: id}`."""
     return [MySanctionOut.of(x) for x in await SanctionService(session, redis).own(user.id)]
+
+
+# ---------- guided tours (HOME-7) ----------
+
+TourKey = Annotated[
+    str,
+    Path(
+        pattern=r"^[a-z0-9][a-z0-9.\-]{0,47}$",
+        description='a code the app chooses ("home", "home.communities"...)',
+    ),
+]
+
+
+class ToursOut(BaseModel):
+    seen: list[str] = Field(description="the tours this account has seen, oldest first")
+
+
+@router.get("/tours", response_model=ToursOut, summary="The tours I have seen")
+async def get_my_tours(user: CurrentUserAllowSuspended, session: DbSession) -> ToursOut:
+    """Signed in (a suspended account too). The keys of the guided tours and first-visit hints
+    this account has seen: the app shows a tour only when its key is not here."""
+    return ToursOut(seen=await seen_tours(session, user))
+
+
+@router.put("/tours/{key}", response_model=ToursOut, summary="I have seen this tour")
+async def mark_my_tour_seen(
+    key: TourKey, user: CurrentUserAllowSuspended, session: DbSession
+) -> ToursOut:
+    """Signed in. The account has seen this tour. Idempotent. A new tour is a new key: no
+    server change. Returns the keys seen.
+
+    Errors: `422 invalid_input` (a key is lowercase letters, digits, dots and dashes, 1 to 48)."""
+    await mark_tour_seen(session, user, key)
+    await session.commit()
+    return ToursOut(seen=await seen_tours(session, user))
+
+
+@router.delete("/tours/{key}", response_model=ToursOut, summary="Replay this tour")
+async def reset_my_tour(
+    key: TourKey, user: CurrentUserAllowSuspended, session: DbSession
+) -> ToursOut:
+    """Signed in. The tour counts as not seen again, so the app shows it next time ("replay
+    the tour"). Idempotent. Returns the keys still seen.
+
+    Errors: `422 invalid_input` (invalid key)."""
+    await reset_tour(session, user, key)
+    await session.commit()
+    return ToursOut(seen=await seen_tours(session, user))

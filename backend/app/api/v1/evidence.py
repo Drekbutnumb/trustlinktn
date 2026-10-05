@@ -9,6 +9,7 @@ from app.api.deps import AppSettings, CurrentUserAllowSuspended, DbSession, Redi
 from app.models.claims import Evidence
 from app.services.evidence import EvidenceService
 from app.services.redaction import VIEW_URL_TTL, EvidenceViewer, RedactionService
+from app.services.reporter_masks import Box, ReporterMaskService
 
 router = APIRouter(prefix="/api/v1/evidence", tags=["evidence"])
 
@@ -159,3 +160,112 @@ async def view_evidence(
     url = await svc.view_url(user, evidence_id, variant)
     await session.commit()
     return ViewOut(url=url, expires_in=VIEW_URL_TTL)
+
+
+# ---------- the reporter's own masks (CLM-3) ----------
+
+
+class MaskBoxIn(BaseModel):
+    """A zone to hide, as shares of the image: x, y = top left corner, w, h = size (0..1)."""
+
+    x: float = Field(ge=0, le=1, examples=[0.12])
+    y: float = Field(ge=0, le=1, examples=[0.4])
+    w: float = Field(gt=0, le=1, examples=[0.3])
+    h: float = Field(gt=0, le=1, examples=[0.05])
+
+
+class MaskBoxOut(MaskBoxIn):
+    pass
+
+
+class SuggestedMaskOut(MaskBoxOut):
+    kind: Literal["face", "phone", "name", "address", "rib", "plate", "other"] = Field(
+        description="what the zone hides"
+    )
+    source: Literal["face_detector", "ocr", "ai"] = Field(description="who proposed it")
+    confidence: float | None
+
+
+class ReporterMasksIn(BaseModel):
+    boxes: list[MaskBoxIn] = Field(
+        max_length=100,
+        description="the zones to hide, replacing the earlier ones (empty: none). At most "
+        "`reporter_masks_max_boxes` (setting)",
+    )
+
+
+class ReporterMasksOut(BaseModel):
+    evidence_id: uuid.UUID
+    boxes: list[MaskBoxOut]
+
+
+class MaskSuggestionsOut(ReporterMasksOut):
+    processing_status: str = Field(
+        description="pending: the image is still being read, `suggestions` is empty for now "
+        "(ask again); done | skipped | failed"
+    )
+    suggestions: list[SuggestedMaskOut] = Field(
+        description="zones the system proposes (faces, lines with a phone number), not decided by "
+        "anyone yet; `boxes` are yours"
+    )
+
+
+@router.get(
+    "/{evidence_id}/mask-suggestions",
+    response_model=MaskSuggestionsOut,
+    summary="Zones proposed to hide on my screenshot",
+)
+async def get_mask_suggestions(
+    evidence_id: uuid.UUID, session: DbSession, user: CurrentUserAllowSuspended
+) -> MaskSuggestionsOut:
+    """The uploader, an image. The zones the evidence pipeline already found (faces, lines with a
+    phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
+    takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
+    this; nothing is public.
+
+    Errors: `404 not_found` (unknown or not yours), `422 not_an_image`."""
+    r = await ReporterMaskService(session).suggestions(user, evidence_id)
+    return MaskSuggestionsOut(
+        evidence_id=r.evidence.id,
+        processing_status=r.evidence.processing_status or "pending",
+        suggestions=[
+            SuggestedMaskOut(
+                x=s.box.x,
+                y=s.box.y,
+                w=s.box.w,
+                h=s.box.h,
+                kind=s.kind,
+                source=s.source,
+                confidence=s.confidence,
+            )
+            for s in r.suggestions
+        ],
+        boxes=[MaskBoxOut(x=b.x, y=b.y, w=b.w, h=b.h) for b in r.boxes],
+    )
+
+
+@router.post(
+    "/{evidence_id}/reporter-masks",
+    response_model=ReporterMasksOut,
+    summary="Hide parts of my screenshot",
+)
+async def set_reporter_masks(
+    evidence_id: uuid.UUID,
+    body: ReporterMasksIn,
+    session: DbSession,
+    user: CurrentUserAllowSuspended,
+) -> ReporterMasksOut:
+    """The uploader, an image not attached to a claim yet. Keeps the zones you want hidden
+    (replacing the earlier ones). They are a proposal for the masked copy of a public dispute:
+    a moderator adopts or dismisses them, and confirms the masking before any copy is public.
+    Your original is never touched; the other side and staff still see it.
+
+    Errors: `404 not_found` (unknown or not yours), `409 evidence_attached` (already part of a
+    claim), `422 not_an_image`, `422 too_many_boxes`, `422 invalid_box` (outside the image)."""
+    boxes = await ReporterMaskService(session).set_boxes(
+        user, evidence_id, [Box(b.x, b.y, b.w, b.h) for b in body.boxes]
+    )
+    await session.commit()
+    return ReporterMasksOut(
+        evidence_id=evidence_id, boxes=[MaskBoxOut(x=b.x, y=b.y, w=b.w, h=b.h) for b in boxes]
+    )

@@ -3,6 +3,10 @@
 Anyone reads without signing in. member_count = followers, kept in the same transaction
 as the follow. An archived community stays readable but takes no new posts, comments or
 followers.
+
+A category community (Fashion, Beauté...) is tied to a product category
+(`product_category_code`, set by an admin): a store may share its products there (COM-4); the
+help communities (Avant d'acheter, Livraison...) have none.
 """
 
 import re
@@ -16,12 +20,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.community import Community, CommunityFollow
+from app.models.stores import Category
 from app.models.users import User
 from app.services.audit import audit
 from app.services.claims import ConflictError
 
 SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
-EDITABLE = ("name", "description", "category", "icon")
+EDITABLE = ("name", "description", "category", "icon", "product_category_code")
+# Words that are routes next to /communities/{slug}: a community can't take them as its slug.
+RESERVED_SLUGS = {"subjects", "proposals"}
 
 
 class CommunityService:
@@ -69,10 +76,14 @@ class CommunityService:
             raise ValidationFailedError(
                 "slug: lowercase letters, digits and dashes (2-48)", code="invalid_slug"
             )
+        if slug in RESERVED_SLUGS:
+            raise ValidationFailedError("this slug is reserved, pick another", code="invalid_slug")
         taken = await self.s.scalar(select(Community.id).where(Community.slug == slug))
         if taken is not None:
             raise ConflictError("this slug is already used", code="slug_taken")
         values = {k: v for k, v in fields.items() if k in EDITABLE and v is not None}
+        if "product_category_code" in values:
+            await self._require_category(values["product_category_code"])
         community = Community(slug=slug, name=name.strip(), created_by=admin.id, **values)
         self.s.add(community)
         await self.s.flush()
@@ -95,6 +106,8 @@ class CommunityService:
                 continue
             if key == "name" and not (value or "").strip():
                 raise ValidationFailedError("a name is needed", code="invalid_name")
+            if key == "product_category_code" and value is not None:
+                await self._require_category(value)
             before[key] = getattr(community, key)
             setattr(community, key, value.strip() if isinstance(value, str) else value)
         if before:
@@ -109,6 +122,14 @@ class CommunityService:
             await self.s.flush()
             await self.s.refresh(community)
         return community
+
+    async def _require_category(self, code: str) -> None:
+        """A product category a store can sell in (never a forbidden one): 422 invalid_category."""
+        category = await self.s.get(Category, code)
+        if category is None or not category.active or category.forbidden:
+            raise ValidationFailedError(
+                f"unknown product category: {code}", code="invalid_category"
+            )
 
     async def set_archived(
         self, admin: User, slug: str, archived: bool, reason: str | None = None

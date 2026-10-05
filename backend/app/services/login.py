@@ -95,9 +95,11 @@ class LoginService:
         global _DUMMY_HASH
         if _DUMMY_HASH is None:
             _DUMMY_HASH = await hash_password_async(secrets.token_urlsafe(16))
-        stored = user.password_hash if user is not None else None
+        # A deleted account (ACC-7) keeps no password and no e-mail: it is "wrong credentials".
+        gone = user is None or user.status == "deleted"
+        stored = user.password_hash if not gone else None
         ok = await verify_password_async(stored or _DUMMY_HASH, password)
-        if not ok or user is None or stored is None:
+        if not ok or gone or stored is None:
             await self._fail(key)
             raise InvalidCredentialsError("wrong phone / e-mail or password")
         if user.status not in SIGN_IN_STATUSES:

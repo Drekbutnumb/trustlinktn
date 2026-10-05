@@ -1,0 +1,200 @@
+{
+  "fr": {
+    "dispute": {
+      "composer": {
+        "k": {
+          "add": "AJOUT · LE TOUR EST DÉJÀ PASSÉ",
+          "proof": "LA PREUVE DEMANDÉE",
+          "late": "RÉPONSE TARDIVE · ROUVRE LE LITIGE",
+          "answer": "À VOUS · VOTRE RÉPONSE",
+          "reply": "À VOUS · VOTRE RÉPLIQUE"
+        },
+        "count": {
+          "add": "Entrée 2 sur 2 de ce tour",
+          "proof": "Reste privé jusqu'à l'examen",
+          "reply": "Entrée 1 sur 2 · publier passe la main"
+        },
+        "aria": {
+          "add": "Ajouter une précision",
+          "proof": "Ajouter la preuve demandée",
+          "seller": "Répondre à la réclamation",
+          "buyer": "Répliquer"
+        },
+        "placeholder": {
+          "add": "Le fait ou la preuve que vous avez oubliés. Une seule fois pour ce tour.",
+          "proof": "Ce que montre la preuve que vous ajoutez.",
+          "seller": "Ce qui s'est passé de votre côté : lot, préparation, livraison. Dates et faits.",
+          "buyer": "Ce que la réponse de la boutique ne montre pas. Dates et faits."
+        },
+        "publicNote": "Public, masqué · ne se modifie pas après publication",
+        "textAria": "Votre texte",
+        "drafted": "Brouillon proposé à partir du fil. Relisez et corrigez : c'est vous qui publiez.",
+        "willMask": "Sera masqué au public :",
+        "labels": "Pas d'étiquette : <words></words>. Décrivez les faits ; les preuves parlent.",
+        "addProof": "Ajouter une preuve",
+        "removeProof": "Retirer {name}",
+        "previewK": "APERÇU PUBLIC · CE QUE TOUT LE MONDE VERRA",
+        "previewNote": "{proofs, plural, one {# preuve jointe} other {# preuves jointes}} · {masked, select, yes {un élément est masqué ; un modérateur vérifie le masquage avant la mise en ligne.} other {rien de sensible détecté : en ligne tout de suite, marquée « non vérifiée » jusqu'à la revue.}}",
+        "missing": {
+          "both": "Il manque : le texte et une preuve",
+          "text": "Il manque : le texte",
+          "proof": "Il manque : une preuve (obligatoire)"
+        },
+        "draft": "Aidez-moi à rédiger",
+        "propose": "Proposer un accord",
+        "edit": "Modifier",
+        "cta": {
+          "preview": "Aperçu public",
+          "add": "Publier l'ajout",
+          "proof": "Envoyer la preuve",
+          "answer": "Publier la réponse",
+          "reply": "Publier la réplique"
+        },
+        "settleK": "PROPOSER UN ACCORD · SANS TEXTE NI PREUVE",
+        "settle": {
+          "full": "Remboursement intégral",
+          "exchange": "Échange",
+          "partial": "Remboursement partiel"
+        },
+        "send": "Envoyer la proposition",
+        "settleNote": {
+          "buyer": "La boutique accepte ou refuse. Une seule partie ne peut jamais clore un litige.",
+          "seller": "L'acheteur accepte ou refuse. Une seule partie ne peut jamais clore un litige."
+        },
+        "error": "Ça n'a pas marché. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "composer": {
+        "k": {
+          "add": "إضافة · الدور مضى",
+          "proof": "الدليل المطلوب",
+          "late": "رد متأخر · يُعيد فتح النزاع",
+          "answer": "دورك · ردّك",
+          "reply": "دورك · تعقيبك"
+        },
+        "count": {
+          "add": "المدخل 2 من 2 في هذا الدور",
+          "proof": "يبقى خاصًا حتى الفحص",
+          "reply": "المدخل 1 من 2 · النشر يُمرّر الدور"
+        },
+        "aria": {
+          "add": "إضافة توضيح",
+          "proof": "إضافة الدليل المطلوب",
+          "seller": "الرد على الشكوى",
+          "buyer": "التعقيب"
+        },
+        "placeholder": {
+          "add": "الواقعة أو الدليل الذي نسيته. مرة واحدة في هذا الدور.",
+          "proof": "ما يُظهره الدليل الذي تضيفه.",
+          "seller": "ما حدث من جهتك: الدفعة، التحضير، التوصيل. تواريخ ووقائع.",
+          "buyer": "ما لا يُظهره رد المتجر. تواريخ ووقائع."
+        },
+        "publicNote": "عام، مُخفى · لا يُعدَّل بعد النشر",
+        "textAria": "نصّك",
+        "drafted": "مسودة مقترحة انطلاقًا من الخيط. راجعها وصحّحها: أنت من ينشر.",
+        "willMask": "سيُخفى عن الجمهور:",
+        "labels": "لا أوصاف: <words></words>. صِف الوقائع؛ الأدلة تتكلم.",
+        "addProof": "إضافة دليل",
+        "removeProof": "إزالة {name}",
+        "previewK": "معاينة عامة · ما سيراه الجميع",
+        "previewNote": "{proofs, plural, one {دليل واحد مرفق} two {دليلان مرفقان} few {# أدلة مرفقة} many {# دليلًا مرفقًا} other {# دليل مرفق}} · {masked, select, yes {عنصر مُخفى؛ مشرف يتحقق من الإخفاء قبل النشر.} other {لا شيء حساس: يُنشر فورًا، بعلامة «غير متحقَّق منه» حتى المراجعة.}}",
+        "missing": {
+          "both": "ينقص: النص ودليل",
+          "text": "ينقص: النص",
+          "proof": "ينقص: دليل (إلزامي)"
+        },
+        "draft": "ساعدني في الكتابة",
+        "propose": "اقتراح اتفاق",
+        "edit": "تعديل",
+        "cta": {
+          "preview": "معاينة عامة",
+          "add": "نشر الإضافة",
+          "proof": "إرسال الدليل",
+          "answer": "نشر الرد",
+          "reply": "نشر التعقيب"
+        },
+        "settleK": "اقتراح اتفاق · دون نص ولا دليل",
+        "settle": {
+          "full": "استرجاع كامل",
+          "exchange": "استبدال",
+          "partial": "استرجاع جزئي"
+        },
+        "send": "إرسال الاقتراح",
+        "settleNote": {
+          "buyer": "المتجر يقبل أو يرفض. لا يمكن لطرف واحد أن يُغلق نزاعًا أبدًا.",
+          "seller": "المشتري يقبل أو يرفض. لا يمكن لطرف واحد أن يُغلق نزاعًا أبدًا."
+        },
+        "error": "لم ينجح ذلك. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "composer": {
+        "k": {
+          "add": "ADDITION · THE TURN HAS PASSED",
+          "proof": "THE REQUESTED PROOF",
+          "late": "LATE ANSWER · REOPENS THE DISPUTE",
+          "answer": "YOUR TURN · YOUR ANSWER",
+          "reply": "YOUR TURN · YOUR REPLY"
+        },
+        "count": {
+          "add": "Entry 2 of 2 this turn",
+          "proof": "Stays private until the review",
+          "reply": "Entry 1 of 2 · publishing passes the turn"
+        },
+        "aria": {
+          "add": "Add a detail",
+          "proof": "Add the requested proof",
+          "seller": "Answer the claim",
+          "buyer": "Reply"
+        },
+        "placeholder": {
+          "add": "The fact or proof you forgot. Only once this turn.",
+          "proof": "What the proof you add shows.",
+          "seller": "What happened on your side: batch, preparation, delivery. Dates and facts.",
+          "buyer": "What the store's answer doesn't show. Dates and facts."
+        },
+        "publicNote": "Public, masked · can't be edited after publishing",
+        "textAria": "Your text",
+        "drafted": "Draft suggested from the thread. Read it and correct it: you are the one publishing.",
+        "willMask": "Masked for the public:",
+        "labels": "No labels: <words></words>. Describe the facts; the evidence speaks.",
+        "addProof": "Add a proof",
+        "removeProof": "Remove {name}",
+        "previewK": "PUBLIC PREVIEW · WHAT EVERYONE WILL SEE",
+        "previewNote": "{proofs, plural, one {# proof attached} other {# proofs attached}} · {masked, select, yes {something is masked; a moderator checks the masking before it goes online.} other {nothing sensitive found: online at once, marked “not verified” until the review.}}",
+        "missing": {
+          "both": "Missing: the text and a proof",
+          "text": "Missing: the text",
+          "proof": "Missing: a proof (required)"
+        },
+        "draft": "Help me write",
+        "propose": "Propose a settlement",
+        "edit": "Edit",
+        "cta": {
+          "preview": "Public preview",
+          "add": "Publish the addition",
+          "proof": "Send the proof",
+          "answer": "Publish the answer",
+          "reply": "Publish the reply"
+        },
+        "settleK": "PROPOSE A SETTLEMENT · NO TEXT OR PROOF",
+        "settle": {
+          "full": "Full refund",
+          "exchange": "Exchange",
+          "partial": "Partial refund"
+        },
+        "send": "Send the proposal",
+        "settleNote": {
+          "buyer": "The store accepts or refuses. One side alone can never close a dispute.",
+          "seller": "The buyer accepts or refuses. One side alone can never close a dispute."
+        },
+        "error": "That didn't work. Try again."
+      }
+    }
+  }
+}

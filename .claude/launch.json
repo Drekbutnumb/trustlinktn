@@ -87,6 +87,21 @@
       "env": {
         "API_ORIGIN": "http://127.0.0.1:8001"
       }
+    },
+    {
+      "name": "web-dev-e2e",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "3200"
+      ],
+      "cwd": "frontend",
+      "port": 3200,
+      "url": "http://127.0.0.1:3200",
+      "env": {
+        "API_ORIGIN": "http://127.0.0.1:8001"
+      }
     }
   ]
 }

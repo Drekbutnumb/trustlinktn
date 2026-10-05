@@ -14,7 +14,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,15 +25,18 @@ from app.api.v1.my_store_schemas import (
     VerificationOut,
 )
 from app.core.crypto import IdentifierCrypto
+from app.models.catalogue import Product
 from app.models.ownership import OwnershipChallenge
 from app.models.stores import StoreDelivery, StoreDeliveryZone, StoreDetailChange, StoreDetails
 from app.models.users import User
+from app.services.catalogue.common import LIVE_STATUSES
 from app.services.claims import ConflictError
 from app.services.my_store import MyStoreRef, require_my_verified_store, resolve_my_store
-from app.services.native_store import slug_for
 from app.services.receipts import qr_png
 from app.services.settings import get_setting
 from app.services.signup import user_email
+from app.services.store_page.slugs import free_slug
+from app.services.store_settings.common import StoreClosedError
 
 # What verification unlocks (codes; the app words them), in the order the page shows them.
 LOCKED_UNTIL_VERIFIED: tuple[str, ...] = (
@@ -131,8 +134,10 @@ class StoreSetupService:
         """Open the store ("Lever le rideau"): in_preparation -> open (buyers can order)."""
         ref = await require_my_verified_store(self.s, user)
         details = await self._details_for_update(ref.profile.id, user, create=False)
-        if details is not None and details.status == "open":
+        if details is not None and details.status in ("open", "paused"):
             raise AlreadyOpenError("the store is already open")
+        if details is not None and details.status == "closed":
+            raise StoreClosedError  # a closed store is reopened (POST /me/store/reopen), not opened
         steps = await self._steps(ref.profile.id, details)
         missing = [step.key for step in steps if not step.done]
         if details is None or missing:  # no details row: no step can be done
@@ -230,14 +235,9 @@ class StoreSetupService:
 
     async def _free_slug(self, name: str | None) -> str:
         """A short name from the store's name, not taken by another store: "chic-store",
-        else "chic-store-2", "-3"... (the stores born here hold their handle as theirs)."""
-        base = slug_for(name or "")
-        for n in range(1, 1000):
-            slug = base if n == 1 else f"{base}-{n}"
-            in_use = select(StoreDetails.profile_id).where(StoreDetails.slug == slug)
-            if await self.s.scalar(in_use) is None:
-                return slug
-        raise ConflictError("no free short name for this store")
+        else "chic-store-2", "-3"... (the stores born here hold their handle as theirs); never a
+        word that is a route next to the page (store_page/slugs.py)."""
+        return await free_slug(self.s, name)
 
     def _email_hint(self, user: User) -> str | None:
         email = user_email(self.crypto, user)
@@ -316,13 +316,27 @@ class StoreSetupService:
                 )
             )
         )
-        skipped = details is not None and details.first_product_skipped_at is not None
+        has_product = bool(
+            await self.s.scalar(
+                select(
+                    exists().where(
+                        Product.profile_id == profile_id,
+                        Product.status.in_(LIVE_STATUSES),
+                        Product.removed_at.is_(None),
+                    )
+                )
+            )
+        )
+        skipped = (
+            details is not None and details.first_product_skipped_at is not None and not has_product
+        )
         return [
             SetupStepOut(key="identity", done=identity),
             SetupStepOut(key="delivery", done=await self._delivery_done(profile_id)),
             SetupStepOut(key="returns", done=returns),
-            # Products come in section 6: until then only "skip for now" completes the step.
-            SetupStepOut(key="first_product", done=skipped, skipped=skipped),
+            # Done by a product that is online, scheduled or in review (a moderator is checking it),
+            # or by "Passer pour l'instant" (skipped).
+            SetupStepOut(key="first_product", done=has_product or skipped, skipped=skipped),
         ]
 
     async def _delivery_done(self, profile_id: uuid.UUID) -> bool:

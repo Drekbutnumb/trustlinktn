@@ -1,0 +1,701 @@
+{
+  "fr": {
+    "orders": {
+      "title": "Mes commandes",
+      "dt": "DT",
+      "facts": {
+        "toYou": {
+          "k": "À vous",
+          "text": "une réponse de votre part"
+        },
+        "onTheWay": {
+          "k": "En route",
+          "text": "le prochain colis arrive bientôt"
+        },
+        "cash": {
+          "k": "À préparer pour les livreurs",
+          "text": "en espèces, à la livraison"
+        },
+        "done": {
+          "k": "Terminées",
+          "text": "reçues ou fermées"
+        }
+      },
+      "tabsAria": "Filtrer les commandes",
+      "tabs": {
+        "all": "Toutes",
+        "toYou": "À vous",
+        "onTheWay": "En route",
+        "done": "Terminées"
+      },
+      "searchPh": "Produit, boutique ou n° de commande",
+      "empty": {
+        "title": "Pas encore de commande.",
+        "text": "Sur le Marché, ouvrez un produit puis « Commander »."
+      },
+      "groups": {
+        "toYou": "À vous · {n}",
+        "onTheWay": "En route · {n}",
+        "done": "Terminées · {n}"
+      },
+      "sentence": {
+        "placed": "Passée. À la boutique de confirmer.",
+        "confirmed": "Confirmée. La boutique prépare le colis.",
+        "shipped": "Votre colis est en route.",
+        "delivered": "Le livreur dit l'avoir remis. Vous l'avez ?",
+        "received": "Reçue.",
+        "cancelled": "Annulée.",
+        "declined": "La boutique n'a pas pu la prendre.",
+        "refused": "Refusée à la livraison.",
+        "returned": "Colis retourné à la boutique.",
+        "not_picked_up": "Non retirée en boutique."
+      },
+      "sentenceStore": {
+        "placed": "Nouvelle commande : à confirmer.",
+        "confirmed": "À préparer et à remettre au livreur.",
+        "shipped": "Chez le livreur.",
+        "delivered": "Livrée : l'acheteur confirme.",
+        "received": "Reçue par l'acheteur.",
+        "cancelled": "Annulée.",
+        "declined": "Refusée par vous.",
+        "refused": "Refusée à la livraison.",
+        "returned": "Colis revenu.",
+        "not_picked_up": "Non retirée."
+      },
+      "next": {
+        "answer_received": "Oui, je l'ai reçu ?",
+        "answer_as_pictured": "Comme sur la photo ?",
+        "cancel_possible": "Annuler"
+      },
+      "open": "Ouvrir la commande",
+      "stub": {
+        "delivered": "Livré ?",
+        "expected": "Arrivée prévue"
+      },
+      "toCourier": "À donner au livreur",
+      "steps": {
+        "aria": "Le trajet de la commande",
+        "placed": "Passée",
+        "confirmed": "Confirmée",
+        "shipped": "Remise au livreur",
+        "on_the_way": "En route",
+        "home": "Chez vous"
+      },
+      "one": {
+        "title": "Commande",
+        "back": "Retour",
+        "toCollect": "À encaisser par le livreur",
+        "atDelivery": "à la livraison, pas avant",
+        "products": "Produits",
+        "delivery": "Livraison",
+        "noMoneyHere": "Aucun argent ne passe par TrustLinkTN. Personne ne doit vous demander de payer avant.",
+        "buyerK": "L'acheteur",
+        "toDeliver": "Pour livrer cette commande",
+        "show": {
+          "phone": "Voir le numéro",
+          "address": "Voir l'adresse"
+        },
+        "contactNote": "Donnés par l'acheteur pour cette commande seulement. Chaque consultation est enregistrée et l'accès se ferme 14 jours après la livraison.",
+        "myDataK": "Vos données, pour cette commande",
+        "myDataText": "La boutique voit votre numéro et votre adresse pour cette commande seulement, jusqu'à 14 jours après la livraison. Chaque consultation est enregistrée ici.",
+        "viewed": {
+          "phone": "Numéro consulté",
+          "address": "Adresse consultée",
+          "record": "Votre historique de commandes consulté"
+        },
+        "problemK": "Un problème ?",
+        "problemStore": "Écrivez d'abord à l'acheteur. Un acheteur injoignable ou un colis refusé se signale avec les preuves.",
+        "problemBuyer": "Écrivez d'abord à la boutique. Si ça ne se règle pas, un litige part avec la commande, les messages et le suivi.",
+        "openDispute": "Ouvrir un litige",
+        "noTracking": "Pas encore de suivi : il commence quand la boutique remet le colis au livreur.",
+        "toYouK": "À vous",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "missing": "Cette commande n'existe pas ou n'est pas la vôtre.",
+        "storeK": "La boutique"
+      },
+      "record": {
+        "received": "Commandes reçues",
+        "returned": "Colis refusés ou retournés",
+        "notPickedUp": "Non retirées",
+        "afterConfirm": "Sa fiabilité s'affiche une fois la commande confirmée."
+      },
+      "went": {
+        "k": "Comment ça s'est passé",
+        "both": "Vous : {mine}. L'autre partie : {theirs}.",
+        "yes": "bien passé",
+        "no": "un problème",
+        "waiting": "Les deux réponses s'affichent ensemble, quand les deux ont répondu ou au bout de 7 jours."
+      },
+      "todo": {
+        "cancelTitle": "La boutique n'a pas encore confirmé.",
+        "cancelText": "Vous pouvez annuler sans rien expliquer tant qu'elle n'a pas confirmé.",
+        "cancel": "Annuler la commande",
+        "receivedTitle": "Le suivi dit « livré ». L'avez-vous reçu ?",
+        "receivedText": "Votre réponse ferme la livraison. Si vous ne répondez pas en 3 jours, la commande passe en « reçue ».",
+        "yesReceived": "Oui, je l'ai reçu",
+        "notReceived": "Non, pas reçu",
+        "asPicturedTitle": "Est-ce comme sur la photo ?",
+        "yes": "Oui",
+        "no": "Non",
+        "wait": {
+          "placed": "La boutique a 24 heures pour confirmer.",
+          "confirmed": "La boutique prépare le colis.",
+          "shipped": "Le livreur vous appellera avant de passer.",
+          "delivered": "En attente de votre réponse.",
+          "received": "Merci. La commande est terminée.",
+          "cancelled": "La commande est annulée.",
+          "declined": "La boutique n'a pas pu la prendre ; rien n'a été payé.",
+          "refused": "Le colis a été refusé à la livraison.",
+          "returned": "Le colis est retourné à la boutique.",
+          "not_picked_up": "La commande n'a pas été retirée."
+        },
+        "confirmTitle": "Nouvelle commande à confirmer.",
+        "confirmText": "Vous avez 24 heures. Sans réponse, elle s'annule toute seule.",
+        "confirm": "Confirmer",
+        "decline": "Refuser",
+        "shipTitle": "Préparez le colis et remettez-le au livreur.",
+        "shipText": "Tapez le numéro de suivi de votre société de livraison, ou dites que vous l'avez remis vous-même.",
+        "trackingPh": "numéro de suivi",
+        "ship": "Remis au livreur",
+        "handedOver": "Remis en main propre",
+        "wentTitle": "Tout s'est bien passé avec cet acheteur ?",
+        "aProblem": "Un problème",
+        "waitStore": {
+          "placed": "À confirmer.",
+          "confirmed": "À remettre au livreur.",
+          "shipped": "Le livreur a le colis.",
+          "delivered": "L'acheteur confirme la réception.",
+          "received": "Terminée.",
+          "cancelled": "Annulée.",
+          "declined": "Refusée par vous.",
+          "refused": "Refusée à la livraison.",
+          "returned": "Le colis est revenu.",
+          "not_picked_up": "Non retirée."
+        },
+        "declineWhy": "Pourquoi refuser"
+      },
+      "store": {
+        "title": "Ma boutique",
+        "denied": "« Ma boutique » s'ouvre une fois votre boutique vérifiée.",
+        "deniedLink": "Mise en route",
+        "tabsAria": "Sections de Ma boutique",
+        "dashTabs": {
+          "products": "Produits",
+          "orders": "Commandes"
+        },
+        "tabs": {
+          "all": "Toutes",
+          "to_do": "À faire",
+          "on_the_way": "En route",
+          "done": "Terminées"
+        },
+        "toCollect": "À encaisser par les livreurs :",
+        "toCollectNote": "en espèces, à la livraison",
+        "dt": "DT",
+        "confirmPicked": "{n, plural, =0 {Confirmer la sélection} one {Confirmer # commande} other {Confirmer # commandes}}",
+        "packing": "Liste de préparation",
+        "packingK": "À préparer",
+        "empty": "Rien ici pour l'instant.",
+        "pick": "Choisir {ref}",
+        "sourceMarket": "Marché",
+        "sourceBook": "carnet",
+        "next": {
+          "confirm": "À confirmer",
+          "ship": "À remettre",
+          "hand_over": "À remettre",
+          "answer_how_it_went": "Comment ça s'est passé ?"
+        }
+      },
+      "decline": {
+        "out_of_stock": "Plus en stock",
+        "price_error": "Erreur de prix",
+        "cannot_deliver": "Livraison impossible",
+        "buyer_unreachable": "Acheteur injoignable",
+        "other": "Autre raison"
+      },
+      "placedOn": "passée {date}",
+      "track": "Suivi",
+      "quick": {
+        "yes": "Oui, je l'ai reçu",
+        "no": "Non, pas reçu"
+      },
+      "hint": {
+        "toYou": "une réponse de votre part",
+        "onTheWay": "rien à faire, on vous prévient à chaque étape",
+        "done": "reçues ou fermées"
+      },
+      "talk": {
+        "title": "Messages avec {name}",
+        "kept": "gardés comme preuve si un litige s'ouvre",
+        "text": "La conversation de cette commande est dans Messages, avec ses étapes. Pas de paiement à l'avance, pas de numéro.",
+        "write": "Écrire un message"
+      }
+    }
+  },
+  "ar": {
+    "orders": {
+      "title": "طلبياتي",
+      "dt": "د.ت",
+      "facts": {
+        "toYou": {
+          "k": "دورك",
+          "text": "ردّ منك"
+        },
+        "onTheWay": {
+          "k": "في الطريق",
+          "text": "الطرد القادم قريبًا"
+        },
+        "cash": {
+          "k": "للتحضير للموزّعين",
+          "text": "نقدًا، عند الاستلام"
+        },
+        "done": {
+          "k": "منتهية",
+          "text": "مستلمة أو مغلقة"
+        }
+      },
+      "tabsAria": "تصفية الطلبيات",
+      "tabs": {
+        "all": "الكل",
+        "toYou": "دورك",
+        "onTheWay": "في الطريق",
+        "done": "منتهية"
+      },
+      "searchPh": "منتج أو متجر أو رقم طلبية",
+      "empty": {
+        "title": "لا طلبيات بعد.",
+        "text": "في السوق، افتح منتجًا ثم «اطلب»."
+      },
+      "groups": {
+        "toYou": "دورك · {n}",
+        "onTheWay": "في الطريق · {n}",
+        "done": "منتهية · {n}"
+      },
+      "sentence": {
+        "placed": "أُرسلت. الدور على المتجر للتأكيد.",
+        "confirmed": "أُكّدت. المتجر يجهّز الطرد.",
+        "shipped": "طردك في الطريق.",
+        "delivered": "الموزّع يقول إنه سلّمه. هل استلمته؟",
+        "received": "استُلمت.",
+        "cancelled": "أُلغيت.",
+        "declined": "لم يستطع المتجر قبولها.",
+        "refused": "رُفضت عند التسليم.",
+        "returned": "عاد الطرد إلى المتجر.",
+        "not_picked_up": "لم تُستلم من المحل."
+      },
+      "sentenceStore": {
+        "placed": "طلبية جديدة: للتأكيد.",
+        "confirmed": "للتحضير والتسليم للموزّع.",
+        "shipped": "عند الموزّع.",
+        "delivered": "سُلّمت: المشتري يؤكد.",
+        "received": "استلمها المشتري.",
+        "cancelled": "أُلغيت.",
+        "declined": "رفضتها أنت.",
+        "refused": "رُفضت عند التسليم.",
+        "returned": "عاد الطرد.",
+        "not_picked_up": "لم تُستلم."
+      },
+      "next": {
+        "answer_received": "نعم، استلمته؟",
+        "answer_as_pictured": "كما في الصورة؟",
+        "cancel_possible": "إلغاء"
+      },
+      "open": "فتح الطلبية",
+      "stub": {
+        "delivered": "وصل؟",
+        "expected": "الوصول المتوقع"
+      },
+      "toCourier": "يُدفع للموزّع",
+      "steps": {
+        "aria": "مسار الطلبية",
+        "placed": "أُرسلت",
+        "confirmed": "أُكّدت",
+        "shipped": "سُلّمت للموزّع",
+        "on_the_way": "في الطريق",
+        "home": "عندك"
+      },
+      "one": {
+        "title": "طلبية",
+        "back": "رجوع",
+        "toCollect": "يحصّله الموزّع",
+        "atDelivery": "عند الاستلام، لا قبل",
+        "products": "المنتجات",
+        "delivery": "التوصيل",
+        "noMoneyHere": "لا يمرّ أي مال عبر TrustLinkTN. لا أحد يجب أن يطلب منك الدفع مسبقًا.",
+        "buyerK": "المشتري",
+        "toDeliver": "لتوصيل هذه الطلبية",
+        "show": {
+          "phone": "رؤية الرقم",
+          "address": "رؤية العنوان"
+        },
+        "contactNote": "أعطاها المشتري لهذه الطلبية فقط. كل اطّلاع يُسجَّل ويُغلق الوصول بعد 14 يومًا من التسليم.",
+        "myDataK": "معطياتك، لهذه الطلبية",
+        "myDataText": "يرى المتجر رقمك وعنوانك لهذه الطلبية فقط، حتى 14 يومًا بعد التسليم. كل اطّلاع يُسجَّل هنا.",
+        "viewed": {
+          "phone": "اطُّلع على الرقم",
+          "address": "اطُّلع على العنوان",
+          "record": "اطُّلع على سجل طلبياتك"
+        },
+        "problemK": "مشكلة؟",
+        "problemStore": "اكتب للمشتري أولًا. مشترٍ لا يُجيب أو طرد مرفوض يُبلَّغ عنه بالأدلة.",
+        "problemBuyer": "اكتب للمتجر أولًا. إن لم تُحلّ، يُفتح نزاع مع الطلبية والرسائل والتتبع.",
+        "openDispute": "فتح نزاع",
+        "noTracking": "لا تتبّع بعد: يبدأ عندما يسلّم المتجر الطرد للموزّع.",
+        "toYouK": "دورك",
+        "failed": "لم ينجح ذلك. أعد المحاولة.",
+        "missing": "هذه الطلبية غير موجودة أو ليست لك.",
+        "storeK": "المتجر"
+      },
+      "record": {
+        "received": "طلبيات مستلمة",
+        "returned": "طرود مرفوضة أو مُرجعة",
+        "notPickedUp": "لم تُستلم",
+        "afterConfirm": "تظهر موثوقيته بعد تأكيد الطلبية."
+      },
+      "went": {
+        "k": "كيف مرّت",
+        "both": "أنت: {mine}. الطرف الآخر: {theirs}.",
+        "yes": "مرّت بخير",
+        "no": "مشكلة",
+        "waiting": "يظهر الردّان معًا، عندما يردّ الطرفان أو بعد 7 أيام."
+      },
+      "todo": {
+        "cancelTitle": "لم يؤكد المتجر بعد.",
+        "cancelText": "يمكنك الإلغاء دون تفسير ما دام لم يؤكد.",
+        "cancel": "إلغاء الطلبية",
+        "receivedTitle": "التتبع يقول «سُلّم». هل استلمته؟",
+        "receivedText": "ردّك يُغلق التوصيل. إن لم تردّ خلال 3 أيام، تصبح الطلبية «مستلمة».",
+        "yesReceived": "نعم، استلمته",
+        "notReceived": "لا، لم أستلمه",
+        "asPicturedTitle": "هل هو كما في الصورة؟",
+        "yes": "نعم",
+        "no": "لا",
+        "wait": {
+          "placed": "للمتجر 24 ساعة للتأكيد.",
+          "confirmed": "المتجر يجهّز الطرد.",
+          "shipped": "سيتصل بك الموزّع قبل المرور.",
+          "delivered": "في انتظار ردّك.",
+          "received": "شكرًا. انتهت الطلبية.",
+          "cancelled": "الطلبية ملغاة.",
+          "declined": "لم يستطع المتجر قبولها؛ لم يُدفع شيء.",
+          "refused": "رُفض الطرد عند التسليم.",
+          "returned": "عاد الطرد إلى المتجر.",
+          "not_picked_up": "لم تُستلم الطلبية."
+        },
+        "confirmTitle": "طلبية جديدة للتأكيد.",
+        "confirmText": "لديك 24 ساعة. دون ردّ، تُلغى وحدها.",
+        "confirm": "تأكيد",
+        "decline": "رفض",
+        "shipTitle": "جهّز الطرد وسلّمه للموزّع.",
+        "shipText": "اكتب رقم تتبّع شركة التوصيل، أو قل إنك سلّمته بنفسك.",
+        "trackingPh": "رقم التتبّع",
+        "ship": "سُلّم للموزّع",
+        "handedOver": "سُلّم يدًا بيد",
+        "wentTitle": "هل مرّ كل شيء بخير مع هذا المشتري؟",
+        "aProblem": "مشكلة",
+        "waitStore": {
+          "placed": "للتأكيد.",
+          "confirmed": "للتسليم للموزّع.",
+          "shipped": "الطرد عند الموزّع.",
+          "delivered": "المشتري يؤكد الاستلام.",
+          "received": "انتهت.",
+          "cancelled": "أُلغيت.",
+          "declined": "رفضتها أنت.",
+          "refused": "رُفضت عند التسليم.",
+          "returned": "عاد الطرد.",
+          "not_picked_up": "لم تُستلم."
+        },
+        "declineWhy": "سبب الرفض"
+      },
+      "store": {
+        "title": "متجري",
+        "denied": "«متجري» يُفتح بعد التحقق من متجرك.",
+        "deniedLink": "خطوات البدء",
+        "tabsAria": "أقسام متجري",
+        "dashTabs": {
+          "products": "المنتجات",
+          "orders": "الطلبيات"
+        },
+        "tabs": {
+          "all": "الكل",
+          "to_do": "للإنجاز",
+          "on_the_way": "في الطريق",
+          "done": "منتهية"
+        },
+        "toCollect": "يحصّله الموزّعون:",
+        "toCollectNote": "نقدًا، عند الاستلام",
+        "dt": "د.ت",
+        "confirmPicked": "{n, plural, =0 {تأكيد المختار} one {تأكيد طلبية واحدة} other {تأكيد # طلبيات}}",
+        "packing": "قائمة التحضير",
+        "packingK": "للتحضير",
+        "empty": "لا شيء هنا حاليًا.",
+        "pick": "اختيار {ref}",
+        "sourceMarket": "السوق",
+        "sourceBook": "الدفتر",
+        "next": {
+          "confirm": "للتأكيد",
+          "ship": "للتسليم",
+          "hand_over": "للتسليم",
+          "answer_how_it_went": "كيف مرّت؟"
+        }
+      },
+      "decline": {
+        "out_of_stock": "نفد المخزون",
+        "price_error": "خطأ في السعر",
+        "cannot_deliver": "التوصيل غير ممكن",
+        "buyer_unreachable": "المشتري لا يُجيب",
+        "other": "سبب آخر"
+      },
+      "placedOn": "طُلبت {date}",
+      "track": "التتبّع",
+      "quick": {
+        "yes": "نعم، استلمته",
+        "no": "لا، لم أستلمه"
+      },
+      "hint": {
+        "toYou": "ننتظر ردّك",
+        "onTheWay": "لا شيء عليك، نُعلمك في كل مرحلة",
+        "done": "مستلمة أو مغلقة"
+      },
+      "talk": {
+        "title": "الرسائل مع {name}",
+        "kept": "محفوظة كدليل إن فُتح نزاع",
+        "text": "محادثة هذا الطلب في الرسائل، مع مراحله. لا دفع مسبق ولا أرقام.",
+        "write": "كتابة رسالة"
+      }
+    }
+  },
+  "en": {
+    "orders": {
+      "title": "My orders",
+      "dt": "TND",
+      "facts": {
+        "toYou": {
+          "k": "Your turn",
+          "text": "an answer from you"
+        },
+        "onTheWay": {
+          "k": "On the way",
+          "text": "the next parcel comes soon"
+        },
+        "cash": {
+          "k": "Cash for the couriers",
+          "text": "in cash, on delivery"
+        },
+        "done": {
+          "k": "Finished",
+          "text": "received or closed"
+        }
+      },
+      "tabsAria": "Filter the orders",
+      "tabs": {
+        "all": "All",
+        "toYou": "Your turn",
+        "onTheWay": "On the way",
+        "done": "Finished"
+      },
+      "searchPh": "Product, store or order number",
+      "empty": {
+        "title": "No order yet.",
+        "text": "On the Market, open a product then “Order”."
+      },
+      "groups": {
+        "toYou": "Your turn · {n}",
+        "onTheWay": "On the way · {n}",
+        "done": "Finished · {n}"
+      },
+      "sentence": {
+        "placed": "Placed. Over to the store to confirm.",
+        "confirmed": "Confirmed. The store is preparing the parcel.",
+        "shipped": "Your parcel is on its way.",
+        "delivered": "The courier says it was handed over. Do you have it?",
+        "received": "Received.",
+        "cancelled": "Cancelled.",
+        "declined": "The store couldn't take it.",
+        "refused": "Refused at the door.",
+        "returned": "Parcel returned to the store.",
+        "not_picked_up": "Not picked up in store."
+      },
+      "sentenceStore": {
+        "placed": "New order: to confirm.",
+        "confirmed": "To prepare and hand to the courier.",
+        "shipped": "With the courier.",
+        "delivered": "Delivered: the buyer confirms.",
+        "received": "Received by the buyer.",
+        "cancelled": "Cancelled.",
+        "declined": "Declined by you.",
+        "refused": "Refused at the door.",
+        "returned": "Parcel came back.",
+        "not_picked_up": "Not picked up."
+      },
+      "next": {
+        "answer_received": "Yes, I got it?",
+        "answer_as_pictured": "As in the photo?",
+        "cancel_possible": "Cancel"
+      },
+      "open": "Open the order",
+      "stub": {
+        "delivered": "Delivered?",
+        "expected": "Expected"
+      },
+      "toCourier": "To give the courier",
+      "steps": {
+        "aria": "The order's route",
+        "placed": "Placed",
+        "confirmed": "Confirmed",
+        "shipped": "With the courier",
+        "on_the_way": "On the way",
+        "home": "At home"
+      },
+      "one": {
+        "title": "Order",
+        "back": "Back",
+        "toCollect": "To be collected by the courier",
+        "atDelivery": "on delivery, not before",
+        "products": "Products",
+        "delivery": "Delivery",
+        "noMoneyHere": "No money goes through TrustLinkTN. Nobody should ask you to pay before.",
+        "buyerK": "The buyer",
+        "toDeliver": "To deliver this order",
+        "show": {
+          "phone": "Show the number",
+          "address": "Show the address"
+        },
+        "contactNote": "Given by the buyer for this order only. Each look is recorded and access closes 14 days after delivery.",
+        "myDataK": "Your details, for this order",
+        "myDataText": "The store sees your number and address for this order only, until 14 days after delivery. Each look is recorded here.",
+        "viewed": {
+          "phone": "Number looked at",
+          "address": "Address looked at",
+          "record": "Your order history looked at"
+        },
+        "problemK": "A problem?",
+        "problemStore": "Write to the buyer first. An unreachable buyer or a refused parcel is reported with proof.",
+        "problemBuyer": "Write to the store first. If it isn't settled, a dispute opens with the order, the messages and the tracking.",
+        "openDispute": "Open a dispute",
+        "noTracking": "No tracking yet: it starts when the store hands the parcel to the courier.",
+        "toYouK": "Your turn",
+        "failed": "That didn't work. Try again.",
+        "missing": "This order doesn't exist or isn't yours.",
+        "storeK": "The store"
+      },
+      "record": {
+        "received": "Orders received",
+        "returned": "Parcels refused or returned",
+        "notPickedUp": "Not picked up",
+        "afterConfirm": "Their reliability shows once the order is confirmed."
+      },
+      "went": {
+        "k": "How it went",
+        "both": "You: {mine}. The other side: {theirs}.",
+        "yes": "went well",
+        "no": "a problem",
+        "waiting": "Both answers show together, when both have answered or after 7 days."
+      },
+      "todo": {
+        "cancelTitle": "The store hasn't confirmed yet.",
+        "cancelText": "You can cancel without explaining as long as it hasn't confirmed.",
+        "cancel": "Cancel the order",
+        "receivedTitle": "Tracking says “delivered”. Did you get it?",
+        "receivedText": "Your answer closes the delivery. Without an answer in 3 days, the order becomes “received”.",
+        "yesReceived": "Yes, I got it",
+        "notReceived": "No, not received",
+        "asPicturedTitle": "Is it as in the photo?",
+        "yes": "Yes",
+        "no": "No",
+        "wait": {
+          "placed": "The store has 24 hours to confirm.",
+          "confirmed": "The store is preparing the parcel.",
+          "shipped": "The courier will call you before coming.",
+          "delivered": "Waiting for your answer.",
+          "received": "Thank you. The order is finished.",
+          "cancelled": "The order is cancelled.",
+          "declined": "The store couldn't take it; nothing was paid.",
+          "refused": "The parcel was refused at the door.",
+          "returned": "The parcel went back to the store.",
+          "not_picked_up": "The order wasn't picked up."
+        },
+        "confirmTitle": "New order to confirm.",
+        "confirmText": "You have 24 hours. Without an answer, it cancels itself.",
+        "confirm": "Confirm",
+        "decline": "Decline",
+        "shipTitle": "Prepare the parcel and hand it to the courier.",
+        "shipText": "Type your delivery company's tracking number, or say you handed it over yourself.",
+        "trackingPh": "tracking number",
+        "ship": "Handed to the courier",
+        "handedOver": "Handed over in person",
+        "wentTitle": "Did everything go well with this buyer?",
+        "aProblem": "A problem",
+        "waitStore": {
+          "placed": "To confirm.",
+          "confirmed": "To hand to the courier.",
+          "shipped": "The courier has the parcel.",
+          "delivered": "The buyer confirms receipt.",
+          "received": "Finished.",
+          "cancelled": "Cancelled.",
+          "declined": "Declined by you.",
+          "refused": "Refused at the door.",
+          "returned": "The parcel came back.",
+          "not_picked_up": "Not picked up."
+        },
+        "declineWhy": "Why decline"
+      },
+      "store": {
+        "title": "My shop",
+        "denied": "“My shop” opens once your store is verified.",
+        "deniedLink": "Getting started",
+        "tabsAria": "Sections of My shop",
+        "dashTabs": {
+          "products": "Products",
+          "orders": "Orders"
+        },
+        "tabs": {
+          "all": "All",
+          "to_do": "To do",
+          "on_the_way": "On the way",
+          "done": "Finished"
+        },
+        "toCollect": "To be collected by the couriers:",
+        "toCollectNote": "in cash, on delivery",
+        "dt": "TND",
+        "confirmPicked": "{n, plural, =0 {Confirm the selection} one {Confirm # order} other {Confirm # orders}}",
+        "packing": "Packing list",
+        "packingK": "To prepare",
+        "empty": "Nothing here for now.",
+        "pick": "Pick {ref}",
+        "sourceMarket": "Market",
+        "sourceBook": "order book",
+        "next": {
+          "confirm": "To confirm",
+          "ship": "To hand over",
+          "hand_over": "To hand over",
+          "answer_how_it_went": "How did it go?"
+        }
+      },
+      "decline": {
+        "out_of_stock": "Out of stock",
+        "price_error": "Price error",
+        "cannot_deliver": "Can't deliver",
+        "buyer_unreachable": "Buyer unreachable",
+        "other": "Other reason"
+      },
+      "placedOn": "placed {date}",
+      "track": "Tracking",
+      "quick": {
+        "yes": "Yes, I got it",
+        "no": "No, not received"
+      },
+      "hint": {
+        "toYou": "your answer is needed",
+        "onTheWay": "nothing to do, we tell you at each step",
+        "done": "received or closed"
+      },
+      "talk": {
+        "title": "Messages with {name}",
+        "kept": "kept as proof if a dispute opens",
+        "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
+        "write": "Write a message"
+      }
+    }
+  }
+}

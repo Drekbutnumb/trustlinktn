@@ -1,0 +1,166 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { Button, Icon } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+import {
+  listSessions,
+  revokeOthers,
+  revokeSession,
+  saveSecurity,
+  type SessionRow,
+  type Settings,
+} from "../api";
+
+/** Sécurité: her devices on a time line, "déconnecter partout ailleurs", the new-sign-in alert. */
+export function SecuritySection({ s, onChanged }: { s: Settings | null; onChanged: () => void }) {
+  const t = useTranslations("settings.security");
+  const format = useFormatter();
+  const [rows, setRows] = useState<SessionRow[] | null>(null);
+  const [tick, setTick] = useState(0);
+  const [now] = useState(() => Date.now());
+  useEffect(() => {
+    const c = new AbortController();
+    listSessions(c.signal).then(
+      (r) => setRows(r.items),
+      () => setRows([]),
+    );
+    return () => c.abort();
+  }, [tick]);
+  const reload = () => setTick((n) => n + 1);
+  const [alertOn, setAlertOn] = useState<boolean | null>(null);
+  const alert =
+    alertOn ??
+    ((s as { protection?: { alert?: boolean } } | null)?.protection?.alert ?? true) === true;
+  const current = (rows ?? []).find((r) => (r as { current?: boolean }).current);
+  return (
+    <div data-testid="security-section">
+      <div className="px-5 pt-4">
+        <div className="flex items-center gap-2">
+          <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("devices")}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void revokeOthers().then(reload)}
+            data-testid="revoke-others"
+          >
+            {t("revokeOthers")}
+          </Button>
+        </div>
+        <ol className="m-0 mt-3 list-none p-0">
+          {(rows ?? []).map((r) => {
+            const row = r as {
+              id: string;
+              current?: boolean;
+              device?: { platform?: string; browser?: string; system?: string };
+              last_used_at?: string | null;
+              first_seen?: string | null;
+            };
+            const phone = /android|ios|iphone/i.test(
+              `${row.device?.system ?? ""} ${row.device?.platform ?? ""}`,
+            );
+            const at = row.last_used_at ?? row.first_seen;
+            return (
+              <li
+                key={row.id}
+                className="relative flex items-center gap-3 border-s border-dashed border-line-hi py-2.5 ps-5"
+                data-testid="session"
+              >
+                <i
+                  className={cn(
+                    "absolute -start-[5px] size-[9px] rounded-full",
+                    row.current ? "bg-green" : "bg-line-hi",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "grid size-11 place-items-center rounded-tile border",
+                    row.current
+                      ? "border-green bg-[color-mix(in_srgb,var(--green)_12%,transparent)]"
+                      : "border-line",
+                  )}
+                >
+                  <Icon name={phone ? "phone" : "box"} size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-[13.5px]">
+                    {t("deviceName", {
+                      browser: row.device?.browser ?? "?",
+                      system: row.device?.system ?? "?",
+                    })}
+                  </strong>
+                  <span className="font-mono text-[11px] text-muted">
+                    {row.current ? t("now") : at ? format.relativeTime(new Date(at), now) : ""}
+                  </span>
+                </span>
+                {row.current ? (
+                  <span className="rounded-sm border border-green px-1.5 font-mono text-[10px] font-bold text-green uppercase">
+                    {t("thisDevice")}
+                  </span>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void revokeSession(row.id).then(reload)}
+                  >
+                    {t("revoke")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="m-0 mt-2 text-[12px] text-muted">{t("unknown")}</p>
+      </div>
+      <div className="mt-3 flex items-center gap-3 border-t border-line2 px-5 py-3.5">
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[14px]">{t("alert.k")}</strong>
+          <span className="text-[12.5px] text-muted">{t("alert.sub")}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={alert}
+          aria-label={t("alert.k")}
+          onClick={() =>
+            void saveSecurity(!alert).then((r) => {
+              setAlertOn((r as { alert_new_sign_in: boolean }).alert_new_sign_in);
+              onChanged();
+            })
+          }
+          className={cn(
+            "relative h-6 w-10 rounded-full border border-line-hi",
+            alert ? "bg-green" : "bg-panel2",
+          )}
+          data-testid="alert-switch"
+        >
+          <span
+            className={cn(
+              "absolute top-[2px] size-[18px] rounded-full bg-text transition-[inset-inline-start] duration-normal",
+              alert ? "start-[18px]" : "start-[2px]",
+            )}
+          />
+        </button>
+      </div>
+      <div className="flex items-center gap-3 border-t border-line2 px-5 py-3.5">
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[14px]">{t("last.k")}</strong>
+          <span className="text-[12.5px] text-muted">{t("last.sub")}</span>
+        </span>
+        <span className="font-mono text-[12.5px] font-bold">
+          {(current as { last_used_at?: string } | undefined)?.last_used_at
+            ? format.dateTime(new Date((current as { last_used_at: string }).last_used_at), {
+                dateStyle: "short",
+                timeStyle: "short",
+              })
+            : "—"}
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -128,6 +128,7 @@
         },
         "product": {
           "text": "Photos, options, stock, prix, description, hashtags : la même fiche que dans « Ma boutique ».",
+          "create": "Créer mon premier produit",
           "skip": "Passer pour l'instant"
         },
         "later": {
@@ -296,6 +297,7 @@
         },
         "product": {
           "text": "صور، خيارات، مخزون، سعر، وصف، وسوم: البطاقة نفسها كما في «متجري».",
+          "create": "إنشاء أول منتج",
           "skip": "تخطَّ الآن"
         },
         "later": {
@@ -464,6 +466,7 @@
         },
         "product": {
           "text": "Photos, options, stock, price, description, hashtags: the same sheet as in “My shop”.",
+          "create": "Create my first product",
           "skip": "Skip for now"
         },
         "later": {

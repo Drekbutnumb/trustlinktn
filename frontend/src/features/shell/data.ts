@@ -26,7 +26,7 @@ export type MenuItemId =
 
 /** Which number of `GET /me/counters` the item's badge shows (none = no badge). */
 export type BadgeSource =
-  "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread";
+  "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread" | "saved_unseen";
 
 export interface MenuItem {
   id: MenuItemId;
@@ -76,7 +76,13 @@ const ITEMS: Record<MenuItemId, MenuItem> = {
     href: ROUTES.communities,
     match: [ROUTES.communities, "/posts"],
   },
-  saved: { id: "saved", icon: "bookmark", href: ROUTES.saved, match: [ROUTES.saved] },
+  saved: {
+    id: "saved",
+    icon: "bookmark",
+    href: ROUTES.saved,
+    badge: "saved_unseen",
+    match: [ROUTES.saved],
+  },
   profile: { id: "profile", icon: "user", href: "/profile", match: ["/profile"] },
 };
 
@@ -154,6 +160,7 @@ export interface AccountAction {
  */
 export const ACCOUNT_ACTIONS: readonly AccountAction[] = [
   { id: "settings", icon: "sliders", href: ROUTES.settings },
+  { id: "moderator", icon: "moderator" },
   { id: "signOut", icon: "leave" },
 ];
 

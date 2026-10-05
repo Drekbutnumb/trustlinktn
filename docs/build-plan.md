@@ -165,6 +165,167 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-05 — STOPPED BY THE USER in the middle of section 8b-2. START HERE NEXT TIME.** Sections 2 → 8c are
+done, checked and committed (see their notes below). Section 8b-2 (ACC-7 hidden accounts / data export / account
+deletion, ACC-8 a store's settings; contract `docs/contracts/section-8b2-settings.md`) is about 80 % built. The lead's
+raw notes of the whole run: `docs/build-notes/2026-10-05-run/` (`settings2_notes.md` = this section).
+
+*State of 8b-2 when stopped:*
+- **Schema (lead), done:** migration 0038 (`user_hides`, `data_exports`, `users.deletion_requested_at` /
+  `deletion_due_at` / `deleted_at`, `store_details.show_phone_without_click` / `public_questions` / `daily_summary`),
+  tested up / down / up, `alembic check` clean. The e2e database `trustlink_e2e` is at 0038; **the dev database is not
+  migrated** (run `uv run alembic upgrade head` in `backend/` when you want it).
+- **Part B, a store's settings (helper B), done** (63 tests): `GET|PATCH /me/store/settings`, `POST /me/store/pause`,
+  `/resume`, `/close/start`, `/close` (SMS code + typed name), `/reopen` (30 days); paused stores stay on the Marché but
+  basket and order answer `409 store_paused` (`store_closed` once closed: off the Marché, basket lines removed, the
+  store page stays public with facts, reviews, disputes); `orderable` on cards and the product window,
+  `public_questions` (off → `403 public_questions_off`), `business_phone` on the public store page when the switch is
+  on; the morning summary `store.daily_summary` (hourly job at :05, sends at the Tunis hour of
+  `store_daily_summary_hour` 8); seed scene "Step 31" (`app/demo/store_settings.py`). Its six own choices are in
+  `docs/build-notes/2026-10-05-run/settings2_notes.md`.
+- **Part A, account data (helper A), mostly done, stopped mid-way:** `GET|POST /me/hidden-accounts`,
+  `DELETE /me/hidden-accounts/{nickname}`, `GET|POST /me/data-export`, `POST /me/deletion`; services in
+  `app/services/account_data/`; the hide filter in the community feed, comments, search, "for you", product comments
+  and the bell; a sign-in during the 14 days cancels the deletion (`TokenOut.deletion_cancelled`); sign-up with a
+  deleted account's number → `409 phone_account_deleted`; worker jobs registered. `account.data_export_ready` is bell-only (in `OUTSIDE` of `test_preferences.py`). **Missing:** (2) the demo seed "Step 30" (Amira
+  hides one community member); (3) tests of the deletion (request, cancel on sign-in, the daily job that finishes it,
+  `401` after) — `tests/db/test_account_data_export.py` and `test_account_data_hides.py` exist, check they pass;
+  (4) read the export and deletion jobs once (the helper was writing the export tests when stopped).
+- **Frontend (lead), built:** the settings page per audience (`sectionsFor("buyer" | "store")`: a store gets
+  "Boutique" and "Vente et livraison"), `PrivacyExtras.tsx` (hidden accounts, "Mes données" with polling, the
+  sensitive zone: delete the account / close the store with an SMS code / reopen), `StoreSections.tsx` (Boutique with
+  the business-number change, pause; Vente et livraison; the store's privacy lines; the morning summary row), the
+  Marché (`orderable` false → no basket, a line instead; public questions off → "Écrire à la boutique"), words in
+  `src/features/settings/messages/settings-2.json` (+ 16 error codes). Client regenerated. e2e
+  `e2e/settings-store.spec.ts` written, **not run yet**.
+
+*Checks at the stop:* `pnpm check` 1588 unit tests, exit 0; ruff clean; backend full run 2270 passed, 2 failed, 2 errors — all four in Part A, fixed right after (the export test helper ran the job inside the open dispatch transaction and hung; two URLs in its setup; the kind below): `test_account_data_export.py` + `test_account_data_hides.py` 18 passed, `test_preferences.py` 57 passed (no second full run).
+
+*To finish 8b-2 (in this order):*
+1. Finish Part A (the "missing" points above), its tests in lane l2, then one full backend run.
+2. Basket and checkout: show a group blocked by `store_paused` / `store_closed` (`market/components/BasketPanel.tsx`,
+   `checkout/components/CheckoutScreen.tsx`, like `first_order_pending`), words from `errors.codes`.
+3. Store page: show `business_phone` (a card in `store/components/StoreSide.tsx`) and the closed state ("Fermée", no
+   shop part). There is no public "show the number on a click" route: the number shows only when the switch is on.
+4. Sign-in: when the answer has `deletion_cancelled`, say "Votre compte est revenu" on the welcome screen
+   (`signin/components/card/PasswordTab.tsx`, `sms/SmsTab.tsx` → `onSignedIn`).
+5. Re-seed the e2e copy, rebuild web-e2e, run all e2e (incl. `settings-store.spec.ts`), one full backend run,
+   `pnpm check`, live look at `/settings/*` as `buyer_amira` and `chic_owner` (light mode too).
+6. Docs: build-map ACC-7 / ACC-8 ticks and the settings rows, decisions "Build section 8b-2", open questions 52+
+   (sign-up with a deleted account's number → 409 and a moderator frees it; the export is JSON only, no files; no
+   public number-on-click route; delay / rules / ready replies stay in "Ma boutique › Réglages" (slice 9); helper B's
+   six choices), demo-script steps 38-39 (+ seed steps 30 / 31), the `settings` row of frontend-architecture,
+   CLAUDE.md.
+
+Then slice 9 ("Ma boutique": the other tabs) per `docs/build-map.md`.
+
+**2026-10-05 — section 8c (saved page) done, waiting for the user's checkpoint.** Schema by the lead (migration 0037),
+backend by two Sonnet helpers (A: the saved things of every kind, lists, notes, "seen", the menu counter; B: price and
+search alerts, saved searches, a store's "Prix à suivre" and weekly saves). The page by the lead: `/saved`
+(`src/features/saved`), plus the dispute page's "Suivre" / bookmark (one follow row) and the Marché's "Enregistrer la
+recherche". Checks: backend full run 2193 passed, exit 0; `pnpm check` 1587 unit tests, exit 0; e2e on the isolated
+copy 137 passed, 35 skipped, exit 0. Decisions: "Build section 8c"; questions 47-51. Next: 8b-2 (store settings, export,
+deletion), then slice 9.
+
+**2026-10-05 — section 8b (settings page) done, waiting for the user's checkpoint.** Schema by the lead (migration 0036),
+backend by two Sonnet helpers (A: account changes, sessions, the sign-in alert; B: notification groups applied by
+`notify_user` and the senders, quiet hours, saved addresses). The page by the lead: `/settings/[section]`
+(`src/features/settings`) with seven sections, "Mes tickets" included. Join fixes by the lead: a test that left a
+lookup row switched off (polluted other tests), types, the e-mail code step and the link's auto-confirm, a short name
+shown unmasked, the known groups as data. Checks: backend full run 2046 passed, exit 0; `pnpm check` 1587 unit tests, exit 0; e2e on the isolated copy 128 passed, 34 skipped, exit 0. Decisions: "Build section 8b"; questions
+43-46. Next: 8b-2 (store settings, export, deletion), 8c (saved).
+
+**2026-10-05 — section 8a (store page and buyer profile) done, waiting for the user's checkpoint.** Schema by the lead
+(migration 0035), backend by two Sonnet helpers (A: the store page SPG-1…6 with the facts record, the showcase, search,
+reviews, disputes, notify-me, the owner's display; B: the buyer profile ACC-1, ACC-2 with her record shared with 7a's,
+who looked, a store's watermarked view). Every page by the lead: `/stores/[slug]` (`src/features/store`),
+`/profile/[nickname]` (`src/features/profile`), links from Messages and orders, VER-5 in Vérifier. Join fixes by the
+lead: names in three languages, the session awaited before loading (a reader saw "Suivre" when following), explicit
+"now" for relative times, the phone layout of the profile's bar (`lib/use-narrow`), a split plural. Checks: backend full run 1846 passed and 1 OpenAPI guard failure (two new names clashed: fixed, the touched tests rerun 143 passed); `pnpm check` 1581 unit tests, exit 0; e2e on the isolated copy 121 passed, 32 skipped, the frame spec fixed (its regex lost an escape) then 7 passed. Decisions: "Build section 8a"; questions 36-42. Next: 8b (settings + Mes tickets), 8c (saved).
+
+**2026-10-05 — section 7b (messages and tickets) done, waiting for the user's checkpoint.** Schema by the lead
+(migration 0034), backend by two Sonnet helpers (A: conversations MSG-1…6, the closing timer, reply time, the
+conversation in the order record; B: tickets TKT-1 with "which one", proofs, linked content reports, the staff queue
+and message removal). Every page by the lead: Messages `/messages` (`src/features/messages`), the ticket window
+(`src/features/shell/tickets`, account menu + "Signaler"), "Écrire à la boutique" in the product window, "Messages
+avec …" on the order page. Join fixes by the lead: a schema name clash (OpenAPI), ticket proofs never reusable in a
+claim, buyers shown as "@nickname", the frame's height, text typed during a send kept. Checks: backend full run 1707 passed, exit 0; `pnpm check` 1570 unit tests, exit 0; e2e on the isolated copy 110 passed, 31 skipped, 1 flaky (phone sign-up, passed on retry). Decisions: "Build section 7b"; questions 29-35. Next: slice 8 (store page, buyer profile, settings,
+saved).
+
+**2026-10-05 — section 7a (orders on the Marché) done, waiting for the user's checkpoint.** Section 7 split: 7a orders,
+7b messages + tickets. Schema by the lead (migration 0033: order states as a lookup, `orders.source` book / market,
+delivery + encrypted contact + consent + timestamps, order lines, basket lines, contact views, `order_record`
+evidence; `services/order_flow.py`, one state machine for both kinds), backend by two Sonnet helpers (A: basket,
+ordering, buyer's orders, order record PDF; B: store's orders, contact, packing, timers, demo orders). Every page by
+the lead: the basket panel and "Commander" in the product window (`src/features/market`), the ordering page
+`/checkout` (`src/features/checkout`, bare page in its own tab), Mes commandes `/orders`, one order `/orders/[id]`
+(both sides) and "Ma boutique › Commandes" `/dashboard/orders` (`src/features/orders`); bell words for order and
+product notifications. Live checks against the drawings found and fixed: the steps moved by themselves while typing,
+options in stock per value but not per combination, the popup blocked after an await, "how it went" shown too
+early, the list's missing counts / tracking box / quick answer. Checks: backend full run 1566 passed, exit 0; `pnpm
+check` 1559 unit tests, exit 0; e2e on the isolated copy 103 passed, 28 skipped, 1 flaky (phone sign-up, passed on
+retry). Decisions: "Build section 7a"; questions 22-28. Next: section 7b (messages, tickets).
+
+**2026-10-05 — section 6 (catalogue and Marché) done, waiting for the user's checkpoint.** Schema by the lead
+(migration 0031 + 0032: a draft may have no price), the shared hashtag key and the product test factory; backend
+by two Sonnet helpers (A: the store's catalogue CAT-1…5, CAT-10, step 4, the parcel supplement; B: the Marché
+CAT-6…9, COM-4, Marché moderation queue, the demo seed with 16 products in 6 stores); at the join the lead wired the
+parcel size into the totals, the catalogue's cron, product photos in the image embedding. Every page by the lead:
+the Marché `/market` + product window (`src/features/market`), "Ma boutique › Produits" `/dashboard/products` +
+the product window (`src/features/catalogue`), "Créer mon premier produit" in set-up, the home's switch gains
+"Marché"; shared `PriceTag`, `ProductPhoto` (tint + category icon), `lib/money`, `lib/governorates`,
+`uploadMedia`. Live checks against the drawings found and fixed: the window's scroll, the price history order,
+the editor's autosave of the stock (now flushed before publishing or closing), phones (steps as a row, publish
+and close reachable). Checks: backend full run 1437 passed, exit 0; ruff clean; `pnpm check` 1552 unit tests, exit
+0; e2e on the isolated copy 64 passed, 4 skipped (desktop + phone). Decisions: "Build section 6"; questions 18-21.
+Next: section 7 (orders, messages).
+
+**2026-10-05 — section 5 (claims) done, waiting for the user's checkpoint.** Schema by the lead (migrations
+0029: drafts, views, dispute follows, reporter masks, shared-dispute posts, post follows, comment mentions;
+0030: one open claim per incident), backend by two Sonnet helpers (A: CLM-1…5 + THR-5; B: COM-3, COM-6), the
+three pages by the lead: Mes litiges `/disputes` (`src/features/my-disputes`), the claim window
+`/disputes/new` (`src/features/claim`), the post page `/posts/[id]` (`src/features/post`). Checks: backend
+full run 1243 passed, exit 0; ruff clean; `pnpm check` 1536 unit tests, exit 0; e2e claims + post + dispute +
+home + verify + frame: 46 passed, 4 skipped (desktop + phone) on the isolated copy; visual compare with
+disputes-desktop, claim-desktop (the drawing is a window over the page, the app a page) and post-desktop
+(question) close. Decisions: `docs/decisions.md` "Build section 5"; questions 12, 14-17 in
+`docs/open-questions.md`. Next: section 6 (build map slices).
+
+**2026-10-05 — section 4 (Vérifier) done, waiting for the user's checkpoint.** One helper (VER-1…4, migration
+0028: report rows, timeline, my checks with "what changed", share codes; the store's `profile_id` and `name`);
+at the join the follow rule (a verified owner, no page needed). The page `/check` (`src/features/verify`) by the
+lead. Checks: `pnpm check` 1525 unit tests, exit 0; e2e `verify.spec.ts` + home + dispute + frame: 38 passed,
+4 skipped (desktop + phone) on the isolated copy; full backend run 1178 passed, exit 0; ruff clean. Next: section 5.
+
+**2026-10-05 — section 3 (home) done, waiting for the user's checkpoint.** Schema by the lead (migration
+0027), backend by two Sonnet helpers (HOME-1…7: À vous, agenda, week, store news, store brief, not
+interested / why, tours; COM-1, COM-2, COM-5: proposals, animateurs, a community's week, subjects, for you),
+at the join the feed card's extras (first proofs, the store's first words, `mine`); the page `/home`
+(`src/features/home`) by the lead: both views and both right columns. Also: a claim needs a photo
+(`claim_min_photos`, user's note). Checks: backend full run 1155 passed, exit 0; `pnpm check` 1521 unit
+tests, exit 0; e2e `home.spec.ts` 12/12 + `dispute.spec.ts` + `frame.spec.ts` on the isolated copy; visual
+compare with home-desktop close. Questions collected in `docs/open-questions.md`. Next: section 4 (Vérifier).
+
+**2026-10-05 — section 2 (public disputes) done, waiting for the user's checkpoint.** Backend: the
+three public states, one projection (masked text, moderator-confirmed masked files), the public feed /
+thread / proof / store and company endpoints, case numbers, the author's preview (2a); thread turns with
+deadlines, the ajout, caps, the overdue job, settlement rights (2b); at the join: the store and the appeal
+window on the parties' claim, the turn's clock on the public thread, migration 0026 (answer window 10 days
+for claim types), the seed's entries back-dated. Frontend: `/disputes/[id]` (`src/features/dispute`):
+band + folded card, thread, composer with public preview, ending + appeal, outside reader, proof viewer;
+claim id → originals, case number → public. Checks: backend full run 1046 passed + the 2 tests whose
+expectations the new rules changed, fixed and re-run green; `pnpm check` green (1509 unit tests); e2e
+`e2e/dispute.spec.ts` 8/8 (desktop + phone) on the isolated copy; visual compare with dispute-desktop
+(guest, contested) close. Decisions: `docs/decisions.md` "Build section 2". Next: section 3 (home).
+
+**2026-10-05 — section 2 (public disputes) started.** Contract: `docs/contracts/section-2-public-disputes.md`
+(public states replace "established reporters": Non vérifié when every required automatic check passed,
+Revue finale, Vérifié par un modérateur; one projection service; masked text and masked file copies;
+public feed / thread / evidence / store-disputes endpoints; case numbers). Run in order, one helper at a
+time (usage): 2a public side (backend, one Opus helper) → 2b thread rules (turns, deadlines, follows) →
+2c the page `/disputes/[id]`. Turns per side: 3 (setting, the user may change it). Full test runs only
+at the join (user, 2026-10-05: no full run now).
+
 **2026-10-03 — section 1 (store verification after sign-up) done, waiting for the user's checkpoint.**
 Backend: stores born here (profile on `trustlinktn`, e-mail link or 6-digit code = verification, never
 re-checked, name guard, order cap), verification kind on every store answer, `GET /me/store` (where the

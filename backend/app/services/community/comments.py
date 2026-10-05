@@ -1,20 +1,24 @@
 """Comments and replies (nested up to depth 8), the comment tree, accepted answers.
 
 - Create: on a visible post of a non-archived community; a reply's parent must be a
-  visible comment of the same post. Optional pictures and posting as your verified
-  store (like posts). Text goes through filters; safety limits apply.
+  visible comment of the same post. Optional pictures (and one PDF: COM-6) and posting as
+  your verified store (like posts). Text goes through filters; safety limits apply.
+- Mentions (COM-6): store links and @handles of verified stores (like posts), and @nicknames
+  of active members, kept on the comment; a mentioned member is told (community.mention).
+- Followers of the post are told of a new reply (community.followed_reply, follows.py).
 - Counters: post.comment_count = visible comments, comment.reply_count = visible direct
   replies; both kept by apply_comment_status (moderation uses it too). The post's score
   and last activity move with each comment.
 - Notifications: a comment on your post, a reply to your comment, your answer accepted.
-- Tree: top-level comments paginated (accepted answer pinned first), their replies
+- Tree: top-level comments paginated (the reported store's own replies under a shared
+  dispute first, then the animateur's pin, then the accepted answer), their replies
   loaded in one recursive query. Removed comments with replies stay as placeholders.
 - Outbox: community.comment_created {comment_id}.
 """
 
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from redis.asyncio import Redis
 from sqlalchemy import Select, and_, not_, or_, select
@@ -25,15 +29,20 @@ from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.community import Comment, Community, Post
 from app.models.system import OutboxJob
 from app.models.users import User
+from app.services.account_data.hides import hidden_user_ids, not_hidden
 from app.services.auth import ForbiddenError
 from app.services.claims import ConflictError
 from app.services.community import filters, limits
+from app.services.community.follows import PostFollowService
 from app.services.community.media import MediaService
 from app.services.community.posts import AUTHOR_DELETED, owned_store
 from app.services.community.present import active_staff, paginate
 from app.services.community.ranking import Weights, load_weights, rescore_comment, rescore_post
+from app.services.community.shared_disputes import sides_of
 from app.services.inbox import notify_user
 from app.services.settings import get_setting
+
+KIND_MENTION = "community.mention"
 
 MAX_DEPTH = 8  # also a DB check constraint
 Sort = Literal["best", "new", "old"]
@@ -138,12 +147,43 @@ class CommentService:
             Comment.post_id == post.id, Comment.parent_id.is_(None), self._shown(viewer)
         )
         pinned: list[Comment] = []
+        # Under a post that shares a dispute, the reported store's own replies come first, whatever
+        # the sort (COM-3).
+        store_replies = await self.store_replies(post, viewer)
+        if store_replies:
+            roots_q = roots_q.where(Comment.id.not_in([c.id for c in store_replies]))
+            if cursor is None:
+                pinned.extend(store_replies)
+        # Then the reply the community's animateur pinned (one per post), whatever the sort;
+        # then the accepted answer (best sort).
+        pin = await self.s.scalar(
+            select(Comment).where(
+                Comment.post_id == post.id,
+                Comment.parent_id.is_(None),
+                Comment.pinned_at.is_not(None),
+                Comment.status == "visible",
+            )
+        )
+        hidden = await hidden_user_ids(self.s, viewer)  # accounts she hides (ACC-7)
+        if pin is not None:
+            roots_q = roots_q.where(Comment.id != pin.id)
+            if cursor is None and pin not in store_replies and pin.author_user_id not in hidden:
+                pinned.append(pin)
         if sort == "best" and post.accepted_comment_id is not None:
             roots_q = roots_q.where(Comment.id != post.accepted_comment_id)
-            if cursor is None:
+            if (
+                cursor is None
+                and (pin is None or pin.id != post.accepted_comment_id)
+                and post.accepted_comment_id not in {c.id for c in store_replies}
+            ):
                 accepted = await self.s.get(Comment, post.accepted_comment_id)
-                if accepted and accepted.parent_id is None and accepted.status == "visible":
-                    pinned = [accepted]
+                if (
+                    accepted
+                    and accepted.parent_id is None
+                    and accepted.status == "visible"
+                    and accepted.author_user_id not in hidden
+                ):
+                    pinned.append(accepted)
         roots, next_cursor = await paginate(
             self.s,
             roots_q,
@@ -154,6 +194,39 @@ class CommentService:
         )
         roots = pinned + roots
         return roots, await self.descendants([c.id for c in roots], viewer, sort), next_cursor
+
+    async def store_replies(self, post: Post, viewer: User | None = None) -> list[Comment]:
+        """Under a post that shares a dispute: the top-level replies the reported store wrote
+        as the store (a delivery company: its official representatives), oldest first, at most
+        community_dispute_store_replies_pinned (leaving out an account the viewer hides, ACC-7).
+        None for any other post."""
+        sides = (await sides_of(self.s, [post])).get(post.id)
+        if sides is None:
+            return []
+        if sides.store_profile_id is not None:
+            from_side = Comment.store_profile_id == sides.store_profile_id
+        elif sides.company_user_ids:
+            from_side = and_(
+                Comment.store_profile_id.is_(None),
+                Comment.author_user_id.in_(sides.company_user_ids),
+            )
+        else:
+            return []
+        cap = int(await get_setting(self.s, "community_dispute_store_replies_pinned"))
+        return list(
+            await self.s.scalars(
+                select(Comment)
+                .where(
+                    Comment.post_id == post.id,
+                    Comment.parent_id.is_(None),
+                    Comment.status == "visible",
+                    from_side,
+                    not_hidden(Comment.author_user_id, viewer),
+                )
+                .order_by(Comment.created_at, Comment.id)
+                .limit(cap)
+            )
+        )
 
     async def descendants(
         self, root_ids: list[uuid.UUID], viewer: User | None, sort: Sort = "best"
@@ -178,7 +251,8 @@ class CommentService:
     @staticmethod
     def _shown(viewer: User | None):
         """Visible comments, own ones, and non-visible ones that still have replies
-        (placeholders). Staff see everything."""
+        (placeholders), leaving out what an account the viewer hides wrote (ACC-7: the replies
+        under it are not loaded either). Staff see everything."""
         if active_staff(viewer):
             return Comment.id.is_not(None)
         conds = [Comment.status == "visible", Comment.reply_count > 0]
@@ -189,7 +263,7 @@ class CommentService:
                     not_(and_(Comment.status == "removed", Comment.removed_by == viewer.id)),
                 )
             )
-        return or_(*conds)
+        return and_(or_(*conds), not_hidden(Comment.author_user_id, viewer))
 
     # ---------- write ----------
 
@@ -235,8 +309,9 @@ class CommentService:
         body = (body or "").strip()
         await self._check_length(body)
         max_media = int(await get_setting(self.s, "community_media_per_comment"))
-        media = await self.media.attachable(user, media_ids or [], max_media)
-        await filters.ensure_allowed(self.s, body=body)
+        max_files = int(await get_setting(self.s, "community_files_per_comment"))
+        media = await self.media.attachable(user, media_ids or [], max_media, max_files=max_files)
+        mentions = await self._checked_mentions(body)
         if self.redis is not None:
             await limits.check_posting(self.s, self.redis, user, "comment")
 
@@ -247,6 +322,7 @@ class CommentService:
             author_user_id=user.id,
             store_profile_id=store.id if store else None,
             body=body,
+            mentions=mentions or None,
         )
         self.s.add(comment)
         await self.s.flush()
@@ -262,17 +338,55 @@ class CommentService:
             rescore_comment(parent, weights)
 
         payload = {"post_id": str(post.id), "comment_id": str(comment.id)}
+        told: set[uuid.UUID] = {user.id}  # one notification per person for one comment
         if parent is not None and parent.author_user_id != user.id:
-            await notify_user(self.s, parent.author_user_id, "community.reply", payload)
+            await notify_user(
+                self.s, parent.author_user_id, "community.reply", payload, actor_id=user.id
+            )
+            told.add(parent.author_user_id)
         if post.author_user_id != user.id and (
             parent is None or parent.author_user_id != post.author_user_id
         ):
-            await notify_user(self.s, post.author_user_id, "community.comment", payload)
+            await notify_user(
+                self.s, post.author_user_id, "community.comment", payload, actor_id=user.id
+            )
+            told.add(post.author_user_id)
+        told |= await self._tell_mentioned(mentions, payload, told, user.id)
+        await PostFollowService(self.s, self.redis).notify_followers(post, comment, told)
         self.s.add(
             OutboxJob(job_type="community.comment_created", payload={"comment_id": str(comment.id)})
         )
         await self.s.flush()
         return comment
+
+    async def _checked_mentions(self, body: str) -> list[dict[str, Any]]:
+        """The text rules (no number, no label word), then who the reply names: verified stores
+        (links, @handles) like a post, and active members (@nickname). A handle that is a
+        verified store is never also read as a member."""
+        check = await filters.ensure_allowed(self.s, body=body)
+        stores = check.mentions
+        handles = [str(m["handle"]) for m in stores if m.get("handle")]
+        members = await filters.resolve_member_mentions(self.s, body, skip_handles=handles)
+        return [*stores, *members][: filters.MAX_MENTIONS]
+
+    async def _tell_mentioned(
+        self,
+        mentions: list[dict[str, Any]],
+        payload: dict[str, str],
+        skip: set[uuid.UUID],
+        actor_id: uuid.UUID,
+    ) -> set[uuid.UUID]:
+        """Tells the members a reply names (once each, never the writer or anyone already told
+        for this comment); who was told (a member who hides the writer is not told, ACC-7)."""
+        told: set[uuid.UUID] = set()
+        for m in mentions:
+            if m.get("kind") != "member":
+                continue
+            user_id = uuid.UUID(str(m["user_id"]))
+            if user_id not in skip and user_id not in told:
+                await notify_user(self.s, user_id, KIND_MENTION, payload, actor_id=actor_id)
+                told.add(user_id)
+        return told
 
     async def edit(self, user: User, comment_id: uuid.UUID, body: str) -> Comment:
         comment = await self.s.get(
@@ -285,9 +399,19 @@ class CommentService:
         body = (body or "").strip()
         await self._check_length(body)
         if body != comment.body:
-            await filters.ensure_allowed(self.s, body=body)
+            mentions = await self._checked_mentions(body)
+            before = {str(m.get("user_id")) for m in comment.mentions or [] if m.get("user_id")}
             comment.body = body
+            comment.mentions = mentions or None
             comment.edited_at = datetime.now(UTC)
+            # Members named for the first time by the edit are told (the writer, and the ones
+            # the first text already named, are not).
+            await self._tell_mentioned(
+                [m for m in mentions if str(m.get("user_id")) not in before],
+                {"post_id": str(comment.post_id), "comment_id": str(comment.id)},
+                {user.id},
+                user.id,
+            )
             self.s.add(
                 OutboxJob(
                     job_type="community.comment_edited", payload={"comment_id": str(comment.id)}
@@ -345,6 +469,7 @@ class CommentService:
                 comment.author_user_id,
                 "community.answer_accepted",
                 {"post_id": str(post.id), "comment_id": str(comment.id)},
+                actor_id=user.id,
             )
         await self.s.flush()
         return post

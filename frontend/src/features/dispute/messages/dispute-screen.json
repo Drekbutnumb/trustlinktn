@@ -1,0 +1,104 @@
+{
+  "fr": {
+    "dispute": {
+      "screen": {
+        "title": "Litige",
+        "back": "Retour",
+        "crumb": {
+          "outside": "Litiges publics · {name}",
+          "reporter": "Mes litiges · {name}",
+          "store": "Réclamations sur votre boutique"
+        },
+        "signIn": {
+          "title": "Connectez-vous pour ouvrir ce litige",
+          "text": "Ce lien mène au fil privé d'un litige : seules les deux parties le voient.",
+          "cta": "Se connecter"
+        },
+        "notFound": {
+          "title": "Ce litige n'est pas public",
+          "text": "Il n'existe pas, ou il n'est pas encore publié. Un litige devient public quand ses preuves ont passé les vérifications."
+        },
+        "error": {
+          "title": "Le litige n'a pas pu être chargé.",
+          "retry": "Réessayer"
+        },
+        "appeal": {
+          "title": "Faire appel",
+          "text": "Un autre modérateur examine la décision. Dites ce que les preuves montrent et qui a été mal lu. Une seule fois.",
+          "placeholder": "Les faits et les preuves (P1, P2…) que la décision n'a pas pris en compte.",
+          "send": "Envoyer l'appel",
+          "cancel": "Annuler",
+          "error": "L'appel n'a pas pu être envoyé. Réessayez."
+        }
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "screen": {
+        "title": "نزاع",
+        "back": "رجوع",
+        "crumb": {
+          "outside": "نزاعات عامة · {name}",
+          "reporter": "نزاعاتي · {name}",
+          "store": "شكاوى تخص متجرك"
+        },
+        "signIn": {
+          "title": "سجّل الدخول لفتح هذا النزاع",
+          "text": "هذا الرابط يؤدي إلى الخيط الخاص لنزاع: لا يراه إلا الطرفان.",
+          "cta": "تسجيل الدخول"
+        },
+        "notFound": {
+          "title": "هذا النزاع ليس عامًا",
+          "text": "غير موجود، أو لم يُنشر بعد. يصبح النزاع عامًا عندما تجتاز أدلته الفحوص."
+        },
+        "error": {
+          "title": "تعذّر تحميل النزاع.",
+          "retry": "إعادة المحاولة"
+        },
+        "appeal": {
+          "title": "تقديم طعن",
+          "text": "مشرف آخر يفحص القرار. قل ما تُظهره الأدلة وما أُسيء فهمه. مرة واحدة فقط.",
+          "placeholder": "الوقائع والأدلة (P1، P2…) التي لم يأخذها القرار بعين الاعتبار.",
+          "send": "إرسال الطعن",
+          "cancel": "إلغاء",
+          "error": "تعذّر إرسال الطعن. أعد المحاولة."
+        }
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "screen": {
+        "title": "Dispute",
+        "back": "Back",
+        "crumb": {
+          "outside": "Public disputes · {name}",
+          "reporter": "My disputes · {name}",
+          "store": "Claims about your store"
+        },
+        "signIn": {
+          "title": "Sign in to open this dispute",
+          "text": "This link leads to a dispute's private thread: only the two sides see it.",
+          "cta": "Sign in"
+        },
+        "notFound": {
+          "title": "This dispute is not public",
+          "text": "It doesn't exist, or it isn't published yet. A dispute becomes public once its evidence passed the checks."
+        },
+        "error": {
+          "title": "The dispute could not be loaded.",
+          "retry": "Try again"
+        },
+        "appeal": {
+          "title": "Appeal",
+          "text": "Another moderator reviews the decision. Say what the evidence shows and what was misread. Only once.",
+          "placeholder": "The facts and the proofs (P1, P2…) the decision did not take into account.",
+          "send": "Send the appeal",
+          "cancel": "Cancel",
+          "error": "The appeal could not be sent. Try again."
+        }
+      }
+    }
+  }
+}

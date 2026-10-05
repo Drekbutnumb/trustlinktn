@@ -156,7 +156,10 @@ async def test_communities_admin_follow_and_public_read(api, member, session):
     r = await api.get(f"{API}/communities")
     assert r.status_code == 200
     [tech] = r.json()
-    assert tech["member_count"] == 0 and tech["viewer"] == {"following": False}
+    assert tech["member_count"] == 0 and tech["viewer"] == {
+        "following": False,
+        "is_animateur": False,
+    }
 
     for _ in range(2):  # idempotent
         r = await api.put(f"{API}/communities/tech/follow", headers=user)

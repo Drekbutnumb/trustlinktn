@@ -1,0 +1,503 @@
+{
+  "fr": {
+    "post": {
+      "title": "Discussion",
+      "back": "Retour",
+      "in": "dans",
+      "missing": "Cette publication n'existe pas ou n'est plus visible.",
+      "failed": "La publication n'a pas pu s'afficher. Réessayez.",
+      "signInToReply": "Connectez-vous pour répondre.",
+      "kicker": "Publication",
+      "yours": "Votre publication",
+      "sharedLine": "a partagé son litige pour en parler",
+      "maskedPicture": "masqué",
+      "badge": {
+        "shared": "Litige partagé",
+        "accepted": "Réponse acceptée",
+        "waiting": "En attente d'une réponse acceptée",
+        "store": "Publication d'une boutique"
+      },
+      "role": {
+        "reporter": "partie au litige · acheteur",
+        "store": "partie au litige · boutique"
+      },
+      "ago": {
+        "now": "à l'instant",
+        "minutes": "il y a {n} min",
+        "hours": "il y a {n} h",
+        "days": "il y a {n} j"
+      },
+      "mask": {
+        "phone": "Numéro masqué",
+        "email": "E-mail masqué",
+        "address": "Adresse masquée",
+        "name": "Nom masqué",
+        "other": "Info masquée"
+      },
+      "dispute": {
+        "unavailable": "Ce litige n'est plus public.",
+        "state": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        },
+        "buyer": "Acheteur",
+        "store": "Boutique",
+        "side": "{entries, plural, =0 {aucune entrée} one {# entrée} other {# entrées}} · {proofs, plural, =0 {aucune preuve} one {# preuve} other {# preuves}}",
+        "open": "Ouvrir le litige"
+      },
+      "actions": {
+        "useful": "Utile · {n}",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "share": "Partager",
+        "copied": "Lien copié",
+        "count": "{comments, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}} · {people, plural, one {# personne} other {# personnes}}"
+      },
+      "comments": {
+        "title": "{n, plural, =0 {Commentaires} one {# commentaire} other {# commentaires}}",
+        "sortAria": "Ordre des commentaires",
+        "sort": {
+          "best": "Les plus utiles",
+          "new": "Les plus récentes"
+        },
+        "empty": "Pas encore de réponse. Une question précise, des faits : la première réponse aide les suivantes.",
+        "more": "Voir plus de commentaires"
+      },
+      "comment": {
+        "hidden": "Une réponse est masquée en attendant un modérateur. Il décide, avec une raison écrite.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "tags": {
+          "accepted": "Réponse acceptée",
+          "pinned": "Épinglé",
+          "store": "Réponse de la boutique",
+          "reporter": "partie au litige · acheteur",
+          "author": "auteur",
+          "animateur": "animateur"
+        },
+        "menu": "Plus d'actions",
+        "useful": "Utile · {n}",
+        "reply": "Répondre",
+        "translate": "Traduire",
+        "hideTranslation": "Masquer la traduction",
+        "translating": "Traduction…",
+        "noTranslation": "La traduction n'est pas disponible pour l'instant.",
+        "meToo": "Un « moi aussi » sans preuve ne compte pas dans le niveau de la boutique.",
+        "file": "Déposer ma réclamation",
+        "accept": "Accepter cette réponse",
+        "unaccept": "Annuler",
+        "report": "Signaler",
+        "pin": "Épingler",
+        "unpin": "Désépingler",
+        "hide": "Masquer en attendant un modérateur",
+        "reportWhy": "Qu'est-ce qui ne va pas ?",
+        "hideWhy": "Pourquoi la masquer ? Un modérateur décide ensuite.",
+        "reasons": {
+          "accusation": "Accuse quelqu'un",
+          "personal_info": "Infos personnelles",
+          "spam": "Publicité ou spam",
+          "offensive": "Insultant"
+        },
+        "reported": "Merci, un modérateur va regarder.",
+        "moreReplies": "{n, plural, one {Voir # réponse de plus} other {Voir # réponses de plus}}"
+      },
+      "composer": {
+        "placeholder": "Répondre en tant que {me}",
+        "placeholderReply": "Votre réponse",
+        "addPicture": "Ajouter une photo",
+        "send": "Répondre",
+        "toMask": "Un numéro ou un visage est visible sur une photo : masquez-le, rien de personnel ne sort ici.",
+        "mask": "Masquer",
+        "failed": "La réponse n'est pas partie. Réessayez."
+      },
+      "aside": {
+        "this": "Cette discussion",
+        "stats": {
+          "replies": "réponses",
+          "people": "personnes",
+          "useful": "« utile »"
+        },
+        "follow": "Suivre cette discussion",
+        "following": "Vous suivez cette discussion",
+        "yoursNote": "C'est votre publication : vous êtes prévenu de chaque réponse.",
+        "followNote": "Suivre : vous êtes prévenu des nouvelles réponses.",
+        "counts": {
+          "k": "Ce qui compte, ce qui ne compte pas",
+          "told": {
+            "b": "Les commentaires ne comptent pas.",
+            "text": "Ils ne changent jamais le niveau d'une boutique."
+          },
+          "notCounted": {
+            "b": "Un « moi aussi » ne compte pas.",
+            "text": "Sans preuve, c'est un témoignage, pas un fait."
+          },
+          "counted": {
+            "b": "Une réclamation compte.",
+            "text": "Avec vos preuves, vérifiée par un modérateur."
+          }
+        },
+        "file": "Déposer ma réclamation",
+        "members": "{n} membres",
+        "animatedBy": "animée par {names}",
+        "rules": {
+          "title": "Les règles, en 4 lignes",
+          "facts": "Des faits, pas d'étiquette.",
+          "noNames": "Pas de numéro ni de nom de personne : déposez une réclamation.",
+          "order": "Un problème avec une commande est un litige, pas une publication.",
+          "level": "Les commentaires ne changent pas le niveau d'une boutique."
+        },
+        "related": "Dans la même communauté",
+        "good": {
+          "k": "Une bonne réponse",
+          "lived": {
+            "b": "Ce que vous avez vécu,",
+            "text": "avec la date et ce qui le montre."
+          },
+          "accepted": {
+            "b": "Une réponse acceptée",
+            "text": "est choisie par l'auteur de la question, pas par nous."
+          },
+          "noLabel": {
+            "b": "Pas d'étiquette, pas de numéro.",
+            "text": "Un problème avec une boutique est une réclamation."
+          }
+        }
+      },
+      "asks": "pose une question"
+    }
+  },
+  "ar": {
+    "post": {
+      "title": "نقاش",
+      "back": "رجوع",
+      "in": "في",
+      "missing": "هذا المنشور غير موجود أو لم يعد ظاهرًا.",
+      "failed": "تعذّر عرض المنشور. أعد المحاولة.",
+      "signInToReply": "سجّل الدخول للرد.",
+      "kicker": "منشور",
+      "yours": "منشورك",
+      "sharedLine": "شارك نزاعه للنقاش",
+      "maskedPicture": "مُخفاة",
+      "badge": {
+        "shared": "نزاع مُشارك",
+        "accepted": "إجابة مقبولة",
+        "waiting": "في انتظار إجابة مقبولة",
+        "store": "منشور متجر"
+      },
+      "role": {
+        "reporter": "طرف في النزاع · مشترٍ",
+        "store": "طرف في النزاع · متجر"
+      },
+      "ago": {
+        "now": "الآن",
+        "minutes": "منذ {n} د",
+        "hours": "منذ {n} س",
+        "days": "منذ {n} ي"
+      },
+      "mask": {
+        "phone": "رقم مخفي",
+        "email": "بريد مخفي",
+        "address": "عنوان مخفي",
+        "name": "اسم مخفي",
+        "other": "معلومة مخفية"
+      },
+      "dispute": {
+        "unavailable": "هذا النزاع لم يعد عامًا.",
+        "state": {
+          "unverified": "غير متحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "تحقّق منه مشرف"
+        },
+        "buyer": "المشتري",
+        "store": "المتجر",
+        "side": "{entries, plural, =0 {لا مداخلة} one {مداخلة واحدة} other {# مداخلات}} · {proofs, plural, =0 {لا دليل} one {دليل واحد} other {# أدلة}}",
+        "open": "فتح النزاع"
+      },
+      "actions": {
+        "useful": "مفيد · {n}",
+        "save": "حفظ",
+        "saved": "محفوظ",
+        "share": "مشاركة",
+        "copied": "نُسخ الرابط",
+        "count": "{comments, plural, =0 {لا تعليق} one {تعليق واحد} other {# تعليقات}} · {people, plural, one {شخص واحد} other {# أشخاص}}"
+      },
+      "comments": {
+        "title": "{n, plural, =0 {التعليقات} one {تعليق واحد} other {# تعليقات}}",
+        "sortAria": "ترتيب التعليقات",
+        "sort": {
+          "best": "الأكثر فائدة",
+          "new": "الأحدث"
+        },
+        "empty": "لا رد بعد. سؤال دقيق ووقائع: الرد الأول يساعد ما بعده.",
+        "more": "عرض المزيد من التعليقات"
+      },
+      "comment": {
+        "hidden": "رد مخفي في انتظار مشرف. هو من يقرر، بسبب مكتوب.",
+        "failed": "لم ينجح ذلك. أعد المحاولة.",
+        "tags": {
+          "accepted": "إجابة مقبولة",
+          "pinned": "مثبّت",
+          "store": "رد المتجر",
+          "reporter": "طرف في النزاع · مشترٍ",
+          "author": "الكاتب",
+          "animateur": "منشّط"
+        },
+        "menu": "إجراءات أخرى",
+        "useful": "مفيد · {n}",
+        "reply": "رد",
+        "translate": "ترجمة",
+        "hideTranslation": "إخفاء الترجمة",
+        "translating": "جارٍ الترجمة…",
+        "noTranslation": "الترجمة غير متاحة حاليًا.",
+        "meToo": "«أنا أيضًا» بلا دليل لا تُحتسب في مستوى المتجر.",
+        "file": "إيداع شكواي",
+        "accept": "قبول هذه الإجابة",
+        "unaccept": "إلغاء",
+        "report": "إبلاغ",
+        "pin": "تثبيت",
+        "unpin": "إلغاء التثبيت",
+        "hide": "إخفاء في انتظار مشرف",
+        "reportWhy": "ما المشكلة؟",
+        "hideWhy": "لماذا تُخفى؟ المشرف يقرر بعد ذلك.",
+        "reasons": {
+          "accusation": "يتّهم شخصًا",
+          "personal_info": "معلومات شخصية",
+          "spam": "إشهار أو رسائل مزعجة",
+          "offensive": "مسيء"
+        },
+        "reported": "شكرًا، سيطّلع مشرف على ذلك.",
+        "moreReplies": "{n, plural, one {عرض رد آخر} other {عرض # ردود أخرى}}"
+      },
+      "composer": {
+        "placeholder": "الرد باسم {me}",
+        "placeholderReply": "ردّك",
+        "addPicture": "إضافة صورة",
+        "send": "رد",
+        "toMask": "رقم أو وجه ظاهر في صورة: أخفِه، لا شيء شخصي يخرج من هنا.",
+        "mask": "إخفاء",
+        "failed": "لم يُرسل الرد. أعد المحاولة."
+      },
+      "aside": {
+        "this": "هذا النقاش",
+        "stats": {
+          "replies": "ردود",
+          "people": "أشخاص",
+          "useful": "«مفيد»"
+        },
+        "follow": "متابعة هذا النقاش",
+        "following": "أنت تتابع هذا النقاش",
+        "yoursNote": "هذا منشورك: تصلك كل الردود.",
+        "followNote": "المتابعة: تصلك الردود الجديدة.",
+        "counts": {
+          "k": "ما يُحتسب وما لا يُحتسب",
+          "told": {
+            "b": "التعليقات لا تُحتسب.",
+            "text": "لا تغيّر أبدًا مستوى متجر."
+          },
+          "notCounted": {
+            "b": "«أنا أيضًا» لا تُحتسب.",
+            "text": "بلا دليل هي شهادة، لا واقعة."
+          },
+          "counted": {
+            "b": "الشكوى تُحتسب.",
+            "text": "بأدلتك، بعد تحقّق مشرف."
+          }
+        },
+        "file": "إيداع شكواي",
+        "members": "{n} عضو",
+        "animatedBy": "ينشّطها {names}",
+        "rules": {
+          "title": "القواعد في 4 أسطر",
+          "facts": "وقائع، لا أوصاف.",
+          "noNames": "لا أرقام ولا أسماء أشخاص: أودِع شكوى.",
+          "order": "مشكلة في طلبية هي نزاع، لا منشور.",
+          "level": "التعليقات لا تغيّر مستوى متجر."
+        },
+        "related": "في نفس المجتمع",
+        "good": {
+          "k": "إجابة جيدة",
+          "lived": {
+            "b": "ما عشته،",
+            "text": "مع التاريخ وما يثبته."
+          },
+          "accepted": {
+            "b": "الإجابة المقبولة",
+            "text": "يختارها صاحب السؤال، لا نحن."
+          },
+          "noLabel": {
+            "b": "لا أوصاف ولا أرقام.",
+            "text": "مشكلة مع متجر هي شكوى."
+          }
+        }
+      },
+      "asks": "يطرح سؤالًا"
+    }
+  },
+  "en": {
+    "post": {
+      "title": "Discussion",
+      "back": "Back",
+      "in": "in",
+      "missing": "This post doesn't exist or is no longer visible.",
+      "failed": "The post couldn't be shown. Try again.",
+      "signInToReply": "Sign in to reply.",
+      "kicker": "Post",
+      "yours": "Your post",
+      "sharedLine": "shared their dispute to talk about it",
+      "maskedPicture": "masked",
+      "badge": {
+        "shared": "Shared dispute",
+        "accepted": "Accepted answer",
+        "waiting": "Waiting for an accepted answer",
+        "store": "A store's post"
+      },
+      "role": {
+        "reporter": "party to the dispute · buyer",
+        "store": "party to the dispute · store"
+      },
+      "ago": {
+        "now": "just now",
+        "minutes": "{n} min ago",
+        "hours": "{n} h ago",
+        "days": "{n} d ago"
+      },
+      "mask": {
+        "phone": "Number masked",
+        "email": "E-mail masked",
+        "address": "Address masked",
+        "name": "Name masked",
+        "other": "Detail masked"
+      },
+      "dispute": {
+        "unavailable": "This dispute is no longer public.",
+        "state": {
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        },
+        "buyer": "Buyer",
+        "store": "Store",
+        "side": "{entries, plural, =0 {no entry} one {# entry} other {# entries}} · {proofs, plural, =0 {no proof} one {# proof} other {# proofs}}",
+        "open": "Open the dispute"
+      },
+      "actions": {
+        "useful": "Useful · {n}",
+        "save": "Save",
+        "saved": "Saved",
+        "share": "Share",
+        "copied": "Link copied",
+        "count": "{comments, plural, =0 {no comment} one {# comment} other {# comments}} · {people, plural, one {# person} other {# people}}"
+      },
+      "comments": {
+        "title": "{n, plural, =0 {Comments} one {# comment} other {# comments}}",
+        "sortAria": "Order of the comments",
+        "sort": {
+          "best": "Most useful",
+          "new": "Newest"
+        },
+        "empty": "No answer yet. A precise question, facts: the first answer helps the next ones.",
+        "more": "See more comments"
+      },
+      "comment": {
+        "hidden": "An answer is hidden until a moderator decides, with a written reason.",
+        "failed": "That didn't work. Try again.",
+        "tags": {
+          "accepted": "Accepted answer",
+          "pinned": "Pinned",
+          "store": "The store's reply",
+          "reporter": "party to the dispute · buyer",
+          "author": "author",
+          "animateur": "host"
+        },
+        "menu": "More actions",
+        "useful": "Useful · {n}",
+        "reply": "Reply",
+        "translate": "Translate",
+        "hideTranslation": "Hide the translation",
+        "translating": "Translating…",
+        "noTranslation": "Translation isn't available right now.",
+        "meToo": "A \"me too\" without proof doesn't count in the store's level.",
+        "file": "File my claim",
+        "accept": "Accept this answer",
+        "unaccept": "Undo",
+        "report": "Report",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "hide": "Hide until a moderator decides",
+        "reportWhy": "What is wrong?",
+        "hideWhy": "Why hide it? A moderator decides next.",
+        "reasons": {
+          "accusation": "Accuses someone",
+          "personal_info": "Personal details",
+          "spam": "Advertising or spam",
+          "offensive": "Offensive"
+        },
+        "reported": "Thanks, a moderator will look.",
+        "moreReplies": "{n, plural, one {See # more reply} other {See # more replies}}"
+      },
+      "composer": {
+        "placeholder": "Reply as {me}",
+        "placeholderReply": "Your reply",
+        "addPicture": "Add a picture",
+        "send": "Reply",
+        "toMask": "A number or a face shows on a picture: mask it, nothing personal leaves here.",
+        "mask": "Mask",
+        "failed": "The reply didn't go through. Try again."
+      },
+      "aside": {
+        "this": "This discussion",
+        "stats": {
+          "replies": "replies",
+          "people": "people",
+          "useful": "\"useful\""
+        },
+        "follow": "Follow this discussion",
+        "following": "You follow this discussion",
+        "yoursNote": "It's your post: you hear about every reply.",
+        "followNote": "Follow: you hear about new replies.",
+        "counts": {
+          "k": "What counts, what doesn't",
+          "told": {
+            "b": "Comments don't count.",
+            "text": "They never change a store's level."
+          },
+          "notCounted": {
+            "b": "A \"me too\" doesn't count.",
+            "text": "Without proof it's a testimony, not a fact."
+          },
+          "counted": {
+            "b": "A claim counts.",
+            "text": "With your proofs, verified by a moderator."
+          }
+        },
+        "file": "File my claim",
+        "members": "{n} members",
+        "animatedBy": "hosted by {names}",
+        "rules": {
+          "title": "The rules, in 4 lines",
+          "facts": "Facts, no labels.",
+          "noNames": "No numbers or people's names: file a claim.",
+          "order": "A problem with an order is a dispute, not a post.",
+          "level": "Comments don't change a store's level."
+        },
+        "related": "In the same community",
+        "good": {
+          "k": "A good answer",
+          "lived": {
+            "b": "What you went through,",
+            "text": "with the date and what shows it."
+          },
+          "accepted": {
+            "b": "An accepted answer",
+            "text": "is chosen by the person who asked, not by us."
+          },
+          "noLabel": {
+            "b": "No labels, no numbers.",
+            "text": "A problem with a store is a claim."
+          }
+        }
+      },
+      "asks": "asks a question"
+    }
+  }
+}

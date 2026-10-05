@@ -1,0 +1,629 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
+
+import { Icon } from "@/components/ui";
+import { Link } from "@/i18n";
+import { cn } from "@/lib/utils";
+
+import styles from "../dispute.module.css";
+import type { Entry, Proof, Proposal, Segment, SystemLine, ThreadView } from "../types";
+
+export interface ThreadProps {
+  view: ThreadView;
+  /** A party looks at the public (masked) version. */
+  asPublic: boolean;
+  onOpenProof: (proof: Proof) => void;
+  onAnswerProposal: ((accept: boolean) => void) | null;
+  onTranslate: ((entry: Entry) => void) | null;
+  /** The composer, the last block of the thread (null when the reader can't write). */
+  composer: ReactNode;
+  /** The block that closes the thread (null while it is open). */
+  ending: ReactNode;
+  /** The card's footer line (status, fact, case number). */
+  footer: ReactNode;
+}
+
+/** The side's colour (a token). */
+const SIDE_TONE = { buyer: "var(--buyer)", seller: "var(--seller)" } as const;
+
+/**
+ * The thread (drawing "the thread"): the reported store, who is who on the line, then every block
+ * in order on one line — the parts' rules (VÉRIFICATION, TOUR n, ISSUE), the small system lines,
+ * the two parties' entries with their proofs (P1, P2…), the proposals — then the reader's composer
+ * and the ending.
+ */
+export function Thread(props: ThreadProps) {
+  const { view, asPublic } = props;
+  const t = useTranslations("dispute.thread");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hidden = view.state === "private" && view.viewer !== "reporter";
+  const target = view.target;
+
+  return (
+    <article
+      aria-label={target ? `${target.name}` : undefined}
+      className="relative rounded-xl border border-line bg-panel p-5 max-[640px]:p-3.5"
+      data-testid="dispute-thread"
+    >
+      {target ? (
+        <header className="relative flex items-center gap-3 border-b border-line2 pb-3">
+          <span
+            aria-hidden="true"
+            className="flex size-[46px] shrink-0 items-center justify-center rounded-[13px] bg-panel2 font-display text-[15px] font-bold"
+          >
+            {target.initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-[7px]">
+              {target.href ? (
+                <Link
+                  href={target.href}
+                  className="text-[15.5px] font-bold text-text no-underline hover:underline"
+                >
+                  {target.name}
+                </Link>
+              ) : (
+                <span className="text-[15.5px] font-bold">{target.name}</span>
+              )}
+              {target.verified ? (
+                <span
+                  role="img"
+                  aria-label={t("verifiedStore")}
+                  title={t("verifiedStore")}
+                  className="flex text-red-text"
+                >
+                  <Icon name="verify" size={16} strokeWidth={2.4} />
+                </span>
+              ) : null}
+              {target.platform ? (
+                <span className="text-[13px] text-muted">· {target.platform}</span>
+              ) : null}
+              {view.viewer === "store" && !asPublic ? (
+                <span className={cn(styles.chip, "border-red-text text-red-text")}>
+                  {t("mine")}
+                </span>
+              ) : null}
+            </div>
+            {target.link ? (
+              <div className="mt-0.5 truncate font-mono text-[11.5px] text-faint">
+                {target.link}
+              </div>
+            ) : null}
+          </div>
+          {target.reportHref ? (
+            <Link
+              href={target.reportHref}
+              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-text no-underline hover:underline max-[640px]:hidden rtl:[&_svg]:-scale-x-100"
+            >
+              {t("report")}
+              <Icon name="chevronRight" size={13} strokeWidth={2.6} />
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-label={t("more")}
+            className={cn(
+              styles.ghost,
+              "flex size-9 shrink-0 items-center justify-center rounded-md border-0",
+            )}
+          >
+            <Icon name="more" size={18} strokeWidth={3} />
+          </button>
+          {menuOpen ? (
+            <div
+              role="menu"
+              className={cn(
+                styles.rise,
+                "absolute end-0 top-11 z-20 w-[290px] rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md",
+              )}
+            >
+              <MenuItem icon="flag" label={t("menu.personal")} onClick={() => setMenuOpen(false)} />
+              <MenuItem icon="info" label={t("menu.how")} onClick={() => setMenuOpen(false)} />
+            </div>
+          ) : null}
+        </header>
+      ) : null}
+
+      {!hidden ? (
+        <div className="flex flex-wrap items-center gap-4 border-b border-line2 py-[9px] text-[12px] font-semibold text-muted">
+          <LegendKey color="var(--buyer)" label={t("legend.buyer")} />
+          <LegendKey
+            color="var(--seller)"
+            label={target?.kind === "company" ? t("legend.company") : t("legend.store")}
+          />
+          <LegendKey color="var(--line-hi)" label={t("legend.system")} />
+          <span className="flex-1" />
+          <span className="font-mono text-[11.5px] font-medium text-faint">
+            {t("summary", { entries: view.counts.entries, proofs: view.counts.proofs })}
+          </span>
+        </div>
+      ) : (
+        <div className="mt-4 flex items-start gap-3.5 rounded-strip border border-dashed border-line-hi p-4">
+          <span
+            aria-hidden="true"
+            className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border border-line text-muted"
+          >
+            <Icon name="padlock" size={18} strokeWidth={2.2} />
+          </span>
+          <div>
+            <strong className="font-display text-[17px]">{t("hidden.title")}</strong>
+            <p className="mt-[5px] mb-0 text-[14px] leading-[1.55] text-text-soft">
+              {view.viewer === "store" ? t("hidden.store") : t("hidden.public")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!hidden ? (
+        <div className="mt-4">
+          {view.blocks.map((block, i) => {
+            const last = i === view.blocks.length - 1 && !props.composer && !props.ending;
+            switch (block.type) {
+              case "rule":
+                return <RuleLine key={`rule-${i}`} label={block.label} turn={block.turn} />;
+              case "system":
+                return <SystemRow key={block.line.id} line={block.line} last={last} />;
+              case "proposal":
+                return (
+                  <ProposalRow
+                    key={block.proposal.id}
+                    proposal={block.proposal}
+                    view={view}
+                    asPublic={asPublic}
+                    onAnswer={props.onAnswerProposal}
+                    last={last}
+                  />
+                );
+              case "entry":
+                return (
+                  <EntryRow
+                    key={block.entry.id}
+                    entry={block.entry}
+                    view={view}
+                    asPublic={asPublic}
+                    onOpenProof={props.onOpenProof}
+                    onTranslate={props.onTranslate}
+                    last={last}
+                  />
+                );
+            }
+          })}
+          {props.composer}
+          {props.ending}
+        </div>
+      ) : null}
+      {props.footer}
+    </article>
+  );
+}
+
+function LegendKey({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-[7px]">
+      <span
+        aria-hidden="true"
+        className="h-[3px] w-3.5 rounded-bar"
+        style={{ background: color }}
+      />
+      {label}
+    </span>
+  );
+}
+
+function MenuItem({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: "flag" | "info";
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex h-10 w-full items-center gap-2.5 rounded-md bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text hover:bg-panel2"
+    >
+      <Icon name={icon} size={15} strokeWidth={2.2} />
+      {label}
+    </button>
+  );
+}
+
+/** The thread's rail: the avatar (or icon) and the line under it, in the speaker's colour. */
+function Rail({
+  children,
+  line,
+  lineColor,
+}: {
+  children: ReactNode;
+  line: boolean;
+  lineColor: string;
+}) {
+  return (
+    <div className="flex w-9 shrink-0 flex-col items-center">
+      {children}
+      {line ? (
+        <span
+          aria-hidden="true"
+          className="mt-1 w-0.5 flex-1 rounded-bar"
+          style={{ background: lineColor }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** A labelled line between the parts of the dispute (VÉRIFICATION, TOUR n, ISSUE). */
+function RuleLine({ label, turn }: { label: "check" | "turn" | "end"; turn?: number }) {
+  const t = useTranslations("dispute.thread.rule");
+  const note =
+    label === "check" ? t("checkNote") : label === "turn" && turn === 1 ? t("turnNote") : null;
+  return (
+    <div className="flex gap-3">
+      <div className="flex w-9 shrink-0 justify-center">
+        <span aria-hidden="true" className="w-0.5 rounded-bar bg-line" />
+      </div>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 pt-0.5 pb-3.5">
+        <span className={cn(styles.k, "text-muted")}>
+          {label === "check"
+            ? t("check")
+            : label === "end"
+              ? t("end")
+              : t("turn", { n: turn ?? 1 })}
+        </span>
+        <span aria-hidden="true" className={styles.rule} />
+        {note ? <span className="text-[12px] whitespace-nowrap text-faint">{note}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+const SYSTEM_TONE: Record<
+  SystemLine["tone"],
+  { color: string; icon: "check" | "clock" | "scale" | "info" }
+> = {
+  ok: { color: "var(--green)", icon: "check" },
+  warn: { color: "var(--warn-text)", icon: "clock" },
+  moderator: { color: "var(--step-blue)", icon: "scale" },
+  neutral: { color: "var(--muted)", icon: "info" },
+};
+
+/** A small system line (checks, a moderator's step, a deadline): smaller than the parties' entries. */
+function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
+  const t = useTranslations("dispute.system");
+  const format = useFormatter();
+  const tone = SYSTEM_TONE[line.tone];
+  return (
+    <div className="flex gap-3">
+      <Rail line={!last} lineColor="var(--line)">
+        <span
+          aria-hidden="true"
+          className="flex size-7 items-center justify-center rounded-full border border-line"
+          style={{ color: tone.color }}
+        >
+          <Icon name={tone.icon} size={13} strokeWidth={2.6} />
+        </span>
+      </Rail>
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-2 pt-1 pb-4 text-[13px] text-text-soft">
+        <span>{t(line.key as never, line.values as never)}</span>
+        {line.at ? (
+          <span className="font-mono text-[11.5px] text-faint">
+            {format.dateTime(new Date(line.at), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** A party's entry: who, the turn, the text (masked spans for the public), the proofs. */
+function EntryRow(props: {
+  entry: Entry;
+  view: ThreadView;
+  asPublic: boolean;
+  onOpenProof: (proof: Proof) => void;
+  onTranslate: ((entry: Entry) => void) | null;
+  last: boolean;
+}) {
+  const { entry, view, asPublic } = props;
+  const t = useTranslations("dispute");
+  const format = useFormatter();
+  const tone = SIDE_TONE[entry.side];
+  const mine =
+    !asPublic &&
+    ((view.viewer === "reporter" && entry.side === "buyer") ||
+      (view.viewer === "store" && entry.side === "seller"));
+  const who =
+    entry.side === "buyer"
+      ? view.viewer === "reporter" && !asPublic
+        ? t("sides.you")
+        : t("sides.buyer")
+      : (view.target?.name ?? t("thread.legend.store"));
+  return (
+    <div className="flex gap-3">
+      <Rail line={!props.last} lineColor={`color-mix(in srgb, ${tone} 55%, transparent)`}>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-9 items-center justify-center rounded-full border font-display text-[12px] font-bold",
+            mine ? "border-transparent bg-red text-on-red" : "",
+          )}
+          style={
+            mine
+              ? undefined
+              : {
+                  color: tone,
+                  borderColor: `color-mix(in srgb, ${tone} 60%, transparent)`,
+                  background: `color-mix(in srgb, ${tone} 12%, transparent)`,
+                }
+          }
+        >
+          {entry.side === "seller" ? (
+            (view.target?.initials ?? "")
+          ) : (
+            <Icon name="user" size={16} strokeWidth={2.3} />
+          )}
+        </span>
+      </Rail>
+      <div className="min-w-0 flex-1 pb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong className="text-[14.5px]" style={{ color: tone }}>
+            {who}
+          </strong>
+          {entry.kind !== "claim" ? (
+            <span className={cn(styles.chip, "h-[21px] text-[11px]")}>
+              {t(`thread.kind.${entry.kind}`)}
+            </span>
+          ) : null}
+          <span className="font-mono text-[11.5px] text-faint">
+            {format.dateTime(new Date(entry.at), {
+              day: "2-digit",
+              month: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
+          {entry.kind === "claim" && view.claimantSince ? (
+            <span className="text-[12.5px] text-faint">
+              {t("thread.since", { year: view.claimantSince })}
+            </span>
+          ) : null}
+          {props.onTranslate ? (
+            <>
+              <span className="flex-1" />
+              <button
+                type="button"
+                title={t("thread.translateTitle")}
+                onClick={() => props.onTranslate?.(entry)}
+                className="bg-transparent p-0 text-[12.5px] font-semibold text-muted underline-offset-2 hover:text-text hover:underline"
+              >
+                {t("thread.translate")}
+              </button>
+            </>
+          ) : null}
+        </div>
+        {entry.title ? (
+          <h2 className="m-0 mt-1 font-display text-[23px] leading-[1.22] font-bold tracking-[-0.02em]">
+            <Segments segments={entry.title} />
+          </h2>
+        ) : null}
+        {entry.kind === "claim" ? <ClaimFacts view={view} /> : null}
+        <p className="mt-2 mb-0 max-w-[760px] text-[15px] leading-[1.6] whitespace-pre-line text-text">
+          <Segments segments={entry.text} />
+        </p>
+        {entry.proofs.length > 0 ? (
+          <ProofRail proofs={entry.proofs} onOpen={props.onOpenProof} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The claim's facts row under its title (type, amount, date, case). */
+function ClaimFacts({ view }: { view: ThreadView }) {
+  const t = useTranslations("dispute.folded");
+  const format = useFormatter();
+  const date = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric" });
+  const amount = view.amount ? `${view.amount} ${view.currency}` : "—";
+  const short = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
+  // An order placed here tells its own facts (drawing: paid at delivery, ordered, received).
+  const facts: [string, string][] = view.order
+    ? [
+        [view.order.cod ? t("paidAtDelivery") : t("amount"), amount],
+        [t("ordered"), short(view.order.orderedOn)],
+        [t("received"), view.order.deliveredOn ? short(view.order.deliveredOn) : "—"],
+        [t("order"), `#${view.order.reference}`],
+      ]
+    : [
+        [t("type"), view.typeLabel ?? "—"],
+        [t("amount"), amount],
+        [t("incident"), date(view.incidentDate)],
+        [t("case"), view.caseNumber ?? "—"],
+      ];
+  return (
+    <div className="mt-3 grid max-w-[760px] grid-cols-4 rounded-tile border border-line2 max-[700px]:grid-cols-2">
+      {facts.map(([k, v]) => (
+        <div key={k} className={styles.cell}>
+          <div className={styles.k}>{k}</div>
+          <div className={styles.val}>{v}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Text with masked spans: a dark bar the public never sees through ("Numéro masqué"). */
+export function Segments({ segments }: { segments: Segment[] }) {
+  const t = useTranslations("dispute.mask");
+  return (
+    <>
+      {segments.map((segment, i) =>
+        segment.kind === "text" ? (
+          <span key={i}>{segment.text}</span>
+        ) : (
+          <span
+            key={i}
+            role="img"
+            aria-label={t(segment.what)}
+            title={t(segment.what)}
+            className="mx-0.5 inline-block h-[1em] w-[84px] translate-y-[2px] rounded-tag bg-mask align-baseline"
+          />
+        ),
+      )}
+    </>
+  );
+}
+
+/** The entry's proofs in one sunken rail (PREUVES · P1 À P4), each opens the proof viewer. */
+function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof) => void }) {
+  const t = useTranslations("dispute.proofs");
+  const first = proofs[0].number;
+  const lastN = proofs[proofs.length - 1].number;
+  return (
+    <div className="mt-3 rounded-strip border border-line2 bg-input px-2.5 pt-2.5 pb-2">
+      <div className="mx-0.5 mb-2 flex items-center gap-2.5">
+        <span className={styles.k}>
+          {first === lastN ? t("one", { n: first }) : t("range", { from: first, to: lastN })}
+        </span>
+        <span aria-hidden="true" className={styles.rule} />
+        <span className="text-[11.5px] text-faint">{t("open")}</span>
+      </div>
+      <div className="flex gap-2.5 overflow-x-auto pb-0.5">
+        {proofs.map((proof) => (
+          <button
+            key={proof.number}
+            type="button"
+            onClick={() => onOpen(proof)}
+            aria-label={t("aria", { n: proof.number, label: proof.kindLabel })}
+            className="w-[150px] shrink-0 overflow-hidden rounded-tile border border-line bg-paper p-0 text-start text-inherit hover:border-line-hi"
+          >
+            <div className="relative h-[100px] bg-panel2">
+              {proof.src ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL, not an optimisable image
+                <img src={proof.src} alt="" className="size-full object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[11px] text-faint">
+                  <Icon name="eyeOff" size={20} strokeWidth={1.8} />
+                  {proof.awaitingMask ? t("awaitingMask") : null}
+                </span>
+              )}
+              <span className="absolute start-1.5 top-1.5 flex h-[19px] items-center rounded-tag bg-screen/75 px-1.5 font-mono text-[11px] font-semibold text-on-red">
+                P{proof.number}
+              </span>
+              {proof.masked ? (
+                <span className="absolute end-1.5 bottom-1.5 flex h-5 items-center gap-1 rounded-xs bg-screen/75 px-[7px] text-[10.5px] font-bold text-on-red">
+                  <Icon name="eyeOff" size={11} strokeWidth={2.6} />
+                  {t("masked")}
+                </span>
+              ) : null}
+            </div>
+            <div className="truncate px-[9px] pt-[7px] pb-2 text-[11.5px] font-semibold text-muted">
+              {proof.kindLabel}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A settlement proposal: its own block, the other side accepts or refuses. */
+function ProposalRow(props: {
+  proposal: Proposal;
+  view: ThreadView;
+  asPublic: boolean;
+  onAnswer: ((accept: boolean) => void) | null;
+  last: boolean;
+}) {
+  const { proposal, view } = props;
+  const t = useTranslations("dispute.proposal");
+  const tSides = useTranslations("dispute.sides");
+  const tone = SIDE_TONE[proposal.by];
+  const by = proposal.by === "buyer" ? tSides("buyer") : (view.target?.name ?? "");
+  const stateTone =
+    proposal.state === "accepted"
+      ? "var(--green)"
+      : proposal.state === "declined"
+        ? "var(--muted)"
+        : "var(--warn-text)";
+  return (
+    <div className="flex gap-3">
+      <Rail line={!props.last} lineColor={`color-mix(in srgb, ${tone} 55%, transparent)`}>
+        <span
+          aria-hidden="true"
+          className="flex size-9 items-center justify-center rounded-full border"
+          style={{ color: tone, borderColor: `color-mix(in srgb, ${tone} 60%, transparent)` }}
+        >
+          <Icon name="deal" size={16} strokeWidth={2.3} />
+        </span>
+      </Rail>
+      <div className="min-w-0 flex-1 pb-6">
+        <div
+          className="mt-2 rounded-tile border border-dashed border-line-hi px-3.5 py-3"
+          style={{ boxShadow: `inset 3px 0 0 ${tone}` }}
+        >
+          <span className={styles.k}>{t("k")}</span>
+          <div className="mt-1.5 font-display text-[17px] font-bold">
+            <OutcomeLabel code={proposal.outcome} />
+          </div>
+          <div className="mt-0.5 text-[12.5px] text-muted">{t("by", { who: by })}</div>
+          {proposal.canAnswer && props.onAnswer && !props.asPublic ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => props.onAnswer?.(true)}
+                className={cn(styles.go, "h-[38px] rounded-md px-4 text-[14px]")}
+              >
+                {t("accept")}
+              </button>
+              <button
+                type="button"
+                onClick={() => props.onAnswer?.(false)}
+                className={cn(
+                  styles.ghost,
+                  "h-[38px] rounded-md border-line-hi px-3.5 text-[13.5px] text-text",
+                )}
+              >
+                {t("decline")}
+              </button>
+              <span className="text-[12.5px] text-warn-text">{t("warn")}</span>
+            </div>
+          ) : (
+            <div className="mt-2.5 flex items-center gap-[7px] text-[13px] font-bold">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ background: stateTone }}
+              />
+              {t(`state.${proposal.state}`)}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** An outcome's words (outcomes are a lookup table: a code the app doesn't know reads "other"). */
+export function useOutcomeWords(): (code: string) => string {
+  const t = useTranslations("dispute.outcome");
+  return (code) => (t.has(code as never) ? t(code as never) : t("other"));
+}
+
+export function OutcomeLabel({ code }: { code: string }) {
+  return <>{useOutcomeWords()(code)}</>;
+}

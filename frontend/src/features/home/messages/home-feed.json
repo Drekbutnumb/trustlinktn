@@ -1,0 +1,506 @@
+{
+  "fr": {
+    "home": {
+      "title": "Accueil",
+      "viewsAria": "Que voir",
+      "views": {
+        "disputes": "Litiges",
+        "communities": "Communautés",
+        "market": "Marché"
+      },
+      "live": "à jour à l'instant",
+      "tabsAria": "Trier les litiges",
+      "feed": {
+        "title": "Litiges publics · {tab}",
+        "loading": "chargement…",
+        "count": "{n, plural, one {# litige} other {# litiges}}",
+        "masked": "masqué",
+        "maskedTitle": "Noms, numéros, adresses et visages sont masqués. Les originaux restent privés.",
+        "platformsAria": "Filtrer par plateforme",
+        "platforms": {
+          "all": "Tout",
+          "facebook": "Facebook",
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "tayara": "Tayara",
+          "delivery": "Sociétés de livraison"
+        },
+        "tabs": {
+          "latest": "Récents",
+          "open": "En cours",
+          "unanswered": "Sans réponse",
+          "resolved": "Résolus"
+        },
+        "error": "Les litiges n'ont pas pu être chargés.",
+        "retry": "Réessayer",
+        "empty": "Aucun litige public pour ce filtre.",
+        "more": "Voir plus de litiges",
+        "day": {
+          "today": "AUJOURD'HUI",
+          "yesterday": "HIER",
+          "week": "CETTE SEMAINE"
+        }
+      },
+      "claim": {
+        "button": "Réclamation",
+        "buttonStore": "Signaler",
+        "menuAria": "Déposer une réclamation",
+        "about": "C'EST À PROPOS DE",
+        "kinds": {
+          "store": {
+            "label": "Une boutique",
+            "sub": "Facebook, Instagram, TikTok, Tayara · public, masqué"
+          },
+          "number": {
+            "label": "Un numéro ou un portefeuille",
+            "sub": "reste privé, jamais public"
+          },
+          "company": {
+            "label": "Une société de livraison",
+            "sub": "la société est publique, jamais le livreur"
+          },
+          "buyer": {
+            "label": "Un acheteur",
+            "sub": "privé : boutiques vérifiées et l'acheteur"
+          }
+        },
+        "foot": "Quatre parties : qui, les faits, les preuves, l'envoi. Vos preuves restent privées."
+      },
+      "card": {
+        "aria": "Litige {case}",
+        "case": "LITIGE {case}",
+        "currency": "DT",
+        "ago": {
+          "now": "à l'instant",
+          "minutes": "il y a {n} min",
+          "hours": "il y a {n} h",
+          "yesterday": "hier"
+        },
+        "verifiedOwner": "Propriétaire vérifié",
+        "mine": {
+          "reporter": "Votre réclamation",
+          "store": "Votre boutique"
+        },
+        "state": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié"
+        },
+        "stateTitle": {
+          "unverified": "Contrôles automatiques passés. Ne compte pas.",
+          "final_review": "Dernière revue en cours. Ne compte pas encore.",
+          "verified": "Preuves et masquage vérifiés. Compte."
+        },
+        "stateNote": {
+          "unverified": "Non vérifié : ne compte pas dans le niveau de la boutique.",
+          "final_review": "Revue finale par un modérateur : ne compte pas encore dans le niveau de la boutique."
+        },
+        "menu": {
+          "more": "Plus d'options",
+          "why": "Pourquoi je vois ça",
+          "follow": "Suivre la boutique",
+          "unfollow": "Ne plus suivre la boutique",
+          "gone": "Pas intéressé"
+        },
+        "whyLine": "<strong>Pourquoi ce litige :</strong> {why}. Jamais parce qu'une boutique est « mal notée » : rien n'est classé.",
+        "buyer": "Acheteur",
+        "you": "Vous",
+        "youNote": "les autres voient « Acheteur »",
+        "claimantFacts": "{entries, plural, one {# entrée} other {# entrées}} · {proofs, plural, one {# preuve} other {# preuves}}",
+        "proofAria": "Preuve P{n} : {label}",
+        "awaitingMask": "en attente de masquage",
+        "masked": "masqué",
+        "replied": "a répondu · {date} · {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+        "noReply": "n'a pas encore répondu.",
+        "noReplyLate": "n'a pas répondu. Elle peut encore le faire, avec ses preuves.",
+        "ending": {
+          "both_parties": "Résolu : {outcome}",
+          "moderator": "Issue du modérateur : {outcome}",
+          "system": "{outcome}"
+        },
+        "endingSub": {
+          "both_parties": "accepté par les deux parties",
+          "moderator": "décision écrite d'un modérateur",
+          "system": "délai de réponse passé"
+        },
+        "step": "{n}/5 · {name}",
+        "steps": {
+          "filed": "Déposé",
+          "verified": "Vérifié",
+          "answer": "Réponse",
+          "reply": "Réplique",
+          "outcome": "Issue"
+        },
+        "now": {
+          "awaiting": "Réponse attendue jusqu'au {date}",
+          "awaitingNoDate": "Réponse attendue",
+          "unanswered": "Délai passé le {date}",
+          "unansweredNoDate": "Délai passé",
+          "disputed": "Contesté : chaque partie a ses preuves"
+        },
+        "share": "Partager",
+        "copied": "Lien copié",
+        "sameProblem": "Même problème ?",
+        "more": "Voir plus",
+        "less": "Voir moins",
+        "open": "Ouvrir",
+        "goneLine": "Ce litige ne vous sera plus proposé. Il reste public.",
+        "undo": "Annuler"
+      },
+      "mask": {
+        "phone": "Numéro masqué",
+        "email": "E-mail masqué",
+        "address": "Adresse masquée",
+        "name": "Nom masqué",
+        "other": "Info masquée"
+      },
+      "short": {
+        "buyer": "Acheteur",
+        "kind": {
+          "claim": "Réclamation",
+          "reply": "Réponse",
+          "addition": "Ajout"
+        },
+        "proofs": "{n, plural, one {# preuve} other {# preuves}}",
+        "withheld": "Texte gardé privé (il contenait une étiquette).",
+        "error": "Le fil n'a pas pu être chargé."
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "title": "الرئيسية",
+      "viewsAria": "ماذا تعرض",
+      "views": {
+        "disputes": "النزاعات",
+        "communities": "المجتمعات",
+        "market": "السوق"
+      },
+      "live": "محدَّث الآن",
+      "tabsAria": "ترتيب النزاعات",
+      "feed": {
+        "title": "النزاعات العامة · {tab}",
+        "loading": "جارٍ التحميل…",
+        "count": "{n, plural, zero {لا نزاع} one {نزاع واحد} two {نزاعان} few {# نزاعات} many {# نزاعًا} other {# نزاع}}",
+        "masked": "مُخفى",
+        "maskedTitle": "الأسماء والأرقام والعناوين والوجوه مُخفاة. الأصول تبقى خاصة.",
+        "platformsAria": "تصفية حسب المنصة",
+        "platforms": {
+          "all": "الكل",
+          "facebook": "Facebook",
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "tayara": "Tayara",
+          "delivery": "شركات التوصيل"
+        },
+        "tabs": {
+          "latest": "الأحدث",
+          "open": "جارية",
+          "unanswered": "دون رد",
+          "resolved": "محلولة"
+        },
+        "error": "تعذّر تحميل النزاعات.",
+        "retry": "إعادة المحاولة",
+        "empty": "لا نزاع عام لهذا التصفية.",
+        "more": "عرض نزاعات أخرى",
+        "day": {
+          "today": "اليوم",
+          "yesterday": "أمس",
+          "week": "هذا الأسبوع"
+        }
+      },
+      "claim": {
+        "button": "شكوى",
+        "buttonStore": "إبلاغ",
+        "menuAria": "إيداع شكوى",
+        "about": "الأمر يتعلق بـ",
+        "kinds": {
+          "store": {
+            "label": "متجر",
+            "sub": "Facebook وInstagram وTikTok وTayara · عام، مُخفى"
+          },
+          "number": {
+            "label": "رقم أو محفظة",
+            "sub": "يبقى خاصًا، لا يُنشر أبدًا"
+          },
+          "company": {
+            "label": "شركة توصيل",
+            "sub": "الشركة عامة، الموزّع أبدًا"
+          },
+          "buyer": {
+            "label": "مشترٍ",
+            "sub": "خاص: المتاجر المتحقَّق منها والمشتري"
+          }
+        },
+        "foot": "أربعة أجزاء: من، الوقائع، الأدلة، الإرسال. أدلتك تبقى خاصة."
+      },
+      "card": {
+        "aria": "النزاع {case}",
+        "case": "نزاع {case}",
+        "currency": "د.ت",
+        "ago": {
+          "now": "الآن",
+          "minutes": "منذ {n} د",
+          "hours": "منذ {n} س",
+          "yesterday": "أمس"
+        },
+        "verifiedOwner": "مالك متحقَّق منه",
+        "mine": {
+          "reporter": "شكواك",
+          "store": "متجرك"
+        },
+        "state": {
+          "unverified": "غير متحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "متحقَّق منه"
+        },
+        "stateTitle": {
+          "unverified": "نجحت الفحوص الآلية. لا يُحتسب.",
+          "final_review": "المراجعة الأخيرة جارية. لا يُحتسب بعد.",
+          "verified": "تحقّق من الأدلة والإخفاء. يُحتسب."
+        },
+        "stateNote": {
+          "unverified": "غير متحقَّق منه: لا يُحتسب في مستوى المتجر.",
+          "final_review": "مراجعة نهائية من مشرف: لا يُحتسب بعد في مستوى المتجر."
+        },
+        "menu": {
+          "more": "خيارات أخرى",
+          "why": "لماذا أرى هذا",
+          "follow": "متابعة المتجر",
+          "unfollow": "إلغاء متابعة المتجر",
+          "gone": "لا يهمني"
+        },
+        "whyLine": "<strong>لماذا هذا النزاع:</strong> {why}. ليس أبدًا لأن متجرًا «سيئ التقييم»: لا شيء مُرتَّب.",
+        "buyer": "المشتري",
+        "you": "أنت",
+        "youNote": "الآخرون يرون «المشتري»",
+        "claimantFacts": "{entries, plural, one {مدخل واحد} two {مدخلان} few {# مدخلات} many {# مدخلًا} other {# مدخل}} · {proofs, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "proofAria": "الدليل P{n}: {label}",
+        "awaitingMask": "في انتظار الإخفاء",
+        "masked": "مُخفى",
+        "replied": "ردّ · {date} · {proofs, plural, =0 {دون دليل} one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "noReply": "لم يرد بعد.",
+        "noReplyLate": "لم يرد. لا يزال بإمكانه الرد بأدلته.",
+        "ending": {
+          "both_parties": "حُلّ: {outcome}",
+          "moderator": "قرار المشرف: {outcome}",
+          "system": "{outcome}"
+        },
+        "endingSub": {
+          "both_parties": "قبله الطرفان",
+          "moderator": "قرار مكتوب من مشرف",
+          "system": "انقضى أجل الرد"
+        },
+        "step": "{n}/5 · {name}",
+        "steps": {
+          "filed": "الإيداع",
+          "verified": "التحقق",
+          "answer": "الرد",
+          "reply": "التعقيب",
+          "outcome": "النتيجة"
+        },
+        "now": {
+          "awaiting": "الرد منتظَر حتى {date}",
+          "awaitingNoDate": "الرد منتظَر",
+          "unanswered": "انقضى الأجل في {date}",
+          "unansweredNoDate": "انقضى الأجل",
+          "disputed": "متنازع عليه: لكل طرف أدلته"
+        },
+        "share": "مشاركة",
+        "copied": "نُسخ الرابط",
+        "sameProblem": "نفس المشكلة؟",
+        "more": "عرض المزيد",
+        "less": "عرض أقل",
+        "open": "فتح",
+        "goneLine": "لن يُعرض عليك هذا النزاع بعد الآن. يبقى عامًا.",
+        "undo": "تراجع"
+      },
+      "mask": {
+        "phone": "رقم مُخفى",
+        "email": "بريد مُخفى",
+        "address": "عنوان مُخفى",
+        "name": "اسم مُخفى",
+        "other": "معلومة مُخفاة"
+      },
+      "short": {
+        "buyer": "المشتري",
+        "kind": {
+          "claim": "شكوى",
+          "reply": "رد",
+          "addition": "إضافة"
+        },
+        "proofs": "{n, plural, one {دليل واحد} two {دليلان} few {# أدلة} many {# دليلًا} other {# دليل}}",
+        "withheld": "نص بقي خاصًا (احتوى وصفًا).",
+        "error": "تعذّر تحميل الخيط."
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "title": "Home",
+      "viewsAria": "What to show",
+      "views": {
+        "disputes": "Disputes",
+        "communities": "Communities",
+        "market": "Market"
+      },
+      "live": "up to date",
+      "tabsAria": "Sort the disputes",
+      "feed": {
+        "title": "Public disputes · {tab}",
+        "loading": "loading…",
+        "count": "{n, plural, one {# dispute} other {# disputes}}",
+        "masked": "masked",
+        "maskedTitle": "Names, numbers, addresses and faces are masked. The originals stay private.",
+        "platformsAria": "Filter by platform",
+        "platforms": {
+          "all": "All",
+          "facebook": "Facebook",
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "tayara": "Tayara",
+          "delivery": "Delivery companies"
+        },
+        "tabs": {
+          "latest": "Recent",
+          "open": "Open",
+          "unanswered": "Unanswered",
+          "resolved": "Resolved"
+        },
+        "error": "The disputes could not be loaded.",
+        "retry": "Try again",
+        "empty": "No public dispute for this filter.",
+        "more": "See more disputes",
+        "day": {
+          "today": "TODAY",
+          "yesterday": "YESTERDAY",
+          "week": "THIS WEEK"
+        }
+      },
+      "claim": {
+        "button": "Claim",
+        "buttonStore": "Report",
+        "menuAria": "File a claim",
+        "about": "IT IS ABOUT",
+        "kinds": {
+          "store": {
+            "label": "A store",
+            "sub": "Facebook, Instagram, TikTok, Tayara · public, masked"
+          },
+          "number": {
+            "label": "A number or a wallet",
+            "sub": "stays private, never public"
+          },
+          "company": {
+            "label": "A delivery company",
+            "sub": "the company is public, never the courier"
+          },
+          "buyer": {
+            "label": "A buyer",
+            "sub": "private: verified stores and the buyer"
+          }
+        },
+        "foot": "Four parts: who, the facts, the evidence, sending. Your evidence stays private."
+      },
+      "card": {
+        "aria": "Dispute {case}",
+        "case": "DISPUTE {case}",
+        "currency": "TND",
+        "ago": {
+          "now": "just now",
+          "minutes": "{n} min ago",
+          "hours": "{n} h ago",
+          "yesterday": "yesterday"
+        },
+        "verifiedOwner": "Verified owner",
+        "mine": {
+          "reporter": "Your claim",
+          "store": "Your store"
+        },
+        "state": {
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified"
+        },
+        "stateTitle": {
+          "unverified": "Automatic checks passed. Doesn't count.",
+          "final_review": "Last review under way. Doesn't count yet.",
+          "verified": "Evidence and masking checked. Counts."
+        },
+        "stateNote": {
+          "unverified": "Not verified: doesn't count in the store's level.",
+          "final_review": "Final review by a moderator: doesn't count in the store's level yet."
+        },
+        "menu": {
+          "more": "More options",
+          "why": "Why am I seeing this",
+          "follow": "Follow the store",
+          "unfollow": "Unfollow the store",
+          "gone": "Not interested"
+        },
+        "whyLine": "<strong>Why this dispute:</strong> {why}. Never because a store is \"badly rated\": nothing is ranked.",
+        "buyer": "Buyer",
+        "you": "You",
+        "youNote": "others see \"Buyer\"",
+        "claimantFacts": "{entries, plural, one {# entry} other {# entries}} · {proofs, plural, one {# proof} other {# proofs}}",
+        "proofAria": "Proof P{n}: {label}",
+        "awaitingMask": "waiting for masking",
+        "masked": "masked",
+        "replied": "answered · {date} · {proofs, plural, =0 {no proof} one {# proof} other {# proofs}}",
+        "noReply": "hasn't answered yet.",
+        "noReplyLate": "didn't answer. It can still do so, with its evidence.",
+        "ending": {
+          "both_parties": "Resolved: {outcome}",
+          "moderator": "Moderator's outcome: {outcome}",
+          "system": "{outcome}"
+        },
+        "endingSub": {
+          "both_parties": "accepted by both sides",
+          "moderator": "a moderator's written decision",
+          "system": "answer deadline passed"
+        },
+        "step": "{n}/5 · {name}",
+        "steps": {
+          "filed": "Filed",
+          "verified": "Verified",
+          "answer": "Answer",
+          "reply": "Reply",
+          "outcome": "Outcome"
+        },
+        "now": {
+          "awaiting": "Answer expected by {date}",
+          "awaitingNoDate": "Answer expected",
+          "unanswered": "Deadline passed on {date}",
+          "unansweredNoDate": "Deadline passed",
+          "disputed": "Disputed: each side has its evidence"
+        },
+        "share": "Share",
+        "copied": "Link copied",
+        "sameProblem": "Same problem?",
+        "more": "See more",
+        "less": "See less",
+        "open": "Open",
+        "goneLine": "This dispute won't be shown to you again. It stays public.",
+        "undo": "Undo"
+      },
+      "mask": {
+        "phone": "Masked number",
+        "email": "Masked e-mail",
+        "address": "Masked address",
+        "name": "Masked name",
+        "other": "Masked detail"
+      },
+      "short": {
+        "buyer": "Buyer",
+        "kind": {
+          "claim": "Claim",
+          "reply": "Answer",
+          "addition": "Addition"
+        },
+        "proofs": "{n, plural, one {# proof} other {# proofs}}",
+        "withheld": "Text kept private (it used a label).",
+        "error": "The thread could not be loaded."
+      }
+    }
+  }
+}

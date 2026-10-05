@@ -1,0 +1,269 @@
+"""The facts record of a store (SPG-2): a card kept by TrustLinkTN, with a serial number.
+
+One function, `facts(session, profile_id)`, read by the store page and, later, by Vérifier and the
+dashboard. The store can neither edit nor hide any of it, and nothing here is the trust score:
+
+- the evidence state is the public tier (what the evidence says, never a mark);
+- orders, "comme sur la photo", ratings, the delivery time and the reply time come from what buyers
+  and the platform recorded;
+- the disputes are the public ones (section 2's listed disputes), counted;
+- "finished" means delivered and the buyer said she received it (or the timer counted it);
+- "comme sur la photo" counts the answers that are shown (both sides answered, or the 7-day timer):
+  an answer is never public before the other side's.
+"""
+
+import hashlib
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from statistics import median
+
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.store_page_schemas import (
+    FactsRecordOut,
+    OrdersMonthOut,
+    PageAsPicturedOut,
+    PageRecordOrdersOut,
+    RecordDisputesOut,
+    RecordRatingsOut,
+)
+from app.core.crypto import get_crypto
+from app.core.errors import NotFoundError
+from app.core.tz import TUNIS
+from app.models.catalogue import Product
+from app.models.claims import Claim
+from app.models.commerce import Order, StoreRating
+from app.models.community import Post
+from app.models.identity import Profile
+from app.models.messaging import Conversation, ConversationMessage
+from app.services.conversations.reply_time import reply_hours
+from app.services.image_match import photo_facts
+from app.services.lookup import LookupService
+from app.services.public_disputes import PublicDisputes, answered_sql, listed_sql
+from app.services.settings import get_setting
+from app.services.store_page.common import (
+    cluster_of,
+    first_verified_at,
+    profile_ids_of,
+    tunis_month,
+)
+
+# Alphabet of the record number: no 0/O/1/I (read aloud, copied by hand).
+_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+MEDIAN_ROWS = 5000  # the orders the delivery median reads, newest first
+
+
+def record_number(profile_id: uuid.UUID) -> str:
+    """The record's serial number: "TL-" and six characters made from the profile id. The same
+    number for ever (nothing in it changes), different for each store."""
+    digest = hashlib.sha256(f"store-record:{profile_id}".encode()).digest()
+    return "TL-" + "".join(_ALPHABET[b % len(_ALPHABET)] for b in digest[:6])
+
+
+def finished_sql():
+    """SQL condition: a finished order (delivered, the buyer said received, never "not received")"""
+    return and_(
+        Order.status == "delivered",
+        Order.buyer_received_at.is_not(None),
+        Order.buyer_not_received_at.is_(None),
+    )
+
+
+def month_keys(today: date, months: int) -> list[str]:
+    """The last `months` months up to today's, oldest first, as "YYYY-MM"."""
+    out = []
+    year, month = today.year, today.month
+    for _ in range(months):
+        out.append(f"{year:04d}-{month:02d}")
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+    return out[::-1]
+
+
+async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> PageRecordOrdersOut:
+    months = int(await get_setting(session, "store_facts_months"))
+    keys = month_keys(datetime.now(TUNIS).date(), months)
+    month = tunis_month(Order.buyer_received_at)
+    per_month = dict(
+        (
+            await session.execute(
+                select(month, func.count())
+                .where(Order.store_profile_id.in_(profile_ids), finished_sql(), month >= keys[0])
+                .group_by(month)
+            )
+        ).all()
+    )
+    total = await session.scalar(
+        select(func.count()).where(Order.store_profile_id.in_(profile_ids), finished_sql())
+    )
+    return PageRecordOrdersOut(
+        finished_total=total or 0,
+        by_month=[OrdersMonthOut(month=k, n=per_month.get(k, 0)) for k in keys],
+    )
+
+
+async def as_pictured_record(
+    session: AsyncSession, profile_ids: list[uuid.UUID]
+) -> PageAsPicturedOut:
+    """The shown answers to "comme sur la photo ?": both sides answered or the timer counted."""
+    row = (
+        await session.execute(
+            select(
+                func.count().filter(Order.as_pictured.is_(True)),
+                func.count(),
+            ).where(
+                Order.store_profile_id.in_(profile_ids),
+                Order.outcome_shown_at.is_not(None),
+                Order.as_pictured.is_not(None),
+            )
+        )
+    ).one()
+    return PageAsPicturedOut(yes=row[0], answered=row[1])
+
+
+async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> RecordRatingsOut:
+    """Published ratings: the mean of the four criteria, and how the marks spread (each rating
+    rounds half up to one mark)."""
+    mean = (
+        StoreRating.matches_photos
+        + StoreRating.delivery_time
+        + StoreRating.communication
+        + StoreRating.packaging
+    ) / 4.0
+    mark = func.floor(mean + 0.5)
+    rows = (
+        await session.execute(
+            select(mark, func.count(), func.sum(mean))
+            .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
+            .group_by(mark)
+        )
+    ).all()
+    spread = {str(i): 0 for i in range(1, 6)}
+    count, total = 0, 0.0
+    for m, n, s in rows:
+        spread[str(int(m))] = n
+        count += n
+        total += float(s)
+    return RecordRatingsOut(
+        average=round(total / count, 1) if count else None, count=count, spread=spread
+    )
+
+
+async def disputes_record(session: AsyncSession, profile: Profile) -> RecordDisputesOut:
+    """Public disputes about the store (also under its earlier names), counted by what they say:
+    the same rule as the public feed (`listed_sql`)."""
+    disputes = PublicDisputes(session, get_crypto())
+    idents = await disputes.store_identifiers(profile)
+    row = (
+        await session.execute(
+            select(
+                func.count(),
+                func.count().filter(answered_sql()),
+                func.count().filter(Claim.status == "resolved_by_agreement"),
+            ).where(
+                listed_sql(),
+                Claim.direction == "buyer_to_seller",
+                Claim.target_identifier_id.in_(idents),
+            )
+        )
+    ).one()
+    return RecordDisputesOut(public=row[0], answered=row[1], resolved=row[2])
+
+
+async def delivery_days(session: AsyncSession, profile_ids: list[uuid.UUID]) -> float | None:
+    """The median days between the store taking an order and the buyer receiving the parcel,
+    over the finished orders of the last `store_facts_median_days` days."""
+    days = int(await get_setting(session, "store_facts_median_days"))
+    took = func.coalesce(Order.confirmed_at, Order.created_at)
+    waits = (
+        await session.scalars(
+            select(
+                func.extract(
+                    "epoch", func.coalesce(Order.delivered_at, Order.buyer_received_at) - took
+                )
+            )
+            .where(
+                Order.store_profile_id.in_(profile_ids),
+                finished_sql(),
+                Order.buyer_received_at >= datetime.now(UTC) - timedelta(days=days),
+            )
+            .order_by(Order.buyer_received_at.desc())
+            .limit(MEDIAN_ROWS)
+        )
+    ).all()
+    seconds = [float(w) for w in waits if w is not None and w >= 0]
+    if not seconds:
+        return None
+    return round(median(seconds) / 86400, 1)
+
+
+async def last_active(
+    session: AsyncSession, profile_id: uuid.UUID, profile_ids: list[uuid.UUID]
+) -> datetime | None:
+    """The latest thing the store did: a message to a buyer, a post, an order moved, a product put
+    online."""
+    messages = await session.scalar(
+        select(func.max(ConversationMessage.created_at))
+        .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
+        .where(
+            Conversation.store_profile_id == profile_id,
+            ConversationMessage.side == "store",
+            ConversationMessage.removed_at.is_(None),
+        )
+    )
+    posts = await session.scalar(
+        select(func.max(Post.created_at)).where(
+            Post.store_profile_id.in_(profile_ids), Post.status == "visible"
+        )
+    )
+    moved = (
+        await session.execute(
+            select(
+                func.max(Order.confirmed_at),
+                func.max(Order.shipped_at),
+                func.max(Order.delivered_at),
+            ).where(Order.store_profile_id.in_(profile_ids))
+        )
+    ).one()
+    products = await session.scalar(
+        select(func.max(Product.published_at)).where(
+            Product.profile_id.in_(profile_ids), Product.removed_at.is_(None)
+        )
+    )
+    seen = [t for t in (messages, posts, *moved, products) if t is not None]
+    return max(seen) if seen else None
+
+
+async def facts(session: AsyncSession, profile_id: uuid.UUID, *, redis=None) -> FactsRecordOut:
+    """The store's facts record. `404 store_not_found` for a profile that is not a store of ours.
+    Never the trust score, nothing the store can write."""
+    profile = await session.get(Profile, profile_id)
+    if profile is None:
+        raise NotFoundError("store not found", code="store_not_found")
+    ids = await profile_ids_of(session, profile)
+    cluster_id = await cluster_of(session, profile)
+
+    evidence_state = "no_reports"
+    elsewhere = 0
+    if cluster_id is not None:
+        side = await LookupService(session, redis, get_crypto()).side_facts_many(
+            [cluster_id], "buyer_to_seller"
+        )
+        evidence_state = side[cluster_id].tier
+        elsewhere = (await photo_facts(session, cluster_id)).also_on_other_stores
+
+    return FactsRecordOut(
+        record_number=record_number(profile_id),
+        evidence_state=evidence_state,
+        orders=await orders_record(session, ids),
+        as_pictured=await as_pictured_record(session, ids),
+        reply_hours=await reply_hours(session, profile_id),
+        ratings=await ratings_record(session, ids),
+        last_active_at=await last_active(session, profile_id, ids),
+        delivery_days_median=await delivery_days(session, ids),
+        photos_elsewhere=elsewhere,
+        disputes=await disputes_record(session, profile),
+        since=await first_verified_at(session, ids),
+    )

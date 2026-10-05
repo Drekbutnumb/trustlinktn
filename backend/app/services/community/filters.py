@@ -16,6 +16,7 @@ Used by: community posts/comments (c1), the claim helper (label words), communit
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import pairwise
@@ -29,6 +30,7 @@ from app.core.crypto import get_crypto
 from app.core.errors import ValidationFailedError
 from app.models.identity import Identifier, Profile
 from app.models.ownership import OwnershipPeriod
+from app.models.users import User
 from app.services.identity.normalize import NormalizationError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
 from app.services.settings import get_setting
@@ -390,6 +392,30 @@ async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, A
             mentions.setdefault(str(profile.id), _store_mention(profile, kind))
 
     return list(mentions.values())[:MAX_MENTIONS]
+
+
+async def resolve_member_mentions(
+    session: AsyncSession, text: str, skip_handles: Iterable[str] = ()
+) -> list[dict[str, Any]]:
+    """[{kind: "member", user_id, nickname}] for the @nicknames typed in a reply (COM-6).
+
+    Only what the writer typed, matched to an active member's public nickname: nobody is
+    suggested or searched, a phone number or a person from a report is never looked up, and a
+    nickname that is no member is simply not a mention (nothing is revealed about anyone).
+    `skip_handles`: handles already read as a verified store's (the store wins). The text rules
+    (numbers, label words) have already run on `text`: "@amira is a scammer" never gets here."""
+    _, handles = _mention_candidates(text or "")
+    skip = {h.casefold() for h in skip_handles}
+    handles = [h for h in handles if h not in skip]
+    if not handles:
+        return []
+    rows = await session.execute(
+        select(User.id, User.nickname).where(User.nickname.in_(handles), User.status == "active")
+    )
+    found = {nickname: user_id for user_id, nickname in rows}
+    return [
+        {"kind": "member", "user_id": str(found[h]), "nickname": h} for h in handles if h in found
+    ][:MAX_MENTIONS]
 
 
 def _store_mention(profile: Profile, kind: str) -> dict[str, Any]:

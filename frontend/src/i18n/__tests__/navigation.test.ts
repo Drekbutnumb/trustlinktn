@@ -16,7 +16,7 @@ describe("prefetchFor", () => {
     // Next 16 prefetches a 2-segment path under [...rest] again and again, without end.
     expect(prefetchFor("/settings/tickets")).toBe(false);
     expect(prefetchFor("/dashboard/posts")).toBe(false);
-    expect(prefetchFor("/market")).toBe(false);
+    expect(prefetchFor("/notifications")).toBe(false);
   });
 
   it("leaves external and relative links to Next", () => {

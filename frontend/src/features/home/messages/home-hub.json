@@ -1,0 +1,125 @@
+{
+  "fr": {
+    "home": {
+      "hub": {
+        "aria": "Vérifier ou chercher",
+        "label": "Vérifier une boutique, un numéro, ou chercher un produit ou une question",
+        "placeholder": "Lien d'une boutique, numéro, produit ou question",
+        "kind": {
+          "store": "Lien de boutique reconnu",
+          "number": "Numéro reconnu",
+          "words": "Recherche",
+          "none": "Rien de reconnu pour l'instant"
+        },
+        "paste": "Coller",
+        "check": "Vérifier",
+        "search": "Chercher",
+        "verifiedOwner": "Propriétaire vérifié",
+        "storeReport": "Voir le rapport de cette boutique : ses litiges, ses faits, son niveau.",
+        "fullReport": "Rapport complet",
+        "numberPrivate": "Un numéro ne répond jamais ici : son rapport est privé, il s'ouvre dans Vérifier.",
+        "openCheck": "Ouvrir Vérifier",
+        "help": "Boutiques : Facebook, Instagram, TikTok, Tayara · Numéros : rapport privé · Produits et questions : boutiques vérifiées et communautés, jamais une recommandation",
+        "try": "Essayer :",
+        "sample": {
+          "store": "une boutique",
+          "number": "un numéro",
+          "words": "une question"
+        },
+        "sampleWords": "robe lin taille",
+        "results": {
+          "k": "RÉSULTATS",
+          "title": "« {q} » · {n, plural, =0 {aucun résultat} one {# résultat} other {# résultats}}",
+          "close": "Fermer",
+          "none": "Rien trouvé. Essayez d'autres mots, ou le lien de la boutique.",
+          "store": "boutique vérifiée",
+          "community": "communauté",
+          "note": "Des faits sur chaque résultat. Aucun résultat n'est recommandé ni payé."
+        },
+        "brief": "{public_disputes, plural, =0 {aucun litige public} one {# litige public} other {# litiges publics}} · {resolved} résolus · {unanswered} sans réponse"
+      }
+    }
+  },
+  "ar": {
+    "home": {
+      "hub": {
+        "aria": "تحقّق أو ابحث",
+        "label": "تحقّق من متجر أو رقم، أو ابحث عن منتج أو سؤال",
+        "placeholder": "رابط متجر، رقم، منتج أو سؤال",
+        "kind": {
+          "store": "رابط متجر معروف",
+          "number": "رقم معروف",
+          "words": "بحث",
+          "none": "لا شيء معروف بعد"
+        },
+        "paste": "لصق",
+        "check": "تحقّق",
+        "search": "ابحث",
+        "verifiedOwner": "مالك متحقَّق منه",
+        "storeReport": "اعرض تقرير هذا المتجر: نزاعاته، وقائعه، مستواه.",
+        "fullReport": "التقرير الكامل",
+        "numberPrivate": "الرقم لا يُجيب هنا أبدًا: تقريره خاص، يُفتح في «تحقّق».",
+        "openCheck": "فتح «تحقّق»",
+        "help": "المتاجر: Facebook وInstagram وTikTok وTayara · الأرقام: تقرير خاص · المنتجات والأسئلة: متاجر متحقَّق منها ومجتمعات، لا توصية أبدًا",
+        "try": "جرّب:",
+        "sample": {
+          "store": "متجر",
+          "number": "رقم",
+          "words": "سؤال"
+        },
+        "sampleWords": "فستان كتان مقاس",
+        "results": {
+          "k": "النتائج",
+          "title": "«{q}» · {n, plural, =0 {لا نتيجة} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
+          "close": "إغلاق",
+          "none": "لم يُعثر على شيء. جرّب كلمات أخرى، أو رابط المتجر.",
+          "store": "متجر متحقَّق منه",
+          "community": "مجتمع",
+          "note": "وقائع عن كل نتيجة. لا نتيجة موصى بها ولا مدفوعة."
+        },
+        "brief": "{public_disputes, plural, =0 {لا نزاع عام} one {نزاع عام واحد} two {نزاعان عامّان} few {# نزاعات عامة} many {# نزاعًا عامًا} other {# نزاع عام}} · {resolved} محلولة · {unanswered} دون رد"
+      }
+    }
+  },
+  "en": {
+    "home": {
+      "hub": {
+        "aria": "Check or search",
+        "label": "Check a store, a number, or search for a product or a question",
+        "placeholder": "A store link, a number, a product or a question",
+        "kind": {
+          "store": "Store link recognised",
+          "number": "Number recognised",
+          "words": "Search",
+          "none": "Nothing recognised yet"
+        },
+        "paste": "Paste",
+        "check": "Check",
+        "search": "Search",
+        "verifiedOwner": "Verified owner",
+        "storeReport": "See this store's report: its disputes, its facts, its level.",
+        "fullReport": "Full report",
+        "numberPrivate": "A number never answers here: its report is private, it opens in Check.",
+        "openCheck": "Open Check",
+        "help": "Stores: Facebook, Instagram, TikTok, Tayara · Numbers: private report · Products and questions: verified stores and communities, never a recommendation",
+        "try": "Try:",
+        "sample": {
+          "store": "a store",
+          "number": "a number",
+          "words": "a question"
+        },
+        "sampleWords": "linen dress size",
+        "results": {
+          "k": "RESULTS",
+          "title": "“{q}” · {n, plural, =0 {no result} one {# result} other {# results}}",
+          "close": "Close",
+          "none": "Nothing found. Try other words, or the store's link.",
+          "store": "verified store",
+          "community": "community",
+          "note": "Facts on every result. No result is recommended or paid."
+        },
+        "brief": "{public_disputes, plural, =0 {no public dispute} one {# public dispute} other {# public disputes}} · {resolved} resolved · {unanswered} unanswered"
+      }
+    }
+  }
+}

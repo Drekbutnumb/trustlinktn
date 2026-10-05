@@ -126,6 +126,99 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
    - As `newshop_owner`: the same page says a moderator is looking at the screenshot. As `moderator`, approve it (scenario 10): `newshop_owner` gets "Votre boutique est vérifiée." in the bell and the page unlocks.
    - As `jasmin_owner`: "Mise en route", two steps done; fill "Les retours", "Passer pour l'instant" on the product → the shutter rises with each step, the live copy of the page on the right builds itself → "Lever le rideau : ouvrir la boutique" → the open screen with the link and its QR code.
    - Live, a store born here: sign up as a store, "Non, elle commence ici", a name and an e-mail → the confirmation e-mail carries a link and a 6-digit code (in the backend log with `EMAIL_PROVIDER=console`) → the tag "Vérifiée sur TrustLinkTN"; a name close to a verified store's (e.g. "Chic Stor") is refused.
+19. **Public disputes** (web app `/disputes/<case number>`, cheat sheet "Step 19": the seed prints every
+    case number, they change with each seed):
+   - Signed out, open the *Vérifié, issue du modérateur* case (Mode Sfax): the band (state, five steps,
+     clock), the claim, then VÉRIFICATION and TOUR 1, masked numbers and names as dark bars, proofs P1… (a
+     proof without a confirmed masked copy says "en attente de masquage"), the moderator's decision with its
+     written reason, the store's other disputes. Nothing names the buyer: "Acheteur".
+   - Open the *Non vérifié* (Promo Nabeul) and *Revue finale* (Montres Sousse) cases: same page, other state
+     badge; neither counts in the store's level yet.
+   - As `mode_owner`, open the same Mode Sfax link: "Réclamations sur votre boutique", the originals,
+     "Originaux / Vue publique", and "Faire appel" (7 days, once). As the reporter of an open dispute whose
+     turn it is: the composer (proof required, "Aperçu public" before publishing, label words refused).
+
+20. **The home** (web app `/home`):
+   - Signed out: the public disputes grouped by day, the three states, masked names and numbers, "Voir plus"
+     (the thread in short) and "Ouvrir"; the platform chips ("Sociétés de livraison" shows ColisExpress);
+     the hub: a store link answers in one line, a number only opens Vérifier (its report is private).
+   - As `buyer_amira`: the first-visit card ("Compris" hides it for good), "Pour info", the agenda, the
+     stores you follow and what moved there, "Pas intéressé" on a card (it disappears, "Annuler" brings it
+     back) and "Pourquoi je vois ça" (facts, never a rank).
+   - Communautés: post a question (a phone number or a label word is refused), open a community (its week,
+     what is new since the last visit), "Il manque une communauté ?".
+21. **Vérifier** (web app `/check`):
+   - Signed out: "une boutique" (BestDeals): in short, the level "Corroborés" and "Pourquoi ce niveau", the
+     reports (a public one opens its dispute, one under review shows type and month only), the timeline,
+     identity (former names), photos seen elsewhere (side by side). `/check?q=instagram.com/chic.store.demo`
+     opens Chic Store's report directly.
+   - "un numéro": signed out, the sign-in gate (a number's report is private and never in the address); as
+     `buyer_amira`, the private report.
+   - As `buyer_amira`: check Chic Store, "Suivre", then back on `/check`: "Vos vérifications récentes" with what
+     changed since that check; "Partager" copies the store's share link.
+22. **Mes litiges** (web app `/disputes`, as `buyer_amira`): the four numbers (à vous, en cours, terminés,
+    brouillons), "Depuis votre dernière visite" + "Tout marquer comme vu", the groups; a row opens its dispute.
+23. **File a claim** (web app `/disputes/new`, as `buyer_amira`): "Une boutique", paste
+    `https://www.instagram.com/chic.store.demo/` + Enter → "Chic Store" in the preview; tell the story (a
+    number in it shows under "Sera masqué au public"), a title, the date; "Envoyer" stays off until a photo
+    or a screenshot is added (a PDF alone is not enough); the checklist "Avant l'envoi" and the public card
+    follow live; close and come back: the draft waits in Mes litiges ("Reprendre"). Send → the new dispute.
+24. **A post** (web app `/posts/<id>`, open one from the home's Communautés view): readable signed out; as
+    `buyer_amira` on her question about Chic Store: "Votre publication", the accepted answer, follow, reply;
+    "Traduire" on a Derja comment (the AI keys are empty: it says the translation is not available).
+25. **The Marché** (web app `/market`, signed out or as `buyer_amira`): neutral sorts (Nouveautés, Prix ↑, Prix ↓),
+    "Arrivés récemment" by date, "Livré à Sfax" → each card says the total for the delivery person; the robe
+    shows its price drop (↓ 99 → 89); search "kattan" (Derja) → it understood #lin; open a product: the delivery
+    and the total, the hashtags (a click searches), the thread where Mode Sfax's answer asking to pay first carries
+    a warning (never blocked); a sold-out basket offers "Me prévenir quand il revient".
+26. **Ma boutique › Produits** (as `chic_owner`, `/dashboard/products`): "+ Produit" → the eight steps; the draft
+    saves itself; "Publier" without a photo says what is missing; add a photo → online on the Marché. A cosmetics
+    product waits for a moderator (sensitive category).
+27. **A new store's step 4**: on `/setup`, "Créer mon premier produit" opens the same product window.
+28. **Order on the Marché** (as `buyer_amira`, `/market`): open a product, choose its options, "Commander" →
+    the ordering page opens in a new tab: the product, the delivery (mode, governorate → the fee and the day, the
+    address, for whom), "Vos données" (what the store will see, never see; the consent tick), then check and
+    confirm with the commitment tick → the order slip and its stamp "Commande passée". "Panier" on the Marché
+    groups the lines by store.
+29. **Mes commandes** (`/orders`, as `buyer_amira`): the four facts, tabs with counts, parcel labels grouped "À
+    vous / En route / Terminées"; open the shipped order (tracking number, route line with dates, "Vos données, pour
+    cette commande"). On a delivered order, "Oui, je l'ai reçu" from the list, then "Comme sur la photo ?".
+30. **The store's side** (as `chic_owner`, `/dashboard/orders`): tabs with counts, "à encaisser"; open Amira's new
+    order → confirm, then type the tracking number → "Remis au livreur". "Afficher le numéro" shows the phone: the
+    display is logged and Amira sees it under "Vos données". The packing list sums what to prepare. The seed's
+    cheat sheet (Step 21) lists the demo orders in every state.
+
+31. **Messages** (`/messages`, as `buyer_amira`): three columns; the order conversation with Chic Store (the order's
+    steps inside, the photo of the parcel, a number shown masked); write "appelez-moi au 20 123 418" → "Le numéro
+    sera masqué", sent masked; write a label word → held back with "décrivez les faits". The question to Dar Rayhana:
+    the Derja answer and "Traduire". As `buyer_youssef`: Mode Sfax asks to be paid first → the warning under it,
+    nothing blocked.
+32. **The store's side** (as `chic_owner`): "À répondre", a ready reply in one click, "Afficher" the buyer's phone on
+    the slip (logged; Amira sees it in her order), the buyer's record with its watermark; a question stays anonymous.
+33. **Tickets**: "Signaler" under a message → the window opens on the reason → send → "#T-…". The account menu →
+    "Contacter un modérateur" → "Un bug ou une idée" skips "Lequel". As `moderator`, `GET /api/v1/admin/tickets`
+    shows the queue (screens come with slice 10). The seed's cheat sheet (Steps 22-23) lists the conversations and
+    the six tickets.
+
+34. **The store page** (`/stores/chic-store`, signed out): the hero with "Vérifiée", the facts record ("La boutique ne
+    peut ni modifier ni cacher cette fiche", "D'où viennent ces chiffres ?"), À la une, the tabs (search "lin" inside
+    the store), Litiges. As `buyer_amira`: "Suivie", the bell for new products, "Vous et cette boutique". As
+    `chic_owner`: "Affichage" (tint, blocks, pins; the facts are not there).
+35. **The buyer profile** (`/profile/amira`, as `buyer_amira`): her record, "Le public" (no orders, no record),
+    "Une boutique" (what a store sees), "Qui a regardé", "Modifier le profil" (a number in the bio is refused). As
+    `chic_owner`, `/profile/amira?order=<her confirmed order>`: the record with the watermark (logged; she sees it).
+    As `buyer_youssef`: the public profile only.
+
+36. **Paramètres** (`/settings`, as `buyer_amira`): the account card "3 sur 4" (her e-mail is not confirmed), "/"
+    to search ("téléphone"); Notifications: "Mes litiges" stays on in the app (locked), quiet hours 22 h → 7 h on the
+    dial; Livraison: her two addresses as parcel labels, add one; Sécurité: her devices, "Déconnecter partout
+    ailleurs"; Mes tickets: the three tickets with their stamps, open one to read the moderator's answer.
+
+37. **Enregistrés** (`/saved`, as `buyer_amira`): "Depuis votre dernière visite" (a price down 10 DT, one back in
+    stock, new results), the tabs by kind, her lists "Cadeaux" and "Pour la maison", a note on a post, the price
+    alert of a product; open the saved dispute (its "Suivi" is on), then on the Marché search "sac cuir" and
+    "Enregistrer la recherche". As `chic_owner`: "Prix à suivre", the prices of other stores' products and its own
+    closest one.
 
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.

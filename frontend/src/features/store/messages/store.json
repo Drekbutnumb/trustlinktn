@@ -1,0 +1,617 @@
+{
+  "fr": {
+    "store": {
+      "title": "Boutique",
+      "missing": "Cette page de boutique n'existe pas, ou la boutique n'est pas vérifiée.",
+      "checkInstead": "Vérifier une boutique",
+      "back": "Retour",
+      "copyLink": "copier le lien",
+      "copied": "lien copié ✓",
+      "dt": "DT",
+      "repliesIn": "répond en ~{h} h",
+      "verified": "Vérifiée",
+      "verifiedNative": "Vérifiée sur TrustLinkTN",
+      "since": "depuis {date}",
+      "counts": {
+        "followers": "abonnés",
+        "products": "produits",
+        "posts": "publications"
+      },
+      "follow": "Suivre",
+      "following": "Suivie",
+      "notify": "Me prévenir des nouveaux produits",
+      "tabsAria": "La page de la boutique",
+      "tabs": {
+        "showcase": "Vitrine",
+        "products": "Produits",
+        "posts": "Publications",
+        "buyers": "Acheteurs",
+        "disputes": "Litiges",
+        "infos": "Infos"
+      },
+      "searchIn": "Chercher chez {name}",
+      "openProduct": "Ouvrir {name}",
+      "ordered": "{n, plural, one {# commandé} other {# commandés}}",
+      "platforms": {
+        "facebook": {
+          "short": "FB",
+          "name": "Facebook"
+        },
+        "instagram": {
+          "short": "IG",
+          "name": "Instagram"
+        },
+        "tiktok": {
+          "short": "TikTok",
+          "name": "TikTok"
+        },
+        "tayara": {
+          "short": "Tayara",
+          "name": "Tayara"
+        }
+      },
+      "facts": {
+        "k": "Fiche de faits",
+        "upToDate": "à jour aujourd'hui",
+        "keptBy": "tenu par TrustLinkTN",
+        "evidence": "État des preuves",
+        "noEvidence": "Aucun signalement",
+        "disputesLine": "{n, plural, =0 {aucun litige public} one {# litige public} other {# litiges publics}}",
+        "orders": "Commandes",
+        "finished": "terminées",
+        "byMonth": "terminées sur TrustLinkTN, mois par mois",
+        "asPictured": "Comme sur la photo",
+        "outOf10": "sur 10",
+        "answered": "{n, plural, one {# acheteur a répondu} other {# acheteurs ont répondu}}",
+        "reply": "Répond en",
+        "replySub": "aux messages des acheteurs",
+        "deliveredIn": "livre en {n, plural, one {# jour} other {# jours}} en moyenne",
+        "ratings": "Note des acheteurs",
+        "outOf5": "sur 5",
+        "reviews": "{n, plural, one {# avis d'achat vérifié} other {# avis d'achats vérifiés}}",
+        "cannotEdit": "La boutique ne peut ni modifier ni cacher cette fiche.",
+        "why": "D'où viennent ces chiffres ?",
+        "whys": {
+          "orders": {
+            "k": "Les commandes",
+            "v": "comptées quand l'acheteur a dit « reçu », ici, sur TrustLinkTN."
+          },
+          "asPictured": {
+            "k": "Comme sur la photo",
+            "v": "une seule question, posée à l'acheteur après la réception."
+          },
+          "evidence": {
+            "k": "L'état des preuves",
+            "v": "vient des litiges revus par un modérateur. Jamais des notes, ni des réactions."
+          }
+        },
+        "disputesAnswered": "{n} avec une réponse"
+      },
+      "showcase": {
+        "pinned": "À la une",
+        "pinBadge": "À la une",
+        "new": "Nouveautés",
+        "newBadge": "Nouveau",
+        "mostOrdered": "Les plus commandés",
+        "latestPosts": "Dernières publications",
+        "allProducts": "Tous les produits",
+        "allPosts": "Toutes les publications",
+        "empty": "La boutique n'a encore rien mis en avant."
+      },
+      "products": {
+        "allCategories": "Toutes",
+        "sortAria": "Trier les produits",
+        "sorts": {
+          "new": "Nouveautés",
+          "price_asc": "Prix croissant",
+          "price_desc": "Prix décroissant",
+          "most_ordered": "Les plus commandés"
+        },
+        "none": "Pas encore de produit en ligne.",
+        "noMatch": "Aucun produit ne correspond.",
+        "timeline": "Les produits, mois par mois"
+      },
+      "posts": {
+        "none": "Pas encore de publication.",
+        "stats": "{views} vues · {reactions} réactions · {comments} commentaires (vous seul)"
+      },
+      "buyers": {
+        "asPictured": "Reçu comme sur la photo",
+        "outOf10": "{n} sur 10",
+        "answered": "{n, plural, one {# acheteur a répondu} other {# acheteurs ont répondu}}",
+        "howItWent": "Comment ça s'est passé",
+        "goodOf": "{good} sur {total}",
+        "howItWentSub": "commandes bien passées, d'après la boutique et l'acheteur",
+        "none": "Pas encore d'avis d'achat vérifié.",
+        "verifiedPurchase": "Achat vérifié",
+        "stars": "{n} sur 5",
+        "storeReply": "La boutique :"
+      },
+      "disputes": {
+        "none": "Aucun litige public sur cette boutique."
+      },
+      "infos": {
+        "about": "À propos",
+        "verification": "Vérification",
+        "nativeProof": "Née sur TrustLinkTN : numéro professionnel et e-mail confirmés",
+        "returns": "Retours et échanges",
+        "faq": "Ce qu'on lui demande le plus"
+      },
+      "side": {
+        "dt": "DT",
+        "you": {
+          "k": "Vous et cette boutique",
+          "onlyYou": "vous seul",
+          "count": "{n, plural, one {# commande chez elle} other {# commandes chez elle}}",
+          "dispute": "litige",
+          "all": "Toutes mes commandes"
+        },
+        "delivery": {
+          "k": "Livraison chez vous",
+          "gov": "Votre gouvernorat",
+          "delay": "{n, plural, one {En # jour.} other {En # jours.}}",
+          "payCourier": "Vous payez au livreur, jamais avant.",
+          "notServed": "La boutique ne livre pas ce gouvernorat."
+        },
+        "shop": {
+          "k": "Le magasin",
+          "open": "ouvert",
+          "closed": "fermé",
+          "hours": "Les jours d'ouverture",
+          "closedDay": "fermé",
+          "maps": "Ouvrir dans Maps",
+          "declared": "Adresse déclarée par la boutique."
+        },
+        "days": {
+          "mon": "L",
+          "tue": "M",
+          "wed": "M",
+          "thu": "J",
+          "fri": "V",
+          "sat": "S",
+          "sun": "D"
+        },
+        "faq": {
+          "k": "Ce qu'on lui demande le plus",
+          "all": "Toutes les infos"
+        },
+        "returns": {
+          "k": "Retours et échanges"
+        },
+        "lastActive": "Active {when}"
+      },
+      "display": {
+        "button": "Affichage",
+        "k": "Affichage de la page",
+        "note": "Chaque changement s'enregistre tout seul. La fiche de faits n'est pas ici : personne ne la modifie.",
+        "saved": "Enregistré.",
+        "failed": "Le changement n'a pas été enregistré.",
+        "tint": "La teinte",
+        "blocks": "Les blocs de la vitrine",
+        "blockNames": {
+          "pinned": "À la une",
+          "new": "Nouveautés",
+          "most_ordered": "Les plus commandés",
+          "latest_posts": "Dernières publications"
+        },
+        "blocksNote": "{n} blocs : montez-les, cachez-les.",
+        "up": "Monter",
+        "show": "Montrer ce bloc",
+        "hide": "Cacher ce bloc",
+        "pins": "À la une · {n} sur {max}",
+        "pin": "Mettre à la une",
+        "pinned": "À la une ✓"
+      }
+    }
+  },
+  "ar": {
+    "store": {
+      "title": "متجر",
+      "missing": "صفحة هذا المتجر غير موجودة، أو المتجر غير موثَّق.",
+      "checkInstead": "التحقّق من متجر",
+      "back": "رجوع",
+      "copyLink": "نسخ الرابط",
+      "copied": "نُسخ الرابط ✓",
+      "dt": "د.ت",
+      "repliesIn": "يردّ خلال ~{h} س",
+      "verified": "موثَّق",
+      "verifiedNative": "موثَّق على TrustLinkTN",
+      "since": "منذ {date}",
+      "counts": {
+        "followers": "متابِع",
+        "products": "منتجات",
+        "posts": "منشورات"
+      },
+      "follow": "متابعة",
+      "following": "متابَع",
+      "notify": "أعلِمني بالمنتجات الجديدة",
+      "tabsAria": "صفحة المتجر",
+      "tabs": {
+        "showcase": "الواجهة",
+        "products": "المنتجات",
+        "posts": "المنشورات",
+        "buyers": "المشترون",
+        "disputes": "النزاعات",
+        "infos": "معلومات"
+      },
+      "searchIn": "البحث في {name}",
+      "openProduct": "فتح {name}",
+      "ordered": "{n, plural, one {# طلب} other {# طلبات}}",
+      "platforms": {
+        "facebook": {
+          "short": "FB",
+          "name": "Facebook"
+        },
+        "instagram": {
+          "short": "IG",
+          "name": "Instagram"
+        },
+        "tiktok": {
+          "short": "TikTok",
+          "name": "TikTok"
+        },
+        "tayara": {
+          "short": "Tayara",
+          "name": "Tayara"
+        }
+      },
+      "facts": {
+        "k": "بطاقة الوقائع",
+        "upToDate": "محدّثة اليوم",
+        "keptBy": "تحتفظ بها TrustLinkTN",
+        "evidence": "حالة الأدلّة",
+        "noEvidence": "لا بلاغات",
+        "disputesLine": "{n, plural, =0 {لا نزاع علني} one {# نزاع علني} other {# نزاعات علنية}}",
+        "orders": "الطلبات",
+        "finished": "منتهية",
+        "byMonth": "منتهية على TrustLinkTN، شهرًا بشهر",
+        "asPictured": "مطابق للصورة",
+        "outOf10": "من 10",
+        "answered": "{n, plural, one {# مشترٍ أجاب} other {# مشترين أجابوا}}",
+        "reply": "يردّ خلال",
+        "replySub": "على رسائل المشترين",
+        "deliveredIn": "يوصل في {n, plural, one {# يوم} other {# أيام}} في المتوسط",
+        "ratings": "تقييم المشترين",
+        "outOf5": "من 5",
+        "reviews": "{n, plural, one {# تقييم شراء موثَّق} other {# تقييمات شراء موثَّقة}}",
+        "cannotEdit": "لا يستطيع المتجر تعديل هذه البطاقة ولا إخفاءها.",
+        "why": "من أين تأتي هذه الأرقام؟",
+        "whys": {
+          "orders": {
+            "k": "الطلبات",
+            "v": "تُحسب عندما يقول المشتري «استلمت»، هنا على TrustLinkTN."
+          },
+          "asPictured": {
+            "k": "مطابق للصورة",
+            "v": "سؤال واحد يُطرح على المشتري بعد الاستلام."
+          },
+          "evidence": {
+            "k": "حالة الأدلّة",
+            "v": "تأتي من النزاعات التي راجعها مشرف. أبدًا من التقييمات ولا التفاعلات."
+          }
+        },
+        "disputesAnswered": "{n} بردّ"
+      },
+      "showcase": {
+        "pinned": "في الواجهة",
+        "pinBadge": "في الواجهة",
+        "new": "الجديد",
+        "newBadge": "جديد",
+        "mostOrdered": "الأكثر طلبًا",
+        "latestPosts": "آخر المنشورات",
+        "allProducts": "كل المنتجات",
+        "allPosts": "كل المنشورات",
+        "empty": "لم يضع المتجر شيئًا في الواجهة بعد."
+      },
+      "products": {
+        "allCategories": "الكل",
+        "sortAria": "ترتيب المنتجات",
+        "sorts": {
+          "new": "الجديد",
+          "price_asc": "السعر تصاعديًا",
+          "price_desc": "السعر تنازليًا",
+          "most_ordered": "الأكثر طلبًا"
+        },
+        "none": "لا منتجات بعد.",
+        "noMatch": "لا منتج مطابق.",
+        "timeline": "المنتجات شهرًا بشهر"
+      },
+      "posts": {
+        "none": "لا منشورات بعد.",
+        "stats": "{views} مشاهدة · {reactions} تفاعل · {comments} تعليق (أنت فقط)"
+      },
+      "buyers": {
+        "asPictured": "مستلم مطابق للصورة",
+        "outOf10": "{n} من 10",
+        "answered": "{n, plural, one {# مشترٍ أجاب} other {# مشترين أجابوا}}",
+        "howItWent": "كيف جرى الأمر",
+        "goodOf": "{good} من {total}",
+        "howItWentSub": "طلبات جرت جيدًا، حسب المتجر والمشتري",
+        "none": "لا تقييم شراء موثَّق بعد.",
+        "verifiedPurchase": "شراء موثَّق",
+        "stars": "{n} من 5",
+        "storeReply": "المتجر:"
+      },
+      "disputes": {
+        "none": "لا نزاع علني حول هذا المتجر."
+      },
+      "infos": {
+        "about": "حول المتجر",
+        "verification": "التوثيق",
+        "nativeProof": "وُلد على TrustLinkTN: رقم مهني وبريد مؤكَّدان",
+        "returns": "الإرجاع والاستبدال",
+        "faq": "الأسئلة الأكثر تكرارًا"
+      },
+      "side": {
+        "dt": "د.ت",
+        "you": {
+          "k": "أنت وهذا المتجر",
+          "onlyYou": "أنت فقط",
+          "count": "{n, plural, one {# طلب عنده} other {# طلبات عنده}}",
+          "dispute": "نزاع",
+          "all": "كل طلباتي"
+        },
+        "delivery": {
+          "k": "التوصيل إليك",
+          "gov": "ولايتك",
+          "delay": "{n, plural, one {خلال # يوم.} other {خلال # أيام.}}",
+          "payCourier": "تدفع لعون التوصيل، أبدًا قبل ذلك.",
+          "notServed": "لا يوصل المتجر إلى هذه الولاية."
+        },
+        "shop": {
+          "k": "المحلّ",
+          "open": "مفتوح",
+          "closed": "مغلق",
+          "hours": "أيام الفتح",
+          "closedDay": "مغلق",
+          "maps": "فتح في الخرائط",
+          "declared": "عنوان صرّح به المتجر."
+        },
+        "days": {
+          "mon": "إ",
+          "tue": "ث",
+          "wed": "أر",
+          "thu": "خ",
+          "fri": "ج",
+          "sat": "س",
+          "sun": "أح"
+        },
+        "faq": {
+          "k": "الأسئلة الأكثر تكرارًا",
+          "all": "كل المعلومات"
+        },
+        "returns": {
+          "k": "الإرجاع والاستبدال"
+        },
+        "lastActive": "نشط {when}"
+      },
+      "display": {
+        "button": "العرض",
+        "k": "عرض الصفحة",
+        "note": "كل تغيير يُحفظ تلقائيًا. بطاقة الوقائع ليست هنا: لا أحد يعدّلها.",
+        "saved": "تمّ الحفظ.",
+        "failed": "لم يُحفظ التغيير.",
+        "tint": "اللون",
+        "blocks": "كتل الواجهة",
+        "blockNames": {
+          "pinned": "في الواجهة",
+          "new": "الجديد",
+          "most_ordered": "الأكثر طلبًا",
+          "latest_posts": "آخر المنشورات"
+        },
+        "blocksNote": "{n} كتل: رتّبها أو أخفِها.",
+        "up": "إلى الأعلى",
+        "show": "إظهار هذه الكتلة",
+        "hide": "إخفاء هذه الكتلة",
+        "pins": "في الواجهة · {n} من {max}",
+        "pin": "وضع في الواجهة",
+        "pinned": "في الواجهة ✓"
+      }
+    }
+  },
+  "en": {
+    "store": {
+      "title": "Store",
+      "missing": "This store page does not exist, or the store is not verified.",
+      "checkInstead": "Check a store",
+      "back": "Back",
+      "copyLink": "copy the link",
+      "copied": "link copied ✓",
+      "dt": "DT",
+      "repliesIn": "replies in ~{h} h",
+      "verified": "Verified",
+      "verifiedNative": "Verified on TrustLinkTN",
+      "since": "since {date}",
+      "counts": {
+        "followers": "followers",
+        "products": "products",
+        "posts": "posts"
+      },
+      "follow": "Follow",
+      "following": "Following",
+      "notify": "Tell me about new products",
+      "tabsAria": "The store's page",
+      "tabs": {
+        "showcase": "Showcase",
+        "products": "Products",
+        "posts": "Posts",
+        "buyers": "Buyers",
+        "disputes": "Disputes",
+        "infos": "Info"
+      },
+      "searchIn": "Search {name}",
+      "openProduct": "Open {name}",
+      "ordered": "{n} ordered",
+      "platforms": {
+        "facebook": {
+          "short": "FB",
+          "name": "Facebook"
+        },
+        "instagram": {
+          "short": "IG",
+          "name": "Instagram"
+        },
+        "tiktok": {
+          "short": "TikTok",
+          "name": "TikTok"
+        },
+        "tayara": {
+          "short": "Tayara",
+          "name": "Tayara"
+        }
+      },
+      "facts": {
+        "k": "Facts record",
+        "upToDate": "up to date today",
+        "keptBy": "kept by TrustLinkTN",
+        "evidence": "Evidence state",
+        "noEvidence": "No reports",
+        "disputesLine": "{n, plural, =0 {no public dispute} one {# public dispute} other {# public disputes}}",
+        "orders": "Orders",
+        "finished": "finished",
+        "byMonth": "finished on TrustLinkTN, month by month",
+        "asPictured": "As pictured",
+        "outOf10": "out of 10",
+        "answered": "{n, plural, one {# buyer answered} other {# buyers answered}}",
+        "reply": "Replies in",
+        "replySub": "to buyers' messages",
+        "deliveredIn": "delivers in {n, plural, one {# day} other {# days}} on average",
+        "ratings": "Buyers' rating",
+        "outOf5": "out of 5",
+        "reviews": "{n, plural, one {# verified-purchase review} other {# verified-purchase reviews}}",
+        "cannotEdit": "The store can neither change nor hide this record.",
+        "why": "Where do these numbers come from?",
+        "whys": {
+          "orders": {
+            "k": "Orders",
+            "v": "counted when the buyer said \"received\", here, on TrustLinkTN."
+          },
+          "asPictured": {
+            "k": "As pictured",
+            "v": "one question, asked to the buyer after delivery."
+          },
+          "evidence": {
+            "k": "The evidence state",
+            "v": "comes from disputes a moderator reviewed. Never from ratings or reactions."
+          }
+        },
+        "disputesAnswered": "{n} answered"
+      },
+      "showcase": {
+        "pinned": "Featured",
+        "pinBadge": "Featured",
+        "new": "New in",
+        "newBadge": "New",
+        "mostOrdered": "Most ordered",
+        "latestPosts": "Latest posts",
+        "allProducts": "All products",
+        "allPosts": "All posts",
+        "empty": "The store has not featured anything yet."
+      },
+      "products": {
+        "allCategories": "All",
+        "sortAria": "Sort the products",
+        "sorts": {
+          "new": "Newest",
+          "price_asc": "Price, low to high",
+          "price_desc": "Price, high to low",
+          "most_ordered": "Most ordered"
+        },
+        "none": "No product online yet.",
+        "noMatch": "No product matches.",
+        "timeline": "The products, month by month"
+      },
+      "posts": {
+        "none": "No post yet.",
+        "stats": "{views} views · {reactions} reactions · {comments} comments (you only)"
+      },
+      "buyers": {
+        "asPictured": "Received as pictured",
+        "outOf10": "{n} out of 10",
+        "answered": "{n, plural, one {# buyer answered} other {# buyers answered}}",
+        "howItWent": "How it went",
+        "goodOf": "{good} out of {total}",
+        "howItWentSub": "orders that went well, by the store and the buyer",
+        "none": "No verified-purchase review yet.",
+        "verifiedPurchase": "Verified purchase",
+        "stars": "{n} out of 5",
+        "storeReply": "The store:"
+      },
+      "disputes": {
+        "none": "No public dispute about this store."
+      },
+      "infos": {
+        "about": "About",
+        "verification": "Verification",
+        "nativeProof": "Born on TrustLinkTN: business number and e-mail confirmed",
+        "returns": "Returns and exchanges",
+        "faq": "What people ask most"
+      },
+      "side": {
+        "dt": "DT",
+        "you": {
+          "k": "You and this store",
+          "onlyYou": "only you",
+          "count": "{n, plural, one {# order with it} other {# orders with it}}",
+          "dispute": "dispute",
+          "all": "All my orders"
+        },
+        "delivery": {
+          "k": "Delivery to you",
+          "gov": "Your governorate",
+          "delay": "{n, plural, one {In # day.} other {In # days.}}",
+          "payCourier": "You pay the courier, never before.",
+          "notServed": "The store does not deliver to this governorate."
+        },
+        "shop": {
+          "k": "The shop",
+          "open": "open",
+          "closed": "closed",
+          "hours": "Opening days",
+          "closedDay": "closed",
+          "maps": "Open in Maps",
+          "declared": "Address declared by the store."
+        },
+        "days": {
+          "mon": "M",
+          "tue": "T",
+          "wed": "W",
+          "thu": "T",
+          "fri": "F",
+          "sat": "S",
+          "sun": "S"
+        },
+        "faq": {
+          "k": "What people ask most",
+          "all": "All the info"
+        },
+        "returns": {
+          "k": "Returns and exchanges"
+        },
+        "lastActive": "Active {when}"
+      },
+      "display": {
+        "button": "Display",
+        "k": "Page display",
+        "note": "Every change saves itself. The facts record is not here: nobody edits it.",
+        "saved": "Saved.",
+        "failed": "The change was not saved.",
+        "tint": "The tint",
+        "blocks": "The showcase's blocks",
+        "blockNames": {
+          "pinned": "Featured",
+          "new": "New in",
+          "most_ordered": "Most ordered",
+          "latest_posts": "Latest posts"
+        },
+        "blocksNote": "{n} blocks: move them up, hide them.",
+        "up": "Move up",
+        "show": "Show this block",
+        "hide": "Hide this block",
+        "pins": "Featured · {n} of {max}",
+        "pin": "Feature",
+        "pinned": "Featured ✓"
+      }
+    }
+  }
+}

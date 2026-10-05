@@ -15,11 +15,15 @@
   disputed (both sides answered: a moderator can record a contested outcome),
   final_review (published by the AI fast-track, waiting for a moderator's final review).
 - Label words ("scammer"...) in a claim's texts are flagged for the moderator.
-- AI fast-track (services/ai/fasttrack.py): when the evidence checks pass, fast_track()
-  opens the claim for replies like an approval, but reviewed_by stays empty: the public
-  sees it "under final review" (count + type) and it doesn't count in the trust score
-  until a moderator confirms it (final_review confirm) or pulls it back (unpublished,
-  the reporter's credibility untouched). The AI never blocks, dismisses or sets outcomes.
+- Automatic publication (services/ai/fasttrack.py), the public states
+  (services/public_disputes.py): when every required evidence check passed, the claim
+  opens for replies like an approval, but reviewed_by stays empty: fast_track() when the
+  fast-track conditions are met ("Revue finale"), publish_unverified() otherwise ("Non
+  vérifié"). Both weigh 0 in the trust score until a moderator confirms them (final_review
+  confirm -> "Vérifié par un modérateur") or pulls them back (private again, the
+  reporter's credibility untouched). The AI never blocks, dismisses or sets outcomes.
+- A claim against a store or a delivery company gets its public case number when it first
+  becomes public (services/public_disputes.py on_published).
 Everything is written to the audit log.
 """
 
@@ -40,11 +44,13 @@ from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
 from app.services.credibility import reverse_outcome
+from app.services.dispute_notices import notify_followers
 from app.services.identity.service import IdentityService
 from app.services.inbox import notify_user
 from app.services.outcomes import OPEN_STATUSES, notify_parties
 from app.services.parties import party_role, respondent_user_ids
 from app.services.permissions import is_staff
+from app.services.public_disputes import auto_published, on_published
 from app.services.redaction import RedactionService
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
@@ -59,9 +65,10 @@ class AssignedError(AppError):
 
 
 def final_review_pending(claim: Claim) -> bool:
-    """Published by the AI fast-track, no moderator has reviewed it yet."""
+    """Published by the automatic checks ("Non vérifié" or "Revue finale"), no moderator
+    has reviewed it yet."""
     return (
-        claim.fast_tracked_at is not None
+        auto_published(claim)
         and claim.reviewed_by is None
         and claim.status != "removed_by_moderation"
     )
@@ -70,7 +77,7 @@ def final_review_pending(claim: Claim) -> bool:
 def pulled_back(claim: Claim) -> bool:
     """Unpublished at the final review (not a dismissal: no outcome, no penalty)."""
     return (
-        claim.fast_tracked_at is not None
+        auto_published(claim)
         and claim.status == "removed_by_moderation"
         and claim.outcome_code is None
     )
@@ -178,17 +185,19 @@ class ModerationService:
     ) -> list[QueueItem]:
         """Oldest first. Stages: submitted (to review), evidence_requested (waiting for
         the claimant's extra evidence), disputed (answered: record a contested outcome),
-        final_review (published by the AI fast-track: confirm or pull back)."""
+        final_review (published by the automatic checks, "Non vérifié" or "Revue finale":
+        confirm or pull back)."""
         self._require_staff(mod)
         if stage not in STAGES:
             raise ValidationFailedError(f"unknown stage: {stage}", code="invalid_stage")
         stmt = select(Claim).where(Claim.claimant_user_id != mod.id).limit(limit)
         if stage == "final_review":
+            published = func.coalesce(Claim.fast_tracked_at, Claim.unverified_published_at)
             stmt = stmt.where(
-                Claim.fast_tracked_at.is_not(None),
+                published.is_not(None),
                 Claim.reviewed_by.is_(None),
                 Claim.status != "removed_by_moderation",
-            ).order_by(Claim.fast_tracked_at)
+            ).order_by(published)
         elif stage == "disputed":
             first_reply = (
                 select(func.min(ClaimEntry.created_at))
@@ -388,8 +397,9 @@ class ModerationService:
         return claim
 
     async def _open_for_replies(self, claim: Claim, now: datetime, **payload_extra) -> int:
-        """Approval and fast-track: public, response window started, both sides told
-        (in-app + outbox claim.approved for WhatsApp). Returns the window in days."""
+        """Approval and automatic publication: public, response window started, both sides
+        told (in-app + outbox claim.approved for WhatsApp), the case number of a store /
+        company dispute. Returns the window in days."""
         ctype = (
             await self.s.get(ClaimType, claim.claim_type_code) if claim.claim_type_code else None
         )
@@ -408,9 +418,10 @@ class ModerationService:
         await notify_user(self.s, claim.claimant_user_id, "claim.approved", payload)
         for user_id in await respondent_user_ids(self.s, claim):
             await notify_user(self.s, user_id, "claim.approved", payload)
+        await on_published(self.s, claim)
         return days
 
-    # ---------- AI fast-track and final review ----------
+    # ---------- automatic publication and final review ----------
 
     async def fast_track(
         self,
@@ -419,20 +430,47 @@ class ModerationService:
         checks: dict,
         type_code: str | None = None,
     ) -> Claim | None:
-        """Called by the AI pipeline (no moderator) once the evidence checks passed.
-        Same as an approval (public, reply window, both sides notified) but reviewed_by
-        stays empty: the claim shows "under final review" until a moderator confirms.
+        """Called by the AI pipeline (no moderator) once every required evidence check
+        passed AND the fast-track conditions are met. Same as an approval (public, reply
+        window, both sides notified) but reviewed_by stays empty: public state "Revue
+        finale" (final_review) until a moderator confirms.
         type_code: for an unclassified claim, the type of task claim_type_record (the
         external AI teacher's, or a local model the router trusts; never the local model
         alone: checks.py _type_confident).
         Returns None when the claim isn't eligible any more (a moderator got there
         first, is looking at it now, or asked for more evidence)."""
+        return await self._auto_publish(claim_id, confidence, checks, type_code, "final_review")
+
+    async def publish_unverified(
+        self,
+        claim_id: uuid.UUID,
+        confidence: float | None,
+        checks: dict,
+        type_code: str | None = None,
+    ) -> Claim | None:
+        """Called by the AI pipeline when every required evidence check passed but the
+        fast-track conditions are not met: public at once as "Non vérifié" (unverified),
+        weight 0, the reported side can read and answer; a moderator still does the final
+        review. Off with the setting claims_publish_unverified (the claim then waits
+        private). None when not eligible (as fast_track)."""
+        if not await get_setting(self.s, "claims_publish_unverified"):
+            return None
+        return await self._auto_publish(claim_id, confidence, checks, type_code, "unverified")
+
+    async def _auto_publish(
+        self,
+        claim_id: uuid.UUID,
+        confidence: float | None,
+        checks: dict,
+        type_code: str | None,
+        state: str,
+    ) -> Claim | None:
         claim = await self.s.get(Claim, claim_id, with_for_update=True)
         if (
             claim is None
             or claim.status != "submitted"
             or claim.reviewed_by is not None
-            or claim.fast_tracked_at is not None
+            or auto_published(claim)
             or claim.more_evidence_requested_at is not None
         ):
             return None
@@ -444,14 +482,19 @@ class ModerationService:
             ctype = await self.s.get(ClaimType, type_code)
             if ctype and ctype.active and ctype.direction in (claim.direction, "either"):
                 claim.claim_type_code, claim.classified_by = ctype.code, "ai"
-        claim.fast_tracked_at = now
+        if state == "final_review":
+            claim.fast_tracked_at = now
+            extra = {"fast_tracked": True}
+        else:
+            claim.unverified_published_at = now
+            extra = {}
         claim.ai_confidence = confidence
         claim.ai_checks = checks
-        days = await self._open_for_replies(claim, now, fast_tracked=True)
+        days = await self._open_for_replies(claim, now, public_state=state, **extra)
         audit(
             self.s,
             None,
-            "claim.fast_track",
+            "claim.fast_track" if state == "final_review" else "claim.publish_unverified",
             "claim",
             claim.id,
             {
@@ -469,8 +512,9 @@ class ModerationService:
     async def final_review(
         self, mod: User, claim_id: uuid.UUID, decision: str, reason: str | None
     ) -> Claim:
-        """The moderator's final review of a fast-tracked claim.
-        confirm: it becomes a reviewed claim (counts in the tiers and the trust score).
+        """The moderator's final review of a claim the automatic checks published ("Non
+        vérifié" or "Revue finale").
+        confirm: "Vérifié par un modérateur" (counts in the tiers and the trust score).
         pull_back: unpublished (removed, private) with a written reason; both sides are
         told; not a dismissal, so the reporter's credibility is untouched. A settlement
         both sides already agreed on can only be confirmed."""
@@ -487,6 +531,7 @@ class ModerationService:
             claim.reviewed_by, claim.reviewed_at = mod.id, now
             if reason:
                 self._note(mod, claim, reason)
+            await notify_followers(self.s, claim, "verified")  # THR-5: the public state changed
         else:
             if not reason or len(reason) < 10:
                 raise ValidationFailedError(

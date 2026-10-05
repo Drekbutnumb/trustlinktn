@@ -1,0 +1,86 @@
+{
+  "fr": {
+    "dispute": {
+      "types": {
+        "different_product": "Produit différent",
+        "wrong_variant": "Mauvaise taille, couleur ou modèle",
+        "preorder_not_delivered": "Précommande jamais livrée",
+        "paid_not_received": "Payé, rien reçu",
+        "refused_on_delivery": "Colis refusé ou acheteur injoignable",
+        "return_manipulation": "Retour d'un article différent ou vide",
+        "fake_listing": "Photos prises ailleurs",
+        "other": "Autre"
+      },
+      "kinds": {
+        "chat_screenshot": "Conversation",
+        "call_log": "Journal d'appels",
+        "payment_receipt": "Preuve de paiement",
+        "listing_screenshot": "Annonce",
+        "item_photo": "Photo de l'article",
+        "unboxing_video": "Vidéo du déballage",
+        "packing_video": "Vidéo de l'emballage",
+        "tracking_screenshot": "Suivi de livraison",
+        "delivery_slip": "Bon de livraison",
+        "parcel_label": "Étiquette du colis",
+        "promo_screenshot": "Promotion de la boutique",
+        "other": "Preuve"
+      }
+    }
+  },
+  "ar": {
+    "dispute": {
+      "types": {
+        "different_product": "منتج مختلف",
+        "wrong_variant": "مقاس أو لون أو طراز خاطئ",
+        "preorder_not_delivered": "طلب مسبق لم يُسلَّم",
+        "paid_not_received": "دُفع ولم يُستلم شيء",
+        "refused_on_delivery": "طرد مرفوض أو مشترٍ لا يُجيب",
+        "return_manipulation": "إرجاع منتج مختلف أو فارغ",
+        "fake_listing": "صور مأخوذة من مكان آخر",
+        "other": "أخرى"
+      },
+      "kinds": {
+        "chat_screenshot": "محادثة",
+        "call_log": "سجل المكالمات",
+        "payment_receipt": "إثبات الدفع",
+        "listing_screenshot": "إعلان",
+        "item_photo": "صورة المنتج",
+        "unboxing_video": "فيديو فتح الطرد",
+        "packing_video": "فيديو التغليف",
+        "tracking_screenshot": "تتبع التوصيل",
+        "delivery_slip": "وصل التسليم",
+        "parcel_label": "ملصق الطرد",
+        "promo_screenshot": "ترويج المتجر",
+        "other": "دليل"
+      }
+    }
+  },
+  "en": {
+    "dispute": {
+      "types": {
+        "different_product": "Different product",
+        "wrong_variant": "Wrong size, colour or model",
+        "preorder_not_delivered": "Pre-order never delivered",
+        "paid_not_received": "Paid, nothing received",
+        "refused_on_delivery": "Parcel refused or buyer unreachable",
+        "return_manipulation": "Different or empty item returned",
+        "fake_listing": "Photos taken elsewhere",
+        "other": "Other"
+      },
+      "kinds": {
+        "chat_screenshot": "Conversation",
+        "call_log": "Call log",
+        "payment_receipt": "Payment proof",
+        "listing_screenshot": "Listing",
+        "item_photo": "Photo of the item",
+        "unboxing_video": "Unboxing video",
+        "packing_video": "Packing video",
+        "tracking_screenshot": "Delivery tracking",
+        "delivery_slip": "Delivery slip",
+        "parcel_label": "Parcel label",
+        "promo_screenshot": "Store promotion",
+        "other": "Proof"
+      }
+    }
+  }
+}

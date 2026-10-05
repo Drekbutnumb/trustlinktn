@@ -36,7 +36,9 @@ TargetType = Literal["post", "comment"]
 
 
 class ContentReportIn(BaseModel):
-    target_type: TargetType
+    # post | comment (communities); pcomment = a comment under a product, product = a product of
+    # the Marché (CAT-8): reports never touch a store's level, facts or ratings.
+    target_type: Literal["post", "comment", "pcomment", "product"]
     target_id: uuid.UUID
     reason: str = Field(
         min_length=2, max_length=24, description="a code from GET /content-reports/reasons"
@@ -124,14 +126,16 @@ async def list_content_report_reasons(session: DbSession) -> list[ReportReasonOu
     "/content-reports",
     response_model=ContentReportOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Report a post or comment",
+    summary="Report a post, a comment, a product or a comment under a product",
 )
 async def report_content(
     body: ContentReportIn, user: CurrentUser, session: DbSession, redis: RedisDep
 ) -> ContentReportOut:
     """Signed-in, active member. Reports a post or comment to the moderators (once per
     target; not your own content). Enough reports from different established members
-    hide it until a moderator decides (`content_hidden` true).
+    hide it until a moderator decides (`content_hidden` true). `pcomment` (a comment under a
+    product) works the same way; `product` (a published product of the Marché) is only queued
+    for the moderators: a product is never hidden by reports.
 
     Errors: `404 not_found` (unknown or not visible), `403 own_content`, `409
     already_reported`, `422 invalid_reason`, `note_required` (reason "other"),
@@ -248,7 +252,7 @@ class ModReportOut(BaseModel):
     """One report. The reporter's identity is not shown."""
 
     id: uuid.UUID
-    source: str  # user | ai
+    source: str  # user | ai | animateur (an animateur hid the content until a moderator decides)
     reason: str
     note: str | None
     status: str  # open | actioned | dismissed
@@ -277,7 +281,9 @@ class ModerationItemOut(BaseModel):
     post_id: uuid.UUID
     community: CommunityRefOut
     status: str  # visible | hidden | removed
-    auto_hidden: bool  # hidden by reports, waiting for a decision
+    auto_hidden: bool  # hidden by member reports or by an animateur, waiting for a decision
+    # Who hid it: reports | animateur | moderator; null when it is not hidden.
+    hidden_by: Literal["reports", "animateur", "moderator"] | None = None
     content: ModContentOut
     author: ModAuthorOut | None
     reasons: list[ReasonCountOut]  # most frequent first
@@ -368,6 +374,7 @@ async def _items_out(
                 ),
                 status=t.status,
                 auto_hidden=i.auto_hidden,
+                hidden_by=i.hidden_by,
                 content=ModContentOut(
                     kind=i.post.kind if is_post else "comment",
                     title=i.post.title,
@@ -419,7 +426,7 @@ async def list_content_queue(
     session: DbSession,
     settings: AppSettings,
     status_: Annotated[Literal["open", "actioned", "dismissed"], Query(alias="status")] = "open",
-    source: Literal["user", "ai"] | None = None,
+    source: Literal["user", "ai", "animateur"] | None = None,
     target_type: TargetType | None = None,
     cursor: Annotated[
         str | None, Query(max_length=2048, description="next_cursor of the previous page")
@@ -429,7 +436,8 @@ async def list_content_queue(
     """Moderator or admin. Reported posts and comments, one item per target, with a
     preview, the reasons, the report count, AI flags and the author (account facts,
     never a phone number; reporters are never shown). open: oldest report first;
-    actioned / dismissed: history, latest decision first. source=ai: AI flags only.
+    actioned / dismissed: history, latest decision first. source=ai: AI flags only;
+    source=animateur: content an animateur hid until a moderator decides.
     `can_decide` false on your own content.
 
     Errors: `403 forbidden`, `422 invalid_cursor`."""

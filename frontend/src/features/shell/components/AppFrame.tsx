@@ -8,6 +8,7 @@ import type { AccountInfo } from "./AccountButton";
 import { AppTabBar } from "./AppTabBar";
 import { Rail } from "./Rail";
 import type { FrameAudience } from "../data";
+import { TicketProvider } from "../tickets/TicketWindow";
 
 export interface FrameState {
   audience: FrameAudience;
@@ -66,15 +67,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   return (
     <FrameContext.Provider value={state}>
-      <div className="relative mx-auto box-border grid w-full max-w-[1340px] flex-1 grid-cols-[252px_minmax(0,1fr)] gap-9 px-8 max-[1180px]:grid-cols-[232px_minmax(0,1fr)] max-[1180px]:gap-7 max-[900px]:grid-cols-[72px_minmax(0,1fr)] max-[900px]:gap-[18px] max-[900px]:px-4 max-[640px]:grid-cols-[minmax(0,1fr)] max-[640px]:px-3 max-[640px]:pb-16">
-        {state.restoring ? (
-          <div aria-hidden="true" className="max-[640px]:hidden" />
-        ) : (
-          <Rail audience={state.audience} counters={counters} account={state.account} />
-        )}
-        {children}
-      </div>
-      {state.restoring ? null : <AppTabBar audience={state.audience} account={state.account} />}
+      <TicketProvider>
+        <div className="relative mx-auto box-border grid w-full max-w-[1340px] flex-1 grid-cols-[252px_minmax(0,1fr)] gap-9 px-8 max-[1180px]:grid-cols-[232px_minmax(0,1fr)] max-[1180px]:gap-7 max-[900px]:grid-cols-[72px_minmax(0,1fr)] max-[900px]:gap-[18px] max-[900px]:px-4 max-[640px]:grid-cols-[minmax(0,1fr)] max-[640px]:px-3 max-[640px]:pb-16">
+          {state.restoring ? (
+            <div aria-hidden="true" className="max-[640px]:hidden" />
+          ) : (
+            <Rail audience={state.audience} counters={counters} account={state.account} />
+          )}
+          {children}
+        </div>
+        {state.restoring ? null : <AppTabBar audience={state.audience} account={state.account} />}
+      </TicketProvider>
     </FrameContext.Provider>
   );
 }

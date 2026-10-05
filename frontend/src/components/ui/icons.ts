@@ -89,6 +89,8 @@ export const ICONS = {
   close: "M6 6l12 12M18 6L6 18",
   /** Scroll hint, account menu caret. */
   chevronDown: "M6 9l6 6 6-6",
+  clipboard: "M9 4h6v3H9zM9 5.5H6v15h12v-15h-3",
+  chevronRight: "M9 6l6 6-6 6",
   signOut: "M15 17l5-5-5-5M20 12H8M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5",
   /* Sign-up (docs/design/signup-desktop.dc.html) */
   mail: { rects: [{ x: 3, y: 5, width: 18, height: 14, rx: 2 }], d: "M3 7l9 6 9-6" },
@@ -100,6 +102,7 @@ export const ICONS = {
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowLeft: "M15 18l-6-6 6-6",
   plus: "M12 5v14M5 12h14",
+  pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
   minus: "M5 12h14",
   reset: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
   timer: { circles: [{ cx: 12, cy: 13, r: 8 }], d: "M12 9v4l2.5 2.5M9 2h6" },
@@ -123,6 +126,8 @@ export const ICONS = {
   bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
   /** Account menu: "Paramètres". */
   sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  /** "Modifier le profil" (the drawing's pencil). */
+  pencil: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
   /** Account menu: "Contacter un modérateur". */
   moderator: "M12 3l8 3v6c0 5-3.4 8.3-8 9.5C7.4 20.3 4 17 4 12V6l8-3z",
   /** Account menu: "Se déconnecter" (the drawing's door). */
@@ -169,6 +174,22 @@ export const ICONS = {
   shieldPlain: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z",
   /** "Les retours": the return arrow. */
   returns: "M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3",
+  /* ---- the dispute thread (docs/design/dispute-desktop.dc.html) ---- */
+  /** "Revue finale": published after the automatic checks. */
+  sparkles:
+    "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z",
+  /** "Vue publique": what the public sees (masked). */
+  eyeOff:
+    "M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2",
+  share: "M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5h.01",
+  /** A settlement proposal. */
+  deal: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.7 2.7L16 9.5",
+  /** "Signaler…". */
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  /** A moderator's decision. */
+  scale: "M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0L5 7zM19 7l-3 7a4 4 0 0 0 6 0l-3-7zM8 21h8",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   /** A place: the shop's address. */
   mapPin:
     "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",

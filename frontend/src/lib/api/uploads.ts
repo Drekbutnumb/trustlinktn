@@ -413,3 +413,37 @@ export async function uploadEvidenceFiles(
   await Promise.all(workers);
   return results;
 }
+
+/* ---- pictures (community posts and replies, store pictures, product photos) ---- */
+
+export type Media = components["schemas"]["MediaOut"];
+
+/**
+ * A picture: `POST /media/uploads` (a ticket), the bytes PUT to storage, then
+ * `POST /media/{id}/complete` (the automatic check runs: a visible number or face is proposed for
+ * masking). The media id then goes where the picture belongs (a reply, a product, a logo).
+ */
+export async function uploadMedia(file: File): Promise<Media> {
+  const ticket = await unwrap(
+    api.POST("/api/v1/media/uploads", {
+      body: { mime: file.type || "image/jpeg", size_bytes: file.size },
+    }),
+  );
+  // The PUT helper takes an evidence ticket; a media ticket has the same parts (its `media`
+  // stands in for `evidence`, which the helper names in its "upload_missing" error).
+  await putUploadBytes(
+    {
+      evidence: ticket.media,
+      upload_url: ticket.upload_url,
+      method: ticket.method,
+      headers: ticket.headers,
+      expires_in: ticket.expires_in,
+    } as unknown as Parameters<typeof putUploadBytes>[0],
+    file,
+  );
+  return unwrap(
+    api.POST("/api/v1/media/{media_id}/complete", {
+      params: { path: { media_id: ticket.media.id } },
+    }),
+  );
+}

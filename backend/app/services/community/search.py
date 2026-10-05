@@ -24,6 +24,7 @@ from app.core.rate_limit import hit
 from app.models.community import Community, Post, StoreFollow
 from app.models.identity import Profile
 from app.models.users import User
+from app.services.account_data.hides import not_hidden
 from app.services.community.discovery import DiscoveryService, StoreCard, listed_store
 from app.services.community.feed import SortKey, community_by_slug, keyset_page, visible_posts
 from app.services.identity.normalize import NormalizationError, normalize_phone
@@ -149,7 +150,7 @@ class SearchService:
 
         words = terms(q)
         if "posts" in wanted:
-            out.posts = await self._posts(q, words, community, cursor, limit)
+            out.posts = await self._posts(q, words, community, cursor, limit, viewer)
         if "communities" in wanted:
             out.communities = await self._communities(q, words, cursor, limit)
         if "stores" in wanted:
@@ -159,7 +160,13 @@ class SearchService:
     # ----- sections -----
 
     async def _posts(
-        self, q: str, words: list[str], community: str | None, cursor: str | None, limit: int
+        self,
+        q: str,
+        words: list[str],
+        community: str | None,
+        cursor: str | None,
+        limit: int,
+        viewer: User | None = None,
     ) -> Section:
         doc = func.to_tsvector(_SIMPLE, func.concat_ws(" ", Post.title, Post.body))
         title_hit = Post.title.ilike(like(q), escape="\\")
@@ -171,7 +178,7 @@ class SearchService:
             matches.append(doc.op("@@")(tsq))
             rank = rank + func.ts_rank_cd(doc, tsq)
         rank = rank + 0.1 * func.ln(1.0 + func.greatest(Post.score, 0.0))
-        stmt = visible_posts().where(or_(*matches))
+        stmt = visible_posts().where(or_(*matches), not_hidden(Post.author_user_id, viewer))
         scope = f"search:posts:{q.lower()}"
         if community:
             c = await community_by_slug(self.s, community)

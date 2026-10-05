@@ -7,7 +7,7 @@ public entities; people are never listed, suggested, ranked or searchable.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
@@ -25,18 +25,31 @@ from app.api.v1.community_schemas import (
 )
 from app.api.v1.lookup import CommerceOut, PhotosOut, RatingsOut, SideOut, StoreFactsOut
 from app.api.v1.public import PublicRatingOut, public_ratings
+from app.api.v1.store_page_schemas import StorePostCardOut
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
+from app.services.catalogue.visibility import owns_store
+from app.services.community.animateurs import hidden_lines
 from app.services.community.discovery import DiscoveryService, StoreCard, Suggestion
-from app.services.community.feed import FeedFilters, FeedService, Reason, personalization_on
+from app.services.community.feed import (
+    FeedFilters,
+    FeedService,
+    Reason,
+    community_by_slug,
+    personalization_on,
+)
 from app.services.community.present import Presenter
 from app.services.community.search import SearchService
+from app.services.community.week import WeekService
+from app.services.store_page.owner import owner_numbers
 
 router = APIRouter(prefix="/api/v1", tags=["community"])
 
 Pres = Annotated[Presenter, Depends(get_presenter)]
 
-Tab = Literal["for_you", "hot", "latest", "top", "most_discussed", "unanswered", "following"]
+Tab = Literal[
+    "for_you", "hot", "latest", "top", "most_discussed", "unanswered", "following", "shared"
+]
 Period = Literal["day", "week", "month", "all"]
 CursorParam = Annotated[
     str | None, Query(max_length=2048, description="next_cursor of the previous page")
@@ -185,10 +198,21 @@ class StorePageOut(BaseModel):
     posts: Page[PostCardOut]
 
 
+class StoreFollowIn(BaseModel):
+    """Optional body of `PUT /stores/{profile_id}/follow` (SPG-3)."""
+
+    notify_products: bool | None = Field(
+        default=None,
+        description="me prévenir des nouveaux produits: true = a notice when the store puts a "
+        "product online; false = no notice; left out = unchanged (off for a new follow)",
+    )
+
+
 class StoreFollowOut(BaseModel):
     profile_id: uuid.UUID
     following: bool
     followers: int
+    notify_products: bool = False  # the reader asked to hear of new products (while following)
 
 
 class SearchOut(BaseModel):
@@ -244,7 +268,9 @@ async def list_feed(
     needs one). Tabs: for_you (hot boosted by what you follow, read and react to;
     signed out or personalization off: hot, see `tab` / `personalized`), hot, latest,
     top / most_discussed (within ?period=), unanswered (questions without an answer:
-    the last 7 days oldest first, then older ones), following. Posts you marked "not
+    the last 7 days oldest first, then older ones), following, shared ("Litiges partagés":
+    the posts that share a public dispute, newest first, each with its live public card).
+    A post leaves every list once its dispute is no longer public. Posts you marked "not
     interested" are left out. Pass next_cursor as ?cursor= with the same tab and
     filters for the next page. Authors are display names + badges or stores, never a
     phone number.
@@ -330,6 +356,143 @@ async def explain_feed_post(
         personalized=personalization_on(viewer),
         reasons=[FeedReasonOut.of(r) for r in reasons],
     )
+
+
+# ---------- one community: its week and its last visit; the feed's hidden posts ----------
+
+
+class CommunityWeekDayOut(BaseModel):
+    date: date  # a Tunis day
+    posts: int
+    replies: int
+
+
+class CommunitySinceVisitOut(BaseModel):
+    posts: int  # written by others since your last visit (since you joined, if never opened)
+    replies: int
+
+
+class CommunityQuestionsOut(BaseModel):
+    posted: int  # questions written this week
+    answered: int  # of those, with at least one visible reply
+    open: int  # every question without a visible reply now, whatever its age
+
+
+class CommunityWeekOut(BaseModel):
+    """A community's last 7 Tunis days, today included (counts of visible content)."""
+
+    posts: int
+    replies: int  # visible comments, replies included
+    new_members: int
+    days: list[CommunityWeekDayOut]  # 7 entries, oldest first (the last one is today)
+    questions: CommunityQuestionsOut
+    since_last_visit: CommunitySinceVisitOut | None  # null: signed out or not a member of it
+
+
+class CommunityVisitOut(BaseModel):
+    following: bool  # false: not a member, nothing was kept
+    last_visit_at: datetime | None  # now
+    # What was written after this time is new to you (your previous visit, or the day you
+    # joined when you had never opened it). Null when not a member.
+    new_since: datetime | None
+
+
+class HiddenPostOut(BaseModel):
+    """A line "waiting for a moderator" in the feed: no text, no author."""
+
+    post_id: uuid.UUID
+    community: CommunityRefOut
+    created_at: datetime  # when the post was written (to place the line in the feed)
+    hidden_at: datetime | None
+    hidden_by: Literal["reports", "animateur"]  # member reports | the community's animateur
+    can_restore: bool  # you are the animateur who hid it, and no moderator has decided yet
+
+
+@router.get(
+    "/communities/{slug}/week", response_model=CommunityWeekOut, summary="A community's week"
+)
+async def get_community_week(slug: str, session: DbSession, viewer: Viewer) -> CommunityWeekOut:
+    """Public, no sign-in (a token adds `since_last_visit` for a member). The last 7 Tunis days
+    of one community: posts, replies and new members, per day, and how its questions went.
+    Facts about talk; nothing lists a person.
+
+    Errors: `404 community_not_found`."""
+    community = await community_by_slug(session, slug, include_archived=True)
+    week = await WeekService(session).week(community, viewer)
+    since = week.since_last_visit
+    return CommunityWeekOut(
+        posts=week.posts,
+        replies=week.replies,
+        new_members=week.new_members,
+        days=[
+            CommunityWeekDayOut(date=d.date, posts=d.posts, replies=d.replies) for d in week.days
+        ],
+        questions=CommunityQuestionsOut(
+            posted=week.questions.posted, answered=week.questions.answered, open=week.questions.open
+        ),
+        since_last_visit=CommunitySinceVisitOut(posts=since.posts, replies=since.replies)
+        if since
+        else None,
+    )
+
+
+@router.post(
+    "/communities/{slug}/visit", response_model=CommunityVisitOut, summary="I opened a community"
+)
+async def visit_community(slug: str, user: CurrentUser, session: DbSession) -> CommunityVisitOut:
+    """Signed-in, active member. Call it when the community's feed is opened, after reading
+    `getCommunityWeek` (which counts what is new since the previous visit): your last visit
+    moves to now. Not a member: nothing is kept (`following` false).
+
+    Errors: `404 community_not_found`."""
+    community = await community_by_slug(session, slug, include_archived=True)
+    visit = await WeekService(session).visit(user, community)
+    await session.commit()
+    return CommunityVisitOut(
+        following=visit.following, last_visit_at=visit.last_visit_at, new_since=visit.new_since
+    )
+
+
+@router.get(
+    "/feed/hidden-posts",
+    response_model=list[HiddenPostOut],
+    summary="Posts waiting for a moderator",
+)
+async def list_feed_hidden_posts(
+    session: DbSession,
+    viewer: Viewer,
+    community: Annotated[
+        str | None,
+        Query(max_length=48, description="one community's slug (default: all live ones)"),
+    ] = None,
+) -> list[HiddenPostOut]:
+    """Public, no sign-in. The lines "a post is hidden, a moderator decides" of the feed (of one
+    community with `?community=`, else of the live ones): posts hidden by several member reports
+    or by the community's animateur, newest hidden first (at most `community_hidden_lines_max`).
+    No text, no author: only where, when, and who hid it (`reports` | `animateur`);
+    `can_restore` is true for the animateur who hid it. Place a line with `created_at`. Once a
+    moderator decides, the post is visible again (back in the feed) or gone (no line).
+
+    Errors: `404 community_not_found`."""
+    found = None
+    if community is not None:
+        found = await community_by_slug(session, community, include_archived=True)
+    return [
+        HiddenPostOut(
+            post_id=x.post_id,
+            community=CommunityRefOut(
+                id=x.community.id,
+                slug=x.community.slug,
+                name=x.community.name,
+                icon=x.community.icon,
+            ),
+            created_at=x.created_at,
+            hidden_at=x.hidden_at,
+            hidden_by=x.hidden_by,  # type: ignore[arg-type]
+            can_restore=x.can_restore,
+        )
+        for x in await hidden_lines(session, found, viewer)
+    ]
 
 
 # ---------- suggestions ----------
@@ -440,41 +603,74 @@ async def get_store_page(
 
 
 @router.get(
-    "/stores/{profile_id}/posts", response_model=Page[PostCardOut], summary="A store's posts"
+    "/stores/{profile_id}/posts",
+    response_model=Page[StorePostCardOut],
+    summary="A store's posts",
 )
 async def list_store_posts(
     profile_id: uuid.UUID,
     svc: Discovery,
+    session: DbSession,
     viewer: Viewer,
     pres: Pres,
     cursor: CursorParam = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-) -> Page[PostCardOut]:
-    """Public. The store's visible posts, newest first (same access as the store page).
+) -> Page[StorePostCardOut]:
+    """Public. The store's visible posts, newest first (same access as the store page). The
+    store's owner (signed in) also gets `owner_numbers` under each post: the raw numbers of
+    readers, reactions and comments that only they see.
 
     Errors: `404 store_page_not_found`, `422 invalid_cursor`."""
     posts, next_cursor = await svc.store_posts(profile_id, viewer, cursor=cursor, limit=limit)
-    return Page[PostCardOut](items=await pres.post_cards(posts), next_cursor=next_cursor)
+    numbers = (
+        await owner_numbers(session, posts) if await owns_store(session, viewer, profile_id) else {}
+    )
+    return Page[StorePostCardOut](
+        items=[
+            StorePostCardOut(**card.model_dump(), owner_numbers=numbers.get(post.id))
+            for card, post in zip(await pres.post_cards(posts), posts, strict=True)
+        ],
+        next_cursor=next_cursor,
+    )
 
 
-async def _follow(svc: DiscoveryService, session, user, profile_id, follow: bool):
-    card = await svc.set_follow(user, profile_id, follow)
+async def _follow(
+    svc: DiscoveryService,
+    session,
+    user,
+    profile_id,
+    follow: bool,
+    notify_products: bool | None = None,
+):
+    card = await svc.set_follow(user, profile_id, follow, notify_products)
+    notify = await svc.notify_flag(user, profile_id) if follow else False
     await session.commit()
     return StoreFollowOut(
-        profile_id=card.profile.id, following=card.viewer_following, followers=card.followers
+        profile_id=card.profile.id,
+        following=card.viewer_following,
+        followers=card.followers,
+        notify_products=notify,
     )
 
 
 @router.put("/stores/{profile_id}/follow", response_model=StoreFollowOut, summary="Follow a store")
 async def follow_store(
-    profile_id: uuid.UUID, svc: Discovery, user: CurrentUser, session: DbSession
+    profile_id: uuid.UUID,
+    svc: Discovery,
+    user: CurrentUser,
+    session: DbSession,
+    body: StoreFollowIn | None = None,
 ) -> StoreFollowOut:
     """Signed-in, active member. Its posts show in your "following" tab and weigh more
-    in "for you". Verified stores only, not your own. Idempotent.
+    in "for you". Verified stores only, not your own. Idempotent. The body is optional:
+    `{notify_products}` switches "me prévenir des nouveaux produits" on or off (a notice
+    `store.new_product` when the store puts a product online, once per product); sending the
+    request again without it leaves the choice as it is.
 
     Errors: `404 store_page_not_found`, `422 own_store`, `store_not_verified`, `429
     rate_limited`."""
-    return await _follow(svc, session, user, profile_id, True)
+    notify = body.notify_products if body is not None else None
+    return await _follow(svc, session, user, profile_id, True, notify)
 
 
 @router.delete(

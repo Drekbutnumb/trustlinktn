@@ -26,6 +26,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Uuid,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -72,8 +73,19 @@ class Category(_Labelled, Base):
     """What a store sells. Top level today; the catalogue (CAT-1) adds children and their forms."""
 
     __tablename__ = "categories"
+    __table_args__ = (
+        CheckConstraint("form IN ('fashion', 'furniture', 'electronics', 'general')", name="form"),
+    )
 
     parent_code: Mapped[str | None] = mapped_column(ForeignKey("categories.code"))
+    # The product form this category opens (CAT-1); the three made-for forms or general.
+    form: Mapped[str] = mapped_column(String(16), server_default="general")
+    # A moderator checks a product before it goes online (Beauté, Alimentation: CAT-10).
+    sensitive: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Never sold here (medicine, weapons, alcohol, tobacco, counterfeits, live animals).
+    forbidden: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    default_parcel_size_code: Mapped[str | None] = mapped_column(ForeignKey("parcel_sizes.code"))
+    default_warranty_months: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class Governorate(_Labelled, Base):
@@ -197,6 +209,18 @@ class StoreDetails(Timestamps, Base):
     opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The store page (SPG): "À la une" (5 products at most, in order) and the showcase blocks'
+    # order (codes; empty = the default order).
+    pinned_product_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(Uuid), server_default=text("'{}'::uuid[]")
+    )
+    showcase_blocks: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # The store's own switches (ACC-8, "Paramètres": Boutique, Confidentialité, Notifications):
+    # the business number shown without a click, public questions under its products, the
+    # morning summary. Pick-up and own delivery are delivery modes (`store_delivery.mode_codes`).
+    show_phone_without_click: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    public_questions: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    daily_summary: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
 class StoreDetailChange(UUIDPk, CreatedAt, Base):
@@ -229,6 +253,10 @@ class StoreDelivery(Timestamps, Base):
     flat_fee: Mapped[Decimal | None] = mapped_column(Numeric(8, 3))
     south_fee: Mapped[Decimal | None] = mapped_column(Numeric(8, 3))
     default_delay_days: Mapped[int | None] = mapped_column(SmallInteger)
+    # The supplement by parcel size on top of the fee: {"medium": "2.000", "large": "5.000"}.
+    parcel_supplements: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
 
 
 class StoreDeliveryZone(Base):

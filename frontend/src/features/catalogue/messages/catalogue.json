@@ -1,0 +1,671 @@
+{
+  "fr": {
+    "catalogue": {
+      "title": "Ma boutique",
+      "denied": "« Ma boutique » s'ouvre une fois votre boutique vérifiée.",
+      "deniedLink": "Mise en route",
+      "tabsAria": "Sections de Ma boutique",
+      "tabs": {
+        "products": "Produits",
+        "orders": "Commandes"
+      },
+      "lead": {
+        "b": "Produits.",
+        "text": "Votre catalogue, votre stock, vos sorties."
+      },
+      "searchPh": "Un produit, un #hashtag",
+      "statusAria": "État des produits",
+      "status": {
+        "all": "Tous",
+        "published": "Publiés",
+        "draft": "Brouillons",
+        "sold_out": "Épuisés"
+      },
+      "layoutAria": "Affichage",
+      "layout": {
+        "cards": "Cartes",
+        "table": "Tableau"
+      },
+      "add": "Produit",
+      "categoryK": "Catégorie",
+      "allCategories": "Toutes",
+      "empty": {
+        "title": "Aucun produit pour l'instant.",
+        "text": "Photos, options, stock, prix : la fiche se remplit pas à pas et s'enregistre toute seule.",
+        "add": "Créer un produit"
+      },
+      "table": {
+        "name": "Produit",
+        "status": "État",
+        "price": "Prix",
+        "stock": "Stock",
+        "complete": "Fiche"
+      },
+      "untitled": "Sans nom",
+      "states": {
+        "draft": "Brouillon",
+        "review": "En vérification",
+        "scheduled": "Programmé",
+        "published": "En ligne",
+        "paused": "En pause",
+        "refused": "Refusé",
+        "soldOut": "Épuisé"
+      },
+      "dt": "DT",
+      "more": "Voir plus",
+      "stock": "{n, plural, =0 {aucun en stock} one {# en stock} other {# en stock}}",
+      "edit": "Modifier",
+      "share": "Partager",
+      "copied": "Lien copié",
+      "editor": {
+        "aria": "Fiche produit",
+        "failed": "Ça n'a pas été enregistré. Réessayez.",
+        "stepsAria": "Étapes de la fiche",
+        "newK": "Nouveau produit",
+        "newTitle": "Nouveau produit",
+        "status": {
+          "draft": "Brouillon",
+          "review": "En vérification",
+          "scheduled": "Programmé",
+          "published": "En ligne",
+          "paused": "En pause",
+          "refused": "Refusé",
+          "removed": "Retiré"
+        },
+        "steps": {
+          "photos": {
+            "nav": "Photos",
+            "title": "Les photos, dans leur forme d'origine",
+            "sub": "La première est la couverture. Cliquez sur une case pour ajouter ou retirer."
+          },
+          "base": {
+            "nav": "L'essentiel",
+            "title": "Le nom, la catégorie, l'état, la garantie",
+            "sub": "Le reste de la fiche change selon la catégorie choisie."
+          },
+          "variants": {
+            "nav": "Options et stock",
+            "title": "Les options et le stock",
+            "sub": "Une ligne par valeur, une colonne par taille ou format. Le stock se règle case par case."
+          },
+          "price": {
+            "nav": "Prix",
+            "title": "Le prix, et une promotion si vous voulez",
+            "sub": "On paie seulement au livreur : ce prix, plus la livraison."
+          },
+          "desc": {
+            "nav": "Description et fiche",
+            "title": "La description et la fiche du produit",
+            "sub": "Ce que la photo ne montre pas, avec des choix tout prêts."
+          },
+          "tags": {
+            "nav": "Hashtags",
+            "title": "Les hashtags qui mènent à ce produit",
+            "sub": "Ils servent à la recherche : un acheteur qui cherche « lin » trouve ce produit."
+          },
+          "delivery": {
+            "nav": "Livraison",
+            "title": "Le colis et les gouvernorats",
+            "sub": "Par défaut, les réglages de votre boutique."
+          },
+          "publish": {
+            "nav": "Publication",
+            "title": "Publier maintenant, plus tard, ou garder en brouillon",
+            "sub": "Rien n'est visible tant que vous n'avez pas publié."
+          }
+        },
+        "complete": "fiche complète",
+        "missing": "Il manque : {list}.",
+        "missingCodes": {
+          "name": "le nom",
+          "category": "la catégorie",
+          "type": "le type",
+          "photo": "une photo",
+          "stock": "du stock",
+          "price": "le prix",
+          "description": "une description",
+          "brand": "la marque"
+        },
+        "removePhoto": "Retirer cette photo",
+        "cover": "Couverture",
+        "addPhoto": "Ajouter une photo",
+        "tipsK": "Trois conseils",
+        "tips": {
+          "shape": "La photo garde sa forme d'origine : une photo verticale reste verticale.",
+          "perColour": "Une photo par couleur, et une photo portée si vous pouvez.",
+          "own": "Pas de photo prise ailleurs : elles sont comparées aux photos déjà connues."
+        },
+        "fields": {
+          "name": "Le nom",
+          "namePh": "ex. Robe lin beige, coupe droite",
+          "category": "La catégorie · le formulaire s'adapte",
+          "type": "Le type",
+          "condition": "L'état",
+          "warranty": "La garantie",
+          "stock": "Stock",
+          "price": "Le prix",
+          "description": "La description",
+          "descriptionPh": "Ce que la photo ne montre pas.",
+          "parcel": "La taille du colis"
+        },
+        "forbidden": "Interdits à la vente : {list}.",
+        "sensitive": "Cette catégorie passe par un modérateur avant d'être en ligne.",
+        "months": "{n} mois",
+        "none": "Aucune",
+        "cellAria": "Stock {row} {col}",
+        "pickBoth": "Choisissez au moins une valeur de chaque côté : la grille du stock apparaît ici.",
+        "total": "{n, plural, =0 {Aucune pièce en stock} one {# pièce en stock} other {# pièces en stock}}",
+        "dt": "DT",
+        "priceNote": "Entrez un prix en dinars, sans la livraison.",
+        "promo": "Une promotion, avec une date de fin",
+        "promoNote": "Le prix revient tout seul à la fin. L'ancien prix affiché vient de l'historique réel : on ne le tape jamais à la main.",
+        "promoPrice": "Prix en promotion",
+        "promoEnds": "Fin de la promotion",
+        "sheet": "La fiche · {category}",
+        "addFact": "+ Ajouter une caractéristique :",
+        "factsNote": "Des choix tout prêts : toutes les boutiques écrivent la même chose, donc les filtres du Marché marchent.",
+        "tagsCount": "Vos hashtags · {n} sur {max}",
+        "removeTag": "Retirer #{tag}",
+        "tagPh": "#lin, #robe, #كتان",
+        "addTag": "Ajouter",
+        "tagsRule": {
+          "b": "Un hashtag, plusieurs écritures.",
+          "text": "#robe, #rouba et #فستان donnent les mêmes résultats. Pas de numéro, pas d'étiquette sur une personne, pas le nom d'une autre boutique."
+        },
+        "parcelNote": "Les frais normaux de chaque gouvernorat, plus le supplément de la taille.",
+        "excluded": "Gouvernorats non livrés pour ce produit",
+        "regions": {
+          "grandTunis": "Grand Tunis",
+          "northEast": "Nord-Est",
+          "northWest": "Nord-Ouest",
+          "centreEast": "Centre-Est",
+          "centreWest": "Centre-Ouest",
+          "southEast": "Sud-Est",
+          "southWest": "Sud-Ouest"
+        },
+        "excludedNote": "Les frais par gouvernorat viennent de « Livraison » de votre boutique. L'acheteur voit le total avant de commander.",
+        "when": {
+          "now": {
+            "title": "Publier maintenant",
+            "text": "Visible sur le Marché tout de suite, dans « Arrivés récemment »."
+          },
+          "later": {
+            "title": "Programmer une sortie",
+            "text": "À une date et une heure : le produit sort tout seul."
+          },
+          "draft": {
+            "title": "Garder en brouillon",
+            "text": "Personne ne le voit. Vous le retrouvez dans « Brouillons »."
+          }
+        },
+        "releaseAt": "Date et heure de sortie",
+        "statusLine": {
+          "draft": "Brouillon : personne ne le voit.",
+          "review": "En vérification : un modérateur regarde avant la mise en ligne.",
+          "scheduled": "Programmé : il sortira à la date choisie.",
+          "published": "En ligne sur le Marché.",
+          "paused": "En pause : caché du Marché.",
+          "refused": "Refusé par un modérateur, avec sa raison.",
+          "removed": "Retiré."
+        },
+        "incomplete": "La fiche n'est pas complète : voyez ce qui manque à gauche.",
+        "prev": "Précédent",
+        "next": "Suivant : {step}",
+        "saving": "Enregistrement…",
+        "autosave": "enregistré tout seul comme brouillon",
+        "previewK": "Ce que l'acheteur verra",
+        "close": "Fermer",
+        "namePlaceholder": "Le nom de votre produit",
+        "descPlaceholder": "Votre description apparaît ici.",
+        "keepDraft": "Garder en brouillon",
+        "publish": "Publier"
+      }
+    }
+  },
+  "ar": {
+    "catalogue": {
+      "title": "متجري",
+      "denied": "«متجري» يُفتح بعد التحقق من متجرك.",
+      "deniedLink": "خطوات البدء",
+      "tabsAria": "أقسام متجري",
+      "tabs": {
+        "products": "المنتجات",
+        "orders": "الطلبيات"
+      },
+      "lead": {
+        "b": "المنتجات.",
+        "text": "كتالوجك ومخزونك وإصداراتك."
+      },
+      "searchPh": "منتج أو #وسم",
+      "statusAria": "حالة المنتجات",
+      "status": {
+        "all": "الكل",
+        "published": "منشورة",
+        "draft": "مسودات",
+        "sold_out": "نفدت"
+      },
+      "layoutAria": "طريقة العرض",
+      "layout": {
+        "cards": "بطاقات",
+        "table": "جدول"
+      },
+      "add": "منتج",
+      "categoryK": "الفئة",
+      "allCategories": "الكل",
+      "empty": {
+        "title": "لا منتجات بعد.",
+        "text": "صور، خيارات، مخزون، سعر: البطاقة تُملأ خطوة بخطوة وتُحفظ وحدها.",
+        "add": "إنشاء منتج"
+      },
+      "table": {
+        "name": "المنتج",
+        "status": "الحالة",
+        "price": "السعر",
+        "stock": "المخزون",
+        "complete": "البطاقة"
+      },
+      "untitled": "بلا اسم",
+      "states": {
+        "draft": "مسودة",
+        "review": "قيد المراجعة",
+        "scheduled": "مبرمج",
+        "published": "منشور",
+        "paused": "متوقف",
+        "refused": "مرفوض",
+        "soldOut": "نفد"
+      },
+      "dt": "د.ت",
+      "more": "عرض المزيد",
+      "stock": "{n, plural, =0 {لا شيء في المخزون} one {قطعة واحدة في المخزون} other {# في المخزون}}",
+      "edit": "تعديل",
+      "share": "مشاركة",
+      "copied": "نُسخ الرابط",
+      "editor": {
+        "aria": "بطاقة المنتج",
+        "failed": "لم يُحفظ. أعد المحاولة.",
+        "stepsAria": "خطوات البطاقة",
+        "newK": "منتج جديد",
+        "newTitle": "منتج جديد",
+        "status": {
+          "draft": "مسودة",
+          "review": "قيد المراجعة",
+          "scheduled": "مبرمج",
+          "published": "منشور",
+          "paused": "متوقف",
+          "refused": "مرفوض",
+          "removed": "مسحوب"
+        },
+        "steps": {
+          "photos": {
+            "nav": "الصور",
+            "title": "الصور بشكلها الأصلي",
+            "sub": "الأولى هي الغلاف. انقر على خانة للإضافة أو الحذف."
+          },
+          "base": {
+            "nav": "الأساسي",
+            "title": "الاسم والفئة والحالة والضمان",
+            "sub": "بقية البطاقة تتغيّر حسب الفئة."
+          },
+          "variants": {
+            "nav": "الخيارات والمخزون",
+            "title": "الخيارات والمخزون",
+            "sub": "سطر لكل قيمة وعمود لكل مقاس أو حجم. المخزون يُضبط خانة بخانة."
+          },
+          "price": {
+            "nav": "السعر",
+            "title": "السعر، وتخفيض إن شئت",
+            "sub": "الدفع للموزّع فقط: هذا السعر زائد التوصيل."
+          },
+          "desc": {
+            "nav": "الوصف والبطاقة",
+            "title": "الوصف وبطاقة المنتج",
+            "sub": "ما لا تُظهره الصورة، باختيارات جاهزة."
+          },
+          "tags": {
+            "nav": "الوسوم",
+            "title": "الوسوم التي تقود إلى هذا المنتج",
+            "sub": "تُستعمل في البحث: من يبحث عن «كتان» يجد هذا المنتج."
+          },
+          "delivery": {
+            "nav": "التوصيل",
+            "title": "الطرد والولايات",
+            "sub": "افتراضيًا، إعدادات متجرك."
+          },
+          "publish": {
+            "nav": "النشر",
+            "title": "النشر الآن أو لاحقًا أو الإبقاء كمسودة",
+            "sub": "لا شيء يظهر قبل النشر."
+          }
+        },
+        "complete": "اكتمال البطاقة",
+        "missing": "ينقص: {list}.",
+        "missingCodes": {
+          "name": "الاسم",
+          "category": "الفئة",
+          "type": "النوع",
+          "photo": "صورة",
+          "stock": "مخزون",
+          "price": "السعر",
+          "description": "وصف",
+          "brand": "العلامة"
+        },
+        "removePhoto": "حذف هذه الصورة",
+        "cover": "الغلاف",
+        "addPhoto": "إضافة صورة",
+        "tipsK": "ثلاث نصائح",
+        "tips": {
+          "shape": "الصورة تحافظ على شكلها الأصلي: الصورة العمودية تبقى عمودية.",
+          "perColour": "صورة لكل لون، وصورة وهو ملبوس إن أمكن.",
+          "own": "لا صور مأخوذة من مكان آخر: تُقارن بالصور المعروفة."
+        },
+        "fields": {
+          "name": "الاسم",
+          "namePh": "مثال: فستان كتان بيج بقصّة مستقيمة",
+          "category": "الفئة · النموذج يتكيّف",
+          "type": "النوع",
+          "condition": "الحالة",
+          "warranty": "الضمان",
+          "stock": "المخزون",
+          "price": "السعر",
+          "description": "الوصف",
+          "descriptionPh": "ما لا تُظهره الصورة.",
+          "parcel": "حجم الطرد"
+        },
+        "forbidden": "ممنوع بيعها: {list}.",
+        "sensitive": "هذه الفئة تمرّ على مشرف قبل النشر.",
+        "months": "{n} أشهر",
+        "none": "بدون",
+        "cellAria": "مخزون {row} {col}",
+        "pickBoth": "اختر قيمة واحدة على الأقل من كل جهة: يظهر جدول المخزون هنا.",
+        "total": "{n, plural, =0 {لا قطعة في المخزون} one {قطعة واحدة في المخزون} other {# قطع في المخزون}}",
+        "dt": "د.ت",
+        "priceNote": "أدخل سعرًا بالدينار، دون التوصيل.",
+        "promo": "تخفيض بتاريخ نهاية",
+        "promoNote": "يعود السعر وحده في النهاية. السعر القديم المعروض يأتي من التاريخ الحقيقي: لا يُكتب باليد أبدًا.",
+        "promoPrice": "سعر التخفيض",
+        "promoEnds": "نهاية التخفيض",
+        "sheet": "البطاقة · {category}",
+        "addFact": "+ إضافة خاصية:",
+        "factsNote": "اختيارات جاهزة: كل المتاجر تكتب الشيء نفسه، فتعمل تصفيات السوق.",
+        "tagsCount": "وسومك · {n} من {max}",
+        "removeTag": "حذف #{tag}",
+        "tagPh": "#كتان، #فستان، #lin",
+        "addTag": "إضافة",
+        "tagsRule": {
+          "b": "وسم واحد، عدة كتابات.",
+          "text": "#robe و#rouba و#فستان تعطي النتائج نفسها. لا أرقام، ولا أوصاف لشخص، ولا اسم متجر آخر."
+        },
+        "parcelNote": "رسوم كل ولاية العادية، زائد إضافة الحجم.",
+        "excluded": "ولايات لا يُوصل إليها هذا المنتج",
+        "regions": {
+          "grandTunis": "تونس الكبرى",
+          "northEast": "الشمال الشرقي",
+          "northWest": "الشمال الغربي",
+          "centreEast": "الوسط الشرقي",
+          "centreWest": "الوسط الغربي",
+          "southEast": "الجنوب الشرقي",
+          "southWest": "الجنوب الغربي"
+        },
+        "excludedNote": "رسوم كل ولاية تأتي من «التوصيل» في متجرك. يرى المشتري المجموع قبل الطلب.",
+        "when": {
+          "now": {
+            "title": "النشر الآن",
+            "text": "يظهر في السوق فورًا، في «وصل حديثًا»."
+          },
+          "later": {
+            "title": "برمجة الإصدار",
+            "text": "في تاريخ وساعة: يصدر المنتج وحده."
+          },
+          "draft": {
+            "title": "الإبقاء كمسودة",
+            "text": "لا أحد يراه. تجده في «المسودات»."
+          }
+        },
+        "releaseAt": "تاريخ وساعة الإصدار",
+        "statusLine": {
+          "draft": "مسودة: لا أحد يراها.",
+          "review": "قيد المراجعة: مشرف يطّلع قبل النشر.",
+          "scheduled": "مبرمج: يصدر في التاريخ المختار.",
+          "published": "منشور في السوق.",
+          "paused": "متوقف: مخفي من السوق.",
+          "refused": "رفضه مشرف، مع السبب.",
+          "removed": "مسحوب."
+        },
+        "incomplete": "البطاقة غير مكتملة: انظر ما ينقص على اليسار.",
+        "prev": "السابق",
+        "next": "التالي: {step}",
+        "saving": "جارٍ الحفظ…",
+        "autosave": "يُحفظ وحده كمسودة",
+        "previewK": "ما سيراه المشتري",
+        "close": "إغلاق",
+        "namePlaceholder": "اسم منتجك",
+        "descPlaceholder": "يظهر وصفك هنا.",
+        "keepDraft": "الإبقاء كمسودة",
+        "publish": "نشر"
+      }
+    }
+  },
+  "en": {
+    "catalogue": {
+      "title": "My shop",
+      "denied": "“My shop” opens once your store is verified.",
+      "deniedLink": "Getting started",
+      "tabsAria": "Sections of My shop",
+      "tabs": {
+        "products": "Products",
+        "orders": "Orders"
+      },
+      "lead": {
+        "b": "Products.",
+        "text": "Your catalogue, your stock, your releases."
+      },
+      "searchPh": "A product, a #hashtag",
+      "statusAria": "Products' state",
+      "status": {
+        "all": "All",
+        "published": "Online",
+        "draft": "Drafts",
+        "sold_out": "Sold out"
+      },
+      "layoutAria": "Layout",
+      "layout": {
+        "cards": "Cards",
+        "table": "Table"
+      },
+      "add": "Product",
+      "categoryK": "Category",
+      "allCategories": "All",
+      "empty": {
+        "title": "No product yet.",
+        "text": "Photos, options, stock, price: the sheet fills step by step and saves itself.",
+        "add": "Create a product"
+      },
+      "table": {
+        "name": "Product",
+        "status": "State",
+        "price": "Price",
+        "stock": "Stock",
+        "complete": "Sheet"
+      },
+      "untitled": "Untitled",
+      "states": {
+        "draft": "Draft",
+        "review": "In review",
+        "scheduled": "Scheduled",
+        "published": "Online",
+        "paused": "Paused",
+        "refused": "Refused",
+        "soldOut": "Sold out"
+      },
+      "dt": "TND",
+      "more": "See more",
+      "stock": "{n, plural, =0 {none in stock} one {# in stock} other {# in stock}}",
+      "edit": "Edit",
+      "share": "Share",
+      "copied": "Link copied",
+      "editor": {
+        "aria": "Product sheet",
+        "failed": "It wasn't saved. Try again.",
+        "stepsAria": "Steps of the sheet",
+        "newK": "New product",
+        "newTitle": "New product",
+        "status": {
+          "draft": "Draft",
+          "review": "In review",
+          "scheduled": "Scheduled",
+          "published": "Online",
+          "paused": "Paused",
+          "refused": "Refused",
+          "removed": "Removed"
+        },
+        "steps": {
+          "photos": {
+            "nav": "Photos",
+            "title": "The photos, in their own shape",
+            "sub": "The first one is the cover. Click a box to add or remove."
+          },
+          "base": {
+            "nav": "Essentials",
+            "title": "The name, the category, the condition, the warranty",
+            "sub": "The rest of the sheet follows the category."
+          },
+          "variants": {
+            "nav": "Options and stock",
+            "title": "The options and the stock",
+            "sub": "One row per value, one column per size or format. Stock is set cell by cell."
+          },
+          "price": {
+            "nav": "Price",
+            "title": "The price, and a promotion if you want",
+            "sub": "Buyers pay the courier only: this price, plus delivery."
+          },
+          "desc": {
+            "nav": "Description and sheet",
+            "title": "The description and the product sheet",
+            "sub": "What the photo doesn't show, with ready choices."
+          },
+          "tags": {
+            "nav": "Hashtags",
+            "title": "The hashtags that lead to this product",
+            "sub": "They serve the search: a buyer searching “linen” finds this product."
+          },
+          "delivery": {
+            "nav": "Delivery",
+            "title": "The parcel and the governorates",
+            "sub": "By default, your store's settings."
+          },
+          "publish": {
+            "nav": "Publishing",
+            "title": "Publish now, later, or keep as a draft",
+            "sub": "Nothing shows until you publish."
+          }
+        },
+        "complete": "sheet complete",
+        "missing": "Missing: {list}.",
+        "missingCodes": {
+          "name": "the name",
+          "category": "the category",
+          "type": "the type",
+          "photo": "a photo",
+          "stock": "some stock",
+          "price": "the price",
+          "description": "a description",
+          "brand": "the brand"
+        },
+        "removePhoto": "Remove this photo",
+        "cover": "Cover",
+        "addPhoto": "Add a photo",
+        "tipsK": "Three tips",
+        "tips": {
+          "shape": "A photo keeps its own shape: a portrait photo stays portrait.",
+          "perColour": "One photo per colour, and one worn if you can.",
+          "own": "No photo taken elsewhere: they are compared with the photos already known."
+        },
+        "fields": {
+          "name": "The name",
+          "namePh": "e.g. Beige linen dress, straight cut",
+          "category": "The category · the form adapts",
+          "type": "The type",
+          "condition": "Condition",
+          "warranty": "Warranty",
+          "stock": "Stock",
+          "price": "The price",
+          "description": "The description",
+          "descriptionPh": "What the photo doesn't show.",
+          "parcel": "Parcel size"
+        },
+        "forbidden": "Never sold here: {list}.",
+        "sensitive": "This category goes through a moderator before it is online.",
+        "months": "{n} months",
+        "none": "None",
+        "cellAria": "Stock {row} {col}",
+        "pickBoth": "Pick at least one value on each side: the stock grid shows here.",
+        "total": "{n, plural, =0 {Nothing in stock} one {# piece in stock} other {# pieces in stock}}",
+        "dt": "TND",
+        "priceNote": "Enter a price in dinars, without delivery.",
+        "promo": "A promotion, with an end date",
+        "promoNote": "The price comes back by itself at the end. The old price shown comes from the real history: it is never typed by hand.",
+        "promoPrice": "Promotion price",
+        "promoEnds": "End of the promotion",
+        "sheet": "The sheet · {category}",
+        "addFact": "+ Add a feature:",
+        "factsNote": "Ready choices: every store writes the same thing, so the Market's filters work.",
+        "tagsCount": "Your hashtags · {n} of {max}",
+        "removeTag": "Remove #{tag}",
+        "tagPh": "#linen, #dress, #كتان",
+        "addTag": "Add",
+        "tagsRule": {
+          "b": "One hashtag, several spellings.",
+          "text": "#robe, #rouba and #فستان give the same results. No number, no label on a person, not another store's name."
+        },
+        "parcelNote": "Each governorate's normal fee, plus the size supplement.",
+        "excluded": "Governorates not delivered for this product",
+        "regions": {
+          "grandTunis": "Greater Tunis",
+          "northEast": "North-East",
+          "northWest": "North-West",
+          "centreEast": "Centre-East",
+          "centreWest": "Centre-West",
+          "southEast": "South-East",
+          "southWest": "South-West"
+        },
+        "excludedNote": "Fees per governorate come from your store's “Delivery”. The buyer sees the total before ordering.",
+        "when": {
+          "now": {
+            "title": "Publish now",
+            "text": "On the Market at once, in “Just arrived”."
+          },
+          "later": {
+            "title": "Schedule a release",
+            "text": "At a date and time: the product comes out by itself."
+          },
+          "draft": {
+            "title": "Keep as a draft",
+            "text": "Nobody sees it. It waits in “Drafts”."
+          }
+        },
+        "releaseAt": "Release date and time",
+        "statusLine": {
+          "draft": "Draft: nobody sees it.",
+          "review": "In review: a moderator looks before it goes online.",
+          "scheduled": "Scheduled: it comes out at the chosen date.",
+          "published": "Online on the Market.",
+          "paused": "Paused: hidden from the Market.",
+          "refused": "Refused by a moderator, with the reason.",
+          "removed": "Removed."
+        },
+        "incomplete": "The sheet isn't complete: see what is missing on the left.",
+        "prev": "Back",
+        "next": "Next: {step}",
+        "saving": "Saving…",
+        "autosave": "saved by itself as a draft",
+        "previewK": "What the buyer will see",
+        "close": "Close",
+        "namePlaceholder": "Your product's name",
+        "descPlaceholder": "Your description shows here.",
+        "keepDraft": "Keep as a draft",
+        "publish": "Publish"
+      }
+    }
+  }
+}

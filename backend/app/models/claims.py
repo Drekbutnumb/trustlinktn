@@ -66,7 +66,7 @@ class ClaimType(Base):
     # Delivery reports: who may file this type ("buyer", "store"); None = anyone.
     reporter_roles: Mapped[list[str] | None] = mapped_column(JSONB)
     weight: Mapped[float] = mapped_column(Float, server_default=text("1.0"))
-    response_window_days: Mapped[int] = mapped_column(SmallInteger, server_default=text("14"))
+    response_window_days: Mapped[int] = mapped_column(SmallInteger, server_default=text("10"))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
@@ -119,11 +119,14 @@ class Claim(UUIDPk, Timestamps, Base):
             "classified_by IS NULL OR classified_by IN ('user', 'ai', 'moderator')",
             name="classified_by",
         ),
-        # One active claim per reporter -> target.
+        # One active claim per reporter -> target and incident (CLM-1: another incident on the same
+        # target, another day or another order, is a new claim; the same one twice is a double).
         Index(
             "uq_claims_active_pair",
             "claimant_user_id",
             "target_identifier_id",
+            "incident_date",
+            text("COALESCE(order_id, '00000000-0000-0000-0000-000000000000'::uuid)"),
             unique=True,
             # Companies can have several open reports from one store (several parcels).
             postgresql_where=text(
@@ -133,6 +136,12 @@ class Claim(UUIDPk, Timestamps, Base):
         ),
         Index("ix_claims_target_identifier", "target_identifier_id"),
         Index("ix_claims_target_cluster", "target_cluster_id"),
+        Index(
+            "uq_claims_case_number",
+            "case_number",
+            unique=True,
+            postgresql_where=text("case_number IS NOT NULL"),
+        ),
     )
 
     title: Mapped[str] = mapped_column(String(120))
@@ -175,6 +184,15 @@ class Claim(UUIDPk, Timestamps, Base):
     # AI fast-track: evidence checks passed the threshold, so the claim went live as
     # "under final review" before a moderator (who still does the final review).
     fast_tracked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "Non vérifié": every required automatic check passed but the fast-track conditions
+    # were not met; published at once, weight 0, waits for a moderator like a fast-tracked
+    # claim (public states: services/public_disputes.py).
+    unverified_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Public short code of a dispute against a store or a delivery company (TL-2026-0143):
+    # public URLs never carry the uuid. Set when the claim first becomes public.
+    case_number: Mapped[str | None] = mapped_column(String(24))
+    # Person names an AI provider found in the claim's texts: masked on the public pages.
+    public_names: Mapped[list[str] | None] = mapped_column(JSONB)
     ai_confidence: Mapped[float | None] = mapped_column(Float)
     ai_checks: Mapped[dict | None] = mapped_column(JSONB)
     outcome_set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -227,6 +245,9 @@ class Evidence(UUIDPk, CreatedAt, Base):
     kind_code: Mapped[str] = mapped_column(ForeignKey("evidence_kinds.code"))
     storage_key: Mapped[str] = mapped_column(String(256), unique=True)
     redacted_key: Mapped[str | None] = mapped_column(String(256))
+    # The reporter's own masking before sending (CLM-3): boxes [{x, y, w, h}] in 0..1, the starting
+    # point a moderator confirms before any masked copy is public.
+    reporter_masks: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     mime: Mapped[str] = mapped_column(String(64))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
     sha256: Mapped[bytes | None] = mapped_column(LargeBinary(32))
@@ -300,3 +321,45 @@ class Redaction(UUIDPk, CreatedAt, Base):
     status: Mapped[str] = mapped_column(String(16), server_default="suggested")
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ClaimDraft(UUIDPk, Timestamps, Base):
+    """A claim being written (CLM-2), kept on the account: the window's fields as they are, and the
+    evidence already uploaded. A draft never publishes anything; filing a claim deletes it."""
+
+    __tablename__ = "claim_drafts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    evidence_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ClaimView(Base):
+    """When a reader last looked at a claim's thread (CLM-5: "moved since your last visit")."""
+
+    __tablename__ = "claim_views"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    claim_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("claims.id"), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
+
+
+class DisputeFollow(UUIDPk, CreatedAt, Base):
+    """A reader (not a party) follows a public dispute (THR-5); unfollow sets removed_at."""
+
+    __tablename__ = "dispute_follows"
+    __table_args__ = (
+        Index(
+            "uq_dispute_follows_live",
+            "user_id",
+            "claim_id",
+            unique=True,
+            postgresql_where=text("removed_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    claim_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("claims.id"), index=True)
+    last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

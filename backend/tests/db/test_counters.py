@@ -45,7 +45,8 @@ async def test_new_buyer_has_nothing_to_do(api, signup):
         "disputes_to_answer": 0,
         "orders_to_act": 0,
         "store_to_do": None,  # not a store account
-        "messages_unread": None,  # conversations are not built yet
+        "messages_unread": 0,  # conversations with something unread (section 7b)
+        "saved_unseen": 0,  # saved things that changed since the last look (section 8c)
     }
 
 

@@ -11,6 +11,7 @@ first page used (period start, "fresh" cutoff, affinity snapshot).
 - unanswered: questions without a visible comment: the last N days oldest first (they
   waited longest), then older ones newest first.
 - following: posts from the communities and stores you follow, newest first.
+- shared ("Litiges partagés"): the posts that share a public dispute, newest first.
 - for_you: hot boosted by your affinity to the post's community and store, learned from
   what you follow, post, comment, react to, read and hide. Personalization off
   (users.preferences.personalization = false) or signed out: plain hot.
@@ -54,6 +55,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.ai import AiFeedback
+from app.models.claims import Claim
 from app.models.community import (
     Comment,
     Community,
@@ -67,10 +69,22 @@ from app.models.community import (
 from app.models.identity import Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
+from app.services.account_data.hides import not_hidden
 from app.services.community.present import keyset_after, order_clauses
+from app.services.community.shared_disputes import SHARED_KIND
+from app.services.public_disputes import listed_sql
 from app.services.settings import get_setting
 
-TABS = ("for_you", "hot", "latest", "top", "most_discussed", "unanswered", "following")
+TABS = (
+    "for_you",
+    "hot",
+    "latest",
+    "top",
+    "most_discussed",
+    "unanswered",
+    "following",
+    "shared",
+)
 PERIODS: dict[str, timedelta | None] = {
     "day": timedelta(days=1),
     "week": timedelta(days=7),
@@ -111,6 +125,16 @@ class SortKey:
 
 def _order(keys: list[SortKey]) -> list[tuple[ColumnElement, bool]]:
     return [(k.expr, k.desc) for k in keys]
+
+
+def _pin_keys() -> list[SortKey]:
+    """Pinned posts first (the one pinned last on top), then everything else in the tab's
+    own order (an unpinned post carries the epoch, so these two keys tie for all of them)."""
+    epoch = literal(_EPOCH, DateTime(timezone=True))
+    return [
+        SortKey(case((Post.pinned_at.is_not(None), 0), else_=1), False, "int"),
+        SortKey(func.coalesce(Post.pinned_at, epoch), True, "dt"),
+    ]
 
 
 def _enc(value: Any) -> Any:
@@ -225,7 +249,15 @@ def visible_posts(*, include_archived: bool = False) -> Select:
     stmt = (
         select(Post)
         .join(Community, Community.id == Post.community_id)
-        .where(Post.status == "visible")
+        .where(
+            Post.status == "visible",
+            # A post that shares a dispute leaves every list when the dispute is no longer
+            # public (pulled back, dismissed): the card it carries is gone.
+            or_(
+                Post.shared_claim_id.is_(None),
+                exists(select(Claim.id).where(Claim.id == Post.shared_claim_id, listed_sql())),
+            ),
+        )
     )
     if not include_archived:
         stmt = stmt.where(Community.archived_at.is_(None))
@@ -578,10 +610,12 @@ class FeedService:
         stmt = await self._filtered(viewer, filters)
         extra: dict[str, Any] = {}
         now = datetime.now(UTC)
-        if served in ("latest", "following"):
+        if served in ("latest", "following", "shared"):
             keys = [SortKey(Post.created_at, True, "dt"), SortKey(Post.id, True, "uuid")]
             if served == "following":
                 stmt = stmt.where(self._followed(viewer.id))
+            elif served == "shared":
+                stmt = stmt.where(Post.kind == SHARED_KIND)
         elif served == "hot":
             keys = [SortKey(Post.hot_score, True, "float"), SortKey(Post.id, True, "uuid")]
         elif served in ("top", "most_discussed"):
@@ -597,7 +631,10 @@ class FeedService:
             span = PERIODS[period]
             if span is not None:
                 since = cursor_datetime(body, "since") or now - span
-                stmt = stmt.where(Post.created_at >= since)
+                in_window = Post.created_at >= since
+                if filters.community:  # a pinned post stays on top whatever its age
+                    in_window = or_(in_window, Post.pinned_at.is_not(None))
+                stmt = stmt.where(in_window)
                 extra["since"] = since
         elif served == "unanswered":
             days = int(await get_setting(self.s, "feed_unanswered_fresh_days"))
@@ -621,6 +658,9 @@ class FeedService:
                 SortKey(Post.id, True, "uuid"),
             ]
 
+        if filters.community:
+            # One community's own feed: what its animateur pinned comes first, on every tab.
+            keys = [*_pin_keys(), *keys]
         posts, next_cursor = await keyset_page(
             self.s, stmt, keys, limit=limit, scope=scope, cursor=body, extra=extra
         )
@@ -755,6 +795,8 @@ class FeedService:
             stmt = visible_posts(include_archived=True).where(Post.community_id == community.id)
         if viewer is not None:
             stmt = stmt.where(Post.id.not_in(hidden_post_ids(viewer.id)))
+            # What an account she hides wrote is not shown (ACC-7).
+            stmt = stmt.where(not_hidden(Post.author_user_id, viewer))
         if f.kind:
             stmt = stmt.where(Post.kind == f.kind)
         if f.platform:

@@ -1,0 +1,245 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Icon } from "@/components/ui";
+import { Link } from "@/i18n";
+import { orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+
+import { saveProfile, type MyProfile, type RecordView } from "../api";
+import { MATRIX, SHORTCUTS, type Eye } from "../data";
+
+/**
+ * The profile's side (drawing profile-desktop): for her, "Qui voit quoi" with her two switches,
+ * "Qui a regardé" (every store that saw her record, her phone or her address, and why), and her
+ * shortcuts; for a store inside an order, that order and "Un problème avec cette commande ?".
+ */
+export function ProfileSide({
+  eye,
+  isMe,
+  mine,
+  onSaved,
+  views,
+  storeOrder,
+}: {
+  eye: Eye;
+  isMe: boolean;
+  mine: MyProfile | null;
+  onSaved: (m: MyProfile) => void;
+  views: RecordView[];
+  storeOrder: { id: string; reference: string; status: string } | null;
+}) {
+  const t = useTranslations("profile.side");
+  const format = useFormatter();
+  const sw = ((mine as { switches?: Record<string, boolean> } | null)?.switches ?? {}) as {
+    show_finished_orders?: boolean;
+    show_governorate?: boolean;
+  };
+  const [busy, setBusy] = useState(false);
+  const flip = async (key: "show_finished_orders" | "show_governorate") => {
+    setBusy(true);
+    try {
+      onSaved(await saveProfile({ switches: { [key]: !sw[key] } }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (storeOrder)
+    return (
+      <aside className="flex flex-col gap-4" data-testid="profile-side">
+        <section className="rounded-xl border border-line bg-panel p-4">
+          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("yourOrder")}
+          </p>
+          <strong className="mt-1.5 block font-mono text-[15px]">{storeOrder.reference}</strong>
+          <Link
+            href={`${orderHref(storeOrder.id)}?as=store`}
+            className="mt-3 inline-flex h-9 items-center rounded-sm border border-line px-3 text-[13px] font-bold text-text no-underline"
+          >
+            {t("seeOrder")}
+          </Link>
+        </section>
+        <section className="rounded-xl border border-line bg-panel p-4">
+          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("problemK")}
+          </p>
+          <p className="m-0 mt-1.5 text-[13px] text-muted">{t("problemText")}</p>
+          <Link
+            href={`${ROUTES.newClaim}?about=buyer`}
+            className="mt-2.5 inline-block text-[13px] font-bold text-text"
+          >
+            {t("reportWithProof")} ›
+          </Link>
+        </section>
+      </aside>
+    );
+
+  if (!isMe) return <aside />;
+
+  return (
+    <aside className="flex flex-col gap-4" data-testid="profile-side">
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <div className="flex items-center gap-2">
+          <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-red-text uppercase">
+            {t("whoK")}
+          </p>
+          <span className="text-[11px] text-muted">{t("whoSub")}</span>
+        </div>
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_38px_38px_38px] items-center">
+          <span />
+          {(["public", "store", "you"] as const).map((h) => (
+            <span
+              key={h}
+              className="pb-1.5 text-center font-mono text-[9px] tracking-[0.08em] text-faint uppercase"
+            >
+              {t(`cols.${h}`)}
+            </span>
+          ))}
+          {MATRIX.map((m) => {
+            const pub = m.pub === "switch" ? !!sw.show_finished_orders : m.pub;
+            return [
+              <span
+                key={`${m.key}-k`}
+                className="border-t border-line2 py-[7px] text-[12.5px] leading-[1.35]"
+              >
+                {t(`matrix.${m.key}` as "matrix.profile")}
+              </span>,
+              ...[pub, m.store, true].map((on, i) => (
+                <span
+                  key={`${m.key}-${i}`}
+                  className="flex justify-center border-t border-line2 py-[7px]"
+                >
+                  <i
+                    className={cn(
+                      "size-[9px] rounded-full",
+                      on ? "bg-green" : "border-[1.5px] border-line-hi",
+                    )}
+                  />
+                </span>
+              )),
+            ];
+          })}
+        </div>
+        <p className="m-0 mt-2 text-[11.5px] text-muted">{t("matrixNote")}</p>
+        {(["show_finished_orders", "show_governorate"] as const).map((k) => (
+          <div key={k} className="mt-3 flex items-start gap-3 border-t border-line2 pt-3">
+            <span className="flex-1">
+              <strong className="block text-[13px]">{t(`switches.${k}.k`)}</strong>
+              <span className="text-[12px] text-muted">{t(`switches.${k}.sub`)}</span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!sw[k]}
+              aria-label={t(`switches.${k}.k`)}
+              disabled={busy || !mine}
+              onClick={() => void flip(k)}
+              className={cn(
+                "relative h-6 w-10 shrink-0 rounded-full border border-line-hi transition-colors duration-normal",
+                sw[k] ? "bg-green" : "bg-panel2",
+              )}
+              data-testid={`switch-${k}`}
+            >
+              <span
+                className={cn(
+                  "absolute top-[2px] size-[18px] rounded-full bg-text transition-[inset-inline-start] duration-normal",
+                  sw[k] ? "start-[18px]" : "start-[2px]",
+                )}
+              />
+            </button>
+          </div>
+        ))}
+      </section>
+
+      {eye === "me" ? (
+        <section className="rounded-xl border border-line bg-panel p-4" data-testid="who-looked">
+          <div className="flex items-center gap-2">
+            <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+              {t("lookedK")}
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">
+              <Icon name="padlock" size={10} />
+              {t("lookedAll")}
+            </span>
+          </div>
+          {views.length === 0 ? (
+            <p className="m-0 mt-2 text-[12.5px] text-muted">{t("lookedNone")}</p>
+          ) : (
+            <ul className="m-0 mt-2 list-none p-0">
+              {views.slice(0, 6).map((v, i) => {
+                const store =
+                  (v as { store?: { name?: string; slug?: string | null } }).store ?? {};
+                return (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2.5 border-t border-line2 py-2 first:border-t-0"
+                  >
+                    <span className="bg-avatar-bg grid size-[30px] shrink-0 place-items-center rounded-md font-display text-[11px] font-bold text-avatar-text">
+                      {(store.name ?? "?").slice(0, 2).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 text-[12.5px]">
+                      {store.slug ? (
+                        <Link
+                          href={storeHref(store.slug)}
+                          className="font-bold text-text no-underline"
+                        >
+                          {store.name}
+                        </Link>
+                      ) : (
+                        <strong>{store.name}</strong>
+                      )}{" "}
+                      {t(
+                        `why.${(v as { what?: string; why?: string }).what ?? (v as { why?: string }).why ?? "record"}` as "why.order",
+                      )}
+                      <span className="block font-mono text-[10.5px] text-faint">
+                        {format.dateTime(new Date((v as { at: string }).at), {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        {(v as { order_reference?: string | null }).order_reference
+                          ? ` · ${(v as { order_reference?: string | null }).order_reference}`
+                          : ""}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="m-0 mt-2 text-[11.5px] text-muted">{t("lookedNote")}</p>
+        </section>
+      ) : null}
+
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+          {t("shortsK")}
+        </p>
+        {SHORTCUTS.map((s) => (
+          <Link
+            key={s.key}
+            href={
+              s.key === "orders"
+                ? ROUTES.orders
+                : s.key === "disputes"
+                  ? ROUTES.disputes
+                  : s.key === "saved"
+                    ? ROUTES.saved
+                    : ROUTES.market
+            }
+            className="-mx-2.5 mt-1 grid grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-tile px-2.5 py-2 text-text no-underline hover:bg-panel2"
+          >
+            <span className="grid size-[34px] place-items-center rounded-md border border-line">
+              <Icon name={s.icon} size={15} />
+            </span>
+            <span className="text-[13.5px] font-bold">{t(`shorts.${s.key}`)}</span>
+          </Link>
+        ))}
+      </section>
+    </aside>
+  );
+}

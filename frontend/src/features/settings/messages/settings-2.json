@@ -1,0 +1,593 @@
+{
+  "fr": {
+    "settings": {
+      "sections": {
+        "shop": {
+          "title": "Boutique",
+          "sub": "Votre vérification, votre numéro, votre vitrine."
+        },
+        "selling": {
+          "title": "Vente et livraison",
+          "sub": "Vos adresses de boutique, et ce qui se règle dans « Ma boutique »."
+        }
+      },
+      "lines": {
+        "shop": {
+          "proNumber": "Numéro professionnel",
+          "name": "Nom de la boutique",
+          "sells": "Ce que vous vendez",
+          "pause": "Mettre la boutique en pause",
+          "page": "La page de la boutique"
+        },
+        "selling": {
+          "pickup": "Retrait en boutique",
+          "ownDelivery": "Je livre moi-même dans ma région",
+          "dashboard": "Transporteur, zones, délai"
+        },
+        "privacy": {
+          "hidden": "Comptes que vous ne voulez plus voir",
+          "data": "Mes données",
+          "delete": "Supprimer mon compte",
+          "showNumber": "Afficher le numéro professionnel sans clic",
+          "questions": "Questions publiques sur mes produits",
+          "close": "Fermer la boutique"
+        },
+        "notifications": {
+          "daily": "Un résumé chaque matin"
+        }
+      },
+      "shop": {
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "number": {
+          "k": "Numéro professionnel",
+          "sub": "Le seul numéro affiché sur votre page. Les acheteurs le voient.",
+          "none": "aucun",
+          "change": "Changer",
+          "new": "Nouveau numéro",
+          "code": "Code reçu par SMS",
+          "send": "Envoyer le code",
+          "confirm": "Confirmer",
+          "hint": "Un SMS de confirmation part au nouveau numéro. Il remplace l'ancien sur votre page.",
+          "failed": "Ça n'a pas marché. Vérifiez le numéro ou le code."
+        },
+        "name": {
+          "k": "Nom de la boutique",
+          "sub": "« {name} ». Un nouveau nom demande une nouvelle vérification de vos comptes.",
+          "lock": "vérification"
+        },
+        "verified": {
+          "k": "Vérification de la boutique",
+          "social": "Vérifiée : un code posé sur sa page ailleurs l'a prouvé.",
+          "here": "Vérifiée sur TrustLinkTN : son numéro et son e-mail sont confirmés."
+        },
+        "sells": {
+          "k": "Ce que vous vendez",
+          "none": "Aucun produit publié pour l'instant.",
+          "go": "Vos produits"
+        },
+        "pause": {
+          "k": "Mettre la boutique en pause",
+          "off": "Vacances, inventaire : personne ne peut commander pendant la pause.",
+          "on": "En pause depuis le {since} : vos produits restent visibles, mais on ne peut plus commander."
+        },
+        "page": {
+          "k": "La page de la boutique",
+          "sub": "Couverture, bio, mise en page, teinte.",
+          "go": "Ouvrir"
+        },
+        "rules": {
+          "k": "Règles de vente et réponses prêtes",
+          "sub": "Dans « Ma boutique », onglet Réglages.",
+          "go": "Ouvrir"
+        }
+      },
+      "selling": {
+        "pickup": {
+          "k": "Retrait en boutique",
+          "sub": "L'acheteur vient chercher sa commande, et paie sur place."
+        },
+        "own_delivery": {
+          "k": "Je livre moi-même dans ma région",
+          "sub": "Les autres gouvernorats passent par le transporteur."
+        },
+        "dashboard": {
+          "k": "Réglé dans « Ma boutique »",
+          "sub": "Transporteur, zones et frais, délai de préparation, réponses prêtes.",
+          "go": "Ouvrir"
+        }
+      },
+      "notifications": {
+        "daily": {
+          "k": "Un résumé chaque matin",
+          "sub": "À 8 h : les commandes à confirmer, les questions, le stock bas."
+        }
+      },
+      "privacy": {
+        "hidden": {
+          "k": "Comptes que vous ne voulez plus voir",
+          "sub": "Leurs publications et leurs commentaires. Rien d'autre ne change : ni un litige, ni un signalement.",
+          "none": "aucun",
+          "count": "{n, plural, one {# compte} other {# comptes}}",
+          "ph": "@pseudo",
+          "add": "Ne plus voir",
+          "remove": "Revoir @{name}",
+          "failed": "Ce compte n'a pas pu être ajouté."
+        },
+        "data": {
+          "k": "Mes données",
+          "sub": "Une copie de tout ce que nous gardons sur vous.",
+          "subStore": "Vos produits, vos commandes, vos messages : une copie de tout.",
+          "ready": "Prêt : tout ce que nous gardons sur vous, dans un seul fichier, jusqu'au {until}.",
+          "queued": "en préparation…",
+          "download": "Télécharger",
+          "ask": "Préparer une copie",
+          "again": "Réessayer",
+          "failed": "La copie n'a pas pu être demandée."
+        },
+        "danger": {
+          "zone": "Zone sensible",
+          "failed": "Ça n'a pas marché. Réessayez.",
+          "buyer": {
+            "k": "Supprimer mon compte",
+            "sub": "Votre profil, vos publications et vos adresses sont effacés. Vos litiges et leurs preuves restent, sans votre nom : une pièce d'un litige ne se supprime pas.",
+            "btn": "Supprimer…",
+            "ph": "Tapez votre pseudo pour confirmer",
+            "password": "Votre mot de passe",
+            "go": "Supprimer définitivement",
+            "note": "Vous avez 14 jours pour changer d'avis : reconnectez-vous, et le compte revient."
+          },
+          "store": {
+            "k": "Fermer la boutique",
+            "sub": "Vos produits ne sont plus en vente et les commandes en cours doivent être terminées. La fiche de faits, les avis et les litiges restent visibles : ils ne se suppriment pas.",
+            "btn": "Fermer…",
+            "ph": "Tapez le nom de la boutique pour confirmer",
+            "code": "Code reçu par SMS",
+            "sendCode": "Recevoir le code",
+            "go": "Fermer la boutique",
+            "note": "Vous pouvez la rouvrir pendant 30 jours. Un code SMS vous sera demandé."
+          },
+          "closed": {
+            "k": "La boutique est fermée",
+            "sub": "Vous pouvez la rouvrir jusqu'au {until}.",
+            "over": "Le délai pour la rouvrir est passé.",
+            "reopen": "Rouvrir la boutique"
+          }
+        },
+        "store": {
+          "show_phone_without_click": {
+            "k": "Afficher le numéro professionnel sans clic",
+            "sub": "Sinon, il s'affiche quand on clique sur « Afficher le numéro »."
+          },
+          "public_questions": {
+            "k": "Questions publiques sur mes produits",
+            "sub": "Tout le monde peut poser une question sous un produit. Sinon, la question vous arrive en privé."
+          },
+          "facts": {
+            "k": "La fiche de faits",
+            "sub": "Commandes, « comme sur la photo », note, litiges.",
+            "lock": "toujours affichée"
+          },
+          "followers": {
+            "k": "Le nombre d'abonnés",
+            "sub": "Le nombre est public. La liste des noms ne l'est pas.",
+            "lock": "toujours ainsi"
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "wrong_password": "Ce n'est pas le bon mot de passe.",
+        "nickname_mismatch": "Ce n'est pas votre pseudo.",
+        "name_mismatch": "Ce n'est pas le nom de la boutique.",
+        "store_must_close_first": "Fermez d'abord votre boutique.",
+        "orders_in_progress": "Une commande est en cours : attendez qu'elle soit terminée.",
+        "export_too_soon": "Une copie a déjà été demandée aujourd'hui.",
+        "too_many_hidden": "Vous avez atteint le nombre maximum de comptes masqués.",
+        "cannot_hide_self": "Vous ne pouvez pas vous masquer vous-même.",
+        "reopen_window_over": "Le délai pour rouvrir la boutique est passé.",
+        "store_paused": "Cette boutique est en pause : on ne peut pas commander pour l'instant.",
+        "store_closed": "Cette boutique est fermée.",
+        "store_not_open": "La boutique n'est pas ouverte.",
+        "store_not_paused": "La boutique n'est pas en pause.",
+        "public_questions_off": "Cette boutique reçoit les questions en privé.",
+        "phone_account_deleted": "Ce numéro appartenait à un compte supprimé. Contactez un modérateur.",
+        "delivery_not_set": "Réglez d'abord la livraison dans « Ma boutique »."
+      }
+    }
+  },
+  "ar": {
+    "settings": {
+      "sections": {
+        "shop": {
+          "title": "المتجر",
+          "sub": "التحقق، رقمك، واجهتك."
+        },
+        "selling": {
+          "title": "البيع والتوصيل",
+          "sub": "عناوين متجرك، وما يُضبط في «متجري»."
+        }
+      },
+      "lines": {
+        "shop": {
+          "proNumber": "الرقم المهني",
+          "name": "اسم المتجر",
+          "sells": "ما تبيعه",
+          "pause": "إيقاف المتجر مؤقتًا",
+          "page": "صفحة المتجر"
+        },
+        "selling": {
+          "pickup": "الاستلام من المتجر",
+          "ownDelivery": "أوصّل بنفسي في منطقتي",
+          "dashboard": "الناقل، المناطق، المهلة"
+        },
+        "privacy": {
+          "hidden": "حسابات لا تريد رؤيتها",
+          "data": "بياناتي",
+          "delete": "حذف حسابي",
+          "showNumber": "إظهار الرقم المهني دون نقرة",
+          "questions": "أسئلة علنية على منتجاتي",
+          "close": "إغلاق المتجر"
+        },
+        "notifications": {
+          "daily": "ملخص كل صباح"
+        }
+      },
+      "shop": {
+        "failed": "لم ينجح ذلك. أعد المحاولة.",
+        "number": {
+          "k": "الرقم المهني",
+          "sub": "الرقم الوحيد الظاهر على صفحتك. يراه المشترون.",
+          "none": "لا شيء",
+          "change": "تغيير",
+          "new": "الرقم الجديد",
+          "code": "الرمز المستلم عبر SMS",
+          "send": "إرسال الرمز",
+          "confirm": "تأكيد",
+          "hint": "تصل رسالة تأكيد إلى الرقم الجديد. يحل محل القديم على صفحتك.",
+          "failed": "لم ينجح ذلك. تحقق من الرقم أو الرمز."
+        },
+        "name": {
+          "k": "اسم المتجر",
+          "sub": "«{name}». الاسم الجديد يتطلب تحققًا جديدًا من حساباتك.",
+          "lock": "تحقق"
+        },
+        "verified": {
+          "k": "التحقق من المتجر",
+          "social": "متحقق منه: أثبت ذلك رمز وُضع على صفحته في مكان آخر.",
+          "here": "متحقق منه على TrustLinkTN: رقمه وبريده مؤكدان."
+        },
+        "sells": {
+          "k": "ما تبيعه",
+          "none": "لا منتج منشور حاليًا.",
+          "go": "منتجاتك"
+        },
+        "pause": {
+          "k": "إيقاف المتجر مؤقتًا",
+          "off": "عطلة، جرد: لا أحد يستطيع الطلب أثناء الإيقاف.",
+          "on": "متوقف منذ {since}: تبقى منتجاتك ظاهرة، لكن لا يمكن الطلب."
+        },
+        "page": {
+          "k": "صفحة المتجر",
+          "sub": "الغلاف، النبذة، التخطيط، اللون.",
+          "go": "فتح"
+        },
+        "rules": {
+          "k": "قواعد البيع والردود الجاهزة",
+          "sub": "في «متجري»، تبويب الإعدادات.",
+          "go": "فتح"
+        }
+      },
+      "selling": {
+        "pickup": {
+          "k": "الاستلام من المتجر",
+          "sub": "يأتي المشتري لأخذ طلبه ويدفع في المكان."
+        },
+        "own_delivery": {
+          "k": "أوصّل بنفسي في منطقتي",
+          "sub": "الولايات الأخرى تمر عبر الناقل."
+        },
+        "dashboard": {
+          "k": "يُضبط في «متجري»",
+          "sub": "الناقل، المناطق والرسوم، مهلة التحضير، الردود الجاهزة.",
+          "go": "فتح"
+        }
+      },
+      "notifications": {
+        "daily": {
+          "k": "ملخص كل صباح",
+          "sub": "على الساعة 8: الطلبات للتأكيد، الأسئلة، المخزون المنخفض."
+        }
+      },
+      "privacy": {
+        "hidden": {
+          "k": "حسابات لا تريد رؤيتها",
+          "sub": "منشوراتهم وتعليقاتهم. لا شيء آخر يتغير: لا نزاع ولا بلاغ.",
+          "none": "لا شيء",
+          "count": "{n, plural, one {# حساب} other {# حسابات}}",
+          "ph": "@الاسم",
+          "add": "عدم الرؤية",
+          "remove": "إظهار @{name} مجددًا",
+          "failed": "تعذّر إضافة هذا الحساب."
+        },
+        "data": {
+          "k": "بياناتي",
+          "sub": "نسخة من كل ما نحتفظ به عنك.",
+          "subStore": "منتجاتك، طلباتك، رسائلك: نسخة من كل شيء.",
+          "ready": "جاهز: كل ما نحتفظ به عنك في ملف واحد، حتى {until}.",
+          "queued": "قيد التحضير…",
+          "download": "تنزيل",
+          "ask": "تحضير نسخة",
+          "again": "إعادة المحاولة",
+          "failed": "تعذّر طلب النسخة."
+        },
+        "danger": {
+          "zone": "منطقة حساسة",
+          "failed": "لم ينجح ذلك. أعد المحاولة.",
+          "buyer": {
+            "k": "حذف حسابي",
+            "sub": "يُمحى ملفك ومنشوراتك وعناوينك. تبقى نزاعاتك وأدلتها دون اسمك: قطعة من نزاع لا تُحذف.",
+            "btn": "حذف…",
+            "ph": "اكتب اسمك المستعار للتأكيد",
+            "password": "كلمة المرور",
+            "go": "حذف نهائي",
+            "note": "لديك 14 يومًا لتغيير رأيك: سجّل الدخول مجددًا ويعود الحساب."
+          },
+          "store": {
+            "k": "إغلاق المتجر",
+            "sub": "لا تعود منتجاتك معروضة للبيع ويجب إنهاء الطلبات الجارية. تبقى بطاقة الوقائع والآراء والنزاعات ظاهرة: لا تُحذف.",
+            "btn": "إغلاق…",
+            "ph": "اكتب اسم المتجر للتأكيد",
+            "code": "الرمز المستلم عبر SMS",
+            "sendCode": "استلام الرمز",
+            "go": "إغلاق المتجر",
+            "note": "يمكنك إعادة فتحه خلال 30 يومًا. سيُطلب منك رمز SMS."
+          },
+          "closed": {
+            "k": "المتجر مغلق",
+            "sub": "يمكنك إعادة فتحه حتى {until}.",
+            "over": "انتهت مهلة إعادة الفتح.",
+            "reopen": "إعادة فتح المتجر"
+          }
+        },
+        "store": {
+          "show_phone_without_click": {
+            "k": "إظهار الرقم المهني دون نقرة",
+            "sub": "وإلا يظهر عند النقر على «إظهار الرقم»."
+          },
+          "public_questions": {
+            "k": "أسئلة علنية على منتجاتي",
+            "sub": "يمكن للجميع طرح سؤال تحت المنتج. وإلا يصلك السؤال بشكل خاص."
+          },
+          "facts": {
+            "k": "بطاقة الوقائع",
+            "sub": "الطلبات، «كما في الصورة»، التقييم، النزاعات.",
+            "lock": "ظاهرة دائمًا"
+          },
+          "followers": {
+            "k": "عدد المتابعين",
+            "sub": "العدد علني. قائمة الأسماء ليست كذلك.",
+            "lock": "دائمًا هكذا"
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "wrong_password": "ليست كلمة المرور الصحيحة.",
+        "nickname_mismatch": "ليس اسمك المستعار.",
+        "name_mismatch": "ليس اسم المتجر.",
+        "store_must_close_first": "أغلق متجرك أولًا.",
+        "orders_in_progress": "هناك طلب جارٍ: انتظر انتهاءه.",
+        "export_too_soon": "طُلبت نسخة اليوم بالفعل.",
+        "too_many_hidden": "بلغت الحد الأقصى للحسابات المخفية.",
+        "cannot_hide_self": "لا يمكنك إخفاء نفسك.",
+        "reopen_window_over": "انتهت مهلة إعادة فتح المتجر.",
+        "store_paused": "هذا المتجر متوقف مؤقتًا: لا يمكن الطلب الآن.",
+        "store_closed": "هذا المتجر مغلق.",
+        "store_not_open": "المتجر غير مفتوح.",
+        "store_not_paused": "المتجر غير متوقف.",
+        "public_questions_off": "هذا المتجر يستقبل الأسئلة بشكل خاص.",
+        "phone_account_deleted": "كان هذا الرقم لحساب محذوف. تواصل مع مشرف.",
+        "delivery_not_set": "اضبط التوصيل أولًا في «متجري»."
+      }
+    }
+  },
+  "en": {
+    "settings": {
+      "sections": {
+        "shop": {
+          "title": "Store",
+          "sub": "Your verification, your number, your shop window."
+        },
+        "selling": {
+          "title": "Selling and delivery",
+          "sub": "Your store addresses, and what is set in \"My store\"."
+        }
+      },
+      "lines": {
+        "shop": {
+          "proNumber": "Business number",
+          "name": "Store name",
+          "sells": "What you sell",
+          "pause": "Pause the store",
+          "page": "The store page"
+        },
+        "selling": {
+          "pickup": "Pick-up at the store",
+          "ownDelivery": "I deliver myself in my area",
+          "dashboard": "Carrier, zones, delay"
+        },
+        "privacy": {
+          "hidden": "Accounts you no longer want to see",
+          "data": "My data",
+          "delete": "Delete my account",
+          "showNumber": "Show the business number without a click",
+          "questions": "Public questions on my products",
+          "close": "Close the store"
+        },
+        "notifications": {
+          "daily": "A summary every morning"
+        }
+      },
+      "shop": {
+        "failed": "That did not work. Try again.",
+        "number": {
+          "k": "Business number",
+          "sub": "The only number shown on your page. Buyers see it.",
+          "none": "none",
+          "change": "Change",
+          "new": "New number",
+          "code": "Code received by SMS",
+          "send": "Send the code",
+          "confirm": "Confirm",
+          "hint": "A confirmation SMS goes to the new number. It replaces the old one on your page.",
+          "failed": "That did not work. Check the number or the code."
+        },
+        "name": {
+          "k": "Store name",
+          "sub": "\"{name}\". A new name needs a new verification of your accounts.",
+          "lock": "verification"
+        },
+        "verified": {
+          "k": "Store verification",
+          "social": "Verified: a code placed on its page elsewhere proved it.",
+          "here": "Verified on TrustLinkTN: its number and e-mail are confirmed."
+        },
+        "sells": {
+          "k": "What you sell",
+          "none": "No product published yet.",
+          "go": "Your products"
+        },
+        "pause": {
+          "k": "Pause the store",
+          "off": "Holidays, stocktaking: nobody can order during the pause.",
+          "on": "Paused since {since}: your products stay visible, but nobody can order."
+        },
+        "page": {
+          "k": "The store page",
+          "sub": "Cover, bio, layout, tint.",
+          "go": "Open"
+        },
+        "rules": {
+          "k": "Selling rules and ready replies",
+          "sub": "In \"My store\", Settings tab.",
+          "go": "Open"
+        }
+      },
+      "selling": {
+        "pickup": {
+          "k": "Pick-up at the store",
+          "sub": "The buyer comes to collect the order, and pays there."
+        },
+        "own_delivery": {
+          "k": "I deliver myself in my area",
+          "sub": "The other governorates go through the carrier."
+        },
+        "dashboard": {
+          "k": "Set in \"My store\"",
+          "sub": "Carrier, zones and fees, preparation delay, ready replies.",
+          "go": "Open"
+        }
+      },
+      "notifications": {
+        "daily": {
+          "k": "A summary every morning",
+          "sub": "At 8: orders to confirm, questions, low stock."
+        }
+      },
+      "privacy": {
+        "hidden": {
+          "k": "Accounts you no longer want to see",
+          "sub": "Their posts and their comments. Nothing else changes: no dispute, no report.",
+          "none": "none",
+          "count": "{n, plural, one {# account} other {# accounts}}",
+          "ph": "@nickname",
+          "add": "Stop seeing",
+          "remove": "See @{name} again",
+          "failed": "This account could not be added."
+        },
+        "data": {
+          "k": "My data",
+          "sub": "A copy of everything we keep about you.",
+          "subStore": "Your products, your orders, your messages: a copy of everything.",
+          "ready": "Ready: everything we keep about you, in one file, until {until}.",
+          "queued": "being prepared…",
+          "download": "Download",
+          "ask": "Prepare a copy",
+          "again": "Try again",
+          "failed": "The copy could not be requested."
+        },
+        "danger": {
+          "zone": "Sensitive zone",
+          "failed": "That did not work. Try again.",
+          "buyer": {
+            "k": "Delete my account",
+            "sub": "Your profile, your posts and your addresses are erased. Your disputes and their proof stay, without your name: a piece of a dispute is never deleted.",
+            "btn": "Delete…",
+            "ph": "Type your nickname to confirm",
+            "password": "Your password",
+            "go": "Delete for good",
+            "note": "You have 14 days to change your mind: sign in again, and the account comes back."
+          },
+          "store": {
+            "k": "Close the store",
+            "sub": "Your products are no longer for sale and orders in progress must be finished. The facts record, reviews and disputes stay visible: they are never deleted.",
+            "btn": "Close…",
+            "ph": "Type the store name to confirm",
+            "code": "Code received by SMS",
+            "sendCode": "Get the code",
+            "go": "Close the store",
+            "note": "You can reopen it for 30 days. An SMS code will be asked."
+          },
+          "closed": {
+            "k": "The store is closed",
+            "sub": "You can reopen it until {until}.",
+            "over": "The time to reopen it has passed.",
+            "reopen": "Reopen the store"
+          }
+        },
+        "store": {
+          "show_phone_without_click": {
+            "k": "Show the business number without a click",
+            "sub": "Otherwise it shows when someone clicks \"Show the number\"."
+          },
+          "public_questions": {
+            "k": "Public questions on my products",
+            "sub": "Anyone can ask a question under a product. Otherwise the question reaches you privately."
+          },
+          "facts": {
+            "k": "The facts record",
+            "sub": "Orders, \"as pictured\", rating, disputes.",
+            "lock": "always shown"
+          },
+          "followers": {
+            "k": "The number of followers",
+            "sub": "The number is public. The list of names is not.",
+            "lock": "always so"
+          }
+        }
+      }
+    },
+    "errors": {
+      "codes": {
+        "wrong_password": "That is not the right password.",
+        "nickname_mismatch": "That is not your nickname.",
+        "name_mismatch": "That is not the store's name.",
+        "store_must_close_first": "Close your store first.",
+        "orders_in_progress": "An order is in progress: wait until it is finished.",
+        "export_too_soon": "A copy was already requested today.",
+        "too_many_hidden": "You reached the maximum of hidden accounts.",
+        "cannot_hide_self": "You cannot hide yourself.",
+        "reopen_window_over": "The time to reopen the store has passed.",
+        "store_paused": "This store is paused: nobody can order for now.",
+        "store_closed": "This store is closed.",
+        "store_not_open": "The store is not open.",
+        "store_not_paused": "The store is not paused.",
+        "public_questions_off": "This store takes questions privately.",
+        "phone_account_deleted": "This number belonged to a deleted account. Contact a moderator.",
+        "delivery_not_set": "Set the delivery first in \"My store\"."
+      }
+    }
+  }
+}

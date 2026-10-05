@@ -1,20 +1,29 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
-from app.api.deps import CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
+from app.api.deps import AppSettings, CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
 from app.api.v1.evidence import EvidenceOut
 from app.core.crypto import get_crypto
 from app.models.claims import Claim, ClaimEntry
+from app.models.commerce import Order
+from app.models.credibility import Appeal
 from app.models.users import User
+from app.services import claim_views
 from app.services.auth import ForbiddenError
+from app.services.claim_drafts import ClaimDraftService
+from app.services.claim_views import Seen
 from app.services.claims import ClaimDetail, ClaimsService, content_hidden_for, hidden_title
+from app.services.market_orders.order_record import attach_order_record
 from app.services.moderation import final_review_pending
+from app.services.public_disputes import PublicDisputes, public_state
 from app.services.redaction import EvidenceViewer
+from app.services.settings import get_setting
 from app.services.threads import ThreadService
 
 router = APIRouter(prefix="/api/v1", tags=["claims"])
@@ -108,6 +117,11 @@ class ClaimIn(BaseModel):
     related_claim_id: uuid.UUID | None = Field(
         default=None, description="another claim about the same incident"
     )
+    draft_id: uuid.UUID | None = Field(
+        default=None,
+        description="the draft this claim was written from (`PUT /me/claim-drafts/{id}`): it is "
+        "deleted once the claim is filed; an unknown id changes nothing",
+    )
 
 
 class ClaimSummaryOut(BaseModel):
@@ -133,6 +147,15 @@ class ClaimSummaryOut(BaseModel):
     # final_review_pending, a moderator still does the final review. The app words it.
     fast_tracked: bool = False
     final_review_pending: bool = False
+    # The public state (describes the evidence): unverified ("Non vérifié": every required
+    # automatic check passed), final_review ("Revue finale": the AI fast-track), verified
+    # ("Vérifié par un modérateur"); null = private (not published yet, pulled back,
+    # dismissed). Only verified counts in a store's level.
+    public_state: Literal["unverified", "final_review", "verified"] | None = None
+    # A dispute against a store or a delivery company that is a public thread: its public
+    # code (GET /public/disputes/{case_number}); null otherwise (people, numbers, buyers,
+    # delivery agents stay private).
+    case_number: str | None = None
 
     @classmethod
     def of(cls, c: Claim, hide_content: bool = False) -> "ClaimSummaryOut":
@@ -155,7 +178,52 @@ class ClaimSummaryOut(BaseModel):
             content_hidden=hide_content,
             fast_tracked=c.fast_tracked_at is not None,
             final_review_pending=final_review_pending(c),
+            public_state=public_state(c),
+            case_number=c.case_number if public_state(c) else None,
         )
+
+
+class ClaimSeenOut(BaseModel):
+    """What the reader last saw (CLM-5). Only on the reader's own lists and threads."""
+
+    moved: bool = Field(
+        default=False,
+        description="the other side or the platform did something since the reader's last look "
+        "(an entry, a settlement proposal, an outcome, an approval); the reader's own moves never "
+        "count; a claim about you that you never opened counts as moved",
+    )
+    seen_at: datetime | None = Field(
+        default=None,
+        description="the reader's last look at the thread (`POST /claims/{claim_id}/seen`); "
+        "null = never",
+    )
+
+
+class MyClaimOut(ClaimSummaryOut, ClaimSeenOut):
+    """A claim in my lists (`GET /me/claims`, `GET /me/claims-against`)."""
+
+    @classmethod
+    def mine(cls, c: Claim, seen: Seen | None, hide_content: bool = False) -> "MyClaimOut":
+        base = ClaimSummaryOut.of(c, hide_content=hide_content).model_dump()
+        return cls(
+            **base,
+            moved=seen.moved if seen else False,
+            seen_at=seen.seen_at if seen else None,
+        )
+
+
+class OpenDisputeOut(BaseModel):
+    """Your other claim on the same target that is still open (CLM-1: said, never blocked: it may
+    be another order or another problem)."""
+
+    claim_id: uuid.UUID
+    case_number: str | None = Field(
+        description="its public code when it is a public dispute (GET /public/disputes/{case})"
+    )
+
+    @classmethod
+    def of(cls, c: Claim) -> "OpenDisputeOut":
+        return cls(claim_id=c.id, case_number=c.case_number if public_state(c) else None)
 
 
 class EntryOut(BaseModel):
@@ -163,6 +231,12 @@ class EntryOut(BaseModel):
     role: str
     entry_type: str
     round: int
+    # Computed from the order of the entries (services/turns.py): the turn the entry belongs
+    # to ("TOUR n"; 0 = the claim's own turn) and what kind of entry it is: opening (the
+    # claim), reply (it passed the turn), ajout (the one more entry of its turn) or review
+    # (an answer to a moderator's request for evidence). Null on a staff note.
+    turn: int | None = None
+    slot: str | None = Field(default=None, description="opening | reply | ajout | review")
     text: str
     status: str
     created_at: datetime
@@ -175,13 +249,17 @@ class EntryOut(BaseModel):
         evidence,
         viewer_id: uuid.UUID | None = None,
         viewer: EvidenceViewer | None = None,
+        slot: tuple[int, str] | None = None,
     ) -> "EntryOut":
-        """viewer: who is looking (sets each file's `viewable`, same rule as the view link)."""
+        """viewer: who is looking (sets each file's `viewable`, same rule as the view link).
+        slot: (turn, slot) of the entry, from the thread's turns."""
         return cls(
             id=e.id,
             role=e.role,
             entry_type=e.entry_type,
             round=e.round,
+            turn=slot[0] if slot else None,
+            slot=slot[1] if slot else None,
             text=e.text,
             status=e.status,
             created_at=e.created_at,
@@ -200,7 +278,46 @@ class OpenResolutionOut(BaseModel):
     proposed_role: str
     note: str | None
     created_at: datetime
-    can_answer: bool  # the viewer is on the other side: show Accept / Decline
+    # The viewer is on the other side and the claim is open: show Accept / Decline
+    # (`POST /claims/{id}/resolutions/{rid}/accept` / `.../decline`).
+    can_answer: bool
+    # The viewer's own side proposed it: they may take it back (same `.../decline`).
+    can_withdraw: bool = False
+
+
+class TurnOut(BaseModel):
+    """Whose turn it is in the thread, until when, and what the viewer can write now.
+    The page shows exactly this: it decides nothing itself (services/turns.py)."""
+
+    state: str = Field(
+        description="in_review (not open yet) | open | limit_reached (every turn used: a "
+        "moderator decides) | closed"
+    )
+    holder: str | None = Field(
+        description="claimant | respondent: whose turn it is (only while open)"
+    )
+    number: int | None = Field(description="the turn the holder is on (1 = the first answer)")
+    turns_per_side: int = Field(description="setting thread_max_rounds_per_side")
+    turns_used: dict[str, int] = Field(description="replies taken so far: claimant, respondent")
+    entries_per_turn: int = Field(description="2: the reply and one ajout")
+    started_at: datetime | None = Field(description="when the holder's turn started")
+    deadline: datetime | None = Field(
+        description="until when the holder should write (a late turn is not locked: a "
+        "moderator is told)"
+    )
+    overdue: bool
+    can_write: bool = Field(
+        description="the viewer holds the turn: they may post `allowed_entry_types[0]` (also "
+        "an answer to a moderator's evidence request, or a late response)"
+    )
+    can_add: bool = Field(
+        description="the viewer may post their ajout now (entry type `correction`, once per "
+        "turn, usable while it is the other side's turn)"
+    )
+    next_entry: int | None = Field(
+        description="1 = the viewer's next entry is the reply, 2 = the ajout, null = none"
+    )
+    late_reply: bool = Field(description="writing now reopens a claim closed as Not answered")
 
 
 class MoreEvidenceOut(BaseModel):
@@ -215,11 +332,21 @@ class TimelineEventOut(BaseModel):
     event: str
 
 
-class ClaimDetailOut(ClaimSummaryOut):
+class ClaimTargetOut(BaseModel):
+    """The reported store or delivery company, as the public sees it."""
+
+    kind: Literal["store", "company"]
+    name: str
+    platform: str | None
+    slug: str | None = Field(description="the store's page on TrustLinkTN (/stores/<slug>)")
+    owner_verified: bool
+
+
+class ClaimDetailOut(ClaimSummaryOut, ClaimSeenOut):
     viewer_role: str = Field(description="claimant | respondent | staff")
     timeline: list[TimelineEventOut] | None
     related_claim_id: uuid.UUID | None
-    response_deadline: datetime | None  # by when the respondent should answer
+    response_deadline: datetime | None  # by when the respondent should answer (first turn)
     outcome_reason: str | None  # the moderator's written reason (moderator outcomes)
     outcome_set_at: datetime | None
     open_resolution: OpenResolutionOut | None
@@ -227,7 +354,18 @@ class ClaimDetailOut(ClaimSummaryOut):
     # What the viewer can do now (the thread rules, so the app shows the right buttons).
     allowed_entry_types: list[str]
     can_propose_resolution: bool
+    turn: TurnOut
     entries: list[EntryOut]
+    # A public dispute: texts that stay private because they use a label word (facts only:
+    # "arnaqueur"...). The title, and these entries; the rest of the thread is public.
+    public_title_withheld: bool = False
+    public_withheld_entry_ids: list[uuid.UUID] = []
+    # GET /claims/{id} only. The reported store or delivery company (null for a person, a
+    # number, a buyer or an agent: those stay private and are not named here).
+    target: ClaimTargetOut | None = None
+    # A moderator's outcome: until when a party may appeal, and whether the viewer did.
+    appeal_until: datetime | None = None
+    appealed: bool = False
 
     @classmethod
     def of_detail(cls, d: ClaimDetail, viewer_id: uuid.UUID | None = None) -> "ClaimDetailOut":
@@ -258,38 +396,69 @@ class ClaimDetailOut(ClaimSummaryOut):
                 proposed_role=r.proposed_role,
                 note=r.note,
                 created_at=r.created_at,
-                can_answer=d.viewer_role in ("claimant", "respondent")
-                and r.proposed_role != d.viewer_role,
+                can_answer=d.can_answer_proposal,
+                can_withdraw=d.can_withdraw_proposal,
             )
             if r
             else None,
             more_evidence_request=more,
             allowed_entry_types=d.allowed_entry_types,
             can_propose_resolution=d.can_propose,
+            turn=TurnOut.model_validate(d.turn, from_attributes=True),
             entries=[
-                EntryOut.of(e, d.evidence.get(e.id, []), viewer_id, evidence_viewer)
+                EntryOut.of(
+                    e, d.evidence.get(e.id, []), viewer_id, evidence_viewer, d.entry_slots.get(e.id)
+                )
                 for e in d.entries
             ],
+            public_title_withheld=d.public_title_withheld,
+            public_withheld_entry_ids=d.public_withheld_entry_ids,
         )
+
+
+class ClaimFiledOut(ClaimDetailOut):
+    """The answer to `POST /claims`: the new thread, and what to say about an open dispute."""
+
+    open_dispute: OpenDisputeOut | None = Field(
+        default=None,
+        description="you already have another open claim on the same target (another order or "
+        "another day): said, never blocked (CLM-1); null = none",
+    )
 
 
 @router.post(
     "/claims",
-    response_model=ClaimDetailOut,
+    response_model=ClaimFiledOut,
     status_code=status.HTTP_201_CREATED,
     summary="File a claim",
 )
-async def file_claim(body: ClaimIn, user: CurrentUser, svc: Service) -> ClaimDetailOut:
+async def file_claim(
+    body: ClaimIn, request: Request, settings: AppSettings, user: CurrentUser, svc: Service
+) -> ClaimFiledOut:
     """Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs
-    evidence. Returns the new thread; it goes live as "under review" (count + type
-    only) until a moderator reviews it.
+    evidence. Returns the new thread. Every claim starts private (`public_state` null):
+    the automatic checks publish it when every required check passed ("Non vérifié" /
+    "Revue finale"), otherwise a moderator does ("Vérifié par un modérateur"). A claim
+    against a store or a delivery company then becomes a public thread, masked (preview
+    the public text first: `POST /claims/public-preview`).
 
-    Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you
-    already have an open claim on this target), `422 missing_evidence`,
-    `evidence_invalid`, `too_much_evidence`, `invalid_type`, `invalid_direction`,
-    `invalid_platform`, `invalid_target`, `invalid_identifier`, `invalid_carrier`,
-    `invalid_reporter`, `invalid_date`, `invalid_timeline`, `invalid_order`,
-    `invalid_related`, `self_claim`; `429 rate_limited`."""
+    A claim about a Marché order you bought (`order_id`) also gets the order's record, made by the
+    server (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking
+    number), attached to its first entry as evidence of kind `order_record`; the claim still needs
+    its own photo.
+
+    Another claim of yours on the same target that is still open does not stop this one (it
+    may be another order or another problem): the answer carries it as `open_dispute`. Only a
+    real double (the same incident day and the same order) is refused. With `draft_id` the
+    draft this claim was written from is deleted.
+
+    Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already
+    have an open claim about this same incident: same day, same order), `422
+    missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
+    claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,
+    `invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,
+    `invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,
+    `invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`."""
     claim = await svc.file_claim(
         user,
         title=body.title,
@@ -309,8 +478,57 @@ async def file_claim(body: ClaimIn, user: CurrentUser, svc: Service) -> ClaimDet
         timeline=[e.model_dump(mode="json") for e in body.timeline] if body.timeline else None,
         related_claim_id=body.related_claim_id,
     )
+    if body.order_id is not None and (order := await svc.s.get(Order, body.order_id)) is not None:
+        await attach_order_record(
+            svc.s, request.app.state.s3, settings.s3_bucket_evidence, claim, order, user
+        )
+    await ClaimDraftService(svc.s, get_crypto()).close_after_filing(user.id, body.draft_id)
+    open_claim = await svc.open_dispute_besides(claim)
     await svc.s.commit()
-    return ClaimDetailOut.of_detail(await svc.detail(user, claim.id), user.id)
+    out = ClaimFiledOut.of_detail(await svc.detail(user, claim.id), user.id)
+    out.open_dispute = OpenDisputeOut.of(open_claim) if open_claim else None
+    return out
+
+
+class OpenCheckIn(BaseModel):
+    target: TargetIn
+    incident_date: date | None = Field(
+        default=None, description="with it, `duplicate` says whether this would be a real double"
+    )
+    order_id: uuid.UUID | None = None
+
+
+class OpenCheckOut(BaseModel):
+    open_dispute: OpenDisputeOut | None = Field(
+        description="your open claim on this target (the newest), null = none"
+    )
+    duplicate: bool = Field(
+        description="filing with this incident day and order would be refused (409 duplicate_claim)"
+    )
+
+
+@router.post(
+    "/claims/open-check",
+    response_model=OpenCheckOut,
+    summary="Do I already have an open claim on this target?",
+)
+async def check_open_claim(body: OpenCheckIn, user: CurrentUser, svc: Service) -> OpenCheckOut:
+    """Signed in. The claim window's notice, before sending: your own open claim on this target
+    (CLM-1: said, never blocked). Only your own claims are looked at; nothing is created, the
+    target is never named in the answer.
+
+    Errors: `422 invalid_identifier` (the number or the link can't be read)."""
+    open_claim, double = await svc.check_open_on_target(
+        user,
+        body.target.type,
+        body.target.value,
+        body.target.provider,
+        body.incident_date,
+        body.order_id,
+    )
+    return OpenCheckOut(
+        open_dispute=OpenDisputeOut.of(open_claim) if open_claim else None, duplicate=double
+    )
 
 
 def _suspended_check(user: User, role: str, allowed: tuple[str, ...]) -> None:
@@ -329,36 +547,135 @@ async def get_claim(
     `can_propose_resolution`). Before moderation the respondent sees that a claim exists,
     not its content (`content_hidden`).
 
+    `moved` / `seen_at`: what changed since the viewer's last look (this call does not mark it
+    seen: `POST /claims/{claim_id}/seen` does).
+
     Errors: `404 not_found` (unknown or not a party), `403 account_inactive`."""
     d = await svc.detail(user, claim_id)
     _suspended_check(user, d.viewer_role, ("claimant", "respondent"))
-    return ClaimDetailOut.of_detail(d, user.id)
+    out = ClaimDetailOut.of_detail(d, user.id)
+    c = d.claim
+    if d.viewer_role in ("claimant", "respondent"):
+        seen = (await claim_views.seen_states(svc.s, user, [(c, d.viewer_role)]))[c.id]
+        out.moved, out.seen_at = seen.moved, seen.seen_at
+    respondent = await PublicDisputes(svc.s, get_crypto()).respondent_of(c)
+    if respondent is not None:
+        out.target = ClaimTargetOut(
+            kind=respondent.kind,
+            name=respondent.name,
+            platform=respondent.platform,
+            slug=respondent.slug,
+            owner_verified=respondent.owner_verified,
+        )
+    if c.status in ("closed_by_moderation", "removed_by_moderation") and c.outcome_set_at:
+        days = int(await get_setting(svc.s, "appeal_window_days"))
+        out.appeal_until = c.outcome_set_at + timedelta(days=days)
+        out.appealed = (
+            await svc.s.scalar(
+                select(Appeal.id).where(
+                    Appeal.target_type == "claim_outcome",
+                    Appeal.target_id == c.id,
+                    Appeal.appellant_id == user.id,
+                    Appeal.created_at >= c.outcome_set_at,
+                )
+            )
+        ) is not None
+    return out
 
 
-@router.get("/me/claims", response_model=list[ClaimSummaryOut], summary="Claims I filed")
-async def list_my_claims(user: CurrentUserAllowSuspended, svc: Service) -> list[ClaimSummaryOut]:
+@router.get("/me/claims", response_model=list[MyClaimOut], summary="Claims I filed")
+async def list_my_claims(user: CurrentUserAllowSuspended, svc: Service) -> list[MyClaimOut]:
     """Signed-in user (a suspended account too). Returns the claims you filed, as
-    summaries (open one with `getClaim`)."""
-    return [ClaimSummaryOut.of(c) for c in await svc.filed_by(user)]
+    summaries (open one with `getClaim`), each with `moved` since your last look and
+    `seen_at` (CLM-5)."""
+    claims = await svc.filed_by(user)
+    seen = await claim_views.seen_states(svc.s, user, [(c, "claimant") for c in claims])
+    return [MyClaimOut.mine(c, seen.get(c.id)) for c in claims]
 
 
-@router.get("/me/claims-against", response_model=list[ClaimSummaryOut], summary="Claims about me")
-async def list_claims_against_me(
-    user: CurrentUserAllowSuspended, svc: Service
-) -> list[ClaimSummaryOut]:
+@router.get("/me/claims-against", response_model=list[MyClaimOut], summary="Claims about me")
+async def list_claims_against_me(user: CurrentUserAllowSuspended, svc: Service) -> list[MyClaimOut]:
     """Signed-in user (a suspended account too). Self-check: every claim you answer for
     (your number and its wallets, your stores, the delivery companies you represent).
-    Content shows once a moderator made it public (`content_hidden` until then)."""
+    Content shows once a moderator made it public (`content_hidden` until then). `moved`
+    since your last look: a claim about you you never opened counts as moved."""
+    claims = await svc.against(user)
+    seen = await claim_views.seen_states(svc.s, user, [(c, "respondent") for c in claims])
     return [
-        ClaimSummaryOut.of(c, hide_content=content_hidden_for(c, "respondent"))
-        for c in await svc.against(user)
+        MyClaimOut.mine(c, seen.get(c.id), hide_content=content_hidden_for(c, "respondent"))
+        for c in claims
     ]
+
+
+class ClaimCountsOut(BaseModel):
+    """The four numbers of "Mes litiges" (my claims = filed by me + about me, no overlap: a
+    claim is in exactly one of to_answer, open, finished)."""
+
+    to_answer: int = Field(description="À vous: it is your move (the menu badge counts the same)")
+    open: int = Field(description="En cours: still open and not waiting for you")
+    finished: int = Field(description="Terminés: closed, whatever the outcome")
+    drafts: int = Field(description="Brouillons: your claim drafts (GET /me/claim-drafts)")
+    moved_since_visit: int = Field(
+        description="how many of your claims and of the public disputes you follow moved since "
+        "your last look at them"
+    )
+    followed: int = Field(
+        description="the public disputes you follow (GET /me/followed-disputes): Suivis"
+    )
+
+
+@router.get("/me/claims/counts", response_model=ClaimCountsOut, summary="My dispute numbers")
+async def my_claim_counts(user: CurrentUserAllowSuspended, svc: Service) -> ClaimCountsOut:
+    """Signed-in user (a suspended account too). The numbers of the "Mes litiges" tiles:
+    `to_answer` + `open` + `finished` cover every claim you filed or answer for; `drafts` counts
+    your saved drafts; `moved_since_visit` is what "Depuis votre dernière visite" shows.
+
+    Errors: `401 unauthorized`."""
+    c = await claim_views.counts(svc.s, user)
+    return ClaimCountsOut(**vars(c))
+
+
+class SeenAllOut(BaseModel):
+    marked: int = Field(description="how many threads were marked seen")
+    seen_at: datetime
+
+
+@router.post("/me/claims/seen", response_model=SeenAllOut, summary="Mark everything as seen")
+async def mark_all_claims_seen(user: CurrentUserAllowSuspended, svc: Service) -> SeenAllOut:
+    """Signed-in user. "Tout marquer comme vu": every claim you filed or answer for, and every
+    public dispute you follow, counts as seen now (`moved` goes back to false until something
+    new happens). Nothing about the claims themselves changes.
+
+    Errors: `401 unauthorized`."""
+    marked, at = await claim_views.mark_all_seen(svc.s, user)
+    await svc.s.commit()
+    return SeenAllOut(marked=marked, seen_at=at)
+
+
+class SeenOut(BaseModel):
+    claim_id: uuid.UUID
+    seen_at: datetime
+
+
+@router.post("/claims/{claim_id}/seen", response_model=SeenOut, summary="I looked at this claim")
+async def mark_claim_seen(
+    claim_id: uuid.UUID, user: CurrentUserAllowSuspended, svc: Service
+) -> SeenOut:
+    """A party of the claim (a suspended account too). Marks the thread as seen now: opening a
+    row of "Mes litiges" calls it. Only a party has a last look; staff do not.
+
+    Errors: `404 not_found` (unknown or not a party)."""
+    at = await claim_views.mark_seen(svc.s, user, claim_id)
+    await svc.s.commit()
+    return SeenOut(claim_id=claim_id, seen_at=at)
 
 
 class EntryIn(BaseModel):
     entry_type: Literal["response", "rebuttal", "correction"] = Field(
-        description="respondent: response; claimant: rebuttal or correction (the thread's "
-        "`allowed_entry_types` says which one is possible now)"
+        description="the thread's `allowed_entry_types` says which one is possible now: "
+        "response (the reported side's first answer), rebuttal (a later reply, either side) "
+        "or correction (the ajout: the one more entry of your turn, or the answer to a "
+        "moderator's request for evidence)"
     )
     text: str = Field(min_length=10, max_length=2000)
     evidence_ids: list[uuid.UUID] = Field(
@@ -379,12 +696,15 @@ async def add_claim_entry(
     svc: Service,
     redis: RedisDep,
 ) -> ClaimDetailOut:
-    """The claimant or the respondent. Reply in the thread. Each entry needs its own
-    evidence; entries can't be edited. A suspended account keeps its right of reply
-    (respondent side only). Returns the updated thread.
+    """The claimant or the respondent. Reply in the thread; the two sides write in turns
+    (`turn` in the thread says whose turn it is). A reply passes the turn at once and you
+    keep one more entry for that turn (the ajout, `correction`), even while it is the other
+    side's turn. Each entry needs its own evidence; entries can't be edited. A suspended
+    account keeps its right of reply (respondent side only). Returns the updated thread.
 
     Errors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409
-    newer_claim_open`, `400 rounds_exhausted` (no replies left for your side), `422
+    newer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`
+    (you already added to this turn), `400 rounds_exhausted` (every turn used), `422
     invalid_entry_type`, `missing_evidence`, `evidence_invalid`."""
     if user.status != "active":
         _suspended_check(user, (await svc.detail(user, claim_id)).viewer_role, ("respondent",))

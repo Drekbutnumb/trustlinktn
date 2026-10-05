@@ -11,6 +11,9 @@ from app.models.claims import Claim, ClaimResolution, Evidence
 from app.models.images import Notification
 from app.models.ownership import OPEN_CHALLENGE_STATUSES, OwnershipChallenge
 from app.models.system import OutboxJob
+from app.services import turns
+from app.services.catalogue import products as catalogue_products
+from app.services.dispute_notices import notify_followers
 from app.services.inbox import notify_user
 from app.services.outcomes import notify_parties
 from app.services.parties import respondent_user_ids
@@ -66,6 +69,7 @@ async def close_unanswered(session: AsyncSession) -> int:
         await notify_parties(
             session, claim, "claim.outcome", {"claim_id": str(claim.id), "outcome": "unanswered"}
         )
+        await notify_followers(session, claim, "outcome")
     await session.flush()
     return len(claims)
 
@@ -107,6 +111,13 @@ async def remind_deadlines(session: AsyncSession) -> int:
     return sent
 
 
+async def alert_overdue_turns(session: AsyncSession) -> int:
+    """A turn of an answered dispute ran out of time (not the first answer, which closes the
+    claim as "Not answered" above): tell the moderators once. The rules are in
+    services/turns.py. Returns how many notices were added."""
+    return await turns.alert_overdue_turns(session)
+
+
 async def expire_pending_uploads(session: AsyncSession, s3, bucket: str) -> int:
     """Uploads never confirmed within 24h: reject the row, remove any stray object."""
     cutoff = datetime.now(UTC) - PENDING_UPLOAD_TTL
@@ -145,3 +156,21 @@ async def expire_ownership_challenges(session: AsyncSession) -> int:
         challenge.status = "expired"
     await session.flush()
     return len(rows)
+
+
+async def end_promotions(session: AsyncSession) -> int:
+    """Promotions whose end date came: the price goes back to the real one (`promo_ended`).
+    The rules are in services/catalogue/products.py. Returns how many ended."""
+    return await catalogue_products.end_promotions(session)
+
+
+async def release_scheduled_products(session: AsyncSession) -> int:
+    """Scheduled products whose day came go online (`published`). Returns how many."""
+    return await catalogue_products.release_scheduled(session)
+
+
+async def run_catalogue_schedule(session: AsyncSession) -> int:
+    """The catalogue's two periodic jobs in one run (the worker's cron calls this every few
+    minutes): releases first, then ends promotions. Returns how many products changed."""
+    released = await release_scheduled_products(session)
+    return released + await end_promotions(session)

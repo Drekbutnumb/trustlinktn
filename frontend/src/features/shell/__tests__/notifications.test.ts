@@ -37,6 +37,27 @@ describe("viewOf", () => {
       "content.removed",
       "content.restored",
       "content.report_decided",
+      "order.placed",
+      "order.confirmed",
+      "order.declined",
+      "order.shipped",
+      "order.delivered",
+      "order.returned",
+      "order.not_picked_up",
+      "order.expired",
+      "order.auto_received",
+      "order.outcome_shown",
+      "order.cancelled",
+      "order.contested",
+      "product.back_in_stock",
+      "product.approved",
+      "product.refused",
+      "product.removed",
+      "product.comment",
+      "product.reply",
+      "message.new",
+      "ticket.answered",
+      "ticket.status",
     ];
     const sentences = fr.shell.notifications as Record<string, string>;
     for (const kind of kinds) {
@@ -68,6 +89,8 @@ describe("notificationHref", () => {
     expect(notificationHref({ order_id: "o1" })).toBe("/orders/o1");
     expect(notificationHref({ profile_id: "p1", challenge_id: "c1" })).toBe("/setup");
     expect(notificationHref({ post_id: "p1", comment_id: "x" })).toBe("/posts/p1");
+    expect(notificationHref({ product_id: "x1", options: null })).toBe("/products/x1");
+    expect(notificationHref({ conversation_id: "c9" })).toBe("/messages?c=c9");
     expect(notificationHref({ sanction_id: "s1" })).toBeNull();
   });
 });

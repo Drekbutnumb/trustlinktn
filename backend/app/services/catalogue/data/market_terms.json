@@ -1,0 +1,33 @@
+{
+  "_note": "Words the Marché search understands on top of the lookup tables (colour, size and category names in fr / ar / en are read from the database). Derja, Arabizi and a few common spellings. Add words here: no code to change.",
+  "colours": {
+    "black": ["noir", "noire", "k7al", "kahla", "kahal", "أسود", "سوداء"],
+    "white": ["blanc", "blanche", "abyadh", "abiadh", "byedh", "bayda", "أبيض", "بيضاء"],
+    "red": ["rouge", "a7mar", "ahmar", "7amra", "hamra", "أحمر", "حمراء"],
+    "blue": ["bleu", "bleue", "azra9", "azrak", "zar9a", "zarka", "أزرق", "زرقاء"],
+    "green": ["vert", "verte", "5adhra", "khadra", "akhdhar", "khdher", "أخضر", "خضراء"],
+    "pink": ["rose", "wardi", "wardiya", "وردي"],
+    "grey": ["gris", "grise", "rmedi", "ramadi", "رمادي"],
+    "brown": ["marron", "bonni", "benni", "9ahwi", "qahwi", "بني", "قهوي"],
+    "gold": ["dore", "doree", "golden", "dhahabi", "dhahbi", "ذهبي"],
+    "navy": ["marine", "bleu marine", "navy", "كحلي"],
+    "camel": ["camel", "jamali"],
+    "beige": ["beige", "بيج"]
+  },
+  "categories": {
+    "fashion": ["mode", "fashion", "vetement", "vetements", "hwayej", "ملابس", "موضة"],
+    "beauty": ["beaute", "beauty", "soin", "soins", "cosmetique", "cosmetiques", "تجميل", "جمال"],
+    "home": ["meuble", "meubles", "mobilier", "furniture", "أثاث"],
+    "electronics": ["electronique", "electronics", "hightech", "high-tech", "إلكترونيات"],
+    "food_craft": ["alimentation", "food", "أغذية"],
+    "sport": ["sport", "sports", "loisirs", "رياضة"],
+    "kids": ["enfant", "enfants", "jouet", "jouets", "toys", "kids", "أطفال"],
+    "auto": ["auto", "moto", "voiture", "سيارات"],
+    "books": ["livre", "livres", "papeterie", "books", "كتب"]
+  },
+  "stop": [
+    "de", "du", "des", "d", "l", "la", "le", "les", "un", "une", "en", "et", "ou", "pour", "avec",
+    "sans", "a", "au", "aux", "sur", "dans", "the", "for", "with", "and", "of", "in", "to", "dt",
+    "tnd", "dinar", "dinars", "min", "max", "من", "في", "و", "ل", "على", "د.ت"
+  ]
+}

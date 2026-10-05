@@ -164,10 +164,10 @@ export interface LaterLink {
 
 /** "PEUT ATTENDRE": what can be done after opening; words under `setup.steps.later.<id>`. */
 export const LATER_LINKS: readonly LaterLink[] = [
-  { id: "cover", icon: "picture", href: settingsHref("store") },
+  { id: "cover", icon: "picture", href: settingsHref("shop") },
   { id: "replies", icon: "chat", href: dashboardHref("settings") },
-  { id: "businessNumber", icon: "phone", href: settingsHref("store") },
-  { id: "accounts", hereId: "addPage", icon: "chain", href: settingsHref("store") },
+  { id: "businessNumber", icon: "phone", href: settingsHref("shop") },
+  { id: "accounts", hereId: "addPage", icon: "chain", href: settingsHref("shop") },
   { id: "notifications", icon: "bell", href: settingsHref("notifications") },
 ];
 

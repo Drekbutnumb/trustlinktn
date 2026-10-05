@@ -737,7 +737,9 @@ async def test_lookup_only_no_route_lists_reported_people(api, signup, session, 
             names = {p["name"] for p in op.get("parameters", [])}
             assert not names & person_params, (path, names)
     lookup_gets = {path for method, path, _ in ops if method == "GET" and "/lookup" in path}
-    assert lookup_gets == {"/api/v1/lookup/carriers"}  # companies only
+    # Companies, and the scan box's one line for a store link (a number answers 400 not_a_store,
+    # see test_home.py): no GET route answers about a person.
+    assert lookup_gets == {"/api/v1/lookup/carriers", "/api/v1/lookup/store/brief"}
 
     # 2. Staff and internal lists refuse members and stores (and anonymous callers).
     for method, path, op in ops:

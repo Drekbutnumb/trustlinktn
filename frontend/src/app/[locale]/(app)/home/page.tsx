@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
 import { PageTransition } from "@/components/motion";
-import { AppPage } from "@/features/shell";
+import { HomeScreen } from "@/features/home";
 import type { Locale } from "@/i18n/routing";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
@@ -14,17 +15,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /**
- * "Accueil" (docs/design/home-desktop.dc.html). Section 0 of the build plan: the frame only;
- * the two feeds and the right column come with section 3 (build map 2.3).
+ * "Accueil" (docs/design/home-desktop.dc.html, build map 2.3): the public disputes and the
+ * communities, open to guests (a signed-in reader also gets what is due).
  */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "shell.pages" });
-
   return (
     <PageTransition>
-      <AppPage title={t("home")} />
+      <Suspense>
+        <HomeScreen />
+      </Suspense>
     </PageTransition>
   );
 }

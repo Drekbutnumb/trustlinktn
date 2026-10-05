@@ -16,6 +16,7 @@ from app.services.settings import DEFAULTS, DEMO_DEFAULTS, get_setting
 from app.services.trust_score import TrustScoreService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 from tests.db.test_moderation import fast_tracked, staff
+from tests.db.test_public_disputes import published_unverified
 from tests.db.test_threads import approve, reply
 
 STORE = "https://www.facebook.com/fake.store.tn"
@@ -66,8 +67,9 @@ async def test_unknown_store_is_all_zeros(api):
     assert body["link_unresolved"] is False
 
 
-async def test_private_claim_is_invisible(api, signup):
-    headers, _ = await signup(BUYER)  # new account -> private claim
+async def test_private_claim_is_invisible(api, signup, session):
+    headers, user_id = await signup(BUYER)
+    await age(session, user_id)  # every claim starts private, even an old account's
     await file(api, headers, {"type": "profile", "value": STORE})
     assert (await store_lookup(api))["claims_by_buyers"]["under_review"] == 0
 
@@ -76,6 +78,7 @@ async def test_under_review_then_reviewed(api, signup, session):
     headers, user_id = await signup(BUYER)
     await age(session, user_id)
     claim_id = await file(api, headers, {"type": "profile", "value": STORE})
+    await published_unverified(session, claim_id)  # "Non vérifié": counts as under review
 
     body = await store_lookup(api, "fb.com/FAKE.STORE.TN")  # other format, same store
     assert body["claims_by_buyers"]["under_review"] == 1
@@ -84,11 +87,11 @@ async def test_under_review_then_reviewed(api, signup, session):
     assert body["claims_by_buyers"]["by_type"] == {}
     assert body["claims_by_buyers"]["tier"] == "under_review"
 
-    # Moderator approves (step 9 will do this through the dashboard).
+    # A moderator's final review confirms it ("Vérifié": a reviewed claim).
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(str(claim_id)))
-        .values(visibility="public", status="awaiting_response")
+        .values(visibility="public", status="awaiting_response", unverified_published_at=None)
     )
     await session.commit()
     side = (await store_lookup(api))["claims_by_buyers"]
@@ -108,7 +111,9 @@ async def test_under_review_then_reviewed(api, signup, session):
 async def test_claim_on_linked_number_shows_on_store(api, signup, session):
     headers, user_id = await signup(BUYER)
     await age(session, user_id)
-    await file(api, headers, {"type": "phone", "value": SELLER})
+    await published_unverified(
+        session, await file(api, headers, {"type": "phone", "value": SELLER})
+    )
     identity = IdentityService(session, get_crypto())
     phone = await identity.find("phone", SELLER)
     store, _ = await identity.add("profile", STORE)
@@ -141,6 +146,7 @@ async def store_reports_buyer(api, signup, session, verified_stores) -> str:
     )
     r = await api.post("/api/v1/claims", json=body, headers=seller)
     assert r.status_code == 201, r.text
+    await published_unverified(session, r.json()["id"])  # under review (weight 0)
     return r.json()["id"]
 
 
@@ -177,7 +183,7 @@ async def test_store_gets_buyer_report(api, signup, session, verified_stores):
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(str(claim_id)))
-        .values(visibility="public", status="unanswered")
+        .values(visibility="public", status="unanswered", unverified_published_at=None)
     )
     await session.commit()
     report = (await check("+216 22 111 111"))["buyer_report"]
@@ -294,7 +300,9 @@ async def test_share_link_is_flagged_unresolved(api):
 async def test_stale_stored_tier_never_contradicts_the_facts(api, signup, session):
     headers, user_id = await signup(BUYER)
     await age(session, user_id)
-    await file(api, headers, {"type": "profile", "value": STORE})  # under review
+    await published_unverified(
+        session, await file(api, headers, {"type": "profile", "value": STORE})
+    )
     # A row left over from before (e.g. a split moved the claims away).
     identity = IdentityService(session, get_crypto())
     cluster_id = await identity.cluster_id_of((await identity.find("profile", STORE)).id)
@@ -322,6 +330,7 @@ async def test_fast_tracked_claim_shows_under_final_review(api, signup, session)
         await age(session, user_id)
         reporters.append(await file(api, headers, {"type": "profile", "value": STORE}))
     pending, fast = reporters
+    await published_unverified(session, pending)  # "Non vérifié": under review
     await fast_tracked(session, fast)
     body = await store_lookup(api)
     side = body["claims_by_buyers"]
@@ -352,8 +361,6 @@ async def test_fast_tracked_claim_shows_under_final_review(api, signup, session)
     assert body["store"]["reviewed_claims"] == 1
 
     # Pulled back at the final review: gone from the public facts.
-    await fast_tracked(session, pending)
-    assert (await store_lookup(api))["claims_by_buyers"]["under_final_review"] == 1
     r = await api.post(
         f"/api/v1/moderation/claims/{pending}/final-review",
         json={"decision": "pull_back", "reason": "The store in the chat is another one."},

@@ -487,13 +487,15 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
             "profile_id": str(listed.id),
             "following": True,
             "followers": 1,
+            "notify_products": False,
         }
     r = await api.put(f"/api/v1/stores/{listed.id}/follow", headers=dan_h)
     assert r.json()["followers"] == 2
     r = await api.put(f"/api/v1/stores/{listed.id}/follow", headers=bob_h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "own_store"
+    # A store whose owner is not verified cannot be followed (a page here is not needed).
     r = await api.put(f"/api/v1/stores/{reported.id}/follow", headers=alice_h)
-    assert r.status_code == 404
+    assert r.status_code == 422 and r.json()["error"]["code"] == "store_not_verified"
     r = await api.put(f"/api/v1/stores/{listed.id}/follow")
     assert r.status_code == 401
     mine = await all_pages(api, "/api/v1/me/following/stores", alice_h)
@@ -502,7 +504,12 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     r = await api.get(f"/api/v1/stores/{listed.id}/page", headers=bob_h)
     assert r.json()["store"]["viewer"]["is_owner"] is True and r.json()["can_follow"] is False
     r = await api.delete(f"/api/v1/stores/{listed.id}/follow", headers=alice_h)
-    assert r.json() == {"profile_id": str(listed.id), "following": False, "followers": 1}
+    assert r.json() == {
+        "profile_id": str(listed.id),
+        "following": False,
+        "followers": 1,
+        "notify_products": False,
+    }
     assert await all_pages(api, "/api/v1/me/following/stores", alice_h) == []
 
     # Revoking the trust card unlists the store (its posts keep the page reachable).

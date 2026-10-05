@@ -22,7 +22,9 @@ FORM_LIMITS = (
     "evidence_max_image_mb",
     "evidence_max_video_mb",
     "evidence_max_pdf_mb",
+    "claim_min_photos",
     "thread_max_rounds_per_side",
+    "thread_turn_window_days",
     "default_response_window_days",
     "appeal_window_days",
 )

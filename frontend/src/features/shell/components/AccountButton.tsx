@@ -9,6 +9,7 @@ import { logout } from "@/lib/api";
 import { cn, focusRing } from "@/lib/utils";
 
 import { ACCOUNT_ACTIONS, initialOf } from "../data";
+import { useTicketWindow } from "../tickets/TicketWindow";
 
 /** What the account button shows: the public nickname and the kind of account. */
 export interface AccountInfo {
@@ -42,6 +43,7 @@ export function AccountButton({ account }: { account: AccountInfo }) {
   }, []);
   useDismiss(open, close, rootRef);
 
+  const { openTicket } = useTicketWindow();
   const signOut = async () => {
     setBusy(true);
     try {
@@ -127,7 +129,12 @@ export function AccountButton({ account }: { account: AccountInfo }) {
                 key={action.id}
                 role="menuitem"
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => {
+                  if (action.id === "moderator") {
+                    setOpen(false);
+                    openTicket();
+                  } else void signOut();
+                }}
                 disabled={busy}
                 aria-busy={busy || undefined}
                 className={cn(look, "disabled:opacity-60")}

@@ -51,6 +51,21 @@
       "question": {"en": "What came back in the return, and do you have a video of opening the returned parcel?", "fr": "Qu'est-ce qui est revenu dans le retour, et avez-vous une vidéo de l'ouverture du colis retourné ?", "ar": "ماذا رجع في الإرجاع، وهل لديك فيديو لفتح الطرد المُرجَع؟"}
     }
   },
+  "fields": {
+    "_about": "Per fact: the claim-window field it goes to (story | incident_date | amount | platform | carrier | evidence) for the 'missing' answer (codes, never text). An evidence fact is met when one of its evidence kinds is among the uploaded files.",
+    "date": {"field": "incident_date"},
+    "amount": {"field": "amount"},
+    "payment_method": {"field": "story"},
+    "platform": {"field": "platform"},
+    "product": {"field": "story"},
+    "chat_confirmation": {"field": "evidence", "kinds": ["chat_screenshot"]},
+    "received_item": {"field": "evidence", "kinds": ["item_photo", "unboxing_video"]},
+    "other_side_answer": {"field": "story"},
+    "delivery_company": {"field": "carrier"},
+    "tracking": {"field": "evidence", "kinds": ["tracking_screenshot", "delivery_slip", "parcel_label"]},
+    "call_logs": {"field": "evidence", "kinds": ["call_log"]},
+    "returned_parcel": {"field": "story"}
+  },
   "by_type": {
     "different_product": ["date", "amount", "product", "platform", "chat_confirmation", "received_item"],
     "wrong_variant": ["date", "product", "chat_confirmation", "received_item", "amount"],

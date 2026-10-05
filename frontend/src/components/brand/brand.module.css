@@ -396,19 +396,90 @@
     .ledBlink {
       animation: none;
     }
-  
+
     .liveRing {
       opacity: 0.35;
     }
-  
+
     .beam {
       display: none;
     }
-  
+
     .brackets,
     .seg,
     .led {
       transition: none;
     }
   }
+}
+
+/* ProductPhoto: a product photo, or a placeholder in a store tint (the demo has no real photos). */
+.productPhoto {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      120% 90% at 30% 20%,
+      color-mix(in srgb, var(--tl-ph) 85%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(160deg, var(--tl-ph), var(--tl-ph-deep));
+}
+
+.productPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.productPhotoDim {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.productPhotoIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--on-photo);
+  opacity: 0.85;
+}
+
+/* PriceTag: the price on a label with a hole */
+.priceTag {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 5px 12px 5px 18px;
+  border-radius: var(--r-xs);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+}
+
+.priceTag::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--bg);
+  transform: translateY(-50%);
+}
+
+.priceTag small {
+  font-size: 10.5px;
+}
+
+.priceTagSm {
+  padding: 3px 9px 3px 15px;
+  font-size: 13px;
 }

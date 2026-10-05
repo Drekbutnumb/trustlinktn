@@ -35,6 +35,9 @@ function base(overrides: Partial<StoreLookup> = {}): StoreLookup {
     commerce: null,
     store: null,
     link_unresolved: false,
+    reports: [],
+    timeline: [],
+    since_last_check: null,
     ...overrides,
   };
 }
@@ -57,6 +60,8 @@ export const CORROBORATED: StoreLookup = base({
     previous_handles: ["bestdeals.demo"],
     name_changes: 1,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 3,
     answered: 0,
     settled: 0,
@@ -95,6 +100,8 @@ export const UNDER_FINAL_REVIEW: StoreLookup = base({
     previous_handles: [],
     name_changes: 0,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 0,
     answered: 0,
     settled: 0,
@@ -123,6 +130,8 @@ export const RESOLVED: StoreLookup = base({
     previous_handles: [],
     name_changes: 0,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 1,
     answered: 0,
     settled: 1,
@@ -152,6 +161,8 @@ export const DISPUTED: StoreLookup = base({
     previous_handles: [],
     name_changes: 0,
     business_phone: null,
+    profile_id: null,
+    name: null,
     reviewed_claims: 2,
     answered: 2,
     settled: 0,
@@ -168,6 +179,9 @@ export const DISPUTED: StoreLookup = base({
 export const UNRESOLVED: StoreLookup = base({
   display: "tiktok: https://vm.tiktok.com/ZMabc123",
   link_unresolved: true,
+  reports: [],
+  timeline: [],
+  since_last_check: null,
 });
 
 export const REFERENCE: Reference = {

@@ -43,9 +43,7 @@ export const focusRingInset =
   "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-red focus-visible:[box-shadow:0_0_0_6px_color-mix(in_srgb,var(--red)_16%,transparent)]";
 
 /** Combine several React refs (callback or object) into one callback ref. */
-export function composeRefs<T>(
-  ...refs: Array<Ref<T> | undefined | null>
-): RefCallback<T> {
+export function composeRefs<T>(...refs: Array<Ref<T> | undefined | null>): RefCallback<T> {
   return (node) => {
     for (const ref of refs) {
       if (!ref) continue;
