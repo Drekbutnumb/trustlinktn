@@ -3579,6 +3579,34 @@
         "final_review": "Revue finale",
         "verified": "Vérifié par un modérateur"
       }
+    },
+    "row": {
+      "more": "Voir le détail",
+      "less": "Replier",
+      "turn": "vos répliques : {n} sur {of}",
+      "facts": {
+        "amount": "Montant",
+        "date": "Date",
+        "type": "Type",
+        "number": "N°"
+      },
+      "sides": {
+        "you": "Vous",
+        "other": "L'autre partie",
+        "counts": "{n, plural, =0 {rien encore} one {# entrée} other {# entrées}} · {p, plural, =0 {aucune preuve} one {# preuve} other {# preuves}}"
+      },
+      "events": "Derniers événements",
+      "event": {
+        "you": "Vous avez écrit, {p, plural, =0 {sans preuve} one {avec # preuve} other {avec # preuves}}",
+        "other": "L'autre partie a répondu, {p, plural, =0 {sans preuve} one {avec # preuve} other {avec # preuves}}",
+        "mod": "Un modérateur est intervenu"
+      },
+      "proofs": "Preuves · {n}",
+      "yourTurn": "À vous",
+      "replyBefore": "Répliquez avec vos preuves avant {date}. Sans réplique, un modérateur tranche.",
+      "reply": "Répliquer",
+      "openDispute": "Ouvrir le litige",
+      "aboutYouNote": "Un litige sur vous : répondez avec des faits et des preuves."
     }
   },
   "claim": {

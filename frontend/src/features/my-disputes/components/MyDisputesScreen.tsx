@@ -24,6 +24,8 @@ import {
   type ClaimCounts,
   type ClaimDraft,
   type MyClaim,
+  getClaim,
+  type ClaimDetail,
 } from "../api";
 
 type Todo = components["schemas"]["TodoOut"];
@@ -302,46 +304,69 @@ function DisputeRow({
   const due = todo?.deadline ?? null;
   const left = due ? Math.max(0, Date.parse(due) - now) : 0;
   const hours = Math.floor(left / 3_600_000);
+  const [open, setOpen] = useState(false);
+  const who = (row.mine ? claim.target?.name : null) ?? "";
   return (
-    <li>
-      <Link
-        href={disputeHref(claim.id)}
-        className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel px-4 py-3 text-text no-underline hover:border-line-hi"
-        style={todo ? { boxShadow: "inset 3px 0 0 var(--red)" } : undefined}
-        data-testid="my-dispute-row"
-      >
-        <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
-          {claim.moved ? (
-            <span aria-label={t("movedDot")} className="size-1.5 rounded-full bg-red" />
-          ) : null}
-          {claim.type ? types(claim.type as never) : t("untyped")}
-          <span>·</span>
-          {row.mine ? t("byMe") : t("aboutMe")}
-          {row.mine && claim.target?.name ? (
-            // who it is about: a store or a company (a person is never named in a list)
-            <strong className="text-text">· {claim.target.name}</strong>
-          ) : null}
-          {claim.case_number ? <span className="font-mono">· {claim.case_number}</span> : null}
-          <span className="flex-1" />
-          {due ? (
-            <span className="inline-flex h-6 items-center gap-1 rounded-xs bg-warn-bg px-2 font-mono text-[11.5px] font-bold text-warn-text">
-              <Icon name="clock" size={12} strokeWidth={2.4} />
-              {t("left", { d: Math.floor(hours / 24), h: hours % 24 })}
-            </span>
-          ) : null}
+    <li
+      className="overflow-hidden rounded-lg border border-line bg-panel hover:border-line-hi"
+      style={todo ? { boxShadow: "inset 3px 0 0 var(--red)" } : undefined}
+    >
+      <div className="flex items-start gap-3 px-4 py-3">
+        <span
+          aria-hidden
+          className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-tile border border-line bg-panel2 font-mono text-[11px] font-bold"
+        >
+          {who ? initialsOf(who) : "·"}
         </span>
-        <strong className="text-[15.5px]">{claim.title}</strong>
-        <span className="text-[13px] text-text-soft">
-          {todo
-            ? t(`todo.${todo.kind}` as never)
-            : t(
-                `status.${OPEN.has(claim.status) ? claim.status : claim.status === "resolved_by_agreement" ? "resolved" : "closed"}` as never,
-              )}
-          {due
-            ? ` · ${t("before", { date: format.dateTime(new Date(due), { weekday: "short", day: "numeric", month: "short" }) })}`
-            : ""}
-        </span>
-      </Link>
+        <Link
+          href={disputeHref(claim.id)}
+          className="flex min-w-0 flex-1 flex-col gap-1.5 text-text no-underline"
+          data-testid="my-dispute-row"
+        >
+          <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+            {claim.moved ? (
+              <span aria-label={t("movedDot")} className="size-1.5 rounded-full bg-red" />
+            ) : null}
+            {claim.type ? types(claim.type as never) : t("untyped")}
+            <span>·</span>
+            {row.mine ? t("byMe") : t("aboutMe")}
+            {row.mine && claim.target?.name ? (
+              // who it is about: a store or a company (a person is never named in a list)
+              <strong className="text-text">· {claim.target.name}</strong>
+            ) : null}
+            {claim.case_number ? <span className="font-mono">· {claim.case_number}</span> : null}
+            <span className="flex-1" />
+            {due ? (
+              <span className="inline-flex h-6 items-center gap-1 rounded-xs bg-warn-bg px-2 font-mono text-[11.5px] font-bold text-warn-text">
+                <Icon name="clock" size={12} strokeWidth={2.4} />
+                {t("left", { d: Math.floor(hours / 24), h: hours % 24 })}
+              </span>
+            ) : null}
+          </span>
+          <strong className="text-[15.5px]">{claim.title}</strong>
+          <span className="text-[13px] text-text-soft">
+            {todo
+              ? t(`todo.${todo.kind}` as never)
+              : t(
+                  `status.${OPEN.has(claim.status) ? claim.status : claim.status === "resolved_by_agreement" ? "resolved" : "closed"}` as never,
+                )}
+            {due
+              ? ` · ${t("before", { date: format.dateTime(new Date(due), { weekday: "short", day: "numeric", month: "short" }) })}`
+              : ""}
+          </span>
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? t("row.less") : t("row.more")}
+          onClick={() => setOpen((v) => !v)}
+          className="grid size-8 shrink-0 place-items-center rounded-md border-0 bg-transparent text-muted hover:text-text"
+          data-testid="my-dispute-more"
+        >
+          <Icon name="chevronDown" size={16} className={open ? "rotate-180" : undefined} />
+        </button>
+      </div>
+      {open ? <RowDetails claimId={claim.id} mine={row.mine} format={format} now={now} /> : null}
     </li>
   );
 }
@@ -382,5 +407,196 @@ function Followed({ rows }: { rows: FollowedDispute[] | null }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function initialsOf(name: string): string {
+  return name
+    .replace(/^@/, "")
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** A row unfolded (drawing disputes-desktop): its state and turn, the facts, both sides, the last
+ * events, the proofs, and what to do now. Read when unfolded (`GET /claims/{id}`). */
+function RowDetails({
+  claimId,
+  mine,
+  format,
+  now,
+}: {
+  claimId: string;
+  mine: boolean;
+  format: ReturnType<typeof useFormatter>;
+  now: number;
+}) {
+  const t = useTranslations("myDisputes.row");
+  const tiers = useTranslations("myDisputes.followed.state");
+  const types = useTranslations("claimTypes");
+  const [d, setD] = useState<ClaimDetail | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    getClaim(claimId, c.signal).then(setD, () => undefined);
+    return () => c.abort();
+  }, [claimId]);
+  if (!d) return <Skeleton className="mx-4 mb-3 h-24 rounded-md" />;
+  const me = d.viewer_role;
+  const entries = d.entries ?? [];
+  const side = (role: string) => {
+    const own = entries.filter((e) => e.role === role);
+    return { n: own.length, proofs: own.reduce((k, e) => k + (e.evidence?.length ?? 0), 0) };
+  };
+  const other = me === "claimant" ? "respondent" : "claimant";
+  const proofs = entries.flatMap((e) => e.evidence ?? []);
+  const turn = d.turn;
+  const span =
+    turn?.started_at && turn.deadline
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            (now - Date.parse(turn.started_at)) /
+              (Date.parse(turn.deadline) - Date.parse(turn.started_at)),
+          ),
+        )
+      : null;
+  const date = (v: string) => format.dateTime(new Date(v), { day: "2-digit", month: "2-digit" });
+  return (
+    <div className="border-t border-line2 px-4 py-3" data-testid="my-dispute-details">
+      {span != null ? (
+        <span aria-hidden className="mb-3 block h-1 overflow-hidden rounded-bar bg-panel2">
+          <span className="block h-full bg-red" style={{ width: `${Math.round(span * 100)}%` }} />
+        </span>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+        {d.public_state ? (
+          <span className="inline-flex h-6 items-center rounded-xs border border-line px-2 font-bold">
+            {tiers(d.public_state as "unverified")}
+          </span>
+        ) : null}
+        {turn ? (
+          <span className="font-mono text-muted">
+            {t("turn", {
+              n: (turn.turns_used as Record<string, number> | null)?.[me] ?? 0,
+              of: turn.turns_per_side ?? 0,
+            })}
+          </span>
+        ) : null}
+      </div>
+      <dl className="m-0 mt-3 grid grid-cols-4 overflow-hidden rounded-md border border-line2 text-[12.5px] max-[640px]:grid-cols-2">
+        {(
+          [
+            ["amount", d.amount ? `${d.amount} ${d.currency ?? "DT"}` : "—"],
+            ["date", d.incident_date ? date(d.incident_date) : "—"],
+            ["type", d.type ? types(d.type as never) : "—"],
+            ["number", d.case_number ?? "—"],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="border-e border-line2 px-3 py-2 last:border-e-0">
+            <dt className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+              {t(`facts.${k}`)}
+            </dt>
+            <dd className="m-0 mt-0.5 font-mono font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 grid grid-cols-2 gap-3 text-[12.5px]">
+        {(
+          [
+            ["you", me],
+            ["other", other],
+          ] as const
+        ).map(([k, role]) => (
+          <div key={k} className="rounded-md border border-line2 px-3 py-2">
+            <strong className={k === "you" ? "text-red-text" : "text-step-blue"}>
+              {t(`sides.${k}`)}
+            </strong>
+            <span className="block text-muted">
+              {t("sides.counts", { n: side(role).n, p: side(role).proofs })}
+            </span>
+          </div>
+        ))}
+      </div>
+      {entries.length ? (
+        <>
+          <p className="m-0 mt-3 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("events")}
+          </p>
+          <ul className="m-0 mt-1 list-none p-0 text-[12.5px]">
+            {entries
+              .slice(-3)
+              .reverse()
+              .map((e) => (
+                <li key={e.id} className="flex gap-3 py-0.5">
+                  <span className="font-mono text-muted">{date(e.created_at)}</span>
+                  <span>
+                    {t(
+                      e.role === me
+                        ? "event.you"
+                        : e.role === "moderator"
+                          ? "event.mod"
+                          : "event.other",
+                      {
+                        p: e.evidence?.length ?? 0,
+                      },
+                    )}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </>
+      ) : null}
+      {proofs.length ? (
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
+          <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("proofs", { n: proofs.length })}
+          </span>
+          {proofs.slice(0, 8).map((p, i) => (
+            <span
+              key={p.id}
+              className="inline-flex h-7 items-center gap-1 rounded-sm border border-line px-1.5 font-mono text-[10px]"
+            >
+              P{i + 1}
+              <Icon name={p.mime?.startsWith("image/") ? "image" : "clipboard"} size={11} />
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {turn?.can_write && turn.deadline ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-red/50 px-3 py-2.5">
+          <span className="min-w-0 flex-1 text-[13px]">
+            <strong className="block font-mono text-[10.5px] tracking-[0.12em] text-red-text uppercase">
+              {t("yourTurn")}
+            </strong>
+            {t("replyBefore", {
+              date: format.dateTime(new Date(turn.deadline), {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            })}
+          </span>
+          <Link
+            href={disputeHref(claimId)}
+            className="inline-flex h-9 items-center rounded-md bg-red px-3.5 text-[13px] font-bold text-on-red no-underline"
+          >
+            {t("reply")}
+          </Link>
+        </div>
+      ) : (
+        <Link
+          href={disputeHref(claimId)}
+          className="mt-3 inline-block text-[13px] font-bold text-text"
+        >
+          {t("openDispute")} ›
+        </Link>
+      )}
+      {mine ? null : <p className="m-0 mt-2 text-[11.5px] text-muted">{t("aboutYouNote")}</p>}
+    </div>
   );
 }

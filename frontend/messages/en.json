@@ -3579,6 +3579,34 @@
         "final_review": "Final review",
         "verified": "Verified by a moderator"
       }
+    },
+    "row": {
+      "more": "See the details",
+      "less": "Fold",
+      "turn": "your replies: {n} of {of}",
+      "facts": {
+        "amount": "Amount",
+        "date": "Date",
+        "type": "Type",
+        "number": "No."
+      },
+      "sides": {
+        "you": "You",
+        "other": "The other side",
+        "counts": "{n, plural, =0 {nothing yet} one {# entry} other {# entries}} · {p, plural, =0 {no proof} one {# proof} other {# proofs}}"
+      },
+      "events": "Last events",
+      "event": {
+        "you": "You wrote, {p, plural, =0 {without proof} one {with # proof} other {with # proofs}}",
+        "other": "The other side answered, {p, plural, =0 {without proof} one {with # proof} other {with # proofs}}",
+        "mod": "A moderator stepped in"
+      },
+      "proofs": "Proofs · {n}",
+      "yourTurn": "Your turn",
+      "replyBefore": "Reply with your proofs before {date}. Without a reply, a moderator decides.",
+      "reply": "Reply",
+      "openDispute": "Open the dispute",
+      "aboutYouNote": "A dispute about you: answer with facts and proofs."
     }
   },
   "claim": {
