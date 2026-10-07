@@ -9,7 +9,7 @@ import { useCounters, useMe } from "@/lib/api";
 import { ANCHORS, ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { followStore, getSuggestedStores, type StoreCard } from "../api";
+import { followStore, getSuggestedStores, type StoreCard, getClaimCounts } from "../api";
 import { EDGE, STATE_LOOK } from "../data";
 import styles from "../home.module.css";
 import type { CardStatus, FeedCard, PublicState } from "../types";
@@ -87,11 +87,28 @@ export function SideSection({
   );
 }
 
+/** The four numbers of "MES LITIGES" (drawing home-desktop), each with its count of the API. */
+const MINE_TILES = [
+  ["toAnswer", "to_answer"],
+  ["open", "open"],
+  ["finished", "finished"],
+  ["drafts", "drafts"],
+] as const;
+
 /** "MES LITIGES": what waits for the reader (the full list is the Mes litiges page). */
 function Mine() {
   const t = useTranslations("home.side.mine");
   const { counters } = useCounters();
   const n = counters?.disputes_to_answer ?? 0;
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    getClaimCounts(c.signal).then(
+      (r) => setCounts(r as unknown as Record<string, number>),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, []);
   return (
     <SideSection
       id="side-mine"
@@ -105,15 +122,38 @@ function Mine() {
         </Link>
       }
     >
-      <Link
-        href={ROUTES.disputes}
-        className="flex items-baseline gap-2 rounded-tile border border-line px-3.5 py-3 text-text no-underline hover:border-line-hi"
-      >
-        <span className={cn("font-display text-[24px] font-bold", n > 0 && "text-red-text")}>
-          {n}
-        </span>
-        <span className="text-[13px] text-muted">{t("toAnswer", { n })}</span>
-      </Link>
+      {counts ? (
+        // the four numbers, as drawn: à vous, en cours, terminés, brouillons
+        <Link
+          href={ROUTES.disputes}
+          className="grid grid-cols-4 overflow-hidden rounded-tile border border-line text-text no-underline hover:border-line-hi"
+          data-testid="side-mine-counts"
+        >
+          {MINE_TILES.map(([k, key]) => (
+            <span key={k} className="border-e border-line2 px-2.5 py-2.5 last:border-e-0">
+              <span
+                className={cn(
+                  "block font-display text-[20px] font-bold",
+                  k === "toAnswer" && counts[key] > 0 && "text-red-text",
+                )}
+              >
+                {counts[key]}
+              </span>
+              <span className="text-[11.5px] text-muted">{t(`tiles.${k}`)}</span>
+            </span>
+          ))}
+        </Link>
+      ) : (
+        <Link
+          href={ROUTES.disputes}
+          className="flex items-baseline gap-2 rounded-tile border border-line px-3.5 py-3 text-text no-underline hover:border-line-hi"
+        >
+          <span className={cn("font-display text-[24px] font-bold", n > 0 && "text-red-text")}>
+            {n}
+          </span>
+          <span className="text-[13px] text-muted">{t("toAnswer", { n })}</span>
+        </Link>
+      )}
     </SideSection>
   );
 }

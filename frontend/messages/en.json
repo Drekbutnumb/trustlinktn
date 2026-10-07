@@ -3118,7 +3118,13 @@
       "mine": {
         "title": "MY DISPUTES",
         "all": "See all",
-        "toAnswer": "{n, plural, =0 {nothing to answer for now} one {dispute where it's your turn} other {disputes where it's your turn}}"
+        "toAnswer": "{n, plural, =0 {nothing to answer for now} one {dispute where it's your turn} other {disputes where it's your turn}}",
+        "tiles": {
+          "toAnswer": "yours",
+          "open": "open",
+          "finished": "finished",
+          "drafts": "drafts"
+        }
       },
       "guide": {
         "title": "READING A DISPUTE",

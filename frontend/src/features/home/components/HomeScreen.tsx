@@ -43,7 +43,9 @@ export function HomeScreen() {
   const [view, setView] = useState<HomeView>(() =>
     params.get("feed") === "community" ? "communities" : "disputes",
   );
-  const [tab, setTab] = useState<FeedTab>("latest");
+  // signed in, the feed opens on "Pour vous" (drawing) until she picks a tab
+  const [picked, setTab] = useState<FeedTab | null>(null);
+  const tab: FeedTab = picked ?? (isSignedIn ? "for_you" : "latest");
   const [filter, setFilter] = useState<FeedFilter>({ state: null, status: null });
   const [cards, setCards] = useState<FeedCard[]>([]);
   const [community, setCommunity] = useState<string | null>(null);

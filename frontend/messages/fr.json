@@ -3118,7 +3118,13 @@
       "mine": {
         "title": "MES LITIGES",
         "all": "Tout voir",
-        "toAnswer": "{n, plural, =0 {rien à répondre pour l'instant} one {litige où c'est à vous} other {litiges où c'est à vous}}"
+        "toAnswer": "{n, plural, =0 {rien à répondre pour l'instant} one {litige où c'est à vous} other {litiges où c'est à vous}}",
+        "tiles": {
+          "toAnswer": "à vous",
+          "open": "en cours",
+          "finished": "terminés",
+          "drafts": "brouillons"
+        }
       },
       "guide": {
         "title": "LIRE UN LITIGE",

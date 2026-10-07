@@ -5,7 +5,13 @@
         "mine": {
           "title": "MES LITIGES",
           "all": "Tout voir",
-          "toAnswer": "{n, plural, =0 {rien à répondre pour l'instant} one {litige où c'est à vous} other {litiges où c'est à vous}}"
+          "toAnswer": "{n, plural, =0 {rien à répondre pour l'instant} one {litige où c'est à vous} other {litiges où c'est à vous}}",
+          "tiles": {
+            "toAnswer": "à vous",
+            "open": "en cours",
+            "finished": "terminés",
+            "drafts": "brouillons"
+          }
         },
         "guide": {
           "title": "LIRE UN LITIGE",
@@ -90,7 +96,13 @@
         "mine": {
           "title": "نزاعاتي",
           "all": "عرض الكل",
-          "toAnswer": "{n, plural, =0 {لا شيء للرد عليه حاليًا} one {نزاع دورك فيه} two {نزاعان دورك فيهما} few {نزاعات دورك فيها} many {نزاعًا دورك فيه} other {نزاع دورك فيه}}"
+          "toAnswer": "{n, plural, =0 {لا شيء للرد عليه حاليًا} one {نزاع دورك فيه} two {نزاعان دورك فيهما} few {نزاعات دورك فيها} many {نزاعًا دورك فيه} other {نزاع دورك فيه}}",
+          "tiles": {
+            "toAnswer": "لك",
+            "open": "جارية",
+            "finished": "منتهية",
+            "drafts": "مسودات"
+          }
         },
         "guide": {
           "title": "قراءة نزاع",
@@ -175,7 +187,13 @@
         "mine": {
           "title": "MY DISPUTES",
           "all": "See all",
-          "toAnswer": "{n, plural, =0 {nothing to answer for now} one {dispute where it's your turn} other {disputes where it's your turn}}"
+          "toAnswer": "{n, plural, =0 {nothing to answer for now} one {dispute where it's your turn} other {disputes where it's your turn}}",
+          "tiles": {
+            "toAnswer": "yours",
+            "open": "open",
+            "finished": "finished",
+            "drafts": "drafts"
+          }
         },
         "guide": {
           "title": "READING A DISPUTE",

@@ -335,3 +335,8 @@ export function recordSharedViews(posts: PostCard[]): void {
     })
     .catch(() => undefined);
 }
+
+/** "MES LITIGES" in the right column: to answer, open, finished, drafts (`GET /me/claims/counts`). */
+export function getClaimCounts(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/claims/counts", { signal }));
+}
