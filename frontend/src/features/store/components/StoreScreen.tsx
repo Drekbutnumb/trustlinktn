@@ -3,6 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { CATEGORY_ICONS } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
@@ -176,7 +177,22 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
             {str(obj(p.cover).url) ? (
               // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL
               <img src={str(obj(p.cover).url)} alt="" className="size-full object-cover" />
-            ) : null}
+            ) : (
+              // no cover yet: the line icons of what it sells, as drawn
+              <span
+                aria-hidden
+                className="absolute inset-0 flex items-center justify-center gap-[12%] text-text opacity-25"
+              >
+                {((p.categories as Any[] | undefined) ?? []).slice(0, 3).map((c) => (
+                  <Icon
+                    key={str(c.code)}
+                    name={CATEGORY_ICONS[str(c.code)] ?? "tag"}
+                    size={96}
+                    strokeWidth={0.9}
+                  />
+                ))}
+              </span>
+            )}
             {facts.reply_hours != null ? (
               <span className={styles.coverChip}>
                 <i className="size-2 rounded-full bg-green" />

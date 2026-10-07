@@ -38,3 +38,14 @@
 - Next, in order (no new drawing needed): (1) OQ 72 preparation delay field (migration + Réglages chips + show to buyers); (2) OQ 71 "Vous et votre catégorie" (category medians: reply time, delay, as pictured) in Marché › Prix; (3) OQ 73 nightly job for product_views (keep totals, drop rows > 90 days); (4) re-run visual-compare on Livraison/Réputation/Réglages/Analyse after any change.
 - Needs the user first: slice 10 moderator screens (draw first, docs/build-plan.md section 6 + drawing workflow memory); REV-1 reviews as drawn (ASK: keep the 4 criteria?).
 - Keep weekly usage under ~85 % until the Wednesday 07:00 reset: small jobs by the lead only, no helpers until then.
+
+## 2026-10-07 night run (section 9c) — where to continue
+- Section 9c DONE and pushed (b73de94): contract docs/contracts/section-9c-drawn-gaps.md, parts A..I (9 Sonnet helpers),
+  migrations 0041-0042, the screens by the lead. Choices: docs/open-questions.md "Section 9c" (some need the user).
+- After b73de94: part J (store inbox "Ma boutique › Messages", /dashboard/inbox, InboxScreen with a mapping layer in
+  dashboard/api.ts until J's schema is known), part K (the proposed day on an order + the store sets the expected
+  day), Réglages motion switch + per-channel notification switches + the store's SMS-code row, the saved page grid /
+  list, the store cover height, the page title row wraps on phones.
+- The e2e backend: use the launch config `backend-e2e-noreload` while helpers edit files (the reload one breaks on
+  half-written files). Re-seed before e2e. web-e2e needs `API_ORIGIN=http://127.0.0.1:8001 pnpm build` after changes.
+- Next: moderator screens (draw first with the user), phone versions, OQ 55 / 65 (shop editors in Ma boutique).

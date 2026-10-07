@@ -166,8 +166,7 @@ export function DashboardFrame({
 
 /**
  * "Visite guidée" (drawing dashboard-desktop): a card at the bottom, one step per tab. Each step opens
- * its tab with `?tour=<step>`; the Messages step stays on the page (Messages is a page of its own)
- * and marks its tab.
+ * its tab with `?tour=<step>`.
  */
 function Tour({ step }: { step: number }) {
   const t = useTranslations("shell.dashboard.tour");
@@ -175,7 +174,7 @@ function Tour({ step }: { step: number }) {
   const path = usePathname();
   const go = (i: number) => {
     const tab = visibleTabs().find((x) => x.id === TOUR[i]);
-    const base = tab && tab.id !== "inbox" ? tab.href : path;
+    const base = tab ? tab.href : path;
     router.push(`${base}?tour=${i}`);
   };
   const last = step === TOUR.length - 1;

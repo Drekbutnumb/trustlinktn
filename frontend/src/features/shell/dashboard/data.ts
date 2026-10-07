@@ -5,7 +5,7 @@
  * A tab not built yet stays hidden (`built: false`).
  */
 import type { IconName } from "@/components/ui";
-import { dashboardHref, ROUTES } from "@/lib/routes";
+import { dashboardHref } from "@/lib/routes";
 
 export type DashTabId =
   | "today"
@@ -32,8 +32,9 @@ export const DASH_TABS: readonly DashTab[] = [
   { id: "today", icon: "home", tint: "red", href: dashboardHref("today"), built: true },
   { id: "orders", icon: "orders", tint: "amber", href: dashboardHref("orders"), built: true },
   { id: "products", icon: "tag", tint: "amber", href: dashboardHref("products"), built: true },
-  // the store's messages live on the Messages page (one place for every conversation)
-  { id: "inbox", icon: "chat", tint: "amber", href: ROUTES.messages, built: true },
+  // what waits for the store (order messages, questions, comments, reviews); every
+  // conversation stays on the Messages page too
+  { id: "inbox", icon: "chat", tint: "amber", href: dashboardHref("inbox"), built: true },
   { id: "analysis", icon: "list", tint: "blue", href: dashboardHref("analysis"), built: true },
   { id: "market", icon: "search", tint: "blue", href: dashboardHref("market"), built: true },
   { id: "delivery", icon: "truck", tint: "mint", href: dashboardHref("delivery"), built: true },

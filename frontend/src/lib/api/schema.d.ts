@@ -3132,6 +3132,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/store/orders/{order_id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set the expected delivery day
+         * @description The store sets the day it expects to deliver a confirmed or shipped order, for example the
+         *     day the buyer proposed with "Je ne serai pas là". It becomes the order's `expected_on`, an
+         *     order event `expected_changed` keeps the old and the new day, the buyer's proposal is answered
+         *     (`another_day` is null from then on) and the buyer is told (`order.expected_changed`). The same
+         *     day again, with no proposal waiting, changes nothing. Answers with the order as the store sees
+         *     it (the buyer's contact and record are not read here).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`
+         *     (only a confirmed or shipped order), `422 day_invalid` (before today), `422 day_too_far`
+         *     (beyond `order_expected_max_days`).
+         */
+        patch: operations["setStoreOrderExpected"];
+        trace?: never;
+    };
     "/api/v1/me/store/faq-proposals": {
         parameters: {
             query?: never;
@@ -17240,6 +17269,8 @@ export interface components {
             created_at: string;
             /** History */
             history: components["schemas"]["MyOrderEventOut"][];
+            /** @description her newest proposal of another day that the store has not answered yet (null once the store set its expected day, or when the order is not confirmed or shipped) */
+            another_day?: components["schemas"]["OrderAnotherDayOut"] | null;
             /** Lines */
             lines: components["schemas"]["MarketOrderLineOut"][];
             delivery: components["schemas"]["MarketOrderDeliveryOut"];
@@ -18838,6 +18869,8 @@ export interface components {
             created_at: string;
             /** History */
             history: components["schemas"]["MyOrderEventOut"][];
+            /** @description her newest proposal of another day that the store has not answered yet (null once the store set its expected day, or when the order is not confirmed or shipped) */
+            another_day?: components["schemas"]["OrderAnotherDayOut"] | null;
             /** Lines */
             lines: components["schemas"]["MarketOrderLineOut"][];
             delivery: components["schemas"]["MarketOrderDeliveryOut"];
@@ -19635,6 +19668,30 @@ export interface components {
              * @default false
              */
             can_withdraw: boolean;
+        };
+        /**
+         * OrderAnotherDayOut
+         * @description The day the buyer gave with "Je ne serai pas là", while the store has not answered it with
+         *     its own expected day (`PATCH /me/store/orders/{id}/expected`). Her words are masked.
+         */
+        OrderAnotherDayOut: {
+            /**
+             * Day
+             * Format: date
+             * @description the day she can receive the order
+             */
+            day: string;
+            /**
+             * Note
+             * @description her few words for the store (phone numbers masked)
+             */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             * @description when she asked
+             */
+            at: string;
         };
         /**
          * OrderChannelRef
@@ -26275,11 +26332,22 @@ export interface components {
             /** @description the store's photo of the packed parcel, if it took one */
             parcel_photo?: components["schemas"]["StoreOrderParcelPhotoOut"] | null;
             how_it_went: components["schemas"]["StoreOrderHowItWentOut"];
+            /** @description the buyer's newest day of 'Je ne serai pas là' that the store has not answered yet: answer it with `PATCH .../expected` (null otherwise) */
+            another_day?: components["schemas"]["OrderAnotherDayOut"] | null;
             /** Contact Open */
             contact_open: boolean;
             /** Contact Until */
             contact_until: string | null;
             buyer_record: components["schemas"]["StoreOrderBuyerRecordOut"] | null;
+        };
+        /** StoreOrderExpectedIn */
+        StoreOrderExpectedIn: {
+            /**
+             * Day
+             * Format: date
+             * @description the day the store expects to deliver: from today on, at most `order_expected_max_days` days ahead
+             */
+            day: string;
         };
         /**
          * StoreOrderHowItWentOut
@@ -34086,6 +34154,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setStoreOrderExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderExpectedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderDetailOut"];
                 };
             };
             /** @description Error: see `error.code` */

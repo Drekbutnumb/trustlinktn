@@ -121,6 +121,9 @@ from app.services.preferences.delivery import enqueue_external, plan_for, senten
 #   order.another_day      (to the store) the buyer will not be there: she gave another day (payload
 #                          order_id, day: YYYY-MM-DD; her words are in the order's conversation; the
 #                          expected day changes only by the store's own move; group `orders`)
+#   order.expected_changed the store set the expected delivery day (to the buyer; payload order_id,
+#                          expected_on: YYYY-MM-DD, previous_expected_on when there was one; it
+#                          answers her "Je ne serai pas là"; group `orders`, its own sentence)
 # Marché orders, the timers (to the buyer and to the store; payload order_id):
 #   order.expired          not confirmed in time, cancelled (payload reason: not_confirmed_in_time)
 #   order.auto_received    no answer after `order_auto_received_days`: counts as received

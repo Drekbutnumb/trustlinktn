@@ -455,3 +455,109 @@ export const reputationReviews = (
     items: Reputation["reviews"];
     next_cursor: string | null;
   }>;
+
+/* ---- "Ma boutique › Messages": one inbox (DSH-3) ---- */
+
+type Raw = Record<string, unknown>;
+const rec = (v: unknown): Raw => (v && typeof v === "object" ? (v as Raw) : {});
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
+export interface InboxItem {
+  key: string;
+  kind: "order" | "question" | "comment" | "review";
+  who: string | null;
+  at: string;
+  excerpt: string;
+  waiting: boolean;
+  title: string;
+  public: boolean;
+  refs: { order_reference?: string | null; product_name?: string | null };
+}
+export interface Inbox {
+  counts: Record<"all" | "todo" | "order" | "question" | "review", number>;
+  items: InboxItem[];
+  next_cursor: string | null;
+}
+export interface InboxThread {
+  title: string;
+  public: boolean;
+  messages: { mine: boolean; who: string | null; at: string; text: string }[];
+  product: { id: string; name: string; price: string | null; photo_url: string | null } | null;
+  order: {
+    id: string;
+    reference: string;
+    status: string;
+    status_name: string | null;
+    total: string;
+  } | null;
+}
+
+export async function getInbox(
+  query: { filter: string; cursor?: string | null },
+  signal?: AbortSignal,
+): Promise<Inbox> {
+  const r = (await unwrap(
+    api.GET("/api/v1/me/store/inbox" as never, { params: { query }, signal } as never),
+  )) as Raw;
+  return r as unknown as Inbox;
+}
+
+/** One thread of the inbox, read into the screen's shape (sides, texts, the context). */
+export async function getInboxThread(key: string, signal?: AbortSignal): Promise<InboxThread> {
+  const r = (await unwrap(
+    api.GET(
+      "/api/v1/me/store/inbox/{key}" as never,
+      { params: { path: { key } }, signal } as never,
+    ),
+  )) as Raw;
+  const msgs = (
+    Array.isArray(r.messages) ? r.messages : Array.isArray(r.items) ? r.items : []
+  ) as Raw[];
+  const product = rec(r.product);
+  const order = rec(r.order);
+  const photo = rec(product.photo);
+  return {
+    title: str(r.title) ?? "",
+    public: r.public === true,
+    messages: msgs.map((m) => ({
+      mine: m.mine === true || m.side === "store",
+      who: str(m.who) ?? str(m.nickname) ?? null,
+      at: str(m.at) ?? str(m.created_at) ?? new Date(0).toISOString(),
+      text: str(m.text) ?? str(m.body) ?? "",
+    })),
+    product: str(product.id)
+      ? {
+          id: str(product.id)!,
+          name: str(product.name) ?? "",
+          price: str(product.price),
+          photo_url: str(product.photo_url) ?? str(photo.thumb_url) ?? str(photo.url),
+        }
+      : null,
+    order: str(order.id)
+      ? {
+          id: str(order.id)!,
+          reference: str(order.reference) ?? "",
+          status: str(order.status) ?? "",
+          status_name:
+            typeof order.status_name === "string"
+              ? order.status_name
+              : (str(rec(order.status_name).fr) ?? null),
+          total: str(order.total) ?? "0",
+        }
+      : null,
+  };
+}
+
+export const answerInbox = (key: string, text: string) =>
+  unwrap(
+    api.POST(
+      "/api/v1/me/store/inbox/{key}/answer" as never,
+      { params: { path: { key } }, body: { text } } as never,
+    ),
+  );
+
+/** A proposed answer (the store's FAQ, a ready reply, its delivery fees; AI only with a key). */
+export const draftInbox = async (key: string) =>
+  (await unwrap(
+    api.POST("/api/v1/me/store/inbox/{key}/draft" as never, { params: { path: { key } } } as never),
+  )) as { text: string | null; source: string; engine: string };

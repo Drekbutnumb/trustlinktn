@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.api.v1.market_order_schemas import OrderLastMessageOut
+from app.api.v1.market_order_schemas import OrderAnotherDayOut, OrderLastMessageOut
 from app.api.v1.my_store_schemas import Labels
 from app.api.v1.public import ClaimDraftOut
 from app.api.v1.store_page_schemas import CodeNameOut
@@ -159,6 +159,11 @@ class StoreOrderDetailOut(StoreOrderItemOut):
         default=None, description="the store's photo of the packed parcel, if it took one"
     )
     how_it_went: StoreOrderHowItWentOut
+    another_day: OrderAnotherDayOut | None = Field(
+        default=None,
+        description="the buyer's newest day of 'Je ne serai pas là' that the store has not "
+        "answered yet: answer it with `PATCH .../expected` (null otherwise)",
+    )
     contact_open: bool  # the phone and the address may be displayed (each display is logged)
     contact_until: datetime | None
     # Only once the order is confirmed and while the contact is open; each read is logged and the

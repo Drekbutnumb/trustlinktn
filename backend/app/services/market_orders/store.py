@@ -78,6 +78,7 @@ from app.services.inbox import notify_user
 from app.services.market_orders.buyer_record import buyer_facts
 from app.services.market_orders.common import PARCEL_PHOTO_NOTE, TRACKING_CHANGED_NOTE
 from app.services.market_orders.contact import decrypt_contact
+from app.services.market_orders.day_proposal import pending_proposal
 from app.services.market_orders.store_rules import (
     CARRIER,
     ON_THE_WAY,
@@ -426,6 +427,7 @@ class StoreOrderService:
                 shown=shown,
                 auto=order.went_well_auto,
             ),
+            another_day=await pending_proposal(self.s, order),
             contact_open=order.source == "market" and data_open(order, now, days),
             contact_until=end,
             buyer_record=record,

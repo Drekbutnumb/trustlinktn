@@ -178,6 +178,10 @@
         "looks": {
           "dark": "Sombre",
           "light": "Clair"
+        },
+        "motion": {
+          "k": "Réduire les animations",
+          "sub": "Moins de mouvement dans les pages."
         }
       },
       "privacy": {
@@ -276,7 +280,9 @@
           "end": "Fin",
           "minus": "Une heure plus tôt",
           "plus": "Une heure plus tard"
-        }
+        },
+        "allOf": "Tout {channel} : allumer ou éteindre",
+        "allTitle": "Tout allumer ou tout éteindre"
       },
       "delivery": {
         "k": "Vos adresses",
@@ -326,6 +332,11 @@
         "last": {
           "k": "Dernière connexion",
           "sub": "Depuis cet appareil."
+        },
+        "sms": {
+          "k": "Un code SMS pour les actions sensibles",
+          "sub": "Changer le numéro professionnel, fermer la boutique, retirer un compte lié.",
+          "always": "toujours ainsi"
         }
       },
       "tickets": {
@@ -527,6 +538,10 @@
         "looks": {
           "dark": "داكن",
           "light": "فاتح"
+        },
+        "motion": {
+          "k": "تقليل الحركة",
+          "sub": "حركة أقل في الصفحات."
         }
       },
       "privacy": {
@@ -625,7 +640,9 @@
           "end": "النهاية",
           "minus": "ساعة أبكر",
           "plus": "ساعة أبطأ"
-        }
+        },
+        "allOf": "كل {channel}: تشغيل أو إيقاف",
+        "allTitle": "تشغيل الكل أو إيقاف الكل"
       },
       "delivery": {
         "k": "عناوينك",
@@ -675,6 +692,11 @@
         "last": {
           "k": "آخر دخول",
           "sub": "من هذا الجهاز."
+        },
+        "sms": {
+          "k": "رمز SMS للإجراءات الحسّاسة",
+          "sub": "تغيير الرقم المهني، غلق المتجر، إزالة حساب مرتبط.",
+          "always": "دائمًا هكذا"
         }
       },
       "tickets": {
@@ -876,6 +898,10 @@
         "looks": {
           "dark": "Dark",
           "light": "Light"
+        },
+        "motion": {
+          "k": "Reduce animations",
+          "sub": "Less movement in the pages."
         }
       },
       "privacy": {
@@ -974,7 +1000,9 @@
           "end": "End",
           "minus": "One hour earlier",
           "plus": "One hour later"
-        }
+        },
+        "allOf": "All of {channel}: on or off",
+        "allTitle": "Turn everything on or off"
       },
       "delivery": {
         "k": "Your addresses",
@@ -1024,6 +1052,11 @@
         "last": {
           "k": "Last sign-in",
           "sub": "From this device."
+        },
+        "sms": {
+          "k": "An SMS code for sensitive actions",
+          "sub": "Changing the business number, closing the store, removing a linked account.",
+          "always": "always so"
         }
       },
       "tickets": {

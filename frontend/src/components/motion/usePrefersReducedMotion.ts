@@ -11,11 +11,16 @@ function mediaQuery(): MediaQueryList | null {
   return window.matchMedia(QUERY);
 }
 
+const listeners = new Set<() => void>();
+
 function subscribe(onChange: () => void): () => void {
+  listeners.add(onChange);
   const mq = mediaQuery();
-  if (!mq) return () => {};
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
+  mq?.addEventListener("change", onChange);
+  return () => {
+    listeners.delete(onChange);
+    mq?.removeEventListener("change", onChange);
+  };
 }
 
 /*
@@ -64,4 +69,19 @@ function getServerSnapshot(): boolean {
  */
 export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/** The visible switch of Paramètres ("Réduire les animations"): `true` reduces, `false` keeps the
+ * animations, `null` follows the OS again. Same storage as the hidden `?motion=` override. */
+export function setReducedMotion(reduce: boolean | null): void {
+  override = reduce === null ? null : reduce ? "off" : "on";
+  try {
+    if (override) window.localStorage.setItem(STORAGE_KEY, override);
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // private window: this visit only
+  }
+  if (override) document.documentElement.dataset.motion = override;
+  else delete document.documentElement.dataset.motion;
+  for (const fn of listeners) fn();
 }

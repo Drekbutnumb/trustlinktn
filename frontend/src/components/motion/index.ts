@@ -1,4 +1,4 @@
-export { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+export { setReducedMotion, usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 export { SmoothScroll, MotionProvider, useLenis, LENIS_DEFAULTS } from "./SmoothScroll";
 export type { SmoothScrollProps, MotionProviderProps } from "./SmoothScroll";

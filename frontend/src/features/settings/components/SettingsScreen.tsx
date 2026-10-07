@@ -221,7 +221,7 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
               ) : section === "selling" ? (
                 <SellingSection />
               ) : section === "security" ? (
-                <SecuritySection s={settings} onChanged={reload} />
+                <SecuritySection s={settings} onChanged={reload} store={isStore} />
               ) : section === "tickets" ? (
                 <TicketsSection />
               ) : (

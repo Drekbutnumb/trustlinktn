@@ -70,8 +70,16 @@
         "kinds": [
           "order.confirmed", "order.declined", "order.shipped", "order.delivered",
           "order.returned", "order.not_picked_up", "order.expired", "order.auto_received",
-          "order.outcome_shown", "order.cancelled_by_store", "order.refused"
+          "order.outcome_shown", "order.cancelled_by_store", "order.refused",
+          "order.expected_changed"
         ],
+        "kind_text": {
+          "order.expected_changed": {
+            "fr": "La boutique a fixé un nouveau jour de livraison prévu pour une de vos commandes.",
+            "en": "The store set a new expected delivery day for one of your orders.",
+            "ar": "حدّد المتجر يوم تسليم متوقعًا جديدًا لإحدى طلباتك."
+          }
+        },
         "text": {
           "fr": "Une de vos commandes a changé d'étape.",
           "en": "One of your orders moved to a new step.",

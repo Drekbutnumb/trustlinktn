@@ -24,4 +24,7 @@ DEFAULTS: dict[str, Any] = {
     # the length of her note.
     "order_another_day_max_days": 7,
     "order_another_day_note_max_chars": 200,
+    # Section 9c, K2: how many days ahead the store may set the expected day of a confirmed or
+    # shipped order (it answers the buyer's "Je ne serai pas là").
+    "order_expected_max_days": 14,
 }

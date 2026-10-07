@@ -38,6 +38,7 @@ import {
   writeReview,
   orderThread,
   type ThreadItem,
+  setExpected,
 } from "../api";
 import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
 import { sentenceOf } from "../rules";
@@ -81,6 +82,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   // not the buyer of this order goes to the store's view.
   const { me } = useMe();
   const isStore = !!me?.verified_store;
+  const format = useFormatter();
 
   const load = useCallback(
     (signal?: AbortSignal) =>
@@ -480,7 +482,19 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       return (
         <>
           <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>
-          <AnotherDay orderId={o.id} onSent={() => void load()} />
+          {o.another_day ? (
+            <p className="m-0 mt-2 text-[13px] text-muted" data-testid="another-day-pending">
+              {t("another.pending", {
+                day: format.dateTime(new Date(`${o.another_day.day}T12:00:00`), {
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "2-digit",
+                }),
+              })}
+            </p>
+          ) : (
+            <AnotherDay orderId={o.id} onSent={() => void load()} />
+          )}
         </>
       );
     if (o.buyer_answer === "received")
@@ -494,6 +508,24 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   }
 
   function storeTodo() {
+    const proposal = (o as { another_day?: { day: string; note: string | null } | null })
+      .another_day;
+    if (proposal && (o.status === "confirmed" || o.status === "shipped"))
+      return (
+        <>
+          <DayProposal
+            orderId={o.id}
+            day={proposal.day}
+            note={proposal.note}
+            onDone={() => void load()}
+          />
+          {storeSteps()}
+        </>
+      );
+    return storeSteps();
+  }
+
+  function storeSteps() {
     if (o.status === "shipped")
       return (
         <>
@@ -1034,5 +1066,67 @@ function OrderTalk({ orderId, them }: { orderId: string; them: string }) {
         ),
       )}
     </ul>
+  );
+}
+
+/** A day the buyer proposed ("Je ne serai pas là"): the store takes it, or sets another one; the
+ * buyer is told the new expected day. */
+function DayProposal({
+  orderId,
+  day,
+  note,
+  onDone,
+}: {
+  orderId: string;
+  day: string;
+  note: string | null;
+  onDone: () => void;
+}) {
+  const t = useTranslations("orders.another");
+  const format = useFormatter();
+  const [other, setOther] = useState("");
+  const [busy, setBusy] = useState(false);
+  const take = async (d: string) => {
+    setBusy(true);
+    await setExpected(orderId, d).catch(() => undefined);
+    setBusy(false);
+    onDone();
+  };
+  return (
+    <div
+      className="mb-3 rounded-md border border-warn-text/50 bg-warn-bg px-3 py-2.5 text-[13px]"
+      data-testid="day-proposal"
+    >
+      <p className="m-0 font-bold">
+        {t("proposed", {
+          day: format.dateTime(new Date(`${day}T12:00:00`), {
+            weekday: "long",
+            day: "2-digit",
+            month: "2-digit",
+          }),
+        })}
+      </p>
+      {note ? <p className="m-0 mt-0.5 text-muted">« {note} »</p> : null}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={busy} onClick={() => void take(day)} data-testid="day-take">
+          {t("take")}
+        </Button>
+        <input
+          type="date"
+          value={other}
+          onChange={(e) => setOther(e.target.value)}
+          aria-label={t("otherAria")}
+          className="h-8 rounded-md border border-line bg-input px-2 text-[12.5px] text-text"
+        />
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || !other}
+          onClick={() => void take(other)}
+        >
+          {t("setOther")}
+        </Button>
+      </div>
+    </div>
   );
 }

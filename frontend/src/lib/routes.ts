@@ -180,7 +180,8 @@ export function dashboardHref(
     | "reputation"
     | "settings"
     | "stock"
-    | "releases",
+    | "releases"
+    | "inbox",
 ): string {
   return `${ROUTES.dashboard}/${tab}`;
 }

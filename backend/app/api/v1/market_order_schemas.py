@@ -292,8 +292,22 @@ class MarketOrderHowOut(BaseModel):
     shown: bool
 
 
+class OrderAnotherDayOut(BaseModel):
+    """The day the buyer gave with "Je ne serai pas là", while the store has not answered it with
+    its own expected day (`PATCH /me/store/orders/{id}/expected`). Her words are masked."""
+
+    day: date = Field(description="the day she can receive the order")
+    note: str | None = Field(description="her few words for the store (phone numbers masked)")
+    at: datetime = Field(description="when she asked")
+
+
 class MyOrderDetailOut(MyOrderOut):
     history: list[MyOrderEventOut]  # statuses and dates (the store's notes stay private)
+    another_day: OrderAnotherDayOut | None = Field(
+        default=None,
+        description="her newest proposal of another day that the store has not answered yet "
+        "(null once the store set its expected day, or when the order is not confirmed or shipped)",
+    )
     lines: list[MarketOrderLineOut]
     delivery: MarketOrderDeliveryOut
     subtotal: Decimal | None

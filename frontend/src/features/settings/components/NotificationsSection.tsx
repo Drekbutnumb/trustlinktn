@@ -88,6 +88,39 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
               <span className="font-mono text-[9.5px] tracking-[0.1em] text-muted uppercase">
                 {t(`channels.${c.key}`)}
               </span>
+              {available(c.key) ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={groups.some((g) => !!g[c.key])}
+                  aria-label={t("allOf", { channel: t(`channels.${c.key}`) })}
+                  title={t("allTitle")}
+                  onClick={() => {
+                    const on = !groups.some((g) => !!g[c.key]);
+                    const body = Object.fromEntries(
+                      groups
+                        .filter((g) => !g.locked?.includes(c.key) && !!g[c.key] !== on)
+                        .map((g) => [g.code, { [c.key]: on }]),
+                    );
+                    if (Object.keys(body).length) void save({ groups: body });
+                  }}
+                  className={cn(
+                    "mt-0.5 h-4 w-7 rounded-full border p-px",
+                    groups.some((g) => !!g[c.key])
+                      ? "border-text bg-text"
+                      : "border-line-hi bg-transparent",
+                  )}
+                  data-testid={`notif-all-${c.key}`}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "block size-3 rounded-full motion-safe:transition-transform",
+                      groups.some((g) => !!g[c.key]) ? "translate-x-3 bg-bg" : "bg-line-hi",
+                    )}
+                  />
+                </button>
+              ) : null}
             </span>
           ))}
           {groups.map((g) => [

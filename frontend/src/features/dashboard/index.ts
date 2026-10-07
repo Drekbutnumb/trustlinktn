@@ -9,3 +9,4 @@ export { TodayScreen } from "./components/TodayScreen";
 export { AnalysisScreen } from "./components/AnalysisScreen";
 export { MarketScreen } from "./components/MarketScreen";
 export { ReleasesScreen, StockScreen } from "./components/StockScreen";
+export { InboxScreen } from "./components/InboxScreen";

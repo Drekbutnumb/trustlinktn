@@ -1,10 +1,10 @@
-"""Three moves of an order that the drawings show (section 9c, D4 to D6).
+"""Four moves of an order that the drawings show (section 9c, D4 to D6 and K2).
 
 - **The buyer, "Je ne serai pas là"** (D4): on a confirmed or shipped order she gives another day
   for the delivery. An order event `another_day` (the day and her words), a message from her in the
   order's conversation (opened if there is none yet; the usual guards: label words refused, numbers
   masked), and the store is told. The buyer never moves the expected day: the store confirms a new
-  one by its own move.
+  one by its own move (K2, below).
 - **The store cancels a confirmed order** (D5): before it is shipped, with a reason code of the
   setting `order_store_cancel_reasons`. The order is `cancelled`, the stock goes back on sale, the
   buyer is told with the code. The event note starts `cancelled by the store`, so the fact
@@ -14,16 +14,20 @@
   already exists and counts with the returns everywhere: the board's "came back", Analyse, the
   buyer's record); the stock goes back as for a return and the buyer is told (she may contest it).
 
-All three answer `409 order_state_invalid` (with the order's `status`) in any other state.
+- **The store sets the expected day** (K2): on a confirmed or shipped order, a day from today to
+  `order_expected_max_days` ahead. It answers the buyer's proposal (the order's `another_day`
+  becomes null), is kept as an order event `expected_changed` (the old day and the new one) and the
+  buyer is told (`order.expected_changed`).
+
+All four answer `409 order_state_invalid` (with the order's `status`) in any other state.
 """
 
-import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from redis.asyncio import Redis
 
-from app.api.v1.store_order_schemas import StoreOrderItemOut
+from app.api.v1.store_order_schemas import StoreOrderDetailOut, StoreOrderItemOut
 from app.core.errors import ValidationFailedError
 from app.core.tz import tunis_today
 from app.models.commerce import Order, OrderEvent
@@ -33,15 +37,22 @@ from app.services.conversations.guards import mask_numbers
 from app.services.conversations.service import ConversationService
 from app.services.inbox import notify_user
 from app.services.market_orders.buyer import BuyerOrders
+from app.services.market_orders.day_proposal import (
+    ANOTHER_DAY_NOTE,
+    DAY_STATES,
+    EXPECTED_CHANGED_NOTE,
+    day_event_note,
+    pending_proposal,
+)
 from app.services.market_orders.store import OrderStateError, StoreOrderService
 from app.services.order_flow import move
 from app.services.settings import get_setting
 
-# Order events that keep the order's state: their note starts like this (append-only history).
-ANOTHER_DAY_NOTE = "another_day"  # followed by a JSON {"day": "YYYY-MM-DD", "note": text | null}
+# Order events that keep the order's state: their note starts like this (append-only history). The
+# day events (`another_day`, `expected_changed`) are in `day_proposal.py`.
 CANCELLED_BY_STORE_NOTE = "cancelled by the store"  # followed by ": <reason code>"
 
-ANOTHER_DAY_STATES = ("confirmed", "shipped")
+ANOTHER_DAY_STATES = DAY_STATES
 SAYING = "Je ne serai pas là. Je peux recevoir ma commande le {day}."
 
 
@@ -85,7 +96,7 @@ async def another_day(
             order_id=order.id,
             status=order.status,
             actor_user_id=user.id,
-            note=f"{ANOTHER_DAY_NOTE}: {json.dumps(kept, ensure_ascii=False)}",
+            note=day_event_note(ANOTHER_DAY_NOTE, kept),
         )
     )
     await notify_user(
@@ -99,7 +110,7 @@ async def another_day(
 
 
 class StoreOrderMoves(StoreOrderService):
-    """The store's two moves of this section, on top of the store's order service."""
+    """The store's three moves of this section, on top of the store's order service."""
 
     async def cancel(self, user: User, order_id: uuid.UUID, reason: str) -> StoreOrderItemOut:
         """The store cancels a confirmed order that has not left yet. `409 order_state_invalid`,
@@ -140,3 +151,42 @@ class StoreOrderMoves(StoreOrderService):
         await self._open_window(order, now)
         await self._tell_buyer(order, "order.refused")
         return await self._one(order)
+
+    async def set_expected(self, user: User, order_id: uuid.UUID, day: date) -> StoreOrderDetailOut:
+        """The store sets the day it expects to deliver (it may be the day the buyer proposed). A
+        day from today to `order_expected_max_days` ahead; written as an order event
+        `expected_changed` (the old and the new day) that answers the buyer's proposal, and the
+        buyer is told. The same day again with no proposal waiting changes nothing (no event, nobody
+        told). `409 order_state_invalid`, `422 day_invalid` / `day_too_far`."""
+        order = await self._order(user, order_id, lock=True)
+        if order.status not in DAY_STATES:
+            raise OrderStateError("the expected day is set on a confirmed or shipped order", order)
+        today = tunis_today()
+        last = today + timedelta(days=await self._int("order_expected_max_days"))
+        if day < today:
+            raise ValidationFailedError("choose a day from today on", code="day_invalid")
+        if day > last:
+            raise ValidationFailedError(f"choose a day before {last:%d/%m/%Y}", code="day_too_far")
+        old = order.expected_on
+        proposal = await pending_proposal(self.s, order)
+        if day != old or proposal is not None:
+            order.expected_on = day
+            self.s.add(
+                OrderEvent(
+                    order_id=order.id,
+                    status=order.status,
+                    actor_user_id=user.id,
+                    note=day_event_note(
+                        EXPECTED_CHANGED_NOTE,
+                        {"old": old.isoformat() if old else None, "new": day.isoformat()},
+                    ),
+                )
+            )
+            await self._tell_buyer(
+                order,
+                "order.expected_changed",
+                expected_on=day.isoformat(),
+                previous_expected_on=old.isoformat() if old else None,
+            )
+            await self.s.flush()
+        return await self._detail(user, order, with_record=False)

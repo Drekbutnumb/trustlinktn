@@ -276,7 +276,12 @@
         "send": "Proposer ce jour",
         "cancel": "Annuler",
         "sent": "C'est envoyé à la boutique. Elle vous confirme le nouveau jour.",
-        "failed": "Le jour n'a pas pu être envoyé."
+        "failed": "Le jour n'a pas pu être envoyé.",
+        "pending": "Vous avez proposé {day}. La boutique confirme le nouveau jour.",
+        "proposed": "L'acheteur propose {day}.",
+        "take": "Prendre ce jour",
+        "otherAria": "Un autre jour",
+        "setOther": "Fixer cet autre jour"
       },
       "review": {
         "open": "Noter la boutique",
@@ -572,7 +577,12 @@
         "send": "اقتراح هذا اليوم",
         "cancel": "إلغاء",
         "sent": "أُرسل للمتجر. سيؤكّد لك اليوم الجديد.",
-        "failed": "تعذّر إرسال اليوم."
+        "failed": "تعذّر إرسال اليوم.",
+        "pending": "اقترحت {day}. يؤكّد المتجر اليوم الجديد.",
+        "proposed": "يقترح المشتري {day}.",
+        "take": "اعتماد هذا اليوم",
+        "otherAria": "يوم آخر",
+        "setOther": "تحديد هذا اليوم الآخر"
       },
       "review": {
         "open": "قيّم المتجر",
@@ -868,7 +878,12 @@
         "send": "Propose this day",
         "cancel": "Cancel",
         "sent": "Sent to the store. It will confirm the new day.",
-        "failed": "The day could not be sent."
+        "failed": "The day could not be sent.",
+        "pending": "You proposed {day}. The store confirms the new day.",
+        "proposed": "The buyer proposes {day}.",
+        "take": "Take this day",
+        "otherAria": "Another day",
+        "setOther": "Set this other day"
       },
       "review": {
         "open": "Rate the store",

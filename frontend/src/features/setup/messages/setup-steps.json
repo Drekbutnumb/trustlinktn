@@ -165,6 +165,11 @@
           "network": "Connexion impossible. Réessayez.",
           "unknown": "Une erreur est survenue. Réessayez."
         }
+      },
+      "editors": {
+        "saving": "Enregistrement…",
+        "saved": "Enregistré",
+        "error": "Pas enregistré : vérifiez le champ en rouge."
       }
     }
   },
@@ -334,6 +339,11 @@
           "network": "تعذّر الاتصال. أعد المحاولة.",
           "unknown": "حدث خطأ. أعد المحاولة."
         }
+      },
+      "editors": {
+        "saving": "جارٍ الحفظ…",
+        "saved": "تمّ الحفظ",
+        "error": "لم يُحفظ: تحقّق من الحقل باللون الأحمر."
       }
     }
   },
@@ -503,6 +513,11 @@
           "network": "Cannot connect. Try again.",
           "unknown": "Something went wrong. Try again."
         }
+      },
+      "editors": {
+        "saving": "Saving…",
+        "saved": "Saved",
+        "error": "Not saved: check the field in red."
       }
     }
   }

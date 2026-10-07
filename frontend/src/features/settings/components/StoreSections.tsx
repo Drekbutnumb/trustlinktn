@@ -4,6 +4,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
+import { StoreIdentityEditor } from "@/features/setup";
 import { Link } from "@/i18n";
 import { api, unwrap } from "@/lib/api";
 import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
@@ -61,6 +62,7 @@ export function ShopSection() {
   const [busy, setBusy] = useState(false);
   const paused = s?.status === "paused";
   const sells = s?.sells ?? [];
+  const [identity, setIdentity] = useState(false);
   return (
     <div className="divide-y divide-line2" data-testid="shop-section">
       <BusinessNumberRow s={s} onChanged={reload} />
@@ -128,6 +130,22 @@ export function ShopSection() {
           {t("rules.go")} ›
         </Link>
       </SettingRow>
+      <SettingRow k={t("identity.k")} sub={t("identity.sub")}>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-expanded={identity}
+          onClick={() => setIdentity((v) => !v)}
+          data-testid="identity-open"
+        >
+          {identity ? t("identity.close") : t("identity.open")}
+        </Button>
+      </SettingRow>
+      {identity ? (
+        <div className="px-5 py-4">
+          <StoreIdentityEditor />
+        </div>
+      ) : null}
     </div>
   );
 }

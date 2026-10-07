@@ -4,10 +4,11 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
+import { StoreDeliveryEditor } from "@/features/setup";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref, ROUTES } from "@/lib/routes";
+import { orderHref } from "@/lib/routes";
 
 import {
   getBoard,
@@ -69,6 +70,8 @@ function DeliveryTab() {
 function Zones() {
   const t = useTranslations("dashboard.delivery.zones");
   const locale = useLocale();
+  // the zones, fees and delays are edited in place, with the set-up's own editor (open question 65)
+  const [editing, setEditing] = useState(false);
   const [d, setD] = useState<Any | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -104,10 +107,17 @@ function Zones() {
                 south: formatDinars((d.south_fee ?? d.flat_fee) as string, locale),
               })
             : t("lead", { n: 0 })}{" "}
-        <Link href={ROUTES.setup} className="font-bold text-text">
-          {t("edit")} ›
-        </Link>
+        <button
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing((v) => !v)}
+          className="border-0 bg-transparent p-0 font-bold text-text underline"
+          data-testid="zones-edit"
+        >
+          {editing ? t("editClose") : t("edit")}
+        </button>
       </p>
+      {editing ? <StoreDeliveryEditor /> : null}
       <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
         {zones.map((z) => (
           <li

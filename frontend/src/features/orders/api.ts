@@ -233,3 +233,13 @@ export async function orderThread(orderId: string, signal?: AbortSignal) {
   return { id: c.id, items: out.items };
 }
 export type ThreadItem = Awaited<ReturnType<typeof orderThread>>["items"][number];
+
+/** The store sets the expected delivery day (it answers a proposed day; the buyer is told). */
+export function setExpected(orderId: string, day: string) {
+  return unwrap(
+    api.PATCH("/api/v1/me/store/orders/{order_id}/expected", {
+      params: id(orderId),
+      body: { day },
+    }),
+  );
+}

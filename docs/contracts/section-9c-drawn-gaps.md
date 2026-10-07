@@ -235,3 +235,38 @@ Drawing `store-desktop` (tab Avis) and `dashboard-desktop` (Réputation › Avis
   for an older rating without an order) — public product names only.
 - **I3** A media used as a review photo cannot be attached to a post, a comment or a product afterwards (`409
   media_in_use`), without a model change (look the media id up in `store_ratings.photos`).
+
+## Part J — "Ma boutique › Messages", one inbox (helper J, lane `TEST_DB_NAME=trustlink_test_l1 TEST_REDIS_DB=11 TEST_BUCKET=trustlink-test-l1`)
+Build map DSH-3 (+ the draft of MSG-5). Drawing `dashboard-desktop`, tab inbox: filters Tout / Sans réponse / Commandes /
+Questions / Avis; a list of threads; the open thread with its answer box (private for an order, public for a question,
+a comment or a review); a proposed answer; the context (the product, the order). Tests in
+`tests/db/test_section_9c_inbox*.py`.
+- **J1** `GET /me/store/inbox?filter=all|todo|order|question|review&cursor&limit` → `{counts {all, todo, order,
+  question, review}, items [{key, kind "order" | "question" | "comment" | "review", who (nickname | null: never a
+  phone), at (last activity), excerpt (masked, ≤ 140), waiting (bool: the last word is not the store's and it is not
+  done), title, public (bool), refs {conversation_id?, order_id?, order_reference?, product_id?, product_name?,
+  comment_id?, rating_id?}}], next_cursor}`, newest activity first with the waiting ones first. Sources: the store's
+  order conversations (messaging), the public questions and comments on its products (top-level, not the store's own),
+  the reviews and ratings of the store (published). An item is not waiting once the store answered (a message after
+  the buyer's, a reply under the comment, the review's one answer). Verified store only.
+- **J2** `GET /me/store/inbox/{key}` → the thread: its messages / the comment and its replies / the review, oldest
+  first, with sides and times (masked like their own screens), plus the context (`product` card fields: id, name, price,
+  photo; `order`: reference, status, total).
+- **J3** `POST /me/store/inbox/{key}/answer {text}` answers through the existing services (a message in the
+  conversation; the store's reply under the comment; the review's one answer) with their own guards and errors (text
+  rules, one answer per review...).
+- **J4 · A proposed answer without an AI key** `POST /me/store/inbox/{key}/draft` → `{text | null, source "ready_reply"
+  | "faq" | "delivery" | "ai", engine "internal" | "external"}`: the store's own FAQ line or ready reply that shares the
+  most words with the question (the Marché search normalizer, Derja / Arabizi words read), or, for a delivery question
+  ("livraison", "combien", a governorate), a sentence from the store's zones and fees ("La livraison à Gabès coûte 8 DT
+  et prend 48 à 72 h. Vous payez au livreur."); with an AI key the provider interface may write it (cites nothing,
+  never sends). Never sent by itself.
+
+## Part K — the proposed day on an order (helper K, lane `TEST_DB_NAME=trustlink_test_l2 TEST_REDIS_DB=9 TEST_BUCKET=trustlink-test-l2`)
+Follows D4 ("Je ne serai pas là"). Tests in `tests/db/test_section_9c_day*.py`.
+- **K1** The buyer's and the store's order detail get `another_day {day, note | null, at} | null`: the newest
+  `another_day` event not yet answered (masked note).
+- **K2** `PATCH /me/store/orders/{order_id}/expected {day}` (confirmed or shipped; a day from today to
+  `order_expected_max_days` 14 ahead) → sets `expected_on`, writes an order event `expected_changed` (old, new), answers
+  the proposal (K1 then null), tells the buyer (`order.expected_changed`, buyer group `orders`, with its sentence);
+  `409 order_state_invalid` otherwise.

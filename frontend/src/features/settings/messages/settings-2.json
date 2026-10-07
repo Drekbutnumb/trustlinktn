@@ -79,6 +79,12 @@
           "k": "Règles de vente et réponses prêtes",
           "sub": "Dans « Ma boutique », onglet Réglages.",
           "go": "Ouvrir"
+        },
+        "identity": {
+          "k": "L'enseigne et le magasin",
+          "sub": "Le type, les catégories, les hashtags, le magasin, ses horaires et son lien Maps : ce que montre votre page.",
+          "open": "Modifier",
+          "close": "Fermer"
         }
       },
       "selling": {
@@ -276,6 +282,12 @@
           "k": "قواعد البيع والردود الجاهزة",
           "sub": "في «متجري»، تبويب الإعدادات.",
           "go": "فتح"
+        },
+        "identity": {
+          "k": "العلامة والمحل",
+          "sub": "النوع، الفئات، الوسوم، المحل، أوقاته ورابط الخريطة: ما تعرضه صفحتك.",
+          "open": "تعديل",
+          "close": "إغلاق"
         }
       },
       "selling": {
@@ -473,6 +485,12 @@
           "k": "Selling rules and ready replies",
           "sub": "In \"My store\", Settings tab.",
           "go": "Open"
+        },
+        "identity": {
+          "k": "The sign and the shop",
+          "sub": "The type, categories, hashtags, the shop, its hours and its Maps link: what your page shows.",
+          "open": "Edit",
+          "close": "Close"
         }
       },
       "selling": {

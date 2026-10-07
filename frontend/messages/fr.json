@@ -2346,6 +2346,11 @@
       "generic": "Ça n'a pas marché. Réessayez.",
       "offline": "Pas de connexion. Réessayez dans un instant.",
       "unsaved": "Une modification n'a pas été enregistrée : corrigez-la, puis ouvrez."
+    },
+    "editors": {
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "error": "Pas enregistré : vérifiez le champ en rouge."
     }
   },
   "dispute": {
@@ -4855,7 +4860,12 @@
       "send": "Proposer ce jour",
       "cancel": "Annuler",
       "sent": "C'est envoyé à la boutique. Elle vous confirme le nouveau jour.",
-      "failed": "Le jour n'a pas pu être envoyé."
+      "failed": "Le jour n'a pas pu être envoyé.",
+      "pending": "Vous avez proposé {day}. La boutique confirme le nouveau jour.",
+      "proposed": "L'acheteur propose {day}.",
+      "take": "Prendre ce jour",
+      "otherAria": "Un autre jour",
+      "setOther": "Fixer cet autre jour"
     },
     "review": {
       "open": "Noter la boutique",
@@ -5640,6 +5650,10 @@
       "looks": {
         "dark": "Sombre",
         "light": "Clair"
+      },
+      "motion": {
+        "k": "Réduire les animations",
+        "sub": "Moins de mouvement dans les pages."
       }
     },
     "privacy": {
@@ -5812,7 +5826,9 @@
       "daily": {
         "k": "Un résumé chaque matin",
         "sub": "À 8 h : les commandes à confirmer, les questions, le stock bas."
-      }
+      },
+      "allOf": "Tout {channel} : allumer ou éteindre",
+      "allTitle": "Tout allumer ou tout éteindre"
     },
     "delivery": {
       "k": "Vos adresses",
@@ -5862,6 +5878,11 @@
       "last": {
         "k": "Dernière connexion",
         "sub": "Depuis cet appareil."
+      },
+      "sms": {
+        "k": "Un code SMS pour les actions sensibles",
+        "sub": "Changer le numéro professionnel, fermer la boutique, retirer un compte lié.",
+        "always": "toujours ainsi"
       }
     },
     "tickets": {
@@ -5925,6 +5946,12 @@
         "k": "Règles de vente et réponses prêtes",
         "sub": "Dans « Ma boutique », onglet Réglages.",
         "go": "Ouvrir"
+      },
+      "identity": {
+        "k": "L'enseigne et le magasin",
+        "sub": "Le type, les catégories, les hashtags, le magasin, ses horaires et son lien Maps : ce que montre votre page.",
+        "open": "Modifier",
+        "close": "Fermer"
       }
     },
     "selling": {
@@ -6120,10 +6147,11 @@
     "delivery": {
       "zones": {
         "lead": "{n, plural, one {# gouvernorat servi} other {# gouvernorats servis}}.",
-        "edit": "Modifier dans la mise en route",
         "dt": "DT",
         "days": "{n, plural, one {# jour} other {# jours}}",
-        "flat": "Toute la Tunisie : {fee} DT, {south} DT pour le sud."
+        "flat": "Toute la Tunisie : {fee} DT, {south} DT pour le sud.",
+        "editClose": "Fermer",
+        "edit": "Modifier les zones et les frais"
       },
       "transit": {
         "none": "Aucun colis en route.",
@@ -6473,6 +6501,44 @@
       "noneUpcoming": "Aucune sortie programmée.",
       "recentK": "Les 30 derniers jours",
       "firstWeek": "1re semaine : {views} vues · {orders} commandes · {saves} enregistrés"
+    },
+    "inbox": {
+      "filters": {
+        "all": "Tout",
+        "todo": "Sans réponse",
+        "order": "Commandes",
+        "question": "Questions",
+        "review": "Avis"
+      },
+      "kinds": {
+        "order": "Commande",
+        "question": "Question",
+        "comment": "Commentaire",
+        "review": "Avis"
+      },
+      "allMessages": "Ouvrir la page Messages",
+      "replyTime": "Vous répondez en <strong>{h} h</strong> en moyenne · c'est affiché sur votre page",
+      "empty": "Rien dans cette catégorie.",
+      "someone": "un acheteur",
+      "unread": "non lu",
+      "waiting": "sans réponse",
+      "answered": "répondu",
+      "pick": "Choisissez un fil à gauche.",
+      "publicSub": "public : tout le monde verra votre réponse",
+      "privateSub": "privé · gardé comme preuve si un litige s'ouvre",
+      "you": "Vous",
+      "publicPh": "Votre réponse, visible par tous sous la question.",
+      "privatePh": "Votre message à l'acheteur.",
+      "answerAria": "Votre réponse",
+      "sendPublic": "Répondre publiquement",
+      "send": "Envoyer",
+      "draft": "Proposer une réponse",
+      "draftNote": "rien ne part sans vous",
+      "noDraft": "Pas de proposition : écrivez votre réponse.",
+      "failed": "La réponse n'a pas pu partir.",
+      "contextAria": "Le contexte",
+      "productK": "Le produit",
+      "orderK": "La commande"
     }
   }
 }

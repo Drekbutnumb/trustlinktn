@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { setReducedMotion, usePrefersReducedMotion } from "@/components/motion";
 import { setTheme, useTheme } from "@/components/theme";
 import { Button, Icon } from "@/components/ui";
 import { usePathname, useRouter } from "@/i18n";
@@ -39,6 +40,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
   const router = useRouter();
   const pathname = usePathname();
   const { theme } = useTheme();
+  const reduced = usePrefersReducedMotion();
   const a = (s ?? {}) as Any;
   const [open, setOpen] = useState<"nickname" | "email" | "phone" | "password" | null>(null);
   const [showName, setShowName] = useState(false);
@@ -284,6 +286,19 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
             </button>
           ))}
         </div>
+        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3">
+          <span className="min-w-0 flex-1">
+            <strong className="block text-[13.5px]">{t("motion.k")}</strong>
+            <span className="text-[12.5px] text-muted">{t("motion.sub")}</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={reduced}
+            onChange={(e) => setReducedMotion(e.target.checked)}
+            className="size-5"
+            data-testid="settings-motion"
+          />
+        </label>
       </div>
     </div>
   );

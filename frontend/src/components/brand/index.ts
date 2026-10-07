@@ -30,7 +30,7 @@ export type { LedProps } from "./Led";
 
 export type { CSSVarStyle } from "@/lib/css-vars";
 
-export { ProductPhoto, tintOf } from "./ProductPhoto";
+export { CATEGORY_ICONS, ProductPhoto, tintOf } from "./ProductPhoto";
 export type { ProductPhotoProps } from "./ProductPhoto";
 
 export { PriceTag } from "./PriceTag";

@@ -4,3 +4,4 @@
  * content (signed-in only).
  */
 export { SetupScreen } from "./components/SetupPage";
+export { StoreDeliveryEditor, StoreIdentityEditor } from "./components/StoreEditors";

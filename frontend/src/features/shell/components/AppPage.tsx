@@ -64,8 +64,19 @@ export function AppPage({
 
   const titleRow = (
     <header className="pt-[26px]">
-      <div className={cn("flex min-h-10 items-center justify-between gap-4 pb-3.5", ROW_LINE)}>
-        <div className={cn("flex min-w-0 gap-3", titleLead ? "items-center" : "items-baseline")}>
+      <div
+        className={cn(
+          "flex min-h-10 flex-wrap items-center justify-between gap-4 pb-3.5",
+          ROW_LINE,
+        )}
+      >
+        {/* a long extra (the store chip of Ma boutique) goes under the title on a phone */}
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap gap-x-3 gap-y-2",
+            titleLead ? "items-center" : "items-baseline",
+          )}
+        >
           {titleLead}
           {titleHidden ? null : (
             <h1 className="m-0 font-display text-[24px] font-bold tracking-[-0.02em]">{title}</h1>

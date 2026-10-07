@@ -8048,6 +8048,75 @@
     }
    }
   },
+  "/api/v1/me/store/orders/{order_id}/expected": {
+   "patch": {
+    "tags": [
+     "marché orders"
+    ],
+    "summary": "Set the expected delivery day",
+    "description": "The store sets the day it expects to deliver a confirmed or shipped order, for example the\nday the buyer proposed with \"Je ne serai pas là\". It becomes the order's `expected_on`, an\norder event `expected_changed` keeps the old and the new day, the buyer's proposal is answered\n(`another_day` is null from then on) and the buyer is told (`order.expected_changed`). The same\nday again, with no proposal waiting, changes nothing. Answers with the order as the store sees\nit (the buyer's contact and record are not read here).\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`\n(only a confirmed or shipped order), `422 day_invalid` (before today), `422 day_too_far`\n(beyond `order_expected_max_days`).",
+    "operationId": "setStoreOrderExpected",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StoreOrderExpectedIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreOrderDetailOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/store/faq-proposals": {
    "get": {
     "tags": [
@@ -48276,6 +48345,17 @@
       "type": "array",
       "title": "History"
      },
+     "another_day": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OrderAnotherDayOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "her newest proposal of another day that the store has not answered yet (null once the store set its expected day, or when the order is not confirmed or shipped)"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/MarketOrderLineOut"
@@ -52408,6 +52488,17 @@
       "type": "array",
       "title": "History"
      },
+     "another_day": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OrderAnotherDayOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "her newest proposal of another day that the store has not answered yet (null once the store set its expected day, or when the order is not confirmed or shipped)"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/MarketOrderLineOut"
@@ -54447,6 +54538,42 @@
     ],
     "title": "OpenResolutionOut",
     "description": "A settlement one side proposed; the other side accepts or declines it."
+   },
+   "OrderAnotherDayOut": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day",
+      "description": "the day she can receive the order"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "her few words for the store (phone numbers masked)"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At",
+      "description": "when she asked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "note",
+     "at"
+    ],
+    "title": "OrderAnotherDayOut",
+    "description": "The day the buyer gave with \"Je ne serai pas là\", while the store has not answered it with\nits own expected day (`PATCH /me/store/orders/{id}/expected`). Her words are masked."
    },
    "OrderChannelRef": {
     "properties": {
@@ -71798,6 +71925,17 @@
      "how_it_went": {
       "$ref": "#/components/schemas/StoreOrderHowItWentOut"
      },
+     "another_day": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OrderAnotherDayOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the buyer's newest day of 'Je ne serai pas là' that the store has not answered yet: answer it with `PATCH .../expected` (null otherwise)"
+     },
      "contact_open": {
       "type": "boolean",
       "title": "Contact Open"
@@ -71854,6 +71992,21 @@
      "buyer_record"
     ],
     "title": "StoreOrderDetailOut"
+   },
+   "StoreOrderExpectedIn": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day",
+      "description": "the day the store expects to deliver: from today on, at most `order_expected_max_days` days ahead"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day"
+    ],
+    "title": "StoreOrderExpectedIn"
    },
    "StoreOrderHowItWentOut": {
     "properties": {

@@ -10,7 +10,7 @@ import styles from "./brand.module.css";
 const TINTS = ["sable", "terracotta", "olive", "ocean", "prune", "ardoise"] as const;
 
 /** The line icon a placeholder shows for a category (a category not listed shows a tag). */
-const CATEGORY_ICONS: Record<string, IconName> = {
+export const CATEGORY_ICONS: Record<string, IconName> = {
   fashion: "dress",
   beauty: "sparkles",
   home: "box",

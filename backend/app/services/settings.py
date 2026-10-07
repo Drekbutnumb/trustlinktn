@@ -21,6 +21,7 @@ from app.services.saved.settings import DEFAULTS as _SAVED_DEFAULTS
 from app.services.saved_alerts.settings import DEFAULTS as _SAVED_ALERTS_DEFAULTS
 from app.services.store_analysis.settings import DEFAULTS as _STORE_ANALYSIS_DEFAULTS
 from app.services.store_board.settings import DEFAULTS as _STORE_BOARD_DEFAULTS
+from app.services.store_inbox.settings import DEFAULTS as _STORE_INBOX_DEFAULTS
 from app.services.store_market.settings import DEFAULTS as _STORE_MARKET_DEFAULTS
 from app.services.store_page.settings import DEFAULTS as _STORE_PAGE_DEFAULTS
 from app.services.store_settings.settings import DEFAULTS as _STORE_SETTINGS_DEFAULTS
@@ -276,6 +277,7 @@ DEFAULTS.update(_STORE_TODAY_DEFAULTS)
 DEFAULTS.update(_STORE_BOARD_DEFAULTS)
 DEFAULTS.update(_STORE_ANALYSIS_DEFAULTS)
 DEFAULTS.update(_STORE_MARKET_DEFAULTS)
+DEFAULTS.update(_STORE_INBOX_DEFAULTS)
 
 # Demo defaults (only with the demo tools on: APP_ENV=dev and DEMO_TOOLS). On demo day
 # everything reaches the backend from one laptop and one IP (the web app's proxy, the

@@ -16,7 +16,16 @@ import {
 } from "../api";
 
 /** Sécurité: her devices on a time line, "déconnecter partout ailleurs", the new-sign-in alert. */
-export function SecuritySection({ s, onChanged }: { s: Settings | null; onChanged: () => void }) {
+export function SecuritySection({
+  s,
+  onChanged,
+  store = false,
+}: {
+  s: Settings | null;
+  onChanged: () => void;
+  /** a store: its sensitive actions always ask an SMS code (drawn as a locked row) */
+  store?: boolean;
+}) {
   const t = useTranslations("settings.security");
   const format = useFormatter();
   const [rows, setRows] = useState<SessionRow[] | null>(null);
@@ -147,6 +156,21 @@ export function SecuritySection({ s, onChanged }: { s: Settings | null; onChange
           />
         </button>
       </div>
+      {store ? (
+        <div
+          className="flex items-center gap-3 border-t border-line2 px-5 py-3.5"
+          data-testid="sms-sensitive"
+        >
+          <span className="min-w-0 flex-1">
+            <strong className="block text-[14px]">{t("sms.k")}</strong>
+            <span className="text-[12.5px] text-muted">{t("sms.sub")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted">
+            <Icon name="padlock" size={12} />
+            {t("sms.always")}
+          </span>
+        </div>
+      ) : null}
       <div className="flex items-center gap-3 border-t border-line2 px-5 py-3.5">
         <span className="min-w-0 flex-1">
           <strong className="block text-[14px]">{t("last.k")}</strong>

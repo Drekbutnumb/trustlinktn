@@ -37,8 +37,8 @@ describe("the Ma boutique frame", () => {
     expect(subOf("today", "cash")).toBeNull(); // a tab without sections
   });
 
-  it("sends the Messages tab to the Messages page", () => {
-    expect(DASH_TABS.find((t) => t.id === "inbox")!.href).toBe("/messages");
+  it("gives the Messages tab its own page in Ma boutique", () => {
+    expect(DASH_TABS.find((t) => t.id === "inbox")!.href).toBe("/dashboard/inbox");
   });
 
   it("walks one tour step per tab, in the drawing's order", () => {

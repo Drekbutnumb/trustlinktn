@@ -72,6 +72,7 @@ from app.services.market_orders.common import (
     store_lines,
 )
 from app.services.market_orders.contact import decrypt_contact
+from app.services.market_orders.day_proposal import pending_proposal
 from app.services.native_store import OPEN_ORDER_STATUSES
 from app.services.order_flow import maybe_reveal, move
 from app.services.orders import buyer_answer, money
@@ -343,6 +344,7 @@ class BuyerOrders:
                 for e in events
                 if not (e.note or "").startswith(PARCEL_PHOTO_NOTE)  # the store's private photo
             ],
+            another_day=await pending_proposal(self.s, order),
             lines=await self._lines(order),
             delivery=self._delivery(order),
             subtotal=order.subtotal,

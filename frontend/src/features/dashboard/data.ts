@@ -60,3 +60,9 @@ export const VIEW_PLACES = [
 /** Réputation › Avis: the drawn filters and sorts. */
 export const REVIEW_FILTERS = ["all", "photos", "not_as_described"] as const;
 export const REVIEW_SORTS = ["newest", "useful"] as const;
+
+/** "Ma boutique › Messages": the drawn filters, in order. */
+export const INBOX_FILTERS = ["all", "todo", "order", "question", "review"] as const;
+export type InboxFilter = (typeof INBOX_FILTERS)[number];
+/** The kinds of thread the inbox holds (each with its words). */
+export const INBOX_KINDS = ["order", "question", "comment", "review"] as const;

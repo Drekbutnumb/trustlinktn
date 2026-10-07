@@ -61,6 +61,7 @@ from app.api.v1 import (
     store_board,
     store_details,
     store_faq,
+    store_inbox,
     store_market,
     store_orders,
     store_page,
@@ -439,6 +440,7 @@ app.include_router(store_today.router)
 app.include_router(store_board.router)
 app.include_router(store_analysis.router)
 app.include_router(store_market.router)
+app.include_router(store_inbox.router)
 app.include_router(public_disputes.router)
 app.include_router(dispute_follows.router)
 app.include_router(saved.router)

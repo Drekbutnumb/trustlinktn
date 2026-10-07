@@ -112,10 +112,11 @@
       "delivery": {
         "zones": {
           "lead": "{n, plural, one {# gouvernorat servi} other {# gouvernorats servis}}.",
-          "edit": "Modifier dans la mise en route",
+          "edit": "Modifier les zones et les frais",
           "dt": "DT",
           "days": "{n, plural, one {# jour} other {# jours}}",
-          "flat": "Toute la Tunisie : {fee} DT, {south} DT pour le sud."
+          "flat": "Toute la Tunisie : {fee} DT, {south} DT pour le sud.",
+          "editClose": "Fermer"
         },
         "transit": {
           "none": "Aucun colis en route.",
@@ -465,6 +466,44 @@
         "noneUpcoming": "Aucune sortie programmée.",
         "recentK": "Les 30 derniers jours",
         "firstWeek": "1re semaine : {views} vues · {orders} commandes · {saves} enregistrés"
+      },
+      "inbox": {
+        "filters": {
+          "all": "Tout",
+          "todo": "Sans réponse",
+          "order": "Commandes",
+          "question": "Questions",
+          "review": "Avis"
+        },
+        "kinds": {
+          "order": "Commande",
+          "question": "Question",
+          "comment": "Commentaire",
+          "review": "Avis"
+        },
+        "allMessages": "Ouvrir la page Messages",
+        "replyTime": "Vous répondez en <strong>{h} h</strong> en moyenne · c'est affiché sur votre page",
+        "empty": "Rien dans cette catégorie.",
+        "someone": "un acheteur",
+        "unread": "non lu",
+        "waiting": "sans réponse",
+        "answered": "répondu",
+        "pick": "Choisissez un fil à gauche.",
+        "publicSub": "public : tout le monde verra votre réponse",
+        "privateSub": "privé · gardé comme preuve si un litige s'ouvre",
+        "you": "Vous",
+        "publicPh": "Votre réponse, visible par tous sous la question.",
+        "privatePh": "Votre message à l'acheteur.",
+        "answerAria": "Votre réponse",
+        "sendPublic": "Répondre publiquement",
+        "send": "Envoyer",
+        "draft": "Proposer une réponse",
+        "draftNote": "rien ne part sans vous",
+        "noDraft": "Pas de proposition : écrivez votre réponse.",
+        "failed": "La réponse n'a pas pu partir.",
+        "contextAria": "Le contexte",
+        "productK": "Le produit",
+        "orderK": "La commande"
       }
     }
   },
@@ -581,10 +620,11 @@
       "delivery": {
         "zones": {
           "lead": "{n, plural, one {# ولاية مخدومة} other {# ولايات مخدومة}}.",
-          "edit": "تعديل في الانطلاق",
+          "edit": "تعديل المناطق والمصاريف",
           "dt": "د.ت",
           "days": "{n, plural, one {# يوم} other {# أيام}}",
-          "flat": "كل تونس: {fee} د.ت، {south} د.ت للجنوب."
+          "flat": "كل تونس: {fee} د.ت، {south} د.ت للجنوب.",
+          "editClose": "إغلاق"
         },
         "transit": {
           "none": "لا طرود في الطريق.",
@@ -934,6 +974,44 @@
         "noneUpcoming": "لا إصدار مبرمج.",
         "recentK": "آخر 30 يومًا",
         "firstWeek": "الأسبوع الأول: {views} مشاهدة · {orders} طلب · {saves} حفظ"
+      },
+      "inbox": {
+        "filters": {
+          "all": "الكل",
+          "todo": "دون ردّ",
+          "order": "الطلبات",
+          "question": "الأسئلة",
+          "review": "التقييمات"
+        },
+        "kinds": {
+          "order": "طلب",
+          "question": "سؤال",
+          "comment": "تعليق",
+          "review": "تقييم"
+        },
+        "allMessages": "فتح صفحة الرسائل",
+        "replyTime": "تردّ في <strong>{h} س</strong> في المتوسط · هذا معروض في صفحتك",
+        "empty": "لا شيء في هذه الفئة.",
+        "someone": "مشترٍ",
+        "unread": "غير مقروء",
+        "waiting": "دون ردّ",
+        "answered": "تمّ الردّ",
+        "pick": "اختر محادثة على اليسار.",
+        "publicSub": "عام: سيرى الجميع ردّك",
+        "privateSub": "خاص · محفوظ كدليل إذا فُتح نزاع",
+        "you": "أنت",
+        "publicPh": "ردّك، مرئي للجميع تحت السؤال.",
+        "privatePh": "رسالتك للمشتري.",
+        "answerAria": "ردّك",
+        "sendPublic": "الردّ علنًا",
+        "send": "إرسال",
+        "draft": "اقتراح ردّ",
+        "draftNote": "لا شيء يُرسَل دونك",
+        "noDraft": "لا اقتراح: اكتب ردّك.",
+        "failed": "تعذّر إرسال الردّ.",
+        "contextAria": "السياق",
+        "productK": "المنتج",
+        "orderK": "الطلب"
       }
     }
   },
@@ -1050,10 +1128,11 @@
       "delivery": {
         "zones": {
           "lead": "{n, plural, one {# governorate served} other {# governorates served}}.",
-          "edit": "Edit in getting started",
+          "edit": "Edit the zones and fees",
           "dt": "DT",
           "days": "{n, plural, one {# day} other {# days}}",
-          "flat": "All of Tunisia: {fee} DT, {south} DT for the south."
+          "flat": "All of Tunisia: {fee} DT, {south} DT for the south.",
+          "editClose": "Close"
         },
         "transit": {
           "none": "No parcel on the way.",
@@ -1403,6 +1482,44 @@
         "noneUpcoming": "No release scheduled.",
         "recentK": "The last 30 days",
         "firstWeek": "1st week: {views} views · {orders} orders · {saves} saved"
+      },
+      "inbox": {
+        "filters": {
+          "all": "All",
+          "todo": "Unanswered",
+          "order": "Orders",
+          "question": "Questions",
+          "review": "Reviews"
+        },
+        "kinds": {
+          "order": "Order",
+          "question": "Question",
+          "comment": "Comment",
+          "review": "Review"
+        },
+        "allMessages": "Open the Messages page",
+        "replyTime": "You reply in <strong>{h} h</strong> on average · it shows on your page",
+        "empty": "Nothing in this category.",
+        "someone": "a buyer",
+        "unread": "unread",
+        "waiting": "unanswered",
+        "answered": "answered",
+        "pick": "Pick a thread on the left.",
+        "publicSub": "public: everyone will see your answer",
+        "privateSub": "private · kept as evidence if a dispute opens",
+        "you": "You",
+        "publicPh": "Your answer, shown to everyone under the question.",
+        "privatePh": "Your message to the buyer.",
+        "answerAria": "Your answer",
+        "sendPublic": "Answer publicly",
+        "send": "Send",
+        "draft": "Propose an answer",
+        "draftNote": "nothing leaves without you",
+        "noDraft": "No proposal: write your answer.",
+        "failed": "The answer could not be sent.",
+        "contextAria": "The context",
+        "productK": "The product",
+        "orderK": "The order"
       }
     }
   }

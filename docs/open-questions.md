@@ -192,8 +192,9 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   frees after an account deletion signs up as a new account, and the reports about that number stay with the number.
   (c) A video's suggested faces are a record for moderators (a video is never public and cannot be masked); its
   publish does not wait for them.
-- Still open: 55 / 65 (the shop's details and zones are edited in `/setup`,
-  linked from Réglages and Livraison), 68 (no buyer line on the board), the moderator screens (draw first).
+- **55 / 65** the set-up's editors now open in place: "L'enseigne et le magasin" in Paramètres › Boutique, the zones and
+  fees in Ma boutique › Livraison › Zones (same fields and saving as `/setup`).
+- Still open: 68 (no buyer line on the board), the moderator screens (draw first).
 
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`

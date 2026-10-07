@@ -2346,6 +2346,11 @@
       "generic": "That did not work. Try again.",
       "offline": "No connection. Try again in a moment.",
       "unsaved": "A change was not saved: fix it, then open."
+    },
+    "editors": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Not saved: check the field in red."
     }
   },
   "dispute": {
@@ -4855,7 +4860,12 @@
       "send": "Propose this day",
       "cancel": "Cancel",
       "sent": "Sent to the store. It will confirm the new day.",
-      "failed": "The day could not be sent."
+      "failed": "The day could not be sent.",
+      "pending": "You proposed {day}. The store confirms the new day.",
+      "proposed": "The buyer proposes {day}.",
+      "take": "Take this day",
+      "otherAria": "Another day",
+      "setOther": "Set this other day"
     },
     "review": {
       "open": "Rate the store",
@@ -5640,6 +5650,10 @@
       "looks": {
         "dark": "Dark",
         "light": "Light"
+      },
+      "motion": {
+        "k": "Reduce animations",
+        "sub": "Less movement in the pages."
       }
     },
     "privacy": {
@@ -5812,7 +5826,9 @@
       "daily": {
         "k": "A summary every morning",
         "sub": "At 8: orders to confirm, questions, low stock."
-      }
+      },
+      "allOf": "All of {channel}: on or off",
+      "allTitle": "Turn everything on or off"
     },
     "delivery": {
       "k": "Your addresses",
@@ -5862,6 +5878,11 @@
       "last": {
         "k": "Last sign-in",
         "sub": "From this device."
+      },
+      "sms": {
+        "k": "An SMS code for sensitive actions",
+        "sub": "Changing the business number, closing the store, removing a linked account.",
+        "always": "always so"
       }
     },
     "tickets": {
@@ -5925,6 +5946,12 @@
         "k": "Selling rules and ready replies",
         "sub": "In \"My store\", Settings tab.",
         "go": "Open"
+      },
+      "identity": {
+        "k": "The sign and the shop",
+        "sub": "The type, categories, hashtags, the shop, its hours and its Maps link: what your page shows.",
+        "open": "Edit",
+        "close": "Close"
       }
     },
     "selling": {
@@ -6120,10 +6147,11 @@
     "delivery": {
       "zones": {
         "lead": "{n, plural, one {# governorate served} other {# governorates served}}.",
-        "edit": "Edit in getting started",
         "dt": "DT",
         "days": "{n, plural, one {# day} other {# days}}",
-        "flat": "All of Tunisia: {fee} DT, {south} DT for the south."
+        "flat": "All of Tunisia: {fee} DT, {south} DT for the south.",
+        "editClose": "Close",
+        "edit": "Edit the zones and fees"
       },
       "transit": {
         "none": "No parcel on the way.",
@@ -6473,6 +6501,44 @@
       "noneUpcoming": "No release scheduled.",
       "recentK": "The last 30 days",
       "firstWeek": "1st week: {views} views · {orders} orders · {saves} saved"
+    },
+    "inbox": {
+      "filters": {
+        "all": "All",
+        "todo": "Unanswered",
+        "order": "Orders",
+        "question": "Questions",
+        "review": "Reviews"
+      },
+      "kinds": {
+        "order": "Order",
+        "question": "Question",
+        "comment": "Comment",
+        "review": "Review"
+      },
+      "allMessages": "Open the Messages page",
+      "replyTime": "You reply in <strong>{h} h</strong> on average · it shows on your page",
+      "empty": "Nothing in this category.",
+      "someone": "a buyer",
+      "unread": "unread",
+      "waiting": "unanswered",
+      "answered": "answered",
+      "pick": "Pick a thread on the left.",
+      "publicSub": "public: everyone will see your answer",
+      "privateSub": "private · kept as evidence if a dispute opens",
+      "you": "You",
+      "publicPh": "Your answer, shown to everyone under the question.",
+      "privatePh": "Your message to the buyer.",
+      "answerAria": "Your answer",
+      "sendPublic": "Answer publicly",
+      "send": "Send",
+      "draft": "Propose an answer",
+      "draftNote": "nothing leaves without you",
+      "noDraft": "No proposal: write your answer.",
+      "failed": "The answer could not be sent.",
+      "contextAria": "The context",
+      "productK": "The product",
+      "orderK": "The order"
     }
   }
 }

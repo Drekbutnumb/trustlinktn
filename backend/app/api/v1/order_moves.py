@@ -1,7 +1,8 @@
-"""Three order moves the drawings show (section 9c, D4 to D6): the buyer's "Je ne serai pas là", the
-store's "Annuler la commande" (a confirmed order, with a reason) and "Refusé par l'acheteur" (a
-shipped order). Logic: `app/services/market_orders/order_moves.py`; the order lists and details
-stay in `market_orders.py`, `commerce.py` and `store_orders.py`.
+"""Four order moves the drawings show (section 9c, D4 to D6 and K2): the buyer's "Je ne serai pas
+là", the store's "Annuler la commande" (a confirmed order, with a reason), "Refusé par l'acheteur"
+(a shipped order) and the expected day it sets (which answers the buyer's proposed day). Logic:
+`app/services/market_orders/order_moves.py`; the order lists and details stay in
+`market_orders.py`, `commerce.py` and `store_orders.py`.
 
 Every route answers `409 order_state_invalid` (with the order's `status`) when the order is in
 another state, `404 not_found` for an order that is not the caller's.
@@ -17,7 +18,11 @@ from pydantic import BaseModel, Field
 from app.api.deps import AppSettings, CurrentUser, DbSession, RedisDep
 from app.api.v1.market_order_schemas import MarketOrderOut
 from app.api.v1.market_orders import Buyer
-from app.api.v1.store_order_schemas import StoreOrderItemOut, StoreOrderReturnedIn
+from app.api.v1.store_order_schemas import (
+    StoreOrderDetailOut,
+    StoreOrderItemOut,
+    StoreOrderReturnedIn,
+)
 from app.core.crypto import get_crypto
 from app.services.market_orders.order_moves import StoreOrderMoves, another_day
 
@@ -62,6 +67,13 @@ class StoreOrderCancelIn(BaseModel):
         min_length=2,
         max_length=40,
         description="a code of the setting `order_store_cancel_reasons`",
+    )
+
+
+class StoreOrderExpectedIn(BaseModel):
+    day: date = Field(
+        description="the day the store expects to deliver: from today on, at most "
+        "`order_expected_max_days` days ahead"
     )
 
 
@@ -136,5 +148,32 @@ async def refuse_store_order(
 
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`."""
     out = await svc.refused(user, order_id, body.note)
+    await session.commit()
+    return out
+
+
+@router.patch(
+    "/me/store/orders/{order_id}/expected",
+    response_model=StoreOrderDetailOut,
+    summary="Set the expected delivery day",
+)
+async def set_store_order_expected(
+    order_id: uuid.UUID,
+    body: StoreOrderExpectedIn,
+    user: CurrentUser,
+    svc: StoreMoves,
+    session: DbSession,
+) -> StoreOrderDetailOut:
+    """The store sets the day it expects to deliver a confirmed or shipped order, for example the
+    day the buyer proposed with "Je ne serai pas là". It becomes the order's `expected_on`, an
+    order event `expected_changed` keeps the old and the new day, the buyer's proposal is answered
+    (`another_day` is null from then on) and the buyer is told (`order.expected_changed`). The same
+    day again, with no proposal waiting, changes nothing. Answers with the order as the store sees
+    it (the buyer's contact and record are not read here).
+
+    Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`
+    (only a confirmed or shipped order), `422 day_invalid` (before today), `422 day_too_far`
+    (beyond `order_expected_max_days`)."""
+    out = await svc.set_expected(user, order_id, body.day)
     await session.commit()
     return out
