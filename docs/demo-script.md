@@ -261,7 +261,8 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 49. **A product in a community** (`/dashboard/products` › "Dans une communauté"): the composer opens with the product's
     big card (or the mini line); post it: the feed shows the card with today's price, "Commander" and "Poser une
     question".
-50. **The buyer's side** (as `buyer`): the Marché's "Photo" search and "Suivies"; the right column (my questions, seen
+50. **The buyer's side** (as `buyer`): the Marché's "Photo" search (the demo's products have placeholders, no
+    photos: first add a photo to a product in Ma boutique › Produits, then search with that same picture) and "Suivies"; the right column (my questions, seen
     lately); an order's "La boutique" card with three facts; Mes litiges › "Suivis".
 
 ## If something looks wrong

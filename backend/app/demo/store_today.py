@@ -22,11 +22,13 @@ Invented people and stores only.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
 from app.api.v1.store_today_schemas import StoreRulesIn
+from app.core.tz import TUNIS
 from app.demo import art
 from app.demo.market import DEMO_PRODUCTS
 from app.demo.market_orders import DemoOrder, _place, _walk
@@ -72,6 +74,21 @@ TODAY_ORDERS = [
 ]
 
 
+def _placed_to_cancel_tonight(placed: float, confirm_hours: float, now: datetime) -> float:
+    """Hours ago for the order that "cancels itself tonight": it cancels `confirm_hours` after it
+    was placed, and the queue's "Ce soir" group holds the deadlines before the end of the Tunis
+    day. The row asks for the first order to be 4 hours old (a deadline 20 h from now); that is
+    "tomorrow" whenever the seed runs after 04:00 Tunis time, so the deadline is pulled back inside
+    today."""
+    local = now.astimezone(TUNIS)
+    midnight = datetime.combine(local.date() + timedelta(days=1), datetime.min.time(), tzinfo=TUNIS)
+    left = (midnight - local).total_seconds() / 3600  # hours until the end of today
+    ahead = confirm_hours - placed  # the deadline, from now
+    if ahead < left:
+        return placed
+    return confirm_hours - max(left * 0.5, 0.25)
+
+
 async def build_store_today(seeder, stores: dict[str, str], edited: Callable[[bytes, str], bytes]):
     """Writes the extra orders, the public dispute, Chic's rules and runs the Monday summary once,
     then the cheat lines. `edited`: the seed's "saved again by a photo editor" helper."""
@@ -88,7 +105,10 @@ async def build_store_today(seeder, stores: dict[str, str], edited: Callable[[by
             )
     window = int(await get_setting(s, "order_contact_access_days"))
     made = {}
+    confirm_hours = float(await get_setting(s, "order_confirm_hours"))
     for spec in TODAY_ORDERS:
+        if spec.key == "youssef_chic_placed":
+            spec = replace(spec, placed=_placed_to_cancel_tonight(spec.placed, confirm_hours, now))
         order = await _place(seeder, spec, products, now)
         await _walk(seeder, spec, order, now, window)
         made[spec.key] = order

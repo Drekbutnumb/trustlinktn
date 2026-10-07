@@ -34,7 +34,7 @@ from app.core.tz import tunis_today
 from app.demo import art
 from app.demo.market import DEMO_PRODUCTS
 from app.demo.market_orders import happening_at
-from app.models.catalogue import Product
+from app.models.catalogue import Product, ProductView
 from app.models.claims import Evidence
 from app.models.commerce import Order
 from app.models.community import Community, Post
@@ -50,6 +50,7 @@ from app.services.market_orders.order_moves import another_day
 from app.services.market_orders.store import StoreOrderService
 from app.services.orders import OrderService
 from app.services.public_disputes import PublicDisputes
+from app.services.store_analysis.views import Viewer
 
 # Posts this step adds (the seed's test counts the community posts with them) and the conversation
 # it opens (Amira's, about her shipped order).
@@ -90,7 +91,7 @@ SHARES = [
         "big",
         ("category", "fashion"),
         "Nouvelle robe en lin rayé : manches courtes, taille élastique, en S, M et L.",
-        6,
+        30,  # a store may share one product a day per community: the demo's live share stays free
     ),
     # Amira's earphones, a mini line with "achat vérifié" (her order at Tech Monastir arrived)
     Share(
@@ -253,6 +254,32 @@ async def _another_day(seeder) -> Order:
     return order
 
 
+# The products Amira opened lately (the Marché's right column, "Vus récemment"): the dress she
+# asked about, the bag in her basket and the earphones she ordered; hours ago, newest first.
+RECENTLY_OPENED = [("robe", 2.0), ("sac", 5.0), ("ecouteurs", 30.0)]
+
+
+async def _recently_opened(seeder, by_name: dict[str, str]) -> None:
+    """G6: a few opened products of Amira's, written as the app writes a view (no one is named:
+    the row holds a keyed hash)."""
+    s, now = seeder.s, datetime.now(UTC)
+    key = Viewer(seeder.who("amira"), None, "", "").key()
+    for product_key, hours in RECENTLY_OPENED:
+        product = await _product(s, by_name, product_key)
+        s.add(
+            ProductView(
+                product_id=product.id,
+                store_profile_id=product.profile_id,
+                viewer_key=key,
+                place="market_feed",
+                governorate_code="tunis",
+                opened=True,
+                created_at=now - timedelta(hours=hours),
+            )
+        )
+    await s.flush()
+
+
 async def _for_you(seeder) -> tuple[list[str], list[str]]:
     """G2: the public disputes as Amira reads them, "Récents" then "Pour vous" (case numbers)."""
     disputes = PublicDisputes(seeder.s, seeder.crypto)
@@ -279,6 +306,7 @@ async def build_drawn_gaps(seeder, stores: dict[str, str]) -> None:
     posts = await _shares(seeder, by_name, stores["chic"])
     book, photo_order = await _board(seeder)
     shipped = await _another_day(seeder)
+    await _recently_opened(seeder, by_name)
 
     newest, for_you = await _for_you(seeder)
     if newest == for_you:
