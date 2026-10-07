@@ -391,7 +391,7 @@ async def test_a_store_that_is_not_open_or_paused_cannot_ask_to_close(
     assert r.status_code == 409 and code(r) == expected
 
 
-async def test_closing_takes_its_products_out_of_the_baskets_and_off_the_marche(
+async def test_closing_takes_its_products_off_the_marche_and_leaves_them_in_the_baskets(
     api, session, sms, signup, verified_stores, chic
 ):
     other = await open_store(session, signup, verified_stores, name="Dar Jasmin")
@@ -420,13 +420,24 @@ async def test_closing_takes_its_products_out_of_the_baskets_and_off_the_marche(
     listed = (await api.get(f"{API}/market/products")).json()["items"]
     assert [c["name"] for c in listed] == ["Bougie"]
     lines = list(await session.scalars(select(BasketLine).where(BasketLine.user_id == user_id)))
-    live = {line.product_id for line in lines if line.removed_at is None}
-    assert live == {bougie.id}  # her other store's line stays; the closed store's is gone
-    assert all(line.removed_at is not None for line in lines if line.product_id == robe.id)
+    assert all(line.removed_at is None for line in lines)  # F4: both lines stay
     product = await session.get_one(Product, robe.id, populate_existing=True)
     assert product.status == "published"  # nothing of the product itself changed
+    # the closed store's product shows as "plus en vente": it cannot be ordered, she can remove it
     basket = (await api.get(f"{API}/me/basket", headers=headers)).json()
-    assert [g["store"]["name"] for g in basket["groups"]] == ["Dar Jasmin"]
+    by_name = {g["store"]["name"]: g for g in basket["groups"]}
+    assert set(by_name) == {"Chic Store", "Dar Jasmin"}
+    closed, open_ = by_name["Chic Store"], by_name["Dar Jasmin"]
+    [line] = closed["lines"]
+    assert line["product"]["available"] is False
+    assert line["product"]["unavailable_reason"] == "store_closed"
+    assert line["in_stock"] is False
+    assert (closed["can_order"], closed["blocked"]) == (False, "store_closed")
+    assert open_["lines"][0]["product"]["unavailable_reason"] is None
+    assert open_["blocked"] != "store_closed"
+    r = await api.delete(f"{API}/me/basket/lines/{line['id']}", headers=headers)
+    assert r.status_code == 200, r.text
+    assert [g["store"]["name"] for g in r.json()["groups"]] == ["Dar Jasmin"]
 
 
 # ---------- reopening ----------

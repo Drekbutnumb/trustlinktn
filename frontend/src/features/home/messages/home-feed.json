@@ -26,6 +26,7 @@
           "delivery": "Sociétés de livraison"
         },
         "tabs": {
+          "for_you": "Pour vous",
           "latest": "Récents",
           "open": "En cours",
           "unanswered": "Sans réponse",
@@ -194,6 +195,7 @@
           "delivery": "شركات التوصيل"
         },
         "tabs": {
+          "for_you": "لك",
           "latest": "الأحدث",
           "open": "جارية",
           "unanswered": "دون رد",
@@ -362,6 +364,7 @@
           "delivery": "Delivery companies"
         },
         "tabs": {
+          "for_you": "For you",
           "latest": "Recent",
           "open": "Open",
           "unanswered": "Unanswered",

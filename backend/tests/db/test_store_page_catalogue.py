@@ -334,7 +334,9 @@ async def test_reviews_are_verified_purchases_only_with_the_store_s_single_answe
     assert one["author"]["nickname"] and set(one["author"]) == {"nickname"}
     assert all(r["verified_purchase"] for r in page["items"])
     s = page["summary"]
-    assert s["ratings"] == {"average": 3.8, "count": 2}  # (4.5 + 3) / 2 = 3.75
+    assert s["ratings"]["average"] == 3.8 and s["ratings"]["count"] == 2  # (4.5 + 3) / 2 = 3.75
+    assert s["ratings"]["spread"] == {"1": 0, "2": 0, "3": 1, "4": 0, "5": 1}  # 4.5 rounds up
+    assert s["ratings"]["as_described"] == {"yes": 0, "answered": 0}  # older ratings: no answer
     assert s["as_pictured"] == {"yes": 1, "answered": 1}
     # Nobody but the reviewer's nickname: no user id, no phone.
     assert str(people[0][1]) not in str(page) and "phone" not in str(page)

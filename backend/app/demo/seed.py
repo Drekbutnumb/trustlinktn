@@ -40,10 +40,12 @@ from app.demo import art
 from app.demo.account import build_account
 from app.demo.account_data import build_account_data
 from app.demo.bench import build_bench
+from app.demo.drawn_gaps import build_drawn_gaps
 from app.demo.market import COMMUNITY_CATEGORIES, build_market
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
 from app.demo.preferences import build_preferences
 from app.demo.profiles import build_profiles
+from app.demo.reviews import build_reviews
 from app.demo.saved import build_saved
 from app.demo.saved_alerts import build_saved_alerts
 from app.demo.store_analysis import build_store_analysis
@@ -221,11 +223,11 @@ WHO = {
 }
 STORE_OF = {"chic": CHIC, "mode": MODE, "promo": PROMO}  # store posts / answers as a store
 
-# slug, name, icon (UI icon name), category, description
+# slug, name (the drawings' French names, F6), icon (UI icon name), category, description
 COMMUNITIES = [
     (
         "fashion",
-        "Fashion",
+        "Mode",
         "shirt",
         "shopping",
         "Vêtements, chaussures, sacs : tailles, qualité, bons plans. "
@@ -233,28 +235,28 @@ COMMUNITIES = [
     ),
     (
         "electronics",
-        "Electronics",
+        "Électronique",
         "smartphone",
         "shopping",
         "Téléphones, écouteurs, chargeurs : compatibilité, garantie, original ou copie.",
     ),
     (
         "beauty",
-        "Beauty",
+        "Beauté",
         "sparkles",
         "shopping",
         "Parfums, maquillage, soins : authenticité, dates de péremption, avis.",
     ),
     (
         "tiktok-shops",
-        "TikTok shops",
+        "Boutiques TikTok",
         "video",
         "platforms",
         "Lives, précommandes et boutiques TikTok : vos expériences et vos questions.",
     ),
     (
         "delivery",
-        "Delivery",
+        "Livraison",
         "truck",
         "delivery",
         "Livraison, contre-remboursement (COD), retours : entre acheteurs, boutiques "
@@ -262,7 +264,7 @@ COMMUNITIES = [
     ),
     (
         "ask-before-you-buy",
-        "Ask before you buy",
+        "Avant d'acheter",
         "help-circle",
         "help",
         "Une boutique, une offre, un doute ? Demandez avant de payer. "
@@ -1240,6 +1242,8 @@ class Seeder:
         "scene_store_analysis",
         "scene_store_market",
         "scene_bench",
+        "scene_reviews",
+        "scene_drawn_gaps",
     )
 
     async def scene_chic(self) -> None:
@@ -2217,6 +2221,21 @@ class Seeder:
         catégorie" shows numbers (app/demo/bench.py). After every scene that reads Chic's
         numbers."""
         await build_bench(self, {"chic": CHIC})
+
+    async def scene_reviews(self) -> None:
+        """37. Reviews as drawn (section 9c, REV-1, E6): two reviews on Chic Store's bench orders,
+        one with a checked photo and three useful votes, one "pas comme annoncé" with the store's
+        answer and a photo waiting in the moderators' queue (app/demo/reviews.py). After the bench
+        (it uses its two finished orders)."""
+        await build_reviews(self, {"chic": CHIC})
+
+    async def scene_drawn_gaps(self) -> None:
+        """38. The last drawn gaps (section 9c, Part G): a FAQ proposal for Chic Store (three buyers
+        asked the same), "Pour vous" ahead of "Récents" for Amira, a store's big card and Amira's
+        mini line ("achat vérifié") in communities, an order taken on Facebook and a parcel photo
+        on Chic's board, Amira's "Je ne serai pas là" on her shipped order (app/demo/drawn_gaps.py).
+        After every scene it reads."""
+        await build_drawn_gaps(self, {"chic": CHIC})
 
     def who(self, name: str) -> User:
         return self.users[WHO[name]]

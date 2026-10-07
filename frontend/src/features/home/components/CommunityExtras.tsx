@@ -1,12 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button, Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
-import { postHref } from "@/lib/routes";
+import { postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -273,6 +274,7 @@ export function ProposeCommunity() {
 export function Subjects({ community }: { community: string | null }) {
   const t = useTranslations("home.side.subjects");
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const picked = useSearchParams().get("subject");
   useEffect(() => {
     const controller = new AbortController();
     getSubjects(community, controller.signal).then(setSubjects, () => undefined);
@@ -283,10 +285,25 @@ export function Subjects({ community }: { community: string | null }) {
     <SideSection id="side-subjects" title={t("title")}>
       <div className="flex flex-wrap gap-2">
         {subjects.map((s) => (
-          <span key={s.key} className={cn(styles.chip, "h-8 gap-1.5 text-[12.5px] text-text")}>
+          // a click shows only that subject's posts (open question 9)
+          <Link
+            key={s.key}
+            href={
+              picked === s.key
+                ? `${ROUTES.home}?feed=community`
+                : `${ROUTES.home}?feed=community&subject=${encodeURIComponent(s.key)}`
+            }
+            aria-current={picked === s.key ? "true" : undefined}
+            className={cn(
+              styles.chip,
+              "h-8 gap-1.5 text-[12.5px] no-underline",
+              picked === s.key ? "border-text text-text" : "text-text",
+            )}
+            data-testid="subject-chip"
+          >
             {s.label}
             <span className="font-mono text-[11px] text-muted">{s.posts}</span>
-          </span>
+          </Link>
         ))}
       </div>
       <p className="mt-2 mb-0 text-[12px] text-faint">{t("note")}</p>

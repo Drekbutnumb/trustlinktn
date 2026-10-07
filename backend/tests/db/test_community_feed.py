@@ -452,7 +452,7 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     assert card["verified"] is True and card["verified_since"]
     assert card["posts"] == 1 and card["communities"][0]["community"]["slug"] == "fashion"
     assert card["trust_card_url"] and card["facts"]["claims_tier"] == "no_reports"
-    assert card["facts"]["ratings"] == {"count": 0, "averages": None}
+    assert card["facts"]["ratings"] == {"count": 0, "averages": None, "average": None}
     assert card["viewer"] == {"following": False, "is_owner": False}
     handle = listed.current_handle
     found = await all_pages(api, "/api/v1/directory/stores", q=f"@{handle[:8]}")

@@ -269,8 +269,11 @@ class SinceLastCheckOut(BaseModel):
 
 
 class RatingsOut(BaseModel):
-    count: int
-    averages: dict[str, float] | None  # 1-5 per criterion
+    count: int  # every published rating, of either shape
+    # 1-5 per criterion, over the ratings of the older four-criteria shape (null when none)
+    averages: dict[str, float] | None
+    # the one mark of every rating: a review's stars, the four criteria's mean of an older rating
+    average: float | None
 
 
 class CommerceOut(BaseModel):

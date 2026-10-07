@@ -13,7 +13,8 @@ rank of a store or a person, nothing paid. A dispute about a person is never in 
 feed's own rule: stores and delivery companies only).
 """
 
-from sqlalchemy import ColumnElement, and_, case, exists, false, or_, select, union
+from sqlalchemy import ColumnElement, String, and_, case, cast, exists, false, or_, select, union
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.catalogue import Product
@@ -102,7 +103,7 @@ async def group_sql(session: AsyncSession, user: User) -> ColumnElement[int]:
             Product.category_code.in_(categories), Product.status.in_(LISTED)
         )
         declared = select(StoreDetails.profile_id).where(
-            StoreDetails.category_codes.overlap(categories)
+            StoreDetails.category_codes.op("&&")(cast(categories, ARRAY(String(32))))
         )
         same_kind = about_stores(select(union(selling, declared).subquery().c.profile_id))
     else:

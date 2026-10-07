@@ -14,6 +14,7 @@ from app.api.deps import DbSession, RedisDep, require_role
 from app.api.v1.admin import SanctionOut, UserOut
 from app.core.crypto import get_crypto
 from app.models.users import User
+from app.services.account_data.phone_release import free_phone
 from app.services.admin import AdminService
 from app.services.sanctions import SanctionService
 
@@ -31,6 +32,17 @@ class SanctionIn(BaseModel):
 
 class LiftIn(BaseModel):
     reason: str = Field(min_length=5, max_length=1000)
+
+
+class FreePhoneIn(BaseModel):
+    reason: str = Field(
+        min_length=5, max_length=1000, description="why the number is freed (kept in the audit log)"
+    )
+
+
+class FreePhoneOut(BaseModel):
+    user_id: uuid.UUID = Field(description="the deleted account, which no longer holds the number")
+    phone_free: bool = Field(description="true: the number can sign up again, as a new account")
 
 
 @router.get("/users/{user_id}", response_model=UserOut, summary="A user, for staff")
@@ -70,3 +82,23 @@ async def lift_sanction(
     sanction = await SanctionService(session, redis).lift(actor, sanction_id, body.reason)
     await session.commit()
     return SanctionOut.of(sanction)
+
+
+@router.post(
+    "/users/{user_id}/free-phone",
+    response_model=FreePhoneOut,
+    summary="Free a deleted account's number",
+)
+async def free_deleted_phone(
+    user_id: uuid.UUID, body: FreePhoneIn, actor: Staff, session: DbSession
+) -> FreePhoneOut:
+    """Moderator or admin, with a written reason (audit log). The account was deleted and its
+    number answers `409 phone_account_deleted` at sign-up: after this the number can sign up
+    again, as a new account (the old one stays deleted; what was reported about the number stays
+    with the number).
+
+    Errors: `403 forbidden`, `404 not_found`, `409 account_not_deleted`, `409 phone_already_free`,
+    `422 reason_required`."""
+    await free_phone(session, get_crypto(), actor, user_id, body.reason)
+    await session.commit()
+    return FreePhoneOut(user_id=user_id, phone_free=True)

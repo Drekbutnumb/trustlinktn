@@ -165,11 +165,6 @@ class DisputePageOut(_Out):
 
     items: list[DisputeCardOut]
     next_cursor: str | None
-    sort: Literal["newest", "for_you"] = Field(
-        default="newest",
-        description="the order served: for_you needs a signed-in reader, a signed-out one gets "
-        "newest",
-    )
 
 
 class PublicFileOut(_Out):
@@ -322,7 +317,7 @@ async def list_public_disputes(
         description="newest: newest activity first; for_you: first the disputes about stores you "
         "follow, ordered from or saved (and the disputes you follow), then those about stores of "
         "the categories of the communities you follow, then the rest, newest first inside each "
-        "group (a signed-out reader gets newest; the page says which order it served)",
+        "group (a signed-out reader always gets newest)",
     ),
     cursor: str | None = CURSOR,
     limit: int = LIMIT,

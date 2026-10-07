@@ -10,7 +10,9 @@ from app.api.deps import AppSettings, DbSession, require_role
 from app.api.v1.evidence import EvidenceOut
 from app.models.claims import Evidence, Redaction
 from app.models.users import User
+from app.services import video_evidence, video_review
 from app.services.ocr import reading_facts
+from app.services.ocr_masks import label_of
 from app.services.redaction import EvidenceViewer, RedactionService
 from app.services.reporter_masks import to_pixels
 
@@ -39,6 +41,10 @@ class RedactionOut(BaseModel):
     id: uuid.UUID
     source: str
     kind: str
+    label: Literal["phone", "email", "handle", "address"] | None = Field(
+        description="what the words of the screenshot show, for a box they proposed (`source` "
+        "`ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes"
+    )
     x: int
     y: int
     w: int
@@ -52,6 +58,7 @@ class RedactionOut(BaseModel):
             id=r.id,
             source=r.source,
             kind=r.kind,
+            label=label_of(r.source, r.kind),
             x=r.x,
             y=r.y,
             w=r.w,
@@ -147,6 +154,43 @@ class ReporterMaskOut(BaseModel):
         )
 
 
+class KeyframeFaceOut(BaseModel):
+    """A face the detector suggests on one still frame of a video: a proposal, in that frame's
+    pixels (`width` x `height` of the frame). Nothing is applied to the video."""
+
+    id: uuid.UUID
+    x: int
+    y: int
+    w: int
+    h: int
+    confidence: float | None
+    status: Literal["suggested", "confirmed", "rejected"]
+
+    @classmethod
+    def of(cls, face: dict) -> "KeyframeFaceOut":
+        return cls(**{k: face.get(k) for k in cls.model_fields})
+
+
+class KeyframeFaceDecisionIn(BaseModel):
+    status: Literal["confirmed", "rejected"] = Field(
+        description="confirmed: a face is there; rejected: it is not a face (the video itself is "
+        "not changed either way)"
+    )
+
+
+class KeyframeOut(BaseModel):
+    """One still frame of a video evidence (private, derived from the original: staff only)."""
+
+    index: int
+    frame: int = Field(description="frame number in the video")
+    time_seconds: float | None = Field(description="where it is in the video; null if unknown")
+    time_label: str | None = Field(description='the same as "0:42"')
+    width: int
+    height: int
+    url: str = Field(description="the JPEG, a short-lived link (the same access as the original)")
+    faces: list[KeyframeFaceOut]
+
+
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
@@ -158,6 +202,11 @@ class ReviewOut(BaseModel):
     reporter_masks: list[ReporterMaskOut] = Field(
         description="the zones the reporter hid on their own screenshot: the starting point of the "
         "masked copy, waiting for your decision (a file with undecided ones is not published)"
+    )
+    keyframes: list[KeyframeOut] = Field(
+        default_factory=list,
+        description="a video's still frames with their time and the faces suggested on them "
+        "(empty for any other file; `evidence.video` has the duration and size)",
     )
     similar: list[SimilarOut]
     published: bool
@@ -173,7 +222,7 @@ class ToReviewOut(BaseModel):
     claim_status: str
     entry_role: str  # claimant | respondent
     entry_type: str  # opening | response | rebuttal | ...
-    suggested_boxes: int  # undecided blur suggestions and reporter masks
+    suggested_boxes: int  # undecided blur suggestions, reporter masks, video faces
 
 
 class ClaimPublishOut(BaseModel):
@@ -219,12 +268,29 @@ async def list_evidence_to_review(
     ]
 
 
+async def _keyframes(ev: Evidence, svc: RedactionService) -> list[KeyframeOut]:
+    return [
+        KeyframeOut(
+            index=k["index"],
+            frame=k["frame"],
+            time_seconds=k.get("time_seconds"),
+            time_label=video_evidence.duration_label(k.get("time_seconds")),
+            width=k["width"],
+            height=k["height"],
+            url=await svc.presign(k["key"]),
+            faces=[KeyframeFaceOut.of(f) for f in k.get("faces") or []],
+        )
+        for k in video_evidence.keyframes_of(ev)
+    ]
+
+
 @router.get("/evidence/{evidence_id}", response_model=ReviewOut, summary="Open evidence to review")
 async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) -> ReviewOut:
     """Moderator or admin (not a party to the claim). The file's metadata, what was read
     in it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur
     boxes (suggested and decided), near-identical files elsewhere, and links to the
-    original (access audited) and to the published copy.
+    original (access audited) and to the published copy. A video: `evidence.video` (duration,
+    size) and `keyframes` (the still frames with their time and the faces suggested on them).
 
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     r = await svc.review(evidence_id, mod)
@@ -240,6 +306,7 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
         reading=EvidenceReadingOut.of(ev),
         redactions=[RedactionOut.of(b) for b in r.redactions],
         reporter_masks=[ReporterMaskOut.of(b, ev.width, ev.height) for b in r.reporter_masks],
+        keyframes=await _keyframes(ev, svc),
         similar=[SimilarOut(evidence_id=i, distance=d) for i, d in r.similar],
         published=ev.redacted_key is not None,
         claim_id=r.claim_id,
@@ -313,6 +380,31 @@ async def decide_redaction_box(
     box = await svc.decide(mod, redaction_id, body.status)
     await svc.s.commit()
     return RedactionOut.of(box)
+
+
+@router.post(
+    "/evidence/{evidence_id}/keyframes/{index}/faces/{face_id}/decision",
+    response_model=KeyframeFaceOut,
+    summary="Confirm or reject a face on a video frame",
+)
+async def decide_keyframe_face(
+    evidence_id: uuid.UUID,
+    index: int,
+    face_id: uuid.UUID,
+    body: KeyframeFaceDecisionIn,
+    mod: Staff,
+    svc: Service,
+) -> KeyframeFaceOut:
+    """Moderator or admin (not a party). Decides a face the detector suggested on a still frame
+    of a video (`keyframes[].faces[]` of the evidence review): confirmed = a face is there,
+    rejected = it is not. A decision records your look: nothing is applied to the video and
+    nothing is published by it. Returns the face.
+
+    Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no such video, frame
+    or face)."""
+    _, face = await video_review.decide_face(svc.s, mod, evidence_id, index, face_id, body.status)
+    await svc.s.commit()
+    return KeyframeFaceOut.of(face)
 
 
 @router.post(

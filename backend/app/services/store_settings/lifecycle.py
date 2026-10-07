@@ -5,10 +5,12 @@
   orders already placed go on. **Resume** puts it back to `open`.
 - **Close** (`open` or `paused` -> `closed`): the owner types the store's name (case and spaces
   ignored) and the 6-digit code texted to HER OWN number (OTP purpose `store_close`, bound to the
-  account and the store in Redis like the phone change). Its products leave the Marché and the
-  baskets, no new order (`409 store_closed`), the orders in progress go on to the end, and the
-  store's page stays public with its facts, reviews and disputes (state "closed"). Nothing of the
-  facts record, the reviews or the disputes is touched: they never disappear.
+  account and the store in Redis like the phone change). Its products leave the Marché, no new
+  order (`409 store_closed`), the orders in progress go on to the end, and the store's page stays
+  public with its facts, reviews and disputes (state "closed"). Nothing of the facts record, the
+  reviews or the disputes is touched: they never disappear. Its products stay in the baskets as
+  "plus en vente" (`available: false`, reason `store_closed`, market_orders/basket.py): they cannot
+  be ordered, the buyer takes them out, and they come back if the store reopens.
 - **Reopen** (`closed` -> `open`) within `store_reopen_days` of the closing.
 
 Every change writes a `store_detail_changes` row (field `status`) and, for a closing or a reopening,
@@ -20,12 +22,10 @@ import unicodedata
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from app.api.v1.store_settings_schemas import StoreSettingsOut
 from app.core.errors import ValidationFailedError
-from app.models.catalogue import Product
-from app.models.commerce import BasketLine
 from app.models.stores import StoreDetails
 from app.models.users import OtpChallenge, User
 from app.services.account.profile import own_phone
@@ -132,17 +132,6 @@ class StoreLifecycleService:
         self._can_close(details)
         old, now = details.status, datetime.now(UTC)
         details.status, details.closed_at, details.paused_at = CLOSED, now, None
-        # its products leave the baskets too (the lines stay in the history)
-        await self.s.execute(
-            update(BasketLine)
-            .where(
-                BasketLine.removed_at.is_(None),
-                BasketLine.product_id.in_(
-                    select(Product.id).where(Product.profile_id == ref.profile.id)
-                ),
-            )
-            .values(removed_at=now)
-        )
         log_change(self.s, ref.profile.id, user, "status", old, CLOSED)
         audit(self.s, user.id, "store.closed", "store", ref.profile.id)
         await self.s.flush()

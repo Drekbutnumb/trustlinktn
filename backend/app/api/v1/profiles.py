@@ -96,11 +96,12 @@ async def list_public_profile_posts(
     summary="The reviews a buyer wrote",
 )
 async def list_public_profile_reviews(
-    nickname: Nickname, session: DbSession, cursor: Cursor = None, limit: Limit = 20
+    nickname: Nickname, session: DbSession, pres: Pres, cursor: Cursor = None, limit: Limit = 20
 ) -> ProfileReviewPageOut:
     """Anyone. The ratings she wrote about stores, newest first; each one is a verified purchase
-    (`verified_purchase: true`). Errors: `404 profile_not_found`, `422 invalid_cursor`."""
-    return await PublicProfileService(session).reviews(nickname, cursor, limit)
+    (`verified_purchase: true`) and says its `shape` (a review as drawn, or the older four marks);
+    the photos are the checked ones. Errors: `404 profile_not_found`, `422 invalid_cursor`."""
+    return await PublicProfileService(session).reviews(nickname, cursor, limit, pres)
 
 
 @router.get(

@@ -24,9 +24,7 @@ from app.services.market_orders.order_moves import StoreOrderMoves, another_day
 router = APIRouter(prefix="/api/v1", tags=["marché orders"])
 
 
-def get_store_moves(
-    request: Request, session: DbSession, settings: AppSettings
-) -> StoreOrderMoves:
+def get_store_moves(request: Request, session: DbSession, settings: AppSettings) -> StoreOrderMoves:
     return StoreOrderMoves(
         session,
         get_crypto(),
@@ -61,7 +59,9 @@ class AnotherDayOut(BaseModel):
 
 class StoreOrderCancelIn(BaseModel):
     reason: str = Field(
-        min_length=2, max_length=40, description="a code of the setting `order_store_cancel_reasons`"
+        min_length=2,
+        max_length=40,
+        description="a code of the setting `order_store_cancel_reasons`",
     )
 
 

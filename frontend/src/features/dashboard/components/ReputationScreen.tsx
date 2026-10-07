@@ -335,6 +335,38 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
           {r.replied ? t("replied") : t("toReply")}
         </span>
       </div>
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+        <span
+          className="inline-flex gap-0.5 text-warn-text"
+          aria-label={t("starsOf", { n: r.stars })}
+        >
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Icon key={i} name="star" size={12} className={i <= r.stars ? "" : "opacity-25"} />
+          ))}
+        </span>
+        {r.shape === "review" && typeof r.as_described === "boolean" ? (
+          <span className={r.as_described ? "font-bold text-green" : "font-bold text-warn-text"}>
+            {r.as_described ? t("asDescribed.yes") : t("asDescribed.no")}
+          </span>
+        ) : null}
+        {r.useful_count ? (
+          <span className="text-muted">{t("usefulN", { n: r.useful_count })}</span>
+        ) : null}
+      </div>
+      {r.photos.length ? (
+        <div className="flex gap-2">
+          {r.photos.map((ph) => (
+            // checked by a moderator before it shows (presigned storage URL)
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={ph.url}
+              src={ph.thumb_url ?? ph.url}
+              alt=""
+              className="size-16 rounded-md border border-line object-cover"
+            />
+          ))}
+        </div>
+      ) : null}
       {r.text ? (
         <p className="m-0">« {r.text} »</p>
       ) : (r as { text_hidden?: boolean }).text_hidden ? (

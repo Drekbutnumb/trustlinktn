@@ -272,6 +272,21 @@
         "cancel": "Annuler",
         "sent": "C'est envoyé à la boutique. Elle vous confirme le nouveau jour.",
         "failed": "Le jour n'a pas pu être envoyé."
+      },
+      "review": {
+        "open": "Noter la boutique",
+        "done": "Merci, votre avis est publié. La boutique peut y répondre une fois.",
+        "starsAria": "Votre note",
+        "starsN": "{n} sur 5",
+        "described": "Comme annoncé ?",
+        "yes": "Oui",
+        "no": "Non",
+        "textPh": "Ce qui s'est passé, en quelques mots (pas de numéro, pas d'étiquette sur une personne)",
+        "photos": "{n, plural, =0 {Ajouter une photo} other {# photo(s) · ajouter}}",
+        "photoFailed": "La photo n'a pas pu être envoyée.",
+        "note": "Vos photos apparaissent une fois vérifiées par un modérateur (adresses et visages masqués).",
+        "send": "Publier mon avis",
+        "failed": "L'avis n'a pas pu être publié."
       }
     }
   },
@@ -548,6 +563,21 @@
         "cancel": "إلغاء",
         "sent": "أُرسل للمتجر. سيؤكّد لك اليوم الجديد.",
         "failed": "تعذّر إرسال اليوم."
+      },
+      "review": {
+        "open": "قيّم المتجر",
+        "done": "شكرًا، نُشر رأيك. يمكن للمتجر الردّ عليه مرة واحدة.",
+        "starsAria": "تقييمك",
+        "starsN": "{n} من 5",
+        "described": "كما هو معلَن؟",
+        "yes": "نعم",
+        "no": "لا",
+        "textPh": "ما حدث، في كلمات قليلة (لا أرقام، ولا أوصاف لأشخاص)",
+        "photos": "{n, plural, =0 {إضافة صورة} other {# صور · إضافة}}",
+        "photoFailed": "تعذّر إرسال الصورة.",
+        "note": "تظهر صورك بعد أن يتحقّق منها مشرف (العناوين والوجوه مخفية).",
+        "send": "نشر رأيي",
+        "failed": "تعذّر نشر الرأي."
       }
     }
   },
@@ -824,6 +854,21 @@
         "cancel": "Cancel",
         "sent": "Sent to the store. It will confirm the new day.",
         "failed": "The day could not be sent."
+      },
+      "review": {
+        "open": "Rate the store",
+        "done": "Thanks, your review is published. The store can answer it once.",
+        "starsAria": "Your rating",
+        "starsN": "{n} of 5",
+        "described": "As described?",
+        "yes": "Yes",
+        "no": "No",
+        "textPh": "What happened, in a few words (no number, no label on a person)",
+        "photos": "{n, plural, =0 {Add a photo} other {# photo(s) · add}}",
+        "photoFailed": "The photo could not be sent.",
+        "note": "Your photos show once a moderator checked them (addresses and faces masked).",
+        "send": "Publish my review",
+        "failed": "The review could not be published."
       }
     }
   }

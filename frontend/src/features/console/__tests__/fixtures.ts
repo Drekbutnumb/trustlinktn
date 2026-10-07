@@ -70,7 +70,7 @@ export const CORROBORATED: StoreLookup = base({
   commerce: {
     orders_delivered_confirmed: 0,
     distinct_buyers: 0,
-    ratings: { count: 0, averages: null },
+    ratings: { count: 0, averages: null, average: null },
   },
 });
 
@@ -80,7 +80,7 @@ export const UNKNOWN_STORE: StoreLookup = base({
   commerce: {
     orders_delivered_confirmed: 0,
     distinct_buyers: 0,
-    ratings: { count: 0, averages: null },
+    ratings: { count: 0, averages: null, average: null },
   },
 });
 
@@ -140,7 +140,7 @@ export const RESOLVED: StoreLookup = base({
   commerce: {
     orders_delivered_confirmed: 4,
     distinct_buyers: 3,
-    ratings: { count: 2, averages: null },
+    ratings: { count: 2, averages: null, average: null },
   },
 });
 
@@ -171,7 +171,7 @@ export const DISPUTED: StoreLookup = base({
   commerce: {
     orders_delivered_confirmed: 1,
     distinct_buyers: 1,
-    ratings: { count: 0, averages: null },
+    ratings: { count: 0, averages: null, average: null },
   },
 });
 

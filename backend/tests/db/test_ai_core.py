@@ -475,16 +475,24 @@ async def test_help_topics(api):
 
 
 async def test_translate_without_provider(api):
-    r = await api.post("/api/v1/ai/translate", json={"text": "3aslema", "target": "fr"})
+    # nothing a word list can read (French): not available, not an error
+    r = await api.post("/api/v1/ai/translate", json={"text": "Bonjour, ca va ?", "target": "ar"})
     assert r.status_code == 200
     assert r.json() == {
         "translated": None,
-        "target": "fr",
+        "target": "ar",
         "source_language": None,
         "engine": "none",
         "cached": False,
         "reason": "unavailable",
+        "note": None,
+        "terms": [],
     }
+    # Arabizi Derja: the internal engine's simple reading (F7), said to be one
+    r = await api.post("/api/v1/ai/translate", json={"text": "3aslema", "target": "fr"})
+    body = r.json()
+    assert (body["engine"], body["note"], body["reason"]) == ("internal", "simple_reading", None)
+    assert body["translated"] == "aaslema" and body["source_language"] == "derja"
 
 
 async def test_translate_masks_phones_and_caches(api, providers):

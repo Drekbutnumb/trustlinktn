@@ -34,6 +34,7 @@ from app.models.commerce import Order, StoreRating
 from app.models.community import Community, Post
 from app.models.users import User
 from app.services.community.feed import SortKey, keyset_page
+from app.services.community.present import Presenter
 from app.services.market_orders.buyer_record import log_record_view, same_buyer
 from app.services.market_orders.common import store_lines
 from app.services.market_orders.store_rules import data_open
@@ -48,7 +49,9 @@ from app.services.profiles.members import (
     published_reviews,
 )
 from app.services.profiles.record import RecordService
-from app.services.ratings import CRITERIA, uses_label_words
+from app.services.ratings import uses_label_words
+from app.services.reviews.present import shape_extras
+from app.services.reviews.shape import criteria_of, mean_of
 from app.services.settings import get_setting
 
 
@@ -155,9 +158,12 @@ class PublicProfileService:
             cursor=cursor,
         )
 
-    async def reviews(self, nickname: str, cursor: str | None, limit: int) -> ProfileReviewPageOut:
+    async def reviews(
+        self, nickname: str, cursor: str | None, limit: int, presenter: Presenter | None = None
+    ) -> ProfileReviewPageOut:
         """The ratings she wrote, newest first. Each one is a verified purchase (an order, or a
-        receipt a moderator checked). A text that uses a label word is hidden, the scores stay."""
+        receipt a moderator checked). A text that uses a label word is hidden, the scores stay.
+        `presenter`: the reader (her own "utile" votes show) and the picture links."""
         user = await self._buyer(nickname)
         stmt = published_reviews(user.id)
         after = decode_cursor(cursor)
@@ -177,21 +183,23 @@ class PublicProfileService:
             )
         }
         words = [str(w) for w in await get_setting(self.s, "label_words")]
+        shapes = await shape_extras(self.s, page, None, presenter)
         items = []
         for r in page:
             store = stores.get(r.profile_id)
             hide_text = uses_label_words(r.comment, words)
             hide_reply = uses_label_words(r.store_reply, words)
             order = orders.get(r.order_id) if r.order_id else None
-            scores = {c: int(getattr(r, c)) for c in CRITERIA}
+            marks = criteria_of(r)
             items.append(
                 ProfileReviewOut(
+                    **shapes[r.id].model_dump(),
                     id=r.id,
                     store=ReviewStoreOut(
                         name=store.name if store else "", slug=store.slug if store else None
                     ),
-                    stars=round(sum(scores.values()) / len(scores), 1),
-                    criteria=ReviewCriteriaOut(**scores),
+                    stars=round(mean_of(r), 1),
+                    criteria=ReviewCriteriaOut(**marks) if marks else None,
                     text=None if hide_text else r.comment,
                     text_hidden=hide_text,
                     created_at=r.created_at,

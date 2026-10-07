@@ -26,15 +26,13 @@ from app.api.v1.store_page_schemas import (
 )
 from app.models.commerce import Order, StoreRating
 from app.models.users import User
+from app.services.community.present import Presenter
 from app.services.paging import cut, decode_cursor, older_than
-from app.services.ratings import CRITERIA, uses_label_words
+from app.services.ratings import uses_label_words
+from app.services.reviews.present import shape_extras
+from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.facts import as_pictured_record, ratings_record
-
-
-def stars_of(rating: StoreRating) -> int:
-    """The four marks' mean, rounded half up: 1-5."""
-    return int(sum(getattr(rating, c) for c in CRITERIA) / len(CRITERIA) + 0.5)
 
 
 async def how_it_went(session: AsyncSession, profile_ids: list[uuid.UUID]) -> HowItWentOut:
@@ -59,7 +57,12 @@ async def summary(session: AsyncSession, profile_ids: list[uuid.UUID]) -> Review
     return ReviewSummaryOut(
         as_pictured=await as_pictured_record(session, profile_ids),
         how_it_went=await how_it_went(session, profile_ids),
-        ratings=ReviewRatingsOut(average=ratings.average, count=ratings.count),
+        ratings=ReviewRatingsOut(
+            average=ratings.average,
+            count=ratings.count,
+            spread=ratings.spread,
+            as_described=ratings.as_described,
+        ),
     )
 
 
@@ -69,8 +72,11 @@ async def reviews_page(
     *,
     cursor: str | None,
     limit: int | None,
+    viewer: User | None = None,
+    presenter: Presenter | None = None,
 ) -> ReviewsPageOut:
-    """A page of published reviews, newest first (keyset), with the summary."""
+    """A page of published reviews, newest first (keyset), with the summary. `viewer`: the signed-in
+    reader (her own "utile" votes show). Photos are the checked ones only."""
     size = max(1, min(limit or int(await get_setting(session, "store_page_reviews_page_size")), 50))
     stmt = (
         select(StoreRating, User.nickname)
@@ -86,15 +92,17 @@ async def reviews_page(
     page, next_cursor = cut([r[0] for r in rows], size)
     nicknames = {r[0].id: r[1] for r in rows}
     words = [str(w) for w in await get_setting(session, "label_words")]
+    shapes = await shape_extras(session, page, viewer, presenter)
     items = []
     for r in page:
         hide_text = uses_label_words(r.comment, words)
         hide_reply = uses_label_words(r.store_reply, words)
         items.append(
             PageReviewOut(
+                **shapes[r.id].model_dump(),
                 id=r.id,
                 stars=stars_of(r),
-                criteria={c: getattr(r, c) for c in CRITERIA},
+                criteria=criteria_of(r),
                 text=None if hide_text else r.comment,
                 text_hidden=hide_text,
                 created_at=r.created_at,

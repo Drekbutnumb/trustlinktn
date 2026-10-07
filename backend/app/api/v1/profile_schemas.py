@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from app.api.v1.my_store_schemas import Labels
+from app.api.v1.review_schemas import ReviewShapeOut
 
 # ---------- the public profile ----------
 
@@ -210,13 +211,19 @@ class ReviewCriteriaOut(BaseModel):
     packaging: int
 
 
-class ProfileReviewOut(BaseModel):
-    """A review she wrote: always a verified purchase (an order, or a checked receipt)."""
+class ProfileReviewOut(ReviewShapeOut):
+    """A review she wrote: always a verified purchase (an order, or a checked receipt). Its shape (a
+    review as drawn, or the older four marks), the checked photos and "utile" come from
+    `ReviewShapeOut`."""
 
     id: uuid.UUID
     store: ReviewStoreOut
-    stars: float = Field(description="the average of the four criteria, one decimal")
-    criteria: ReviewCriteriaOut
+    stars: float = Field(
+        description="a review's stars, or the average of the four criteria: one decimal"
+    )
+    criteria: ReviewCriteriaOut | None = Field(
+        description="the older four marks; null for a review as drawn"
+    )
     text: str | None = Field(description="null when it is empty or hidden")
     text_hidden: bool = Field(description="the text used a label word: not shown, the scores stay")
     created_at: datetime

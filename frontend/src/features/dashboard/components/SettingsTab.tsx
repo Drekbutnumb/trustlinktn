@@ -22,6 +22,11 @@ import {
   saveRules,
   storeReference,
   type Rules,
+  acceptFaq,
+  dismissFaq,
+  faqProposals,
+  type FaqProposal,
+  preparationDelays,
 } from "../api";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
@@ -119,6 +124,7 @@ function Shop() {
             {name}
           </span>
         </div>
+        <PrepDelay />
         {SHOP_FIELDS.map((k) => (
           <label
             key={k}
@@ -360,6 +366,7 @@ function Replies() {
   const reload = () => setRound((n) => n + 1);
   return (
     <section className="flex max-w-[760px] flex-col gap-3" data-testid="settings-replies">
+      <FaqProposals />
       <p className="m-0 text-[13.5px] text-muted">{t("lead")}</p>
       <ul className="m-0 list-none divide-y divide-line2 overflow-hidden rounded-xl border border-line bg-panel p-0">
         {items.map((r) => (
@@ -422,4 +429,113 @@ function nameOf(name: unknown, locale: string): string {
   if (typeof name === "string") return name;
   const n = (name ?? {}) as Record<string, string | undefined>;
   return n[locale] ?? n.fr ?? "";
+}
+
+/** Questions asked at least 3 times in 30 days about my products: answer once, it becomes a line of
+ * my FAQ (shown on my page); or ignore it for 90 days. */
+function FaqProposals() {
+  const t = useTranslations("dashboard.settings");
+  const [items, setItems] = useState<FaqProposal[]>([]);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    faqProposals(c.signal).then(setItems, () => undefined);
+    return () => c.abort();
+  }, [round]);
+  if (items.length === 0) return null;
+  const reload = () => setRound((n) => n + 1);
+  return (
+    <div className="rounded-xl border border-line-hi bg-panel p-4" data-testid="faq-proposals">
+      <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("faq.k")}
+      </p>
+      <p className="m-0 mt-1 text-[13px] text-muted">{t("faq.lead")}</p>
+      <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
+        {items.map((p) => (
+          <li key={p.key} className="border-t border-line2 pt-3 text-[13.5px]">
+            <strong className="block">« {p.question} »</strong>
+            <span className="text-[12px] text-muted">
+              {t("faq.asks", { n: p.asks })}
+              {p.product ? ` · ${p.product.name}` : ""}
+            </span>
+            <textarea
+              rows={2}
+              value={answers[p.key] ?? ""}
+              onChange={(e) => setAnswers((a) => ({ ...a, [p.key]: e.target.value }))}
+              placeholder={t("faq.answerPh")}
+              aria-label={t("faq.answerPh")}
+              className="mt-2 w-full rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text"
+            />
+            <div className="mt-1.5 flex gap-2">
+              <Button
+                size="sm"
+                disabled={!(answers[p.key] ?? "").trim()}
+                onClick={() =>
+                  void acceptFaq(p.key, (answers[p.key] ?? "").trim()).then(reload, () => undefined)
+                }
+              >
+                {t("faq.add")}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void dismissFaq(p.key).then(reload, () => undefined)}
+              >
+                {t("faq.dismiss")}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** "Délai de préparation" (drawn in La boutique): the delay a new product starts with; each product
+ * can still say its own in its window. Saved at once (the store's rules). */
+function PrepDelay() {
+  const t = useTranslations("dashboard.settings.shop");
+  const locale = useLocale();
+  const [delays, setDelays] = useState<{ code: string; name: unknown }[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    preparationDelays(c.signal).then(setDelays, () => undefined);
+    getRules(c.signal).then(
+      (r) => setChosen((r as { preparation_default?: string }).preparation_default ?? "h24"),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, []);
+  if (!delays.length || chosen === null) return null;
+  return (
+    <div data-testid="settings-prep">
+      <p className="m-0 mb-1.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("prepK")}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {delays.map((d) => (
+          <button
+            key={d.code}
+            type="button"
+            aria-pressed={chosen === d.code}
+            onClick={() => {
+              const before = chosen;
+              setChosen(d.code);
+              void saveRules({ preparation_default: d.code }).catch(() => setChosen(before));
+            }}
+            className={cn(
+              "h-8 rounded-full border px-3 text-[12.5px] font-bold",
+              chosen === d.code
+                ? "border-text bg-text text-bg"
+                : "border-line bg-transparent text-text",
+            )}
+          >
+            {nameOf(d.name, locale)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

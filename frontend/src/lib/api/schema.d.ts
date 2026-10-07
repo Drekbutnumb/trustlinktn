@@ -885,9 +885,11 @@ export interface paths {
          *     you filed and the answers you wrote, your orders, ratings and messages, your posts and comments,
          *     what you saved, your tickets, who looked at your record, and, for a store, its products and
          *     orders (without any buyer). It holds nobody else's phone number or address, nobody who reported
-         *     you, and nobody's evidence but a list of your own files. A job builds it; you are told in the
-         *     bell (`account.data_export_ready`) and `GET /me/data-export` gives the link. One copy every
-         *     `data_export_every_hours` (24).
+         *     you, and nobody's evidence but your own: the files you uploaded yourself are listed and their
+         *     originals are in `files/` (never a masked copy, never another person's file; above
+         *     `data_export_files_max_mb`, 200, the zip holds the lists only and `manifest.json` says so). A
+         *     job builds it; you are told in the bell (`account.data_export_ready`) and `GET /me/data-export`
+         *     gives the link. One copy every `data_export_every_hours` (24).
          *
          *     Errors: `409 export_too_soon` (with `next_at`).
          */
@@ -1167,7 +1169,8 @@ export interface paths {
          * Claims I filed
          * @description Signed-in user (a suspended account too). Returns the claims you filed, as
          *     summaries (open one with `getClaim`), each with `moved` since your last look and
-         *     `seen_at` (CLM-5).
+         *     `seen_at` (CLM-5), and `target`: who it is about (a store or a delivery company by its name,
+         *     a person never named).
          */
         get: operations["listMyClaims"];
         put?: never;
@@ -1190,7 +1193,8 @@ export interface paths {
          * @description Signed-in user (a suspended account too). Self-check: every claim you answer for
          *     (your number and its wallets, your stores, the delivery companies you represent).
          *     Content shows once a moderator made it public (`content_hidden` until then). `moved`
-         *     since your last look: a claim about you you never opened counts as moved.
+         *     since your last look: a claim about you you never opened counts as moved. `target` as in
+         *     `GET /me/claims`.
          */
         get: operations["listClaimsAgainstMe"];
         put?: never;
@@ -3021,6 +3025,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/orders/{order_id}/another-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for another delivery day
+         * @description The buyer, on a confirmed or shipped order: "Je ne serai pas là". Gives another day. It is
+         *     written on the order (an event with the day), said to the store as a message from her in the
+         *     order's conversation (opened if there is none), and the store is told (`order.another_day`).
+         *     The expected day of the order does not change: the store confirms a new one by its own move.
+         *
+         *     Errors: `404 not_found`, `409 order_state_invalid`, `422 day_invalid` (before today),
+         *     `422 day_too_far` (beyond `order_another_day_max_days`), `422 note_too_long`, `422
+         *     accusation_not_allowed` (a label word in the note), `409 conversation_closed`, `429
+         *     rate_limited` (the message limit).
+         */
+        post: operations["askAnotherDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a confirmed order
+         * @description The store cancels a confirmed order that has not been shipped. Its reason is a code (the
+         *     setting `order_store_cancel_reasons`); the order becomes `cancelled`, the stock goes back on
+         *     sale and the buyer is told with the code (`order.cancelled_by_store`). The fact "cancelled by
+         *     the store" is kept on the order, apart from the buyer's own cancel.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`,
+         *     `422 reason_invalid`.
+         */
+        post: operations["cancelStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/refused": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The buyer refused the parcel
+         * @description The courier (or the store) says the buyer refused the parcel at the door: the shipped order
+         *     becomes `refused`, the stock goes back on sale as for a return, the fact stays on the buyer's
+         *     account (she may contest it) and she is told (`order.refused`). The returns count it with the
+         *     parcels that came back.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`.
+         */
+        post: operations["refuseStoreOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/faq-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * FAQ proposals
+         * @description The store's verified owner. Questions asked about the store's products by at least
+         *     `faq_proposal_min_asks` different people in `faq_proposal_days` days (similar words count as
+         *     the same question: the Marché search's normalizer), most asked first, as lines it may add to
+         *     its FAQ. A question the FAQ already has, or the store dismissed lately, is not listed. Facts
+         *     about questions only: no asker is named.
+         */
+        get: operations["listFaqProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/faq-proposals/{key}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a proposal to my FAQ
+         * @description The store's verified owner. Adds the question (as proposed) with the answer written here
+         *     to the store's FAQ: the same write, checks and change log as `PATCH /me/store/details`.
+         *
+         *     Errors: `404 proposal_not_found` (unknown, or the FAQ already has it), `422 too_many_faq`
+         *     (the FAQ is full), `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with
+         *     `field` `faq` and the `index` of the line).
+         */
+        post: operations["acceptFaqProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/faq-proposals/{key}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a FAQ proposal
+         * @description The store's verified owner. Hides the proposal for `faq_proposal_dismiss_days` days (a like
+         *     question stays hidden too). Saying it twice changes nothing.
+         *
+         *     Errors: `404 proposal_not_found`.
+         */
+        post: operations["dismissFaqProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/conversations": {
         parameters: {
             query?: never;
@@ -4328,6 +4483,32 @@ export interface paths {
          *     `400 already_lifted`.
          */
         post: operations["liftSanction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/users/{user_id}/free-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Free a deleted account's number
+         * @description Moderator or admin, with a written reason (audit log). The account was deleted and its
+         *     number answers `409 phone_account_deleted` at sign-up: after this the number can sign up
+         *     again, as a new account (the old one stays deleted; what was reported about the number stays
+         *     with the number).
+         *
+         *     Errors: `403 forbidden`, `404 not_found`, `409 account_not_deleted`, `409 phone_already_free`,
+         *     `422 reason_required`.
+         */
+        post: operations["freeDeletedPhone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5807,7 +5988,9 @@ export interface paths {
         /**
          * Rate a store
          * @description Signed-in, active buyer with proof (see the body). Order proof: published at
-         *     once; receipt photo: `pending` until a moderator checks it. Once per order.
+         *     once; receipt photo: `pending` until a moderator checks it. Once per order. This is the older
+         *     four-criteria shape; a review as drawn (stars, comme annoncé, text, photos) is
+         *     `POST /me/orders/{order_id}/review`.
          *
          *     Errors: `422 proof_required`, `404 not_found` (order or store), `400
          *     order_not_confirmed`, `400 not_delivered`, `409 already_rated`, `403 own_store`,
@@ -6165,7 +6348,8 @@ export interface paths {
         /**
          * The reviews a buyer wrote
          * @description Anyone. The ratings she wrote about stores, newest first; each one is a verified purchase
-         *     (`verified_purchase: true`). Errors: `404 profile_not_found`, `422 invalid_cursor`.
+         *     (`verified_purchase: true`) and says its `shape` (a review as drawn, or the older four marks);
+         *     the photos are the checked ones. Errors: `404 profile_not_found`, `422 invalid_cursor`.
          */
         get: operations["listPublicProfileReviews"];
         put?: never;
@@ -6285,7 +6469,8 @@ export interface paths {
          * A store's ratings
          * @description Anyone, no sign-in. Published ratings of this store, newest first (with the
          *     store's replies), never who rated. Items only show the month: page with
-         *     `next_cursor`.
+         *     `next_cursor`. Each item says its `shape`: a review as drawn (`stars`, `as_described`, the
+         *     checked `photos`) or the older four marks (`scores`).
          *
          *     Errors: `404 not_found` (unknown store), `422 not_a_store`, `422
          *     invalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page).
@@ -6606,7 +6791,10 @@ export interface paths {
          * @description Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt
          *     a moderator checked), newest first, with the store's single answer (it can never delete a
          *     review). `summary`: "comme sur la photo" and how it went (counts of finished orders whose
-         *     answers are shown) and the ratings' average. Each review shows its author's nickname.
+         *     answers are shown) and the ratings' average, spread and "comme annoncé" answers. Each review
+         *     shows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,
+         *     photos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,
+         *     `viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).
          *
          *     Errors: `404 store_not_found`, `422 invalid_cursor`.
          */
@@ -6640,6 +6828,33 @@ export interface paths {
         get: operations["listStorePageDisputes"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/stores/{slug}/business-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a store's business number
+         * @description Public, no sign-in (a token or the `X-Device-Key` header says who asks). "Afficher le
+         *     numéro": the store's own SMS-confirmed business number, the one it chose to show, as
+         *     `"+216 22 123 456"`. Never a person's phone: a store with no business number has none to show.
+         *     Every display is logged (the account when signed in, else a hash of the device) and one reader
+         *     may ask `business_phone_views_per_hour` times an hour (10).
+         *
+         *     Errors: `404 store_not_found` (no page), `404 no_business_phone` (the store has none to
+         *     show), `429 rate_limited` (`retry_after_seconds`).
+         */
+        post: operations["postStoreBusinessPhone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7371,9 +7586,12 @@ export interface paths {
          * @description Anyone, no sign-in. Public disputes against stores and delivery companies, the
          *     newest activity first (the app groups them by day). Never a person, a number or a
          *     buyer. A signed-in reader (send the token) no longer gets the disputes they marked
-         *     "pas intéressé" (`POST /public/disputes/{case}/not-interested`).
+         *     "pas intéressé" (`POST /public/disputes/{case}/not-interested`), and may ask
+         *     `sort=for_you` ("Pour vous": her own follows, orders and saves decide the order, never other
+         *     people's, never a rank of a store, nothing paid).
          *
-         *     Errors: `422 invalid_cursor` (damaged cursor: reload the first page).
+         *     Errors: `422 invalid_cursor` (damaged cursor, or a cursor of the other `sort`: reload the
+         *     first page).
          */
         get: operations["listPublicDisputes"];
         put?: never;
@@ -8200,6 +8418,122 @@ export interface paths {
         get: operations["getReference"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{order_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My review of an order
+         * @description Signed-in buyer. The review she wrote of this order, with each of her photos and where it
+         *     stands: `waiting` (only she sees it), `shown`, or `hidden` (with the moderator's reason).
+         *
+         *     Errors: `404 not_found` (not her order, or no review yet).
+         */
+        get: operations["getMyReview"];
+        put?: never;
+        /**
+         * Write a review of an order
+         * @description Signed-in buyer, on an order she placed on the Marché and received, within
+         *     `review_window_days` (30) of receiving. Stars (1-5), "comme annoncé" (yes / no), a text of facts
+         *     (at most `review_text_max` characters, the text rules of comments) and up to
+         *     `review_photos_max` pictures she uploaded. The stars and the text are published at once (the
+         *     store is told); each photo is `waiting` until a moderator checked its masking, and only she sees
+         *     it before. One review per order. The store answers once and can never edit or hide it.
+         *
+         *     Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
+         *     review_window_closed`, `409 already_reviewed`, `403 own_store`, `422 invalid_text`, `422
+         *     phone_number_not_allowed` / `accusation_not_allowed` (the text; with the spans), `422
+         *     too_many_media`, `422 media_invalid`, `422 media_flagged` (a phone number visible on a
+         *     picture: mask it, or send another).
+         */
+        post: operations["writeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{rating_id}/useful": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a review useful
+         * @description Signed-in reader, not the review's author, not the store's owner. One vote per reader
+         *     (idempotent). It never touches a store's level, facts or ratings.
+         *
+         *     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`.
+         */
+        put: operations["markReviewUseful"];
+        post?: never;
+        /**
+         * Take back a useful mark
+         * @description Signed-in reader. Takes back her vote (idempotent).
+         *
+         *     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`.
+         */
+        delete: operations["unmarkReviewUseful"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/review-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review photos to check
+         * @description Moderator or admin. The photos of reviews no moderator checked yet, the oldest review first,
+         *     one row per photo, with the masking proposals of the automatic check (`check`: the phone numbers
+         *     and faces it found, as boxes). Nothing a public list shows is unchecked.
+         *
+         *     Errors: `403 forbidden`.
+         */
+        get: operations["listReviewPhotosToCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/review-photos/{rating_id}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show or hide a review photo
+         * @description Moderator or admin (not their own review). `show`: the masking is right, the photo is
+         *     public from now on. `hide`: it never shows (a written `reason` is required) and the buyer is
+         *     told. The decision is final and audited.
+         *
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 review_photo_not_found`, `409
+         *     already_decided`, `422 reason_required`.
+         */
+        post: operations["decideReviewPhoto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9837,7 +10171,10 @@ export interface paths {
         /**
          * Translate
          * @description Translate a text (Derja / Arabizi / French / English / Arabic) for the reader.
-         *     Phone numbers are masked. Without an AI provider: translated null (not an error).
+         *     Phone numbers are masked. Without an AI provider, a Derja / Arabizi / Arabic text gets the
+         *     internal engine's simple reading (`engine: internal`, `note: simple_reading`: spellings unified
+         *     and glossary words explained, not a translation); anything else: translated null (not an
+         *     error).
          */
         post: operations["translate"];
         delete?: never;
@@ -11393,13 +11730,37 @@ export interface components {
             source_language: string | null;
             /**
              * Engine
+             * @description external: an AI provider translated it; internal: the plain reading of the Derja / Arabizi word list (no AI key; see `note`); none: nothing
              * @enum {string}
              */
-            engine: "external" | "none";
+            engine: "external" | "internal" | "none";
             /** Cached */
             cached: boolean;
             /** Reason */
             reason: string | null;
+            /**
+             * Note
+             * @description `simple_reading`: `translated` is the spellings unified and the glossary words in their canonical form, not a translation; `terms` says what those words mean
+             */
+            note?: "simple_reading" | null;
+            /**
+             * Terms
+             * @description glossary words found in a simple reading, with meanings
+             */
+            terms?: components["schemas"]["AiTranslationTermOut"][];
+        };
+        /** AiTranslationTermOut */
+        AiTranslationTermOut: {
+            /**
+             * Term
+             * @description a word of the reading, in its canonical spelling
+             */
+            term: string;
+            /**
+             * Meaning
+             * @description what the glossary says it means
+             */
+            meaning: string;
         };
         /** AiTryIn */
         AiTryIn: {
@@ -11675,6 +12036,35 @@ export interface components {
             /** Removed At */
             removed_at: string | null;
         };
+        /** AnotherDayIn */
+        AnotherDayIn: {
+            /**
+             * Day
+             * Format: date
+             * @description the day she can receive the order: from today on, at most `order_another_day_max_days` days ahead
+             */
+            day: string;
+            /**
+             * Note
+             * @description a few words for the store (at most `order_another_day_note_max_chars`; the usual message rules: no label word, numbers masked)
+             */
+            note?: string | null;
+        };
+        /** AnotherDayOut */
+        AnotherDayOut: {
+            order: components["schemas"]["MarketOrderOut"];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             * @description the order's conversation, where her message to the store was written
+             */
+            conversation_id: string;
+        };
         /** AppealDecisionIn */
         AppealDecisionIn: {
             /**
@@ -11759,6 +12149,16 @@ export interface components {
         ArchiveIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * AsDescribedOut
+         * @description "Comme annoncé ?": the answers of the reviews as drawn (an older rating has none).
+         */
+        AsDescribedOut: {
+            /** Yes */
+            yes: number;
+            /** Answered */
+            answered: number;
         };
         /** AsPicturedIn */
         AsPicturedIn: {
@@ -12194,6 +12594,11 @@ export interface components {
              * @description false: the Marché no longer shows this product
              */
             available: boolean;
+            /**
+             * Unavailable Reason
+             * @description why it is not available: `store_closed` (the store closed: the line shows "plus en vente", cannot be ordered, the buyer removes it, it is back if the store reopens) or `not_shown` (the Marché no longer shows the product); null while available
+             */
+            unavailable_reason?: ("store_closed" | "not_shown") | null;
         };
         /** BasketShipsFromOut */
         BasketShipsFromOut: {
@@ -12476,6 +12881,11 @@ export interface components {
              * Format: date-time
              */
             verified_at: string;
+        };
+        /** BusinessPhoneShownOut */
+        BusinessPhoneShownOut: {
+            /** Phone */
+            phone: string;
         };
         /** BusinessPhoneStartIn */
         BusinessPhoneStartIn: {
@@ -15319,6 +15729,63 @@ export interface components {
             /** A */
             a: string;
         };
+        /** FaqProposalAcceptIn */
+        FaqProposalAcceptIn: {
+            /**
+             * Answer
+             * @description the store's answer
+             */
+            answer: string;
+        };
+        /** FaqProposalAcceptedOut */
+        FaqProposalAcceptedOut: {
+            /**
+             * Faq
+             * @description the store's FAQ now, with the new line last
+             */
+            faq: components["schemas"]["FaqItem"][];
+        };
+        /** FaqProposalDismissedOut */
+        FaqProposalDismissedOut: {
+            /** Key */
+            key: string;
+            /**
+             * Hidden Until
+             * Format: date-time
+             * @description the day the proposal may show again
+             */
+            hidden_until: string;
+        };
+        /** FaqProposalOut */
+        FaqProposalOut: {
+            /**
+             * Key
+             * @description names the proposal in accept / dismiss
+             */
+            key: string;
+            /**
+             * Question
+             * @description the most common wording of the question, masked (numbers, e-mails and addresses hidden)
+             */
+            question: string;
+            /**
+             * Asks
+             * @description how many different people asked it (no one is named)
+             */
+            asks: number;
+            /** @description the product they asked about, when every ask is about the same one */
+            product: components["schemas"]["FaqProposalProductOut"] | null;
+        };
+        /** FaqProposalProductOut */
+        FaqProposalProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** FastTrackOut */
         FastTrackOut: {
             /** Fast Tracked At */
@@ -15494,6 +15961,28 @@ export interface components {
             new_in_my_communities: components["schemas"]["NewInMyCommunitiesOut"];
             /** Animated */
             animated: components["schemas"]["AnimatedOut"][];
+        };
+        /** FreePhoneIn */
+        FreePhoneIn: {
+            /**
+             * Reason
+             * @description why the number is freed (kept in the audit log)
+             */
+            reason: string;
+        };
+        /** FreePhoneOut */
+        FreePhoneOut: {
+            /**
+             * User Id
+             * Format: uuid
+             * @description the deleted account, which no longer holds the number
+             */
+            user_id: string;
+            /**
+             * Phone Free
+             * @description true: the number can sign up again, as a new account
+             */
+            phone_free: boolean;
         };
         /** GovernorateOut */
         GovernorateOut: {
@@ -17991,6 +18480,24 @@ export interface components {
             public_state?: ("unverified" | "final_review" | "verified") | null;
             /** Case Number */
             case_number?: string | null;
+            /** @description who the claim is about, for the row (a store or a delivery company by its name; a person is only `person`, without a name) */
+            target: components["schemas"]["MyClaimTargetOut"];
+        };
+        /**
+         * MyClaimTargetOut
+         * @description Who a claim of my lists is about: the row says it (never a person's name).
+         */
+        MyClaimTargetOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "store" | "company" | "person";
+            /**
+             * Name
+             * @description the store's or the delivery company's public name; null for a person (a reported person, number, wallet, buyer or delivery agent is never named in a list)
+             */
+            name: string | null;
         };
         /**
          * MyCommentOut
@@ -18389,6 +18896,67 @@ export interface components {
              * @enum {string}
              */
             public_kind: "buyer" | "store";
+        };
+        /**
+         * MyReviewOut
+         * @description A review she wrote, as she sees it.
+         */
+        MyReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Order Reference */
+            order_reference: string | null;
+            store: components["schemas"]["ReviewStoreRefOut"];
+            /** Stars */
+            stars: number;
+            /** As Described */
+            as_described: boolean;
+            /** Text */
+            text: string | null;
+            /** Photos */
+            photos: components["schemas"]["MyReviewPhotoOut"][];
+            /** Useful Count */
+            useful_count: number;
+            /** Store Reply */
+            store_reply: string | null;
+            /** Replied At */
+            replied_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MyReviewPhotoOut
+         * @description Her own photo of a review, with where it stands.
+         */
+        MyReviewPhotoOut: {
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /** Url */
+            url: string | null;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /**
+             * State
+             * @description waiting (a moderator has not checked it: only she sees it), shown (public), hidden (never shown)
+             * @enum {string}
+             */
+            state: "waiting" | "shown" | "hidden";
+            /**
+             * Reason
+             * @description the moderator's written reason when hidden
+             */
+            reason: string | null;
         };
         /**
          * MySanctionOut
@@ -19324,10 +19892,19 @@ export interface components {
             status: string;
             /** Proof Type */
             proof_type: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /** Stars */
+            stars: number;
             /** Scores */
             scores: {
                 [key: string]: number;
             };
+            /** As Described */
+            as_described: boolean | null;
             /** Comment */
             comment: string | null;
             /** Store Reply */
@@ -19431,8 +20008,41 @@ export interface components {
         /**
          * PageReviewOut
          * @description A review of a verified purchase (an order of the store, or a receipt a moderator checked).
+         *     Its shape (a review as drawn, or the older four marks), the checked photos and "utile" come
+         *     from `ReviewShapeOut`.
          */
         PageReviewOut: {
+            /**
+             * Shape
+             * @description review: stars + comme annoncé + text + photos; criteria: the older four marks
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /**
+             * As Described
+             * @description the reviewer's own 'comme annoncé ?'; null for the criteria shape
+             */
+            as_described: boolean | null;
+            /**
+             * Photos
+             * @description checked photos only, in the order sent
+             */
+            photos: components["schemas"]["ReviewPhotoOut"][];
+            /**
+             * Useful Count
+             * @description how many readers found it useful ("Utile")
+             */
+            useful_count: number;
+            /**
+             * Viewer Useful
+             * @description the signed-in reader found it useful; else false
+             */
+            viewer_useful: boolean;
+            /**
+             * Replied At
+             * @description when the store answered
+             */
+            replied_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -19443,7 +20053,7 @@ export interface components {
             /** Criteria */
             criteria: {
                 [key: string]: number;
-            };
+            } | null;
             /** Text */
             text: string | null;
             /** Text Hidden */
@@ -20876,9 +21486,42 @@ export interface components {
         };
         /**
          * ProfileReviewOut
-         * @description A review she wrote: always a verified purchase (an order, or a checked receipt).
+         * @description A review she wrote: always a verified purchase (an order, or a checked receipt). Its shape (a
+         *     review as drawn, or the older four marks), the checked photos and "utile" come from
+         *     `ReviewShapeOut`.
          */
         ProfileReviewOut: {
+            /**
+             * Shape
+             * @description review: stars + comme annoncé + text + photos; criteria: the older four marks
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /**
+             * As Described
+             * @description the reviewer's own 'comme annoncé ?'; null for the criteria shape
+             */
+            as_described: boolean | null;
+            /**
+             * Photos
+             * @description checked photos only, in the order sent
+             */
+            photos: components["schemas"]["ReviewPhotoOut"][];
+            /**
+             * Useful Count
+             * @description how many readers found it useful ("Utile")
+             */
+            useful_count: number;
+            /**
+             * Viewer Useful
+             * @description the signed-in reader found it useful; else false
+             */
+            viewer_useful: boolean;
+            /**
+             * Replied At
+             * @description when the store answered
+             */
+            replied_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -20887,10 +21530,11 @@ export interface components {
             store: components["schemas"]["ReviewStoreOut"];
             /**
              * Stars
-             * @description the average of the four criteria, one decimal
+             * @description a review's stars, or the average of the four criteria: one decimal
              */
             stars: number;
-            criteria: components["schemas"]["ReviewCriteriaOut"];
+            /** @description the older four marks; null for a review as drawn */
+            criteria: components["schemas"]["ReviewCriteriaOut"] | null;
             /**
              * Text
              * @description null when it is empty or hidden
@@ -21296,8 +21940,43 @@ export interface components {
              */
             watermark?: string | null;
         };
-        /** PublicRatingOut */
+        /**
+         * PublicRatingOut
+         * @description A published rating. Its shape (a review as drawn, or the older four marks), the checked
+         *     photos and "utile" come from `ReviewShapeOut` (`viewer_useful` is false here: no sign-in).
+         */
         PublicRatingOut: {
+            /**
+             * Shape
+             * @description review: stars + comme annoncé + text + photos; criteria: the older four marks
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /**
+             * As Described
+             * @description the reviewer's own 'comme annoncé ?'; null for the criteria shape
+             */
+            as_described: boolean | null;
+            /**
+             * Photos
+             * @description checked photos only, in the order sent
+             */
+            photos: components["schemas"]["ReviewPhotoOut"][];
+            /**
+             * Useful Count
+             * @description how many readers found it useful ("Utile")
+             */
+            useful_count: number;
+            /**
+             * Viewer Useful
+             * @description the signed-in reader found it useful; else false
+             */
+            viewer_useful: boolean;
+            /**
+             * Replied At
+             * @description when the store answered
+             */
+            replied_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -21307,6 +21986,8 @@ export interface components {
             month: string;
             /** Proof Type */
             proof_type: string;
+            /** Stars */
+            stars: number;
             /** Scores */
             scores: {
                 [key: string]: number;
@@ -21524,10 +22205,19 @@ export interface components {
             status: string;
             /** Proof Type */
             proof_type: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /** Stars */
+            stars: number;
             /** Scores */
             scores: {
                 [key: string]: number;
             };
+            /** As Described */
+            as_described: boolean | null;
             /** Comment */
             comment: string | null;
             /** Store Reply */
@@ -21553,10 +22243,19 @@ export interface components {
             status: string;
             /** Proof Type */
             proof_type: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /** Stars */
+            stars: number;
             /** Scores */
             scores: {
                 [key: string]: number;
             };
+            /** As Described */
+            as_described: boolean | null;
             /** Comment */
             comment: string | null;
             /** Store Reply */
@@ -21587,6 +22286,8 @@ export interface components {
             averages: {
                 [key: string]: number;
             } | null;
+            /** Average */
+            average: number | null;
         };
         /** ReactionKindOut */
         ReactionKindOut: {
@@ -21823,6 +22524,7 @@ export interface components {
             spread: {
                 [key: string]: number;
             };
+            as_described: components["schemas"]["AsDescribedOut"];
         };
         /**
          * RecordReportsOut
@@ -21907,6 +22609,11 @@ export interface components {
             source: string;
             /** Kind */
             kind: string;
+            /**
+             * Label
+             * @description what the words of the screenshot show, for a box they proposed (`source` `ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes
+             */
+            label: ("phone" | "email" | "handle" | "address") | null;
             /** X */
             x: number;
             /** Y */
@@ -22373,9 +23080,42 @@ export interface components {
         /**
          * ReputationReviewOut
          * @description A published review of a verified purchase. The store can answer it once, never edit or
-         *     hide it. A text that uses a label word stays hidden, as on the public page.
+         *     hide it. A text that uses a label word stays hidden, as on the public page. Its shape (a
+         *     review as drawn, or the older four marks), the checked photos and "utile" come from
+         *     `ReviewShapeOut`.
          */
         ReputationReviewOut: {
+            /**
+             * Shape
+             * @description review: stars + comme annoncé + text + photos; criteria: the older four marks
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /**
+             * As Described
+             * @description the reviewer's own 'comme annoncé ?'; null for the criteria shape
+             */
+            as_described: boolean | null;
+            /**
+             * Photos
+             * @description checked photos only, in the order sent
+             */
+            photos: components["schemas"]["ReviewPhotoOut"][];
+            /**
+             * Useful Count
+             * @description how many readers found it useful ("Utile")
+             */
+            useful_count: number;
+            /**
+             * Viewer Useful
+             * @description the signed-in reader found it useful; else false
+             */
+            viewer_useful: boolean;
+            /**
+             * Replied At
+             * @description when the store answered
+             */
+            replied_at: string | null;
             /**
              * Rating Id
              * Format: uuid
@@ -22385,13 +23125,16 @@ export interface components {
             order_reference: string | null;
             /**
              * Stars
-             * @description the four marks' mean, rounded: 1-5
+             * @description a review's stars, or the four marks' mean rounded: 1-5
              */
             stars: number;
-            /** Criteria */
+            /**
+             * Criteria
+             * @description the older four marks; null for a review as drawn
+             */
             criteria: {
                 [key: string]: number;
-            };
+            } | null;
             /** Text */
             text: string | null;
             /** Text Hidden */
@@ -22608,15 +23351,125 @@ export interface components {
             /** Published Url */
             published_url: string | null;
         };
+        /** ReviewPhotoDecidedOut */
+        ReviewPhotoDecidedOut: {
+            /**
+             * Rating Id
+             * Format: uuid
+             */
+            rating_id: string;
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "shown" | "hidden";
+            /** Reason */
+            reason: string | null;
+        };
+        /** ReviewPhotoDecisionIn */
+        ReviewPhotoDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "show" | "hide";
+            /**
+             * Reason
+             * @description required to hide (a written reason)
+             */
+            reason?: string | null;
+        };
+        /**
+         * ReviewPhotoItemOut
+         * @description A review photo waiting for a moderator, with what the automatic check found.
+         */
+        ReviewPhotoItemOut: {
+            /**
+             * Rating Id
+             * Format: uuid
+             */
+            rating_id: string;
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /**
+             * Rater User Id
+             * Format: uuid
+             */
+            rater_user_id: string;
+            store: components["schemas"]["ReviewStoreRefOut"];
+            /** Order Reference */
+            order_reference: string | null;
+            /** Stars */
+            stars: number | null;
+            /**
+             * Text
+             * @description the review's text, for context
+             */
+            text: string | null;
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
+            /**
+             * Url
+             * @description short-lived link to the photo
+             */
+            url: string | null;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** @description the masking proposals of the media check: phone numbers and faces found (boxes as fractions of the picture) */
+            check: components["schemas"]["MediaCheckOut"] | null;
+        };
+        /**
+         * ReviewPhotoOut
+         * @description A photo of a review, as the public sees it: a checked one.
+         */
+        ReviewPhotoOut: {
+            /**
+             * Url
+             * @description short-lived link
+             */
+            url: string;
+            /**
+             * Thumb Url
+             * @description max 480 px
+             */
+            thumb_url: string | null;
+        };
         /** ReviewRatingsOut */
         ReviewRatingsOut: {
             /** Average */
             average: number | null;
             /** Count */
             count: number;
+            /** Spread */
+            spread: {
+                [key: string]: number;
+            };
+            as_described: components["schemas"]["AsDescribedOut"];
         };
         /** ReviewStoreOut */
         ReviewStoreOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** ReviewStoreRefOut */
+        ReviewStoreRefOut: {
             /** Name */
             name: string;
             /** Slug */
@@ -22627,6 +23480,13 @@ export interface components {
             as_pictured: components["schemas"]["PageAsPicturedOut"];
             how_it_went: components["schemas"]["HowItWentOut"];
             ratings: components["schemas"]["ReviewRatingsOut"];
+        };
+        /** ReviewUsefulOut */
+        ReviewUsefulOut: {
+            /** Useful Count */
+            useful_count: number;
+            /** Viewer Useful */
+            viewer_useful: boolean;
         };
         /** ReviewsPageOut */
         ReviewsPageOut: {
@@ -25074,6 +25934,14 @@ export interface components {
             /** Contested */
             contested: number;
         };
+        /** StoreOrderCancelIn */
+        StoreOrderCancelIn: {
+            /**
+             * Reason
+             * @description a code of the setting `order_store_cancel_reasons`
+             */
+            reason: string;
+        };
         /** StoreOrderContactIn */
         StoreOrderContactIn: {
             /**
@@ -25702,6 +26570,8 @@ export interface components {
             photo_before_ship?: boolean | null;
             /** Weekly Summary */
             weekly_summary?: boolean | null;
+            /** Preparation Default */
+            preparation_default?: string | null;
         };
         /**
          * StoreRulesOut
@@ -25728,6 +26598,12 @@ export interface components {
              * @description the packing list asks for a photo of each parcel before it leaves
              */
             photo_before_ship: boolean;
+            /**
+             * Preparation Default
+             * @description the preparation delay a new product starts with (a code of `preparation_delays`, GET /reference/catalogue)
+             * @default h24
+             */
+            preparation_default: string;
             /**
              * Weekly Summary
              * @description the Monday summary
@@ -26689,16 +27565,27 @@ export interface components {
             order_reference: string | null;
             /**
              * Stars
-             * @description the four marks' mean, rounded half up (as the page shows it)
+             * @description a review's stars, or the four marks' mean rounded half up
              */
             stars: number;
             /**
              * Criteria
-             * @description the four marks as stored (1 to 5)
+             * @description the older four marks as stored (1 to 5); null for a review as drawn
              */
             criteria: {
                 [key: string]: number;
-            };
+            } | null;
+            /**
+             * Shape
+             * @description review: stars + comme annoncé + text + photos; criteria: the four marks
+             * @enum {string}
+             */
+            shape: "review" | "criteria";
+            /**
+             * As Described
+             * @description the review's "comme annoncé ?"; else null
+             */
+            as_described: boolean | null;
             /**
              * Text
              * @description null when none, or when it uses a label word
@@ -27406,6 +28293,33 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /**
+         * WriteReviewIn
+         * @description A review of a finished Marché order.
+         */
+        WriteReviewIn: {
+            /**
+             * Stars
+             * @description 1-5
+             */
+            stars: number;
+            /**
+             * As Described
+             * @description "comme annoncé ?": yes or no
+             */
+            as_described: boolean;
+            /**
+             * Text
+             * @description facts about the order, at most `review_text_max` characters; no phone number, no label word (the text rules of comments)
+             * @default
+             */
+            text: string;
+            /**
+             * Photo Media Ids
+             * @description pictures you uploaded (`POST /media/uploads`, then complete), at most `review_photos_max`; each shows once a moderator checked its masking
+             */
+            photo_media_ids?: string[];
         };
         /**
          * YouAndStoreOut
@@ -32774,6 +33688,262 @@ export interface operations {
             };
         };
     };
+    askAnotherDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnotherDayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnotherDayOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    cancelStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    refuseStoreOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderReturnedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listFaqProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaqProposalOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    acceptFaqProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a `key` of the proposals list */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaqProposalAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaqProposalAcceptedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dismissFaqProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description a `key` of the proposals list */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaqProposalDismissedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     myConversations: {
         parameters: {
             query?: {
@@ -35319,6 +36489,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SanctionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    freeDeletedPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreePhoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreePhoneOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -39599,6 +40813,47 @@ export interface operations {
             };
         };
     };
+    postStoreBusinessPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the store's short name */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPhoneShownOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     patchMyStorePage: {
         parameters: {
             query?: never;
@@ -40715,6 +41970,8 @@ export interface operations {
                 type?: string | null;
                 /** @description store: disputes against stores; company: delivery companies */
                 against?: ("store" | "company") | null;
+                /** @description newest: newest activity first; for_you: first the disputes about stores you follow, ordered from or saved (and the disputes you follow), then those about stores of the categories of the communities you follow, then the rest, newest first inside each group (a signed-out reader always gets newest) */
+                sort?: "newest" | "for_you";
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -42363,6 +43620,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    writeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markReviewUseful: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewUsefulOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unmarkReviewUseful: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewUsefulOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listReviewPhotosToCheck: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoItemOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideReviewPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rating_id: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewPhotoDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoDecidedOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -44508,6 +46014,8 @@ export interface operations {
                 max_price?: number | string | null;
                 has_media?: boolean | null;
                 language?: string | null;
+                /** @description a `key` of GET /communities/subjects (the subjects of the week): only the posts of the last `community_subject_feed_days` days that carry it; a key the week does not list finds nothing */
+                subject?: string | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;

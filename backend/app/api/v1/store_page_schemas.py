@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from app.api.v1.community_schemas import CommunityRefOut, PostCardOut
 from app.api.v1.market_card_schemas import MarketCardOut
 from app.api.v1.my_store_schemas import Labels, ShopHours
+from app.api.v1.review_schemas import ReviewShapeOut
 
 # ---------- the page ----------
 
@@ -128,10 +129,20 @@ class PageAsPicturedOut(BaseModel):
     answered: int
 
 
+class AsDescribedOut(BaseModel):
+    """ "Comme annoncé ?": the answers of the reviews as drawn (an older rating has none)."""
+
+    yes: int
+    answered: int
+
+
 class RecordRatingsOut(BaseModel):
-    average: float | None  # of published ratings (four criteria, 1-5), one decimal
+    # of published ratings, one decimal: the stars of a review, the four criteria's mean of an
+    # older rating (1-5)
+    average: float | None
     count: int
     spread: dict[str, int]  # "1".."5": how many ratings round to each mark
+    as_described: AsDescribedOut
 
 
 class RecordDisputesOut(BaseModel):
@@ -298,6 +309,8 @@ class HowItWentOut(BaseModel):
 class ReviewRatingsOut(BaseModel):
     average: float | None
     count: int
+    spread: dict[str, int]  # "1".."5": how many ratings round to each mark
+    as_described: AsDescribedOut
 
 
 class ReviewSummaryOut(BaseModel):
@@ -310,12 +323,14 @@ class ReviewAuthorOut(BaseModel):
     nickname: str | None  # the reviewer's public nickname
 
 
-class PageReviewOut(BaseModel):
-    """A review of a verified purchase (an order of the store, or a receipt a moderator checked)."""
+class PageReviewOut(ReviewShapeOut):
+    """A review of a verified purchase (an order of the store, or a receipt a moderator checked).
+    Its shape (a review as drawn, or the older four marks), the checked photos and "utile" come
+    from `ReviewShapeOut`."""
 
     id: uuid.UUID  # the store answers with it (POST /ratings/{id}/reply), once, never deletes
-    stars: int  # the four marks' mean, rounded: 1-5
-    criteria: dict[str, int]  # matches_photos, delivery_time, communication, packaging
+    stars: int  # a review's stars, or the four marks' mean rounded: 1-5
+    criteria: dict[str, int] | None  # the older four marks; null for a review as drawn
     text: str | None
     text_hidden: bool  # the text used a label word: not shown, the marks stay
     created_at: datetime

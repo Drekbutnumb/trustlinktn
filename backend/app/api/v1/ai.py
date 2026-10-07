@@ -220,13 +220,29 @@ class TranslateIn(BaseModel):
     target: Literal["ar", "fr", "en"]
 
 
+class AiTranslationTermOut(BaseModel):
+    term: str = Field(description="a word of the reading, in its canonical spelling")
+    meaning: str = Field(description="what the glossary says it means")
+
+
 class AiTranslationOut(BaseModel):
-    translated: str | None  # null = no AI provider available right now
+    translated: str | None  # null = no AI provider and nothing a word list can read
     target: str
     source_language: str | None  # ar | derja | fr | en | mixed
-    engine: Literal["external", "none"]
+    engine: Literal["external", "internal", "none"] = Field(
+        description="external: an AI provider translated it; internal: the plain reading of the "
+        "Derja / Arabizi word list (no AI key; see `note`); none: nothing"
+    )
     cached: bool
     reason: str | None  # "unavailable" when translated is null
+    note: Literal["simple_reading"] | None = Field(
+        default=None,
+        description="`simple_reading`: `translated` is the spellings unified and the glossary "
+        "words in their canonical form, not a translation; `terms` says what those words mean",
+    )
+    terms: list[AiTranslationTermOut] = Field(
+        default_factory=list, description="glossary words found in a simple reading, with meanings"
+    )
 
 
 @router.post("/translate", response_model=AiTranslationOut)
@@ -238,7 +254,10 @@ async def translate(
     redis: RedisDep,
 ) -> AiTranslationOut:
     """Translate a text (Derja / Arabizi / French / English / Arabic) for the reader.
-    Phone numbers are masked. Without an AI provider: translated null (not an error)."""
+    Phone numbers are masked. Without an AI provider, a Derja / Arabizi / Arabic text gets the
+    internal engine's simple reading (`engine: internal`, `note: simple_reading`: spellings unified
+    and glossary words explained, not a translation); anything else: translated null (not an
+    error)."""
     who = f"u:{user.id}" if user else f"ip:{_ip_key(request)}"
     await ai_helpers.check_rate(session, redis, f"translate:{who}", "ai_translate_per_hour")
     t = await ai_helpers.translate(session, redis, body.text, body.target)
@@ -250,6 +269,8 @@ async def translate(
         engine=t.engine,
         cached=t.cached,
         reason=t.reason,
+        note=t.note,  # type: ignore[arg-type]
+        terms=[AiTranslationTermOut(term=w, meaning=m) for w, m in t.terms],
     )
 
 

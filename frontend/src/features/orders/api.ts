@@ -200,3 +200,22 @@ export function refusedAtDoor(orderId: string) {
     }),
   );
 }
+
+/** "Relancer sur WhatsApp": the confirmation message of an order-book order, sent again by the store. */
+export function whatsappAgain(orderId: string) {
+  return unwrap(api.GET("/api/v1/orders/{order_id}/whatsapp", { params: id(orderId) }));
+}
+
+/** "Noter la boutique": the review of a finished order (stars, "comme annoncé", a text, photos a
+ * moderator checks before they show). One per order. */
+export function writeReview(
+  orderId: string,
+  body: { stars: number; as_described: boolean; text: string; photo_media_ids: string[] },
+) {
+  return unwrap(
+    api.POST("/api/v1/me/orders/{order_id}/review", { params: id(orderId), body: body as never }),
+  );
+}
+export function myReview(orderId: string, signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/orders/{order_id}/review", { params: id(orderId), signal }));
+}

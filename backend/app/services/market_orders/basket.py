@@ -5,7 +5,9 @@ one live line per account, product and options. Only products the Marché shows 
 quantity may not pass the stock. The basket is shown grouped by store: one store = one order, with
 its own subtotal, delivery to the reader's governorate, the modes it offers, and whether the
 group can be ordered now (`blocked` says why not). A line used by an order is removed (kept in the
-history, `removed_at`); nothing here takes stock: stock is taken when the order is placed.
+history, `removed_at`); nothing here takes stock: stock is taken when the order is placed. The
+products of a closed store stay as lines ("plus en vente": `available: false`, reason
+`store_closed`), cannot be ordered and are removed by the buyer.
 """
 
 import uuid
@@ -286,6 +288,11 @@ class BasketService:
                             category_code=product.category_code,
                             sold_out=not any(v.stock > 0 for v in cells),
                             available=available,
+                            unavailable_reason=None
+                            if available
+                            else "store_closed"
+                            if states.get(profile_id) == "closed"
+                            else "not_shown",
                         ),
                         options=options,
                         missing_options=missing,

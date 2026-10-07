@@ -2170,7 +2170,7 @@
      "account"
     ],
     "summary": "Ask for a copy of my data",
-    "description": "Signed-in user (a suspended account too). Asks for ONE zip of JSON files with what\nTrustLinkTN keeps on you: your account, addresses, notification choices, devices, the disputes\nyou filed and the answers you wrote, your orders, ratings and messages, your posts and comments,\nwhat you saved, your tickets, who looked at your record, and, for a store, its products and\norders (without any buyer). It holds nobody else's phone number or address, nobody who reported\nyou, and nobody's evidence but a list of your own files. A job builds it; you are told in the\nbell (`account.data_export_ready`) and `GET /me/data-export` gives the link. One copy every\n`data_export_every_hours` (24).\n\nErrors: `409 export_too_soon` (with `next_at`).",
+    "description": "Signed-in user (a suspended account too). Asks for ONE zip of JSON files with what\nTrustLinkTN keeps on you: your account, addresses, notification choices, devices, the disputes\nyou filed and the answers you wrote, your orders, ratings and messages, your posts and comments,\nwhat you saved, your tickets, who looked at your record, and, for a store, its products and\norders (without any buyer). It holds nobody else's phone number or address, nobody who reported\nyou, and nobody's evidence but your own: the files you uploaded yourself are listed and their\noriginals are in `files/` (never a masked copy, never another person's file; above\n`data_export_files_max_mb`, 200, the zip holds the lists only and `manifest.json` says so). A\njob builds it; you are told in the bell (`account.data_export_ready`) and `GET /me/data-export`\ngives the link. One copy every `data_export_every_hours` (24).\n\nErrors: `409 export_too_soon` (with `next_at`).",
     "operationId": "requestDataExport",
     "responses": {
      "202": {
@@ -2770,7 +2770,7 @@
      "claims"
     ],
     "summary": "Claims I filed",
-    "description": "Signed-in user (a suspended account too). Returns the claims you filed, as\nsummaries (open one with `getClaim`), each with `moved` since your last look and\n`seen_at` (CLM-5).",
+    "description": "Signed-in user (a suspended account too). Returns the claims you filed, as\nsummaries (open one with `getClaim`), each with `moved` since your last look and\n`seen_at` (CLM-5), and `target`: who it is about (a store or a delivery company by its name,\na person never named).",
     "operationId": "listMyClaims",
     "responses": {
      "200": {
@@ -2821,7 +2821,7 @@
      "claims"
     ],
     "summary": "Claims about me",
-    "description": "Signed-in user (a suspended account too). Self-check: every claim you answer for\n(your number and its wallets, your stores, the delivery companies you represent).\nContent shows once a moderator made it public (`content_hidden` until then). `moved`\nsince your last look: a claim about you you never opened counts as moved.",
+    "description": "Signed-in user (a suspended account too). Self-check: every claim you answer for\n(your number and its wallets, your stores, the delivery companies you represent).\nContent shows once a moderator made it public (`content_hidden` until then). `moved`\nsince your last look: a claim about you you never opened counts as moved. `target` as in\n`GET /me/claims`.",
     "operationId": "listClaimsAgainstMe",
     "responses": {
      "200": {
@@ -7753,6 +7753,398 @@
     }
    }
   },
+  "/api/v1/me/orders/{order_id}/another-day": {
+   "post": {
+    "tags": [
+     "marché orders"
+    ],
+    "summary": "Ask for another delivery day",
+    "description": "The buyer, on a confirmed or shipped order: \"Je ne serai pas là\". Gives another day. It is\nwritten on the order (an event with the day), said to the store as a message from her in the\norder's conversation (opened if there is none), and the store is told (`order.another_day`).\nThe expected day of the order does not change: the store confirms a new one by its own move.\n\nErrors: `404 not_found`, `409 order_state_invalid`, `422 day_invalid` (before today),\n`422 day_too_far` (beyond `order_another_day_max_days`), `422 note_too_long`, `422\naccusation_not_allowed` (a label word in the note), `409 conversation_closed`, `429\nrate_limited` (the message limit).",
+    "operationId": "askAnotherDay",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnotherDayIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AnotherDayOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/orders/{order_id}/cancel": {
+   "post": {
+    "tags": [
+     "marché orders"
+    ],
+    "summary": "Cancel a confirmed order",
+    "description": "The store cancels a confirmed order that has not been shipped. Its reason is a code (the\nsetting `order_store_cancel_reasons`); the order becomes `cancelled`, the stock goes back on\nsale and the buyer is told with the code (`order.cancelled_by_store`). The fact \"cancelled by\nthe store\" is kept on the order, apart from the buyer's own cancel.\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`,\n`422 reason_invalid`.",
+    "operationId": "cancelStoreOrder",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StoreOrderCancelIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreOrderItemOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/orders/{order_id}/refused": {
+   "post": {
+    "tags": [
+     "marché orders"
+    ],
+    "summary": "The buyer refused the parcel",
+    "description": "The courier (or the store) says the buyer refused the parcel at the door: the shipped order\nbecomes `refused`, the stock goes back on sale as for a return, the fact stays on the buyer's\naccount (she may contest it) and she is told (`order.refused`). The returns count it with the\nparcels that came back.\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`.",
+    "operationId": "refuseStoreOrder",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StoreOrderReturnedIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreOrderItemOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/faq-proposals": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "FAQ proposals",
+    "description": "The store's verified owner. Questions asked about the store's products by at least\n`faq_proposal_min_asks` different people in `faq_proposal_days` days (similar words count as\nthe same question: the Marché search's normalizer), most asked first, as lines it may add to\nits FAQ. A question the FAQ already has, or the store dismissed lately, is not listed. Facts\nabout questions only: no asker is named.",
+    "operationId": "listFaqProposals",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FaqProposalOut"
+         },
+         "type": "array",
+         "title": "Response Listfaqproposals"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/store/faq-proposals/{key}/accept": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Add a proposal to my FAQ",
+    "description": "The store's verified owner. Adds the question (as proposed) with the answer written here\nto the store's FAQ: the same write, checks and change log as `PATCH /me/store/details`.\n\nErrors: `404 proposal_not_found` (unknown, or the FAQ already has it), `422 too_many_faq`\n(the FAQ is full), `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with\n`field` `faq` and the `index` of the line).",
+    "operationId": "acceptFaqProposal",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 4,
+       "maxLength": 64,
+       "description": "a `key` of the proposals list",
+       "title": "Key"
+      },
+      "description": "a `key` of the proposals list"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FaqProposalAcceptIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FaqProposalAcceptedOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/faq-proposals/{key}/dismiss": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Hide a FAQ proposal",
+    "description": "The store's verified owner. Hides the proposal for `faq_proposal_dismiss_days` days (a like\nquestion stays hidden too). Saying it twice changes nothing.\n\nErrors: `404 proposal_not_found`.",
+    "operationId": "dismissFaqProposal",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 4,
+       "maxLength": 64,
+       "description": "a `key` of the proposals list",
+       "title": "Key"
+      },
+      "description": "a `key` of the proposals list"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FaqProposalDismissedOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/conversations": {
    "post": {
     "tags": [
@@ -12347,6 +12739,75 @@
     }
    }
   },
+  "/api/v1/moderation/users/{user_id}/free-phone": {
+   "post": {
+    "tags": [
+     "moderation: users"
+    ],
+    "summary": "Free a deleted account's number",
+    "description": "Moderator or admin, with a written reason (audit log). The account was deleted and its\nnumber answers `409 phone_account_deleted` at sign-up: after this the number can sign up\nagain, as a new account (the old one stays deleted; what was reported about the number stays\nwith the number).\n\nErrors: `403 forbidden`, `404 not_found`, `409 account_not_deleted`, `409 phone_already_free`,\n`422 reason_required`.",
+    "operationId": "freeDeletedPhone",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FreePhoneIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreePhoneOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/moderation/claims": {
    "get": {
     "tags": [
@@ -16437,7 +16898,7 @@
      "orders, ratings, trust cards"
     ],
     "summary": "Rate a store",
-    "description": "Signed-in, active buyer with proof (see the body). Order proof: published at\nonce; receipt photo: `pending` until a moderator checks it. Once per order.\n\nErrors: `422 proof_required`, `404 not_found` (order or store), `400\norder_not_confirmed`, `400 not_delivered`, `409 already_rated`, `403 own_store`,\n`422 store_required` (which store?), `evidence_invalid`, `receipt_reused`,\n`invalid_score`, `not_a_store`, `invalid_identifier`.",
+    "description": "Signed-in, active buyer with proof (see the body). Order proof: published at\nonce; receipt photo: `pending` until a moderator checks it. Once per order. This is the older\nfour-criteria shape; a review as drawn (stars, comme annoncé, text, photos) is\n`POST /me/orders/{order_id}/review`.\n\nErrors: `422 proof_required`, `404 not_found` (order or store), `400\norder_not_confirmed`, `400 not_delivered`, `409 already_rated`, `403 own_store`,\n`422 store_required` (which store?), `evidence_invalid`, `receipt_reused`,\n`invalid_score`, `not_a_store`, `invalid_identifier`.",
     "operationId": "rateStore",
     "requestBody": {
      "content": {
@@ -17553,8 +18014,13 @@
      "profiles"
     ],
     "summary": "The reviews a buyer wrote",
-    "description": "Anyone. The ratings she wrote about stores, newest first; each one is a verified purchase\n(`verified_purchase: true`). Errors: `404 profile_not_found`, `422 invalid_cursor`.",
+    "description": "Anyone. The ratings she wrote about stores, newest first; each one is a verified purchase\n(`verified_purchase: true`) and says its `shape` (a review as drawn, or the older four marks);\nthe photos are the checked ones. Errors: `404 profile_not_found`, `422 invalid_cursor`.",
     "operationId": "listPublicProfileReviews",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "nickname",
@@ -17963,7 +18429,7 @@
      "public pages"
     ],
     "summary": "A store's ratings",
-    "description": "Anyone, no sign-in. Published ratings of this store, newest first (with the\nstore's replies), never who rated. Items only show the month: page with\n`next_cursor`.\n\nErrors: `404 not_found` (unknown store), `422 not_a_store`, `422\ninvalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page).",
+    "description": "Anyone, no sign-in. Published ratings of this store, newest first (with the\nstore's replies), never who rated. Items only show the month: page with\n`next_cursor`. Each item says its `shape`: a review as drawn (`stars`, `as_described`, the\nchecked `photos`) or the older four marks (`scores`).\n\nErrors: `404 not_found` (unknown store), `422 not_a_store`, `422\ninvalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page).",
     "operationId": "listPublicStoreRatings",
     "parameters": [
      {
@@ -18963,8 +19429,13 @@
      "store page"
     ],
     "summary": "A store's reviews",
-    "description": "Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt\na moderator checked), newest first, with the store's single answer (it can never delete a\nreview). `summary`: \"comme sur la photo\" and how it went (counts of finished orders whose\nanswers are shown) and the ratings' average. Each review shows its author's nickname.\n\nErrors: `404 store_not_found`, `422 invalid_cursor`.",
+    "description": "Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt\na moderator checked), newest first, with the store's single answer (it can never delete a\nreview). `summary`: \"comme sur la photo\" and how it went (counts of finished orders whose\nanswers are shown) and the ratings' average, spread and \"comme annoncé\" answers. Each review\nshows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,\nphotos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,\n`viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).\n\nErrors: `404 store_not_found`, `422 invalid_cursor`.",
     "operationId": "listStoreReviews",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "slug",
@@ -19126,6 +19597,71 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/DisputePageOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/public/stores/{slug}/business-phone": {
+   "post": {
+    "tags": [
+     "store page"
+    ],
+    "summary": "Show a store's business number",
+    "description": "Public, no sign-in (a token or the `X-Device-Key` header says who asks). \"Afficher le\nnuméro\": the store's own SMS-confirmed business number, the one it chose to show, as\n`\"+216 22 123 456\"`. Never a person's phone: a store with no business number has none to show.\nEvery display is logged (the account when signed in, else a hash of the device) and one reader\nmay ask `business_phone_views_per_hour` times an hour (10).\n\nErrors: `404 store_not_found` (no page), `404 no_business_phone` (the store has none to\nshow), `429 rate_limited` (`retry_after_seconds`).",
+    "operationId": "postStoreBusinessPhone",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80,
+       "description": "the store's short name",
+       "examples": [
+        "chic-store"
+       ],
+       "title": "Slug"
+      },
+      "description": "the store's short name"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BusinessPhoneShownOut"
         }
        }
       }
@@ -20635,7 +21171,7 @@
      "public disputes"
     ],
     "summary": "Public disputes feed",
-    "description": "Anyone, no sign-in. Public disputes against stores and delivery companies, the\nnewest activity first (the app groups them by day). Never a person, a number or a\nbuyer. A signed-in reader (send the token) no longer gets the disputes they marked\n\"pas intéressé\" (`POST /public/disputes/{case}/not-interested`).\n\nErrors: `422 invalid_cursor` (damaged cursor: reload the first page).",
+    "description": "Anyone, no sign-in. Public disputes against stores and delivery companies, the\nnewest activity first (the app groups them by day). Never a person, a number or a\nbuyer. A signed-in reader (send the token) no longer gets the disputes they marked\n\"pas intéressé\" (`POST /public/disputes/{case}/not-interested`), and may ask\n`sort=for_you` (\"Pour vous\": her own follows, orders and saves decide the order, never other\npeople's, never a rank of a store, nothing paid).\n\nErrors: `422 invalid_cursor` (damaged cursor, or a cursor of the other `sort`: reload the\nfirst page).",
     "operationId": "listPublicDisputes",
     "security": [
      {
@@ -20742,6 +21278,22 @@
        "title": "Against"
       },
       "description": "store: disputes against stores; company: delivery companies"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "newest",
+        "for_you"
+       ],
+       "type": "string",
+       "description": "newest: newest activity first; for_you: first the disputes about stores you follow, ordered from or saved (and the disputes you follow), then those about stores of the categories of the communities you follow, then the rest, newest first inside each group (a signed-out reader always gets newest)",
+       "default": "newest",
+       "title": "Sort"
+      },
+      "description": "newest: newest activity first; for_you: first the disputes about stores you follow, ordered from or saved (and the disputes you follow), then those about stores of the categories of the communities you follow, then the rest, newest first inside each group (a signed-out reader always gets newest)"
      },
      {
       "name": "cursor",
@@ -23372,6 +23924,392 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ReferenceOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/orders/{order_id}/review": {
+   "post": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "Write a review of an order",
+    "description": "Signed-in buyer, on an order she placed on the Marché and received, within\n`review_window_days` (30) of receiving. Stars (1-5), \"comme annoncé\" (yes / no), a text of facts\n(at most `review_text_max` characters, the text rules of comments) and up to\n`review_photos_max` pictures she uploaded. The stars and the text are published at once (the\nstore is told); each photo is `waiting` until a moderator checked its masking, and only she sees\nit before. One review per order. The store answers once and can never edit or hide it.\n\nErrors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409\nreview_window_closed`, `409 already_reviewed`, `403 own_store`, `422 invalid_text`, `422\nphone_number_not_allowed` / `accusation_not_allowed` (the text; with the spans), `422\ntoo_many_media`, `422 media_invalid`, `422 media_flagged` (a phone number visible on a\npicture: mask it, or send another).",
+    "operationId": "writeReview",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WriteReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyReviewOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "My review of an order",
+    "description": "Signed-in buyer. The review she wrote of this order, with each of her photos and where it\nstands: `waiting` (only she sees it), `shown`, or `hidden` (with the moderator's reason).\n\nErrors: `404 not_found` (not her order, or no review yet).",
+    "operationId": "getMyReview",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyReviewOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/{rating_id}/useful": {
+   "put": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "Mark a review useful",
+    "description": "Signed-in reader, not the review's author, not the store's owner. One vote per reader\n(idempotent). It never touches a store's level, facts or ratings.\n\nErrors: `404 review_not_found`, `403 own_review`, `403 own_store`.",
+    "operationId": "markReviewUseful",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rating_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rating Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewUsefulOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "Take back a useful mark",
+    "description": "Signed-in reader. Takes back her vote (idempotent).\n\nErrors: `404 review_not_found`, `403 own_review`, `403 own_store`.",
+    "operationId": "unmarkReviewUseful",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rating_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rating Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewUsefulOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/review-photos": {
+   "get": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "Review photos to check",
+    "description": "Moderator or admin. The photos of reviews no moderator checked yet, the oldest review first,\none row per photo, with the masking proposals of the automatic check (`check`: the phone numbers\nand faces it found, as boxes). Nothing a public list shows is unchecked.\n\nErrors: `403 forbidden`.",
+    "operationId": "listReviewPhotosToCheck",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReviewPhotoItemOut"
+         },
+         "title": "Response Listreviewphotostocheck"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/review-photos/{rating_id}/{media_id}": {
+   "post": {
+    "tags": [
+     "reviews"
+    ],
+    "summary": "Show or hide a review photo",
+    "description": "Moderator or admin (not their own review). `show`: the masking is right, the photo is\npublic from now on. `hide`: it never shows (a written `reason` is required) and the buyer is\ntold. The decision is final and audited.\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 review_photo_not_found`, `409\nalready_decided`, `422 reason_required`.",
+    "operationId": "decideReviewPhoto",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rating_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rating Id"
+      }
+     },
+     {
+      "name": "media_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Media Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewPhotoDecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewPhotoDecidedOut"
         }
        }
       }
@@ -26849,6 +27787,25 @@
       }
      },
      {
+      "name": "subject",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "a `key` of GET /communities/subjects (the subjects of the week): only the posts of the last `community_subject_feed_days` days that carry it; a key the week does not list finds nothing",
+       "title": "Subject"
+      },
+      "description": "a `key` of GET /communities/subjects (the subjects of the week): only the posts of the last `community_subject_feed_days` days that carry it; a key the week does not list finds nothing"
+     },
+     {
       "name": "cursor",
       "in": "query",
       "required": false,
@@ -28854,7 +29811,7 @@
      "ai"
     ],
     "summary": "Translate",
-    "description": "Translate a text (Derja / Arabizi / French / English / Arabic) for the reader.\nPhone numbers are masked. Without an AI provider: translated null (not an error).",
+    "description": "Translate a text (Derja / Arabizi / French / English / Arabic) for the reader.\nPhone numbers are masked. Without an AI provider, a Derja / Arabizi / Arabic text gets the\ninternal engine's simple reading (`engine: internal`, `note: simple_reading`: spellings unified\nand glossary words explained, not a translation); anything else: translated null (not an\nerror).",
     "operationId": "translate",
     "requestBody": {
      "content": {
@@ -33535,9 +34492,11 @@
       "type": "string",
       "enum": [
        "external",
+       "internal",
        "none"
       ],
-      "title": "Engine"
+      "title": "Engine",
+      "description": "external: an AI provider translated it; internal: the plain reading of the Derja / Arabizi word list (no AI key; see `note`); none: nothing"
      },
      "cached": {
       "type": "boolean",
@@ -33553,6 +34512,27 @@
        }
       ],
       "title": "Reason"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "simple_reading"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "`simple_reading`: `translated` is the spellings unified and the glossary words in their canonical form, not a translation; `terms` says what those words mean"
+     },
+     "terms": {
+      "items": {
+       "$ref": "#/components/schemas/AiTranslationTermOut"
+      },
+      "type": "array",
+      "title": "Terms",
+      "description": "glossary words found in a simple reading, with meanings"
      }
     },
     "type": "object",
@@ -33565,6 +34545,26 @@
      "reason"
     ],
     "title": "AiTranslationOut"
+   },
+   "AiTranslationTermOut": {
+    "properties": {
+     "term": {
+      "type": "string",
+      "title": "Term",
+      "description": "a word of the reading, in its canonical spelling"
+     },
+     "meaning": {
+      "type": "string",
+      "title": "Meaning",
+      "description": "what the glossary says it means"
+     }
+    },
+    "type": "object",
+    "required": [
+     "term",
+     "meaning"
+    ],
+    "title": "AiTranslationTermOut"
    },
    "AiTryIn": {
     "properties": {
@@ -34173,6 +35173,59 @@
     ],
     "title": "AnimateurRowOut"
    },
+   "AnotherDayIn": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day",
+      "description": "the day she can receive the order: from today on, at most `order_another_day_max_days` days ahead"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "a few words for the store (at most `order_another_day_note_max_chars`; the usual message rules: no label word, numbers masked)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day"
+    ],
+    "title": "AnotherDayIn"
+   },
+   "AnotherDayOut": {
+    "properties": {
+     "order": {
+      "$ref": "#/components/schemas/MarketOrderOut"
+     },
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day"
+     },
+     "conversation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Conversation Id",
+      "description": "the order's conversation, where her message to the store was written"
+     }
+    },
+    "type": "object",
+    "required": [
+     "order",
+     "day",
+     "conversation_id"
+    ],
+    "title": "AnotherDayOut"
+   },
    "AppealDecisionIn": {
     "properties": {
      "decision": {
@@ -34353,6 +35406,25 @@
     },
     "type": "object",
     "title": "ArchiveIn"
+   },
+   "AsDescribedOut": {
+    "properties": {
+     "yes": {
+      "type": "integer",
+      "title": "Yes"
+     },
+     "answered": {
+      "type": "integer",
+      "title": "Answered"
+     }
+    },
+    "type": "object",
+    "required": [
+     "yes",
+     "answered"
+    ],
+    "title": "AsDescribedOut",
+    "description": "\"Comme annoncé ?\": the answers of the reviews as drawn (an older rating has none)."
    },
    "AsPicturedIn": {
     "properties": {
@@ -35473,6 +36545,22 @@
       "type": "boolean",
       "title": "Available",
       "description": "false: the Marché no longer shows this product"
+     },
+     "unavailable_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "store_closed",
+         "not_shown"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unavailable Reason",
+      "description": "why it is not available: `store_closed` (the store closed: the line shows \"plus en vente\", cannot be ordered, the buyer removes it, it is back if the store reopens) or `not_shown` (the Marché no longer shows the product); null while available"
      }
     },
     "type": "object",
@@ -36057,6 +37145,19 @@
      "verified_at"
     ],
     "title": "BusinessPhoneOut"
+   },
+   "BusinessPhoneShownOut": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "title": "Phone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "BusinessPhoneShownOut"
    },
    "BusinessPhoneStartIn": {
     "properties": {
@@ -43393,6 +44494,116 @@
     ],
     "title": "FaqLineOut"
    },
+   "FaqProposalAcceptIn": {
+    "properties": {
+     "answer": {
+      "type": "string",
+      "maxLength": 600,
+      "minLength": 3,
+      "title": "Answer",
+      "description": "the store's answer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer"
+    ],
+    "title": "FaqProposalAcceptIn"
+   },
+   "FaqProposalAcceptedOut": {
+    "properties": {
+     "faq": {
+      "items": {
+       "$ref": "#/components/schemas/FaqItem"
+      },
+      "type": "array",
+      "title": "Faq",
+      "description": "the store's FAQ now, with the new line last"
+     }
+    },
+    "type": "object",
+    "required": [
+     "faq"
+    ],
+    "title": "FaqProposalAcceptedOut"
+   },
+   "FaqProposalDismissedOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "hidden_until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Hidden Until",
+      "description": "the day the proposal may show again"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "hidden_until"
+    ],
+    "title": "FaqProposalDismissedOut"
+   },
+   "FaqProposalOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "names the proposal in accept / dismiss"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question",
+      "description": "the most common wording of the question, masked (numbers, e-mails and addresses hidden)"
+     },
+     "asks": {
+      "type": "integer",
+      "title": "Asks",
+      "description": "how many different people asked it (no one is named)"
+     },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FaqProposalProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the product they asked about, when every ask is about the same one"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "question",
+     "asks",
+     "product"
+    ],
+    "title": "FaqProposalOut"
+   },
+   "FaqProposalProductOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "FaqProposalProductOut"
+   },
    "FastTrackOut": {
     "properties": {
      "fast_tracked_at": {
@@ -43826,6 +45037,43 @@
     ],
     "title": "ForYouOut",
     "description": "What moved for you in the communities: counts and ids, the app writes the words. Each\nline opens the feed (`GET /feed?community=slug`) or the post."
+   },
+   "FreePhoneIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 5,
+      "title": "Reason",
+      "description": "why the number is freed (kept in the audit log)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "FreePhoneIn"
+   },
+   "FreePhoneOut": {
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id",
+      "description": "the deleted account, which no longer holds the number"
+     },
+     "phone_free": {
+      "type": "boolean",
+      "title": "Phone Free",
+      "description": "true: the number can sign up again, as a new account"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "phone_free"
+    ],
+    "title": "FreePhoneOut"
    },
    "GovernorateOut": {
     "properties": {
@@ -50144,6 +51392,10 @@
        }
       ],
       "title": "Case Number"
+     },
+     "target": {
+      "$ref": "#/components/schemas/MyClaimTargetOut",
+      "description": "who the claim is about, for the row (a store or a delivery company by its name; a person is only `person`, without a name)"
      }
     },
     "type": "object",
@@ -50162,10 +51414,43 @@
      "incident_date",
      "amount",
      "currency",
-     "created_at"
+     "created_at",
+     "target"
     ],
     "title": "MyClaimOut",
     "description": "A claim in my lists (`GET /me/claims`, `GET /me/claims-against`)."
+   },
+   "MyClaimTargetOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "store",
+       "company",
+       "person"
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name",
+      "description": "the store's or the delivery company's public name; null for a person (a reported person, number, wallet, buyer or delivery agent is never named in a list)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "name"
+    ],
+    "title": "MyClaimTargetOut",
+    "description": "Who a claim of my lists is about: the row says it (never a person's name)."
    },
    "MyCommentOut": {
     "properties": {
@@ -51276,6 +52561,179 @@
      "public_kind"
     ],
     "title": "MyProfileOut"
+   },
+   "MyReviewOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "order_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Reference"
+     },
+     "store": {
+      "$ref": "#/components/schemas/ReviewStoreRefOut"
+     },
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
+     },
+     "as_described": {
+      "type": "boolean",
+      "title": "As Described"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/MyReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count"
+     },
+     "store_reply": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Reply"
+     },
+     "replied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "order_id",
+     "order_reference",
+     "store",
+     "stars",
+     "as_described",
+     "text",
+     "photos",
+     "useful_count",
+     "store_reply",
+     "replied_at",
+     "created_at"
+    ],
+    "title": "MyReviewOut",
+    "description": "A review she wrote, as she sees it."
+   },
+   "MyReviewPhotoOut": {
+    "properties": {
+     "media_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Media Id"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "thumb_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumb Url"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "waiting",
+       "shown",
+       "hidden"
+      ],
+      "title": "State",
+      "description": "waiting (a moderator has not checked it: only she sees it), shown (public), hidden (never shown)"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "the moderator's written reason when hidden"
+     }
+    },
+    "type": "object",
+    "required": [
+     "media_id",
+     "url",
+     "thumb_url",
+     "state",
+     "reason"
+    ],
+    "title": "MyReviewPhotoOut",
+    "description": "Her own photo of a review, with where it stands."
    },
    "MySanctionOut": {
     "properties": {
@@ -53662,12 +55120,35 @@
       "type": "string",
       "title": "Proof Type"
      },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape"
+     },
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
+     },
      "scores": {
       "additionalProperties": {
        "type": "integer"
       },
       "type": "object",
       "title": "Scores"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described"
      },
      "comment": {
       "anyOf": [
@@ -53705,7 +55186,10 @@
      "id",
      "status",
      "proof_type",
+     "shape",
+     "stars",
      "scores",
+     "as_described",
      "comment",
      "store_reply",
      "created_at",
@@ -53916,6 +55400,58 @@
    },
    "PageReviewOut": {
     "properties": {
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape",
+      "description": "review: stars + comme annoncé + text + photos; criteria: the older four marks"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the reviewer's own 'comme annoncé ?'; null for the criteria shape"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "checked photos only, in the order sent"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count",
+      "description": "how many readers found it useful (\"Utile\")"
+     },
+     "viewer_useful": {
+      "type": "boolean",
+      "title": "Viewer Useful",
+      "description": "the signed-in reader found it useful; else false"
+     },
+     "replied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied At",
+      "description": "when the store answered"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -53926,10 +55462,17 @@
       "title": "Stars"
      },
      "criteria": {
-      "additionalProperties": {
-       "type": "integer"
-      },
-      "type": "object",
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Criteria"
      },
      "text": {
@@ -53977,6 +55520,12 @@
     },
     "type": "object",
     "required": [
+     "shape",
+     "as_described",
+     "photos",
+     "useful_count",
+     "viewer_useful",
+     "replied_at",
      "id",
      "stars",
      "criteria",
@@ -53989,7 +55538,7 @@
      "author"
     ],
     "title": "PageReviewOut",
-    "description": "A review of a verified purchase (an order of the store, or a receipt a moderator checked)."
+    "description": "A review of a verified purchase (an order of the store, or a receipt a moderator checked).\nIts shape (a review as drawn, or the older four marks), the checked photos and \"utile\" come\nfrom `ReviewShapeOut`."
    },
    "PageVerificationOut": {
     "properties": {
@@ -58271,6 +59820,58 @@
    },
    "ProfileReviewOut": {
     "properties": {
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape",
+      "description": "review: stars + comme annoncé + text + photos; criteria: the older four marks"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the reviewer's own 'comme annoncé ?'; null for the criteria shape"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "checked photos only, in the order sent"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count",
+      "description": "how many readers found it useful (\"Utile\")"
+     },
+     "viewer_useful": {
+      "type": "boolean",
+      "title": "Viewer Useful",
+      "description": "the signed-in reader found it useful; else false"
+     },
+     "replied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied At",
+      "description": "when the store answered"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -58282,10 +59883,18 @@
      "stars": {
       "type": "number",
       "title": "Stars",
-      "description": "the average of the four criteria, one decimal"
+      "description": "a review's stars, or the average of the four criteria: one decimal"
      },
      "criteria": {
-      "$ref": "#/components/schemas/ReviewCriteriaOut"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewCriteriaOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the older four marks; null for a review as drawn"
      },
      "text": {
       "anyOf": [
@@ -58345,6 +59954,12 @@
     },
     "type": "object",
     "required": [
+     "shape",
+     "as_described",
+     "photos",
+     "useful_count",
+     "viewer_useful",
+     "replied_at",
      "id",
      "store",
      "stars",
@@ -58357,7 +59972,7 @@
      "store_reply_hidden"
     ],
     "title": "ProfileReviewOut",
-    "description": "A review she wrote: always a verified purchase (an order, or a checked receipt)."
+    "description": "A review she wrote: always a verified purchase (an order, or a checked receipt). Its shape (a\nreview as drawn, or the older four marks), the checked photos and \"utile\" come from\n`ReviewShapeOut`."
    },
    "ProfileReviewPageOut": {
     "properties": {
@@ -59262,6 +60877,58 @@
    },
    "PublicRatingOut": {
     "properties": {
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape",
+      "description": "review: stars + comme annoncé + text + photos; criteria: the older four marks"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the reviewer's own 'comme annoncé ?'; null for the criteria shape"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "checked photos only, in the order sent"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count",
+      "description": "how many readers found it useful (\"Utile\")"
+     },
+     "viewer_useful": {
+      "type": "boolean",
+      "title": "Viewer Useful",
+      "description": "the signed-in reader found it useful; else false"
+     },
+     "replied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied At",
+      "description": "when the store answered"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -59274,6 +60941,10 @@
      "proof_type": {
       "type": "string",
       "title": "Proof Type"
+     },
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
      },
      "scores": {
       "additionalProperties": {
@@ -59315,16 +60986,24 @@
     },
     "type": "object",
     "required": [
+     "shape",
+     "as_described",
+     "photos",
+     "useful_count",
+     "viewer_useful",
+     "replied_at",
      "id",
      "month",
      "proof_type",
+     "stars",
      "scores",
      "comment",
      "comment_hidden",
      "store_reply",
      "store_reply_hidden"
     ],
-    "title": "PublicRatingOut"
+    "title": "PublicRatingOut",
+    "description": "A published rating. Its shape (a review as drawn, or the older four marks), the checked\nphotos and \"utile\" come from `ReviewShapeOut` (`viewer_useful` is false here: no sign-in)."
    },
    "PublicRatingsPageOut": {
     "properties": {
@@ -59924,12 +61603,35 @@
       "type": "string",
       "title": "Proof Type"
      },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape"
+     },
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
+     },
      "scores": {
       "additionalProperties": {
        "type": "integer"
       },
       "type": "object",
       "title": "Scores"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described"
      },
      "comment": {
       "anyOf": [
@@ -59964,7 +61666,10 @@
      "id",
      "status",
      "proof_type",
+     "shape",
+     "stars",
      "scores",
+     "as_described",
      "comment",
      "store_reply",
      "created_at"
@@ -59986,12 +61691,35 @@
       "type": "string",
       "title": "Proof Type"
      },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape"
+     },
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
+     },
      "scores": {
       "additionalProperties": {
        "type": "integer"
       },
       "type": "object",
       "title": "Scores"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described"
      },
      "comment": {
       "anyOf": [
@@ -60069,7 +61797,10 @@
      "id",
      "status",
      "proof_type",
+     "shape",
+     "stars",
      "scores",
+     "as_described",
      "comment",
      "store_reply",
      "created_at",
@@ -60101,12 +61832,24 @@
        }
       ],
       "title": "Averages"
+     },
+     "average": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Average"
      }
     },
     "type": "object",
     "required": [
      "count",
-     "averages"
+     "averages",
+     "average"
     ],
     "title": "RatingsOut"
    },
@@ -60672,13 +62415,17 @@
       },
       "type": "object",
       "title": "Spread"
+     },
+     "as_described": {
+      "$ref": "#/components/schemas/AsDescribedOut"
      }
     },
     "type": "object",
     "required": [
      "average",
      "count",
-     "spread"
+     "spread",
+     "as_described"
     ],
     "title": "RecordRatingsOut"
    },
@@ -60854,6 +62601,24 @@
       "type": "string",
       "title": "Kind"
      },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "phone",
+         "email",
+         "handle",
+         "address"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label",
+      "description": "what the words of the screenshot show, for a box they proposed (`source` `ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes"
+     },
      "x": {
       "type": "integer",
       "title": "X"
@@ -60891,6 +62656,7 @@
      "id",
      "source",
      "kind",
+     "label",
      "x",
      "y",
      "w",
@@ -61809,6 +63575,58 @@
    },
    "ReputationReviewOut": {
     "properties": {
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape",
+      "description": "review: stars + comme annoncé + text + photos; criteria: the older four marks"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the reviewer's own 'comme annoncé ?'; null for the criteria shape"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "checked photos only, in the order sent"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count",
+      "description": "how many readers found it useful (\"Utile\")"
+     },
+     "viewer_useful": {
+      "type": "boolean",
+      "title": "Viewer Useful",
+      "description": "the signed-in reader found it useful; else false"
+     },
+     "replied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied At",
+      "description": "when the store answered"
+     },
      "rating_id": {
       "type": "string",
       "format": "uuid",
@@ -61828,14 +63646,22 @@
      "stars": {
       "type": "integer",
       "title": "Stars",
-      "description": "the four marks' mean, rounded: 1-5"
+      "description": "a review's stars, or the four marks' mean rounded: 1-5"
      },
      "criteria": {
-      "additionalProperties": {
-       "type": "integer"
-      },
-      "type": "object",
-      "title": "Criteria"
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criteria",
+      "description": "the older four marks; null for a review as drawn"
      },
      "text": {
       "anyOf": [
@@ -61879,6 +63705,12 @@
     },
     "type": "object",
     "required": [
+     "shape",
+     "as_described",
+     "photos",
+     "useful_count",
+     "viewer_useful",
+     "replied_at",
      "rating_id",
      "order_reference",
      "stars",
@@ -61891,7 +63723,7 @@
      "reply_hidden"
     ],
     "title": "ReputationReviewOut",
-    "description": "A published review of a verified purchase. The store can answer it once, never edit or\nhide it. A text that uses a label word stays hidden, as on the public page."
+    "description": "A published review of a verified purchase. The store can answer it once, never edit or\nhide it. A text that uses a label word stays hidden, as on the public page. Its shape (a\nreview as drawn, or the older four marks), the checked photos and \"utile\" come from\n`ReviewShapeOut`."
    },
    "RequestEvidenceIn": {
     "properties": {
@@ -62446,6 +64278,241 @@
     ],
     "title": "ReviewOut"
    },
+   "ReviewPhotoDecidedOut": {
+    "properties": {
+     "rating_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Rating Id"
+     },
+     "media_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Media Id"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "waiting",
+       "shown",
+       "hidden"
+      ],
+      "title": "State"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rating_id",
+     "media_id",
+     "state",
+     "reason"
+    ],
+    "title": "ReviewPhotoDecidedOut"
+   },
+   "ReviewPhotoDecisionIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "show",
+       "hide"
+      ],
+      "title": "Decision"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "required to hide (a written reason)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "ReviewPhotoDecisionIn"
+   },
+   "ReviewPhotoItemOut": {
+    "properties": {
+     "rating_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Rating Id"
+     },
+     "media_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Media Id"
+     },
+     "rater_user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Rater User Id"
+     },
+     "store": {
+      "$ref": "#/components/schemas/ReviewStoreRefOut"
+     },
+     "order_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Reference"
+     },
+     "stars": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stars"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text",
+      "description": "the review's text, for context"
+     },
+     "written_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Written At"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "short-lived link to the photo"
+     },
+     "thumb_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumb Url"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MediaCheckOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the masking proposals of the media check: phone numbers and faces found (boxes as fractions of the picture)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rating_id",
+     "media_id",
+     "rater_user_id",
+     "store",
+     "order_reference",
+     "stars",
+     "text",
+     "written_at",
+     "url",
+     "thumb_url",
+     "width",
+     "height",
+     "check"
+    ],
+    "title": "ReviewPhotoItemOut",
+    "description": "A review photo waiting for a moderator, with what the automatic check found."
+   },
+   "ReviewPhotoOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "short-lived link"
+     },
+     "thumb_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumb Url",
+      "description": "max 480 px"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "thumb_url"
+    ],
+    "title": "ReviewPhotoOut",
+    "description": "A photo of a review, as the public sees it: a checked one."
+   },
    "ReviewRatingsOut": {
     "properties": {
      "average": {
@@ -62462,12 +64529,24 @@
      "count": {
       "type": "integer",
       "title": "Count"
+     },
+     "spread": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Spread"
+     },
+     "as_described": {
+      "$ref": "#/components/schemas/AsDescribedOut"
      }
     },
     "type": "object",
     "required": [
      "average",
-     "count"
+     "count",
+     "spread",
+     "as_described"
     ],
     "title": "ReviewRatingsOut"
    },
@@ -62496,6 +64575,31 @@
     ],
     "title": "ReviewStoreOut"
    },
+   "ReviewStoreRefOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "slug"
+    ],
+    "title": "ReviewStoreRefOut"
+   },
    "ReviewSummaryOut": {
     "properties": {
      "as_pictured": {
@@ -62515,6 +64619,24 @@
      "ratings"
     ],
     "title": "ReviewSummaryOut"
+   },
+   "ReviewUsefulOut": {
+    "properties": {
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count"
+     },
+     "viewer_useful": {
+      "type": "boolean",
+      "title": "Viewer Useful"
+     }
+    },
+    "type": "object",
+    "required": [
+     "useful_count",
+     "viewer_useful"
+    ],
+    "title": "ReviewUsefulOut"
    },
    "ReviewsPageOut": {
     "properties": {
@@ -68686,6 +70808,22 @@
     "title": "StoreOrderBuyerRecordOut",
     "description": "Counts over the buyer's other orders, in every store: facts, never a mark or a rank."
    },
+   "StoreOrderCancelIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Reason",
+      "description": "a code of the setting `order_store_cancel_reasons`"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "StoreOrderCancelIn"
+   },
    "StoreOrderContactIn": {
     "properties": {
      "field": {
@@ -70606,6 +72744,18 @@
        }
       ],
       "title": "Weekly Summary"
+     },
+     "preparation_default": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preparation Default"
      }
     },
     "type": "object",
@@ -70636,6 +72786,12 @@
       "type": "boolean",
       "title": "Photo Before Ship",
       "description": "the packing list asks for a photo of each parcel before it leaves"
+     },
+     "preparation_default": {
+      "type": "string",
+      "title": "Preparation Default",
+      "description": "the preparation delay a new product starts with (a code of `preparation_delays`, GET /reference/catalogue)",
+      "default": "h24"
      },
      "weekly_summary": {
       "type": "boolean",
@@ -72894,15 +75050,43 @@
      "stars": {
       "type": "integer",
       "title": "Stars",
-      "description": "the four marks' mean, rounded half up (as the page shows it)"
+      "description": "a review's stars, or the four marks' mean rounded half up"
      },
      "criteria": {
-      "additionalProperties": {
-       "type": "integer"
-      },
-      "type": "object",
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Criteria",
-      "description": "the four marks as stored (1 to 5)"
+      "description": "the older four marks as stored (1 to 5); null for a review as drawn"
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "review",
+       "criteria"
+      ],
+      "title": "Shape",
+      "description": "review: stars + comme annoncé + text + photos; criteria: the four marks"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the review's \"comme annoncé ?\"; else null"
      },
      "text": {
       "anyOf": [
@@ -72923,6 +75107,8 @@
      "order_reference",
      "stars",
      "criteria",
+     "shape",
+     "as_described",
      "text"
     ],
     "title": "TodayReviewOut"
@@ -74588,6 +76774,44 @@
     "title": "WhyReasonOut",
     "description": "One fact that explains why a dispute is in the feed. Never a rank, never a\nrecommendation: the app words it from the code and the values."
    },
+   "WriteReviewIn": {
+    "properties": {
+     "stars": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Stars",
+      "description": "1-5"
+     },
+     "as_described": {
+      "type": "boolean",
+      "title": "As Described",
+      "description": "\"comme annoncé ?\": yes or no"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "facts about the order, at most `review_text_max` characters; no phone number, no label word (the text rules of comments)",
+      "default": ""
+     },
+     "photo_media_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Photo Media Ids",
+      "description": "pictures you uploaded (`POST /media/uploads`, then complete), at most `review_photos_max`; each shows once a moderator checked its masking"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stars",
+     "as_described"
+    ],
+    "title": "WriteReviewIn",
+    "description": "A review of a finished Marché order."
+   },
    "YouAndStoreOut": {
     "properties": {
      "orders": {
@@ -74657,6 +76881,10 @@
   {
    "name": "orders, ratings, trust cards",
    "description": "Store order book with WhatsApp confirmation, receipts, the buyer's orders, ratings with proof, shareable trust cards."
+  },
+  {
+   "name": "reviews",
+   "description": "A review as drawn after a finished Marché order: stars, comme annoncé, a text of facts and photos (public once a moderator checked their masking); Utile votes that never touch a store's level, facts or ratings; the moderator's check of the photos."
   },
   {
    "name": "public pages",

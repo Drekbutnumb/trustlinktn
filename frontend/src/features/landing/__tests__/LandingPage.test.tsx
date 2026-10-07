@@ -85,7 +85,7 @@ const CORROBORATED: StoreLookup = {
   commerce: {
     orders_delivered_confirmed: 0,
     distinct_buyers: 0,
-    ratings: { count: 0, averages: null },
+    ratings: { count: 0, averages: null, average: null },
   },
   link_unresolved: false,
   reports: [],

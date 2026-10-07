@@ -170,3 +170,68 @@ Avis). Choice taken (open question 22): **both shapes live together**. The older
   {media_id} {decision "show" | "hide", reason?}` (hide needs a reason; a hidden photo never shows). Staff only.
 - **E6 · Demo**: two reviews of the drawn shape on Chic Store (one with a checked photo, one "pas comme annoncé"), a
   few "utile" votes; the older criteria ratings stay.
+
+## Part F — older open items (helper F, the first lane that frees up)
+Tests in `tests/db/test_section_9c_older*.py`.
+- **F1 · Masking proposals from the words a screenshot shows** (build map "redaction labels on OCR words"; today the
+  suggested boxes come from faces only). After OCR, the words that make a phone number (the existing
+  `phones_in_text` rules over word sequences), an e-mail, a social handle (`@name`) or a street address line become
+  suggested redaction boxes (the union of their word boxes, a few pixels of margin) with a label `phone` | `email` |
+  `handle` | `address`; a moderator confirms or rejects each like a face box; nothing is ever applied without a
+  moderator. If the box model has no label field, keep the label where the face boxes keep their source (no
+  migration); say so.
+- **F2 · Every new event tells someone** (NTF-2). List the notification kinds sent by the code
+  (`grep notify_user`) against `data/notification_groups.json`: every kind has a group and its outside-the-app
+  sentence, none is sent without one; add a test that fails when a kind is sent but not declared.
+- **F3 · A moderator frees a deleted account's number** (OQ 52). `POST /moderation/users/{user_id}/free-phone
+  {reason}` (staff, written reason, audit log) lets that number sign up again (`409 phone_account_deleted` stops).
+- **F4 · A closed store's products stay in baskets as "plus en vente"** (OQ 56) instead of being removed: the basket
+  shows them with `available: false` and a reason `store_closed`, they cannot be ordered, the buyer can remove them.
+- **F5 · The morning summary** (OQ 58) also counts order-book orders, and has its own outside-the-app sentence ("your
+  morning summary: N orders to confirm, N parcels to hand over").
+- **F6 · French community names in the demo** (OQ 7): the seed's communities take the drawings' names ("Avant
+  d'acheter", "Livraison", "Mode", "Beauté", "Électronique", "Boutiques TikTok"), slugs unchanged.
+- **F7 · "Traduire" without an AI key** (OQ 30): the conversation's translate answers the Derja / Arabizi
+  normaliser's plain reading with `engine: "internal"` and a note that it is a simple reading, instead of "not
+  available".
+
+## Part G — the demo for 9c (helper G, lane `TEST_DB_NAME=trustlink_test_l3 TEST_REDIS_DB=13 TEST_BUCKET=trustlink-test-l3`)
+One new seed step file (`app/demo/drawn_gaps.py`, "Step 37", called from `seed.py` after the existing steps), fixed
+random seed, cheat lines in the seed's summary, a check in `tests/db/test_demo_seed.py`. Invented people only.
+- **G1** Chic Store gets FAQ proposals: 3 different buyers asked a like question on its products in the last 30 days
+  (e.g. "la robe beige taille grand ?"), so `GET /me/store/faq-proposals` shows one.
+- **G2** "Pour vous": the demo `buyer` persona follows a store that has a public dispute (or ordered from it), so her
+  "Pour vous" order differs from "Récents".
+- **G3** Shared products in community posts: a post of Chic Store (big card) in a category community, and a post of
+  the `buyer` persona (mini line, `verified_purchase` true from a finished order) in "Avant d'acheter" or its slug.
+- **G4** Chic Store's board has an off-Marché order taken on Facebook waiting for the buyer's WhatsApp confirmation
+  (channel `facebook`), and a confirmed Marché order whose parcel photo is taken (an evidence the store uploaded).
+- **G5** A shipped order of the `buyer` persona has an `another_day` event and its message in the conversation.
+Do not change the counts other checks rely on without updating those checks (the demo seed test lists them).
+
+## Part H — video evidence (helper H, lane `TEST_DB_NAME=trustlink_test_l4 TEST_REDIS_DB=15 TEST_BUCKET=trustlink-test-l4`)
+CLAUDE.md "Final-touches list": video evidence metadata, keyframes, face suggestions. No ffprobe on the machine: use
+OpenCV (`cv2.VideoCapture`, already a dependency, headless build) in the evidence pipeline's worker job. Tests in
+`tests/db/test_section_9c_video*.py` (make a tiny test video with `cv2.VideoWriter` in the test, mp4v or MJPG).
+- **H1 · Metadata**: duration (frames / fps), width, height, fps, frame count, stored where the pipeline keeps an
+  evidence file's facts today (no migration; say where); shown in the moderator's evidence view and in the claimant's
+  own evidence list as "vidéo · 0:42 · 720×1280".
+- **H2 · Keyframes**: `video_keyframes` (setting, 6) JPEG frames spread over the video (first, evenly spaced, last),
+  stored as private derived files next to the original (same access rules as the original: never public), listed in
+  the moderator's evidence view with their time.
+- **H3 · Face suggestions**: the existing face detector runs on each keyframe; a face becomes a suggested box tied to
+  that keyframe (a moderator confirms or rejects; nothing is applied without a moderator). If the redaction model cannot
+  hold a keyframe reference without a migration, keep the suggestions in the keyframe's facts and say so.
+- A video that OpenCV cannot read keeps working as today (published as-is after a moderator looked at it); the job
+  records `video_unreadable: true` and never fails the pipeline.
+
+## Part I — the Avis tab as drawn (helper I, lane `TEST_DB_NAME=trustlink_test_l2 TEST_REDIS_DB=9 TEST_BUCKET=trustlink-test-l2`)
+Drawing `store-desktop` (tab Avis) and `dashboard-desktop` (Réputation › Avis). Tests in
+`tests/db/test_section_9c_reviews_list*.py`.
+- **I1** The store page's reviews (`GET /public/stores/{slug}/reviews`) and Réputation › Avis (`GET
+  /me/store/reputation` or its reviews part) accept `filter=all|photos|not_as_described` and `sort=newest|useful`
+  ("Les plus utiles": useful_count, then newest); the summary gives the counts of each filter.
+- **I2** Each review row names the reviewed product (`product {id, name} | null`: the first line of the order; null
+  for an older rating without an order) — public product names only.
+- **I3** A media used as a review photo cannot be attached to a post, a comment or a product afterwards (`409
+  media_in_use`), without a model change (look the media id up in `store_ratings.photos`).

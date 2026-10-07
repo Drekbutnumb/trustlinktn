@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import AppSettings, CurrentUserAllowSuspended, DbSession, RedisDep
 from app.models.claims import Evidence
+from app.services import video_evidence
 from app.services.evidence import EvidenceService
 from app.services.redaction import VIEW_URL_TTL, EvidenceViewer, RedactionService
 from app.services.reporter_masks import Box, ReporterMaskService
@@ -41,6 +42,22 @@ class UploadIn(BaseModel):
     )
 
 
+class VideoOut(BaseModel):
+    """What was read from a video file (OpenCV, in the worker): shown as
+    "vidéo · 0:42 · 720x1280". No picture or frame is part of it."""
+
+    duration_seconds: float | None = Field(description="frames / fps; null when unknown")
+    duration_label: str | None = Field(description='the duration as "0:42" or "1:02:05"')
+    width: int | None = Field(description="pixels, as the video is shown")
+    height: int | None
+    fps: float | None
+    frame_count: int | None
+    unreadable: bool = Field(
+        description="true when the file could not be read: the other fields are null and the "
+        "video is reviewed by a moderator as before"
+    )
+
+
 class EvidenceOut(BaseModel):
     id: uuid.UUID
     kind: str
@@ -58,6 +75,11 @@ class EvidenceOut(BaseModel):
     # A moderator made a blurred copy (optional): open it with ?variant=redacted.
     # (Name kept for compatibility: the other party sees the original anyway.)
     shared_with_other_party: bool
+    video: VideoOut | None = Field(
+        default=None,
+        description="a video's duration and size once the worker read it (null for any other "
+        "file, or while it is processing)",
+    )
 
     @classmethod
     def of(
@@ -85,6 +107,7 @@ class EvidenceOut(BaseModel):
             processing_status=e.processing_status or "pending",
             viewable=who.can_view(e, entry_status),
             shared_with_other_party=shared,
+            video=VideoOut(**seen) if (seen := video_evidence.summary(e)) else None,
         )
 
 

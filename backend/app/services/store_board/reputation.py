@@ -40,11 +40,12 @@ from app.services.public_disputes import (
     answered_sql,
     listed_sql,
 )
-from app.services.ratings import CRITERIA, uses_label_words
+from app.services.ratings import uses_label_words
+from app.services.reviews.present import shape_extras
+from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.common import profile_ids_of, tunis_month
 from app.services.store_page.facts import facts, finished_sql, month_keys
-from app.services.store_page.reviews import stars_of
 from app.services.turns import compute_turns, entries_of, turn_info
 
 
@@ -199,16 +200,19 @@ class ReputationService:
             )
         ).all()
         words = [str(w) for w in await get_setting(self.s, "label_words")]
+        # the owner never votes: no viewer
+        shapes = await shape_extras(self.s, [r for r, _ in rows])
         out = []
         for rating, reference in rows:
             hide_text = uses_label_words(rating.comment, words)
             hide_reply = uses_label_words(rating.store_reply, words)
             out.append(
                 ReputationReviewOut(
+                    **shapes[rating.id].model_dump(),
                     rating_id=rating.id,
                     order_reference=reference,
                     stars=stars_of(rating),
-                    criteria={c: getattr(rating, c) for c in CRITERIA},
+                    criteria=criteria_of(rating),
                     text=None if hide_text else rating.comment,
                     text_hidden=hide_text,
                     created_at=rating.created_at,

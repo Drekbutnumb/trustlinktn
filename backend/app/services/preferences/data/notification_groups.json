@@ -32,7 +32,34 @@
         "en": "New sign-in to your account from a device we had not seen. If it was not you, change your password.",
         "ar": "تسجيل دخول جديد إلى حسابك من جهاز لم نعرفه من قبل. إن لم تكن أنت، غيّر كلمة المرور."
       }
+    },
+    "store.verified": {
+      "defaults": {"app": true, "whatsapp": true, "email": true},
+      "text": {
+        "fr": "Votre boutique est vérifiée.",
+        "en": "Your store is verified.",
+        "ar": "تم التحقق من متجرك."
+      }
+    },
+    "store.refused": {
+      "defaults": {"app": true, "whatsapp": true, "email": true},
+      "text": {
+        "fr": "Votre demande de vérification de boutique a reçu une réponse : ouvrez l'application pour la lire.",
+        "en": "Your store verification request has an answer: open the app to read it.",
+        "ar": "طلب التحقق من متجرك له ردّ: افتح التطبيق لقراءته."
+      }
+    },
+    "account.data_export_ready": {
+      "defaults": {"app": true, "whatsapp": false, "email": true},
+      "text": {
+        "fr": "La copie de vos données est prête à télécharger.",
+        "en": "The copy of your data is ready to download.",
+        "ar": "نسخة بياناتك جاهزة للتنزيل."
+      }
     }
+  },
+  "bell_only": {
+    "claim.turn_overdue": "to the moderators: their own queue, nobody outside the app is told"
   },
   "audiences": {
     "buyer": [
@@ -43,7 +70,7 @@
         "kinds": [
           "order.confirmed", "order.declined", "order.shipped", "order.delivered",
           "order.returned", "order.not_picked_up", "order.expired", "order.auto_received",
-          "order.outcome_shown"
+          "order.outcome_shown", "order.cancelled_by_store", "order.refused"
         ],
         "text": {
           "fr": "Une de vos commandes a changé d'étape.",
@@ -55,7 +82,19 @@
         "code": "msgs",
         "defaults": {"app": true, "whatsapp": true, "email": false},
         "locked": [],
-        "kinds": ["message.new"],
+        "kinds": ["message.new", "ticket.answered", "ticket.status"],
+        "kind_text": {
+          "ticket.answered": {
+            "fr": "Le support a répondu à votre ticket.",
+            "en": "The support team answered your ticket.",
+            "ar": "ردّ الدعم على تذكرتك."
+          },
+          "ticket.status": {
+            "fr": "Le statut de votre ticket a changé.",
+            "en": "The status of your ticket changed.",
+            "ar": "تغيّرت حالة تذكرتك."
+          }
+        },
         "text": {
           "fr": "Vous avez un nouveau message.",
           "en": "You have a new message.",
@@ -106,8 +145,48 @@
         "kinds": [
           "community.comment", "community.reply", "community.answer_accepted",
           "community.followed_reply", "community.mention", "product.reply",
-          "rating.replied", "rating.decided"
+          "rating.replied", "rating.decided", "review.photo_hidden",
+          "content.removed", "content.hidden", "content.restored", "content.report_decided",
+          "community.proposal_decided", "community.animateur_named",
+          "community.animateur_removed"
         ],
+        "kind_text": {
+          "content.removed": {
+            "fr": "Un modérateur a retiré l'un de vos contenus.",
+            "en": "A moderator removed one of your posts.",
+            "ar": "أزال مشرف أحد محتوياتك."
+          },
+          "content.hidden": {
+            "fr": "Un modérateur a masqué l'un de vos contenus.",
+            "en": "A moderator hid one of your posts.",
+            "ar": "أخفى مشرف أحد محتوياتك."
+          },
+          "content.restored": {
+            "fr": "Un modérateur a rétabli l'un de vos contenus.",
+            "en": "A moderator restored one of your posts.",
+            "ar": "أعاد مشرف أحد محتوياتك."
+          },
+          "content.report_decided": {
+            "fr": "Un modérateur a examiné votre signalement.",
+            "en": "A moderator reviewed your report.",
+            "ar": "راجع مشرف بلاغك."
+          },
+          "community.proposal_decided": {
+            "fr": "Une décision a été prise sur votre proposition de communauté.",
+            "en": "A decision was made on your community proposal.",
+            "ar": "صدر قرار بشأن اقتراح المجتمع الذي قدمته."
+          },
+          "community.animateur_named": {
+            "fr": "Vous avez été nommé animateur d'une communauté.",
+            "en": "You were named a host of a community.",
+            "ar": "تم تعيينك منشّطًا في مجتمع."
+          },
+          "community.animateur_removed": {
+            "fr": "Vous n'êtes plus animateur d'une communauté.",
+            "en": "You are no longer a host of a community.",
+            "ar": "لم تعد منشّطًا في مجتمع."
+          }
+        },
         "text": {
           "fr": "Quelqu'un a répondu à l'une de vos publications.",
           "en": "Someone replied to one of your posts.",
@@ -122,9 +201,17 @@
         "locked": [],
         "kinds": [
           "order.placed", "order.cancelled", "order.received", "order.not_received",
+          "order.another_day",
           "order.expired", "order.auto_received", "order.outcome_shown", "store.daily_summary",
           "store.weekly_summary"
         ],
+        "kind_text": {
+          "store.daily_summary": {
+            "fr": "Votre résumé du matin : {orders_to_confirm} commande(s) à confirmer, {parcels_to_hand_over} colis à remettre.",
+            "en": "Your morning summary: {orders_to_confirm} order(s) to confirm, {parcels_to_hand_over} parcel(s) to hand over.",
+            "ar": "ملخص صباحك: {orders_to_confirm} طلب(ات) للتأكيد، {parcels_to_hand_over} طرد(ود) للتسليم."
+          }
+        },
         "text": {
           "fr": "Une commande de votre boutique attend votre attention.",
           "en": "An order of your store needs your attention.",
@@ -184,7 +271,24 @@
         "code": "stock",
         "defaults": {"app": true, "whatsapp": false, "email": true},
         "locked": [],
-        "kinds": ["market.close_cheaper"],
+        "kinds": ["market.close_cheaper", "product.approved", "product.refused", "product.removed"],
+        "kind_text": {
+          "product.approved": {
+            "fr": "Un modérateur a approuvé l'un de vos produits.",
+            "en": "A moderator approved one of your products.",
+            "ar": "وافق مشرف على أحد منتجاتك."
+          },
+          "product.refused": {
+            "fr": "Un modérateur a refusé l'un de vos produits.",
+            "en": "A moderator refused one of your products.",
+            "ar": "رفض مشرف أحد منتجاتك."
+          },
+          "product.removed": {
+            "fr": "Un modérateur a retiré l'un de vos produits de la vente.",
+            "en": "A moderator took one of your products off sale.",
+            "ar": "سحب مشرف أحد منتجاتك من البيع."
+          }
+        },
         "text": {
           "fr": "Un produit de votre boutique demande votre attention : son stock, ou le prix d'un produit proche du vôtre.",
           "en": "A product of your store needs your attention: its stock, or the price of a product close to yours.",

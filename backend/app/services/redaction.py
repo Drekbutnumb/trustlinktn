@@ -34,7 +34,7 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.system import AuditLog
 from app.models.users import User
-from app.services import imaging
+from app.services import imaging, video_evidence
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
@@ -209,6 +209,7 @@ class RedactionService:
             if await party_role(self.s, moderator, claim) is not None:
                 continue  # conflict of interest: another moderator handles it
             n += len(proposed_reporter_masks(ev))  # the reporter's boxes wait for a decision too
+            n += video_evidence.undecided_faces(ev)  # and so do the faces suggested on a video
             out.append(ToReview(ev, claim.id, claim.status, entry.role, entry.entry_type, n))
             if len(out) == limit:
                 break

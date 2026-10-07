@@ -45,6 +45,12 @@ DEFAULTS: dict[str, Any] = {
     "evidence_max_video_mb": 200,
     "evidence_max_pdf_mb": 10,
     "evidence_per_user_per_day": 60,
+    # Video evidence (services/video_evidence.py): still frames kept for moderators (first, evenly
+    # spaced, last), their longest side in pixels, and how many seconds of video are read at most
+    # when the file does not say how many frames it holds.
+    "video_keyframes": 6,
+    "video_keyframe_max_side": 1280,
+    "video_max_seconds_scanned": 600,
     "evidence_upload_url_ttl_seconds": 900,
     "phone_lookups_per_user_per_day": 30,
     "store_lookups_per_ip_per_hour": 60,

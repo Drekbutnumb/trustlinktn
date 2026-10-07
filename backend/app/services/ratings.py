@@ -6,7 +6,8 @@ Proof:
   payment_receipt) -> a moderator checks it first
 Rules: you can't rate your own store; one rating per order / per receipt file;
 reused receipt files (the same file again, from any account) are refused. Criteria 1-5:
-matches photos, delivery time, communication, packaging. The store can reply once.
+matches photos, delivery time, communication, packaging. The store can reply once. A review as
+drawn (stars, "comme annoncé", text, photos) is the other shape: app/services/reviews/.
 Published ratings are listed publicly (never who rated); a comment or reply that
 uses a label word (setting label_words) is hidden, the scores stay.
 """
@@ -34,15 +35,33 @@ from app.services.inbox import notify_user
 from app.services.ownership import OwnershipService
 from app.services.paging import cut, decode_cursor, older_than
 from app.services.permissions import is_staff
+from app.services.reviews.shape import CRITERIA, mark_sql
 from app.services.settings import get_setting
-
-CRITERIA = ("matches_photos", "delivery_time", "communication", "packaging")
 
 
 @dataclass
 class RatingSummary:
+    """`count`: every published rating. `averages`: per criterion, over the ratings of the older
+    four-criteria shape (None when there is none). `average`: the one mark of every rating, its
+    stars for a review as drawn and the four criteria's mean for an older rating."""
+
     count: int = 0
     averages: dict[str, float] | None = None
+    average: float | None = None
+
+    @classmethod
+    def of_row(cls, count: int, average, criteria) -> "RatingSummary":
+        """From an aggregate row: the count, the mean mark, the four criteria's means."""
+        if not count:
+            return cls()
+        marks = list(criteria)
+        return cls(
+            count=count,
+            averages=None
+            if any(v is None for v in marks)
+            else {c: round(float(v), 1) for c, v in zip(CRITERIA, marks, strict=True)},
+            average=None if average is None else round(float(average), 1),
+        )
 
 
 @dataclass
@@ -175,10 +194,10 @@ class RatingService:
         await self.s.flush()
         await self.s.refresh(rating)
         if status == "published":
-            await self._notify_store(rating)
+            await self.notify_store(rating)
         return rating
 
-    async def _notify_store(self, rating: StoreRating) -> None:
+    async def notify_store(self, rating: StoreRating) -> None:
         """The store's current owner gets a bell notification (to reply)."""
         owner_id = await self.s.scalar(
             select(OwnershipPeriod.user_id).where(
@@ -244,7 +263,7 @@ class RatingService:
             {"rating_id": str(rating.id), "status": rating.status},
         )
         if publish:
-            await self._notify_store(rating)
+            await self.notify_store(rating)
         await self.s.flush()
         return rating
 
@@ -316,14 +335,11 @@ class RatingService:
             return RatingSummary()
         row = (
             await self.s.execute(
-                select(func.count(), *(func.avg(getattr(StoreRating, c)) for c in CRITERIA)).where(
-                    StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published"
-                )
+                select(
+                    func.count(),
+                    func.avg(mark_sql()),
+                    *(func.avg(getattr(StoreRating, c)) for c in CRITERIA),
+                ).where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
             )
         ).one()
-        if not row[0]:
-            return RatingSummary()
-        return RatingSummary(
-            count=row[0],
-            averages={c: round(float(v), 1) for c, v in zip(CRITERIA, row[1:], strict=True)},
-        )
+        return RatingSummary.of_row(row[0], row[1], row[2:])

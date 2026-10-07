@@ -100,16 +100,21 @@ def _cv_loop() -> None:
             fut.set_exception(exc)
 
 
-async def find_faces(img: Image.Image) -> list[Box]:
-    """detect_faces off the event loop, on the OpenCV thread."""
+async def run_cv(fn, *args):
+    """fn(*args) off the event loop, on the OpenCV thread (face detection, video reading)."""
     global _cv_thread
     with _cv_start:
         if _cv_thread is None:
             _cv_thread = threading.Thread(target=_cv_loop, name="opencv", daemon=True)
             _cv_thread.start()
     fut: Future = Future()
-    _cv_jobs.put((detect_faces, (img,), fut))
+    _cv_jobs.put((fn, args, fut))
     return await asyncio.wrap_future(fut)
+
+
+async def find_faces(img: Image.Image) -> list[Box]:
+    """detect_faces off the event loop, on the OpenCV thread."""
+    return await run_cv(detect_faces, img)
 
 
 def render_redacted(img: Image.Image, boxes: list[Box], padding: int = 4) -> bytes:

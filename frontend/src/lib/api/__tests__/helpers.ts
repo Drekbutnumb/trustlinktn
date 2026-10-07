@@ -78,7 +78,7 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
   commerce: {
     orders_delivered_confirmed: 4,
     distinct_buyers: 3,
-    ratings: { count: 0, averages: null },
+    ratings: { count: 0, averages: null, average: null },
   },
   store: {
     owner_verified: true,

@@ -267,9 +267,10 @@ def render_story(v: CardView) -> bytes:
     if delivered:
         facts.append(f"{_n(delivered, 'order')} delivered, confirmed by buyers")
     ratings = v.commerce.ratings
-    if ratings.count and ratings.averages:
-        avg = sum(ratings.averages.values()) / len(ratings.averages)
-        facts.append(f"{_n(ratings.count, 'rating')} with proof of purchase, {avg:.1f}/5")
+    if ratings.count and ratings.average is not None:
+        facts.append(
+            f"{_n(ratings.count, 'rating')} with proof of purchase, {ratings.average:.1f}/5"
+        )
     if v.name_changes:
         facts.append(_n(v.name_changes, "name change"))
     y = 700

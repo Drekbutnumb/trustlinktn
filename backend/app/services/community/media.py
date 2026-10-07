@@ -36,7 +36,7 @@ from botocore.exceptions import ClientError
 from PIL import Image as PILImage
 from PIL import ImageOps
 from redis.asyncio import Redis
-from sqlalchemy import and_, delete, func, or_, select, text
+from sqlalchemy import Text, and_, cast, delete, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,7 +44,7 @@ from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import hit
-from app.models.commerce import Order
+from app.models.commerce import Order, StoreRating
 from app.models.community import Media, Post
 from app.models.identity import IdentifierLink, Profile
 from app.models.images import Image
@@ -658,8 +658,8 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
     community_media_orphan_hours, ready but never attached to a post, a reply, a product or a
     product's comment after community_media_unattached_days. Storage objects first, then the rows
     (a missing object is fine). Attached pictures, indexed store photos and a store's logo or cover
-    (`store_details`), a photo of a conversation's message or an order's parcel are never touched.
-    The caller commits; returns how many rows were deleted."""
+    (`store_details`), a photo of a conversation's message, an order's parcel or a review are never
+    touched. The caller commits; returns how many rows were deleted."""
     now = datetime.now(UTC)
     orphan_cutoff = now - timedelta(
         hours=int(await get_setting(session, "community_media_orphan_hours"))
@@ -696,6 +696,14 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                 Media.id.not_in(
                     select(Order.as_pictured_media_id).where(
                         Order.as_pictured_media_id.is_not(None)
+                    )
+                ),
+                # a photo on a review (REV-1) is in use: the review keeps its media ids in `photos`
+                ~exists().where(
+                    StoreRating.photos.contains(
+                        func.jsonb_build_array(
+                            func.jsonb_build_object("media_id", cast(Media.id, Text))
+                        )
                     )
                 ),
                 or_(

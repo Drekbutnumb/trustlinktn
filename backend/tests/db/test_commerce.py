@@ -229,6 +229,7 @@ async def test_rating_from_confirmed_order_and_public_facts(api, shop, signup, v
             "communication": 5.0,
             "packaging": 3.0,
         },
+        "average": 4.2,  # the one mark: (5 + 4 + 5 + 3) / 4 = 4.25
     }
 
     # Another store checking this buyer also sees the positive history.

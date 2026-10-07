@@ -45,7 +45,9 @@ export function CommunityView({
   const [tab, setTab] = useState<CommunityTab>(isSignedIn ? "for_you" : "latest");
   const [communities, setCommunities] = useState<Community[]>([]);
   const [attempt, setAttempt] = useState(0);
-  const key = `${tab}|${community ?? ""}|${attempt}`;
+  // a subject of the week picked in the right column (`?subject=`): only its posts
+  const subject = useSearchParams().get("subject");
+  const key = `${tab}|${community ?? ""}|${subject ?? ""}|${attempt}`;
   const [page, setPage] = useState<{
     key: string;
     status: "ready" | "error";
@@ -62,7 +64,7 @@ export function CommunityView({
 
   useEffect(() => {
     const controller = new AbortController();
-    getCommunityFeed(tab, community, null, controller.signal).then(
+    getCommunityFeed(tab, community, null, controller.signal, subject).then(
       (p) => {
         setPage({ key, status: "ready", items: p.items, next: p.next });
         recordSharedViews(p.items);
@@ -72,7 +74,7 @@ export function CommunityView({
       },
     );
     return () => controller.abort();
-  }, [key, tab, community]);
+  }, [key, tab, community, subject]);
 
   const loading = page?.key !== key;
   const open = communities.find((c) => c.slug === community) ?? null;
@@ -185,7 +187,13 @@ export function CommunityView({
                 <Button
                   variant="secondary"
                   onClick={async () => {
-                    const more = await getCommunityFeed(tab, community, next).catch(() => null);
+                    const more = await getCommunityFeed(
+                      tab,
+                      community,
+                      next,
+                      undefined,
+                      subject,
+                    ).catch(() => null);
                     if (more)
                       setPage((prev) =>
                         prev && prev.key === key

@@ -59,6 +59,7 @@ FILES = {
     "product_comments.json",
     "saved.json",
     "who_looked.json",
+    "other_files.json",
 }
 STORE_FILES = {"store.json", "store_products.json", "store_orders.json"}
 
@@ -233,13 +234,24 @@ async def build(api, engine, session, test_bucket, who: Person) -> dict:
 
 
 async def read_zip(url: str) -> tuple[dict[str, object], str]:
-    """(file name -> its JSON, every file's text joined) of the zip behind a download link."""
+    """(file name -> its JSON, every JSON file's text joined) of the zip behind a download link.
+    The originals of her own evidence (`files/`) are not JSON: `read_zip_originals` reads them."""
     async with httpx.AsyncClient() as raw:
         got = await raw.get(url)
     assert got.status_code == 200, got.text
     zf = zipfile.ZipFile(io.BytesIO(got.content))
-    files = {name: json.loads(zf.read(name)) for name in zf.namelist()}
-    return files, "\n".join(zf.read(name).decode() for name in zf.namelist())
+    names = [n for n in zf.namelist() if not n.startswith("files/")]
+    files = {name: json.loads(zf.read(name)) for name in names}
+    return files, "\n".join(zf.read(name).decode() for name in names)
+
+
+async def read_zip_originals(url: str) -> dict[str, bytes]:
+    """The originals of her own evidence in the zip: path (`files/<id>.jpg`) -> the bytes."""
+    async with httpx.AsyncClient() as raw:
+        got = await raw.get(url)
+    assert got.status_code == 200, got.text
+    zf = zipfile.ZipFile(io.BytesIO(got.content))
+    return {n: zf.read(n) for n in zf.namelist() if n.startswith("files/")}
 
 
 # ---------- asking, reading, the link ----------

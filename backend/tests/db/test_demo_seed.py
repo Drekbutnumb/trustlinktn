@@ -72,6 +72,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _store_analysis(api, signup, seeder)
     await _store_market(api, signup, session, seeder)
     await _category_bench(api, signup, session, seeder)
+    await _reviews_as_drawn(api, staff, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -107,7 +108,8 @@ async def _store_lookups(api):
     # the four of step 8, Salma's Marché order waiting for the store's "how it went" (step 32),
     # and the two finished orders with an answer of the category bench (step 36)
     assert chic["commerce"]["orders_delivered_confirmed"] == 7
-    assert chic["commerce"]["ratings"]["count"] == 4
+    # the four older ratings of step 8 and the two reviews as drawn of step 37
+    assert chic["commerce"]["ratings"]["count"] == 6
 
     assert (await _store(api, MODE))["claims_by_buyers"]["tier"] == "disputed"
 
@@ -204,6 +206,15 @@ async def _community_feed(api, seeded):
     assert r.status_code == 200, r.text
     communities = r.json()
     assert {c["slug"] for c in communities} == {slug for slug, *_ in COMMUNITIES}
+    # F6: the drawings' French names, the slugs unchanged
+    assert {c["slug"]: c["name"] for c in communities} == {
+        "ask-before-you-buy": "Avant d'acheter",
+        "delivery": "Livraison",
+        "fashion": "Mode",
+        "beauty": "Beauté",
+        "electronics": "Électronique",
+        "tiktok-shops": "Boutiques TikTok",
+    }
     assert all(c["icon"] and c["description"] and c["member_count"] > 0 for c in communities)
     assert sum(c["post_count"] for c in communities) == len(DEMO_POSTS) + len(DEMO_SHARES)
 
@@ -864,7 +875,7 @@ async def _store_page(api, signup, session, seeder):
     facts = page["facts"]
     chic = await _store(api, CHIC)
     assert facts["evidence_state"] == chic["claims_by_buyers"]["tier"] == "resolved"
-    assert facts["ratings"]["count"] == chic["commerce"]["ratings"]["count"] == 4
+    assert facts["ratings"]["count"] == chic["commerce"]["ratings"]["count"] == 6
     assert facts["orders"]["finished_total"] >= 1 and facts["record_number"].startswith("TL-")
     assert "score" not in str(page).lower().replace("trust_card", "")
 
@@ -884,7 +895,7 @@ async def _store_page(api, signup, session, seeder):
         c["name"] for c in listing["items"]
     }
     reviews = (await api.get("/api/v1/public/stores/chic-store/reviews")).json()
-    assert len(reviews["items"]) == 4 and all(i["verified_purchase"] for i in reviews["items"])
+    assert len(reviews["items"]) == 6 and all(i["verified_purchase"] for i in reviews["items"])
     r = await api.get(f"/api/v1/public/stores/by-profile/{page['profile_id']}")
     assert r.json() == {"slug": "chic-store"}
     assert (await api.get("/api/v1/public/stores/mode-sfax/disputes")).status_code == 200
@@ -1013,7 +1024,7 @@ async def _store_settings(api, signup, session, seeder):
         )
     )
     assert rows
-    numbers = ("orders_to_confirm", "questions_unanswered", "low_stock")
+    numbers = ("orders_to_confirm", "parcels_to_hand_over", "questions_unanswered", "low_stock")
     for row in rows:
         assert set(row.payload) == {"profile_id", "date", *numbers}  # ids and numbers only
         assert any(row.payload[k] > 0 for k in numbers)  # only when something waits
@@ -1389,3 +1400,22 @@ async def _category_bench(api, signup, session, seeder):
         for row in alone["rows"]
     )
     assert sum(k.startswith("Step 36") for k, _ in seeder.cheat) >= 3
+
+
+async def _reviews_as_drawn(api, staff, seeder):
+    """Step 37: Chic Store has two reviews as drawn next to its four older ratings: five stars with
+    a checked photo and three "utile", and "pas comme annoncé" with the store's answer and a photo
+    that waits in the moderators' queue (only the checked photo is public)."""
+    page = (await api.get("/api/v1/public/stores/chic-store/reviews")).json()
+    drawn = [i for i in page["items"] if i["shape"] == "review"]
+    assert len(drawn) == 2 and len(page["items"]) - len(drawn) == 4  # both shapes live together
+    good = next(i for i in drawn if i["stars"] == 5)
+    bad = next(i for i in drawn if i["stars"] == 2)
+    assert good["as_described"] is True and len(good["photos"]) == 1 and good["useful_count"] == 3
+    assert bad["as_described"] is False and bad["photos"] == [] and bad["store_reply"]
+    assert bad["useful_count"] == 1 and good["criteria"] is None
+    ratings = page["summary"]["ratings"]
+    assert ratings["count"] == 6 and ratings["as_described"] == {"yes": 1, "answered": 2}
+    queue = (await api.get("/api/v1/moderation/review-photos", headers=staff)).json()
+    assert [q["rating_id"] for q in queue] == [bad["id"]]
+    assert sum(k.startswith("Step 37") for k, _ in seeder.cheat) >= 3

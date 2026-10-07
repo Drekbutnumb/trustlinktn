@@ -29,11 +29,11 @@ def order(status: str, *, source: str = "market", mode: str | None = "carrier", 
     ("order_", "next_", "moves"),
     [
         (order("pending_confirmation"), "confirm", ["confirm", "decline"]),
-        (order("confirmed"), "ship", ["ship"]),
-        (order("confirmed", mode="own"), "hand_over", ["ship", "delivered"]),
-        (order("confirmed", mode="pickup"), "hand_over", ["delivered"]),
-        (order("shipped"), None, ["delivered", "returned"]),
-        (order("shipped", mode="own"), "hand_over", ["delivered", "returned"]),
+        (order("confirmed"), "ship", ["ship", "cancel"]),
+        (order("confirmed", mode="own"), "hand_over", ["ship", "delivered", "cancel"]),
+        (order("confirmed", mode="pickup"), "hand_over", ["delivered", "cancel"]),
+        (order("shipped"), None, ["delivered", "returned", "refused"]),
+        (order("shipped", mode="own"), "hand_over", ["delivered", "returned", "refused"]),
         (order("delivered"), None, ["returned"]),
         (
             order("delivered", buyer_received_at=NOW),
@@ -51,8 +51,8 @@ def order(status: str, *, source: str = "market", mode: str | None = "carrier", 
         (order("not_picked_up", mode="pickup"), None, []),
         # the order book: the buyer confirms it on WhatsApp, the store ships and delivers
         (order("pending_confirmation", source="book", mode=None), None, []),
-        (order("confirmed", source="book", mode=None), "ship", ["ship", "delivered"]),
-        (order("shipped", source="book", mode=None), None, ["delivered", "returned"]),
+        (order("confirmed", source="book", mode=None), "ship", ["ship", "delivered", "cancel"]),
+        (order("shipped", source="book", mode=None), None, ["delivered", "returned", "refused"]),
         (
             order("delivered", source="book", mode=None, buyer_received_at=NOW),
             None,
@@ -69,7 +69,7 @@ def test_a_pickup_can_be_closed_once_its_days_are_over():
     waiting = order("confirmed", mode="pickup", confirmed_at=NOW - 2 * DAY)
     assert "not_picked_up" not in actions(waiting, NOW, 3)
     left = order("confirmed", mode="pickup", confirmed_at=NOW - 3 * DAY)
-    assert actions(left, NOW, 3) == ["delivered", "not_picked_up"]
+    assert actions(left, NOW, 3) == ["delivered", "not_picked_up", "cancel"]
 
 
 def test_an_unconfirmed_marche_order_has_a_deadline():

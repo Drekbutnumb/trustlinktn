@@ -58,10 +58,10 @@ from app.services.order_flow import CLOSED
 from app.services.outcomes import OPEN_STATUSES
 from app.services.parties import party_role
 from app.services.public_disputes import PublicDisputes
-from app.services.ratings import CRITERIA, uses_label_words
+from app.services.ratings import uses_label_words
+from app.services.reviews.shape import criteria_of, shape_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.common import code_name
-from app.services.store_page.reviews import stars_of
 from app.services.store_today.rules import rules_of
 
 THREE = Decimal("0.001")
@@ -475,7 +475,9 @@ class TodayService:
                     rating_id=r.id,
                     order_reference=reference,
                     stars=stars_of(r),
-                    criteria={c: getattr(r, c) for c in CRITERIA},
+                    criteria=criteria_of(r),
+                    shape=shape_of(r),
+                    as_described=r.as_described,
                     text=None if uses_label_words(r.comment, words) else r.comment,
                 ),
             )

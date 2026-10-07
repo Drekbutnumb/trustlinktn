@@ -30,7 +30,8 @@ export async function getFeed(
   signal?: AbortSignal,
 ): Promise<FeedPage> {
   const query = {
-    tab,
+    // "Pour vous" is the newest disputes in her order (`sort=for_you`)
+    ...(tab === "for_you" ? { tab: "latest" as const, sort: "for_you" as const } : { tab }),
     limit: FEED_PAGE,
     cursor: cursor ?? undefined,
     ...(platform === "delivery"
@@ -73,11 +74,19 @@ export async function getCommunityFeed(
   community: string | null,
   cursor: string | null,
   signal?: AbortSignal,
+  /** a subject of the week: only its posts */
+  subject?: string | null,
 ): Promise<{ items: PostCard[]; next: string | null }> {
   const page = await unwrap(
     api.GET("/api/v1/feed", {
       params: {
-        query: { tab, community: community ?? undefined, cursor: cursor ?? undefined, limit: 15 },
+        query: {
+          tab,
+          community: community ?? undefined,
+          subject: subject ?? undefined,
+          cursor: cursor ?? undefined,
+          limit: 15,
+        },
       },
       signal,
     }),

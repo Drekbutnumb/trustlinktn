@@ -217,7 +217,7 @@ async def test_confirm_tells_the_buyer_once(api, session, world):
     order = await place(session, w)
     item = (await act(api, w, order, "confirm")).json()
     assert item["status"] == "confirmed" and item["next_action"] == "ship"
-    assert item["actions"] == ["ship"] and item["confirm_by"] is None
+    assert item["actions"] == ["ship", "cancel"] and item["confirm_by"] is None
     assert await told(session, w.buyer_id, "order.confirmed") == [{"order_id": str(order.id)}]
     order = await fresh(session, order)
     assert order.confirmed_at is not None
@@ -253,7 +253,8 @@ async def test_ship_types_the_tracking(api, session, world):
         await act(api, w, order, "ship", {"tracking_number": " AR12345 ", "carrier_code": "Intigo"})
     ).json()
     assert item["status"] == "shipped" and item["tracking_number"] == "AR12345"
-    assert item["next_action"] is None and item["actions"] == ["delivered", "returned"]
+    assert item["next_action"] is None
+    assert item["actions"] == ["delivered", "returned", "refused"]
     row = await fresh(session, order)
     assert row.carrier_code == "intigo" and row.delivery_company == "Intigo"
     assert row.shipped_at is not None
@@ -281,7 +282,8 @@ async def test_ship_is_for_confirmed_orders_that_are_not_pickups(api, session, w
     r = await act(api, w, pickup, "ship", ok=False)
     assert r.status_code == 409 and code(r) == "pickup_order"
     assert store_rules.actions(await session.get_one(Order, pickup.id), datetime.now(UTC), 3) == [
-        "delivered"
+        "delivered",
+        "cancel",
     ]
 
 

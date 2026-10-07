@@ -17,6 +17,7 @@ import {
   storeReviews,
   type StorePage,
   type StoreProducts,
+  markUseful,
 } from "../api";
 import { SORTS, type Sort, type Tab } from "../data";
 import { label, outOfTen } from "../rules";
@@ -298,9 +299,36 @@ function Buyers({ slug }: { slug: string }) {
                 ))}
               </div>
             ) : null}
+            {r.shape === "review" && typeof r.as_described === "boolean" ? (
+              <span
+                className={cn(
+                  "mt-1.5 inline-flex h-6 items-center rounded-xs border px-2 text-[11.5px] font-bold",
+                  r.as_described
+                    ? "border-ok-line text-green"
+                    : "border-warn-text/50 text-warn-text",
+                )}
+              >
+                {r.as_described ? t("asDescribed.yes") : t("asDescribed.no")}
+              </span>
+            ) : null}
             {str(r.text) ? (
               <p className="m-0 mt-1.5 text-[14px] leading-normal">{str(r.text)}</p>
             ) : null}
+            {list(r.photos).length ? (
+              <div className="mt-2 flex gap-2">
+                {list(r.photos).map((ph) => (
+                  // checked by a moderator before it shows (presigned storage URL)
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={str(ph.url)}
+                    src={str(ph.url)}
+                    alt=""
+                    className="size-20 rounded-md border border-line object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
+            <Useful id={str(r.id)} count={num(r.useful_count)} mine={r.viewer_useful === true} />
             {str(r.store_reply) || str(obj(r.store_reply).text) ? (
               <p className="m-0 mt-2 border-s-2 border-line-hi ps-3 text-[13px] text-muted">
                 <strong className="text-text">{t("storeReply")}</strong>{" "}
@@ -444,4 +472,28 @@ function idsOf(d: unknown): string[] {
   return items
     .map((x) => (x as { id?: unknown }).id)
     .filter((id): id is string => typeof id === "string");
+}
+
+/** "Utile" (drawing store-desktop, Avis): one vote per reader, never on tiers or facts. */
+function Useful({ id, count, mine }: { id: string; count: number; mine: boolean }) {
+  const t = useTranslations("store.buyers");
+  const [on, setOn] = useState(mine);
+  const n = count + (on ? 1 : 0) - (mine ? 1 : 0);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        setOn(!on);
+        void markUseful(id, !on).catch(() => setOn(on));
+      }}
+      className={cn(
+        "mt-2 inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold",
+        on ? "border-text text-text" : "border-line text-muted",
+      )}
+      data-testid="review-useful"
+    >
+      {t("useful", { n })}
+    </button>
+  );
 }

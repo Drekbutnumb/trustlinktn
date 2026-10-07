@@ -19,6 +19,7 @@ from app.models.messaging import Conversation, ConversationMessage
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDelivery, StoreDetails
 from app.services.account_data.export_common import ExportContext, store_out
+from app.services.reviews.shape import photo_state, shape_of
 
 ORDER_DATES = (
     "created_at",
@@ -133,11 +134,21 @@ async def _ratings(ctx: ExportContext) -> list[dict[str, Any]]:
     return [
         {
             "store": store_out(stores.get(r.profile_id)),
+            # a review as drawn has stars, "comme annoncé" and photos; an older rating has the four
+            # marks (the other kind of mark is null)
+            "shape": shape_of(r),
+            "stars": r.stars,
+            "as_described": r.as_described,
             "matches_photos": r.matches_photos,
             "delivery_time": r.delivery_time,
             "communication": r.communication,
             "packaging": r.packaging,
             "comment": r.comment,
+            "photos": [
+                {"media_id": p.get("media_id"), "state": photo_state(p), "reason": p.get("reason")}
+                for p in r.photos or []
+            ],
+            "useful_count": r.useful_count,
             "status": r.status,
             "store_reply": r.store_reply,
             "rated_at": r.created_at,

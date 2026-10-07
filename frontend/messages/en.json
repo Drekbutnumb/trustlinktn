@@ -2833,7 +2833,8 @@
         "latest": "Recent",
         "open": "Open",
         "unanswered": "Unanswered",
-        "resolved": "Resolved"
+        "resolved": "Resolved",
+        "for_you": "For you"
       },
       "error": "The disputes could not be loaded.",
       "retry": "Try again",
@@ -4771,7 +4772,8 @@
         "expected": "arrives {day}",
         "awaitBuyer": "answer within 3 days",
         "confirm": "Confirm",
-        "ship": "Create the shipment"
+        "ship": "Create the shipment",
+        "whatsappAgain": "Remind on WhatsApp"
       },
       "done": {
         "both": "went well, both sides ✓",
@@ -4848,6 +4850,21 @@
       "cancel": "Cancel",
       "sent": "Sent to the store. It will confirm the new day.",
       "failed": "The day could not be sent."
+    },
+    "review": {
+      "open": "Rate the store",
+      "done": "Thanks, your review is published. The store can answer it once.",
+      "starsAria": "Your rating",
+      "starsN": "{n} of 5",
+      "described": "As described?",
+      "yes": "Yes",
+      "no": "No",
+      "textPh": "What happened, in a few words (no number, no label on a person)",
+      "photos": "{n, plural, =0 {Add a photo} other {# photo(s) · add}}",
+      "photoFailed": "The photo could not be sent.",
+      "note": "Your photos show once a moderator checked them (addresses and faces masked).",
+      "send": "Publish my review",
+      "failed": "The review could not be published."
     }
   },
   "messages": {
@@ -5303,7 +5320,12 @@
       "none": "No verified-purchase review yet.",
       "verifiedPurchase": "Verified purchase",
       "stars": "{n} out of 5",
-      "storeReply": "The store:"
+      "storeReply": "The store:",
+      "asDescribed": {
+        "yes": "as described",
+        "no": "not as described"
+      },
+      "useful": "{n, plural, =0 {Useful} other {Useful · #}}"
     },
     "disputes": {
       "none": "No public dispute about this store."
@@ -6164,7 +6186,13 @@
           "k": "What does not count",
           "sub": "reactions, comments, followers and hashtags never change your state."
         }
-      }
+      },
+      "starsOf": "{n} of 5",
+      "asDescribed": {
+        "yes": "as described",
+        "no": "not as described"
+      },
+      "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}"
     },
     "settings": {
       "shop": {
@@ -6184,7 +6212,8 @@
         "numberK": "Business number",
         "noNumber": "none",
         "confirmed": "confirmed",
-        "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number."
+        "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number.",
+        "prepK": "Preparation time"
       },
       "rules": {
         "auto_confirm_in_stock": {
@@ -6218,6 +6247,14 @@
         "titlePh": "A short name (\"Delays\")",
         "bodyPh": "The text of the reply",
         "add": "Add"
+      },
+      "faq": {
+        "k": "Questions that come back",
+        "lead": "Asked at least 3 times in 30 days about your products. Answer once: the answer joins your page's FAQ.",
+        "asks": "{n, plural, one {asked # time} other {asked # times}}",
+        "answerPh": "Your answer",
+        "add": "Add to my FAQ",
+        "dismiss": "Ignore"
       }
     },
     "analysis": {

@@ -63,6 +63,12 @@ class BasketProductOut(BaseModel):
     category_code: str
     sold_out: bool  # every cell is at 0
     available: bool = Field(description="false: the Marché no longer shows this product")
+    unavailable_reason: Literal["store_closed", "not_shown"] | None = Field(
+        default=None,
+        description="why it is not available: `store_closed` (the store closed: the line shows "
+        '"plus en vente", cannot be ordered, the buyer removes it, it is back if the store '
+        "reopens) or `not_shown` (the Marché no longer shows the product); null while available",
+    )
 
 
 class BasketLineOut(BaseModel):

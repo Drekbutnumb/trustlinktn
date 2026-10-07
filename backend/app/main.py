@@ -47,17 +47,20 @@ from app.api.v1 import (
     moderation_users,
     my_products,
     my_store,
+    order_moves,
     outcomes,
     preferences,
     profiles,
     public,
     public_disputes,
     reference,
+    reviews,
     saved,
     saved_alerts,
     store_analysis,
     store_board,
     store_details,
+    store_faq,
     store_market,
     store_orders,
     store_page,
@@ -168,6 +171,12 @@ OPENAPI_TAGS = [
         "name": "orders, ratings, trust cards",
         "description": "Store order book with WhatsApp confirmation, receipts, the buyer's "
         "orders, ratings with proof, shareable trust cards.",
+    },
+    {
+        "name": "reviews",
+        "description": "A review as drawn after a finished Marché order: stars, comme annoncé, a "
+        "text of facts and photos (public once a moderator checked their masking); Utile votes "
+        "that never touch a store's level, facts or ratings; the moderator's check of the photos.",
     },
     {
         "name": "public pages",
@@ -399,6 +408,8 @@ app.include_router(my_store.router)
 app.include_router(store_details.router)
 app.include_router(my_products.router)
 app.include_router(store_orders.router)
+app.include_router(order_moves.router)
+app.include_router(store_faq.router)
 app.include_router(conversations.router)
 app.include_router(catalogue_reference.router)
 app.include_router(admin_products.router)
@@ -435,6 +446,7 @@ app.include_router(saved_alerts.router)
 app.include_router(home.router)
 app.include_router(internal_identity.router)
 app.include_router(reference.router)
+app.include_router(reviews.router)
 # Modules (switchable in .env).
 if get_settings().community_enabled:
     app.include_router(community.router)

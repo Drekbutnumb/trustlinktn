@@ -406,7 +406,6 @@ class DisputeThread(DisputeCard):
 class DisputePage:
     items: list[DisputeCard]
     next_cursor: str | None
-    sort: str = "newest"  # the order served: newest | for_you (a signed-out reader gets newest)
 
 
 @dataclass
@@ -592,7 +591,7 @@ class PublicDisputes:
         """viewer: a signed-in reader never sees again what they marked "pas intéressé".
         sort: "newest" (newest activity first) or "for_you" (D1: the stores she follows, ordered
         from or saved first, then the categories of her communities, then the rest; newest first
-        inside each group; a signed-out reader gets newest, and `sort` in the page says so)."""
+        inside each group; a signed-out reader gets newest)."""
         where = []
         if viewer is not None:
             where.append(~marked_sql(viewer.id))
@@ -614,9 +613,7 @@ class PublicDisputes:
             where.append(Claim.direction == "to_delivery")
         if sort == "for_you" and viewer is not None:
             group = await for_you_group_sql(self.s, viewer)
-            page = await self._page(where, cursor, limit, viewer, group=group)
-            page.sort = "for_you"
-            return page
+            return await self._page(where, cursor, limit, viewer, group=group)
         return await self._page(where, cursor, limit, viewer)
 
     async def of_store(self, profile_id: uuid.UUID, cursor: str | None, limit: int) -> DisputePage:
@@ -1088,7 +1085,9 @@ class PublicDisputes:
         ids = [c.id for c in claims]
         if not ids:
             return {}
-        public = set(await self.s.scalars(select(Claim.id).where(Claim.id.in_(ids), public_kind_sql())))
+        public = set(
+            await self.s.scalars(select(Claim.id).where(Claim.id.in_(ids), public_kind_sql()))
+        )
         named = await self._respondents([c for c in claims if c.id in public])
         return {
             c.id: (named[c.id].kind, named[c.id].name) if c.id in named else ("person", None)

@@ -72,7 +72,7 @@ async def a_waiting_store(session, signup, shop):
             buyer_user_id=who,
             lines=[(robe, M, 1)],
         )
-    _, taken_id = await buyer(session, signup)  # one it already confirmed: not counted
+    _, taken_id = await buyer(session, signup)  # one it already confirmed: a parcel to hand over
     await make_market_order(
         session,
         store_profile_id=shop.profile.id,
@@ -140,6 +140,7 @@ async def test_the_summary_counts_what_waits_and_nothing_else(api, session, sign
         "profile_id": str(shop.profile.id),
         "date": "2026-10-06",
         "orders_to_confirm": 2,
+        "parcels_to_hand_over": 1,  # the one it confirmed and has not shipped
         "questions_unanswered": 1,
         "low_stock": 2,
     }

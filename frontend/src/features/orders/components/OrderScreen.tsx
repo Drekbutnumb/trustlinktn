@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
@@ -9,6 +9,7 @@ import { Button, Icon } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
+import { uploadMedia } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, orderHref, ROUTES, storeHref } from "@/lib/routes";
@@ -33,6 +34,8 @@ import {
   anotherDay,
   refusedAtDoor,
   storeCancel,
+  myReview,
+  writeReview,
 } from "../api";
 import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
 import { sentenceOf } from "../rules";
@@ -472,6 +475,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <AnotherDay orderId={o.id} onSent={() => void load()} />
         </>
       );
+    if (o.buyer_answer === "received")
+      return (
+        <>
+          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>
+          <ReviewBox orderId={o.id} />
+        </>
+      );
     return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>;
   }
 
@@ -825,6 +835,140 @@ function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }
         </Button>
       </div>
       {state === "failed" ? <p className="m-0 text-[12.5px] text-red-text">{t("failed")}</p> : null}
+    </div>
+  );
+}
+
+/** "Noter la boutique" (drawings orders-desktop and store-desktop): stars, "comme annoncé", a few
+ * words, up to 3 photos (shown only once a moderator checked them). One review per order. */
+function ReviewBox({ orderId }: { orderId: string }) {
+  const t = useTranslations("orders.review");
+  const [state, setState] = useState<"loading" | "none" | "done" | "open">("loading");
+  const [stars, setStars] = useState(0);
+  const [described, setDescribed] = useState<boolean | null>(null);
+  const [text, setText] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    myReview(orderId, c.signal).then(
+      () => setState("done"),
+      () => setState("none"),
+    );
+    return () => c.abort();
+  }, [orderId]);
+  if (state === "loading") return null;
+  if (state === "done")
+    return (
+      <p className="m-0 mt-2 text-[13px] text-green" data-testid="review-done">
+        {t("done")}
+      </p>
+    );
+  if (state === "none")
+    return (
+      <Button
+        variant="secondary"
+        className="mt-2"
+        onClick={() => setState("open")}
+        data-testid="review-open"
+      >
+        {t("open")}
+      </Button>
+    );
+  return (
+    <div className="mt-2 flex flex-col gap-2" data-testid="review-form">
+      <div role="radiogroup" aria-label={t("starsAria")} className="flex gap-1">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={stars === i}
+            aria-label={t("starsN", { n: i })}
+            onClick={() => setStars(i)}
+            className="grid size-9 place-items-center rounded-md border border-line bg-transparent text-warn-text"
+          >
+            <Icon name="star" size={16} className={i <= stars ? "" : "opacity-25"} />
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="text-muted">{t("described")}</span>
+        {([true, false] as const).map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={described === v}
+            onClick={() => setDescribed(v)}
+            className={
+              described === v
+                ? "h-8 rounded-full border border-text bg-text px-3 font-bold text-bg"
+                : "h-8 rounded-full border border-line bg-transparent px-3 font-bold text-text"
+            }
+          >
+            {v ? t("yes") : t("no")}
+          </button>
+        ))}
+      </div>
+      <textarea
+        rows={3}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={1000}
+        placeholder={t("textPh")}
+        aria-label={t("textPh")}
+        className="rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text"
+      />
+      <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-[12.5px] font-bold text-text">
+        <Icon name="image" size={14} />
+        {t("photos", { n: photos.length })}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          disabled={photos.length >= 3}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            try {
+              const m = await uploadMedia(file);
+              setPhotos((p) => [...p, m.id].slice(0, 3));
+            } catch {
+              setError(t("photoFailed"));
+            }
+          }}
+        />
+      </label>
+      <p className="m-0 text-[11.5px] text-muted">{t("note")}</p>
+      {error ? <p className="m-0 text-[12.5px] text-red-text">{error}</p> : null}
+      <div>
+        <Button
+          disabled={busy || stars === 0 || described === null}
+          onClick={async () => {
+            if (described === null) return;
+            setBusy(true);
+            setError(null);
+            try {
+              await writeReview(orderId, {
+                stars,
+                as_described: described,
+                text: text.trim(),
+                photo_media_ids: photos,
+              });
+              setState("done");
+            } catch {
+              setError(t("failed"));
+            } finally {
+              setBusy(false);
+            }
+          }}
+          data-testid="review-send"
+        >
+          {t("send")}
+        </Button>
+      </div>
     </div>
   );
 }

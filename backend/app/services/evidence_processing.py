@@ -1,8 +1,10 @@
 """Runs in the worker after an upload is confirmed (outbox job "evidence.uploaded").
 
 Images: metadata (kept for moderators only), perceptual hash, face boxes, OCR text and
-line boxes (evidence.ocr_text / extracted_fields["ocr"]), and lines with a phone number
-as *suggested* redactions. Video / PDF: skipped for now (manual review).
+line boxes (evidence.ocr_text / extracted_fields["ocr"]), and the lines that show a phone number,
+an e-mail, a @handle or an address as *suggested* redactions (services/ocr_masks.py). Video:
+metadata, still frames and face suggestions (services/video_evidence.py). PDF: skipped (manual
+review).
 When an external AI provider is configured, the image is also read by its vision model
 (prompt "evidence_read": text in Arabic script / Derja / Arabizi / French, phones,
 handles, links, dates, amounts, a neutral description). Its reading is preferred and
@@ -26,13 +28,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.claims import Evidence, Redaction
 from app.models.images import Image
-from app.services import embeddings, imaging
+from app.services import embeddings, imaging, ocr_masks, video_evidence
 from app.services.ai import prompts, provider
 from app.services.ocr import (
     READING_LISTS,
     get_ocr_engine,
     merged_text,
-    phones_in_text,
     reading_facts,
 )
 from app.services.settings import get_setting
@@ -65,6 +66,9 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
             img = shown = None
         else:
             reading = await read_with_ai(session, ev, shown)
+    video = None
+    if ev.mime.startswith("video/"):  # metadata, still frames, face suggestions: never raises
+        video = await video_evidence.scan_evidence(session, s3, bucket, ev)
 
     ev = await session.get(Evidence, evidence_id, with_for_update=True, populate_existing=True)
     if not _pending(ev):
@@ -72,9 +76,11 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
     now = datetime.now(UTC)
     if not ev.mime.startswith("image/"):
         ev.processing_status = "skipped"
+        if ev.mime.startswith("video/"):  # done when OpenCV read it, skipped as before if not
+            ev.processing_status = video_evidence.record(ev, video)
         ev.processed_at = now
         await session.flush()
-        return "skipped"
+        return ev.processing_status
 
     try:
         if img is None or shown is None:
@@ -152,9 +158,20 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
         fields["reading"]["merged"] = reading_facts(ev.ocr_text, fields)
         _log_local_reading(session, ev, engine.name, local_text, reading)
     ev.extracted_fields = provider.strip_nul(fields)
-    for w in words or []:
-        if phones_in_text(w.text):
-            session.add(_suggestion(ev.id, "ocr", "phone", w.box))
+    if words:
+        await _suggest_masks(session, ev, words, shown)
+
+
+async def _suggest_masks(session: AsyncSession, ev: Evidence, words, shown) -> None:
+    """The words that make a phone number, an e-mail, a @handle or an address line become
+    suggested boxes (services/ocr_masks.py); a moderator confirms or rejects each. A failure
+    here never fails the processing."""
+    try:
+        rules = await ocr_masks.load_rules(session)
+        for p in ocr_masks.propose(words, shown.width, shown.height, rules):
+            session.add(_suggestion(ev.id, "ocr", p.kind, p.box))
+    except Exception:
+        logger.exception("masking proposals failed on evidence %s", ev.id)
 
 
 # ---------- the external vision model (prompt "evidence_read") ----------

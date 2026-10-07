@@ -63,8 +63,14 @@ class TodayQuestionOut(BaseModel):
 class TodayReviewOut(BaseModel):
     rating_id: uuid.UUID
     order_reference: str | None = Field(description="null for a rating proved by a receipt photo")
-    stars: int = Field(description="the four marks' mean, rounded half up (as the page shows it)")
-    criteria: dict[str, int] = Field(description="the four marks as stored (1 to 5)")
+    stars: int = Field(description="a review's stars, or the four marks' mean rounded half up")
+    criteria: dict[str, int] | None = Field(
+        description="the older four marks as stored (1 to 5); null for a review as drawn"
+    )
+    shape: Literal["review", "criteria"] = Field(
+        description="review: stars + comme annoncé + text + photos; criteria: the four marks"
+    )
+    as_described: bool | None = Field(description='the review\'s "comme annoncé ?"; else null')
     text: str | None = Field(description="null when none, or when it uses a label word")
 
 
@@ -149,6 +155,11 @@ class StoreRulesOut(BaseModel):
     photo_before_ship: bool = Field(
         description="the packing list asks for a photo of each parcel before it leaves"
     )
+    preparation_default: str = Field(
+        default="h24",
+        description="the preparation delay a new product starts with (a code of "
+        "`preparation_delays`, GET /reference/catalogue)",
+    )
     weekly_summary: bool = Field(description="the Monday summary")
 
 
@@ -160,6 +171,7 @@ class StoreRulesIn(BaseModel):
     call_before: list[str] | None = Field(default=None, max_length=24)
     photo_before_ship: bool | None = None
     weekly_summary: bool | None = None
+    preparation_default: str | None = Field(default=None, max_length=32)
 
 
 class TodaySinceOut(BaseModel):

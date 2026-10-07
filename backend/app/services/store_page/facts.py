@@ -21,6 +21,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.store_page_schemas import (
+    AsDescribedOut,
     FactsRecordOut,
     OrdersMonthOut,
     PageAsPicturedOut,
@@ -41,6 +42,7 @@ from app.services.conversations.reply_time import reply_hours
 from app.services.image_match import photo_facts
 from app.services.lookup import LookupService
 from app.services.public_disputes import PublicDisputes, answered_sql, listed_sql
+from app.services.reviews.shape import mark_sql
 from app.services.settings import get_setting
 from app.services.store_page.common import (
     cluster_of,
@@ -124,20 +126,15 @@ async def as_pictured_record(
 
 
 async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> RecordRatingsOut:
-    """Published ratings: the mean of the four criteria, and how the marks spread (each rating
-    rounds half up to one mark)."""
-    mean = (
-        StoreRating.matches_photos
-        + StoreRating.delivery_time
-        + StoreRating.communication
-        + StoreRating.packaging
-    ) / 4.0
+    """Published ratings: the mean mark (a review's stars, the mean of the four criteria for an
+    older rating), how the marks spread (each rating rounds half up to one mark), and the answers
+    to "comme annoncé ?" the reviews as drawn gave."""
+    mean = mark_sql()
     mark = func.floor(mean + 0.5)
+    published = (StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
     rows = (
         await session.execute(
-            select(mark, func.count(), func.sum(mean))
-            .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
-            .group_by(mark)
+            select(mark, func.count(), func.sum(mean)).where(*published).group_by(mark)
         )
     ).all()
     spread = {str(i): 0 for i in range(1, 6)}
@@ -146,8 +143,19 @@ async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) ->
         spread[str(int(m))] = n
         count += n
         total += float(s)
+    described = (
+        await session.execute(
+            select(
+                func.count().filter(StoreRating.as_described.is_(True)),
+                func.count().filter(StoreRating.as_described.is_not(None)),
+            ).where(*published)
+        )
+    ).one()
     return RecordRatingsOut(
-        average=round(total / count, 1) if count else None, count=count, spread=spread
+        average=round(total / count, 1) if count else None,
+        count=count,
+        spread=spread,
+        as_described=AsDescribedOut(yes=described[0], answered=described[1]),
     )
 
 

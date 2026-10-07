@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.api.v1.commerce import CardOut
+from app.api.v1.review_schemas import ReviewShapeOut
 from app.api.v1.store_page_schemas import CodeNameOut, FactsRecordOut
 
 # ---------- Livraison ----------
@@ -173,14 +174,18 @@ class ReputationDisputeOut(BaseModel):
     opened_at: datetime = Field(description="when it was published")
 
 
-class ReputationReviewOut(BaseModel):
+class ReputationReviewOut(ReviewShapeOut):
     """A published review of a verified purchase. The store can answer it once, never edit or
-    hide it. A text that uses a label word stays hidden, as on the public page."""
+    hide it. A text that uses a label word stays hidden, as on the public page. Its shape (a
+    review as drawn, or the older four marks), the checked photos and "utile" come from
+    `ReviewShapeOut`."""
 
     rating_id: uuid.UUID
     order_reference: str | None
-    stars: int = Field(description="the four marks' mean, rounded: 1-5")
-    criteria: dict[str, int]
+    stars: int = Field(description="a review's stars, or the four marks' mean rounded: 1-5")
+    criteria: dict[str, int] | None = Field(
+        description="the older four marks; null for a review as drawn"
+    )
     text: str | None
     text_hidden: bool
     created_at: datetime

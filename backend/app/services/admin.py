@@ -76,6 +76,9 @@ SETTING_MINIMUMS: dict[str, float] = {
     "evidence_max_image_mb": 1,
     "evidence_max_video_mb": 1,
     "evidence_max_pdf_mb": 1,
+    "video_keyframes": 1,  # a video keeps a still frame at least
+    "video_keyframe_max_side": 64,
+    "video_max_seconds_scanned": 1,
     "store_photos_per_snapshot": 1,
     "carrier_stats_min_orders": 1,
     "carrier_stats_min_stores": 1,

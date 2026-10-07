@@ -35,7 +35,7 @@ from app.core.tz import tunis_today
 from app.models.claims import ClaimType, Evidence, EvidenceKind
 from app.models.commerce import Carrier
 from app.models.users import User
-from app.services.ai import prompts, router
+from app.services.ai import derja, prompts, router
 from app.services.ai.provider import log_prediction
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
@@ -251,11 +251,42 @@ class Translation:
     engine: str  # external | none
     cached: bool = False
     reason: str | None = None  # "unavailable" when translated is None
+    note: str | None = None  # "simple_reading": the internal engine's plain reading, no translation
+    terms: list[tuple[str, str]] = field(default_factory=list)  # (word, meaning) the reading kept
+
+
+SIMPLE_READING = "simple_reading"
+
+
+async def simple_reading(session: AsyncSession, text: str, target: str) -> Translation | None:
+    """Without an AI provider (F7): the Derja / Arabizi normaliser's plain reading of a message in
+    Arabic script or Arabizi (spellings unified, glossary words in their canonical form) with what
+    the glossary says the words mean. Not a translation: `note` says so. A French or English text
+    has nothing for a word list to read: None."""
+    detected = detect_language(text)
+    if detected not in ("ar", "derja"):
+        return None
+    glossary = await derja.refresh_glossary(session)
+    reading = derja.normalize_derja(mask_phones(text), glossary)
+    if not reading:
+        return None
+    known = set(glossary.phrases.values())
+    words = [w for w in dict.fromkeys(reading.split()) if w in known]
+    meaning = await derja.meanings(session, words)
+    return Translation(
+        reading,
+        target,
+        detected,
+        "internal",
+        note=SIMPLE_READING,
+        terms=[(w, meaning[w]) for w in words if w in meaning],
+    )
 
 
 async def translate(session: AsyncSession, redis: Redis, text: str, target: str) -> Translation:
-    """Translation by an external provider (cached). Phone numbers are masked. Without
-    provider: translated None, reason "unavailable" (never an error)."""
+    """Translation by an external provider (cached). Phone numbers are masked. Without a
+    provider: the internal engine's simple reading of a Derja / Arabizi text (`engine "internal"`,
+    `note "simple_reading"`), else translated None, reason "unavailable" (never an error)."""
     target = target if target in LANGUAGES else "en"
     names = {"ar": "Arabic", "fr": "French", "en": "English"}
     result = await prompts.ask(
@@ -265,11 +296,15 @@ async def translate(session: AsyncSession, redis: Redis, text: str, target: str)
         target_name=names[target],
         text=prompts.data_block("text", mask_phones(text)),
     )
-    if result is None or not isinstance(result.data, dict):
-        return Translation(None, target, None, "none", reason="unavailable")
-    translated = str(result.data.get("translation") or "").strip()
-    if not translated:
-        return Translation(None, target, None, "none", reason="unavailable")
+    translated = (
+        str(result.data.get("translation") or "").strip()
+        if result is not None and isinstance(result.data, dict)
+        else ""
+    )
+    if result is None or not translated:
+        return await simple_reading(session, text, target) or Translation(
+            None, target, None, "none", reason="unavailable"
+        )
     source = result.data.get("source_language")
     return Translation(
         translated[: max(4000, len(text) * 3)],

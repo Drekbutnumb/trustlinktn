@@ -14,14 +14,17 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, RedisDep
 from app.api.v1.lookup import CommerceOut, PhotosOut, RatingsOut, SideOut
+from app.api.v1.review_schemas import ReviewShapeOut
 from app.core.crypto import get_crypto
 from app.core.rate_limit import hit
 from app.models.commerce import Order, StoreRating
 from app.models.identity import Profile
 from app.services.native_store import shown_valid_until
 from app.services.orders import OrderService, buyer_answer
-from app.services.ratings import CRITERIA, RatingService, uses_label_words
+from app.services.ratings import RatingService, uses_label_words
 from app.services.receipts import qr_png
+from app.services.reviews.present import shape_extras
+from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
 from app.services.trust_cards import TrustCardService, card_url, render_story
 
@@ -76,11 +79,15 @@ class ClaimDraftOut(TypedDict):
 # ---------- a store's ratings (public: never who rated) ----------
 
 
-class PublicRatingOut(BaseModel):
+class PublicRatingOut(ReviewShapeOut):
+    """A published rating. Its shape (a review as drawn, or the older four marks), the checked
+    photos and "utile" come from `ReviewShapeOut` (`viewer_useful` is false here: no sign-in)."""
+
     id: uuid.UUID  # the owner replies with it (POST /ratings/{id}/reply)
     month: str  # YYYY-MM
     proof_type: str  # order (from the order book) | receipt_photo (checked by a moderator)
-    scores: dict[str, int]
+    stars: int  # a review's stars, or the four marks' mean rounded: 1-5
+    scores: dict[str, int]  # the older four marks; empty for a review as drawn
     comment: str | None
     comment_hidden: bool  # the comment used a label word: not shown, the scores stay
     store_reply: str | None
@@ -89,16 +96,19 @@ class PublicRatingOut(BaseModel):
 
 async def public_ratings(session, ratings: list[StoreRating]) -> list[PublicRatingOut]:
     words = await get_setting(session, "label_words")
+    shapes = await shape_extras(session, ratings)
     out = []
     for r in ratings:
         hide_c = uses_label_words(r.comment, words)
         hide_r = uses_label_words(r.store_reply, words)
         out.append(
             PublicRatingOut(
+                **shapes[r.id].model_dump(),
                 id=r.id,
                 month=f"{r.created_at:%Y-%m}",
                 proof_type=r.proof_type,
-                scores={c: getattr(r, c) for c in CRITERIA},
+                stars=stars_of(r),
+                scores=criteria_of(r) or {},
                 comment=None if hide_c else r.comment,
                 comment_hidden=hide_c,
                 store_reply=None if hide_r else r.store_reply,
@@ -127,7 +137,8 @@ async def list_public_store_ratings(
 ) -> PublicRatingsPageOut:
     """Anyone, no sign-in. Published ratings of this store, newest first (with the
     store's replies), never who rated. Items only show the month: page with
-    `next_cursor`.
+    `next_cursor`. Each item says its `shape`: a review as drawn (`stars`, `as_described`, the
+    checked `photos`) or the older four marks (`scores`).
 
     Errors: `404 not_found` (unknown store), `422 not_a_store`, `422
     invalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page)."""

@@ -129,7 +129,12 @@
         "none": "Pas encore d'avis d'achat vérifié.",
         "verifiedPurchase": "Achat vérifié",
         "stars": "{n} sur 5",
-        "storeReply": "La boutique :"
+        "storeReply": "La boutique :",
+        "asDescribed": {
+          "yes": "comme annoncé",
+          "no": "pas comme annoncé"
+        },
+        "useful": "{n, plural, =0 {Utile} other {Utile · #}}"
       },
       "disputes": {
         "none": "Aucun litige public sur cette boutique."
@@ -353,7 +358,12 @@
         "none": "لا تقييم شراء موثَّق بعد.",
         "verifiedPurchase": "شراء موثَّق",
         "stars": "{n} من 5",
-        "storeReply": "المتجر:"
+        "storeReply": "المتجر:",
+        "asDescribed": {
+          "yes": "كما هو معلَن",
+          "no": "ليس كما هو معلَن"
+        },
+        "useful": "{n, plural, =0 {مفيد} other {مفيد · #}}"
       },
       "disputes": {
         "none": "لا نزاع علني حول هذا المتجر."
@@ -577,7 +587,12 @@
         "none": "No verified-purchase review yet.",
         "verifiedPurchase": "Verified purchase",
         "stars": "{n} out of 5",
-        "storeReply": "The store:"
+        "storeReply": "The store:",
+        "asDescribed": {
+          "yes": "as described",
+          "no": "not as described"
+        },
+        "useful": "{n, plural, =0 {Useful} other {Useful · #}}"
       },
       "disputes": {
         "none": "No public dispute about this store."

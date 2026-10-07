@@ -153,6 +153,12 @@ export interface Reputation {
     created_at: string;
     replied: boolean;
     reply_text: string | null;
+    // the review as drawn (REV-1) or the older four marks
+    shape: "review" | "criteria";
+    stars: number;
+    as_described: boolean | null;
+    photos: { url: string; thumb_url: string | null }[];
+    useful_count: number;
   }[];
   cards: unknown[];
 }
@@ -187,6 +193,7 @@ export const saveRules = (body: {
   call_before?: string[];
   photo_before_ship?: boolean;
   weekly_summary?: boolean;
+  preparation_default?: string;
 }) =>
   unwrap(api.PUT("/api/v1/me/store/rules", { body: body as never })) as unknown as Promise<Rules>;
 
@@ -417,3 +424,21 @@ export const getReleases = (signal?: AbortSignal) =>
 export const getBench = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/market/bench", { signal }));
 export type Bench = Awaited<ReturnType<typeof getBench>>;
+
+/** Questions asked often about my products, proposed as lines of my FAQ (Réglages › Réponses). */
+export const faqProposals = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/me/store/faq-proposals", { signal }));
+export type FaqProposal = Awaited<ReturnType<typeof faqProposals>>[number];
+export const acceptFaq = (key: string, answer: string) =>
+  unwrap(
+    api.POST("/api/v1/me/store/faq-proposals/{key}/accept", {
+      params: { path: { key } },
+      body: { answer } as never,
+    }),
+  );
+export const dismissFaq = (key: string) =>
+  unwrap(api.POST("/api/v1/me/store/faq-proposals/{key}/dismiss", { params: { path: { key } } }));
+
+/** The preparation delays a store can choose (lookup `preparation_delays`, the catalogue reference). */
+export const preparationDelays = async (signal?: AbortSignal) =>
+  (await unwrap(api.GET("/api/v1/reference/catalogue", { signal }))).preparation_delays;

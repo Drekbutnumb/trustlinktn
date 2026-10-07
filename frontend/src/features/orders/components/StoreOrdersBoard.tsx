@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Icon } from "@/components/ui";
@@ -20,6 +21,7 @@ import {
   myProducts,
   setParcelPhoto,
   storeAction,
+  whatsappAgain,
   type Board,
   type BoardItem,
 } from "../api";
@@ -235,8 +237,16 @@ export function StoreOrdersBoard() {
         })}
       </div>
 
-      {pack ? <PackMode items={toPrepare} onClose={() => setPack(false)} onDone={reload} /> : null}
-      {drawer ? <NewOrder onClose={closeDrawer} onCreated={reload} /> : null}
+      {/* over the whole window: a parent of the page has a transform, so fixed would stay inside it */}
+      {pack
+        ? createPortal(
+            <PackMode items={toPrepare} onClose={() => setPack(false)} onDone={reload} />,
+            document.body,
+          )
+        : null}
+      {drawer
+        ? createPortal(<NewOrder onClose={closeDrawer} onCreated={reload} />, document.body)
+        : null}
     </div>
   );
 }
@@ -389,6 +399,21 @@ function Card({
           data-testid="board-confirm"
         >
           {t("card.confirm")}
+        </button>
+      ) : null}
+      {column === "to_confirm" && book ? (
+        <button
+          type="button"
+          onClick={() =>
+            void whatsappAgain(o.id).then(
+              (w) => window.open(w.link, "_blank", "noopener"),
+              () => undefined,
+            )
+          }
+          className={cn(btn(false), "mt-2 w-full")}
+          data-testid="board-whatsapp"
+        >
+          {t("card.whatsappAgain")}
         </button>
       ) : null}
       {column === "to_prepare" ? (
@@ -647,7 +672,7 @@ function printLabels(
   doc.title = words.title;
   for (const o of orders) {
     const box = doc.createElement("section");
-    box.style.cssText = "border:2px solid #000;padding:12px;margin:0 0 12px;font:14px sans-serif";
+    box.style.cssText = "border:2px solid currentColor;padding:12px;margin:0 0 12px;font:14px sans-serif";
     const lines = [
       o.reference,
       o.lines_summary?.first_name ?? "",
@@ -701,7 +726,7 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   });
   return (
     <div
-      className="fixed inset-0 z-70 flex justify-end bg-[rgba(6,8,12,.64)]"
+      className="fixed inset-0 z-70 flex justify-end bg-bg/70 backdrop-blur-[6px]"
       data-testid="new-order"
     >
       <aside

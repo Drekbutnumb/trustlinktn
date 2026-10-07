@@ -19,6 +19,7 @@ async def deliver_notification_job(
     channel: str,
     group: str | None = None,
     audience: str | None = None,
+    numbers: dict[str, int] | None = None,
 ) -> str:
     """ "notification.deliver": one neutral message on WhatsApp (SMS when WhatsApp cannot) or by
     e-mail, if she still wants it (services/preferences/send.py)."""
@@ -34,6 +35,7 @@ async def deliver_notification_job(
             user_id=uuid.UUID(user_id),
             kind=kind,
             channel=channel,
+            numbers=numbers,
         )
         await session.commit()
         return result

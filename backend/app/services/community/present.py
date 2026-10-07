@@ -85,6 +85,7 @@ from app.services.community.filters import (
 )
 from app.services.community.follows import PostFollowService
 from app.services.community.media import CHECK_KEY, check_state
+from app.services.community.purchases import verified_buyers
 from app.services.community.shared_disputes import Sides, sides_of
 from app.services.native_store import verification_kinds
 from app.services.permissions import is_staff
@@ -823,6 +824,11 @@ class Presenter:
         )
         market = MarketService(self.s, self.viewer, s3_public=self.s3_public, bucket=self.bucket)
         cards = {c.id: c for c in await market.cards_for(products)}
+        # "achat vérifié": the writer (not a store sharing its own product) has a finished order
+        bought = await verified_buyers(
+            self.s,
+            [(p.author_user_id, p.shared_product_id) for p in shared if p.store_profile_id is None],
+        )
         out = {}
         for p in shared:
             card = cards.get(p.shared_product_id)
@@ -830,7 +836,7 @@ class Presenter:
                 available=card is not None,
                 shape="mini" if p.product_card == "mini" else "big",
                 card=card,
-                verified_purchase=False,  # until orders exist (section 7)
+                verified_purchase=(p.author_user_id, p.shared_product_id) in bought,
             )
         return out
 

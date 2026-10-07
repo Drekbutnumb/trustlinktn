@@ -7,8 +7,9 @@
   one by its own move.
 - **The store cancels a confirmed order** (D5): before it is shipped, with a reason code of the
   setting `order_store_cancel_reasons`. The order is `cancelled`, the stock goes back on sale, the
-  buyer is told with the code. The event note starts `cancelled by the store`, so the fact "cancelled
-  by the store" is told apart from the buyer's own cancel (`cancelled by the buyer`), like a decline.
+  buyer is told with the code. The event note starts `cancelled by the store`, so the fact
+  "cancelled by the store" is told apart from the buyer's own cancel (`cancelled by the buyer`),
+  like a decline.
 - **The store says the buyer refused the parcel** (D6): a shipped order becomes `refused` (the state
   already exists and counts with the returns everywhere: the board's "came back", Analyse, the
   buyer's record); the stock goes back as for a return and the buyer is told (she may contest it).
@@ -24,12 +25,11 @@ from redis.asyncio import Redis
 
 from app.api.v1.store_order_schemas import StoreOrderItemOut
 from app.core.errors import ValidationFailedError
+from app.core.tz import tunis_today
 from app.models.commerce import Order, OrderEvent
 from app.models.messaging import Conversation
 from app.models.users import User
-from app.core.tz import tunis_today
-from app.services.conversations.common import BUYER
-from app.services.conversations.guards import guard_message
+from app.services.conversations.guards import mask_numbers
 from app.services.conversations.service import ConversationService
 from app.services.inbox import notify_user
 from app.services.market_orders.buyer import BuyerOrders
@@ -74,17 +74,18 @@ async def another_day(
             raise ValidationFailedError(
                 f"the note holds at most {limit} characters", code="note_too_long"
             )
-        words = (await guard_message(session, words, BUYER))[0]  # label words refused, numbers masked
     text = SAYING.format(day=f"{day:%d/%m/%Y}") + (f" {words}" if words else "")
+    # the usual message guards: a label word is refused (422), a phone number is masked
     conversation, _ = await ConversationService(session, redis).open(
         user, order_id=order.id, body=text
     )
+    kept = {"day": day.isoformat(), "note": mask_numbers(words)[0] if words else None}
     session.add(
         OrderEvent(
             order_id=order.id,
             status=order.status,
             actor_user_id=user.id,
-            note=f"{ANOTHER_DAY_NOTE}: {json.dumps({'day': day.isoformat(), 'note': words})}",
+            note=f"{ANOTHER_DAY_NOTE}: {json.dumps(kept, ensure_ascii=False)}",
         )
     )
     await notify_user(
@@ -105,7 +106,9 @@ class StoreOrderMoves(StoreOrderService):
         `422 reason_invalid` (not a code of `order_store_cancel_reasons`)."""
         order = await self._order(user, order_id, lock=True)
         if order.status != "confirmed":
-            raise OrderStateError("only a confirmed order, not shipped yet, can be cancelled", order)
+            raise OrderStateError(
+                "only a confirmed order, not shipped yet, can be cancelled", order
+            )
         code = reason.strip().lower()
         if code not in [str(r) for r in await get_setting(self.s, "order_store_cancel_reasons")]:
             raise ValidationFailedError("unknown reason", code="reason_invalid")

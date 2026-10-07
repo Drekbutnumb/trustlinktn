@@ -200,3 +200,73 @@ DEFAULTS.update(
         "ai_teacher_sample_rate": 0.2,
     }
 )
+
+# ---------- masking proposals from the words a screenshot shows (services/ocr_masks.py) ----------
+DEFAULTS.update(
+    {
+        # What the words of a screenshot may propose as boxes to hide (a moderator confirms or
+        # rejects each one; nothing is applied alone). Take a label out to stop proposing it.
+        "redaction_ocr_labels": ["phone", "email", "handle", "address"],
+        "redaction_ocr_margin_px": 4,  # added around the words, clamped to the image
+        "redaction_ocr_phone_max_lines": 3,  # a number written over at most this many lines
+        # A street address line: a "strong" word is enough (with something after it), a "weak"
+        # word needs a number on the line, a "label" ("Adresse :") marks the text after it
+        # (or the next line when only "fillers" follow it).
+        "redaction_address_words": {
+            "strong": [
+                "rue",
+                "avenue",
+                "boulevard",
+                "impasse",
+                "lotissement",
+                "residence",
+                "resid",
+                "شارع",
+                "نهج",
+                "زنقة",
+                "عمارة",
+            ],
+            "weak": [
+                "route",
+                "rte",
+                "av",
+                "bd",
+                "blvd",
+                "cite",
+                "imm",
+                "immeuble",
+                "appartement",
+                "appt",
+                "app",
+                "bloc",
+                "quartier",
+                "place",
+                "rond point",
+                "zone industrielle",
+                "طريق",
+                "حي",
+                "شقة",
+            ],
+            "labels": ["adresse", "adress", "address", "adr", "عنوان"],
+            # words that follow a label without being the address ("Adresse de livraison :")
+            "fillers": [
+                "de",
+                "du",
+                "d",
+                "la",
+                "le",
+                "l",
+                "livraison",
+                "client",
+                "complete",
+                "postale",
+                "delivery",
+                "shipping",
+                "billing",
+                "facturation",
+                "التوصيل",
+                "للتوصيل",
+            ],
+        },
+    }
+)

@@ -165,6 +165,17 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-07 — section 9c (what the drawings show and the build had left out) in progress.** Contract:
+`docs/contracts/section-9c-drawn-gaps.md`. Schema by the lead (migrations 0041: product delivery terms, view totals,
+parcel photo, order channels; 0042: reviews as drawn), backend by five Sonnet helpers (A commerce, B numbers, C small
+gaps, D more drawn gaps, E reviews), the screens by the lead: the Commandes board with packing mode and "+ Commande hors
+Marché", the guided tour, "Vous et votre catégorie", products shared in community posts, photo search, "Suivies" and
+the Marché's right column, "Suivis" in Mes litiges, the store's facts on an order, last message on order cards, the
+tracking correction, "Je ne serai pas là", the store's cancel and "Refusé par l'acheteur", FAQ proposals, the
+owner's tiles on the store page. Choices taken: `docs/open-questions.md` "Section 9c". Checkpoint commit 0651813
+(pushed) holds 8b-2, 9a, 9b and 9c so far. **Next:** join C, D, E (regen the client, fix types), the review screens,
+full backend run, `pnpm check`, re-seed + e2e, then the moderator screens (draw first, with the user).
+
 **2026-10-06 — section 9b ("Ma boutique": Analyse, Audience, Marché, Veille, Stock, Sorties) done, waiting for the user's
 checkpoint.** Schema by the lead (migration 0040), backend by two Sonnet helpers, the screens by the lead, each compared
 with the drawing (Analyse and Marché › Prix rebuilt to the drawn layout). "Ma boutique" now has all nine tabs. Checks:

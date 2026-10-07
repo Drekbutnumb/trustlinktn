@@ -213,9 +213,8 @@ class MyClaimOut(ClaimSummaryOut, ClaimSeenOut):
     """A claim in my lists (`GET /me/claims`, `GET /me/claims-against`)."""
 
     target: MyClaimTargetOut = Field(
-        default_factory=lambda: MyClaimTargetOut(kind="person", name=None),
         description="who the claim is about, for the row (a store or a delivery company by its "
-        "name; a person is only `person`, without a name)",
+        "name; a person is only `person`, without a name)"
     )
 
     @classmethod

@@ -105,3 +105,13 @@ export function showBusinessPhone(slug: string) {
     api.POST("/api/v1/public/stores/{slug}/business-phone", { params: { path: { slug } } }),
   );
 }
+
+/** "Utile" on a review (one per reader; never touches tiers or facts). */
+export function markUseful(ratingId: string, on: boolean) {
+  const params = { params: { path: { rating_id: ratingId } } };
+  return unwrap(
+    on
+      ? api.PUT("/api/v1/reviews/{rating_id}/useful", params)
+      : api.DELETE("/api/v1/reviews/{rating_id}/useful", params),
+  );
+}

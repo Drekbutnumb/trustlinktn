@@ -21,4 +21,9 @@ DEFAULTS: dict[str, Any] = {
     # C7 "Afficher le numéro": how many times one reader (account, else device) may ask for a
     # store's business number in an hour.
     "business_phone_views_per_hour": 10,
+    # REV-1, a review as drawn (stars, "comme annoncé", a text, photos): the longest text, the most
+    # photos, and how many days after receiving the parcel it can be written.
+    "review_text_max": 1000,
+    "review_photos_max": 3,
+    "review_window_days": 30,
 }

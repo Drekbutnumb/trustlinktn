@@ -19,7 +19,8 @@ signed out, an e-mail notice goes to her address when it is confirmed, and the a
   records), her tickets and the audit log: linked to a row that has no name any more. A claim is
   never deleted and its entries are immutable. A store she ran keeps its facts record.
 - the phone link stays (the identity core keeps the number): signing up again with it answers
-  `409 phone_account_deleted` until a moderator frees it (a later step).
+  `409 phone_account_deleted` until a moderator frees it (`POST /moderation/users/{id}/free-phone`,
+  `phone_release.py`).
 """
 
 import logging

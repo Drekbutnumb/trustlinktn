@@ -41,7 +41,8 @@ from app.services.community.feed import (
 )
 from app.services.image_match import PhotoFacts, photo_facts
 from app.services.lookup import LookupService, SideFacts, StoreFacts
-from app.services.ratings import CRITERIA, RatingService, RatingSummary
+from app.services.ratings import RatingService, RatingSummary
+from app.services.reviews.shape import CRITERIA, mark_sql
 from app.services.settings import get_setting
 from app.services.trust_cards import card_url
 
@@ -296,6 +297,7 @@ class DiscoveryService:
             select(
                 member.c.cluster_id,
                 func.count(StoreRating.id),
+                func.avg(mark_sql()),
                 *(func.avg(getattr(StoreRating, c)) for c in CRITERIA),
             )
             .join(StoreRating, StoreRating.profile_id == member.c.profile_id)
@@ -303,12 +305,7 @@ class DiscoveryService:
             .group_by(member.c.cluster_id)
         ):
             if row[1]:
-                out[row[0]].ratings = RatingSummary(
-                    count=row[1],
-                    averages={
-                        c: round(float(v), 1) for c, v in zip(CRITERIA, row[2:], strict=True)
-                    },
-                )
+                out[row[0]].ratings = RatingSummary.of_row(row[1], row[2], row[3:])
         return out
 
     # ----- directory -----

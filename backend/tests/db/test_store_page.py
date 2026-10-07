@@ -84,6 +84,7 @@ async def test_an_open_verified_store_has_a_page_without_signing_in(api, session
         "notify_products": False,
         "is_owner": False,
         "you_and_store": None,
+        "preview": False,
     }
     text = str(page)
     assert str(chic.user_id) not in text and "owner_user_id" not in text

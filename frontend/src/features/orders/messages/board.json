@@ -53,7 +53,8 @@
           "expected": "arrive {day}",
           "awaitBuyer": "réponse sous 3 jours",
           "confirm": "Confirmer",
-          "ship": "Créer l'expédition"
+          "ship": "Créer l'expédition",
+          "whatsappAgain": "Relancer sur WhatsApp"
         },
         "done": {
           "both": "bien passé, des deux côtés ✓",
@@ -170,7 +171,8 @@
           "expected": "يصل {day}",
           "awaitBuyer": "الردّ خلال 3 أيام",
           "confirm": "تأكيد",
-          "ship": "إنشاء الشحنة"
+          "ship": "إنشاء الشحنة",
+          "whatsappAgain": "تذكير عبر واتساب"
         },
         "done": {
           "both": "مرّ بخير، من الطرفين ✓",
@@ -287,7 +289,8 @@
           "expected": "arrives {day}",
           "awaitBuyer": "answer within 3 days",
           "confirm": "Confirm",
-          "ship": "Create the shipment"
+          "ship": "Create the shipment",
+          "whatsappAgain": "Remind on WhatsApp"
         },
         "done": {
           "both": "went well, both sides ✓",

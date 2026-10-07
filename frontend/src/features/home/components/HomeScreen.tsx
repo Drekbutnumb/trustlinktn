@@ -133,7 +133,7 @@ export function HomeScreen() {
             aria-label={t("tabsAria")}
             className="flex gap-5 border-b border-line2"
           >
-            {FEED_TABS.map((k) => (
+            {FEED_TABS.filter((k) => isSignedIn || k !== "for_you").map((k) => (
               <button
                 key={k}
                 type="button"

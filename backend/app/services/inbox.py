@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.images import Notification
 from app.services.account_data.hides import hid_account
 from app.services.paging import cut, decode_cursor, older_than
-from app.services.preferences.delivery import enqueue_external, plan_for
+from app.services.preferences.delivery import enqueue_external, plan_for, sentence_numbers
 
 # Kinds in use (the frontend words each one):
 #   claim.approved         a claim you filed / a claim about you is now open for replies
@@ -48,6 +48,8 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #   rating.new             a rating of your store was published (payload rating_id)
 #   rating.replied         the store replied to your rating (payload rating_id)
 #   rating.decided         your rating was published or refused (payload rating_id, status)
+#   review.photo_hidden    a moderator hid a photo of your review (payload rating_id, media_id; the
+#                          reason is on GET /me/orders/{order_id}/review)
 #   sanction.imposed       a restriction on your account (payload sanction_id, kind):
 #                          GET /me/sanctions, appeal it with POST /appeals
 #   store.verified         your store is verified: a moderator approved the screenshot, or
@@ -113,6 +115,12 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #   order.delivered        the store says it was delivered: answer "reçue ?"
 #   order.returned         the store says the parcel came back (you may contest it)
 #   order.not_picked_up    the store closed a pickup order nobody came for (you may contest it)
+#   order.cancelled_by_store  the store cancelled a confirmed order before shipping it (payload
+#                          reason: a code of `order_store_cancel_reasons`; stock is back on sale)
+#   order.refused          the store says you refused the parcel at the door (you may contest it)
+#   order.another_day      (to the store) the buyer will not be there: she gave another day (payload
+#                          order_id, day: YYYY-MM-DD; her words are in the order's conversation; the
+#                          expected day changes only by the store's own move; group `orders`)
 # Marché orders, the timers (to the buyer and to the store; payload order_id):
 #   order.expired          not confirmed in time, cancelled (payload reason: not_confirmed_in_time)
 #   order.auto_received    no answer after `order_auto_received_days`: counts as received
@@ -131,9 +139,11 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #                          in_progress without this notice: ticket.answered tells it)
 # A store's settings (8b-2, ACC-8):
 #   store.daily_summary    (to the store's owner) the morning summary: what waits today (payload
-#                          profile_id, date, orders_to_confirm, questions_unanswered, low_stock:
-#                          numbers only; sent at `store_daily_summary_hour`, only when one of the
-#                          three is above 0, once per store and day; in the group `orders`)
+#                          profile_id, date, orders_to_confirm, parcels_to_hand_over,
+#                          questions_unanswered, low_stock: numbers only, order-book orders
+#                          counted with the Marché's; sent at `store_daily_summary_hour`, only when
+#                          one of the four is above 0, once per store and day; in the group
+#                          `orders`, with its own sentence outside the app: the two order numbers)
 #   store.weekly_summary   (to the store's owner) the Monday summary of the week that ended (payload
 #                          profile_id, week_start: the Monday, YYYY-MM-DD, orders, orders_before,
 #                          returned, returned_top_governorate: a code or null, best_product_id: or
@@ -151,12 +161,13 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #                          system; no address); only when `preferences.security.alert_new_sign_in`
 #                          is on. A "fixed" kind of the groups file: bell + WhatsApp, no group.
 #   account.data_export_ready  her copy of "Mes données" is ready to download (payload export_id,
-#                          expires_at: ISO time; `GET /me/data-export` gives the link). A bell row
-#                          only (no group, nothing sent outside the app).
+#                          expires_at: ISO time; `GET /me/data-export` gives the link). A "fixed"
+#                          kind of the groups file: bell + e-mail, no group.
 #
 # Which kinds each notification group covers (what she can switch in Settings > Notifications, and
 # the neutral sentence sent outside the app) is data: services/preferences/data/
-# notification_groups.json. A kind written here and not there is a bell row only.
+# notification_groups.json. Every kind sent here is in a group, a "fixed" kind or "bell_only" there
+# (the staff's own queue): a test reads the code and fails for a kind that is in none.
 
 
 async def notify_user(
@@ -172,7 +183,7 @@ async def notify_user(
     The account's own choices decide where it goes (services/preferences, ACC-4): the bell row
     unless she switched the kind's group off in the app (a dispute is always shown), WhatsApp /
     e-mail as outbox jobs (held until the end of her quiet hours when they apply). A kind outside
-    every group (and not a fixed one) is a bell row, as before.
+    every group (and not a fixed one) is a bell row (`bell_only` in the groups file).
 
     `actor_id`: the member whose comment, reply or mention this tells about. A reader who hides
     that account (ACC-7) is not told: nothing is written, whatever the kind's group says. Only
@@ -184,7 +195,7 @@ async def notify_user(
     plan = await plan_for(s, user_id, kind)
     if plan.app:
         s.add(Notification(user_id=user_id, kind=kind, payload=payload))
-    enqueue_external(s, user_id, kind, plan)
+    enqueue_external(s, user_id, kind, plan, numbers=sentence_numbers(plan, kind, payload))
 
 
 # ---------- reading (the bell) ----------

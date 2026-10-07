@@ -15,7 +15,8 @@ different ways meet in the models and in similarity search:
   spelling variants, Arabic script included, to one canonical word:
   "فلوس", "flouss", "flws" -> "flous"; "الكولي", "coli" -> "colis".
 
-Pure functions, no I/O except `refresh_glossary` (reads the table, cached 60 s). Trained
+Pure functions, no I/O except `refresh_glossary` (reads the table, cached 60 s) and `meanings`.
+Trained
 models keep the glossary they were trained with (see training.py), so a glossary edit
 never shifts a running model; it applies from the next training.
 """
@@ -276,6 +277,30 @@ async def suggest_terms(session: AsyncSession, terms: Iterable[dict]) -> int:
         await session.flush()
         added += 1
     return added
+
+
+async def meanings(session: AsyncSession, canonicals: Iterable[str]) -> dict[str, str]:
+    """canonical word -> what it means (the table's active terms, the starter file for the
+    words the table does not explain), for the words asked; only the ones that have a meaning."""
+    wanted = set(canonicals)
+    if not wanted:
+        return {}
+    out: dict[str, str] = {}
+    rows = await session.execute(
+        select(DerjaTerm.normalized, DerjaTerm.meaning)
+        .where(
+            DerjaTerm.normalized.in_(wanted),
+            DerjaTerm.active.is_(True),
+            DerjaTerm.meaning.is_not(None),
+        )
+        .order_by(DerjaTerm.created_at, DerjaTerm.term)
+    )
+    for canonical, meaning in rows:
+        out.setdefault(canonical, meaning)
+    for entry in seed_entries():
+        if entry["canonical"] in wanted and entry.get("meaning"):
+            out.setdefault(entry["canonical"], entry["meaning"])
+    return out
 
 
 def invalidate_glossary() -> None:

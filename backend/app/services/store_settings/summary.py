@@ -1,15 +1,19 @@
 """The store's morning summary (`store.daily_summary`, build map ACC-8).
 
 Once a day, at `store_daily_summary_hour` (Tunis time), the owner of every open or paused store
-that kept `daily_summary` on gets one notification with three numbers, only when at least one is
+that kept `daily_summary` on gets one notification with four numbers, only when at least one is
 above 0:
-- `orders_to_confirm`: orders placed on the Marché the store has not confirmed or declined yet;
+- `orders_to_confirm`: orders (placed on the Marché or recorded in the order book) not confirmed
+  or declined yet;
+- `parcels_to_hand_over`: confirmed orders, Marché or order book, not shipped yet;
 - `questions_unanswered`: visible questions under its products it has not answered;
 - `low_stock`: its published products with a variant that has only a few left
   (`product_low_stock`, "plus que 2") but not none.
 Numbers and ids only (the app words it, facts only). The kind is in the store group `orders` of
 `preferences/data/notification_groups.json`, so the owner switches it where she switches the
-orders. One summary per store and per day: a second run the same day tells nobody again.
+orders; outside the app it has its own sentence ("your morning summary: N orders to confirm, N
+parcels to hand over"), the two order numbers going with the message. One summary per store and
+per day: a second run the same day tells nobody again.
 """
 
 import uuid
@@ -32,24 +36,30 @@ SUMMARISED = ("open", "paused")  # a closed store or one in preparation gets non
 
 
 async def _counts(session: AsyncSession, profile_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
-    """The three numbers of each store (zeros included)."""
+    """The four numbers of each store (zeros included)."""
     out = {
-        pid: {"orders_to_confirm": 0, "questions_unanswered": 0, "low_stock": 0}
+        pid: {
+            "orders_to_confirm": 0,
+            "parcels_to_hand_over": 0,
+            "questions_unanswered": 0,
+            "low_stock": 0,
+        }
         for pid in profile_ids
     }
     if not profile_ids:
         return out
-    to_confirm = await session.execute(
-        select(Order.store_profile_id, func.count())
+    # Marché orders and order-book orders alike (an order the store recorded waits too).
+    waiting = await session.execute(
+        select(Order.store_profile_id, Order.status, func.count())
         .where(
             Order.store_profile_id.in_(profile_ids),
-            Order.source == "market",
-            Order.status == "pending_confirmation",
+            Order.status.in_(("pending_confirmation", "confirmed")),
         )
-        .group_by(Order.store_profile_id)
+        .group_by(Order.store_profile_id, Order.status)
     )
-    for pid, n in to_confirm:
-        out[pid]["orders_to_confirm"] = n
+    for pid, status, n in waiting:
+        key = "orders_to_confirm" if status == "pending_confirmation" else "parcels_to_hand_over"
+        out[pid][key] = n
 
     answer = ProductComment.__table__.alias("answer")
     unanswered = await session.execute(

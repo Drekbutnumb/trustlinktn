@@ -6,12 +6,18 @@ the bell, `whatsapp`, `email`), the channels that cannot be switched off (a disp
 in the app) and a short neutral sentence per language for the messages sent outside the app.
 Adding a kind to a group, or a group, is editing that file.
 
-A kind outside every group keeps its old behaviour (a bell row, nothing else), except the `fixed`
-kinds, which are sent on the channels the file names (the sign-in alert has no group: the one switch
-that governs it is `preferences.security.alert_new_sign_in`).
+A group may give one of its kinds its own sentence (`kind_text`) when the group's would not be
+true of it (a ticket answer in `msgs`); that sentence may hold numbers of the notification
+(`{name}`: the morning summary), the only payload that ever leaves the app. A kind outside every
+group keeps its old behaviour (a bell row, nothing else), except the `fixed` kinds, which are sent
+on the channels the file names (the sign-in alert has no group: the one switch that governs it is
+`preferences.security.alert_new_sign_in`). A kind that stays in the bell on purpose is named in
+`bell_only` with the reason (nothing is sent outside the app for it): every kind the code sends is
+in a group, `fixed` or `bell_only`, and a test fails when it is not.
 """
 
 import json
+import string
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -32,6 +38,22 @@ class Group:
     defaults: dict[str, bool]  # channel -> the drawn default
     locked: tuple[str, ...]  # channels that are always on
     text: dict[str, str]  # language -> the neutral sentence sent outside the app
+    # kind -> language -> its own sentence, where the group's `text` would not be true of it
+    kind_text: dict[str, dict[str, str]] = field(default_factory=dict)
+
+    def sentences(self, kind: str) -> dict[str, str]:
+        """The sentences (by language) sent outside the app for one kind of this group."""
+        return self.kind_text.get(kind) or self.text
+
+    def numbers_of(self, kind: str) -> set[str]:
+        """The names a kind's own sentences ask for (`{orders_to_confirm}`): numbers of the
+        notification's payload, put in the message sent outside the app."""
+        return {
+            name
+            for text in self.kind_text.get(kind, {}).values()
+            for _, name, _, _ in string.Formatter().parse(text)
+            if name
+        }
 
 
 @dataclass(frozen=True)
@@ -50,6 +72,7 @@ class Catalog:
     groups: dict[str, tuple[Group, ...]]  # audience -> its groups, in the drawn order
     fixed: dict[str, FixedKind]
     own_sender: frozenset[str]  # kinds a dedicated sender already tells outside the app
+    bell_only: dict[str, str] = field(default_factory=dict)  # kind -> why it never leaves the app
     frame: dict[str, dict[str, str]] = field(default_factory=dict)  # language -> sms/subject/body
     generic: dict[str, str] = field(default_factory=dict)  # the sentence when no group has one
     # kind -> {audience: group code}
@@ -71,6 +94,7 @@ def catalog() -> Catalog:
                 defaults={c: bool(g["defaults"][c]) for c in CHANNELS},
                 locked=tuple(g.get("locked", [])),
                 text=dict(g["text"]),
+                kind_text={k: dict(v) for k, v in g.get("kind_text", {}).items()},
             )
             rows.append(row)
             for kind in row.kinds:
@@ -89,6 +113,7 @@ def catalog() -> Catalog:
         groups=groups,
         fixed=fixed,
         own_sender=frozenset(raw.get("own_sender", [])),
+        bell_only=dict(raw.get("bell_only", {})),
         frame=dict(raw["frame"]),
         generic=dict(raw["generic"]),
         index=index,
@@ -110,6 +135,11 @@ def groups_for_kind(kind: str) -> dict[str, str]:
 
 def all_kinds() -> set[str]:
     return set(catalog().index) | set(catalog().fixed)
+
+
+def bell_only_kinds() -> set[str]:
+    """Kinds that stay in the bell on purpose (named in the file with the reason)."""
+    return set(catalog().bell_only)
 
 
 def sentence(texts: dict[str, str], language: str) -> str:

@@ -2833,7 +2833,8 @@
         "latest": "Récents",
         "open": "En cours",
         "unanswered": "Sans réponse",
-        "resolved": "Résolus"
+        "resolved": "Résolus",
+        "for_you": "Pour vous"
       },
       "error": "Les litiges n'ont pas pu être chargés.",
       "retry": "Réessayer",
@@ -4771,7 +4772,8 @@
         "expected": "arrive {day}",
         "awaitBuyer": "réponse sous 3 jours",
         "confirm": "Confirmer",
-        "ship": "Créer l'expédition"
+        "ship": "Créer l'expédition",
+        "whatsappAgain": "Relancer sur WhatsApp"
       },
       "done": {
         "both": "bien passé, des deux côtés ✓",
@@ -4848,6 +4850,21 @@
       "cancel": "Annuler",
       "sent": "C'est envoyé à la boutique. Elle vous confirme le nouveau jour.",
       "failed": "Le jour n'a pas pu être envoyé."
+    },
+    "review": {
+      "open": "Noter la boutique",
+      "done": "Merci, votre avis est publié. La boutique peut y répondre une fois.",
+      "starsAria": "Votre note",
+      "starsN": "{n} sur 5",
+      "described": "Comme annoncé ?",
+      "yes": "Oui",
+      "no": "Non",
+      "textPh": "Ce qui s'est passé, en quelques mots (pas de numéro, pas d'étiquette sur une personne)",
+      "photos": "{n, plural, =0 {Ajouter une photo} other {# photo(s) · ajouter}}",
+      "photoFailed": "La photo n'a pas pu être envoyée.",
+      "note": "Vos photos apparaissent une fois vérifiées par un modérateur (adresses et visages masqués).",
+      "send": "Publier mon avis",
+      "failed": "L'avis n'a pas pu être publié."
     }
   },
   "messages": {
@@ -5303,7 +5320,12 @@
       "none": "Pas encore d'avis d'achat vérifié.",
       "verifiedPurchase": "Achat vérifié",
       "stars": "{n} sur 5",
-      "storeReply": "La boutique :"
+      "storeReply": "La boutique :",
+      "asDescribed": {
+        "yes": "comme annoncé",
+        "no": "pas comme annoncé"
+      },
+      "useful": "{n, plural, =0 {Utile} other {Utile · #}}"
     },
     "disputes": {
       "none": "Aucun litige public sur cette boutique."
@@ -6164,7 +6186,13 @@
           "k": "Ce qui ne compte pas",
           "sub": "les réactions, les commentaires, les abonnés et les hashtags ne changent jamais votre état."
         }
-      }
+      },
+      "starsOf": "{n} sur 5",
+      "asDescribed": {
+        "yes": "comme annoncé",
+        "no": "pas comme annoncé"
+      },
+      "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}"
     },
     "settings": {
       "shop": {
@@ -6184,7 +6212,8 @@
         "numberK": "Numéro professionnel",
         "noNumber": "aucun",
         "confirmed": "confirmé",
-        "pagesNote": "Une page est « prouvée » quand le code publié dessus a été retrouvé. Le public ne voit que votre numéro professionnel."
+        "pagesNote": "Une page est « prouvée » quand le code publié dessus a été retrouvé. Le public ne voit que votre numéro professionnel.",
+        "prepK": "Délai de préparation"
       },
       "rules": {
         "auto_confirm_in_stock": {
@@ -6218,6 +6247,14 @@
         "titlePh": "Un nom court (« Délais »)",
         "bodyPh": "Le texte de la réponse",
         "add": "Ajouter"
+      },
+      "faq": {
+        "k": "Questions qui reviennent",
+        "lead": "Posées au moins 3 fois en 30 jours sur vos produits. Répondez une fois : la réponse s'ajoute aux questions fréquentes de votre page.",
+        "asks": "{n, plural, one {posée # fois} other {posée # fois}}",
+        "answerPh": "Votre réponse",
+        "add": "Ajouter à ma FAQ",
+        "dismiss": "Ignorer"
       }
     },
     "analysis": {

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.store_page_schemas import CodeNameOut
 from app.api.v1.store_today_schemas import StoreRulesIn, StoreRulesOut
 from app.core.errors import ValidationFailedError
+from app.models.catalogue import PreparationDelay
 from app.models.stores import Governorate, StoreDetails
 from app.models.users import User
 from app.services.my_store import require_my_verified_store
@@ -25,6 +26,10 @@ SWITCHES = ("auto_confirm_in_stock", "message_on_ship", "photo_before_ship")
 
 class InvalidGovernorateError(ValidationFailedError):
     code = "invalid_governorate"
+
+
+class InvalidPreparationError(ValidationFailedError):
+    code = "preparation_invalid"
 
 
 async def _present(session: AsyncSession, rules: Rules, weekly: bool) -> StoreRulesOut:
@@ -44,6 +49,7 @@ async def _present(session: AsyncSession, rules: Rules, weekly: bool) -> StoreRu
         call_before=called,
         photo_before_ship=rules.photo_before_ship,
         weekly_summary=weekly,
+        preparation_default=rules.preparation_default,
     )
 
 
@@ -97,6 +103,21 @@ class StoreRulesService:
             rules["call_before"] = codes
             if codes != old_codes:
                 log_change(self.s, pid, user, "rules.call_before", old_codes, codes)
+        if body.preparation_default is not None:
+            code = body.preparation_default.strip()
+            known = await self.s.scalar(
+                select(PreparationDelay.code).where(
+                    PreparationDelay.code == code, PreparationDelay.active
+                )
+            )
+            if known is None:
+                exc = InvalidPreparationError(f"unknown preparation delay: {code}")
+                exc.extra = {"field": "preparation_default"}
+                raise exc
+            old_code = parse_rules(old_rules).preparation_default
+            rules["preparation_default"] = code
+            if code != old_code:
+                log_change(self.s, pid, user, "rules.preparation_default", old_code, code)
         if rules != old_rules:
             details.rules = rules  # a new dict: the column is a plain JSONB (no in-place tracking)
         if body.weekly_summary is not None and body.weekly_summary != details.weekly_summary:

@@ -27,7 +27,8 @@ from app.models.users import User
 from app.services import receipts
 from app.services.orders import OrderService, buyer_answer, payment_label
 from app.services.ownership import OwnershipService
-from app.services.ratings import CRITERIA, RatingService, ReviewItem
+from app.services.ratings import RatingService, ReviewItem
+from app.services.reviews.shape import CRITERIA, criteria_of, shape_of, stars_of
 from app.services.trust_cards import TrustCardService, card_url
 
 router = APIRouter(prefix="/api/v1", tags=["orders, ratings, trust cards"])
@@ -492,7 +493,10 @@ class RatingOut(BaseModel):
     id: uuid.UUID
     status: str  # published | pending (receipt photo checked by a moderator) | rejected
     proof_type: str
-    scores: dict[str, int]
+    shape: Literal["review", "criteria"]  # a review as drawn (stars) | the older four marks
+    stars: int  # a review's stars, or the four marks' mean rounded: 1-5
+    scores: dict[str, int]  # the older four marks; empty for a review as drawn
+    as_described: bool | None  # a review's "comme annoncé ?"; null for the older shape
     comment: str | None
     store_reply: str | None
     created_at: datetime
@@ -503,7 +507,10 @@ class RatingOut(BaseModel):
             id=r.id,
             status=r.status,
             proof_type=r.proof_type,
-            scores={c: getattr(r, c) for c in CRITERIA},
+            shape=shape_of(r),
+            stars=stars_of(r),
+            scores=criteria_of(r) or {},
+            as_described=r.as_described,
             comment=r.comment,
             store_reply=r.store_reply,
             created_at=r.created_at,
@@ -554,7 +561,9 @@ class RatingDecisionIn(BaseModel):
 )
 async def rate_store(body: RatingIn, user: CurrentUser, session: DbSession) -> RatingOut:
     """Signed-in, active buyer with proof (see the body). Order proof: published at
-    once; receipt photo: `pending` until a moderator checks it. Once per order.
+    once; receipt photo: `pending` until a moderator checks it. Once per order. This is the older
+    four-criteria shape; a review as drawn (stars, comme annoncé, text, photos) is
+    `POST /me/orders/{order_id}/review`.
 
     Errors: `422 proof_required`, `404 not_found` (order or store), `400
     order_not_confirmed`, `400 not_delivered`, `409 already_rated`, `403 own_store`,

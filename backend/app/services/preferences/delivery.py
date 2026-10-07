@@ -121,15 +121,29 @@ async def plan_for(
     return Plan(app=wanted["app"], external=tuple(external), run_after=run_after, group=group)
 
 
+def sentence_numbers(plan: Plan, kind: str, payload: dict | None) -> dict[str, int]:
+    """The numbers of the payload that the kind's own sentence asks for (nothing else of the
+    payload goes outside the app): whole numbers only, never a name or a text."""
+    if plan.group is None or not payload:
+        return {}
+    return {
+        name: payload[name]
+        for name in plan.group.numbers_of(kind)
+        if isinstance(payload.get(name), int) and not isinstance(payload[name], bool)
+    }
+
+
 def enqueue_external(
     session: AsyncSession,
     user_id: uuid.UUID,
     kind: str,
     plan: Plan,
     channels: tuple[str, ...] | None = None,
+    numbers: dict[str, int] | None = None,
 ) -> int:
     """One outbox job per outside channel of the plan (or of `channels`), in the same transaction
-    as the bell row; how many. The jobs of a plan inside quiet hours carry its `run_after`."""
+    as the bell row; how many. The jobs of a plan inside quiet hours carry its `run_after`; the
+    `numbers` (`sentence_numbers`) go with the job to fill the kind's own sentence."""
     channels = plan.external if channels is None else channels
     for channel in channels:
         payload = {
@@ -139,6 +153,8 @@ def enqueue_external(
             "audience": plan.group.audience if plan.group else None,
             "channel": channel,
         }
+        if numbers:
+            payload["numbers"] = numbers
         if plan.run_after is not None:
             payload["run_after"] = plan.run_after.astimezone(UTC).isoformat()
         session.add(OutboxJob(job_type=JOB_TYPE, payload=payload))

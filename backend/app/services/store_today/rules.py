@@ -2,7 +2,9 @@
 automatiques), and the one rule that acts when an order is placed.
 
 `rules` is JSONB: `{"auto_confirm_in_stock": bool, "message_on_ship": bool, "call_before":
-[governorate codes], "photo_before_ship": bool}`; a missing key = off. The four rules and where each
+[governorate codes], "photo_before_ship": bool, "preparation_default": a code of the lookup
+`preparation_delays`}`; a missing key = off (the delay: 24 h). The default delay is the one a new
+product starts with (Réglages, "Délai de préparation"; section 9c). The four rules and where each
 one acts:
 - `auto_confirm_in_stock`: `auto_confirm_if_wanted`, called by the checkout once the order is
   written (a placed Marché order whose every line is in stock is confirmed at once, as if the store
@@ -32,6 +34,7 @@ from app.services.order_flow import move
 # steps say `auto: true` for a note that starts with it (`is_auto`).
 AUTO_PREFIX = "auto:"
 AUTO_CONFIRM_NOTE = f"{AUTO_PREFIX} every line in stock"
+DEFAULT_PREPARATION = "h24"  # a store that chose nothing: its products leave within 24 hours
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,7 @@ class Rules:
     message_on_ship: bool = False
     call_before: tuple[str, ...] = ()
     photo_before_ship: bool = False
+    preparation_default: str = DEFAULT_PREPARATION
 
 
 def parse_rules(raw: dict[str, Any] | None) -> Rules:
@@ -51,6 +55,11 @@ def parse_rules(raw: dict[str, Any] | None) -> Rules:
         message_on_ship=raw.get("message_on_ship") is True,
         call_before=tuple(str(c) for c in codes) if isinstance(codes, list) else (),
         photo_before_ship=raw.get("photo_before_ship") is True,
+        preparation_default=(
+            raw["preparation_default"]
+            if isinstance(raw.get("preparation_default"), str)
+            else DEFAULT_PREPARATION
+        ),
     )
 
 

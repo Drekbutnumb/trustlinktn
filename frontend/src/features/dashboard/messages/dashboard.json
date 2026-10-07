@@ -200,7 +200,13 @@
             "k": "Ce qui ne compte pas",
             "sub": "les réactions, les commentaires, les abonnés et les hashtags ne changent jamais votre état."
           }
-        }
+        },
+        "starsOf": "{n} sur 5",
+        "asDescribed": {
+          "yes": "comme annoncé",
+          "no": "pas comme annoncé"
+        },
+        "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}"
       },
       "settings": {
         "shop": {
@@ -220,7 +226,8 @@
           "numberK": "Numéro professionnel",
           "noNumber": "aucun",
           "confirmed": "confirmé",
-          "pagesNote": "Une page est « prouvée » quand le code publié dessus a été retrouvé. Le public ne voit que votre numéro professionnel."
+          "pagesNote": "Une page est « prouvée » quand le code publié dessus a été retrouvé. Le public ne voit que votre numéro professionnel.",
+          "prepK": "Délai de préparation"
         },
         "rules": {
           "auto_confirm_in_stock": {
@@ -254,6 +261,14 @@
           "titlePh": "Un nom court (« Délais »)",
           "bodyPh": "Le texte de la réponse",
           "add": "Ajouter"
+        },
+        "faq": {
+          "k": "Questions qui reviennent",
+          "lead": "Posées au moins 3 fois en 30 jours sur vos produits. Répondez une fois : la réponse s'ajoute aux questions fréquentes de votre page.",
+          "asks": "{n, plural, one {posée # fois} other {posée # fois}}",
+          "answerPh": "Votre réponse",
+          "add": "Ajouter à ma FAQ",
+          "dismiss": "Ignorer"
         }
       },
       "analysis": {
@@ -644,7 +659,13 @@
             "k": "ما لا يُحتسب",
             "sub": "التفاعلات والتعليقات والمتابعون والوسوم لا تغيّر حالتك أبدًا."
           }
-        }
+        },
+        "starsOf": "{n} من 5",
+        "asDescribed": {
+          "yes": "كما هو معلَن",
+          "no": "ليس كما هو معلَن"
+        },
+        "usefulN": "{n, plural, one {مفيد لشخص واحد} other {مفيد لـ # أشخاص}}"
       },
       "settings": {
         "shop": {
@@ -664,7 +685,8 @@
           "numberK": "الرقم المهني",
           "noNumber": "لا شيء",
           "confirmed": "مؤكد",
-          "pagesNote": "تكون الصفحة «مثبتة» عندما يُعثر على الرمز المنشور فيها. لا يرى الجمهور إلا رقمك المهني."
+          "pagesNote": "تكون الصفحة «مثبتة» عندما يُعثر على الرمز المنشور فيها. لا يرى الجمهور إلا رقمك المهني.",
+          "prepK": "مدّة التحضير"
         },
         "rules": {
           "auto_confirm_in_stock": {
@@ -698,6 +720,14 @@
           "titlePh": "اسم قصير («المهل»)",
           "bodyPh": "نص الرد",
           "add": "إضافة"
+        },
+        "faq": {
+          "k": "أسئلة تتكرّر",
+          "lead": "طُرحت 3 مرات على الأقل خلال 30 يومًا عن منتجاتك. أجب مرة واحدة: تُضاف الإجابة إلى الأسئلة الشائعة في صفحتك.",
+          "asks": "{n, plural, one {طُرح مرة واحدة} other {طُرح # مرات}}",
+          "answerPh": "إجابتك",
+          "add": "إضافة إلى أسئلتي الشائعة",
+          "dismiss": "تجاهل"
         }
       },
       "analysis": {
@@ -1088,7 +1118,13 @@
             "k": "What does not count",
             "sub": "reactions, comments, followers and hashtags never change your state."
           }
-        }
+        },
+        "starsOf": "{n} of 5",
+        "asDescribed": {
+          "yes": "as described",
+          "no": "not as described"
+        },
+        "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}"
       },
       "settings": {
         "shop": {
@@ -1108,7 +1144,8 @@
           "numberK": "Business number",
           "noNumber": "none",
           "confirmed": "confirmed",
-          "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number."
+          "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number.",
+          "prepK": "Preparation time"
         },
         "rules": {
           "auto_confirm_in_stock": {
@@ -1142,6 +1179,14 @@
           "titlePh": "A short name (\"Delays\")",
           "bodyPh": "The text of the reply",
           "add": "Add"
+        },
+        "faq": {
+          "k": "Questions that come back",
+          "lead": "Asked at least 3 times in 30 days about your products. Answer once: the answer joins your page's FAQ.",
+          "asks": "{n, plural, one {asked # time} other {asked # times}}",
+          "answerPh": "Your answer",
+          "add": "Add to my FAQ",
+          "dismiss": "Ignore"
         }
       },
       "analysis": {

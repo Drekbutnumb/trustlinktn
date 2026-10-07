@@ -2,10 +2,11 @@
 
 The job asks again, at the moment it runs, what she wants: a channel she switched off since is
 skipped; quiet hours that began meanwhile hold the message again until they end. The message is
-one neutral sentence of the group (or the fixed kind) in her language: no names, no amounts, no
-labels, no payload; the app has the detail. WhatsApp goes first to the account's own number (SMS
-when WhatsApp cannot, unless the setting `notification_sms_fallback` is off), e-mail to her
-confirmed address.
+one neutral sentence of the group (or the fixed kind, or the kind's own sentence) in her language:
+no names, no amounts, no labels; the only payload that goes out is the whole numbers a kind's own
+sentence asks for (the morning summary: how many orders, how many parcels); the app has the
+detail. WhatsApp goes first to the account's own number (SMS when WhatsApp cannot, unless the
+setting `notification_sms_fallback` is off), e-mail to her confirmed address.
 """
 
 import logging
@@ -30,12 +31,28 @@ LOCALE_PREFIX = {"fr": "", "ar": "/ar", "en": "/en"}
 NOTIFICATIONS_PATH = "/notifications"
 
 
-def notice_texts(kind: str, plan: Plan, language: str, base_url: str) -> tuple[str, str, str, str]:
-    """(the sentence, the SMS text, the e-mail subject, the e-mail body) in her language."""
+def notice_texts(
+    kind: str,
+    plan: Plan,
+    language: str,
+    base_url: str,
+    numbers: dict[str, int] | None = None,
+) -> tuple[str, str, str, str]:
+    """(the sentence, the SMS text, the e-mail subject, the e-mail body) in her language. A kind's
+    own sentence may hold numbers (`{orders_to_confirm}`): they are filled from `numbers`; when one
+    is missing the group's plain sentence is used."""
     cat = catalog()
     fixed = cat.fixed.get(kind)
-    texts = fixed.text if fixed is not None else plan.group.text if plan.group else cat.generic
+    if fixed is not None:
+        texts = fixed.text
+    else:
+        texts = plan.group.sentences(kind) if plan.group else cat.generic
     text = sentence(texts, language)
+    if plan.group is not None and (fields := plan.group.numbers_of(kind)):
+        if fields <= set(numbers or {}):
+            text = text.format_map({k: int(v) for k, v in (numbers or {}).items()})
+        else:
+            text = sentence(plan.group.text, language)
     frame = cat.frame.get(language) or cat.frame["fr"]
     link = f"{base_url.rstrip('/')}{LOCALE_PREFIX.get(language, '')}{NOTIFICATIONS_PATH}"
     return (
@@ -57,6 +74,7 @@ async def deliver(
     kind: str,
     channel: str,
     now: datetime | None = None,
+    numbers: dict[str, int] | None = None,
 ) -> str:
     """Runs one "notification.deliver" job. Returns `sent:whatsapp`, `sent:sms`, `sent:email`,
     `held` (quiet hours began: a new job waits for their end), `skipped` (she switched the channel
@@ -70,10 +88,10 @@ async def deliver(
     if channel not in plan.external:
         return "skipped"
     if plan.run_after is not None:
-        enqueue_external(session, user_id, kind, plan, (channel,))
+        enqueue_external(session, user_id, kind, plan, (channel,), numbers=numbers)
         return "held"
     text, sms_text, subject, body = notice_texts(
-        kind, plan, user.language, settings.public_base_url
+        kind, plan, user.language, settings.public_base_url, numbers
     )
     if channel == "email":
         if user.email_encrypted is None:

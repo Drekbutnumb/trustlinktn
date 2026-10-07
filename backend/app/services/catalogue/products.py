@@ -102,6 +102,7 @@ from app.services.my_store import MyStoreRef, require_my_verified_store
 from app.services.paging import cut, decode_cursor, older_than
 from app.services.settings import get_setting
 from app.services.store_details import normalise_hashtag
+from app.services.store_today.rules import rules_of
 
 AXES_MAX = 3  # axes of one stock grid
 HASHTAG_MIN, HASHTAG_MAX = 2, 40
@@ -414,7 +415,7 @@ class ProductService:
             extra_lines=[],
             excluded_governorates=[],
             hashtags=[],
-            preparation_code=DEFAULT_PREPARATION,
+            preparation_code=(await rules_of(self.s, ref.profile.id)).preparation_default,
             free_delivery=False,
             exchange=False,
             own_delivery=None,

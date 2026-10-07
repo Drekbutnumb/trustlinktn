@@ -111,9 +111,7 @@ class SubjectService:
             await self.redis.set(key, payload, ex=ttl)
         return found
 
-    async def post_ids(
-        self, community: Community | None, days: int, key: str
-    ) -> list[uuid.UUID]:
+    async def post_ids(self, community: Community | None, days: int, key: str) -> list[uuid.UUID]:
         """The posts of the last `days` days that carry this subject (the feed's `subject`
         filter, D2). Only a subject the week lists counts (the same list `subjects()` gives
         everyone): any other key finds nothing, so a word that is never a subject (a number, a

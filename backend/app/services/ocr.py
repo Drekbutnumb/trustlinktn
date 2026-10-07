@@ -191,25 +191,25 @@ def _as_phone(digits: str, international: bool) -> str | None:
         return None
 
 
-def phones_in_text(text: str | None) -> list[str]:
-    """Phone numbers written in any common way ("+216 22 123 456", "22.123.456",
-    "0021622123456", Arabic-Indic digits) -> unique E.164 numbers, in order.
-    8 digits = a Tunisian number; longer ones need 216, + or 00 in front. Digit groups
-    are read greedily (longest valid number first), so "22 123 456 85 DT" still finds
-    the number and "+216 22 123 456" isn't also read as "21622123"."""
+def phone_spans(text: str | None) -> list[tuple[int, int, str]]:
+    """Every phone number written in the text, as (start, end, E.164) with the character range it
+    occupies in `text` (a number written twice appears twice). Digit groups are read greedily
+    (longest valid number first), so "22 123 456 85 DT" still finds the number and
+    "+216 22 123 456" isn't also read as "21622123"."""
     if not text:
         return []
-    found: dict[str, None] = {}
+    found: list[tuple[int, int, str]] = []
+    # Digits and blanked dates keep the length, so the ranges are the original text's.
     for m in _PHONE.finditer(_without_dates(text.translate(_DIGITS))):
         run = m.group(0)
-        groups = re.findall(r"\d+", run)
+        groups = list(re.finditer(r"\d+", run))
         prefixed = run.startswith(("+", "00"))
         i = 0
         while i < len(groups):
             best: tuple[int, str] | None = None
             acc = ""
             for j in range(i, len(groups)):
-                acc += groups[j]
+                acc += groups[j].group(0)
                 if len(acc) > 15:
                     break
                 if (phone := _as_phone(acc, prefixed and i == 0)) is not None:
@@ -217,9 +217,17 @@ def phones_in_text(text: str | None) -> list[str]:
             if best is None:
                 i += 1
                 continue
-            found[best[1]] = None
+            start = m.start() + (0 if i == 0 and prefixed else groups[i].start())
+            found.append((start, m.start() + groups[best[0]].end(), best[1]))
             i = best[0] + 1
-    return list(found)
+    return found
+
+
+def phones_in_text(text: str | None) -> list[str]:
+    """Phone numbers written in any common way ("+216 22 123 456", "22.123.456",
+    "0021622123456", Arabic-Indic digits) -> unique E.164 numbers, in order.
+    8 digits = a Tunisian number; longer ones need 216, + or 00 in front (see phone_spans)."""
+    return list(dict.fromkeys(phone for _, _, phone in phone_spans(text)))
 
 
 def _valid_date(y: int, m: int, d: int) -> date | None:
@@ -372,6 +380,11 @@ def links_in_text(text: str | None) -> list[str]:
 # ---------- the merged reading (local OCR + external vision model) ----------
 
 READING_LISTS = ("phones", "handles", "links", "dates", "amounts")
+
+
+def plain_text(text: str | None) -> str:
+    """Lowercase, no accents, ASCII digits: the form words are matched in (street words, labels)."""
+    return _ascii(text or "")
 
 
 def merged_text(ai_text: str | None, local_text: str | None) -> str | None:

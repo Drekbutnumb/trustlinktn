@@ -44,6 +44,7 @@ from app.services.preferences.groups import (
     CHANNELS,
     LANGUAGES,
     all_kinds,
+    bell_only_kinds,
     catalog,
     group_by_code,
     groups_for_kind,
@@ -163,27 +164,10 @@ def test_sentence_falls_back_to_french():
     assert sentence({"fr": "Bonjour", "en": "Hello"}, "en") == "Hello"
 
 
-# Kinds the bell carries on purpose without a group: moderation and platform words, the status of a
-# ticket, the staff's own queue, a store's verification, her data copy being ready. Everything else
-# must be in a group.
-OUTSIDE = {
-    "account.data_export_ready",
-    "claim.turn_overdue",
-    "store.verified",
-    "store.refused",
-    "content.removed",
-    "content.hidden",
-    "content.restored",
-    "content.report_decided",
-    "community.proposal_decided",
-    "community.animateur_named",
-    "community.animateur_removed",
-    "product.approved",
-    "product.refused",
-    "product.removed",
-    "ticket.answered",
-    "ticket.status",
-}
+# Kinds the bell carries on purpose: named in `bell_only` of the groups file (the staff's own
+# queue). Everything else is in a group or a fixed kind (F2: tickets, moderation words, a store's
+# verification and her data copy now tell her outside the app too, by her choices).
+OUTSIDE = bell_only_kinds()
 
 
 def test_every_documented_kind_has_a_group_or_is_outside_on_purpose():
@@ -203,7 +187,8 @@ def test_every_documented_kind_has_a_group_or_is_outside_on_purpose():
 def test_a_parcel_not_picked_up_is_orders_for_a_buyer_and_returns_for_a_store():
     assert groups_for_kind("order.not_picked_up") == {"buyer": "orders", "store": "returns"}
     assert groups_for_kind("message.new") == {"buyer": "msgs", "store": "msgs"}
-    assert groups_for_kind("ticket.answered") == {}
+    assert groups_for_kind("ticket.answered") == {"buyer": "msgs"}
+    assert groups_for_kind("claim.turn_overdue") == {}
 
 
 def test_the_job_type_matches_the_worker_function():
@@ -519,10 +504,10 @@ async def test_email_goes_only_to_a_confirmed_address(session, signup):
 
 async def test_a_kind_outside_every_group_keeps_the_old_behaviour(session, signup):
     _, user = await account(session, signup, confirmed=True)
-    await tell(session, user, "ticket.answered", {"ticket_id": "t"})
+    await tell(session, user, "claim.turn_overdue", {"claim_id": "c"})
     assert len(await bell(session, user)) == 1
     assert await jobs_of(session, user) == []
-    plan = await plan_for(session, user.id, "ticket.answered")
+    plan = await plan_for(session, user.id, "claim.turn_overdue")
     assert (plan.app, plan.external, plan.run_after, plan.group) == (True, (), None, None)
     # an unknown kind too, and nobody
     await tell(session, user, "something.new", {})

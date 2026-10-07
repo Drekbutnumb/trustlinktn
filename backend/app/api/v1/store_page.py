@@ -25,9 +25,10 @@ import uuid
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from app.api.deps import AppSettings, CurrentUser, DbSession, OptionalUser, RedisDep
+from app.api.v1.community_schemas import get_presenter
 from app.api.v1.public_disputes import CURSOR, DisputePageOut
 from app.api.v1.store_page_schemas import (
     BusinessPhoneShownOut,
@@ -39,6 +40,7 @@ from app.api.v1.store_page_schemas import (
     StoreSlugOut,
 )
 from app.models.users import User
+from app.services.community.present import Presenter
 from app.services.store_analysis.views import Viewer
 from app.services.store_page.catalogue import StoreCatalogue
 from app.services.store_page.common import find_page_store, find_public_store, profile_ids_of
@@ -49,6 +51,7 @@ from app.services.store_page.phone import show_business_phone
 from app.services.store_page.reviews import reviews_page
 
 router = APIRouter(prefix="/api/v1", tags=["store page"])
+Pres = Annotated[Presenter, Depends(get_presenter)]  # short-lived picture links
 
 SLUG = Path(
     min_length=1, max_length=80, description="the store's short name", examples=["chic-store"]
@@ -209,6 +212,8 @@ async def list_store_products(
 )
 async def list_store_reviews(
     session: DbSession,
+    viewer: OptionalUser,
+    pres: Pres,
     slug: str = SLUG,
     cursor: Annotated[str | None, Query(max_length=200, description="next_cursor")] = None,
     limit: Limit = None,
@@ -216,12 +221,20 @@ async def list_store_reviews(
     """Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt
     a moderator checked), newest first, with the store's single answer (it can never delete a
     review). `summary`: "comme sur la photo" and how it went (counts of finished orders whose
-    answers are shown) and the ratings' average. Each review shows its author's nickname.
+    answers are shown) and the ratings' average, spread and "comme annoncé" answers. Each review
+    shows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,
+    photos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,
+    `viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).
 
     Errors: `404 store_not_found`, `422 invalid_cursor`."""
     store = await find_public_store(session, slug=slug)
     return await reviews_page(
-        session, await profile_ids_of(session, store.profile), cursor=cursor, limit=limit
+        session,
+        await profile_ids_of(session, store.profile),
+        cursor=cursor,
+        limit=limit,
+        viewer=viewer,
+        presenter=pres,
     )
 
 

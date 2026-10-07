@@ -317,6 +317,10 @@ function DisputeRow({
           {claim.type ? types(claim.type as never) : t("untyped")}
           <span>·</span>
           {row.mine ? t("byMe") : t("aboutMe")}
+          {row.mine && claim.target?.name ? (
+            // who it is about: a store or a company (a person is never named in a list)
+            <strong className="text-text">· {claim.target.name}</strong>
+          ) : null}
           {claim.case_number ? <span className="font-mono">· {claim.case_number}</span> : null}
           <span className="flex-1" />
           {due ? (
