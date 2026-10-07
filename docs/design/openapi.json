@@ -13066,7 +13066,7 @@
      "moderation: claims"
     ],
     "summary": "Open a claim case",
-    "description": "Moderator or admin (not a party to the claim). The full case: every entry (hidden\nones and staff notes too) with its evidence, the reporter's record, the target, the\nlinked claims, label words, the AI evidence checks (facts, never a verdict) and the\nfast-track state. Opening a claim waiting for review assigns it to you for a while\n(setting `moderation_assignment_minutes`).\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409\nassigned_to_other` (another moderator is on it).",
+    "description": "Moderator or admin (not a party to the claim). The full case: every entry (hidden\nones and staff notes too) with its evidence, the reporter's record, the target, the\nlinked claims, label words, the AI evidence checks (facts, never a verdict), the\nfast-track state and the reasoning brief (`ai_brief`: facts with their entry / file ids,\nquestions you may ask; refreshed with the external AI when the checks run). Opening a\nclaim waiting for review assigns it to you for a while (setting\n`moderation_assignment_minutes`).\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409\nassigned_to_other` (another moderator is on it).",
     "operationId": "openClaimCase",
     "security": [
      {
@@ -13470,7 +13470,7 @@
      "moderation: claims"
     ],
     "summary": "Re-run the AI evidence checks",
-    "description": "Moderator or admin (not a party). Runs the automatic evidence checks again (e.g.\nevidence processed after the automatic run) and returns them. Facts about the\nevidence, never a verdict; never fast-tracks (you are reviewing it). Audited.\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400\nai_disabled` (the AI module is turned off).",
+    "description": "Moderator or admin (not a party). Runs the automatic evidence checks again (e.g.\nevidence processed after the automatic run) and returns them. Facts about the\nevidence, never a verdict; never fast-tracks (you are reviewing it). Also proposes the\nname boxes of new screenshots and refreshes the reasoning brief (the external AI when one\nanswers): open the case again to read it. Audited.\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400\nai_disabled` (the AI module is turned off).",
     "operationId": "rerunClaimAiChecks",
     "security": [
      {
@@ -37620,6 +37620,171 @@
     "title": "BoxIn",
     "description": "A box to blur, in the image's pixels (`width` x `height` of the review)."
    },
+   "BriefCheckOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "passed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passed",
+      "description": "null = could not run"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "evidence_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Ids"
+     },
+     "weight": {
+      "type": "number",
+      "title": "Weight"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "passed",
+     "detail",
+     "evidence_ids",
+     "weight"
+    ],
+    "title": "BriefCheckOut"
+   },
+   "BriefEvidenceOut": {
+    "properties": {
+     "evidence_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Evidence Id"
+     },
+     "number": {
+      "type": "integer",
+      "title": "Number",
+      "description": "\"file N\" in the brief's texts (order of the thread)"
+     },
+     "entry_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Entry Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "claimant",
+       "respondent"
+      ],
+      "title": "Side"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "kind_label": {
+      "type": "string",
+      "title": "Kind Label"
+     },
+     "media": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "pdf",
+       "file"
+      ],
+      "title": "Media"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "read",
+       "no_text",
+       "pending",
+       "failed",
+       "not_read"
+      ],
+      "title": "Status"
+     },
+     "read_by": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Read By",
+      "description": "who read it, e.g. \"ocr/rapid\", \"gemini/<model>\""
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description",
+      "description": "the vision model's neutral description, if any"
+     },
+     "shows": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Shows"
+     },
+     "does_not_show": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Does Not Show"
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Notes",
+      "description": "signs about the file itself: the same file elsewhere, edit signs (signs, never a proof)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_id",
+     "number",
+     "entry_id",
+     "side",
+     "kind",
+     "kind_label",
+     "media",
+     "status",
+     "read_by",
+     "description",
+     "shows",
+     "does_not_show",
+     "notes"
+    ],
+    "title": "BriefEvidenceOut",
+    "description": "What one file shows and does not show (the file itself is the source of truth)."
+   },
    "BriefFactsOut": {
     "properties": {
      "public_disputes": {
@@ -37645,6 +37810,196 @@
      "unanswered"
     ],
     "title": "BriefFactsOut"
+   },
+   "BriefItemOut": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "plain English for the moderator (word it from `code`)"
+     },
+     "cites": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cites",
+      "description": "\"entry:<id>\" | \"evidence:<id>\""
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "stable code for the screen's own wording (e.g. amount_differs, ask_target, required_kind; ai_* for the external AI's verified items)"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "the values `text` is built from"
+     },
+     "by": {
+      "type": "string",
+      "enum": [
+       "rules",
+       "ai"
+      ],
+      "title": "By",
+      "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "cites",
+     "code",
+     "by"
+    ],
+    "title": "BriefItemOut",
+    "description": "One fact of the reasoning brief, with the entries / files it comes from."
+   },
+   "BriefQuestionOut": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "plain English for the moderator (word it from `code`)"
+     },
+     "cites": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cites",
+      "description": "\"entry:<id>\" | \"evidence:<id>\""
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "stable code for the screen's own wording (e.g. amount_differs, ask_target, required_kind; ai_* for the external AI's verified items)"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "the values `text` is built from"
+     },
+     "by": {
+      "type": "string",
+      "enum": [
+       "rules",
+       "ai"
+      ],
+      "title": "By",
+      "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     },
+     "to": {
+      "type": "string",
+      "enum": [
+       "claimant",
+       "respondent"
+      ],
+      "title": "To",
+      "description": "who the question is for"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "cites",
+     "code",
+     "by",
+     "to"
+    ],
+    "title": "BriefQuestionOut"
+   },
+   "BriefSideOut": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "claimant",
+       "respondent"
+      ],
+      "title": "Role"
+     },
+     "present": {
+      "type": "boolean",
+      "title": "Present"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "summary_by": {
+      "type": "string",
+      "enum": [
+       "rules",
+       "ai"
+      ],
+      "title": "Summary By"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Facts"
+     },
+     "entry_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Entry Ids"
+     },
+     "languages": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Languages",
+      "description": "ar | derja | fr | en, as detected in its texts"
+     },
+     "plain_reading": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plain Reading",
+      "description": "Derja / Arabizi / Arabic texts: the normaliser's plain reading (not a translation); null otherwise"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role",
+     "present",
+     "summary",
+     "summary_by",
+     "facts",
+     "entry_ids",
+     "languages",
+     "plain_reading"
+    ],
+    "title": "BriefSideOut",
+    "description": "What one side says (its entries), facts first."
    },
    "BriefStoreOut": {
     "properties": {
@@ -37710,6 +38065,73 @@
      "verification_kind"
     ],
     "title": "BriefStoreOut"
+   },
+   "BriefTimelineOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "title": "At",
+      "description": "ISO date or date-time (Tunis)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "incident",
+       "story",
+       "entry",
+       "evidence_date",
+       "milestone",
+       "deadline"
+      ],
+      "title": "Kind"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "cites": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cites"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "kind",
+     "text",
+     "cites"
+    ],
+    "title": "BriefTimelineOut"
+   },
+   "BriefVerificationOut": {
+    "properties": {
+     "kept": {
+      "type": "integer",
+      "title": "Kept"
+     },
+     "dropped": {
+      "type": "integer",
+      "title": "Dropped"
+     },
+     "reasons": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Reasons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kept",
+     "dropped",
+     "reasons"
+    ],
+    "title": "BriefVerificationOut",
+    "description": "The verification pass on the external AI's answer: items kept, items dropped and why\n(no valid citation, an amount / date / handle not in what it cites, a phone number, a label\nor verdict word)."
    },
    "BriefingOut": {
     "properties": {
@@ -38351,6 +38773,17 @@
      "suggested_target_confirmed": {
       "type": "boolean",
       "title": "Suggested Target Confirmed"
+     },
+     "ai_brief": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClaimBriefOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the reasoning brief (what each side says, what each file shows, the checks, differences, timeline, what is missing, questions); null when the AI module is off"
      }
     },
     "type": "object",
@@ -38753,6 +39186,167 @@
     ],
     "title": "CheckStoreOut",
     "description": "A store as the checks show it. Public facts about the store, never its owner."
+   },
+   "ClaimBriefOut": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "teacher",
+       "rules"
+      ],
+      "title": "Engine"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "generated_at": {
+      "type": "string",
+      "title": "Generated At"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "summary_by": {
+      "type": "string",
+      "enum": [
+       "rules",
+       "ai"
+      ],
+      "title": "Summary By"
+     },
+     "claimant": {
+      "$ref": "#/components/schemas/BriefSideOut"
+     },
+     "respondent": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BriefSideOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null: the other side has not written"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/BriefEvidenceOut"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/BriefCheckOut"
+      },
+      "type": "array",
+      "title": "Checks",
+      "description": "every automatic check, passed or not"
+     },
+     "checks_evaluated_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checks Evaluated At"
+     },
+     "differences": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Differences",
+      "description": "facts that don't match between the claim, the two sides and the files"
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/BriefTimelineOut"
+      },
+      "type": "array",
+      "title": "Timeline"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/BriefItemOut"
+      },
+      "type": "array",
+      "title": "Missing"
+     },
+     "questions": {
+      "items": {
+       "$ref": "#/components/schemas/BriefQuestionOut"
+      },
+      "type": "array",
+      "title": "Questions",
+      "description": "questions you may ask, neutral"
+     },
+     "verification": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BriefVerificationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "external_outdated": {
+      "type": "boolean",
+      "title": "External Outdated",
+      "description": "the external AI's brief predates a newer entry or file: re-run the checks (`rerunClaimAiChecks`) to refresh it"
+     },
+     "refreshed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refreshed At",
+      "description": "when the external AI was last asked"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "engine",
+     "model",
+     "generated_at",
+     "summary",
+     "summary_by",
+     "claimant",
+     "respondent",
+     "evidence",
+     "checks",
+     "checks_evaluated_at",
+     "differences",
+     "timeline",
+     "missing",
+     "questions",
+     "verification",
+     "external_outdated",
+     "refreshed_at",
+     "notice"
+    ],
+    "title": "ClaimBriefOut",
+    "description": "The reasoning brief for the moderator (services/ai/brief.py): facts with their entry /\nfile ids, never a verdict. engine rules = built from the checks, the text read and the\nclassification (no external AI, the demo's case); teacher = the external AI's verified parts\nmerged in (`by: \"ai\"` items)."
    },
    "ClaimCountsOut": {
     "properties": {
@@ -64162,7 +64756,8 @@
          "phone",
          "email",
          "handle",
-         "address"
+         "address",
+         "name"
         ]
        },
        {
@@ -64170,7 +64765,7 @@
        }
       ],
       "title": "Label",
-      "description": "what the words of the screenshot show, for a box they proposed (`source` `ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes"
+      "description": "what the words of the screenshot show, for a box they proposed: a phone number, an e-mail, a @handle or an address line (`source` `ocr`), or a person's name (`source` `ai`, proposed once the claim is filed); null for the other boxes"
      },
      "x": {
       "type": "integer",

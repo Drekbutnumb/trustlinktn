@@ -4609,9 +4609,11 @@ export interface paths {
          * Open a claim case
          * @description Moderator or admin (not a party to the claim). The full case: every entry (hidden
          *     ones and staff notes too) with its evidence, the reporter's record, the target, the
-         *     linked claims, label words, the AI evidence checks (facts, never a verdict) and the
-         *     fast-track state. Opening a claim waiting for review assigns it to you for a while
-         *     (setting `moderation_assignment_minutes`).
+         *     linked claims, label words, the AI evidence checks (facts, never a verdict), the
+         *     fast-track state and the reasoning brief (`ai_brief`: facts with their entry / file ids,
+         *     questions you may ask; refreshed with the external AI when the checks run). Opening a
+         *     claim waiting for review assigns it to you for a while (setting
+         *     `moderation_assignment_minutes`).
          *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409
          *     assigned_to_other` (another moderator is on it).
@@ -4766,7 +4768,9 @@ export interface paths {
          * Re-run the AI evidence checks
          * @description Moderator or admin (not a party). Runs the automatic evidence checks again (e.g.
          *     evidence processed after the automatic run) and returns them. Facts about the
-         *     evidence, never a verdict; never fast-tracks (you are reviewing it). Audited.
+         *     evidence, never a verdict; never fast-tracks (you are reviewing it). Also proposes the
+         *     name boxes of new screenshots and refreshes the reasoning brief (the external AI when one
+         *     answers): open the case again to read it. Audited.
          *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     ai_disabled` (the AI module is turned off).
@@ -13027,6 +13031,83 @@ export interface components {
              */
             h: number;
         };
+        /** BriefCheckOut */
+        BriefCheckOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Passed
+             * @description null = could not run
+             */
+            passed: boolean | null;
+            /** Detail */
+            detail: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * BriefEvidenceOut
+         * @description What one file shows and does not show (the file itself is the source of truth).
+         */
+        BriefEvidenceOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /**
+             * Number
+             * @description "file N" in the brief's texts (order of the thread)
+             */
+            number: number;
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "claimant" | "respondent";
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /**
+             * Media
+             * @enum {string}
+             */
+            media: "image" | "video" | "pdf" | "file";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "read" | "no_text" | "pending" | "failed" | "not_read";
+            /**
+             * Read By
+             * @description who read it, e.g. "ocr/rapid", "gemini/<model>"
+             */
+            read_by: string[];
+            /**
+             * Description
+             * @description the vision model's neutral description, if any
+             */
+            description: string | null;
+            /** Shows */
+            shows: components["schemas"]["BriefItemOut"][];
+            /** Does Not Show */
+            does_not_show: components["schemas"]["BriefItemOut"][];
+            /**
+             * Notes
+             * @description signs about the file itself: the same file elsewhere, edit signs (signs, never a proof)
+             */
+            notes: components["schemas"]["BriefItemOut"][];
+        };
         /** BriefFactsOut */
         BriefFactsOut: {
             /**
@@ -13044,6 +13125,111 @@ export interface components {
              * @description no answer from the store yet
              */
             unanswered: number;
+        };
+        /**
+         * BriefItemOut
+         * @description One fact of the reasoning brief, with the entries / files it comes from.
+         */
+        BriefItemOut: {
+            /**
+             * Text
+             * @description plain English for the moderator (word it from `code`)
+             */
+            text: string;
+            /**
+             * Cites
+             * @description "entry:<id>" | "evidence:<id>"
+             */
+            cites: string[];
+            /**
+             * Code
+             * @description stable code for the screen's own wording (e.g. amount_differs, ask_target, required_kind; ai_* for the external AI's verified items)
+             */
+            code: string | null;
+            /**
+             * Params
+             * @description the values `text` is built from
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * By
+             * @description rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass
+             * @enum {string}
+             */
+            by: "rules" | "ai";
+        };
+        /** BriefQuestionOut */
+        BriefQuestionOut: {
+            /**
+             * Text
+             * @description plain English for the moderator (word it from `code`)
+             */
+            text: string;
+            /**
+             * Cites
+             * @description "entry:<id>" | "evidence:<id>"
+             */
+            cites: string[];
+            /**
+             * Code
+             * @description stable code for the screen's own wording (e.g. amount_differs, ask_target, required_kind; ai_* for the external AI's verified items)
+             */
+            code: string | null;
+            /**
+             * Params
+             * @description the values `text` is built from
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * By
+             * @description rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass
+             * @enum {string}
+             */
+            by: "rules" | "ai";
+            /**
+             * To
+             * @description who the question is for
+             * @enum {string}
+             */
+            to: "claimant" | "respondent";
+        };
+        /**
+         * BriefSideOut
+         * @description What one side says (its entries), facts first.
+         */
+        BriefSideOut: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "claimant" | "respondent";
+            /** Present */
+            present: boolean;
+            /** Summary */
+            summary: string;
+            /**
+             * Summary By
+             * @enum {string}
+             */
+            summary_by: "rules" | "ai";
+            /** Facts */
+            facts: components["schemas"]["BriefItemOut"][];
+            /** Entry Ids */
+            entry_ids: string[];
+            /**
+             * Languages
+             * @description ar | derja | fr | en, as detected in its texts
+             */
+            languages: string[];
+            /**
+             * Plain Reading
+             * @description Derja / Arabizi / Arabic texts: the normaliser's plain reading (not a translation); null otherwise
+             */
+            plain_reading: string | null;
         };
         /** BriefStoreOut */
         BriefStoreOut: {
@@ -13065,6 +13251,39 @@ export interface components {
              * @description social: "Vérifiée" (a code on its page elsewhere); native: "Vérifiée sur TrustLinkTN" (a store born here)
              */
             verification_kind: ("social" | "native") | null;
+        };
+        /** BriefTimelineOut */
+        BriefTimelineOut: {
+            /**
+             * At
+             * @description ISO date or date-time (Tunis)
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "incident" | "story" | "entry" | "evidence_date" | "milestone" | "deadline";
+            /** Text */
+            text: string;
+            /** Cites */
+            cites: string[];
+        };
+        /**
+         * BriefVerificationOut
+         * @description The verification pass on the external AI's answer: items kept, items dropped and why
+         *     (no valid citation, an amount / date / handle not in what it cites, a phone number, a label
+         *     or verdict word).
+         */
+        BriefVerificationOut: {
+            /** Kept */
+            kept: number;
+            /** Dropped */
+            dropped: number;
+            /** Reasons */
+            reasons: {
+                [key: string]: number;
+            };
         };
         /** BriefingOut */
         BriefingOut: {
@@ -13311,6 +13530,8 @@ export interface components {
             fast_track: components["schemas"]["FastTrackOut"];
             /** Suggested Target Confirmed */
             suggested_target_confirmed: boolean;
+            /** @description the reasoning brief (what each side says, what each file shows, the checks, differences, timeline, what is missing, questions); null when the AI module is off */
+            ai_brief?: components["schemas"]["ClaimBriefOut"] | null;
         };
         /** CategoryCountOut */
         CategoryCountOut: {
@@ -13448,6 +13669,72 @@ export interface components {
              * @description social: "Vérifiée"; native: "Vérifiée sur TrustLinkTN"
              */
             verification_kind: ("social" | "native") | null;
+        };
+        /**
+         * ClaimBriefOut
+         * @description The reasoning brief for the moderator (services/ai/brief.py): facts with their entry /
+         *     file ids, never a verdict. engine rules = built from the checks, the text read and the
+         *     classification (no external AI, the demo's case); teacher = the external AI's verified parts
+         *     merged in (`by: "ai"` items).
+         */
+        ClaimBriefOut: {
+            /** Version */
+            version: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "teacher" | "rules";
+            /** Model */
+            model: string;
+            /** Generated At */
+            generated_at: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Summary By
+             * @enum {string}
+             */
+            summary_by: "rules" | "ai";
+            claimant: components["schemas"]["BriefSideOut"];
+            /** @description null: the other side has not written */
+            respondent: components["schemas"]["BriefSideOut"] | null;
+            /** Evidence */
+            evidence: components["schemas"]["BriefEvidenceOut"][];
+            /**
+             * Checks
+             * @description every automatic check, passed or not
+             */
+            checks: components["schemas"]["BriefCheckOut"][];
+            /** Checks Evaluated At */
+            checks_evaluated_at: string | null;
+            /**
+             * Differences
+             * @description facts that don't match between the claim, the two sides and the files
+             */
+            differences: components["schemas"]["BriefItemOut"][];
+            /** Timeline */
+            timeline: components["schemas"]["BriefTimelineOut"][];
+            /** Missing */
+            missing: components["schemas"]["BriefItemOut"][];
+            /**
+             * Questions
+             * @description questions you may ask, neutral
+             */
+            questions: components["schemas"]["BriefQuestionOut"][];
+            verification: components["schemas"]["BriefVerificationOut"] | null;
+            /**
+             * External Outdated
+             * @description the external AI's brief predates a newer entry or file: re-run the checks (`rerunClaimAiChecks`) to refresh it
+             */
+            external_outdated: boolean;
+            /**
+             * Refreshed At
+             * @description when the external AI was last asked
+             */
+            refreshed_at: string | null;
+            /** Notice */
+            notice: string;
         };
         /**
          * ClaimCountsOut
@@ -23240,9 +23527,9 @@ export interface components {
             kind: string;
             /**
              * Label
-             * @description what the words of the screenshot show, for a box they proposed (`source` `ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes
+             * @description what the words of the screenshot show, for a box they proposed: a phone number, an e-mail, a @handle or an address line (`source` `ocr`), or a person's name (`source` `ai`, proposed once the claim is filed); null for the other boxes
              */
-            label: ("phone" | "email" | "handle" | "address") | null;
+            label: ("phone" | "email" | "handle" | "address" | "name") | null;
             /** X */
             x: number;
             /** Y */

@@ -141,8 +141,7 @@ export const ICONS = {
   /** The padlock of a locked action (the drawing's signed-in lock, a path). */
   padlock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
   /** "Préparer": the set-up station. */
-  wrench:
-    "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
+  wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   /** A product, a price tag. */
   tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01",
   /** "Vérifier un acheteur". */
@@ -152,6 +151,8 @@ export const ICONS = {
   dress: "M9 3h6l-1 4 4 14H6l4-14-1-4z",
   /** "Vérifiée sur TrustLinkTN": the two rings of a store born here. */
   rings: "M5 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+  /** Four squares (a grid layout). */
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z",
   /** Waiting for a moderator (an hour). */
   hour: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
@@ -165,8 +166,7 @@ export const ICONS = {
   /** Store type "Seconde main". */
   cycle: "M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4",
   /** A signed-in link (pages elsewhere). */
-  chain:
-    "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+  chain: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
   /** A picture (cover, logo) in the signed-in drawings. */
   picture: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01",
   /** The delivery van of the signed-in drawings. */

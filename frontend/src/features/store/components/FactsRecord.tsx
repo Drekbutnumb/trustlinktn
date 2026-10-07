@@ -16,8 +16,7 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** The stars of the drawing (filled), and the strength of each line of the 5…1 spread. */
-const STAR = "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z";
+/** The strength of each line of the 5…1 spread. */
 const SPREAD = ["5", "4", "3", "2", "1"] as const;
 const SPREAD_OPACITY = [1, 0.6, 0.38, 0.24, 0.14];
 
@@ -234,9 +233,14 @@ function Stars() {
   return (
     <>
       {[0, 1, 2, 3, 4].map((i) => (
-        <svg key={i} width="15" height="15" viewBox="0 0 24 24" fill="currentColor" className="shrink-0">
-          <path d={STAR} />
-        </svg>
+        <Icon
+          key={i}
+          name="star"
+          size={15}
+          fill="currentColor"
+          strokeWidth={1}
+          className="shrink-0"
+        />
       ))}
     </>
   );

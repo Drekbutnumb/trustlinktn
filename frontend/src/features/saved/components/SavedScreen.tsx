@@ -73,10 +73,13 @@ function Saved() {
     const whole = kind === "all" && !listId && !q;
     const timer = window.setTimeout(
       () =>
-        savedItems({ kind, list: listId, q }, c.signal).then((r) => {
-          setPage(r);
-          if (whole) setEverything(list((r as Any).items));
-        }, () => undefined),
+        savedItems({ kind, list: listId, q }, c.signal).then(
+          (r) => {
+            setPage(r);
+            if (whole) setEverything(list((r as Any).items));
+          },
+          () => undefined,
+        ),
       q ? 250 : 0,
     );
     return () => {
@@ -180,7 +183,10 @@ function Saved() {
             <button
               type="button"
               onClick={() => void removeGone().then(reload, () => undefined)}
-              className={cn(TOOL, "h-8 border-line text-muted hover:border-line-hi hover:text-text")}
+              className={cn(
+                TOOL,
+                "h-8 border-line text-muted hover:border-line-hi hover:text-text",
+              )}
               data-testid="remove-gone"
             >
               {t("since.removeGone")}
@@ -190,7 +196,10 @@ function Saved() {
             <button
               type="button"
               onClick={() => void markSeen().then(reload)}
-              className={cn(TOOL, "h-8 border-line text-muted hover:border-line-hi hover:text-text")}
+              className={cn(
+                TOOL,
+                "h-8 border-line text-muted hover:border-line-hi hover:text-text",
+              )}
               data-testid="mark-seen"
             >
               {t("since.markSeen")}
@@ -261,18 +270,7 @@ function Saved() {
                 data-testid={`saved-layout-${l}`}
               >
                 {l === "grid" ? (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
-                  </svg>
+                  <Icon name="grid" size={14} strokeWidth={2.1} aria-hidden />
                 ) : (
                   <Icon name="list" size={14} />
                 )}
@@ -327,7 +325,7 @@ function Saved() {
               <button
                 type="button"
                 onClick={() => setNewList("")}
-                className="mt-1 ms-0.5 inline-flex h-[30px] w-fit items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13px] font-semibold text-muted hover:bg-panel2 hover:text-text"
+                className="ms-0.5 mt-1 inline-flex h-[30px] w-fit items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13px] font-semibold text-muted hover:bg-panel2 hover:text-text"
               >
                 + {t("lists.new")}
               </button>
@@ -444,8 +442,7 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
       : type === "post"
         ? [
             t("sub.post", {
-              author:
-                str(obj(item.author).display_name) || str(obj(item.author).name) || "",
+              author: str(obj(item.author).display_name) || str(obj(item.author).name) || "",
               community: str(obj(item.community).name),
             }),
           ]
@@ -633,7 +630,7 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
               className={cn(
                 TOOL,
                 it.alert_price
-                  ? "border-step-review border-b-2 text-text"
+                  ? "border-b-2 border-step-review text-text"
                   : "border-line text-muted hover:border-line-hi hover:text-text",
               )}
               data-testid="alert-price"

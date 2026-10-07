@@ -141,6 +141,7 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.checkout,
   ROUTES.orders,
   ROUTES.messages,
+  ROUTES.moderation,
   ROUTES.settings,
   ROUTES.saved,
 ]);

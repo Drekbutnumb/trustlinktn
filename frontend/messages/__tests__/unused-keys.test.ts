@@ -52,11 +52,6 @@ const RESERVED: ReadonlyArray<{ prefix: string; reason: string }> = [
       "one message per backend error code (api map 2.2), read by code when a screen shows an ApiError",
   },
   {
-    prefix: "errors.network",
-    reason:
-      "the message of ApiError.isNetworkError (code network_error), same family as errors.codes",
-  },
-  {
     prefix: "common.status.loading",
     reason:
       "the shared loading line: `loadingLabel` of LoadMore (components/ui/pagination.tsx) and the " +
