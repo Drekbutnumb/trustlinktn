@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useId, type FormEvent } from "react";
 
-import { Icon } from "@/components/ui";
+import { LogoMark } from "@/components/brand";
+import { Icon, Kbd } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import { SAMPLES } from "../data";
@@ -36,8 +37,8 @@ export function SearchBox({
   return (
     <section aria-label={t("aria")}>
       <form onSubmit={submit} className={styles.search}>
-        <span aria-hidden="true" className="flex shrink-0 text-red">
-          <Icon name="link" size={20} strokeWidth={2.2} />
+        <span aria-hidden="true" className="flex shrink-0">
+          <LogoMark size={22} />
         </span>
         <label htmlFor={id} className="sr-only">
           {t("label")}
@@ -62,6 +63,11 @@ export function SearchBox({
           <Icon name="clipboard" size={14} strokeWidth={2.2} />
           {t("paste")}
         </button>
+        {/* the two keys of the box, as drawn */}
+        <span aria-hidden="true" className="flex items-center gap-1.5 max-[640px]:hidden">
+          <Kbd>Ctrl V</Kbd>
+          <Kbd>/</Kbd>
+        </span>
         <button type="submit" aria-disabled={busy || !value.trim()} className={styles.go}>
           {t("check")}
         </button>
