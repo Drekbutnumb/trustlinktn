@@ -76,7 +76,10 @@
         "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}"
       },
       "send": "Envoyer la réclamation",
-      "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées."
+      "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées.",
+      "about": "à propos de {name}",
+      "close": "Fermer : le brouillon reste enregistré",
+      "ready": "{n} sur {of} prêts"
     }
   },
   "ar": {
@@ -156,7 +159,10 @@
         "masking": "{n, plural, =0 {المعلومات الشخصية مُخفاة} one {معلومات شخصية للإخفاء: لقطة واحدة} other {معلومات شخصية للإخفاء: # لقطات}}"
       },
       "send": "إرسال الشكوى",
-      "sendNote": "مشرف يتحقق من الإخفاء أولًا. أدلتك الأصلية تبقى خاصة."
+      "sendNote": "مشرف يتحقق من الإخفاء أولًا. أدلتك الأصلية تبقى خاصة.",
+      "about": "بخصوص {name}",
+      "close": "إغلاق: تبقى المسودة محفوظة",
+      "ready": "{n} من {of} جاهزة"
     }
   },
   "en": {
@@ -236,7 +242,10 @@
         "masking": "{n, plural, =0 {Personal details masked} one {Personal details to mask: # screenshot} other {Personal details to mask: # screenshots}}"
       },
       "send": "Send the claim",
-      "sendNote": "A moderator checks the masking first. Your original evidence stays private."
+      "sendNote": "A moderator checks the masking first. Your original evidence stays private.",
+      "about": "about {name}",
+      "close": "Close: the draft stays saved",
+      "ready": "{n} of {of} ready"
     }
   }
 }

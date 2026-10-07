@@ -3657,7 +3657,10 @@
       "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}"
     },
     "send": "Envoyer la réclamation",
-    "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées."
+    "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées.",
+    "about": "à propos de {name}",
+    "close": "Fermer : le brouillon reste enregistré",
+    "ready": "{n} sur {of} prêts"
   },
   "post": {
     "title": "Discussion",

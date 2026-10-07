@@ -3657,7 +3657,10 @@
       "masking": "{n, plural, =0 {Personal details masked} one {Personal details to mask: # screenshot} other {Personal details to mask: # screenshots}}"
     },
     "send": "Send the claim",
-    "sendNote": "A moderator checks the masking first. Your original evidence stays private."
+    "sendNote": "A moderator checks the masking first. Your original evidence stays private.",
+    "about": "about {name}",
+    "close": "Close: the draft stays saved",
+    "ready": "{n} of {of} ready"
   },
   "post": {
     "title": "Discussion",

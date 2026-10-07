@@ -3,15 +3,16 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { Button, Icon } from "@/components/ui";
 import { AppPage } from "@/features/shell";
-import { useRouter } from "@/i18n";
+import { Link, useRouter } from "@/i18n";
 import { ApiError, lookupStore, type components } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { uploadEvidence } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
-import { disputeHref } from "@/lib/routes";
+import { disputeHref, ROUTES } from "@/lib/routes";
 import { parseTunisianPhone } from "@/lib/scan";
 import { cn } from "@/lib/utils";
 
@@ -247,333 +248,389 @@ function Window() {
     }
   };
 
-  return (
-    <AppPage
-      title={t("title")}
-      titleExtra={saved ? <span className="text-[13px] text-green">● {t("saved")}</span> : null}
+  const okChecks = checks.filter((c) => c.state === "ok").length;
+  return createPortal(
+    <div
+      className="fixed inset-0 z-60 flex items-center justify-center bg-bg/70 p-6 backdrop-blur-[6px] max-[760px]:p-0"
+      onKeyDown={(e) => {
+        // "Ctrl ↵" sends, as drawn
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void send();
+      }}
     >
-      <div
-        className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] gap-5 max-[1180px]:grid-cols-1"
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="claim-title"
+        className="flex max-h-[calc(100vh-48px)] w-[min(1080px,100%)] flex-col overflow-hidden rounded-xl border border-line-hi bg-paper shadow-lg max-[760px]:max-h-screen max-[760px]:rounded-none"
         data-testid="claim-window"
       >
-        <div className="flex flex-col gap-3">
-          {/* 1 · who */}
-          <Step n={1} title={t("who.title")} done={target !== null} summary={target?.label}>
-            <div role="group" aria-label={t("who.aboutAria")} className="flex flex-wrap gap-2">
-              {ABOUT.filter((a) => a !== "buyer" || store).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={about === a}
-                  onClick={() => {
-                    setAbout(a);
-                    setTarget(null);
-                    setTargetInput("");
-                  }}
-                  className={cn(
-                    "h-9 rounded-full border px-3.5 text-[13px] font-bold",
-                    about === a
-                      ? "border-text bg-text text-bg"
-                      : "border-line bg-transparent text-text",
-                  )}
-                >
-                  {t(`who.about.${a}`)}
-                </button>
-              ))}
-            </div>
-            <form
-              className="mt-3 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (targetInput.trim()) void resolveTarget();
-              }}
-            >
-              {about === "company" ? (
-                <select
-                  value={targetInput}
-                  onChange={(e) => setTargetInput(e.target.value)}
-                  aria-label={t("who.company")}
-                  className="h-11 flex-1 rounded-md border border-line bg-input px-3 text-[14px] text-text"
-                >
-                  <option value="">{t("who.pickCompany")}</option>
-                  {carriers.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  value={targetInput}
-                  onChange={(e) => setTargetInput(e.target.value)}
-                  placeholder={t(`who.placeholder.${about}`)}
-                  aria-label={t(`who.placeholder.${about}`)}
-                  className="h-11 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
-                />
-              )}
-              <Button type="submit" variant="secondary" disabled={!targetInput.trim()}>
-                {t("who.confirm")}
-              </Button>
-            </form>
-            <p className="mt-2 mb-0 text-[12.5px] text-muted">{t(`who.note.${about}`)}</p>
-            {openNotice !== null ? (
-              <p
-                className="mt-2 mb-0 rounded-md border border-dashed border-warn-text px-3 py-2 text-[13px] text-warn-text"
-                data-testid="open-notice"
-              >
-                {openNotice ? t("who.openWithCase", { case: openNotice }) : t("who.open")}
-              </p>
-            ) : null}
-          </Step>
-
-          {/* 2 · what happened */}
-          <Step
-            n={2}
-            title={t("story.title")}
-            done={checks[1].state === "ok" && checks[2].state === "ok"}
+        <header className="flex items-center gap-3 border-b border-line2 px-5 py-3.5">
+          <span
+            aria-hidden
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-red text-on-red"
           >
-            <label className="block text-[13.5px]">
-              <strong>{t("story.label")}</strong>{" "}
-              <span className="text-muted">· {t("story.langs")}</span>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value.slice(0, TEXT_MAX))}
-                rows={5}
-                className="mt-1.5 w-full resize-y rounded-md border border-line bg-input p-3 text-[15px] leading-[1.6] text-text"
-              />
-            </label>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[12.5px] text-muted">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={text.trim().length < 10}
-                onClick={async () => {
-                  const out = await helper({
-                    story: text,
-                    direction,
-                    type,
-                    incident_date: incidentDate || null,
-                    amount: amount || null,
-                    evidence_kinds: proofs.map((p) => p.kind),
-                    photos: proofs.filter((p) => p.image).length,
-                  }).catch(() => null);
-                  if (!out) return;
-                  if (!title && out.draft.title) setTitle(out.draft.title);
-                  if (out.draft.text) setText(out.draft.text);
-                  setLabels(out.draft.label_words_found);
-                  setMissing((out.missing ?? []).map((m) => m.code));
+            <Icon name="plus" size={16} strokeWidth={2.6} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <h1 id="claim-title" className="m-0 font-display text-[17px] font-bold">
+              {t("title")}
+            </h1>
+            {target ? (
+              <span className="block truncate text-[12.5px] text-muted">
+                {t("about", { name: target.label })}
+              </span>
+            ) : null}
+          </span>
+          {saved ? <span className="text-[12.5px] text-green">● {t("saved")}</span> : null}
+          <Link
+            href={ROUTES.disputes}
+            aria-label={t("close")}
+            className="grid size-8 place-items-center rounded-md text-muted no-underline hover:text-text"
+            data-testid="claim-close"
+          >
+            <Icon name="close" size={15} />
+          </Link>
+        </header>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,420px)] overflow-y-auto max-[1000px]:grid-cols-1">
+          <div className="flex flex-col gap-3 p-4">
+            {/* 1 · who */}
+            <Step n={1} title={t("who.title")} done={target !== null} summary={target?.label}>
+              <div role="group" aria-label={t("who.aboutAria")} className="flex flex-wrap gap-2">
+                {ABOUT.filter((a) => a !== "buyer" || store).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    aria-pressed={about === a}
+                    onClick={() => {
+                      setAbout(a);
+                      setTarget(null);
+                      setTargetInput("");
+                    }}
+                    className={cn(
+                      "h-9 rounded-full border px-3.5 text-[13px] font-bold",
+                      about === a
+                        ? "border-text bg-text text-bg"
+                        : "border-line bg-transparent text-text",
+                    )}
+                  >
+                    {t(`who.about.${a}`)}
+                  </button>
+                ))}
+              </div>
+              <form
+                className="mt-3 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (targetInput.trim()) void resolveTarget();
                 }}
               >
-                <Icon name="sparkles" size={14} strokeWidth={2.2} />
-                {t("story.helper")}
-              </Button>
-              <span className="flex-1">{t("story.helperNote")}</span>
-              <span className="font-mono">
-                {text.length} / {TEXT_MAX}
-              </span>
-            </div>
-            {numbers.length > 0 ? (
-              <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
-                {t("story.willMask")}
-                {numbers.map((n) => (
-                  <span
-                    key={n}
-                    className="rounded-xs border border-dashed border-warn-text px-1.5 font-mono text-warn-text"
+                {about === "company" ? (
+                  <select
+                    value={targetInput}
+                    onChange={(e) => setTargetInput(e.target.value)}
+                    aria-label={t("who.company")}
+                    className="h-11 flex-1 rounded-md border border-line bg-input px-3 text-[14px] text-text"
                   >
-                    {n}
-                  </span>
-                ))}
-              </p>
-            ) : null}
-            {labels.length > 0 ? (
-              <p className="mt-2 mb-0 text-[12.5px] text-red-text">
-                {t("story.labels", { words: labels.join(", ") })}
-              </p>
-            ) : null}
-            {missing.length > 0 ? (
-              <p className="mt-2 mb-0 text-[12.5px] text-muted">
-                {t("story.missing", { n: missing.length })}
-              </p>
-            ) : null}
-            <label className="mt-3 block text-[13.5px]">
-              <strong>{t("story.titleLabel")}</strong>{" "}
-              <span className="text-muted">· {t("story.titleHint")}</span>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value.slice(0, 120))}
-                placeholder={t("story.titlePh")}
-                className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 text-[15px] text-text"
-              />
-            </label>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <label className="block text-[13.5px]">
-                <strong>{t("story.date")}</strong>
-                <input
-                  type="date"
-                  value={incidentDate}
-                  max={today}
-                  onChange={(e) => setIncidentDate(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
-                />
-              </label>
-              <label className="block text-[13.5px]">
-                <strong>{t("story.amount")}</strong>{" "}
-                <span className="text-muted">· {t("story.optional")}</span>
-                <input
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) =>
-                    setAmount(e.target.value.replace(/[^\d.,]/g, "").replace(",", "."))
-                  }
-                  placeholder="0"
-                  className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
-                />
-              </label>
-            </div>
-            {claimTypes.length > 0 ? (
-              <div className="mt-3 text-[13.5px]">
-                <strong>{t("story.type")}</strong>{" "}
-                <span className="text-muted">· {t("story.typeHint")}</span>
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {claimTypes.map((ty) => (
-                    <button
-                      key={ty.code}
-                      type="button"
-                      aria-pressed={type === ty.code}
-                      onClick={() => setType(type === ty.code ? null : ty.code)}
-                      className={cn(
-                        "h-8 rounded-full border px-3 text-[12.5px] font-bold",
-                        type === ty.code
-                          ? "border-text bg-text text-bg"
-                          : "border-line bg-transparent text-text",
-                      )}
-                    >
-                      <TypeLabel code={ty.code} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </Step>
-
-          {/* 3 · proofs */}
-          <Step
-            n={3}
-            title={t("proofs.title")}
-            done={checks[5].state === "ok"}
-            summary={t("proofs.summary", { n: proofs.length })}
-          >
-            <p className="m-0 text-[13px] text-muted">{t("proofs.note", { n: minPhotos })}</p>
-            <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
-              {proofs.map((p, i) => (
-                <li
-                  key={p.id}
-                  className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[13px]"
+                    <option value="">{t("who.pickCompany")}</option>
+                    {carriers.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={targetInput}
+                    onChange={(e) => setTargetInput(e.target.value)}
+                    placeholder={t(`who.placeholder.${about}`)}
+                    aria-label={t(`who.placeholder.${about}`)}
+                    className="h-11 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
+                  />
+                )}
+                <Button type="submit" variant="secondary" disabled={!targetInput.trim()}>
+                  {t("who.confirm")}
+                </Button>
+              </form>
+              <p className="mt-2 mb-0 text-[12.5px] text-muted">{t(`who.note.${about}`)}</p>
+              {openNotice !== null ? (
+                <p
+                  className="mt-2 mb-0 rounded-md border border-dashed border-warn-text px-3 py-2 text-[13px] text-warn-text"
+                  data-testid="open-notice"
                 >
-                  <span className="font-mono text-[12px] font-bold">P{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  {p.toMask && !p.masked ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={async () => {
-                        await setMasks(p.id, p.boxes).catch(() => undefined);
-                        setProofs((prev) =>
-                          prev.map((x) => (x.id === p.id ? { ...x, masked: true } : x)),
-                        );
-                      }}
-                    >
-                      {t("proofs.mask")}
-                    </Button>
-                  ) : p.masked ? (
-                    <span className="text-green">{t("proofs.masked")}</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <label className="mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-dashed border-line-hi px-3.5 text-[13.5px] font-bold">
-              <Icon name="plus" size={14} strokeWidth={2.4} />
-              {t("proofs.add")}
-              <input
-                type="file"
-                accept="image/*,application/pdf,video/*"
-                multiple
-                className="sr-only"
-                onChange={(e) => void addFiles(e.target.files)}
-              />
-            </label>
-          </Step>
-        </div>
+                  {openNotice ? t("who.openWithCase", { case: openNotice }) : t("who.open")}
+                </p>
+              ) : null}
+            </Step>
 
-        {/* the public card as it will look, and the checklist */}
-        <aside className="flex flex-col gap-3">
-          <div
-            className="rounded-xl border border-dashed border-line-hi bg-panel p-4"
-            data-testid="claim-preview"
-          >
-            <div className="font-mono text-[11px] font-semibold tracking-[0.14em] text-faint">
-              {t("preview.k")}
-            </div>
-            <strong className="mt-2 block text-[15px]">
-              {target?.label ?? t("preview.noTarget")}
-            </strong>
-            <span className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-hi px-2 text-[12px] font-bold text-muted">
-              <Icon name="clock" size={12} strokeWidth={2.4} />
-              {t("preview.state")}
-            </span>
-            <p className="mt-2 mb-0 text-[13px] text-buyer">{t("preview.buyer")}</p>
-            <strong className="mt-1 block text-[16px]">{title || "—"}</strong>
-            <p className="mt-1 mb-0 line-clamp-4 text-[13.5px] text-text-soft">
-              {numbers.reduce((acc, n) => acc.split(n).join("•••"), text) || "…"}
-            </p>
-            <p className="mt-2 mb-0 text-[12px] text-muted">{t("preview.foot")}</p>
-          </div>
-          <div className="rounded-xl border border-line bg-panel p-4" data-testid="claim-checklist">
-            <div className="font-mono text-[11px] font-semibold tracking-[0.14em] text-faint">
-              {t("checks.k", {
-                n: checks.filter((c) => c.state === "ok").length,
-                of: checks.length,
-              })}
-            </div>
-            <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
-              {checks.map((c) => (
-                <li key={c.key} className="flex items-center gap-2 text-[13.5px]">
-                  <span
-                    className={
-                      c.state === "ok"
-                        ? "text-green"
-                        : c.state === "warn"
-                          ? "text-warn-text"
-                          : "text-faint"
+            {/* 2 · what happened */}
+            <Step
+              n={2}
+              title={t("story.title")}
+              done={checks[1].state === "ok" && checks[2].state === "ok"}
+            >
+              <label className="block text-[13.5px]">
+                <strong>{t("story.label")}</strong>{" "}
+                <span className="text-muted">· {t("story.langs")}</span>
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value.slice(0, TEXT_MAX))}
+                  rows={5}
+                  className="mt-1.5 w-full resize-y rounded-md border border-line bg-input p-3 text-[15px] leading-[1.6] text-text"
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-[12.5px] text-muted">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={text.trim().length < 10}
+                  onClick={async () => {
+                    const out = await helper({
+                      story: text,
+                      direction,
+                      type,
+                      incident_date: incidentDate || null,
+                      amount: amount || null,
+                      evidence_kinds: proofs.map((p) => p.kind),
+                      photos: proofs.filter((p) => p.image).length,
+                    }).catch(() => null);
+                    if (!out) return;
+                    if (!title && out.draft.title) setTitle(out.draft.title);
+                    if (out.draft.text) setText(out.draft.text);
+                    setLabels(out.draft.label_words_found);
+                    setMissing((out.missing ?? []).map((m) => m.code));
+                  }}
+                >
+                  <Icon name="sparkles" size={14} strokeWidth={2.2} />
+                  {t("story.helper")}
+                </Button>
+                <span className="flex-1">{t("story.helperNote")}</span>
+                <span className="font-mono">
+                  {text.length} / {TEXT_MAX}
+                </span>
+              </div>
+              {numbers.length > 0 ? (
+                <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+                  {t("story.willMask")}
+                  {numbers.map((n) => (
+                    <span
+                      key={n}
+                      className="rounded-xs border border-dashed border-warn-text px-1.5 font-mono text-warn-text"
+                    >
+                      {n}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+              {labels.length > 0 ? (
+                <p className="mt-2 mb-0 text-[12.5px] text-red-text">
+                  {t("story.labels", { words: labels.join(", ") })}
+                </p>
+              ) : null}
+              {missing.length > 0 ? (
+                <p className="mt-2 mb-0 text-[12.5px] text-muted">
+                  {t("story.missing", { n: missing.length })}
+                </p>
+              ) : null}
+              <label className="mt-3 block text-[13.5px]">
+                <strong>{t("story.titleLabel")}</strong>{" "}
+                <span className="text-muted">· {t("story.titleHint")}</span>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value.slice(0, 120))}
+                  placeholder={t("story.titlePh")}
+                  className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 text-[15px] text-text"
+                />
+              </label>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <label className="block text-[13.5px]">
+                  <strong>{t("story.date")}</strong>
+                  <input
+                    type="date"
+                    value={incidentDate}
+                    max={today}
+                    onChange={(e) => setIncidentDate(e.target.value)}
+                    className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
+                  />
+                </label>
+                <label className="block text-[13.5px]">
+                  <strong>{t("story.amount")}</strong>{" "}
+                  <span className="text-muted">· {t("story.optional")}</span>
+                  <input
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(e) =>
+                      setAmount(e.target.value.replace(/[^\d.,]/g, "").replace(",", "."))
                     }
+                    placeholder="0"
+                    className="mt-1.5 h-11 w-full rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
+                  />
+                </label>
+              </div>
+              {claimTypes.length > 0 ? (
+                <div className="mt-3 text-[13.5px]">
+                  <strong>{t("story.type")}</strong>{" "}
+                  <span className="text-muted">· {t("story.typeHint")}</span>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    {claimTypes.map((ty) => (
+                      <button
+                        key={ty.code}
+                        type="button"
+                        aria-pressed={type === ty.code}
+                        onClick={() => setType(type === ty.code ? null : ty.code)}
+                        className={cn(
+                          "h-8 rounded-full border px-3 text-[12.5px] font-bold",
+                          type === ty.code
+                            ? "border-text bg-text text-bg"
+                            : "border-line bg-transparent text-text",
+                        )}
+                      >
+                        <TypeLabel code={ty.code} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </Step>
+
+            {/* 3 · proofs */}
+            <Step
+              n={3}
+              title={t("proofs.title")}
+              done={checks[5].state === "ok"}
+              summary={t("proofs.summary", { n: proofs.length })}
+            >
+              <p className="m-0 text-[13px] text-muted">{t("proofs.note", { n: minPhotos })}</p>
+              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+                {proofs.map((p, i) => (
+                  <li
+                    key={p.id}
+                    className="flex flex-wrap items-center gap-3 rounded-md border border-line px-3 py-2 text-[13px]"
                   >
-                    {c.state === "ok" ? "✓" : c.state === "warn" ? "!" : "·"}
-                  </span>
-                  <span className={c.state === "ok" ? "" : "font-bold"}>
-                    {t(`checks.${c.key}`, { n: c.n ?? 0 })}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                    <span className="font-mono text-[12px] font-bold">P{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    {p.toMask && !p.masked ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          await setMasks(p.id, p.boxes).catch(() => undefined);
+                          setProofs((prev) =>
+                            prev.map((x) => (x.id === p.id ? { ...x, masked: true } : x)),
+                          );
+                        }}
+                      >
+                        {t("proofs.mask")}
+                      </Button>
+                    ) : p.masked ? (
+                      <span className="text-green">{t("proofs.masked")}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <label className="mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-dashed border-line-hi px-3.5 text-[13.5px] font-bold">
+                <Icon name="plus" size={14} strokeWidth={2.4} />
+                {t("proofs.add")}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf,video/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => void addFiles(e.target.files)}
+                />
+              </label>
+            </Step>
           </div>
+
+          {/* the public card as it will look, and the checklist */}
+          <aside className="flex flex-col gap-3 border-s border-line2 bg-input/40 p-4 max-[1000px]:border-s-0 max-[1000px]:border-t">
+            <div
+              className="rounded-xl border border-dashed border-line-hi bg-panel p-4"
+              data-testid="claim-preview"
+            >
+              <div className="font-mono text-[11px] font-semibold tracking-[0.14em] text-faint">
+                {t("preview.k")}
+              </div>
+              <strong className="mt-2 block text-[15px]">
+                {target?.label ?? t("preview.noTarget")}
+              </strong>
+              <span className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-hi px-2 text-[12px] font-bold text-muted">
+                <Icon name="clock" size={12} strokeWidth={2.4} />
+                {t("preview.state")}
+              </span>
+              <p className="mt-2 mb-0 text-[13px] text-buyer">{t("preview.buyer")}</p>
+              <strong className="mt-1 block text-[16px]">{title || "—"}</strong>
+              <p className="mt-1 mb-0 line-clamp-4 text-[13.5px] text-text-soft">
+                {numbers.reduce((acc, n) => acc.split(n).join("•••"), text) || "…"}
+              </p>
+              <p className="mt-2 mb-0 text-[12px] text-muted">{t("preview.foot")}</p>
+            </div>
+            <div
+              className="rounded-xl border border-line bg-panel p-4"
+              data-testid="claim-checklist"
+            >
+              <div className="font-mono text-[11px] font-semibold tracking-[0.14em] text-faint">
+                {t("checks.k", {
+                  n: checks.filter((c) => c.state === "ok").length,
+                  of: checks.length,
+                })}
+              </div>
+              <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+                {checks.map((c) => (
+                  <li key={c.key} className="flex items-center gap-2 text-[13.5px]">
+                    <span
+                      className={
+                        c.state === "ok"
+                          ? "text-green"
+                          : c.state === "warn"
+                            ? "text-warn-text"
+                            : "text-faint"
+                      }
+                    >
+                      {c.state === "ok" ? "✓" : c.state === "warn" ? "!" : "·"}
+                    </span>
+                    <span className={c.state === "ok" ? "" : "font-bold"}>
+                      {t(`checks.${c.key}`, { n: c.n ?? 0 })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </aside>
+        </div>
+        <footer className="flex flex-wrap items-center gap-3 border-t border-line2 px-5 py-3">
+          <span aria-hidden className="flex gap-1">
+            {checks.map((c) => (
+              <span
+                key={c.key}
+                className={cn("h-1 w-4 rounded-bar", c.state === "ok" ? "bg-green" : "bg-line-hi")}
+              />
+            ))}
+          </span>
+          <strong className="text-[12.5px]">
+            {t("ready", { n: okChecks, of: checks.length })}
+          </strong>
+          <span className="flex-1" />
           {error ? (
-            <p role="alert" className="m-0 text-[13px] text-red-text">
+            <span role="alert" className="text-[12.5px] text-red-text">
               {error}
-            </p>
-          ) : null}
-          <Button
-            size="lg"
-            disabled={!ready || busy}
-            onClick={() => void send()}
-            data-testid="claim-send"
-          >
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
+              <span aria-hidden className="size-1.5 rounded-full bg-warn-text" />
+              {t("sendNote")}
+            </span>
+          )}
+          <kbd className="rounded-xs border border-line px-1.5 font-mono text-[10.5px] text-muted">
+            Ctrl ↵
+          </kbd>
+          <Button disabled={!ready || busy} onClick={() => void send()} data-testid="claim-send">
             {t("send")}
             <Icon name="arrowRight" size={16} strokeWidth={2.4} />
           </Button>
-          <p className="m-0 text-[12.5px] text-muted">{t("sendNote")}</p>
-        </aside>
-      </div>
-    </AppPage>
+        </footer>
+      </section>
+    </div>,
+    document.body,
   );
 }
 
