@@ -50,6 +50,8 @@ class Image(UUIDPk, CreatedAt, Base):
             postgresql_where=text("source = 'store_photo'"),
         ),
         Index("ix_images_phash", "phash"),
+        # the copied-photo match reads only the rows of one source (bit_count cannot use an index)
+        Index("ix_images_source", "source"),
         Index(
             "ix_images_embedding",
             "embedding",

@@ -62,6 +62,15 @@ class Order(UUIDPk, Timestamps, Base):
         CheckConstraint("total >= 0", name="total"),
         Index("ix_orders_store_created", "store_profile_id", "created_at"),
         Index("ix_orders_buyer", "buyer_identifier_id"),
+        # a buyer's own orders (`mine`: buyer_user_id = X OR buyer_identifier_id = Y), newest first
+        Index("ix_orders_buyer_user_created", "buyer_user_id", text("created_at DESC")),
+        # the bench and the finished-orders facts: delivered orders received in the last days
+        Index(
+            "ix_orders_store_received",
+            "store_profile_id",
+            "buyer_received_at",
+            postgresql_where=text("status = 'delivered' AND buyer_received_at IS NOT NULL"),
+        ),
     )
 
     reference: Mapped[str] = mapped_column(String(16), unique=True)  # e.g. ORD-7F3K9Q
