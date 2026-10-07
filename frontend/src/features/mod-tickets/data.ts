@@ -163,25 +163,36 @@ export function nameIn(names: Record<string, string> | null | undefined, locale:
   return names[locale] || names.fr || Object.values(names)[0] || "";
 }
 
-/** The staff seen in the data (assignees, who moved a status), without me, by nickname. */
-export function staffFrom<P extends { user_id: string; nickname: string }>(
-  people: readonly (P | null | undefined)[],
-  meId: string | null | undefined,
+/** A staff member's roles (`role` of GET /admin/staff), worded `assignDialog.role.<code>`. */
+export const STAFF_ROLES = ["moderator", "admin"] as const;
+
+/**
+ * Who a ticket can be given to, from the staff list (GET /admin/staff, already by name): not me
+ * ("Prendre" does that), not who has it now, not who wrote it (the API refuses them).
+ */
+export function assignable<P extends { id: string }>(
+  staff: readonly P[],
+  skip: { meId?: string | null; assigneeId?: string | null; authorId?: string | null },
 ): P[] {
-  const seen = new Map<string, P>();
-  for (const p of people) {
-    if (p && p.user_id !== meId && !seen.has(p.user_id)) seen.set(p.user_id, p);
-  }
-  return [...seen.values()].sort((a, b) => a.nickname.localeCompare(b.nickname));
+  const out = new Set([skip.meId, skip.assigneeId, skip.authorId].filter(Boolean));
+  return staff.filter((p) => !out.has(p.id));
 }
 
 /** The short form of an id (one rule for every staff page). */
 export { shortId } from "@/lib/ids";
 
-/** Notes the API writes itself (fixed markers, not a moderator's words), worded by this page. */
+/**
+ * Notes the platform writes itself on a status step (`code` of the history step, never a
+ * moderator's words), worded by this page (`systemNotes.<key>`).
+ */
 export const SYSTEM_NOTES: Readonly<Record<string, "firstAnswer">> = {
-  "first answer": "firstAnswer",
+  first_answer: "firstAnswer",
 };
+
+/** The words key of a step's platform note, or null (a moderator's note, or a code not known). */
+export function systemNoteKey(code: string | null | undefined): "firstAnswer" | null {
+  return code ? (SYSTEM_NOTES[code] ?? null) : null;
+}
 
 /** Hours from `from` to `to` (one decimal), null when one is missing. */
 export function hoursBetween(from: string | null, to: string | null): number | null {
@@ -193,11 +204,6 @@ export function hoursBetween(from: string | null, to: string | null): number | n
 export function safeHttp(url: string | null | undefined): string | null {
   if (!url) return null;
   return /^https?:\/\//i.test(url.trim()) ? url.trim() : null;
-}
-
-/** An uuid typed by hand (hand-over to a moderator the queue has not shown yet). */
-export function isUuid(v: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
 }
 
 /* ---------------------------------------------------------------- decisions */

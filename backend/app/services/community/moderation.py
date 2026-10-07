@@ -104,6 +104,16 @@ class QueueItem:
     author_recent_removals: int = 0  # removed by moderators within the removal window
     can_decide: bool = True
     cannot_decide_reason: str | None = None  # own_content
+    # The author deleted it, even if a moderator's removal took it over since: never restored.
+    author_deleted: bool = False
+
+    @property
+    def removed_by(self) -> Literal["author", "moderator"] | None:
+        """author | moderator, for removed content (the author: a delete, or the account's
+        deletion); None when it is not removed."""
+        if self.target.status != "removed":
+            return None
+        return "author" if self.target.removed_by == self.target.author_user_id else "moderator"
 
     @property
     def auto_hidden(self) -> bool:
@@ -484,6 +494,24 @@ class ContentModerationService:
             else {}
         )
         removals = await self._recent_removals(author_ids)
+        # Removals a moderator took over from the author's own delete (the audit keeps that).
+        taken = [
+            str(t.id)
+            for t in targets.values()
+            if t.status == "removed" and t.removed_by not in (None, t.author_user_id)
+        ]
+        taken_over: set[str] = set()
+        if taken:
+            taken_over = set(
+                await self.s.scalars(
+                    select(AuditLog.target_id).where(
+                        AuditLog.action == "content.remove",
+                        AuditLog.target_type.in_(TARGET_TYPES),
+                        AuditLog.target_id.in_(taken),
+                        AuditLog.detail["author_deleted"].as_boolean().is_(True),
+                    )
+                )
+            )
 
         rq = select(ContentReport).where(ContentReport.target_id.in_([tid for _, tid in targets]))
         if report_status:
@@ -540,6 +568,10 @@ class ContentModerationService:
                     author_recent_removals=removals.get(target.author_user_id, 0),
                     can_decide=not own,
                     cannot_decide_reason="own_content" if own else None,
+                    author_deleted=target.status == "removed"
+                    and (
+                        target.removed_by == target.author_user_id or str(target.id) in taken_over
+                    ),
                 )
             )
         return items

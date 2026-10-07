@@ -643,10 +643,24 @@ class WatcherRunOut(_BaseModel):
     findings: int
 
 
+class BriefingItemOut(_BaseModel):
+    """One fact of the rules briefing, for the screen to word (`lines` has it in English)."""
+
+    code: str = _Field(
+        description="alerts_attention | claims_waiting | final_review_waiting | "
+        "content_reports | calm | last_24h"
+    )
+    params: dict[str, _Any] = _Field(
+        default_factory=dict,
+        description="its values: n, kinds, oldest_hours, ai, claims, fast_tracked, posts, comments",
+    )
+
+
 class BriefingOut(_BaseModel):
-    text: str  # short summary, one point per line
+    text: str  # short summary, one point per line (the AI's text is in the asked language)
     engine: str  # external (AI provider) | rules
-    lines: list[str]  # the rules version, line by line (always available)
+    lines: list[str]  # the rules version, line by line, in English (always available)
+    items: list[BriefingItemOut] = _Field(default_factory=list)  # `lines` as codes + values
     stats: dict[str, _Any]  # the numbers behind it
     first_alert_ids: list[_uuid.UUID]  # watcher alerts to look at first
     generated_at: _datetime
@@ -691,15 +705,25 @@ async def watcher_resolve(
 
 
 @router.get("/admin/briefing", response_model=BriefingOut)
-async def admin_briefing(_staff: _WatchStaff, session: _DbSession, redis: _RedisDep) -> BriefingOut:
+async def admin_briefing(
+    _staff: _WatchStaff,
+    session: _DbSession,
+    redis: _RedisDep,
+    language: _Literal["fr", "ar", "en"] | None = _Query(
+        default=None, description="the AI text's language (default: the account's language)"
+    ),
+) -> BriefingOut:
     """Short summary for the admin: what needs attention now, last 24 h in numbers.
-    Written by the external AI provider when available, else by rules."""
-    b = await _watcher.briefing(session, redis)
+    Written by the external AI provider when available (in `language`), else by rules;
+    the rules facts also come as codes + values (`items`) for the screen to word."""
+    lang = language or (_staff.language if _staff.language in ("fr", "ar", "en") else "fr")
+    b = await _watcher.briefing(session, redis, language=lang)
     await session.commit()  # the provider's cache + prediction log
     return BriefingOut(
         text=b.text,
         engine=b.engine,
         lines=b.lines,
+        items=[BriefingItemOut(**item) for item in b.items],
         stats=b.stats,
         first_alert_ids=b.first_alert_ids,
         generated_at=b.generated_at,

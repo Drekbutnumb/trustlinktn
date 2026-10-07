@@ -10,12 +10,16 @@ import {
   FACT_KEYS,
   labelWordsGroup,
   MODEL_LABELS,
+  ALERT_HINTS,
   ALERT_KINDS,
   alertCounts,
+  alertHint,
   alertLinks,
   alertValues,
   ageTone,
+  BRIEF_ITEM_CODES,
   briefLines,
+  briefLinesOf,
   categoryChips,
   CLAIM_CHECKS,
   checksOf,
@@ -27,6 +31,7 @@ import {
   KEY_ACTIONS,
   neighbour,
   nextAfter,
+  NOTE_CODES,
   partOf,
   restOf,
   RESOLVE_REASONS,
@@ -37,6 +42,8 @@ import {
   taskChips,
   TERM_CATEGORIES,
   termStateOf,
+  TRAIN_EVENTS,
+  versionNote,
   type AlertLike,
 } from "../data";
 
@@ -131,7 +138,11 @@ describe("AI outputs", () => {
   });
 
   it("reads checks from a map or a list, in the checks' order", () => {
-    const rows = checksOf({ no_edit_signs: false, target_in_evidence: true, dates_consistent: null });
+    const rows = checksOf({
+      no_edit_signs: false,
+      target_in_evidence: true,
+      dates_consistent: null,
+    });
     expect(rows.map((r) => r.code)).toEqual([
       "target_in_evidence",
       "dates_consistent",
@@ -182,12 +193,63 @@ describe("AI outputs", () => {
   });
 });
 
+describe("a version's note", () => {
+  it("reads the code, the event and the values the API gives", () => {
+    expect(
+      versionNote("activated", {
+        event: "nightly",
+        macro_f1: 0.7612,
+        compared_macro_f1: 0.7598,
+        compared_version: 1,
+      }),
+    ).toEqual({
+      code: "activated",
+      event: "nightly",
+      rawEvent: "nightly",
+      f1: 0.7612,
+      before: 0.7598,
+      version: 1,
+    });
+    expect(versionNote("first_version", { event: "first_use" })).toMatchObject({
+      code: "first_version",
+      event: "first_use",
+      f1: null,
+    });
+  });
+
+  it("keeps an event it has no words for as its code", () => {
+    expect(versionNote("first_version", { event: "test_run" })).toMatchObject({
+      event: null,
+      rawEvent: "test_run",
+    });
+  });
+
+  it("has no words for an unknown code or a comparison without its numbers", () => {
+    expect(versionNote("something_new", {})).toBeNull();
+    expect(versionNote(null, null)).toBeNull();
+    expect(versionNote("kept_inactive", { macro_f1: 0.7 })).toBeNull();
+  });
+
+  it("has words for every code and every event", () => {
+    const note = fr.modAi.models.note as {
+      codes: Record<string, string>;
+      events: Record<string, string>;
+    };
+    for (const c of NOTE_CODES) expect(note.codes[c], c).toBeTruthy();
+    for (const e of TRAIN_EVENTS) expect(note.events[e], e).toBeTruthy();
+  });
+});
+
 describe("watcher", () => {
   it("puts open alerts oldest first and handled ones newest first", () => {
     const items = [
       alert({ id: "new", created_at: "2026-10-07T05:00:00Z" }),
       alert({ id: "old", created_at: "2026-10-06T05:00:00Z" }),
-      alert({ id: "done", created_at: "2026-10-05T05:00:00Z", resolved_at: "2026-10-05T06:00:00Z" }),
+      alert({
+        id: "done",
+        created_at: "2026-10-05T05:00:00Z",
+        resolved_at: "2026-10-05T06:00:00Z",
+      }),
     ];
     expect(sortAlerts(items, "open").map((a) => a.id)).toEqual(["old", "new"]);
     expect(sortAlerts(items, "resolved").map((a) => a.id)).toEqual(["done"]);
@@ -231,6 +293,30 @@ describe("watcher", () => {
       expect(reasons[r]).toBeTruthy();
       expect(reasons[`${r}Short`]).toBeTruthy();
     }
+    const hints = fr.modAi.watcher.hints as Record<string, string>;
+    for (const h of ALERT_HINTS) expect(hints[h.code], h.code).toBeTruthy();
+  });
+
+  it("reads a finding's hint from its code, or from its kind for an older English hint", () => {
+    const command = "uv run arq app.workers.main.WorkerSettings";
+    expect(
+      alertHint(
+        alert({
+          kind: "outbox_stuck",
+          detail: { hint_code: "worker_not_running", hint_params: { command } },
+        }),
+      ),
+    ).toEqual({ code: "worker_not_running", command });
+    expect(
+      alertHint(
+        alert({ kind: "outbox_stuck", detail: { hint: `is the worker running? (${command})` } }),
+      ),
+    ).toEqual({ code: "worker_not_running", command });
+    expect(
+      alertHint(alert({ kind: "outbox_stuck", detail: { hint_code: "new_hint" } })),
+    ).toBeNull();
+    expect(alertHint(alert({ kind: "claim_spike", detail: { hint: "x" } }))).toBeNull();
+    expect(alertHint(alert({ detail: {} }))).toBeNull();
   });
 });
 
@@ -254,6 +340,37 @@ describe("briefing", () => {
     expect(briefLines({}).map((l) => l.key)).toEqual(["calm"]);
     expect(briefLines(null).map((l) => l.key)).toEqual(["calm"]);
   });
+
+  it("words the facts the API counted, as codes, and leaves the last 24 h to the tiles", () => {
+    const lines = briefLinesOf(
+      [
+        { code: "alerts_attention", params: { n: 1, kinds: ["outbox_stuck"] } },
+        { code: "claims_waiting", params: { n: 2, oldest_hours: 21 } },
+        { code: "final_review_waiting", params: { n: 1 } },
+        { code: "content_reports", params: { n: 3, ai: 2 } },
+        { code: "something_new", params: { n: 9 } },
+        { code: "last_24h", params: { claims: 3, fast_tracked: 1, posts: 4, comments: 5 } },
+      ],
+      {},
+    );
+    expect(lines.map((l) => l.key)).toEqual(["alerts", "waitingOld", "finalReview", "reports"]);
+    expect(lines[0]).toMatchObject({ n: 1, kinds: ["outbox_stuck"], section: "watcher" });
+    expect(lines[1]!.extra).toBe(21);
+    expect(lines[3]).toMatchObject({ n: 3, extra: 2 });
+    expect(
+      briefLinesOf([{ code: "claims_waiting", params: { n: 2, oldest_hours: null } }], {}),
+    ).toEqual([{ key: "waiting", n: 2, section: "claims" }]);
+    const calm = briefLinesOf([{ code: "calm" }, { code: "last_24h", params: {} }], {});
+    expect(calm.map((l) => l.key)).toEqual(["calm"]);
+    for (const code of BRIEF_ITEM_CODES)
+      expect(briefLinesOf([{ code, params: { n: 1 } }], {}).length).toBe(1);
+  });
+
+  it("falls back to the numbers when the API gives no codes", () => {
+    const stats = { claims_waiting_review: 2 };
+    expect(briefLinesOf(undefined, stats)).toEqual(briefLines(stats));
+    expect(briefLinesOf([], stats).map((l) => l.key)).toEqual(["waiting"]);
+  });
 });
 
 describe("glossary and router", () => {
@@ -275,9 +392,7 @@ describe("glossary and router", () => {
   it("splits calls between the engines, zeros when nothing was called", () => {
     const s = engineShares({ local: 1, teacher: 1, rules: 2 });
     expect(s.map((x) => x.share)).toEqual([0.25, 0.25, 0.5]);
-    expect(engineShares({ local: 0, teacher: 0, rules: 0 }).every((x) => x.share === 0)).toBe(
-      true,
-    );
+    expect(engineShares({ local: 0, teacher: 0, rules: 0 }).every((x) => x.share === 0)).toBe(true);
   });
 });
 

@@ -77,9 +77,7 @@ export function PredictionRow({
               {(TARGET_TYPES as readonly string[]).includes(p.target_type)
                 ? targets(p.target_type as "claim")
                 : p.target_type}
-              {p.target_id ? (
-                <Mono className="ms-1 text-faint">{shortId(p.target_id)}</Mono>
-              ) : null}
+              {p.target_id ? <Mono className="ms-1 text-faint">{shortId(p.target_id)}</Mono> : null}
             </span>
           ) : null}
           {cited ? <span>{t("citesShort", { n: cited })}</span> : null}

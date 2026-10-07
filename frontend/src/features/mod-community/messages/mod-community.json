@@ -69,7 +69,8 @@
         "state": {
           "visible": "Visible",
           "hidden": "Masqué",
-          "removed": "Retiré"
+          "removed": "Retiré",
+          "author_deleted": "Supprimé par l'auteur"
         },
         "hiddenBy": {
           "reports": "par les signalements",
@@ -290,6 +291,7 @@
         "history": {
           "title": "Historique",
           "state": "État",
+          "authorDeletedFirst": "Supprimé d'abord par l'auteur",
           "hiddenBy": "Masqué",
           "autoHidden": "Masqué par les signalements",
           "yes": "oui",
@@ -545,7 +547,8 @@
         "state": {
           "visible": "Visible",
           "hidden": "Hidden",
-          "removed": "Removed"
+          "removed": "Removed",
+          "author_deleted": "Deleted by its author"
         },
         "hiddenBy": {
           "reports": "by the reports",
@@ -766,6 +769,7 @@
         "history": {
           "title": "History",
           "state": "State",
+          "authorDeletedFirst": "Deleted by its author first",
           "hiddenBy": "Hidden",
           "autoHidden": "Hidden by reports",
           "yes": "yes",
@@ -1021,7 +1025,8 @@
         "state": {
           "visible": "ظاهر",
           "hidden": "مخفي",
-          "removed": "مسحوب"
+          "removed": "مسحوب",
+          "author_deleted": "حذفه صاحبه"
         },
         "hiddenBy": {
           "reports": "بسبب البلاغات",
@@ -1242,6 +1247,7 @@
         "history": {
           "title": "السجلّ",
           "state": "الحالة",
+          "authorDeletedFirst": "حذفه صاحبه أوّلًا",
           "hiddenBy": "أخفاه",
           "autoHidden": "أخفته البلاغات",
           "yes": "نعم",

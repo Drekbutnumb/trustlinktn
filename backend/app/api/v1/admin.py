@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.api.deps import DbSession, RedisDep, require_role
+from app.api.v1.reference import LookupNameIn, WordedOut
 from app.core.crypto import get_crypto
 from app.core.errors import AppError
 from app.models.claims import ClaimOutcome, ClaimType, EvidenceKind
@@ -144,9 +145,41 @@ class SettingOut(BaseModel):
     updated_at: datetime | None
 
 
-class ClaimTypeIn(BaseModel):
-    """Send only the fields to change (all of them to create a type)."""
+def _description_field(max_length: int) -> Any:
+    return Field(default=None, min_length=1, max_length=max_length)
 
+
+class ClaimTypeDescriptionsIn(BaseModel):
+    """A claim type's description per language; send only the languages to change."""
+
+    fr: str | None = _description_field(500)
+    ar: str | None = _description_field(500)
+    en: str | None = _description_field(500)
+
+
+class OutcomeDescriptionsIn(BaseModel):
+    """An outcome's description per language; send only the languages to change."""
+
+    fr: str | None = _description_field(200)
+    ar: str | None = _description_field(200)
+    en: str | None = _description_field(200)
+
+
+class EvidenceKindDescriptionsIn(BaseModel):
+    """An evidence kind's description per language; send only the languages to change."""
+
+    fr: str | None = _description_field(300)
+    ar: str | None = _description_field(300)
+    en: str | None = _description_field(300)
+
+
+class ClaimTypeIn(BaseModel):
+    """Send only the fields to change (all of them to create a type, with its name and
+    description in fr / ar / en). `description` is the English description (the older field;
+    `descriptions.en` wins when both are sent)."""
+
+    name: LookupNameIn | None = None
+    descriptions: ClaimTypeDescriptionsIn | None = None
     description: str | None = Field(default=None, max_length=500)
     direction: Literal["buyer_to_seller", "seller_to_buyer", "either", "to_delivery"] | None = None
     required_evidence: list[list[str]] | None = Field(
@@ -165,7 +198,7 @@ class ClaimTypeIn(BaseModel):
     active: bool | None = Field(default=None, description="false: hidden from new claims")
 
 
-class ClaimTypeOut(BaseModel):
+class ClaimTypeOut(WordedOut):
     code: str
     description: str
     direction: str
@@ -186,12 +219,16 @@ class ClaimTypeOut(BaseModel):
             weight=t.weight,
             response_window_days=t.response_window_days,
             active=t.active,
+            **WordedOut.words(t),
         )
 
 
 class OutcomeIn(BaseModel):
-    """Send only the fields to change."""
+    """Send only the fields to change. `description` is the English description (the older
+    field; `descriptions.en` wins when both are sent)."""
 
+    name: LookupNameIn | None = None
+    descriptions: OutcomeDescriptionsIn | None = None
     description: str | None = Field(default=None, max_length=200)
     score_weight: float | None = Field(
         default=None, ge=0, le=2, description="how much a claim ending this way weighs in the score"
@@ -203,7 +240,7 @@ class OutcomeIn(BaseModel):
     active: bool | None = None
 
 
-class AdminClaimOutcomeOut(BaseModel):
+class AdminClaimOutcomeOut(WordedOut):
     code: str
     description: str
     category: str
@@ -226,22 +263,29 @@ class AdminClaimOutcomeOut(BaseModel):
             claimant_credibility_penalty=o.claimant_credibility_penalty,
             claimant_strike=o.claimant_strike,
             active=o.active,
+            **WordedOut.words(o),
         )
 
 
 class EvidenceKindIn(BaseModel):
+    """Send only the fields to change (a new kind needs its name and description in fr / ar /
+    en). `description` is the English description (the older field; `descriptions.en` wins when
+    both are sent)."""
+
+    name: LookupNameIn | None = None
+    descriptions: EvidenceKindDescriptionsIn | None = None
     description: str | None = Field(default=None, max_length=300)
     active: bool | None = None
 
 
-class EvidenceKindOut(BaseModel):
+class EvidenceKindOut(WordedOut):
     code: str
     description: str
     active: bool
 
     @classmethod
     def of(cls, k: EvidenceKind) -> "EvidenceKindOut":
-        return cls(code=k.code, description=k.description, active=k.active)
+        return cls(code=k.code, description=k.description, active=k.active, **WordedOut.words(k))
 
 
 class AuditOut(BaseModel):
@@ -521,11 +565,12 @@ async def upsert_claim_type(
     code: Code, body: ClaimTypeIn, admin: Admin, svc: Service
 ) -> ClaimTypeOut:
     """Admin. Create or update. Switching `active` off hides it from new claims.
-    reporter_roles: send null or [] to let anyone file it. Returns the type.
+    reporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words
+    in fr / ar / en (only the languages to change). Returns the type.
 
-    Errors: `403 forbidden`, `422 invalid_input` (a new type needs description,
-    direction and required_evidence), `422 invalid_required_evidence` (unknown evidence
-    kind or empty group)."""
+    Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
+    in fr / ar / en, direction and required_evidence; a blank word), `422
+    invalid_required_evidence` (unknown evidence kind or empty group)."""
     data = body.model_dump(exclude_unset=True)
     data = {k: v for k, v in data.items() if v is not None or k == "reporter_roles"}
     if "reporter_roles" in data:
@@ -557,9 +602,10 @@ async def list_admin_claim_outcomes(_: Admin, session: DbSession) -> list[AdminC
 async def update_claim_outcome(
     code: str, body: OutcomeIn, admin: Admin, svc: Service
 ) -> AdminClaimOutcomeOut:
-    """Admin. Changes wording, weights or `active`. Returns the outcome.
+    """Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
+    change), weights or `active`. Returns the outcome.
 
-    Errors: `403 forbidden`, `404 not_found`."""
+    Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word)."""
     outcome = await svc.update_outcome(admin, code, body.model_dump(exclude_none=True))
     await svc.s.commit()
     return AdminClaimOutcomeOut.of(outcome)
@@ -584,10 +630,21 @@ async def list_evidence_kinds(_: Admin, session: DbSession) -> list[EvidenceKind
 async def upsert_evidence_kind(
     code: Code, body: EvidenceKindIn, admin: Admin, svc: Service
 ) -> EvidenceKindOut:
-    """Admin. Returns the kind.
+    """Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).
+    Returns the kind.
 
-    Errors: `403 forbidden`, `422 invalid_input` (a new kind needs a description)."""
-    kind = await svc.upsert_evidence_kind(admin, code, body.description, body.active)
+    Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
+    fr / ar / en; a blank word)."""
+    kind = await svc.upsert_evidence_kind(
+        admin,
+        code,
+        body.description,
+        body.active,
+        name=body.name.model_dump(exclude_none=True) if body.name else None,
+        descriptions=(
+            body.descriptions.model_dump(exclude_none=True) if body.descriptions else None
+        ),
+    )
     await svc.s.commit()
     return EvidenceKindOut.of(kind)
 

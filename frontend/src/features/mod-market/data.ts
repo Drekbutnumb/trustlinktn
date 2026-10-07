@@ -92,6 +92,35 @@ export type ChipTone = "neutral" | "strong" | "green" | "warn" | "accent" | "fai
 
 /** A comment's states (`status` of a `pcomment`). */
 export const COMMENT_STATUSES = ["visible", "hidden", "removed"] as const;
+/**
+ * A removed comment's state as the page says it: its author deleted it (`removed_by` "author"), a
+ * fact of its own (never restored), next to "removed" (a moderator's removal).
+ */
+export const SHOWN_COMMENT_STATUSES = ["author_deleted"] as const;
+
+/** The comment's state to show: "author_deleted" when its author deleted it, else `status`. */
+export function shownStatus(item: { status: string; removed_by?: string | null }): string {
+  return item.status === "removed" && item.removed_by === "author" ? "author_deleted" : item.status;
+}
+
+/** The line under a comment that readers no longer see (`case.statusNote.<note>`). */
+export const STATUS_NOTES = ["hidden", "removed", "author_deleted", "taken_over"] as const;
+export type StatusNote = (typeof STATUS_NOTES)[number];
+
+/**
+ * Why readers no longer see a comment: hidden, removed by a moderator, deleted by its author, or
+ * deleted by its author then removed by a moderator (`author_deleted` stays true). Null: visible.
+ */
+export function statusNoteOf(item: {
+  status: string;
+  removed_by?: string | null;
+  author_deleted?: boolean;
+}): StatusNote | null {
+  if (item.status === "visible") return null;
+  if (item.status === "hidden") return "hidden";
+  if (item.removed_by === "author") return "author_deleted";
+  return item.author_deleted ? "taken_over" : "removed";
+}
 /** A product's states (catalogue reference `statuses`). */
 export const PRODUCT_STATUSES = [
   "draft",
@@ -136,6 +165,7 @@ export const STATUS_TONE: Record<string, ChipTone> = {
   dismissed: "neutral",
   refused: "accent",
   removed: "accent",
+  author_deleted: "faint",
   deleted: "faint",
 };
 

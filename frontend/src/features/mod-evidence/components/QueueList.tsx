@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 import { Button, Chip, EmptyState, Icon, Mono, Skeleton } from "@/components/ui";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import type { QueueItem } from "../api";
@@ -218,10 +219,10 @@ function Row({
   onOpen: () => void;
 }) {
   const t = useTranslations("modEvidence");
-  const kinds = useTranslations("evidenceKinds");
+  const lookups = useLookupWords();
   const ev = item.evidence;
   const family = familyOf(ev.mime);
-  const kind = kinds.has(ev.kind as "other") ? kinds(ev.kind as "other") : ev.kind;
+  const kind = lookups.kind(ev.kind) ?? ev.kind;
   return (
     <li>
       <button

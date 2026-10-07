@@ -94,6 +94,8 @@ class ReviewPhotoChecks:
                         stars=r.stars,
                         text=r.comment,
                         written_at=r.created_at,
+                        # sent for checking with its review: photos are never added later
+                        waiting_since=r.created_at,
                         url=m.url,
                         thumb_url=m.thumb_url,
                         width=m.width,

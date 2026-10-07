@@ -6,7 +6,10 @@ One structured brief: what each side says, what each file shows and does not sho
 which automatic checks passed, failed or could not run (with the files they are about), the
 differences between the claim, the two sides and the files, a timeline, what is missing, and
 neutral questions the moderator may ask. Every item cites the ids it comes from ("entry:<id>",
-"evidence:<id>") and carries a stable `code` + `params` so the screen can word it in fr / ar / en.
+"evidence:<id>") and carries a stable `code` + `params` so the screen can word it in fr / ar / en;
+so do the timeline's lines (TIMELINE_CODES), the checks' details (`detail_code` +
+`detail_params`, checks.DETAIL_CODES) and the rules' summaries (`summary_code` +
+`summary_params`). The English texts stay next to the codes for the clients that read them.
 
 Two layers:
 - **Rules** (always, deterministic): built from the stored checks (checks.py), the text read from
@@ -133,6 +136,12 @@ class SideSays:
     entry_ids: list[str]
     languages: list[str]  # ar | derja | fr | en
     plain_reading: str | None  # Derja / Arabizi: the normaliser's plain reading (not a translation)
+    # The rules' summary as a code + values (kept when `summary` is the external AI's text).
+    summary_code: str | None = None  # claimant_summary | respondent_summary
+    summary_params: dict[str, Any] = field(default_factory=dict)
+    # The glossary words the plain reading kept, with what the glossary says they mean (its own
+    # words, as staff wrote them): [{"word", "meaning"}].
+    plain_terms: list[dict[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -160,6 +169,34 @@ class CheckLine:
     detail: str
     evidence_ids: list[str]
     weight: float
+    detail_code: str | None = None  # checks.DETAIL_CODES (None: stored before the codes)
+    detail_params: dict[str, Any] = field(default_factory=dict)
+
+
+# The codes of the timeline's lines (TimelineItem.code), by kind.
+TIMELINE_CODES = {
+    "incident": ("incident",),
+    "story": ("story",),  # the claimant's own dated event: `text` is their words (data)
+    "entry": ("entry",),
+    "evidence_date": ("evidence_date",),
+    "milestone": (
+        "more_evidence_requested",
+        "published_unverified",
+        "fast_tracked",
+        "reviewed",
+        "closed",
+    ),
+    "deadline": ("deadline",),
+}
+# Who answers, by the claim's direction and target (`respondent` in the params).
+RESPONDENT_CODES = (
+    "buyer",
+    "delivery_company",
+    "delivery_agent",
+    "store",
+    "wallet_holder",
+    "seller",
+)
 
 
 @dataclass
@@ -168,6 +205,8 @@ class TimelineItem:
     kind: str  # incident | story | entry | evidence_date | milestone | deadline
     text: str
     cites: list[str] = field(default_factory=list)
+    code: str | None = None  # TIMELINE_CODES[kind]
+    params: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -192,6 +231,9 @@ class ReasoningBrief:
     external_outdated: bool  # a teacher brief exists but a newer reply or file came since
     refreshed_at: str | None  # when the teacher was last asked
     notice: str = NOTICE
+    # The rules' summary as a code + values (kept when `summary` is the external AI's text).
+    summary_code: str | None = None  # case_summary
+    summary_params: dict[str, Any] = field(default_factory=dict)
 
     def as_json(self) -> dict[str, Any]:
         out = asdict(self)
@@ -405,19 +447,29 @@ class _Context:
             return False
         return abs(amount.value - claim.amount) <= abs(claim.amount) * self.tolerance_pct / 100
 
-    def respondent_noun(self) -> str:
+    def respondent_code(self) -> str:
+        """Who answers (RESPONDENT_CODES)."""
         claim, kind = self.claim, self.data.target_type
         if claim.direction == "seller_to_buyer":
-            return "the buyer"
+            return "buyer"
         if kind == "carrier":
-            return "the delivery company"
+            return "delivery_company"
         if claim.direction == "to_delivery":
-            return "the delivery agent"
+            return "delivery_agent"
         if kind == "profile":
-            return "the store"
+            return "store"
         if kind == "payment_handle":
-            return "the wallet's holder"
-        return "the seller"
+            return "wallet_holder"
+        return "seller"
+
+    def respondent_noun(self) -> str:
+        return {
+            "buyer": "the buyer",
+            "delivery_company": "the delivery company",
+            "delivery_agent": "the delivery agent",
+            "store": "the store",
+            "wallet_holder": "the wallet's holder",
+        }.get(self.respondent_code(), "the seller")
 
     def reporter_noun(self) -> str:
         claim = self.claim
@@ -487,11 +539,12 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
             Item(f"Text was read from it ({language})", cite, "text_read", {"language": language})
         )
     target_files = ctx.check_files("target_in_evidence")
+    about = {"target": ctx.data.target_type}
     if ctx.passed("target_in_evidence") is not None and str(ev.id) in target_files:
-        shows.append(Item(f"The reported {ctx.what} appears in it", cite, "target_seen"))
+        shows.append(Item(f"The reported {ctx.what} appears in it", cite, "target_seen", about))
     elif status == "read" and ctx.passed("target_in_evidence") is not None:
         not_shown.append(
-            Item(f"The reported {ctx.what} was not read in it", cite, "target_not_seen")
+            Item(f"The reported {ctx.what} was not read in it", cite, "target_not_seen", about)
         )
     if amounts:
         written = [_amount(a) for a in amounts][:6]
@@ -572,16 +625,26 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
         notes.append(
             Item("The same file was also uploaded by another account", cite, "duplicate_upload")
         )
-    reused = ((ctx.check("evidence_not_reused") or {}).get("data") or {}).get("how") or {}
+    reuse = (ctx.check("evidence_not_reused") or {}).get("data") or {}
+    reused = reuse.get("how") or {}
     if str(ev.id) in reused:
         how = str(reused[str(ev.id)])
-        notes.append(
-            Item(f"Used in another reporter's claim ({how})", cite, "reused", {"how": how})
-        )
-    signs = ((ctx.check("no_edit_signs") or {}).get("data") or {}).get("signs") or {}
+        # how_code: same_file | same_picture (none on checks stored before the codes)
+        params: dict[str, Any] = {"how": how}
+        if how_code := (reuse.get("how_code") or {}).get(str(ev.id)):
+            params["how_code"] = str(how_code)
+        notes.append(Item(f"Used in another reporter's claim ({how})", cite, "reused", params))
+    edits = (ctx.check("no_edit_signs") or {}).get("data") or {}
+    signs = edits.get("signs") or {}
     if str(ev.id) in signs:
         sign = str(signs[str(ev.id)])
-        notes.append(Item(f"Edit sign: {sign}", cite, "edit_sign", {"sign": sign}))
+        # sign_code: editor_software (+ software, as the metadata names it) | two_versions
+        params = {"sign": sign}
+        if sign_code := (edits.get("sign_codes") or {}).get(str(ev.id)):
+            params["sign_code"] = str(sign_code)
+        if software := (edits.get("software") or {}).get(str(ev.id)):
+            params["software"] = ctx.quote(str(software), 40)
+        notes.append(Item(f"Edit sign: {sign}", cite, "edit_sign", params))
     description = _external(ev).get("description")
     return EvidenceFacts(
         evidence_id=str(ev.id),
@@ -680,7 +743,7 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
                 )
             )
     languages = list(dict.fromkeys(detect_language(e.text) for e in entries if e.text.strip()))
-    plain = None
+    plain, terms = None, []
     if any(lang in ("ar", "derja") for lang in languages):
         try:
             reading = await simple_reading(session, "\n".join(e.text for e in entries), "en")
@@ -689,23 +752,43 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
             reading = None
         if reading is not None and reading.translated:
             plain = ctx.quote(reading.translated, 400)
+            terms = [
+                {"word": ctx.quote(word, 64), "meaning": ctx.quote(meaning, 120)}
+                for word, meaning in reading.terms[:12]
+            ]
     first = entries[0] if entries else None
+    quote = ctx.quote(first.text, 160) if first is not None else None
     if role == "claimant":
         what = f"“{ctx.ctype.description}”" if ctx.ctype else "a problem (type not set yet)"
         summary = (
             f"The {ctx.reporter_noun()} reports {what} about the reported {ctx.what} "
             f"({ctx.data.target_display})."
         )
-        if first is not None:
-            summary += f' In their words: "{ctx.quote(first.text, 160)}"'
+        if quote is not None:
+            summary += f' In their words: "{quote}"'
+        said_code = "claimant_summary"
+        said: dict[str, Any] = {
+            "reporter": ctx.reporter_noun(),  # buyer | store
+            "type": ctx.ctype.code if ctx.ctype else None,
+            "target": ctx.data.target_type,
+            "target_display": ctx.data.target_display,
+            "quote": quote,
+        }
     else:
         n_files = sum(len(ctx.data.files.get(e.id, [])) for e in entries)
         summary = (
             f"{ctx.respondent_noun().capitalize()} answered "
             f"{_plural(len(entries), 'time')} with {_plural(n_files, 'file')}."
         )
-        if first is not None:
-            summary += f' First answer: "{ctx.quote(first.text, 160)}"'
+        if quote is not None:
+            summary += f' First answer: "{quote}"'
+        said_code = "respondent_summary"
+        said = {
+            "respondent": ctx.respondent_code(),
+            "answers": len(entries),
+            "files": n_files,
+            "quote": quote,
+        }
     return SideSays(
         role=role,
         present=bool(entries),
@@ -715,7 +798,29 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
         entry_ids=[str(e.id) for e in entries],
         languages=languages,
         plain_reading=plain,
+        summary_code=said_code,
+        summary_params=said,
+        plain_terms=terms,
     )
+
+
+def _safe_params(ctx: _Context, params: Any) -> dict[str, Any]:
+    """A check's values as the brief may show them: no label word (the words found by
+    facts_only_wording become their count), no phone number, texts clipped."""
+
+    def clean(value: Any) -> Any:
+        if isinstance(value, str):
+            return ctx.quote(value, 120)
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        if isinstance(value, dict):
+            return {str(k): clean(v) for k, v in value.items()}
+        return value
+
+    out = {str(k): clean(v) for k, v in (params if isinstance(params, dict) else {}).items()}
+    if "words" in out:
+        out["count"] = len(out.pop("words") or [])
+    return out
 
 
 def _checks(ctx: _Context) -> list[CheckLine]:
@@ -729,6 +834,8 @@ def _checks(ctx: _Context) -> list[CheckLine]:
                 detail=ctx.quote(str(c.get("detail") or ""), 300),
                 evidence_ids=[str(i) for i in c.get("evidence_ids") or []],
                 weight=float(c.get("weight") or 0.0),
+                detail_code=str(c["detail_code"]) if c.get("detail_code") else None,
+                detail_params=_safe_params(ctx, c.get("detail_params")),
             )
         )
     return out
@@ -777,7 +884,7 @@ def _differences(ctx: _Context) -> list[Item]:
                 f"The reported {ctx.what} was not found in the text read from the files",
                 [_cite_file(i) for i in read],
                 "target_not_found",
-                {"what": ctx.what},
+                {"what": ctx.what, "target": ctx.data.target_type},
             )
         )
     if claim.amount is not None:
@@ -794,7 +901,7 @@ def _differences(ctx: _Context) -> list[Item]:
                         f"the claim gives {claimed}",
                         [_cite_entry(e.id), *(_cite_file(ev.id) for ev in files)],
                         "respondent_amount",
-                        {"amounts": shown, "amount": claimed},
+                        {"amounts": shown, "amount": claimed, "respondent": ctx.respondent_code()},
                     )
                 )
     return out[: ctx.max_items]
@@ -857,7 +964,7 @@ def _missing(ctx: _Context, files: list[EvidenceFacts]) -> list[Item]:
                 f"A file where the reported {ctx.what} is visible",
                 opening_cite,
                 "target_file",
-                {"what": ctx.what},
+                {"what": ctx.what, "target": ctx.data.target_type},
             )
         )
     answers = [e for e in ctx.data.entries if e.role == "respondent"]
@@ -873,7 +980,7 @@ def _missing(ctx: _Context, files: list[EvidenceFacts]) -> list[Item]:
                 + (f" (deadline {deadline})" if deadline else ""),
                 [],
                 "no_answer",
-                {"deadline": deadline},
+                {"deadline": deadline, "respondent": ctx.respondent_code()},
             )
         )
     return out[: ctx.max_items]
@@ -891,7 +998,7 @@ def _questions(ctx: _Context, files: list[EvidenceFacts]) -> list[Question]:
                 "visible?",
                 opening_cite,
                 "ask_target",
-                {"what": ctx.what},
+                {"what": ctx.what, "target": ctx.data.target_type},
             )
         )
     if ctx.ctype is not None:
@@ -1013,19 +1120,33 @@ def _timeline(ctx: _Context) -> list[TimelineItem]:
             "incident",
             "The incident, as the claimant dates it",
             opening_cite,
+            "incident",
         )
     ]
     for event in claim.timeline or []:
         at = str(event.get("at") or "")
         if at:
+            # The claimant's own words (data): the text is shown as written, never re-worded.
             items.append(
-                TimelineItem(at, "story", ctx.quote(str(event.get("event")), 200), opening_cite)
+                TimelineItem(
+                    at, "story", ctx.quote(str(event.get("event")), 200), opening_cite, "story"
+                )
             )
     for e in ctx.data.entries:
         who = "The claimant" if e.role == "claimant" else ctx.respondent_noun().capitalize()
         word = _ENTRY_WORDS.get(e.entry_type, e.entry_type.replace("_", " "))
+        params: dict[str, Any] = {"role": e.role, "entry_type": e.entry_type}
+        if e.role == "respondent":
+            params["respondent"] = ctx.respondent_code()
         items.append(
-            TimelineItem(_when(e.created_at) or "", "entry", f"{who} {word}", [_cite_entry(e.id)])
+            TimelineItem(
+                _when(e.created_at) or "",
+                "entry",
+                f"{who} {word}",
+                [_cite_entry(e.id)],
+                "entry",
+                params,
+            )
         )
     for ev in ctx.data.evidence:
         for d in sorted(ctx.dates.get(ev.id, []))[:_MAX_FILES_DATES]:
@@ -1035,21 +1156,38 @@ def _timeline(ctx: _Context) -> list[TimelineItem]:
                     "evidence_date",
                     f"A date read in file {ctx.numbers[ev.id]}",
                     [_cite_file(ev.id)],
+                    "evidence_date",
+                    {"file": ctx.numbers[ev.id]},
                 )
             )
     milestones = (
-        (claim.more_evidence_requested_at, "A moderator asked for more evidence"),
-        (claim.unverified_published_at, "Published as Non vérifié (every required check passed)"),
-        (claim.fast_tracked_at, "Published as Revue finale (AI fast-track)"),
-        (claim.reviewed_at, "Reviewed by a moderator"),
-        (claim.resolved_at, "Closed"),
+        (
+            claim.more_evidence_requested_at,
+            "more_evidence_requested",
+            "A moderator asked for more evidence",
+        ),
+        (
+            claim.unverified_published_at,
+            "published_unverified",
+            "Published as Non vérifié (every required check passed)",
+        ),
+        (claim.fast_tracked_at, "fast_tracked", "Published as Revue finale (AI fast-track)"),
+        (claim.reviewed_at, "reviewed", "Reviewed by a moderator"),
+        (claim.resolved_at, "closed", "Closed"),
     )
-    for at, text in milestones:
+    for at, code, text in milestones:
         if at is not None:
-            items.append(TimelineItem(_when(at) or "", "milestone", text))
+            items.append(TimelineItem(_when(at) or "", "milestone", text, [], code))
     if claim.response_deadline is not None and claim.status == "awaiting_response":
         items.append(
-            TimelineItem(_when(claim.response_deadline) or "", "deadline", "Deadline for an answer")
+            TimelineItem(
+                _when(claim.response_deadline) or "",
+                "deadline",
+                "Deadline for an answer",
+                [],
+                "deadline",
+                {"respondent": ctx.respondent_code()},
+            )
         )
     return sorted((i for i in items if i.at), key=lambda i: i.at)
 
@@ -1093,6 +1231,42 @@ def _summary(ctx: _Context, claimant: SideSays, respondent: SideSays | None) -> 
     return " ".join(parts)
 
 
+def _summary_params(ctx: _Context, respondent: SideSays | None) -> dict[str, Any]:
+    """The values of the rules' summary (code case_summary), for the screen's own wording.
+    answer: answered | not_published (the other side can't answer yet) | none."""
+    claim = ctx.claim
+    mine = [ev for ev in ctx.data.evidence if ctx.side_of.get(ev.entry_id) == "claimant"]
+    answer = (
+        "answered"
+        if respondent is not None
+        else "not_published"
+        if claim.status == "submitted"
+        else "none"
+    )
+    ran = list(ctx.checks.values())
+    passed = sum(1 for c in ran if c.get("passed") is True)
+    failed = sum(1 for c in ran if c.get("passed") is False)
+    return {
+        "reporter": ctx.reporter_noun(),  # buyer | store
+        "type": ctx.ctype.code if ctx.ctype else None,
+        "target": ctx.data.target_type,
+        "target_display": ctx.data.target_display,
+        "incident_date": claim.incident_date.isoformat(),
+        "amount": _money(claim.amount, claim.currency) if claim.amount is not None else None,
+        "platform": claim.platform_code,
+        "files": len(mine),
+        "respondent": ctx.respondent_code(),
+        "answer": answer,
+        "answers": len(respondent.entry_ids) if respondent is not None else 0,
+        "respondent_files": len(ctx.data.evidence) - len(mine),
+        "hidden": ctx.data.hidden,
+        "checks_run": bool(ran),
+        "checks_passed": passed,
+        "checks_failed": failed,
+        "checks_open": len(ran) - passed - failed,
+    }
+
+
 async def build_rules(
     session: AsyncSession, data: BriefInput, ctx: _Context | None = None
 ) -> ReasoningBrief:
@@ -1124,6 +1298,8 @@ async def build_rules(
         verification=None,
         external_outdated=False,
         refreshed_at=None,
+        summary_code="case_summary",
+        summary_params=_summary_params(ctx, respondent),
     )
 
 

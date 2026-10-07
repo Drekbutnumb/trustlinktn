@@ -148,6 +148,10 @@ class ReviewPhotoItemOut(BaseModel):
     stars: int | None
     text: str | None = Field(description="the review's text, for context")
     written_at: datetime
+    waiting_since: datetime = Field(
+        description="when the photo was sent for checking (the queue's age): a photo joins its "
+        "review when the buyer sends the review"
+    )
     url: str | None = Field(description="short-lived link to the photo")
     thumb_url: str | None
     width: int | None

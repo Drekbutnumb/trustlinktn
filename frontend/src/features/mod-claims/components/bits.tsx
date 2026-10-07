@@ -5,6 +5,7 @@ import { useCallback } from "react";
 
 import { Icon, Mono, toast, Tooltip, type IconName } from "@/components/ui";
 import { useReference } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import { isKnown, shortId, type KnownList } from "../data";
@@ -153,30 +154,27 @@ export function Code({ list, code }: { list: KnownList; code: string | null | un
 }
 
 /**
- * The app's words for reference codes (claim types, outcomes, evidence kinds, platforms,
- * carriers): the shared messages first, then the reference's own description, then the code.
+ * The words for reference codes (claim types, outcomes, evidence kinds, platforms, carriers):
+ * the database's words in the page's locale (`GET /reference`, src/lib/lookups), else the app's
+ * own words, then the code.
  */
 export function useLabels() {
-  const types = useTranslations("claimTypes");
-  const outcomes = useTranslations("outcomes");
-  const kinds = useTranslations("evidenceKinds");
+  const words = useLookupWords();
   const { data: ref } = useReference();
   return {
     ref,
     type: (code: string | null | undefined): string | null => {
       if (!code) return null;
-      if (types.has(code as never)) return types(code as never);
-      return ref?.claim_types.find((x) => x.code === code)?.description ?? code;
+      return words.type(code) ?? code;
     },
     outcome: (code: string | null | undefined): string | null => {
       if (!code) return null;
-      if (outcomes.has(code as never)) return outcomes(code as never);
-      return ref?.claim_outcomes.find((x) => x.code === code)?.description ?? code;
+      return words.outcome(code) ?? code;
     },
-    kind: (code: string): string => {
-      if (kinds.has(code as never)) return kinds(code as never);
-      return ref?.evidence_kinds.find((x) => x.code === code)?.description ?? code;
-    },
+    kind: (code: string): string => words.kind(code) ?? code,
+    /** A claim type's description in the page's locale (active types), else null. */
+    typeDescription: (code: string | null | undefined): string | null =>
+      words.description("claimTypes", code),
     platform: (code: string | null | undefined): string | null => {
       if (!code) return null;
       return ref?.platforms.find((x) => x.code === code)?.name ?? code;

@@ -34,6 +34,7 @@ export const LIMITS = {
   windowDays: { min: 1, max: 90, step: 1 },
   outcomeWeight: { min: 0, max: 2, step: 0.1 },
   penalty: { min: 0, max: 1, step: 0.05 },
+  name: 80,
   typeDescription: 500,
   outcomeDescription: 200,
   kindDescription: 300,
@@ -41,8 +42,54 @@ export const LIMITS = {
   carrierWebsite: 300,
 } as const;
 
+/** The languages a row is worded in (its name and description live in the database). */
+export const WORD_LANGS = ["fr", "ar", "en"] as const;
+export type WordLang = (typeof WORD_LANGS)[number];
+export type WordsDraft = Record<WordLang, string>;
+
+/** A row's words as a draft (the API's `name` / `descriptions`; a language not worded yet = ""). */
+export function wordsDraft(
+  words: { fr?: string | null; ar?: string | null; en?: string | null } | null | undefined,
+): WordsDraft {
+  return { fr: words?.fr ?? "", ar: words?.ar ?? "", en: words?.en ?? "" };
+}
+
+export function trimWords(w: WordsDraft): WordsDraft {
+  return { fr: w.fr.trim(), ar: w.ar.trim(), en: w.en.trim() };
+}
+
+/** The languages still blank (a row needs its name and description in all three). */
+export function blankLangs(w: WordsDraft): WordLang[] {
+  return WORD_LANGS.filter((l) => !w[l].trim());
+}
+
+type RowWords = { fr?: string | null; ar?: string | null; en?: string | null } | null | undefined;
+
+/** Does a row match the list's search (its code, or a word of its name or description in any
+ * language, case-insensitive)? */
+export function rowMatches(
+  row: { code: string; description: string; name?: RowWords; descriptions?: RowWords },
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const texts = [row.code, row.description];
+  for (const w of [row.name, row.descriptions])
+    for (const l of WORD_LANGS) texts.push(w?.[l] ?? "");
+  return texts.some((s) => s.toLowerCase().includes(q));
+}
+
+/** What still stops a row's words from being saved (word keys `problems.*`); empty = ready. */
+export function wordsProblems(d: { name: WordsDraft; descriptions: WordsDraft }): string[] {
+  const out: string[] = [];
+  if (blankLangs(d.name).length) out.push("name");
+  if (blankLangs(d.descriptions).length) out.push("description");
+  return out;
+}
+
 export interface ClaimTypeDraft {
-  description: string;
+  name: WordsDraft;
+  descriptions: WordsDraft;
   direction: Direction;
   required_evidence: string[][];
   reporter_roles: ReporterRole[];
@@ -53,7 +100,8 @@ export interface ClaimTypeDraft {
 
 export function emptyClaimType(): ClaimTypeDraft {
   return {
-    description: "",
+    name: wordsDraft(null),
+    descriptions: wordsDraft(null),
     direction: "buyer_to_seller",
     required_evidence: [[]],
     reporter_roles: [],
@@ -69,8 +117,7 @@ function inRange(n: number, r: { min: number; max: number }): boolean {
 
 /** What still stops a claim type from being saved (word keys); empty = ready. */
 export function claimTypeProblems(d: ClaimTypeDraft): string[] {
-  const out: string[] = [];
-  if (!d.description.trim()) out.push("description");
+  const out: string[] = wordsProblems(d);
   if (d.required_evidence.length === 0 || d.required_evidence.every((g) => g.length === 0))
     out.push("evidence");
   if (!inRange(d.weight, LIMITS.typeWeight)) out.push("weight");
@@ -85,6 +132,8 @@ export function claimTypeProblems(d: ClaimTypeDraft): string[] {
 /**
  * The body of `PUT /admin/claim-types/{code}`: every field for a new type, only what changed for
  * an existing one (the API keeps the rest). Empty evidence groups are dropped; roles [] = anyone.
+ * The words go as `name` / `descriptions` (fr / ar / en; `descriptions.en` is the older
+ * `description`).
  */
 export function claimTypePatch(
   before: ClaimTypeDraft | null,
@@ -92,7 +141,8 @@ export function claimTypePatch(
 ): Partial<ClaimTypeDraft> {
   const clean: ClaimTypeDraft = {
     ...draft,
-    description: draft.description.trim(),
+    name: trimWords(draft.name),
+    descriptions: trimWords(draft.descriptions),
     required_evidence: draft.required_evidence.filter((g) => g.length > 0),
   };
   if (!before) return clean;

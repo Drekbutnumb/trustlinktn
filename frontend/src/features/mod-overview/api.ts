@@ -273,7 +273,7 @@ async function reviewPhotosQueue(signal: AbortSignal): Promise<QueueSummary> {
     head: headOf(
       items.map((p) => ({
         id: p.media_id,
-        at: p.written_at,
+        at: p.waiting_since, // sent for checking (with its review)
         title: p.store.name,
         sub: p.stars != null ? { msg: "stars", values: { n: p.stars } } : null,
         ref: p.order_reference,

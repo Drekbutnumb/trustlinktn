@@ -127,16 +127,19 @@ test("take, then give back: the head and the row say who has it", async ({ page,
   await expect(row).not.toContainText("pris par vous");
 });
 
-test("hand over: the person must be known or a valid account id", async ({ page, request }) => {
+test("hand over: a member of the team, picked from the staff list", async ({ page, request }) => {
   await requireDevTools(request);
   const number = await openOldest(page);
   await page.getByTestId("ticket-assign").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`Confier ${number}`);
   await expect(page.getByTestId("assign-confirm")).toBeDisabled();
-  await page.getByTestId("assign-id").fill("pas-un-identifiant");
-  await expect(page.getByTestId("assign-confirm")).toBeDisabled();
-  await page.getByTestId("assign-id").fill("01a116f3-0000-7000-8000-000000000000");
+  // the team (GET /admin/staff): the demo's admin at least, with a role, never a phone number
+  const people = page.getByTestId("assign-person");
+  await expect(people.first()).toBeVisible();
+  await expect(dialog).toContainText("Administrateur");
+  await expect(dialog).not.toContainText("+216");
+  await people.first().click();
   await expect(page.getByTestId("assign-confirm")).toBeEnabled();
   // stop at the confirmation: nothing is handed over
   await page.getByTestId("assign-cancel").click();

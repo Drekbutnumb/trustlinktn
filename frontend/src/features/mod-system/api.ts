@@ -11,6 +11,7 @@ export type ClaimTypeIn = S["ClaimTypeIn"];
 export type Outcome = S["AdminClaimOutcomeOut"];
 export type OutcomeIn = S["OutcomeIn"];
 export type EvidenceKind = S["EvidenceKindOut"];
+export type EvidenceKindIn = S["EvidenceKindIn"];
 export type Carrier = S["AdminCarrierOut"];
 export type CarrierIn = S["CarrierIn"];
 export type PublicCarrier = S["CarrierOut"];
@@ -49,10 +50,8 @@ export const saveOutcome = (code: string, body: OutcomeIn) =>
 export const listEvidenceKinds = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/evidence-kinds", { signal }));
 
-export const saveEvidenceKind = (
-  code: string,
-  body: { description?: string | null; active?: boolean | null },
-) => unwrap(api.PUT("/api/v1/admin/evidence-kinds/{code}", { params: { path: { code } }, body }));
+export const saveEvidenceKind = (code: string, body: EvidenceKindIn) =>
+  unwrap(api.PUT("/api/v1/admin/evidence-kinds/{code}", { params: { path: { code } }, body }));
 
 /* ---- carriers ---- */
 

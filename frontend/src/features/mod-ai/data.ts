@@ -522,6 +522,61 @@ export const TRY_MAX = 4000;
 export const EXAMPLE_MIN = 3;
 export const EXAMPLE_MAX = 2000;
 
+/**
+ * A version's note and a retrain's reason, as codes (backend services/ai/training.py NOTE_CODES;
+ * words: `modAi.models.note.codes.<code>`). The English `notes` shows only for a code the page
+ * has no words for.
+ */
+export const NOTE_CODES = [
+  "first_version",
+  "activated",
+  "kept_inactive",
+  "no_new_data",
+  "already_active",
+] as const;
+export type NoteCode = (typeof NOTE_CODES)[number];
+
+/** What started a training (`params.event`; words: `modAi.models.note.events.<code>`). */
+export const TRAIN_EVENTS = ["first_use", "nightly", "dashboard", "command_line"] as const;
+export type TrainEvent = (typeof TRAIN_EVENTS)[number];
+
+export interface VersionNote {
+  code: NoteCode;
+  /** null: no event, or one the page has no words for (`rawEvent` keeps its code) */
+  event: TrainEvent | null;
+  rawEvent: string | null;
+  /** macro-F1 of the version and of the version it was compared with (0..1), that version */
+  f1: number | null;
+  before: number | null;
+  version: number | null;
+}
+
+/** The note of a version (or the reason of a retrain) the page can word, else null. */
+export function versionNote(
+  code: string | null | undefined,
+  params: Record<string, unknown> | null | undefined,
+): VersionNote | null {
+  if (!code || !(NOTE_CODES as readonly string[]).includes(code)) return null;
+  const p = params ?? {};
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const raw = typeof p.event === "string" && p.event ? p.event : null;
+  const note: VersionNote = {
+    code: code as NoteCode,
+    event: raw && (TRAIN_EVENTS as readonly string[]).includes(raw) ? (raw as TrainEvent) : null,
+    rawEvent: raw,
+    f1: num(p.macro_f1),
+    before: num(p.compared_macro_f1),
+    version: num(p.compared_version),
+  };
+  // "activated" / "kept inactive" say how they compare: without the numbers the page can't word it
+  if (
+    (code === "activated" || code === "kept_inactive") &&
+    (note.f1 == null || note.before == null)
+  )
+    return null;
+  return note;
+}
+
 /** Difference of macro-F1 with the version it was compared with (rounded to 0.1 point). */
 export function f1Delta(current: number | null | undefined, before: number | null | undefined) {
   if (current == null || before == null) return null;
@@ -587,15 +642,44 @@ export const ALERT_DETAIL_KEYS = [
   "auto_resolved",
 ] as const;
 
-/** Detail keys shown elsewhere in the case (links, dates, the note). */
+/** Detail keys shown elsewhere in the case (links, dates, the note, the hint). */
 export const ALERT_DETAIL_ELSEWHERE = [
   "accounts",
   "claim_ids",
   "hint",
+  "hint_code",
+  "hint_params",
   "last_seen",
   "resolution_note",
   "auto_resolved",
 ] as const;
+
+/**
+ * A finding's hint (backend watcher.py `hint_code` + `hint_params`; words:
+ * `modAi.watcher.hints.<code>`). The English `hint` of an alert raised before the codes is read as
+ * its kind's hint.
+ */
+export const ALERT_HINTS = [{ code: "worker_not_running", kind: "outbox_stuck" }] as const;
+export type AlertHintCode = (typeof ALERT_HINTS)[number]["code"];
+
+export function alertHint(
+  a: Pick<AlertLike, "kind" | "detail">,
+): { code: AlertHintCode; command: string | null } | null {
+  const d = a.detail ?? {};
+  const params = (d.hint_params ?? {}) as Record<string, unknown>;
+  const byCode = ALERT_HINTS.find((h) => h.code === d.hint_code);
+  const byKind =
+    typeof d.hint === "string" && d.hint ? ALERT_HINTS.find((h) => h.kind === a.kind) : undefined;
+  const hint = byCode ?? (d.hint_code ? undefined : byKind);
+  if (!hint) return null;
+  const command =
+    typeof params.command === "string" && params.command
+      ? params.command
+      : typeof d.hint === "string"
+        ? (/\(([^()]+)\)\s*$/.exec(d.hint)?.[1] ?? null)
+        : null;
+  return { code: hint.code, command };
+}
 
 export interface AlertLike {
   id: string;
@@ -856,6 +940,50 @@ export function briefLines(stats: Record<string, unknown> | null | undefined): B
   if (total) lines.push({ key: "reports", n: total, extra: reports.ai ?? 0, section: "community" });
   if (!lines.length) lines.push({ key: "calm", n: 0 });
   return lines;
+}
+
+/**
+ * The briefing's facts as the backend counted them (`items`: code + params, watcher.py
+ * BRIEF_CODES), as lines; `last_24h` is left out (the tiles show it) and an unknown code is
+ * skipped. Without items (an older API), the lines come from the numbers (briefLines).
+ */
+export const BRIEF_ITEM_CODES = [
+  "alerts_attention",
+  "claims_waiting",
+  "final_review_waiting",
+  "content_reports",
+  "calm",
+  "last_24h",
+] as const;
+
+export function briefLinesOf(
+  items: readonly { code: string; params?: Record<string, unknown> | null }[] | null | undefined,
+  stats: Record<string, unknown> | null | undefined,
+): BriefLine[] {
+  if (!items?.length) return briefLines(stats);
+  const lines: BriefLine[] = [];
+  for (const { code, params } of items) {
+    const p = params ?? {};
+    const n = typeof p.n === "number" && Number.isFinite(p.n) ? p.n : 0;
+    if (code === "alerts_attention") {
+      const kinds = Array.isArray(p.kinds) ? p.kinds.filter((k) => typeof k === "string") : [];
+      lines.push({ key: "alerts", n, kinds, section: "watcher" });
+    } else if (code === "claims_waiting") {
+      lines.push(
+        typeof p.oldest_hours === "number"
+          ? { key: "waitingOld", n, extra: p.oldest_hours, section: "claims" }
+          : { key: "waiting", n, section: "claims" },
+      );
+    } else if (code === "final_review_waiting") {
+      lines.push({ key: "finalReview", n, section: "claims" });
+    } else if (code === "content_reports") {
+      const ai = typeof p.ai === "number" ? p.ai : 0;
+      lines.push({ key: "reports", n, extra: ai, section: "community" });
+    } else if (code === "calm") {
+      lines.push({ key: "calm", n: 0 });
+    }
+  }
+  return lines.length ? lines : [{ key: "calm", n: 0 }];
 }
 
 /* ------------------------------------------------------------------ */

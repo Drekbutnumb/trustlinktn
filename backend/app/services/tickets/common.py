@@ -18,7 +18,8 @@ from app.services.community.filters import (
 from app.services.settings import get_setting
 
 # Audit entries written here (target_type "ticket", target_id the ticket's id):
-#   ticket.status          the status moved (detail: from, to, note)
+#   ticket.status          the status moved (detail: from, to, note: a moderator's words, or code: a
+#                          note the platform wrote itself, see SYSTEM_NOTES)
 #   ticket.answered        the platform wrote in the thread
 #   ticket.assigned        a moderator took the ticket, or gave it away (detail: assignee)
 #   ticket.conversation_read  staff read a conversation through a ticket about one of its messages
@@ -38,6 +39,12 @@ KIND_STATUS = "ticket.status"
 RECEIVED = "received"
 IN_PROGRESS = "in_progress"
 
+# Notes the platform writes itself on a status step: a code in the audit entry (`code`), worded by
+# the screens; the API also sends this English default as the step's `note` (older clients read
+# it). An older entry kept the English words in `note`: they read back as the code.
+NOTE_FIRST_ANSWER = "first_answer"  # the first answer moved "received" to "in progress"
+SYSTEM_NOTES = {NOTE_FIRST_ANSWER: "first answer"}
+
 
 class TicketNotFoundError(NotFoundError):
     """404: not yours (or not there): the same answer, so ticket ids reveal nothing."""
@@ -51,6 +58,16 @@ class TicketHandledError(AppError):
 
     status_code = 409
     code = "ticket_handled"
+
+
+def step_note(detail: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """(note, code) of a status step's audit entry: a moderator's words (no code), or the code of
+    a note the platform wrote itself with its English default."""
+    d = detail or {}
+    note, code = d.get("note"), d.get("code")
+    if code is None:  # an older entry: the English words only
+        code = next((c for c, words in SYSTEM_NOTES.items() if words == note), None)
+    return (SYSTEM_NOTES.get(code, note) if code else note), code
 
 
 def names(row: Any) -> NamesOut:

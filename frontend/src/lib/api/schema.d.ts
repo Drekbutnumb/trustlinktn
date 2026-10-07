@@ -3814,6 +3814,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The staff members
+         * @description Moderator or admin. The active moderators and admins, by public name (yourself included):
+         *     the people a ticket can be given to (`POST /admin/tickets/{id}/assign`).
+         *
+         *     Errors: `403 forbidden`.
+         */
+        get: operations["listStaffMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/products": {
         parameters: {
             query?: never;
@@ -4262,7 +4285,8 @@ export interface paths {
          * Decide on a reported comment or product of the Marché
          * @description Moderator or admin, never on their own content. A comment: remove | hide (written reason
          *     required) | restore | dismiss (the reports). A product: dismiss only; take a product down with
-         *     `POST /admin/products/{id}/remove`. Closes the open reports, tells the author
+         *     `POST /admin/products/{id}/remove`. A comment its author deleted (`removed_by` author): remove
+         *     takes the removal over, restore is refused. Closes the open reports, tells the author
          *     (`content.removed` / `content.hidden` / `content.restored`) and the reporters, audited.
          *
          *     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
@@ -5053,11 +5077,12 @@ export interface paths {
         /**
          * Create or update a claim type
          * @description Admin. Create or update. Switching `active` off hides it from new claims.
-         *     reporter_roles: send null or [] to let anyone file it. Returns the type.
+         *     reporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words
+         *     in fr / ar / en (only the languages to change). Returns the type.
          *
-         *     Errors: `403 forbidden`, `422 invalid_input` (a new type needs description,
-         *     direction and required_evidence), `422 invalid_required_evidence` (unknown evidence
-         *     kind or empty group).
+         *     Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
+         *     in fr / ar / en, direction and required_evidence; a blank word), `422
+         *     invalid_required_evidence` (unknown evidence kind or empty group).
          */
         put: operations["upsertClaimType"];
         post?: never;
@@ -5105,9 +5130,10 @@ export interface paths {
         head?: never;
         /**
          * Update a claim outcome
-         * @description Admin. Changes wording, weights or `active`. Returns the outcome.
+         * @description Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
+         *     change), weights or `active`. Returns the outcome.
          *
-         *     Errors: `403 forbidden`, `404 not_found`.
+         *     Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word).
          */
         patch: operations["updateClaimOutcome"];
         trace?: never;
@@ -5144,9 +5170,11 @@ export interface paths {
         get?: never;
         /**
          * Create or update an evidence kind
-         * @description Admin. Returns the kind.
+         * @description Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).
+         *     Returns the kind.
          *
-         *     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs a description).
+         *     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
+         *     fr / ar / en; a blank word).
          */
         put: operations["upsertEvidenceKind"];
         post?: never;
@@ -8630,6 +8658,10 @@ export interface paths {
          *     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
          *     order of the order book was taken), label words and form limits. Build forms from this, never
          *     from hardcoded lists.
+         *
+         *     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
+         *     `descriptions`; `description` is the English one); `names` has the name of every code,
+         *     inactive ones included, for pages showing an older claim.
          */
         get: operations["getReference"];
         put?: never;
@@ -10843,7 +10875,8 @@ export interface paths {
         /**
          * Admin Briefing
          * @description Short summary for the admin: what needs attention now, last 24 h in numbers.
-         *     Written by the external AI provider when available, else by rules.
+         *     Written by the external AI provider when available (in `language`), else by rules;
+         *     the rules facts also come as codes + values (`items`) for the screen to word.
          */
         get: operations["adminBriefing"];
         put?: never;
@@ -11137,6 +11170,8 @@ export interface components {
         };
         /** AdminClaimOutcomeOut */
         AdminClaimOutcomeOut: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
@@ -11257,6 +11292,18 @@ export interface components {
              * @default {}
              */
             data: {
+                [key: string]: unknown;
+            };
+            /**
+             * Detail Code
+             * @description the result as a stable code (services/ai/checks.py DETAIL_CODES, e.g. target_found, kinds_missing, dates_far, amount_not_found, model_unsure); null: checked before the codes (re-run the checks)
+             */
+            detail_code?: string | null;
+            /**
+             * Detail Params
+             * @description the values `detail` is built from (counts, days, amount + currency, type codes, evidence kind codes...)
+             */
+            detail_params?: {
                 [key: string]: unknown;
             };
         };
@@ -11586,6 +11633,18 @@ export interface components {
             trained_by: string | null;
             /** Notes */
             notes: string | null;
+            /**
+             * Note Code
+             * @description first_version | activated | kept_inactive (null: an older free note)
+             */
+            note_code?: string | null;
+            /**
+             * Note Params
+             * @description the values of the note: event (first_use | nightly | dashboard | command_line | ...), macro_f1, compared_macro_f1, compared_version, tolerance
+             */
+            note_params?: {
+                [key: string]: unknown;
+            };
         };
         /** AiOverviewOut */
         AiOverviewOut: {
@@ -11777,6 +11836,18 @@ export interface components {
             activated: boolean;
             /** Reason */
             reason: string;
+            /**
+             * Reason Code
+             * @description first_version | activated | kept_inactive | no_new_data | already_active
+             */
+            reason_code?: string | null;
+            /**
+             * Reason Params
+             * @description the values of the reason (as a version's note_params)
+             */
+            reason_params?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * AiRouteOut
@@ -13048,6 +13119,18 @@ export interface components {
             evidence_ids: string[];
             /** Weight */
             weight: number;
+            /**
+             * Detail Code
+             * @description as AiCheckOut.detail_code (null: checked before the codes)
+             */
+            detail_code?: string | null;
+            /**
+             * Detail Params
+             * @description as AiCheckOut.detail_params, without label words (`words` becomes `count`)
+             */
+            detail_params?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * BriefEvidenceOut
@@ -13227,9 +13310,26 @@ export interface components {
             languages: string[];
             /**
              * Plain Reading
-             * @description Derja / Arabizi / Arabic texts: the normaliser's plain reading (not a translation); null otherwise
+             * @description Derja / Arabizi / Arabic texts: the normaliser's plain reading (the side's own words, spellings unified; not a translation); null otherwise
              */
             plain_reading: string | null;
+            /**
+             * Plain Terms
+             * @description the glossary words the plain reading kept, with the glossary's meaning
+             */
+            plain_terms?: components["schemas"]["BriefTermOut"][];
+            /**
+             * Summary Code
+             * @description the rules' summary as a code: claimant_summary | respondent_summary (kept when `summary` is the external AI's)
+             */
+            summary_code?: string | null;
+            /**
+             * Summary Params
+             * @description its values: reporter, type, target, target_display, quote / respondent, answers, files, quote
+             */
+            summary_params?: {
+                [key: string]: unknown;
+            };
         };
         /** BriefStoreOut */
         BriefStoreOut: {
@@ -13252,6 +13352,16 @@ export interface components {
              */
             verification_kind: ("social" | "native") | null;
         };
+        /**
+         * BriefTermOut
+         * @description A glossary word of a plain reading and what the glossary says it means (staff's words).
+         */
+        BriefTermOut: {
+            /** Word */
+            word: string;
+            /** Meaning */
+            meaning: string;
+        };
         /** BriefTimelineOut */
         BriefTimelineOut: {
             /**
@@ -13264,10 +13374,25 @@ export interface components {
              * @enum {string}
              */
             kind: "incident" | "story" | "entry" | "evidence_date" | "milestone" | "deadline";
-            /** Text */
+            /**
+             * Text
+             * @description plain English (word it from `code`); for `story`, the claimant's own words
+             */
             text: string;
             /** Cites */
             cites: string[];
+            /**
+             * Code
+             * @description incident | story | entry | evidence_date | more_evidence_requested | published_unverified | fast_tracked | reviewed | closed | deadline
+             */
+            code?: string | null;
+            /**
+             * Params
+             * @description entry: role, entry_type, respondent; evidence_date: file (its number); deadline: respondent
+             */
+            params?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * BriefVerificationOut
@@ -13285,6 +13410,24 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * BriefingItemOut
+         * @description One fact of the rules briefing, for the screen to word (`lines` has it in English).
+         */
+        BriefingItemOut: {
+            /**
+             * Code
+             * @description alerts_attention | claims_waiting | final_review_waiting | content_reports | calm | last_24h
+             */
+            code: string;
+            /**
+             * Params
+             * @description its values: n, kinds, oldest_hours, ai, claims, fast_tracked, posts, comments
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
         /** BriefingOut */
         BriefingOut: {
             /** Text */
@@ -13293,6 +13436,8 @@ export interface components {
             engine: string;
             /** Lines */
             lines: string[];
+            /** Items */
+            items?: components["schemas"]["BriefingItemOut"][];
             /** Stats */
             stats: {
                 [key: string]: unknown;
@@ -13735,6 +13880,18 @@ export interface components {
             refreshed_at: string | null;
             /** Notice */
             notice: string;
+            /**
+             * Summary Code
+             * @description the rules' summary as a code (case_summary), kept when `summary` is the external AI's
+             */
+            summary_code?: string | null;
+            /**
+             * Summary Params
+             * @description its values: reporter, type, target, target_display, incident_date, amount, platform, files, respondent, answer (answered | not_published | none), answers, respondent_files, hidden, checks_run, checks_passed, checks_failed, checks_open
+             */
+            summary_params?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * ClaimCountsOut
@@ -14256,6 +14413,8 @@ export interface components {
         };
         /** ClaimOutcomeOut */
         ClaimOutcomeOut: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
@@ -14367,10 +14526,26 @@ export interface components {
             owner_verified: boolean;
         };
         /**
+         * ClaimTypeDescriptionsIn
+         * @description A claim type's description per language; send only the languages to change.
+         */
+        ClaimTypeDescriptionsIn: {
+            /** Fr */
+            fr?: string | null;
+            /** Ar */
+            ar?: string | null;
+            /** En */
+            en?: string | null;
+        };
+        /**
          * ClaimTypeIn
-         * @description Send only the fields to change (all of them to create a type).
+         * @description Send only the fields to change (all of them to create a type, with its name and
+         *     description in fr / ar / en). `description` is the English description (the older field;
+         *     `descriptions.en` wins when both are sent).
          */
         ClaimTypeIn: {
+            name?: components["schemas"]["LookupNameIn"] | null;
+            descriptions?: components["schemas"]["ClaimTypeDescriptionsIn"] | null;
             /** Description */
             description?: string | null;
             /** Direction */
@@ -14411,6 +14586,8 @@ export interface components {
         };
         /** ClaimTypeOut */
         ClaimTypeOut: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
@@ -14430,6 +14607,8 @@ export interface components {
         };
         /** ClaimTypeRef */
         ClaimTypeRef: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
@@ -14478,13 +14657,6 @@ export interface components {
             members: components["schemas"]["IdentifierOut"][];
             /** Edges */
             edges: components["schemas"]["EdgeOut"][];
-        };
-        /** CodeDescription */
-        CodeDescription: {
-            /** Code */
-            code: string;
-            /** Description */
-            description: string;
         };
         /** CodeName */
         CodeName: {
@@ -16085,8 +16257,27 @@ export interface components {
              */
             at: string;
         };
-        /** EvidenceKindIn */
+        /**
+         * EvidenceKindDescriptionsIn
+         * @description An evidence kind's description per language; send only the languages to change.
+         */
+        EvidenceKindDescriptionsIn: {
+            /** Fr */
+            fr?: string | null;
+            /** Ar */
+            ar?: string | null;
+            /** En */
+            en?: string | null;
+        };
+        /**
+         * EvidenceKindIn
+         * @description Send only the fields to change (a new kind needs its name and description in fr / ar /
+         *     en). `description` is the English description (the older field; `descriptions.en` wins when
+         *     both are sent).
+         */
         EvidenceKindIn: {
+            name?: components["schemas"]["LookupNameIn"] | null;
+            descriptions?: components["schemas"]["EvidenceKindDescriptionsIn"] | null;
             /** Description */
             description?: string | null;
             /** Active */
@@ -16094,12 +16285,23 @@ export interface components {
         };
         /** EvidenceKindOut */
         EvidenceKindOut: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
             description: string;
             /** Active */
             active: boolean;
+        };
+        /** EvidenceKindRef */
+        EvidenceKindRef: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -17221,6 +17423,38 @@ export interface components {
              */
             platform: "web" | "android" | "ios" | "other";
         };
+        /**
+         * LookupNameIn
+         * @description A row's short name per language: send only the languages to change (all three for a new
+         *     row); null or left out = unchanged.
+         */
+        LookupNameIn: {
+            /** Fr */
+            fr?: string | null;
+            /** Ar */
+            ar?: string | null;
+            /** En */
+            en?: string | null;
+        };
+        /**
+         * LookupNamesOut
+         * @description The name of every code, inactive ones included (an older claim may carry a code no
+         *     longer offered): a page showing a code reads its name here, in its locale.
+         */
+        LookupNamesOut: {
+            /** Claim Types */
+            claim_types: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Claim Outcomes */
+            claim_outcomes: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Evidence Kinds */
+            evidence_kinds: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+        };
         /** LookupOut */
         LookupOut: {
             /** Kind */
@@ -17276,6 +17510,19 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /**
+         * LookupWords
+         * @description One text of a lookup row (claim type, outcome, evidence kind) in the app's three
+         *     languages; null = not worded yet in that language (show the app's own word).
+         */
+        LookupWords: {
+            /** Fr */
+            fr: string | null;
+            /** Ar */
+            ar: string | null;
+            /** En */
+            en: string | null;
         };
         /** MarketAlertCountOut */
         MarketAlertCountOut: {
@@ -18296,6 +18543,17 @@ export interface components {
             store_name: string;
             /** Status */
             status: string;
+            /**
+             * Removed By
+             * @description a removed comment: who removed it (author: its author deleted it, or the account was deleted); null otherwise, and for a comment removed before this was kept
+             */
+            removed_by?: ("author" | "moderator") | null;
+            /**
+             * Author Deleted
+             * @description its author deleted it, even if a moderator's removal took it over since: it can't be restored (`409 not_restorable`)
+             * @default false
+             */
+            author_deleted: boolean;
             /** Body */
             body: string | null;
             /** Kind */
@@ -19098,6 +19356,13 @@ export interface components {
             auto_hidden: boolean;
             /** Hidden By */
             hidden_by?: ("reports" | "animateur" | "moderator") | null;
+            /** Removed By */
+            removed_by?: ("author" | "moderator") | null;
+            /**
+             * Author Deleted
+             * @default false
+             */
+            author_deleted: boolean;
             content: components["schemas"]["ModContentOut"];
             author: components["schemas"]["ModAuthorOut"] | null;
             /** Reasons */
@@ -20754,10 +21019,25 @@ export interface components {
             platform: "web" | "android" | "ios" | "other";
         };
         /**
+         * OutcomeDescriptionsIn
+         * @description An outcome's description per language; send only the languages to change.
+         */
+        OutcomeDescriptionsIn: {
+            /** Fr */
+            fr?: string | null;
+            /** Ar */
+            ar?: string | null;
+            /** En */
+            en?: string | null;
+        };
+        /**
          * OutcomeIn
-         * @description Send only the fields to change.
+         * @description Send only the fields to change. `description` is the English description (the older
+         *     field; `descriptions.en` wins when both are sent).
          */
         OutcomeIn: {
+            name?: components["schemas"]["LookupNameIn"] | null;
+            descriptions?: components["schemas"]["OutcomeDescriptionsIn"] | null;
             /** Description */
             description?: string | null;
             /**
@@ -20780,6 +21060,8 @@ export interface components {
         };
         /** OutcomeRef */
         OutcomeRef: {
+            name: components["schemas"]["LookupWords"];
+            descriptions: components["schemas"]["LookupWords"];
             /** Code */
             code: string;
             /** Description */
@@ -23548,7 +23830,7 @@ export interface components {
             /** Claim Types */
             claim_types: components["schemas"]["ClaimTypeRef"][];
             /** Evidence Kinds */
-            evidence_kinds: components["schemas"]["CodeDescription"][];
+            evidence_kinds: components["schemas"]["EvidenceKindRef"][];
             /** Platforms */
             platforms: components["schemas"]["CodeName"][];
             /** Carriers */
@@ -23565,6 +23847,7 @@ export interface components {
             limits: {
                 [key: string]: number;
             };
+            names: components["schemas"]["LookupNamesOut"];
         };
         /** RefreshIn */
         RefreshIn: {
@@ -24380,6 +24663,12 @@ export interface components {
              * Format: date-time
              */
             written_at: string;
+            /**
+             * Waiting Since
+             * Format: date-time
+             * @description when the photo was sent for checking (the queue's age): a photo joins its review when the buyer sends the review
+             */
+            waiting_since: string;
             /**
              * Url
              * @description short-lived link to the photo
@@ -25921,8 +26210,44 @@ export interface components {
              */
             at: string;
             by?: components["schemas"]["StaffPersonOut"] | null;
-            /** Note */
+            /**
+             * Note
+             * @description the moderator's internal note as written; for a note the platform wrote itself (`code` set), its English default
+             */
             note?: string | null;
+            /**
+             * Code
+             * @description a note the platform wrote itself, to word on screen (first_answer: the first answer moved the ticket on); null for a moderator's own note
+             */
+            code?: string | null;
+            /**
+             * Params
+             * @description values the worded `code` uses (none yet)
+             */
+            params?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * StaffMemberOut
+         * @description A moderator or an admin. Never a phone number, an e-mail or a full name.
+         */
+        StaffMemberOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Nickname
+             * @description the public name (a stable pseudonym when it has none)
+             */
+            nickname: string;
+            /**
+             * Role
+             * @description roles code: moderator | admin
+             */
+            role: string;
         };
         /**
          * StaffPersonOut
@@ -36127,6 +36452,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageRemoveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStaffMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMemberOut"][];
                 };
             };
             /** @description Error: see `error.code` */
@@ -49431,7 +49794,10 @@ export interface operations {
     };
     adminBriefing: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description the AI text's language (default: the account's language) */
+                language?: ("ar" | "fr" | "en") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

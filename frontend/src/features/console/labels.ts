@@ -7,9 +7,10 @@
  * Facts only (api map 2.7): a reply count never stands alone when the API also says a claim
  * was settled by agreement, and nothing is counted "out of 0".
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { Reference, Tier } from "@/lib/api";
+import { lookupName } from "@/lib/lookups";
 
 import {
   REPORT_TILES,
@@ -139,22 +140,22 @@ export function compactFacts(t: ConsoleT, view: ReportView, separator: string): 
 }
 
 /**
- * Labels of backend codes. Codes are lookup-table rows (admins add more): an unknown code
- * falls back to the `GET /reference` description, then to the code itself.
+ * Labels of backend codes. Codes are lookup-table rows (admins add more): the report's own words
+ * for the codes it phrases, else the name the database gives in the page's locale (`GET
+ * /reference` names, src/lib/lookups), then the code itself.
  */
 export function useCodeLabels(reference: Reference | null) {
   const t = useTranslations("console");
+  const locale = useLocale();
   return {
     type: (code: string): string => {
       if (isKnownClaimType(code)) return t(`claimTypes.${code}`);
       if (code === "unclassified") return t("types.unclassified");
-      return reference?.claim_types.find((x) => x.code === code)?.description ?? humanizeCode(code);
+      return lookupName(reference, "claimTypes", code, locale) ?? humanizeCode(code);
     },
     outcome: (code: string): string => {
       if (isKnownOutcome(code)) return t(`outcomes.${code}`);
-      return (
-        reference?.claim_outcomes.find((x) => x.code === code)?.description ?? humanizeCode(code)
-      );
+      return lookupName(reference, "outcomes", code, locale) ?? humanizeCode(code);
     },
     status: (code: string): string =>
       isClaimStatus(code) ? t(`statuses.${code}`) : humanizeCode(code),

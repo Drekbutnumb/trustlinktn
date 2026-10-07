@@ -1,5 +1,5 @@
 /**
- * The moderator's ticket calls (openapi: /admin/tickets*, /reference/tickets,
+ * The moderator's ticket calls (openapi: /admin/tickets*, /admin/staff, /reference/tickets,
  * /admin/conversations/messages/{id}/remove). Typed client only; every error is an `ApiError`.
  */
 import { api, unwrap, type components } from "@/lib/api";
@@ -11,6 +11,7 @@ export type TicketPage = S["StaffTicketPage"];
 export type TicketCounts = S["StaffTicketCounts"];
 export type Ticket = S["StaffTicketOut"];
 export type Person = S["StaffPersonOut"];
+export type StaffMember = S["StaffMemberOut"];
 export type Proof = S["StaffProofOut"];
 export type HistoryStep = S["StaffHistoryOut"];
 export type ThreadMessage = S["TicketMessageOut"];
@@ -87,6 +88,11 @@ export function assignTicket(id: string, how: { assignee_id?: string; release?: 
         : { release: how.release ?? false },
     }),
   );
+}
+
+/** The active moderators and admins (id, public name, role; never a phone number), by name. */
+export function listStaffMembers(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/admin/staff", { signal }));
 }
 
 /** Subjects (with reasons) and statuses of tickets: rows, never code. */

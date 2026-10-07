@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import fr from "../../../../messages/fr.json";
 import {
   AGE,
   asView,
+  assignable,
   closingStatus,
   countFor,
   hoursBetween,
   isOpenStatus,
-  isUuid,
   keyLabel,
   matchesQuery,
   moveCursor,
@@ -18,7 +19,8 @@ import {
   SHORTCUTS,
   shortcutFor,
   shortId,
-  staffFrom,
+  STAFF_ROLES,
+  systemNoteKey,
   targetLook,
   toneOf,
   VIEWS,
@@ -156,18 +158,30 @@ describe("search in the loaded rows", () => {
 });
 
 describe("small facts", () => {
-  it("collects the staff seen in the data once, without me", () => {
-    const people = [
-      { user_id: "1", nickname: "sana.team" },
-      null,
-      { user_id: "2", nickname: "anis.mod" },
-      { user_id: "1", nickname: "sana.team" },
-      { user_id: "me", nickname: "me" },
+  it("offers the team without me, who has the ticket and who wrote it, in the API's order", () => {
+    const staff = [
+      { id: "1", nickname: "anis.mod", role: "moderator" },
+      { id: "2", nickname: "sana.team", role: "admin" },
+      { id: "me", nickname: "me", role: "moderator" },
+      { id: "3", nickname: "walid.mod", role: "moderator" },
+      { id: "4", nickname: "yosra.mod", role: "moderator" },
     ];
-    expect(staffFrom(people, "me").map((p) => p.nickname)).toEqual(["anis.mod", "sana.team"]);
+    const ids = assignable(staff, { meId: "me", assigneeId: "3", authorId: "4" }).map((p) => p.id);
+    expect(ids).toEqual(["1", "2"]);
+    expect(assignable(staff, { meId: null }).length).toBe(5);
+    const roles = (fr.modTickets.assignDialog as { role: Record<string, string> }).role;
+    for (const role of STAFF_ROLES) expect(roles[role], role).toBeTruthy();
   });
 
-  it("shortens ids, measures hours, checks links and uuids", () => {
+  it("words the platform's own notes of the history by their code", () => {
+    expect(systemNoteKey("first_answer")).toBe("firstAnswer");
+    expect(systemNoteKey(null)).toBeNull();
+    expect(systemNoteKey("something_new")).toBeNull();
+    // the moderator's words are never read as a code
+    expect(systemNoteKey("first answer")).toBeNull();
+  });
+
+  it("shortens ids, measures hours, checks links", () => {
     // UUIDv7 made together share their head: the tail tells them apart
     expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("1ab5e01e");
     expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e02f")).not.toBe(
@@ -178,8 +192,6 @@ describe("small facts", () => {
     expect(hoursBetween(null, iso(2))).toBeNull();
     expect(safeHttp("https://facebook.com/x")).toBe("https://facebook.com/x");
     expect(safeHttp("javascript:alert(1)")).toBeNull();
-    expect(isUuid("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe(true);
-    expect(isUuid("01a1146f")).toBe(false);
   });
 
   it("knows the targets it has an icon for", () => {

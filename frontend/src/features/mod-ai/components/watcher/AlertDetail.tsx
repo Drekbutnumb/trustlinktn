@@ -10,6 +10,7 @@ import type { WatcherAlert } from "../../api";
 import {
   ALERT_DETAIL_ELSEWHERE,
   ALERT_DETAIL_KEYS,
+  alertHint,
   alertKindLook,
   alertLinks,
   alertValues,
@@ -31,6 +32,7 @@ export function AlertDetail({ a, onResolve }: { a: WatcherAlert; onResolve: () =
   const look = alertKindLook(a.kind);
   const v = alertValues(a);
   const links = alertLinks(a);
+  const hint = alertHint(a);
   const detail = (a.detail ?? {}) as Record<string, unknown>;
   const note = typeof detail.resolution_note === "string" ? detail.resolution_note : null;
   const lastSeen = typeof detail.last_seen === "string" ? detail.last_seen : null;
@@ -98,6 +100,17 @@ export function AlertDetail({ a, onResolve }: { a: WatcherAlert; onResolve: () =
             ) : null}
           </dl>
         </Block>
+
+        {hint ? (
+          <Block title={t("hint")} testId="ai-alert-hint">
+            <p className="m-0 text-[13px] leading-normal">{t(`hints.${hint.code}`)}</p>
+            {hint.command ? (
+              <Mono className="block w-fit max-w-full rounded-md border border-line2 bg-input px-2.5 py-1.5 text-[12px] [overflow-wrap:anywhere]">
+                {hint.command}
+              </Mono>
+            ) : null}
+          </Block>
+        ) : null}
 
         {links.claims.length ? (
           <Block title={t("claims", { n: links.claims.length })} testId="ai-alert-claims">

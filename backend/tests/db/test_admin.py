@@ -223,11 +223,19 @@ async def test_settings_objects_and_nested_lists(api, admin):
     assert (await put("score_saturation", 0.05)).json()["error"]["code"] == "invalid_setting"
 
 
+def new_row_words(en: str) -> dict:
+    """The words a new lookup row needs: its name and description in fr / ar / en."""
+    return {
+        "name": {"fr": f"FR {en}", "ar": f"عربي {en}", "en": en},
+        "descriptions": {"fr": f"FR {en}", "ar": f"عربي {en}", "en": en},
+    }
+
+
 async def test_claim_types_managed_live(api, signup, admin):
     r = await api.put(
         "/api/v1/admin/claim-types/fake_giveaway",
         json={
-            "description": "Fake giveaway asking for a fee",
+            **new_row_words("Fake giveaway asking for a fee"),
             "direction": "buyer_to_seller",
             "required_evidence": [["selfie"]],
         },
@@ -237,13 +245,14 @@ async def test_claim_types_managed_live(api, signup, admin):
     r = await api.put(
         "/api/v1/admin/claim-types/fake_giveaway",
         json={
-            "description": "Fake giveaway asking for a fee",
+            **new_row_words("Fake giveaway asking for a fee"),
             "direction": "buyer_to_seller",
             "required_evidence": [["chat_screenshot", "promo_screenshot"]],
         },
         headers=admin[0],
     )
     assert r.status_code == 200 and r.json()["active"] is True
+    assert r.json()["description"] == "Fake giveaway asking for a fee"  # the older field = en
 
     user, _ = await signup(USER)
     ids = await evidence_ids(api, user, "promo_screenshot")
@@ -272,7 +281,7 @@ async def test_delivery_claim_types(api, admin, session):
     r = await api.put(
         "/api/v1/admin/claim-types/cod_partial",
         json={
-            "description": "Company paid only part of the collected cash",
+            **new_row_words("Company paid only part of the collected cash"),
             "direction": "to_delivery",
             "required_evidence": [["chat_screenshot"]],
             "reporter_roles": ["store"],
@@ -307,10 +316,28 @@ async def test_outcomes_and_evidence_kinds(api, signup, admin):
         json={"description": "Voice message (WhatsApp)"},
         headers=admin[0],
     )
+    # A new kind needs its words in the three languages.
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
+    assert "name.fr" in r.json()["error"]["message"]
+    r = await api.put(
+        "/api/v1/admin/evidence-kinds/voice_note",
+        json={
+            "description": "Voice message (WhatsApp)",
+            "name": {"fr": "Message vocal", "ar": "رسالة صوتية", "en": "Voice message"},
+            "descriptions": {"fr": "Message vocal (WhatsApp)", "ar": "رسالة صوتية (واتساب)"},
+        },
+        headers=admin[0],
+    )
     assert r.json() == {
         "code": "voice_note",
         "description": "Voice message (WhatsApp)",
         "active": True,
+        "name": {"fr": "Message vocal", "ar": "رسالة صوتية", "en": "Voice message"},
+        "descriptions": {
+            "fr": "Message vocal (WhatsApp)",
+            "ar": "رسالة صوتية (واتساب)",
+            "en": "Voice message (WhatsApp)",
+        },
     }
     await api.put(
         "/api/v1/admin/evidence-kinds/voice_note", json={"active": False}, headers=admin[0]
@@ -322,6 +349,81 @@ async def test_outcomes_and_evidence_kinds(api, signup, admin):
         headers=user,
     )
     assert r.json()["error"]["code"] == "invalid_kind"
+
+
+async def test_lookup_words_in_three_languages(api, admin, session):
+    """Claim types, outcomes and evidence kinds carry their words in fr / ar / en (migration
+    0044): /reference, the public outcomes and the admin lists show them; an admin changes one
+    language at a time; the older `description` is the English description."""
+    ref = (await api.get("/api/v1/reference")).json()
+    for row in ref["claim_types"] + ref["claim_outcomes"] + ref["evidence_kinds"]:
+        assert all(row["name"].values()) and all(row["descriptions"].values()), row
+        assert row["descriptions"]["en"] == row["description"], row
+    wrong = next(t for t in ref["claim_types"] if t["code"] == "wrong_variant")
+    assert wrong["name"] == {
+        "fr": "Mauvaise taille, couleur ou modèle",
+        "ar": "مقاس أو لون أو طراز خاطئ",
+        "en": "Wrong size, colour or model",
+    }
+    # `names`: every code, the inactive ones too (an older claim may carry one).
+    assert "dismissed" not in {o["code"] for o in ref["claim_outcomes"]}
+    assert ref["names"]["claim_outcomes"]["dismissed"]["fr"] == "Classée par la modération"
+    assert set(ref["names"]["evidence_kinds"]) >= {k["code"] for k in ref["evidence_kinds"]}
+    public = (await api.get("/api/v1/claim-outcomes")).json()
+    assert next(o for o in public if o["code"] == "refunded")["name"]["ar"] == "استرجاع المبلغ"
+
+    try:
+        r = await api.patch(
+            "/api/v1/admin/claim-outcomes/refunded",
+            json={"name": {"fr": "Remboursé"}},
+            headers=admin[0],
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["name"] == {"fr": "Remboursé", "ar": "استرجاع المبلغ", "en": "Refund"}
+        r = await api.put(
+            "/api/v1/admin/claim-types/wrong_variant",
+            json={"description": "Wrong size", "descriptions": {"fr": "Mauvaise taille"}},
+            headers=admin[0],
+        )
+        assert r.json()["description"] == "Wrong size"
+        assert r.json()["descriptions"] == {
+            "fr": "Mauvaise taille",
+            "ar": "مقاس أو لون أو طراز غير الذي تمّ تأكيده",
+            "en": "Wrong size",
+        }
+        # `descriptions.en` wins over the older field when both are sent.
+        r = await api.put(
+            "/api/v1/admin/claim-types/wrong_variant",
+            json={"description": "ignored", "descriptions": {"en": "Wrong size or colour"}},
+            headers=admin[0],
+        )
+        assert r.json()["description"] == "Wrong size or colour"
+        r = await api.put(
+            "/api/v1/admin/evidence-kinds/item_photo",
+            json={"name": {"ar": "   "}},
+            headers=admin[0],
+        )
+        assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
+        rows = await session.scalars(
+            select(AuditLog).where(AuditLog.action == "claim_outcome.update")
+        )
+        assert any((a.detail or {}).get("name") == {"fr": "Remboursé"} for a in rows)
+    finally:  # lookup tables are not truncated between tests
+        await api.patch(
+            "/api/v1/admin/claim-outcomes/refunded",
+            json={"name": {"fr": "Remboursement"}},
+            headers=admin[0],
+        )
+        await api.put(
+            "/api/v1/admin/claim-types/wrong_variant",
+            json={
+                "descriptions": {
+                    "fr": "Taille, couleur ou modèle autre que celui confirmé",
+                    "en": "Wrong size / color / model than confirmed",
+                }
+            },
+            headers=admin[0],
+        )
 
 
 # ---------- audit & jobs ----------

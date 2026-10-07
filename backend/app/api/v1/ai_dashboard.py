@@ -15,7 +15,7 @@ from app.api.deps import DbSession, RedisDep, require_role
 from app.api.v1.community_schemas import Page
 from app.models.ai import AiFeedback, AiModel, AiPrediction, DerjaTerm
 from app.models.users import User
-from app.services.ai import dashboard, metrics
+from app.services.ai import dashboard, metrics, training
 from app.services.ai.helpers import mask_phones
 from app.services.ai.internal import Prediction
 
@@ -78,10 +78,20 @@ class AiModelVersionOut(BaseModel):
     metrics: AiModelMetricsOut
     trained_at: datetime
     trained_by: uuid.UUID | None  # null = automatic (first use, nightly)
-    notes: str | None  # why it was (not) activated
+    notes: str | None  # why it was (not) activated, in English (word it from note_code)
+    note_code: str | None = Field(
+        default=None,
+        description="first_version | activated | kept_inactive (null: an older free note)",
+    )
+    note_params: dict[str, Any] = Field(
+        default_factory=dict,
+        description="the values of the note: event (first_use | nightly | dashboard | "
+        "command_line | ...), macro_f1, compared_macro_f1, compared_version, tolerance",
+    )
 
     @classmethod
     def of(cls, m: AiModel) -> "AiModelVersionOut":
+        note_code, note_params = training.note_of(m)
         return cls(
             id=m.id,
             name=m.name,
@@ -93,6 +103,8 @@ class AiModelVersionOut(BaseModel):
             trained_at=m.created_at,
             trained_by=m.trained_by,
             notes=m.notes,
+            note_code=note_code,
+            note_params=note_params,
         )
 
 
@@ -160,7 +172,14 @@ class AiModelOut(BaseModel):
 class AiRetrainOut(BaseModel):
     version: AiModelVersionOut | None
     activated: bool
-    reason: str  # e.g. "activated: macro-F1 0.86 vs 0.84 (v2)"
+    reason: str  # in English, e.g. "activated: macro-F1 0.86 vs 0.84 (v2)"
+    reason_code: str | None = Field(
+        default=None,
+        description="first_version | activated | kept_inactive | no_new_data | already_active",
+    )
+    reason_params: dict[str, Any] = Field(
+        default_factory=dict, description="the values of the reason (as a version's note_params)"
+    )
 
 
 class AiScoreOut(BaseModel):
@@ -494,6 +513,8 @@ async def retrain_ai_model(name: ModelName, admin: Admin, session: DbSession) ->
         version=AiModelVersionOut.of(result.row) if result.row else None,
         activated=result.activated,
         reason=result.reason,
+        reason_code=result.code,
+        reason_params=result.params,
     )
 
 

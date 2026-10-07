@@ -455,6 +455,14 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
 - Dates in the user's locale (`useFormatter`, time zone `Africa/Tunis`), claim months as `YYYY-MM`.
 - Arabic: `ar.json` carries a top-level `_review` array of entries to check with the user; `request.ts`
   strips it before it reaches next-intl.
+- **Words that live in the database**: the names and descriptions of claim types, claim outcomes and
+  evidence kinds are worded in fr / ar / en in their lookup tables (migration 0044; an admin edits them
+  in /moderation/system › Listes). `GET /reference` gives `names` (every code, inactive ones too) and
+  `name` / `descriptions` on the active rows. Every page reads them through `src/lib/lookups.ts`
+  (`useLookupWords()`: the database's word for the page's locale, else the app's own `claimTypes` /
+  `outcomes` / `evidenceKinds` messages while the reference loads, then the caller's fallback). A page
+  with its own phrasing for a code (the scan console's sentences) keeps it and uses the database's
+  name for any other code. Never a list of these codes with their words in a feature.
 
 **Add a language** (say `it`). The tables keyed by locale in `src/` are `Record<Locale, …>`, so after
 step 1 `pnpm typecheck` names each one still missing the new entry (steps 1, 3 and 4). The other steps

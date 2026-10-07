@@ -22,7 +22,7 @@ import { getModel, retrainModel } from "../../api";
 import { isAdmin, MODEL_TABS, type ModelTab } from "../../data";
 import { CopyId, DateTime, ErrorLine, Meter, Tiles, useErrorText } from "../bits";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { useModelText, useModelTitle } from "../names";
+import { useModelText, useModelTitle, useNoteWords } from "../names";
 import { ActionBar } from "../SplitView";
 import { useLoad } from "../useLoad";
 import { ModelExamples } from "./ModelExamples";
@@ -48,6 +48,7 @@ export function ModelDetail({
   const t = useTranslations("modAi.models");
   const title = useModelTitle();
   const text = useModelText();
+  const noteWords = useNoteWords();
   const format = useFormatter();
   const errorText = useErrorText();
   const { me } = useMe();
@@ -76,7 +77,7 @@ export function ModelDetail({
             ? t("retrain.doneActive", { tag: r.version.tag })
             : t("retrain.doneKept", { tag: r.version.tag })
           : t("retrain.doneNone"),
-        { description: r.reason },
+        { description: noteWords(r.reason_code, r.reason_params) ?? r.reason },
       );
       changed();
     } catch (e) {

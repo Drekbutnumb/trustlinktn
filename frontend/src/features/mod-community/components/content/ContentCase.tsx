@@ -15,6 +15,7 @@ import {
   mainReasonCode,
   openReports,
   parseItemKey,
+  shownState,
   type ContentDecision,
   type ModItem,
   type TextCheck,
@@ -124,7 +125,7 @@ function CaseHead({ item }: { item: ModItem }) {
         {item.target_type === "comment" ? t("titleComment") : t("titlePost")}
       </h2>
       <Chip variant={item.status === "visible" ? "neutral" : "warn"} dot>
-        {words.state(item.status)}
+        {words.state(shownState(item))}
         {item.hidden_by ? ` · ${words.hiddenBy(item.hidden_by)}` : ""}
       </Chip>
       {waiting ? <Chip variant="accent">{t("openReports", { n: waiting })}</Chip> : null}
@@ -175,7 +176,10 @@ function DecisionBar({ item, onDone }: { item: ModItem; onDone: () => void }) {
       });
       toast.success(t(`content.decisions.${def.id}.done`), {
         description: t("content.doneFacts", {
-          before: words.state(out.previous_status),
+          // an author's own delete reads as such, not as a moderator's removal
+          before: words.state(
+            out.previous_status === item.status ? shownState(item) : out.previous_status,
+          ),
           after: words.state(out.status),
           n: out.reports_closed,
         }),

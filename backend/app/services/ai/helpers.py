@@ -35,7 +35,7 @@ from app.core.tz import tunis_today
 from app.models.claims import ClaimType, Evidence, EvidenceKind
 from app.models.commerce import Carrier
 from app.models.users import User
-from app.services.ai import derja, prompts, router
+from app.services.ai import derja, numbers, prompts, router
 from app.services.ai.provider import log_prediction
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
@@ -154,12 +154,15 @@ async def label_words_in(session: AsyncSession, text: str) -> list[str]:
 
 
 def phone_spans(text: str) -> list[tuple[int, int]]:
+    """Spans of the phone numbers written in the text. Dates, times, amounts with their
+    currency and ids are blanked first (numbers.py): "2026-09-28" is not a phone number."""
+    shielded = numbers.blanked(text)
     try:
         from app.services.community.filters import find_phone_numbers
 
-        return find_phone_numbers(text)
+        return find_phone_numbers(shielded)
     except Exception:
-        return [m.span() for m in re.finditer(r"(?:\+?\d[\s.-]?){8,}", text)]
+        return [m.span() for m in re.finditer(r"(?:\+?\d[\s.-]?){8,}", shielded)]
 
 
 def mask_phones(text: str | None, mask: str = "[phone]") -> str:

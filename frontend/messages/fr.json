@@ -7512,7 +7512,8 @@
       "state": {
         "visible": "Visible",
         "hidden": "Masqué",
-        "removed": "Retiré"
+        "removed": "Retiré",
+        "author_deleted": "Supprimé par l'auteur"
       },
       "hiddenBy": {
         "reports": "par les signalements",
@@ -7743,7 +7744,8 @@
         "decided": "Décidé le",
         "targetId": "Contenu",
         "postId": "Publication",
-        "community": "Communauté"
+        "community": "Communauté",
+        "authorDeletedFirst": "Supprimé d'abord par l'auteur"
       }
     },
     "proposals": {
@@ -8216,18 +8218,6 @@
     "lookupKinds": {
       "store": "Boutiques",
       "phone": "Numéros"
-    },
-    "deliveryTypes": {
-      "cod_not_remitted": "Paiement à la livraison non reversé",
-      "delivery_bad_behavior": "Comportement du livreur",
-      "delivery_delay": "Livraison très en retard",
-      "extra_fees_demanded": "Frais en plus demandés",
-      "fake_delivery_attempt": "Tentative de livraison non faite",
-      "no_communication": "Aucune réponse du transporteur",
-      "parcel_damaged": "Colis abîmé",
-      "parcel_lost": "Colis perdu",
-      "parcel_tampered": "Colis ouvert ou contenu changé",
-      "return_lost": "Retour jamais rendu"
     }
   },
   "modTickets": {
@@ -8395,13 +8385,17 @@
     "assignDialog": {
       "title": "Confier {number}",
       "text": "À un autre modérateur ou administrateur actif. Il le voit dans « Pris par moi ».",
-      "known": "Membres de l'équipe vus dans la file",
-      "knownNote": "Ceux qui ont déjà pris ou fait avancer un ticket.",
-      "noneKnown": "Personne d'autre n'apparaît encore dans la file.",
-      "byId": "Ou l'identifiant de son compte",
-      "byIdPh": "00000000-0000-0000-0000-000000000000",
+      "known": "Membres de l'équipe",
+      "knownNote": "Les modérateurs et administrateurs actifs, sans vous, ni qui a le ticket, ni qui l'a écrit.",
+      "noneKnown": "Personne d'autre dans l'équipe ne peut le prendre pour l'instant.",
       "cancel": "Annuler",
-      "confirm": "Confier"
+      "confirm": "Confier",
+      "loadError": "La liste de l'équipe n'a pas pu être chargée.",
+      "retry": "Réessayer",
+      "role": {
+        "moderator": "Modérateur",
+        "admin": "Administrateur"
+      }
     },
     "composer": {
       "readyAria": "Insérer une réponse prête",
@@ -9383,7 +9377,8 @@
       "refused": "Refusé",
       "active": "Actif",
       "suspended": "Suspendu",
-      "deleted": "Supprimé"
+      "deleted": "Supprimé",
+      "author_deleted": "Supprimé par l'auteur"
     },
     "reasons": {
       "accusation": "Accuse quelqu'un",
@@ -9486,7 +9481,9 @@
       "noBody": "Le texte n'est plus disponible.",
       "statusNote": {
         "hidden": "Masqué pour l'instant : les lecteurs ne le voient plus en attendant une décision.",
-        "removed": "Retiré : les lecteurs ne le voient plus."
+        "removed": "Retiré : les lecteurs ne le voient plus.",
+        "author_deleted": "Supprimé par son auteur : les lecteurs ne le voient plus. Il ne peut pas être rétabli ; le retirer en fait une décision de modération (l'auteur est prévenu).",
+        "taken_over": "Supprimé d'abord par son auteur, puis retiré par un modérateur : il ne peut pas être rétabli."
       },
       "pick": {
         "title": "Choisissez un dossier",
@@ -9969,7 +9966,72 @@
       "notes": "Notes du calcul (texte de l'API)",
       "weight": "poids {n}",
       "cites": "Preuves citées :",
-      "summary": "{passed} passées · {failed} non passées · {open} sans résultat"
+      "summary": "{passed} passées · {failed} non passées · {open} sans résultat",
+      "details": {
+        "target_in_evidence": {
+          "no_text_read": "Aucun texte n'a pu être lu dans les preuves : la recherche n'a pas pu tourner",
+          "no_handle": "{target, select, carrier {La société de livraison n'a pas de nom à chercher dans les preuves} other {La boutique signalée n'a pas de nom de compte à chercher dans les preuves}}",
+          "target_unsupported": "Ce genre de cible ne se cherche pas dans le texte des preuves",
+          "target_found": "{target, select, phone {Le numéro signalé} payment_handle {Le portefeuille signalé} profile {La boutique signalée} carrier {La société de livraison} other {La cible signalée}} apparaît dans {files, plural, one {# fichier} other {# fichiers}}",
+          "target_not_found": "{target, select, phone {Le numéro signalé n'a pas été trouvé} payment_handle {Le portefeuille signalé n'a pas été trouvé} profile {La boutique signalée n'a pas été trouvée} carrier {La société de livraison n'a pas été trouvée} other {La cible signalée n'a pas été trouvée}} dans le texte lu des preuves"
+        },
+        "required_evidence": {
+          "type_unknown": "Le type n'est pas encore choisi : les preuves qu'il demande ne peuvent pas être vérifiées",
+          "type_not_found": "Type inconnu : {type}",
+          "kinds_missing": "Il manque pour « {type} » : {missing}",
+          "kinds_covered": "Chaque groupe de preuves demandé pour « {type} » est couvert"
+        },
+        "evidence_not_reused": {
+          "no_evidence": "Aucune preuve à comparer",
+          "files_reused": "{count, plural, one {# fichier déjà utilisé} other {# fichiers déjà utilisés}} dans la réclamation d'un autre déclarant (même fichier : {same_file} ; même image : {same_picture})",
+          "not_reused": "Aucun fichier n'a servi dans la réclamation d'un autre déclarant"
+        },
+        "reporter_in_good_standing": {
+          "reporter_problems": "À noter : {problems}",
+          "reporter_ok": "Compte établi, sans avertissement ni restriction"
+        },
+        "facts_only_wording": {
+          "label_words": "{count, plural, one {# mot-étiquette relevé} other {# mots-étiquettes relevés}} dans le récit (marqués dans le fil) : une reformulation factuelle peut être demandée",
+          "facts_only": "Le récit décrit des faits (aucun mot-étiquette)"
+        },
+        "dates_consistent": {
+          "no_dates": "Aucune date trouvée dans les preuves",
+          "date_near": "{nearest_days, plural, =0 {Une date des preuves est le jour de l'incident} one {Une date des preuves est à # jour de l'incident} other {Une date des preuves est à # jours de l'incident}} ({incident_date} ; marge : {window_days, plural, one {# jour} other {# jours}})",
+          "dates_far": "Les dates des preuves sont à {nearest_days, plural, one {# jour} other {# jours}} ou plus de l'incident ({incident_date} ; marge : {window_days, plural, one {# jour} other {# jours}})"
+        },
+        "amount_in_evidence": {
+          "no_claim_amount": "La réclamation ne donne aucun montant",
+          "no_amounts_read": "Aucun montant trouvé dans les preuves",
+          "amount_found": "Le montant de la réclamation ({amount}) apparaît dans {files, plural, one {# fichier} other {# fichiers}}",
+          "amount_not_found": "Le montant de la réclamation ({amount}) n'est pas parmi les montants lus : {read}"
+        },
+        "no_edit_signs": {
+          "no_processed_image": "Aucune image traitée à examiner",
+          "edit_signs": "{count, plural, one {# fichier porte un signe de retouche} other {# fichiers portent un signe de retouche}} (logiciel de retouche dans les métadonnées : {editor_software} ; deux versions d'une même image : {two_versions}). Un signe, jamais une preuve.",
+          "no_edit_signs": "Aucun signe de retouche dans les métadonnées des images"
+        },
+        "type_confident": {
+          "no_model": "Pas encore de modèle de types disponible",
+          "model_agrees": "Le modèle lit le même type : {type} ({confidence, number, percent})",
+          "model_reads_other": "Le modèle lit {type} ({confidence, number, percent}) ; l'auteur a choisi {reporter_type}",
+          "model_type_unfit": "Le modèle lit {type} ({confidence, number, percent}), un type qui ne convient pas à cette réclamation",
+          "model_unsure": "Le modèle hésite : {type} ({confidence, number, percent})",
+          "model_reads": "Le modèle lit {type} ({confidence, number, percent})"
+        }
+      },
+      "problems": {
+        "young_account": "compte créé {account_days, plural, =0 {aujourd'hui} one {il y a # jour} other {il y a # jours}} (moins de {min_days} jours)",
+        "low_credibility": "crédibilité de l'auteur sous le niveau de la voie rapide",
+        "strikes": "{strikes, plural, one {# avertissement} other {# avertissements}} sur des réclamations antérieures",
+        "dismissed": "{dismissed, plural, one {# réclamation antérieure non retenue} other {# réclamations antérieures non retenues}}",
+        "sanctions": "restriction en cours : {sanctions}"
+      },
+      "typeRoute": {
+        "teacherReads": "L'IA externe lit : {type}.",
+        "teacherNone": "L'IA externe ne lit aucun des types.",
+        "notRecorded": "Rien n'est enregistré sans l'IA externe : un modérateur classe la réclamation."
+      },
+      "apiText": "Texte de l'API"
     },
     "score": {
       "recompute": "Recalculer",
@@ -10385,7 +10447,9 @@
         "files": "Ce que montre chaque fichier",
         "differences": "Différences",
         "missing": "Ce qui manque",
-        "questions": "Questions possibles"
+        "questions": "Questions possibles",
+        "timeline": "Chronologie",
+        "summary": "Résumé"
       },
       "shows": "Montre",
       "doesNotShow": "Ne montre pas",
@@ -10444,7 +10508,11 @@
         "not_read": "{media, select, video {Une vidéo} pdf {Un PDF} other {Ce fichier}} n'est pas lu automatiquement : regardez-le",
         "duplicate_upload": "Le même fichier a aussi été envoyé par un autre compte",
         "reused": "Déjà utilisé dans la réclamation d'un autre déclarant",
-        "edit_sign": "Un signe de retouche a été relevé"
+        "edit_sign": "Un signe de retouche a été relevé",
+        "edit_sign_editor": "Signe de retouche : le logiciel « {software} » est nommé dans les métadonnées (un signe, pas une preuve)",
+        "edit_sign_versions": "Signe de retouche : deux versions de la même image parmi les fichiers (un signe, pas une preuve)",
+        "reused_file": "Le même fichier est dans la réclamation d'un autre déclarant",
+        "reused_picture": "La même image est dans la réclamation d'un autre déclarant"
       },
       "list": {
         "amount_differs": "La réclamation donne {amount} ; les montants lus dans les fichiers sont {read}",
@@ -10478,6 +10546,43 @@
         "derja": "derja",
         "fr": "français",
         "en": "anglais"
+      },
+      "timeline": {
+        "incident": "L'incident, daté par l'auteur",
+        "story": "Selon l'auteur : « {text} »",
+        "entry": "{who} : {entry_type}",
+        "evidence_date": "Une date lue dans le fichier {file}",
+        "more_evidence_requested": "Un modérateur a demandé plus de preuves",
+        "published_unverified": "Publiée en « Non vérifié » (chaque vérification requise est passée)",
+        "fast_tracked": "Publiée en « Revue finale » (voie rapide de l'IA)",
+        "reviewed": "Revue par un modérateur",
+        "closed": "Close",
+        "deadline": "Fin du délai de réponse"
+      },
+      "who": {
+        "claimant": "L'auteur",
+        "buyer": "L'acheteur",
+        "delivery_company": "La société de livraison",
+        "delivery_agent": "Le livreur",
+        "store": "La boutique",
+        "wallet_holder": "Le titulaire du portefeuille",
+        "seller": "Le vendeur"
+      },
+      "summary": {
+        "reported": "{reporter, select, store {Une boutique} other {Un acheteur}} signale {type} au sujet {target, select, phone {du numéro signalé} payment_handle {du portefeuille signalé} profile {de la boutique signalée} carrier {de la société de livraison} other {de la cible signalée}} ({target_display}) : {facts} ; {files, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}}.",
+        "type": "« {type} »",
+        "noType": "un problème (type pas encore choisi)",
+        "answered": "{respondent, select, buyer {L'acheteur} delivery_company {La société de livraison} delivery_agent {Le livreur} store {La boutique} wallet_holder {Le titulaire du portefeuille} other {Le vendeur}} a répondu {answers, plural, one {une fois} other {# fois}} avec {respondent_files, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}}.",
+        "not_published": "{respondent, select, buyer {L'acheteur} delivery_company {La société de livraison} delivery_agent {Le livreur} store {La boutique} wallet_holder {Le titulaire du portefeuille} other {Le vendeur}} ne peut pas répondre avant la publication.",
+        "none": "Pas encore de réponse {respondent, select, buyer {de l'acheteur} delivery_company {de la société de livraison} delivery_agent {du livreur} store {de la boutique} wallet_holder {du titulaire du portefeuille} other {du vendeur}}.",
+        "hidden": "{hidden, plural, one {# entrée masquée} other {# entrées masquées}} par la modération.",
+        "checks": "Vérifications automatiques : {passed, plural, one {# passée} other {# passées}}, {failed, plural, one {# non passée} other {# non passées}}, {open} sans résultat.",
+        "checks_none": "Les vérifications automatiques n'ont pas encore tourné."
+      },
+      "plain": {
+        "title": "Lecture en clair",
+        "note": "Les mots de cette partie avec une orthographe unifiée (derja, arabizi) : ce n'est pas une traduction.",
+        "terms": "Selon le glossaire :"
       }
     }
   },
@@ -10658,11 +10763,13 @@
         "active": "Actif",
         "score_weight": "Poids dans le score",
         "claimant_credibility_penalty": "Crédibilité retirée au déclarant",
-        "claimant_strike": "Avertissement au déclarant"
+        "claimant_strike": "Avertissement au déclarant",
+        "name": "Nom",
+        "descriptions": "Descriptions"
       },
       "recompute": "Recalculer les scores",
-      "noAppLabel": "Pas encore de libellé dans l'application : la description s'affiche.",
-      "descriptionHint": "Ce que les membres lisent quand ils choisissent ce type.",
+      "noAppLabel": "Pas encore de nom dans cette langue : le code s'affiche.",
+      "descriptionHint": "Ce que les membres lisent quand ils choisissent ce type, dans les trois langues.",
       "directions": {
         "buyer_to_seller": "Acheteur → boutique",
         "seller_to_buyer": "Boutique → acheteur",
@@ -10686,10 +10793,11 @@
       "activeTypeHint": "proposé pour les nouvelles réclamations.",
       "inactiveTypeHint": "caché des nouvelles réclamations ; les anciennes le gardent.",
       "problems": {
-        "description": "description à écrire",
+        "description": "description à écrire dans les trois langues",
         "evidence": "au moins un groupe de preuves",
         "weight": "poids hors limites",
-        "window": "délai hors limites"
+        "window": "délai hors limites",
+        "name": "nom à écrire dans les trois langues"
       },
       "create": "Créer",
       "save": "Enregistrer",
@@ -10720,7 +10828,16 @@
         "both_parties": "les deux parties",
         "moderator": "un modérateur",
         "system": "le système"
-      }
+      },
+      "wordsHint": "Le nom court et la description que les pages montrent, dans les trois langues.",
+      "langs": {
+        "fr": "Français",
+        "ar": "Arabe",
+        "en": "Anglais"
+      },
+      "nameIn": "Nom ({language})",
+      "descriptionIn": "Description ({language})",
+      "namePlaceholder": "Nom court"
     },
     "carriers": {
       "factsK": "Ce que tout le monde voit",
@@ -11134,6 +11251,22 @@
         "listTitle": "Exemples appris par l'équipe",
         "empty": "Aucun exemple ajouté pour ce modèle.",
         "by": "Ajouté par"
+      },
+      "note": {
+        "withEvent": "{event} · {note}",
+        "codes": {
+          "first_version": "Première version : active d'office.",
+          "activated": "Activée : macro-F1 {new} contre {old} pour la v{v}.",
+          "kept_inactive": "Gardée inactive : macro-F1 {new}, sous les {old} de la v{v}.",
+          "no_new_data": "Rien de nouveau depuis la version active : aucune version entraînée.",
+          "already_active": "Une version est déjà active : aucune version entraînée."
+        },
+        "events": {
+          "first_use": "Première utilisation",
+          "nightly": "Entraînement de nuit",
+          "dashboard": "Lancée depuis cette page",
+          "command_line": "Lancée en ligne de commande"
+        }
       }
     },
     "overview": {
@@ -11428,7 +11561,11 @@
           "fact": "{jobs} tâches de fond ne sont pas parties, la plus ancienne depuis {minutes} min : le worker tourne-t-il ?"
         }
       },
-      "ageOver": "attend depuis plus de {h} h"
+      "ageOver": "attend depuis plus de {h} h",
+      "hint": "Piste",
+      "hints": {
+        "worker_not_running": "Le service des tâches de fond (le « worker ») tourne-t-il ? Il se lance avec la commande ci-dessous."
+      }
     },
     "glossary": {
       "confirmed": "« {term} » → {normalized} : appliqué.",

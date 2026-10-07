@@ -58,6 +58,10 @@ SELF_RESOLVING = {
     "content_backlog",
 }
 RING_KINDS = ("upvote", "helpful")
+# outbox_stuck's hint (hint_code "worker_not_running"): how the worker is started.
+WORKER_COMMAND = "uv run arq app.workers.main.WorkerSettings"
+# Detail keys that are words for the screens, not numbers (left out of the briefing's data).
+HINT_KEYS = ("hint", "hint_code", "hint_params")
 
 
 @dataclass
@@ -344,7 +348,9 @@ async def detect_outbox(session: AsyncSession, now: datetime) -> list[Finding]:
                 {
                     "jobs": stuck[0],
                     "oldest_minutes": int((now - stuck[1]).total_seconds() // 60),
-                    "hint": "is the worker running? (uv run arq app.workers.main.WorkerSettings)",
+                    "hint": f"is the worker running? ({WORKER_COMMAND})",  # English
+                    "hint_code": "worker_not_running",  # the screens word it
+                    "hint_params": {"command": WORKER_COMMAND},
                 },
             )
         )
@@ -520,6 +526,7 @@ class Briefing:
     stats: dict[str, Any]
     lines: list[str]  # the rules version, line by line (always present)
     first_alert_ids: list[uuid.UUID] = field(default_factory=list)  # look at these first
+    items: list[dict[str, Any]] = field(default_factory=list)  # `lines` as codes + values
 
 
 async def briefing_stats(session: AsyncSession) -> dict[str, Any]:
@@ -575,38 +582,71 @@ async def briefing_stats(session: AsyncSession) -> dict[str, Any]:
     }
 
 
-def rules_lines(stats: dict[str, Any]) -> list[str]:
-    lines = []
+# The briefing's facts as codes + values (the screens word them; rules_lines is the English):
+# alerts_attention {n, kinds} | claims_waiting {n, oldest_hours} | final_review_waiting {n} |
+# content_reports {n, ai} | calm {} | last_24h {claims, fast_tracked, posts, comments}
+BRIEF_CODES = (
+    "alerts_attention",
+    "claims_waiting",
+    "final_review_waiting",
+    "content_reports",
+    "calm",
+    "last_24h",
+)
+
+
+def rules_items(stats: dict[str, Any]) -> list[dict[str, Any]]:
+    """What needs attention first, then the last 24 h in numbers ("calm" when nothing does)."""
+    items: list[dict[str, Any]] = []
+
+    def add(code: str, **params: Any) -> None:
+        items.append({"code": code, "params": params})
+
     if stats["open_attention_alerts"]:
         kinds = sorted({k.split(":")[0] for k in stats["open_alerts"] if k.endswith("attention")})
-        lines.append(
-            f"{stats['open_attention_alerts']} watcher alert(s) need attention: "
-            + ", ".join(k.replace("_", " ") for k in kinds)
-            + "."
-        )
-    waiting = stats["claims_waiting_review"]
-    if waiting:
-        oldest = stats["oldest_waiting_hours"]
-        lines.append(
-            f"{waiting} claim(s) wait for review"
-            + (f", the oldest for {oldest} h." if oldest is not None else ".")
-        )
+        add("alerts_attention", n=stats["open_attention_alerts"], kinds=kinds)
+    if waiting := stats["claims_waiting_review"]:
+        add("claims_waiting", n=waiting, oldest_hours=stats["oldest_waiting_hours"])
     if stats["waiting_final_review"]:
-        lines.append(
-            f"{stats['waiting_final_review']} fast-tracked claim(s) wait for the final review."
-        )
-    reports = sum(stats["open_content_reports"].values())
-    if reports:
-        ai = stats["open_content_reports"].get("ai", 0)
-        lines.append(f"{reports} open content report(s) ({ai} from the AI).")
-    lines.append(
-        f"Last 24 h: {stats['claims_filed_24h']} claim(s) filed "
-        f"({stats['fast_tracked_24h']} fast-tracked), {stats['posts_24h']} post(s), "
-        f"{stats['comments_24h']} comment(s)."
+        add("final_review_waiting", n=stats["waiting_final_review"])
+    if reports := sum(stats["open_content_reports"].values()):
+        add("content_reports", n=reports, ai=stats["open_content_reports"].get("ai", 0))
+    if not items:
+        add("calm")
+    add(
+        "last_24h",
+        claims=stats["claims_filed_24h"],
+        fast_tracked=stats["fast_tracked_24h"],
+        posts=stats["posts_24h"],
+        comments=stats["comments_24h"],
     )
-    if len(lines) == 1:
-        lines.insert(0, "Nothing needs attention right now.")
-    return lines
+    return items
+
+
+def _english(item: dict[str, Any]) -> str:
+    code, p = item["code"], item["params"]
+    if code == "alerts_attention":
+        kinds = ", ".join(k.replace("_", " ") for k in p["kinds"])
+        return f"{p['n']} watcher alert(s) need attention: {kinds}."
+    if code == "claims_waiting":
+        oldest = p.get("oldest_hours")
+        tail = f", the oldest for {oldest} h." if oldest is not None else "."
+        return f"{p['n']} claim(s) wait for review{tail}"
+    if code == "final_review_waiting":
+        return f"{p['n']} fast-tracked claim(s) wait for the final review."
+    if code == "content_reports":
+        return f"{p['n']} open content report(s) ({p['ai']} from the AI)."
+    if code == "last_24h":
+        return (
+            f"Last 24 h: {p['claims']} claim(s) filed ({p['fast_tracked']} fast-tracked), "
+            f"{p['posts']} post(s), {p['comments']} comment(s)."
+        )
+    return "Nothing needs attention right now."
+
+
+def rules_lines(stats: dict[str, Any]) -> list[str]:
+    """The briefing's facts in English (rules_items, worded)."""
+    return [_english(item) for item in rules_items(stats)]
 
 
 def _alert_summary(a: WatcherAlert) -> dict[str, Any]:
@@ -614,7 +654,7 @@ def _alert_summary(a: WatcherAlert) -> dict[str, Any]:
     detail = {
         k: (len(v) if isinstance(v, list) else v)
         for k, v in a.detail.items()
-        if k not in ("last_seen", "hint")
+        if k != "last_seen" and k not in HINT_KEYS
     }
     return {
         "id": str(a.id),
@@ -625,9 +665,16 @@ def _alert_summary(a: WatcherAlert) -> dict[str, Any]:
     }
 
 
-async def briefing(session: AsyncSession, redis: Redis | None = None) -> Briefing:
+async def briefing(
+    session: AsyncSession, redis: Redis | None = None, language: str = "en"
+) -> Briefing:
+    """`language` (ar | fr | en): the language the external AI writes in; the rules facts
+    come as codes + values (`items`) for the screen to word, and in English (`lines`)."""
+    from app.services.ai.helpers import LANGUAGE_NAMES
+
     stats = await briefing_stats(session)
-    lines = rules_lines(stats)
+    items = rules_items(stats)
+    lines = [_english(item) for item in items]
     alerts = list(
         await session.scalars(
             select(WatcherAlert)
@@ -642,6 +689,7 @@ async def briefing(session: AsyncSession, redis: Redis | None = None) -> Briefin
         BRIEFING_PROMPT,
         redis=redis,
         alerts=prompts.data_block("platform_watcher", json.dumps(data, sort_keys=True)),
+        language=LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["en"]),
     )
     answer = result.data if result is not None and isinstance(result.data, dict) else {}
     text = str(answer.get("briefing") or "").strip()
@@ -656,4 +704,5 @@ async def briefing(session: AsyncSession, redis: Redis | None = None) -> Briefin
         stats=stats,
         lines=lines,
         first_alert_ids=first,
+        items=items,
     )

@@ -90,7 +90,7 @@ export function PhotoCase({
             <Chip variant={CHECK_LOOK[state]} size="sm" dot data-testid="photo-check-state">
               {t(`check.${state}` as "check.ok")}
             </Chip>
-            <Age at={p.written_at} now={now} />
+            <Age at={p.waiting_since} now={now} />
           </>
         }
         links={

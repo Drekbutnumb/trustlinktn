@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Icon, Mono, toast } from "@/components/ui";
 import { Link } from "@/i18n";
 import type { ApiError } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import {
@@ -144,13 +145,12 @@ export function ErrorLine({ error, className }: { error: ApiError; className?: s
 /** The title of a waiting item (an API code is read with the app's names for it). */
 export function useItemTitle(): (item: WaitingItem) => string {
   const locale = useLocale();
-  const kinds = useTranslations("evidenceKinds");
+  const words = useLookupWords();
   const tiers = useTranslations("tiers");
   const t = useTranslations("modOverview");
   return (item) => {
     const raw = textIn(item.title, locale);
-    if (item.titleKind === "evidence")
-      return kinds.has(raw as never) ? kinds(raw as never) : raw.replace(/_/g, " ");
+    if (item.titleKind === "evidence") return words.kind(raw) ?? raw.replace(/_/g, " ");
     if (item.titleKind === "tier")
       return tiers.has(`${raw}.label` as never) ? tiers(`${raw}.label` as "resolved.label") : raw;
     if (item.titleKind === "watcher")

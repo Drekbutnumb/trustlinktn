@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, require_role
 from app.api.v1.claims import ClaimSummaryOut
+from app.api.v1.reference import WordedOut
 from app.models.claims import ClaimOutcome, ClaimResolution
 from app.models.users import User
 from app.services.outcomes import OutcomeService
@@ -23,9 +24,9 @@ Service = Annotated[OutcomeService, Depends(get_outcome_service)]
 Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
 
 
-class ClaimOutcomeOut(BaseModel):
+class ClaimOutcomeOut(WordedOut):
     code: str
-    description: str
+    description: str  # English; `name` / `descriptions` carry fr / ar / en
     category: str = Field(description="resolved | unanswered | contested | dismissed")
     set_by: str = Field(description="both_parties | moderator | system")
     applies_to: str = Field(description="buyer_to_seller | seller_to_buyer | either")
@@ -80,6 +81,7 @@ async def list_claim_outcomes(session: DbSession) -> list[ClaimOutcomeOut]:
             category=o.category,
             set_by=o.set_by,
             applies_to=o.applies_to,
+            **WordedOut.words(o),
         )
         for o in rows
     ]

@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Button, Chip, Icon, KeyValue, KeyValueList, Mono, Spinner } from "@/components/ui";
 import { Link } from "@/i18n";
 import { shortId } from "@/lib/ids";
+import { useLookupWords } from "@/lib/lookups";
 import { moderationHref } from "@/lib/routes";
 
 import type { EvidenceReview } from "../api";
@@ -67,12 +68,16 @@ export function ReceiptPanel({
 
 function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void }) {
   const t = useTranslations("modReviews");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const ev = data.evidence;
   const reading = data.reading;
-  const kind = (RECEIPT_KINDS as readonly string[]).includes(ev.kind)
-    ? t(`receiptKinds.${ev.kind}` as "receiptKinds.purchase_receipt")
-    : ev.kind;
+  // the database's name in the page's locale; the section's own words while it loads
+  const kind =
+    lookups.fromApi("evidenceKinds", ev.kind) ??
+    ((RECEIPT_KINDS as readonly string[]).includes(ev.kind)
+      ? t(`receiptKinds.${ev.kind}` as "receiptKinds.purchase_receipt")
+      : ev.kind);
   const groups = reading
     ? READING_GROUPS.map((g) => ({
         id: g,

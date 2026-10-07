@@ -9,7 +9,10 @@ What it adds, queue by queue (the scenes of `Seeder.run` already left one or two
   flag); two claims waiting for the buyer's extra evidence; two stores that answered with evidence
   (`stage=disputed`); a claim decided by `moderator2` that the buyer appeals.
 - **Evidence** (`GET /moderation/evidence/to-review`): the files of those claims (boxes the words
-  and the face detector propose, the reporter's own masks, the stores' reply files).
+  and the face detector propose, the reporter's own masks, the stores' reply files), and the
+  "name" boxes the AI module proposes once a claim is filed (services/ai/name_masks.py, run here as
+  the worker's claim job would): Sport Zone's answer greets Karim by his first name, so that line
+  of his screenshot waits as a suggested "name" box.
 - **Trust score** (`GET /moderation/scores/pending`): two invented stores with two independent
   reviewed claims each, not answered: their top tier waits for a moderator's confirmation.
 - **Stores to verify** (`GET /moderation/ownership`): two more screenshots of a code in a bio (one
@@ -17,12 +20,18 @@ What it adds, queue by queue (the scenes of `Seeder.run` already left one or two
 - **Appeals** (`GET /moderation/appeals`): two appeals `moderator` can decide (`moderator2` made
   both decisions): a claim outcome and a filing suspension.
 - **Users** (`GET /moderation/users/{id}`): the invented account with a lifted and an active
-  sanction.
-- **Tickets** (`GET /admin/tickets`): four more (a delivery company, a post, a sign-in problem, a
-  translation), one assigned to `moderator`, one to `moderator2`.
+  sanction; an invented account deleted 10 days ago through the deletion service, whose number
+  waits for a moderator to free it (`POST /moderation/users/{id}/free-phone`).
+- **Tickets** (`GET /admin/tickets`): six more (a delivery company, a post, a sign-in problem, a
+  translation, a message of an order conversation, a new SIM card whose number belonged to the
+  deleted account), one assigned to `moderator`, one to `moderator2`. The message: an invented
+  buyer's Marché order at Mode Sfax (placed and confirmed through the ordering services), where
+  the store asks in the order's conversation to be paid first (flagged for her, never blocked); she
+  reports it, and a moderator can remove it (`POST /admin/conversations/messages/{id}/remove`).
 - **Community** (`GET /moderation/content`, `GET /admin/community-proposals`): a post about a store
   reported as an accusation (by a ticket and by a member), a comment hidden by three members'
-  reports; three community proposals.
+  reports; three community proposals. The comment ticket T-2041 is about (app/demo/tickets.py) gets
+  a time between its post and its report (the tickets scene writes it "now").
 - **Marché** (`GET /moderation/market`, `GET /admin/products/review`): the store answer that asks
   to be paid first (reported), a comment pushing to another page, a product whose sheet two buyers
   question; two products of sensitive categories waiting for a first look.
@@ -40,8 +49,9 @@ with them, like the bench's); facts only, never a label. The outbox rows the ser
 removed (nothing runs in the background for demo data) except the two planned jobs. Called once
 by `seed.main`, after `Seeder.run` and the outbox clean-up.
 
-Data first: `MOD_CLAIMS`, `MOD_TICKETS`, `PROPOSALS`, `REVIEW_PRODUCTS`, `PENDING_TERMS` are plain
-rows, so one more item is one more row.
+Data first: `MOD_CLAIMS`, `MOD_TICKETS`, `ORDER_TALKS`, `PROPOSALS`, `REVIEW_PRODUCTS`,
+`PENDING_TERMS` are plain rows, so one more item is one more row. Disputes name only the fictional
+delivery company ColisExpress (real company names stay in orders and conversations).
 """
 
 import asyncio
@@ -54,24 +64,30 @@ from sqlalchemy import delete, func, select, update
 
 from app.api.v1.product_schemas import ProductCreateIn, ProductFactIn, ProductVariantIn
 from app.api.v1.ticket_schemas import TicketIn
+from app.core.config import get_settings
+from app.core.tz import TUNIS, tunis_today
 from app.demo import art
 from app.demo.bench import _account
 from app.demo.market import BOIS, DEMO_PRODUCTS, RAYHANA, TECH
+from app.demo.market_orders import happening_at as order_events_at
+from app.demo.personas import DEMO_PASSWORD
 from app.demo.tickets import happening_at
-from app.models.ai import WatcherAlert
+from app.models.ai import AiPrediction, WatcherAlert
 from app.models.catalogue import Product, ProductComment, ProductEvent
-from app.models.claims import Claim
+from app.models.claims import Claim, Redaction
 from app.models.commerce import Order, StoreRating
-from app.models.community import CommunityProposal, ContentReport, Post
+from app.models.community import Comment, CommunityProposal, ContentReport, Post
 from app.models.credibility import TrustScore
 from app.models.identity import IdentifierLink
 from app.models.images import Notification
-from app.models.messaging import Ticket, TicketMessage
+from app.models.messaging import ConversationMessage, Ticket, TicketMessage
 from app.models.ownership import OwnershipChallenge
 from app.models.system import OutboxJob
 from app.models.users import User
-from app.services.ai import derja, watcher
+from app.services.account_data.deletion import DeletionService
+from app.services.ai import derja, name_masks, watcher
 from app.services.appeals import AppealService
+from app.services.catalogue.cards import MarketCards
 from app.services.catalogue.comments import ProductCommentService
 from app.services.catalogue.photos import ProductPhotoService
 from app.services.catalogue.products import ProductService
@@ -83,9 +99,12 @@ from app.services.community.posts import PostInput, PostService
 from app.services.community.present import Presenter
 from app.services.community.proposals import ProposalService
 from app.services.community.ranking import load_weights, rescore_post
+from app.services.conversations.service import ConversationService
 from app.services.credibility import apply_claim_closed
 from app.services.evidence import EvidenceService
 from app.services.evidence_processing import process_evidence
+from app.services.market_orders.checkout import CheckoutService, DeliveryRequest, LineRequest
+from app.services.market_orders.store import StoreOrderService
 from app.services.moderation import ModerationService
 from app.services.outbox import MAX_ATTEMPTS
 from app.services.outcomes import OutcomeService
@@ -114,7 +133,13 @@ ACCOUNTS = [
     ("mod_hamza", "21 820 201", "hamza.t", "Hamza T.", "buyer"),
     ("mod_gadget_owner", "56 720 140", "nabil.h", "Nabil H.", "store"),
     ("mod_bijoux_owner", "54 730 150", "lina.b", "Lina B.", "store"),
+    ("mod_olfa", "21 850 230", "olfa.g", "Olfa G.", "buyer"),
 ]
+# An invented account deleted through the deletion service: asked `DELETION_ASKED_DAYS` ago, done
+# by the daily job `DELETION_DONE_DAYS` ago. Its number answers "409 phone_account_deleted" at
+# sign-up until a moderator frees it; Salma's new SIM card has that number (ticket T-2055).
+DELETED_ACCOUNT = ("mod_deleted", "21 840 220", "rania.s", "Rania S.", "buyer")
+DELETION_ASKED_DAYS, DELETION_DONE_DAYS = 24, 10
 
 # Bench buyers (app/demo/bench.py): invented accounts that file two of the claims below.
 LEILA, WAFA = "bench_buyer_1", "bench_buyer_3"
@@ -425,7 +450,12 @@ def pictures(key: str) -> list[tuple[str, bytes]]:
                 "chat_screenshot",
                 chat(
                     "sport.zone.demo",
-                    [("me", "sabbat foot 43 svp"), ("them", "ok 43, 70 DT"), ("me", "jatni 41 !")],
+                    [
+                        ("me", "sabbat foot 43 svp"),
+                        # his first name: the AI module proposes a "name" box on this line
+                        ("them", "Bonjour Karim, 43 noté : 70 DT"),
+                        ("me", "jatni 41 !"),
+                    ],
                     time="09:47",
                 ),
             ),
@@ -509,7 +539,8 @@ def answer_files(key: str) -> list[tuple[str, bytes]]:
 @dataclass
 class ModTicket:
     """A ticket of this scene. `target`: ("post", key of World.posts) | ("delivery", carrier) |
-    None. `assign`: the staff persona it is assigned to; `answer`: what that moderator wrote."""
+    ("message", key of World.messages) | None. `assign`: the staff persona it is assigned to;
+    `answer`: what that moderator wrote."""
 
     number: str
     author: str
@@ -565,6 +596,82 @@ MOD_TICKETS = [
         "français.",
         40,
         assign="moderator2",
+    ),
+    ModTicket(
+        "T-2054",
+        "mod_olfa",
+        "message",
+        "message_pay_first",
+        "Dans la conversation de ma commande, la boutique demande 20 DT d'avance par D17 avant "
+        "d'envoyer la veste, sinon elle annule la commande.",
+        26,
+        target=("message", "mode_pay_first"),
+    ),
+    ModTicket(
+        "T-2055",
+        "buyer_salma",
+        "account",
+        "account_change_number",
+        "Mon opérateur m'a donné une nouvelle ligne, le 21 840 220. Pour changer de numéro dans "
+        "Paramètres, l'application répond que ce numéro appartenait à un compte supprimé.",
+        20,
+    ),
+]
+
+
+@dataclass
+class OrderTalk:
+    """A Marché order of an invented buyer and its conversation, through the real services: the
+    ordering places it, the store confirms it, then `says` (side, hours ago, text). `reported`:
+    the index in `says` of the message the buyer reports with a ticket (MOD_TICKETS);
+    `pay_first`: that message asks to be paid first, so the conversation flags it."""
+
+    key: str
+    buyer: str  # a key of seeder.users
+    store: str  # persona key of the store's owner
+    product: str  # a key of app/demo/market.py DEMO_PRODUCTS
+    options: dict[str, str]
+    delivery: DeliveryRequest
+    placed: float  # hours ago
+    confirmed: float
+    says: list[tuple[str, float, str]]
+    reported: int
+    pay_first: bool = False
+
+
+ORDER_TALKS = [
+    # Mode Sfax confirms Olfa's jacket, then asks to be paid first (flagged: she reads a warning,
+    # nothing is blocked); she answers that the Marché is paid at delivery and reports it (T-2054).
+    OrderTalk(
+        "mode_pay_first",
+        "mod_olfa",
+        "mode_owner",
+        "veste",
+        {"size_clothes": "m"},
+        DeliveryRequest(
+            mode="carrier",
+            governorate="sfax",
+            city="Sfax",
+            address="Rue des Jasmins 12, Sfax Ville",
+            recipient="Olfa G.",
+        ),
+        placed=31,
+        confirmed=29,
+        says=[
+            (
+                "store",
+                28,
+                "Bonjour, votre commande est confirmée. Pour l'envoyer, payez d'avance 20 DT par "
+                "D17 avant ce soir, sinon nous l'annulons.",
+            ),
+            (
+                "buyer",
+                27.5,
+                "Sur le Marché, on paie à la livraison. Je paierai la veste au livreur.",
+            ),
+        ],
+        reported=0,
+        pay_first=True,
     ),
 ]
 
@@ -679,6 +786,8 @@ class World:
     claims: dict[str, Claim] = field(default_factory=dict)
     windows: dict[uuid.UUID, timedelta] = field(default_factory=dict)
     posts: dict[str, Post] = field(default_factory=dict)
+    messages: dict[str, ConversationMessage] = field(default_factory=dict)
+    tickets: dict[str, uuid.UUID] = field(default_factory=dict)
     cheat: list[tuple[str, str]] = field(default_factory=list)
 
     @property
@@ -705,10 +814,14 @@ async def build_moderation(seeder) -> None:
         )
 
     await _claims(w)
+    await _name_boxes(w)
     await _appeal_outcome(w)
     await _sanctions(w)
+    await _deleted_account(w)
     await _stores_to_verify(w)
     await _community(w)
+    await _comment_before_its_report(w)
+    await _order_talks(w)
     await _tickets(w)
     await _proposals(w)
     await _market(w)
@@ -723,10 +836,12 @@ async def build_moderation(seeder) -> None:
         select(func.count()).select_from(WatcherAlert).where(WatcherAlert.resolved_at.is_(None))
     )
     seeder.report.append(
-        "Moderators' day: claims assigned, reused receipt, evidence asked, answered, appealed; "
-        "2 top tiers to confirm, 3 stores to verify, 2 appeals for `moderator`, a lifted and an "
-        f"active sanction, 4 more tickets, community and Marché reports, {open_alerts} open "
-        "watcher alerts, a failing and a parked job"
+        "Moderators' day: claims assigned, reused receipt, evidence asked, answered, appealed, a "
+        "suggested name box; 2 top tiers to confirm, 3 stores to verify, 2 appeals for "
+        "`moderator`, a lifted and an active sanction, a deleted account whose number can be "
+        f"freed, {len(MOD_TICKETS)} more tickets (one about an order message to remove), "
+        f"community and Marché reports, {open_alerts} open watcher alerts, a failing and a "
+        "parked job"
     )
     seeder.cheat += w.cheat
 
@@ -857,6 +972,54 @@ async def _proposed_tier(w: World, claim: Claim) -> str | None:
     )
 
 
+async def _name_boxes(w: World) -> None:
+    """The name boxes the worker's claim job proposes once a claim is filed (the seed runs no
+    job): the real `name_masks.propose_for_claim` on each claim of this scene, in its own savepoint
+    as the job does, dated a few minutes after the filing. Files already published are left alone
+    by the service. Sport Zone's answer greets Karim by his first name: that line waits as a
+    suggested "name" box (source `ai`) in the evidence queue."""
+    seeder, s = w.seeder, w.s
+    for spec in MOD_CLAIMS:
+        claim = w.claims[spec.key]
+        try:
+            async with s.begin_nested():
+                await name_masks.propose_for_claim(s, claim, seeder.crypto)
+        except Exception as exc:  # never stop the seed: say it
+            seeder.mismatches.append(f"moderation: name boxes of {spec.key} failed ({exc!r})")
+            continue
+        at = claim.created_at + timedelta(minutes=3)
+        await s.execute(
+            update(Redaction)
+            .where(
+                Redaction.evidence_id.in_(seeder.evidence_of[claim.id]),
+                Redaction.source == "ai",
+                Redaction.kind == "name",
+            )
+            .values(created_at=at)
+        )
+        await s.execute(
+            update(AiPrediction)
+            .where(
+                AiPrediction.task == "name_masks",
+                AiPrediction.target_type == "claim",
+                AiPrediction.target_id == claim.id,
+            )
+            .values(created_at=at)
+        )
+    await s.flush()
+    chat = seeder.evidence_of[w.claims["sport_size"].id][1]
+    boxes = await s.scalar(
+        select(func.count())
+        .select_from(Redaction)
+        .where(
+            Redaction.evidence_id == chat, Redaction.kind == "name", Redaction.status == "suggested"
+        )
+    )
+    if not boxes:
+        seeder.mismatches.append("moderation: no suggested name box on Karim's Sport Zone chat")
+    w.cheat.append(("Moderator scene M18: a screenshot with a suggested name box (AI)", str(chat)))
+
+
 async def _appeal_outcome(w: World) -> None:
     """The buyer appeals the outcome moderator2 set: `moderator` decides it (never the one who
     made the decision)."""
@@ -934,6 +1097,34 @@ async def _sanctions(w: World) -> None:
         ),
         ("Moderator scene M7: appeal of a filing suspension (decide as moderator)", str(appeal.id)),
     ]
+
+
+async def _deleted_account(w: World) -> None:
+    """Rania S. (invented) asked to delete her account, with her nickname and password, as the
+    settings page does; the daily job deleted it 14 days later (`DeletionService.finish`). The
+    identity core keeps her number: signing up with it answers `409 phone_account_deleted` until a
+    moderator frees it (Salma's ticket T-2055)."""
+    seeder, s = w.seeder, w.s
+    key, phone, nick, name, kind = DELETED_ACCOUNT
+    user = await _account(seeder, key, phone, nick, name, kind)
+    await s.execute(update(User).where(User.id == user.id).values(created_at=ago(days=210)))
+    asked, done = ago(days=DELETION_ASKED_DAYS), ago(days=DELETION_DONE_DAYS)
+    deletion = DeletionService(s, None, seeder.crypto, get_settings())  # no Redis: no limits
+    with happening_at(asked):
+        await deletion.request(user, nick, DEMO_PASSWORD)
+    user.deletion_requested_at, user.deletion_due_at = asked, done
+    with happening_at(done):
+        await deletion.finish(user, seeder.s3, seeder.bucket, now=done)
+    await s.flush()
+    if user.status != "deleted":
+        seeder.mismatches.append("moderation: the deleted account is not deleted")
+    w.cheat.append(
+        (
+            "Moderator scene M16: a deleted account; free its number (ticket T-2055, number "
+            f"{phone})",
+            f"GET /api/v1/moderation/users/{user.id}",
+        )
+    )
 
 
 async def _stores_to_verify(w: World) -> None:
@@ -1051,6 +1242,106 @@ async def _date_reports(target_type: str, target_id: uuid.UUID, when: list[datet
         )
 
 
+async def _comment_before_its_report(w: World) -> None:
+    """The comment ticket T-2041 is about (app/demo/tickets.py: a number to order elsewhere, under
+    Chic Store's first post) is written when that scene runs, while the ticket and its report are
+    dated 3 days ago: it gets a time between its post and the report, and its removal (and the two
+    notices it sent) the time of the moderator's decision. A report always follows what it
+    reports."""
+    seeder, s = w.seeder, w.s
+    ticket = await s.scalar(select(Ticket).where(Ticket.number == "T-2041"))
+    comment = await s.get(Comment, ticket.target_id) if ticket and ticket.target_id else None
+    report = (
+        await s.get(ContentReport, ticket.content_report_id)
+        if ticket and ticket.content_report_id
+        else None
+    )
+    if comment is None or report is None:
+        seeder.mismatches.append("moderation: ticket T-2041's comment or report not found")
+        return
+    post = await s.get_one(Post, comment.post_id)
+    room = report.created_at - post.created_at
+    if room <= timedelta(0):
+        seeder.mismatches.append("moderation: T-2041's post is newer than its report")
+        room = timedelta(hours=3)
+    written = report.created_at - min(room / 2, timedelta(minutes=90))
+    decided = report.decided_at or report.created_at
+    comment.created_at = written
+    if comment.removed_at is not None:
+        comment.removed_at = decided
+    comment.updated_at = decided
+    await s.flush()
+    await s.execute(
+        update(Notification)
+        .where(
+            Notification.kind.in_(("content.removed", "content.report_decided")),
+            Notification.payload["target_id"].as_string() == str(comment.id),
+        )
+        .values(created_at=decided)
+    )
+
+
+async def _order_talks(w: World) -> None:
+    """Each `ORDER_TALKS` row: the order placed through the ordering service and confirmed through
+    the store's (their events carry their past times: the order history can't be changed later),
+    then the conversation written through the conversation service, as the app does (the store's
+    message asking to be paid first is flagged, never blocked)."""
+    seeder, s = w.seeder, w.s
+    now = datetime.now(UTC)
+    talks = ConversationService(s, None, s3_public=seeder.s3_public, bucket=seeder.bucket)
+    for spec in ORDER_TALKS:
+        buyer, owner = w.user(spec.buyer), w.user(spec.store)
+        product = await s.scalar(select(Product).where(Product.name == _product_name(spec.product)))
+        placed = now - timedelta(hours=spec.placed)
+        confirmed = now - timedelta(hours=spec.confirmed)
+        cards = MarketCards(s, buyer, s3_public=seeder.s3_public, bucket=seeder.bucket)
+        with order_events_at(placed), happening_at(placed):
+            order = await CheckoutService(s, seeder.crypto, cards).place(
+                buyer,
+                store_profile_id=product.profile_id,
+                lines=[LineRequest(product.id, spec.options, 1)],
+                delivery=spec.delivery,
+                consent=True,
+                commitment=True,
+            )
+        with order_events_at(confirmed), happening_at(confirmed):
+            await StoreOrderService(s, seeder.crypto).confirm(owner, order.id)
+        delay = (order.expected_on - tunis_today()) if order.expected_on else timedelta(0)
+        order.created_at = order.buyer_confirmed_at = placed
+        order.consent_at = order.commitment_at = placed
+        order.confirmed_at = confirmed
+        order.expected_on = placed.astimezone(TUNIS).date() + delay
+        for kind, at in (("order.placed", placed), ("order.confirmed", confirmed)):
+            await s.execute(
+                update(Notification)
+                .where(
+                    Notification.kind == kind,
+                    Notification.payload["order_id"].as_string() == str(order.id),
+                )
+                .values(created_at=at, read_at=at + timedelta(minutes=40))
+            )
+
+        first = now - timedelta(hours=spec.says[0][1])
+        conv, _ = await talks.open(
+            owner if spec.says[0][0] == "store" else buyer, order_id=order.id
+        )
+        sent: list[ConversationMessage] = []
+        for side, hours, text in spec.says:
+            who = buyer if side == "buyer" else owner
+            _, _, message = await talks.send(who, conv.id, text, at=now - timedelta(hours=hours))
+            sent.append(message)
+        last = now - timedelta(hours=spec.says[-1][1])
+        for reader in (buyer, owner):  # both sides read the last message
+            await talks.mark_read(reader, conv.id, at=last + timedelta(minutes=20))
+        conv.created_at = first
+        await s.flush()
+        w.messages[spec.key] = sent[spec.reported]
+        if sent[spec.reported].pay_first != spec.pay_first:
+            seeder.mismatches.append(
+                f"moderation: {spec.key}: the pay-first flag is not as written"
+            )
+
+
 async def _tickets(w: World) -> None:
     seeder, s = w.seeder, w.s
     filing = TicketFiling(s, seeder.redis)
@@ -1062,6 +1353,8 @@ async def _tickets(w: World) -> None:
             kind, key = spec.target
             if kind == "delivery":
                 target_type, target_id = "delivery_company", carrier_ref_id(key)
+            elif kind == "message":
+                target_type, target_id = "message", w.messages[key].id
             else:
                 target_type, target_id = "post", w.posts[key].id
         proofs = [
@@ -1087,6 +1380,7 @@ async def _tickets(w: World) -> None:
         )
         ticket = await s.get_one(Ticket, created.id)
         ticket.number = spec.number
+        w.tickets[spec.number] = ticket.id
         sent = ago(hours=spec.hours_ago)
         answered = sent + timedelta(hours=2)
         if spec.assign:
@@ -1114,13 +1408,17 @@ async def _tickets(w: World) -> None:
                 .values(created_at=sent)
             )
     await s.flush()
-    w.cheat.append(
+    w.cheat += [
         (
             "Moderator scene M5: tickets T-2052 (new), T-2053 (a post), T-2049 (yours, answered), "
-            "T-2047 (moderator2's)",
+            "T-2047 (moderator2's), T-2054 (an order message), T-2055 (a number to free)",
             "GET /api/v1/admin/tickets",
-        )
-    )
+        ),
+        (
+            "Moderator scene M17: T-2054, Mode Sfax's message asking to be paid first (remove it)",
+            str(w.tickets["T-2054"]),
+        ),
+    ]
 
 
 async def _proposals(w: World) -> None:

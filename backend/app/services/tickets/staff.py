@@ -69,12 +69,14 @@ from app.services.tickets.common import (
     IN_PROGRESS,
     KIND_ANSWERED,
     KIND_STATUS,
+    NOTE_FIRST_ANSWER,
     RECEIVED,
     clean,
     get_ticket,
     names,
     proof_name,
     status_rows,
+    step_note,
 )
 from app.services.tickets.targets import describe_many
 from app.services.tickets.views import (
@@ -429,15 +431,18 @@ class TicketStaff:
                 select(User).where(User.id.in_({a.actor_id for a in changes if a.actor_id}))
             )
         }
-        history = [StaffHistoryOut(status=RECEIVED, at=ticket.created_at)] + [
-            StaffHistoryOut(
-                status=(a.detail or {}).get("to", ""),
-                at=a.created_at,
-                by=_person(actors.get(a.actor_id), full=False) if a.actor_id else None,
-                note=(a.detail or {}).get("note"),
+        history = [StaffHistoryOut(status=RECEIVED, at=ticket.created_at)]
+        for a in changes:
+            note, note_code = step_note(a.detail)
+            history.append(
+                StaffHistoryOut(
+                    status=(a.detail or {}).get("to", ""),
+                    at=a.created_at,
+                    by=_person(actors.get(a.actor_id), full=False) if a.actor_id else None,
+                    note=note,
+                    code=note_code,
+                )
             )
-            for a in changes
-        ]
         out = StaffTicketOut(
             **row.model_dump(),
             body=ticket.body,
@@ -477,7 +482,7 @@ class TicketStaff:
             ticket.status_code = IN_PROGRESS
             audit(
                 self.s, staff.id, AUDIT_STATUS, "ticket", ticket.id,
-                {"from": RECEIVED, "to": IN_PROGRESS, "note": "first answer"},
+                {"from": RECEIVED, "to": IN_PROGRESS, "code": NOTE_FIRST_ANSWER},
             )  # fmt: skip
         audit(
             self.s, staff.id, AUDIT_ANSWERED, "ticket", ticket.id, {"message_id": str(message.id)}

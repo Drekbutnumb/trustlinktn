@@ -65,7 +65,8 @@ export const KIND_CODES = [
   "store_post",
   "comment",
 ] as const;
-export const CONTENT_STATES = ["visible", "hidden", "removed"] as const;
+/** A content's states; "author_deleted" is a removal by its own author (see shownState). */
+export const CONTENT_STATES = ["visible", "hidden", "removed", "author_deleted"] as const;
 export const HIDDEN_BY = ["reports", "animateur", "moderator"] as const;
 export const REPORT_SOURCES = ["user", "ai", "animateur"] as const;
 export const REPORT_STATES = ["open", "actioned", "dismissed"] as const;
@@ -124,9 +125,24 @@ export function openReports(item: Pick<ModItem, "reports">): number {
   return item.reports.filter((r) => r.status === "open").length;
 }
 
+type RemovalFacts = Partial<Pick<ModItem, "removed_by" | "author_deleted">>;
+
+/**
+ * The state to show: "author_deleted" when its author deleted it (`removed_by` "author"), a fact of
+ * its own next to a moderator's removal; else the API's `status`.
+ */
+export function shownState(item: Pick<ModItem, "status"> & RemovalFacts): string {
+  return item.status === "removed" && item.removed_by === "author" ? "author_deleted" : item.status;
+}
+
+/** Removed by a moderator after its author had deleted it (it can't be restored). */
+export function takenOver(item: Pick<ModItem, "status"> & RemovalFacts): boolean {
+  return item.status === "removed" && item.removed_by === "moderator" && !!item.author_deleted;
+}
+
 /** The decisions that apply to this content now (the API refuses the others). */
 export function decisionsFor(
-  item: Pick<ModItem, "status" | "hidden_by" | "reports" | "can_decide">,
+  item: Pick<ModItem, "status" | "hidden_by" | "reports" | "can_decide"> & RemovalFacts,
 ): readonly DecisionDef<ContentDecision>[] {
   if (!item.can_decide) return [];
   const open = openReports(item) > 0;
@@ -139,9 +155,11 @@ export function decisionsFor(
           item.status === "visible" || (item.status === "hidden" && item.hidden_by !== "moderator")
         );
       case "remove":
-        return item.status !== "removed";
+        // an author's own delete can still be taken over by a moderator's removal
+        return item.status !== "removed" || item.removed_by === "author";
       case "restore":
-        return item.status !== "visible";
+        // never what its author deleted (the API answers 409 not_restorable)
+        return item.status !== "visible" && !item.author_deleted;
     }
   });
 }

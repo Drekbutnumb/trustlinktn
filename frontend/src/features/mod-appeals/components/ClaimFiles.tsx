@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Chip, Icon, Mono, Skeleton } from "@/components/ui";
 import { ErrorLine, SectionHead, shortId, useLoad } from "@/features/mod-stores";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +100,7 @@ export function ClaimFiles({ claimId }: { claimId: string }) {
 
 function EntryRow({ e }: { e: Entry }) {
   const t = useTranslations("modAppeals");
-  const kinds = useTranslations("evidenceKinds");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const role = known(ENTRY_ROLES, e.role);
   const hidden = e.status !== "visible";
@@ -133,7 +134,7 @@ function EntryRow({ e }: { e: Entry }) {
                 data-testid="appeal-evidence"
               >
                 <Icon name={ev.mime.startsWith("video") ? "picture" : "image"} size={13} />
-                {kinds.has(ev.kind as never) ? kinds(ev.kind as never) : ev.kind}
+                {lookups.kind(ev.kind) ?? ev.kind}
                 <Mono className="text-[10.5px] text-faint">{shortId(ev.id)}</Mono>
               </Link>
             </li>

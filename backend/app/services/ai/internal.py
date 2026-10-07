@@ -48,6 +48,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.ids import uuid7 as _uuid7
 from app.models.ai import AiPrediction
+from app.services.ai import numbers
 from app.services.ai.derja import normalize_derja as _normalize
 from app.services.settings import get_setting
 
@@ -352,9 +353,14 @@ async def _log(
 
 def preview(text: str, chars: int) -> str:
     """Short input preview for the staff dashboard: long digit runs (phone numbers,
-    card or account numbers) are masked before cutting (no half number left)."""
-    masked = _LONG_NUMBER.sub("•••", " ".join(text.split()))
-    return masked[:chars]
+    card or account numbers) are masked before cutting (no half number left). Dates,
+    times and amounts with their currency stay readable (numbers.py)."""
+    flat = " ".join(text.split())
+    parts, at = [], 0
+    for m in _LONG_NUMBER.finditer(numbers.blanked(flat)):
+        parts += [flat[at : m.start()], "•••"]
+        at = m.end()
+    return ("".join(parts) + flat[at:])[:chars]
 
 
 def uuid7() -> uuid.UUID:

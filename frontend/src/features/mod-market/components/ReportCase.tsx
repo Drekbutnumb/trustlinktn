@@ -7,7 +7,7 @@ import { Chip, Icon } from "@/components/ui";
 import { moderationHref, productHref } from "@/lib/routes";
 
 import type { MarketReport } from "../api";
-import { KIND_COLOR } from "../data";
+import { KIND_COLOR, shownStatus, statusNoteOf } from "../data";
 import { Age, CaseLink, CopyId, LABEL, Section, StatusChip, When, useNow } from "./parts";
 import { ProductPreview } from "./ProductPreview";
 import { AuthorBlock, ReportsBlock, useReasonLabel } from "./ReportsBlock";
@@ -33,6 +33,7 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
   const kind = kindOf(item);
   const comment = item.target_type === "pcomment";
   const open = item.reports.some((r) => r.status === "open");
+  const note = comment ? statusNoteOf(item) : null;
   return (
     <article
       className="@container flex min-w-0 flex-col gap-4"
@@ -57,7 +58,7 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
           {comment ? t("case.commentOn", { name: item.product_name }) : item.product_name}
         </h2>
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <StatusChip status={item.status} size="md" />
+          <StatusChip status={shownStatus(item)} size="md" />
           <Chip variant="strong" size="md">
             {t("row.reports", { n: item.report_count })}
           </Chip>
@@ -123,9 +124,9 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
           ) : (
             <p className="m-0 text-[13px] text-muted">{t("case.noBody")}</p>
           )}
-          {item.status !== "visible" ? (
-            <p className="m-0 mt-2.5 text-[12.5px] text-muted">
-              {t(`case.statusNote.${item.status === "hidden" ? "hidden" : "removed"}`)}
+          {note ? (
+            <p className="m-0 mt-2.5 text-[12.5px] text-muted" data-testid="case-status-note">
+              {t(`case.statusNote.${note}`)}
             </p>
           ) : null}
         </Section>

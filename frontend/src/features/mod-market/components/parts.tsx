@@ -15,6 +15,7 @@ import {
   COMMENT_STATUSES,
   PRODUCT_STATUSES,
   REPORT_STATUSES,
+  SHOWN_COMMENT_STATUSES,
   ageHours,
   ageTone,
   isKnownError,
@@ -72,6 +73,7 @@ export function Section({
 
 const KNOWN_STATUS = new Set<string>([
   ...COMMENT_STATUSES,
+  ...SHOWN_COMMENT_STATUSES,
   ...PRODUCT_STATUSES,
   ...REPORT_STATUSES,
   ...ACCOUNT_STATUSES,

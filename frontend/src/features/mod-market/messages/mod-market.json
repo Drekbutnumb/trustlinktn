@@ -23,6 +23,7 @@
         "visible": "Visible",
         "hidden": "Masqué",
         "removed": "Retiré",
+        "author_deleted": "Supprimé par l'auteur",
         "draft": "Brouillon",
         "review": "En vérification",
         "scheduled": "Programmé",
@@ -123,7 +124,9 @@
         "noBody": "Le texte n'est plus disponible.",
         "statusNote": {
           "hidden": "Masqué pour l'instant : les lecteurs ne le voient plus en attendant une décision.",
-          "removed": "Retiré : les lecteurs ne le voient plus."
+          "removed": "Retiré : les lecteurs ne le voient plus.",
+          "author_deleted": "Supprimé par son auteur : les lecteurs ne le voient plus. Il ne peut pas être rétabli ; le retirer en fait une décision de modération (l'auteur est prévenu).",
+          "taken_over": "Supprimé d'abord par son auteur, puis retiré par un modérateur : il ne peut pas être rétabli."
         },
         "pick": {
           "title": "Choisissez un dossier",
@@ -389,6 +392,7 @@
         "visible": "ظاهر",
         "hidden": "مخفي",
         "removed": "محذوف",
+        "author_deleted": "حذفه صاحبه",
         "draft": "مسودة",
         "review": "قيد المراجعة",
         "scheduled": "مبرمج",
@@ -489,7 +493,9 @@
         "noBody": "النص لم يعد متاحًا.",
         "statusNote": {
           "hidden": "مخفي مؤقتًا: لا يراه القرّاء في انتظار قرار.",
-          "removed": "محذوف: لا يراه القرّاء."
+          "removed": "محذوف: لا يراه القرّاء.",
+          "author_deleted": "حذفه صاحبه: لا يراه القرّاء. لا يمكن إرجاعه؛ سحبه يجعله قرار إشراف (يُعلَم صاحبه).",
+          "taken_over": "حذفه صاحبه أوّلًا، ثم سحبه مشرف: لا يمكن إرجاعه."
         },
         "pick": {
           "title": "اختر ملفًا",
@@ -755,6 +761,7 @@
         "visible": "Visible",
         "hidden": "Hidden",
         "removed": "Removed",
+        "author_deleted": "Deleted by its author",
         "draft": "Draft",
         "review": "In review",
         "scheduled": "Scheduled",
@@ -855,7 +862,9 @@
         "noBody": "The text is no longer available.",
         "statusNote": {
           "hidden": "Hidden for now: readers no longer see it while a decision waits.",
-          "removed": "Removed: readers no longer see it."
+          "removed": "Removed: readers no longer see it.",
+          "author_deleted": "Deleted by its author: readers no longer see it. It can't be restored; removing it makes it a moderation decision (the author is told).",
+          "taken_over": "Deleted by its author first, then removed by a moderator: it can't be restored."
         },
         "pick": {
           "title": "Pick a case",

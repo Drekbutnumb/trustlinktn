@@ -8,7 +8,7 @@ import { useReference } from "@/lib/api";
 import { listOf, LISTS } from "../../data";
 import { ErrorLine, FilterChip, ListSkeleton } from "../common";
 import { useQueryState } from "../hooks";
-import { useAppLabel, useOutcomeFact } from "./parts";
+import { useAppLabel, useOutcomeFact, useRowDescription } from "./parts";
 
 /**
  * Listes for a moderator: the active rows the platform uses today, read from the public reference
@@ -23,6 +23,7 @@ export function ReadOnlyLists() {
   const factWords = useOutcomeFact();
   const kindLabel = useAppLabel("evidenceKinds");
   const outcomeLabel = useAppLabel("outcomes");
+  const describe = useRowDescription();
   const data = ref.data;
   const counts = {
     claim_types: data?.claim_types.length ?? null,
@@ -56,9 +57,9 @@ export function ReadOnlyLists() {
               ? data.claim_types.map((c) => (
                   <li key={c.code} className="flex flex-col gap-1 px-4 py-3">
                     <span className="flex flex-wrap items-center gap-2">
-                      {typeLabel(c.code) ? (
+                      {typeLabel(c.code, c.name) ? (
                         <>
-                          <strong className="text-[13.5px]">{typeLabel(c.code)}</strong>
+                          <strong className="text-[13.5px]">{typeLabel(c.code, c.name)}</strong>
                           <Mono className="text-[11px] text-faint">{c.code}</Mono>
                         </>
                       ) : (
@@ -70,7 +71,7 @@ export function ReadOnlyLists() {
                       </Chip>
                       <Chip variant="neutral">{t("daysShort", { n: c.response_window_days })}</Chip>
                     </span>
-                    <span className="text-[12.5px] text-muted">{c.description}</span>
+                    <span className="text-[12.5px] text-muted">{describe(c)}</span>
                     <span className="flex flex-wrap gap-1.5">
                       {c.required_evidence.map((g, i) => (
                         <Chip key={i} variant="strong">
@@ -92,9 +93,9 @@ export function ReadOnlyLists() {
                     <li key={o.code} className="flex flex-wrap items-center gap-2 px-4 py-3">
                       <span className="min-w-0 flex-1">
                         <strong className="block text-[13.5px]">
-                          {outcomeLabel(o.code) ?? o.code}
+                          {outcomeLabel(o.code, o.name) ?? o.code}
                         </strong>
-                        <span className="text-[12.5px] text-muted">{o.description}</span>
+                        <span className="text-[12.5px] text-muted">{describe(o)}</span>
                       </span>
                       <Mono className="text-[11px] text-faint">
                         {factWords("category", o.category)} · {factWords("set_by", o.set_by)} ·{" "}
@@ -106,9 +107,9 @@ export function ReadOnlyLists() {
                     <li key={k.code} className="flex flex-wrap items-center gap-2 px-4 py-3">
                       <span className="min-w-0 flex-1">
                         <strong className="block text-[13.5px]">
-                          {kindLabel(k.code) ?? k.code}
+                          {kindLabel(k.code, k.name) ?? k.code}
                         </strong>
-                        <span className="text-[12.5px] text-muted">{k.description}</span>
+                        <span className="text-[12.5px] text-muted">{describe(k)}</span>
                       </span>
                       <Mono className="text-[11px] text-faint">{k.code}</Mono>
                     </li>

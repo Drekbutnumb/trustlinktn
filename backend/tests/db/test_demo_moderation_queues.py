@@ -4,15 +4,26 @@ admin-only lists as the seed's `--admin-phone` account), and the items show what
 "Moderator scenes" promise (assigned claims, a reused receipt, the buyer's own masks, a hidden
 comment, an active and a lifted sanction, a failing and a parked job).
 
+The paths added last are checked to the end, each through the API: a deleted account whose number
+is freed (then signs up again), a ticket about an order message that a moderator removes, a
+screenshot with a suggested "name" box a moderator confirms. And two rules of the demo data: a
+report comes after what it reports (T-2041's comment), and no dispute names a real delivery
+company (only the fictional ColisExpress).
+
 Runs what `seed.main` runs, on the test database: `Seeder.run`, the outbox emptied, then
 `build_moderation` (main() itself would wipe the dev database).
 """
 
-from sqlalchemy import select, text
+import re
 
-from app.demo.moderation import build_moderation
-from app.demo.seed import Seeder
-from app.models.claims import Claim
+from sqlalchemy import or_, select, text
+
+from app.demo.moderation import DELETED_ACCOUNT, build_moderation
+from app.demo.seed import DEMO_CARRIER, Seeder
+from app.models.claims import Claim, ClaimEntry, Evidence
+from app.models.commerce import Carrier, Order
+from app.models.community import Comment, ContentReport, Post
+from app.models.messaging import Ticket
 from app.storage import create_s3_client
 
 API = "/api/v1"
@@ -50,7 +61,7 @@ def _items(body) -> list:
     return body["items"] if isinstance(body, dict) else body
 
 
-async def test_every_staff_queue_holds_items(api, signup, session, redis, test_bucket):
+async def test_every_staff_queue_holds_items(api, signup, sms, session, redis, test_bucket):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
     await seeder.run(admin_phones=[ADMIN_PHONE])
     await session.execute(text("TRUNCATE outbox"))  # as seed.main does before the moderators' day
@@ -121,3 +132,142 @@ async def test_every_staff_queue_holds_items(api, signup, session, redis, test_b
     assert len(await get("admin", "/admin/jobs", state="parked")) == 1
     actions = {a["action"] for a in await get("admin", "/admin/audit", limit=200)}
     assert any(a.startswith("sanction.lift") for a in actions), actions
+
+    # The rules of the demo data, then the paths that end with a moderator's action.
+    await _report_after_comment(session)
+    await _no_real_carrier_in_disputes(session)
+    await _name_box(api, heads, get, session, seeder)
+    await _order_message(api, heads, get)
+    await _deleted_account(api, heads, get, sms, signup, seeder)
+
+
+async def _report_after_comment(session) -> None:
+    """T-2041's comment (a number to order elsewhere) is written after its post and before the
+    report; its removal is the moderator's decision time."""
+    ticket = await session.scalar(select(Ticket).where(Ticket.number == "T-2041"))
+    comment = await session.get(Comment, ticket.target_id)
+    report = await session.get(ContentReport, ticket.content_report_id)
+    post = await session.get(Post, comment.post_id)
+    assert post.created_at < comment.created_at < report.created_at
+    assert comment.removed_at == report.decided_at and report.decided_at > report.created_at
+
+
+async def _no_real_carrier_in_disputes(session) -> None:
+    """No claim (its title, storyline, entries, the text read from its files, the order it comes
+    from) names a real delivery company: disputes use the fictional ColisExpress only."""
+    real = [c for c in await session.scalars(select(Carrier).where(Carrier.code != DEMO_CARRIER))]
+    words = sorted({c.name for c in real} | {c.code.replace("_", " ") for c in real}, key=len)
+    pattern = re.compile(r"\b(" + "|".join(re.escape(x) for x in words) + r")\b", re.IGNORECASE)
+    texts: list[tuple[str, str]] = []
+    for claim in await session.scalars(select(Claim)):
+        assert claim.carrier_code in (None, DEMO_CARRIER), claim.title
+        texts += [(claim.title, claim.title)]
+        for value in (claim.outcome_reason, claim.more_evidence_note):
+            texts += [(claim.title, value)] if value else []
+        texts += [(claim.title, str(step.get("event", ""))) for step in claim.timeline or []]
+    for title, entry in (
+        await session.execute(
+            select(Claim.title, ClaimEntry.text).join(ClaimEntry, ClaimEntry.claim_id == Claim.id)
+        )
+    ).all():
+        texts.append((title, entry))
+    for title, ocr in (
+        await session.execute(
+            select(Claim.title, Evidence.ocr_text)
+            .join(ClaimEntry, ClaimEntry.claim_id == Claim.id)
+            .join(Evidence, Evidence.entry_id == ClaimEntry.id)
+            .where(Evidence.ocr_text.is_not(None))
+        )
+    ).all():
+        texts.append((title, ocr))
+    found = [(title, m.group(0)) for title, value in texts if (m := pattern.search(value or ""))]
+    assert not found, found
+    linked = await session.scalars(
+        select(Order)
+        .join(Claim, Claim.order_id == Order.id)
+        .where(or_(Order.carrier_code.is_not(None), Order.delivery_company.is_not(None)))
+    )
+    for order in linked:
+        assert order.carrier_code in (None, DEMO_CARRIER), order.reference
+        assert not pattern.search(order.delivery_company or ""), order.reference
+
+
+async def _name_box(api, heads, get, session, seeder) -> None:
+    """Karim's Sport Zone chat: the line with his first name waits as a suggested "name" box from
+    the AI module, in the evidence queue; a moderator confirms it."""
+    claim_id = await session.scalar(select(Claim.id).where(Claim.title.like("Chaussures reçues%")))
+    chat = seeder.evidence_of[claim_id][1]
+    queue = await get("moderator", "/moderation/evidence/to-review", limit=200)
+    assert any(i["evidence"]["id"] == str(chat) for i in queue)
+    review = await get("moderator", f"/moderation/evidence/{chat}")
+    names = [b for b in review["redactions"] if b["label"] == "name"]
+    assert names and all(b["source"] == "ai" and b["status"] == "suggested" for b in names)
+    r = await api.post(
+        f"{API}/moderation/redactions/{names[0]['id']}/decision",
+        json={"status": "confirmed"},
+        headers=heads["moderator"],
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "confirmed" and r.json()["label"] == "name"
+
+
+async def _order_message(api, heads, get) -> None:
+    """T-2054: a buyer reports the store's message of her order conversation (it asks to be paid
+    first: flagged, never blocked); the moderator reads the conversation through the ticket and
+    removes the message with a written reason."""
+    rows = _items(await get("moderator", "/admin/tickets", subject="message", limit=50))
+    [ticket] = [t for t in rows if t["number"] == "T-2054"]
+    detail = await get("moderator", f"/admin/tickets/{ticket['id']}")
+    conversation = detail["conversation"]
+    assert conversation["kind"] == "order" and conversation["order_reference"]
+    [flagged] = [m for m in conversation["messages"] if m["flagged"]]
+    assert flagged["id"] == conversation["flagged_message_id"]
+    assert flagged["side"] == "store" and flagged["pay_first"] and not flagged["removed"]
+    r = await api.post(
+        f"{API}/admin/conversations/messages/{flagged['id']}/remove",
+        json={"reason": "Demande de paiement avant la livraison : le Marché se paie au livreur."},
+        headers=heads["moderator"],
+    )
+    assert r.status_code == 200, r.text
+    detail = await get("moderator", f"/admin/tickets/{ticket['id']}")
+    [after] = [m for m in detail["conversation"]["messages"] if m["id"] == flagged["id"]]
+    assert after["removed"] is True
+
+
+async def _deleted_account(api, heads, get, sms, signup, seeder) -> None:
+    """The deleted account's number answers `409 phone_account_deleted` at sign-up; Salma's ticket
+    T-2055 asks for it; a moderator frees it with a reason; the number then signs up as a new
+    account (the old one stays deleted)."""
+    phone = DELETED_ACCOUNT[1]
+    deleted = seeder.users[DELETED_ACCOUNT[0]]
+    rows = _items(await get("moderator", "/admin/tickets", subject="account", limit=50))
+    assert any(t["number"] == "T-2055" for t in rows)
+    account = await get("moderator", f"/moderation/users/{deleted.id}")
+    assert account["status"] == "deleted"
+    # an admin finds it by the number the ticket gives (a moderator opens it by its id)
+    r = await api.post(f"{API}/admin/users/find", json={"phone": phone}, headers=heads["admin"])
+    assert r.status_code == 200 and r.json()["id"] == str(deleted.id), r.text
+
+    r = await api.post(f"{API}/auth/signup/start", json={"phone": phone})
+    assert r.status_code == 202, r.text
+    r = await api.post(
+        f"{API}/auth/signup/verify-phone", json={"phone": phone, "code": sms.last_code()}
+    )
+    assert r.status_code == 409 and r.json()["error"]["code"] == "phone_account_deleted", r.text
+
+    r = await api.post(
+        f"{API}/moderation/users/{deleted.id}/free-phone",
+        json={"reason": "Numéro réattribué par l'opérateur : ticket T-2055 vérifié."},
+        headers=heads["moderator"],
+    )
+    assert r.status_code == 200, r.text
+    assert r.json() == {"user_id": str(deleted.id), "phone_free": True}
+    _, new_id = await signup(phone)
+    assert new_id != str(deleted.id)
+    assert (await get("moderator", f"/moderation/users/{deleted.id}"))["status"] == "deleted"
+    r = await api.post(
+        f"{API}/moderation/users/{deleted.id}/free-phone",
+        json={"reason": "Deuxième demande pour le même numéro."},
+        headers=heads["moderator"],
+    )
+    assert r.status_code == 409 and r.json()["error"]["code"] == "phone_already_free", r.text

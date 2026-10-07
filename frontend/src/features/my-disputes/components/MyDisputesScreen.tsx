@@ -8,6 +8,7 @@ import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { api, unwrap, type components } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { useLookupWords } from "@/lib/lookups";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -299,7 +300,7 @@ function DisputeRow({
   now: number;
 }) {
   const t = useTranslations("myDisputes");
-  const types = useTranslations("claimTypes");
+  const lookups = useLookupWords();
   const { claim, todo } = row;
   const due = todo?.deadline ?? null;
   const left = due ? Math.max(0, Date.parse(due) - now) : 0;
@@ -327,7 +328,7 @@ function DisputeRow({
             {claim.moved ? (
               <span aria-label={t("movedDot")} className="size-1.5 rounded-full bg-red" />
             ) : null}
-            {claim.type ? types(claim.type as never) : t("untyped")}
+            {claim.type ? (lookups.type(claim.type) ?? claim.type) : t("untyped")}
             <span>·</span>
             {row.mine ? t("byMe") : t("aboutMe")}
             {row.mine && claim.target?.name ? (
@@ -435,7 +436,7 @@ function RowDetails({
 }) {
   const t = useTranslations("myDisputes.row");
   const tiers = useTranslations("myDisputes.followed.state");
-  const types = useTranslations("claimTypes");
+  const lookups = useLookupWords();
   const [d, setD] = useState<ClaimDetail | null>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -491,7 +492,7 @@ function RowDetails({
           [
             ["amount", d.amount ? `${d.amount} ${d.currency ?? "DT"}` : "—"],
             ["date", d.incident_date ? date(d.incident_date) : "—"],
-            ["type", d.type ? types(d.type as never) : "—"],
+            ["type", d.type ? (lookups.type(d.type) ?? d.type) : "—"],
             ["number", d.case_number ?? "—"],
           ] as const
         ).map(([k, v]) => (

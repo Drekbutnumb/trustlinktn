@@ -7512,7 +7512,8 @@
       "state": {
         "visible": "ظاهر",
         "hidden": "مخفي",
-        "removed": "مسحوب"
+        "removed": "مسحوب",
+        "author_deleted": "حذفه صاحبه"
       },
       "hiddenBy": {
         "reports": "بسبب البلاغات",
@@ -7743,7 +7744,8 @@
         "decided": "بُتّ فيه في",
         "targetId": "المحتوى",
         "postId": "المنشور",
-        "community": "المجتمع"
+        "community": "المجتمع",
+        "authorDeletedFirst": "حذفه صاحبه أوّلًا"
       }
     },
     "proposals": {
@@ -8216,18 +8218,6 @@
     "lookupKinds": {
       "store": "متاجر",
       "phone": "أرقام"
-    },
-    "deliveryTypes": {
-      "cod_not_remitted": "مبلغ الدفع عند الاستلام لم يُحوَّل",
-      "delivery_bad_behavior": "سلوك عون التوصيل",
-      "delivery_delay": "تأخر كبير في التوصيل",
-      "extra_fees_demanded": "طلب مبالغ إضافية",
-      "fake_delivery_attempt": "محاولة توصيل لم تتم",
-      "no_communication": "لا ردّ من شركة التوصيل",
-      "parcel_damaged": "طرد متضرر",
-      "parcel_lost": "طرد مفقود",
-      "parcel_tampered": "طرد مفتوح أو محتوى مستبدل",
-      "return_lost": "مرتجع لم يُعَد"
     }
   },
   "modTickets": {
@@ -8395,13 +8385,17 @@
     "assignDialog": {
       "title": "إسناد {number}",
       "text": "إلى مشرف أو مدير آخر نشط. يجدها في «عندي».",
-      "known": "أعضاء الفريق الظاهرون في القائمة",
-      "knownNote": "من أخذوا تذكرة أو حرّكوا حالتها من قبل.",
-      "noneKnown": "لا يظهر أحد آخر في القائمة بعد.",
-      "byId": "أو معرّف حسابه",
-      "byIdPh": "00000000-0000-0000-0000-000000000000",
+      "known": "أعضاء الفريق",
+      "knownNote": "المشرفون والمديرون النشطون، من دونك، ودون من عنده التذكرة أو من كتبها.",
+      "noneKnown": "لا أحد آخر في الفريق يمكنه أخذها الآن.",
       "cancel": "إلغاء",
-      "confirm": "إسناد"
+      "confirm": "إسناد",
+      "loadError": "تعذّر تحميل قائمة الفريق.",
+      "retry": "إعادة المحاولة",
+      "role": {
+        "moderator": "مشرف",
+        "admin": "مدير"
+      }
     },
     "composer": {
       "readyAria": "إدراج ردّ جاهز",
@@ -9383,7 +9377,8 @@
       "refused": "مرفوض",
       "active": "نشط",
       "suspended": "معلّق",
-      "deleted": "محذوف"
+      "deleted": "محذوف",
+      "author_deleted": "حذفه صاحبه"
     },
     "reasons": {
       "accusation": "يتّهم شخصًا",
@@ -9486,7 +9481,9 @@
       "noBody": "النص لم يعد متاحًا.",
       "statusNote": {
         "hidden": "مخفي مؤقتًا: لا يراه القرّاء في انتظار قرار.",
-        "removed": "محذوف: لا يراه القرّاء."
+        "removed": "محذوف: لا يراه القرّاء.",
+        "author_deleted": "حذفه صاحبه: لا يراه القرّاء. لا يمكن إرجاعه؛ سحبه يجعله قرار إشراف (يُعلَم صاحبه).",
+        "taken_over": "حذفه صاحبه أوّلًا، ثم سحبه مشرف: لا يمكن إرجاعه."
       },
       "pick": {
         "title": "اختر ملفًا",
@@ -9969,7 +9966,72 @@
       "notes": "ملاحظات الحساب (نص الواجهة البرمجية)",
       "weight": "الوزن {n}",
       "cites": "الأدلة المذكورة:",
-      "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}"
+      "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}",
+      "details": {
+        "target_in_evidence": {
+          "no_text_read": "تعذّرت قراءة أيّ نصّ في الأدلة: لم يمكن إجراء البحث",
+          "no_handle": "{target, select, carrier {ليس لشركة التوصيل اسم يُبحث عنه في الأدلة} other {ليس للمتجر المُبلَّغ عنه اسم حساب يُبحث عنه في الأدلة}}",
+          "target_unsupported": "هذا النوع من الأطراف لا يُبحث عنه في نصّ الأدلة",
+          "target_found": "{target, select, phone {الرقم المُبلَّغ عنه يظهر} payment_handle {المحفظة المُبلَّغ عنها تظهر} profile {المتجر المُبلَّغ عنه يظهر} carrier {شركة التوصيل تظهر} other {الطرف المُبلَّغ عنه يظهر}} في {files, plural, one {ملف واحد} two {ملفين} few {# ملفات} many {# ملفًا} other {# ملف}}",
+          "target_not_found": "{target, select, phone {لم يُعثر على الرقم المُبلَّغ عنه} payment_handle {لم يُعثر على المحفظة المُبلَّغ عنها} profile {لم يُعثر على المتجر المُبلَّغ عنه} carrier {لم يُعثر على شركة التوصيل} other {لم يُعثر على الطرف المُبلَّغ عنه}} في النصّ المقروء من الأدلة"
+        },
+        "required_evidence": {
+          "type_unknown": "النوع لم يُختر بعد: لا يمكن التحقّق من الأدلة التي يتطلّبها",
+          "type_not_found": "نوع غير معروف: {type}",
+          "kinds_missing": "ينقص بالنسبة إلى «{type}»: {missing}",
+          "kinds_covered": "كلّ مجموعة أدلة يتطلّبها «{type}» متوفّرة"
+        },
+        "evidence_not_reused": {
+          "no_evidence": "لا أدلة للمقارنة",
+          "files_reused": "{count, plural, one {ملف واحد استُعمل} two {ملفان استُعملا} few {# ملفات استُعملت} many {# ملفًا استُعمل} other {# ملف استُعمل}} من قبل في شكوى مُبلِّغ آخر (الملف نفسه: {same_file}؛ الصورة نفسها: {same_picture})",
+          "not_reused": "لم يُستعمل أيّ ملف في شكوى مُبلِّغ آخر"
+        },
+        "reporter_in_good_standing": {
+          "reporter_problems": "للملاحظة: {problems}",
+          "reporter_ok": "حساب قائم، بلا إنذارات ولا قيود"
+        },
+        "facts_only_wording": {
+          "label_words": "{count, plural, one {كلمة وصم واحدة} two {كلمتا وصم} few {# كلمات وصم} many {# كلمة وصم} other {# كلمة وصم}} في الرواية (مُعلَّمة في المداخلات): يمكن طلب إعادة صياغة وقائعية",
+          "facts_only": "الرواية تصف وقائع (بلا كلمات وصم)"
+        },
+        "dates_consistent": {
+          "no_dates": "لم يُعثر على أيّ تاريخ في الأدلة",
+          "date_near": "{nearest_days, plural, =0 {تاريخ في الأدلة هو يوم الحادثة} one {تاريخ في الأدلة يبعد يومًا واحدًا عن الحادثة} two {تاريخ في الأدلة يبعد يومين عن الحادثة} few {تاريخ في الأدلة يبعد # أيام عن الحادثة} many {تاريخ في الأدلة يبعد # يومًا عن الحادثة} other {تاريخ في الأدلة يبعد # يوم عن الحادثة}} ({incident_date}؛ الهامش: {window_days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}})",
+          "dates_far": "التواريخ في الأدلة تبعد {nearest_days, plural, one {يومًا واحدًا} two {يومين} few {# أيام} many {# يومًا} other {# يوم}} أو أكثر عن الحادثة ({incident_date}؛ الهامش: {window_days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}})"
+        },
+        "amount_in_evidence": {
+          "no_claim_amount": "لا تذكر الشكوى أيّ مبلغ",
+          "no_amounts_read": "لم يُعثر على أيّ مبلغ في الأدلة",
+          "amount_found": "مبلغ الشكوى ({amount}) يظهر في {files, plural, one {ملف واحد} two {ملفين} few {# ملفات} many {# ملفًا} other {# ملف}}",
+          "amount_not_found": "مبلغ الشكوى ({amount}) ليس بين المبالغ المقروءة: {read}"
+        },
+        "no_edit_signs": {
+          "no_processed_image": "لا صورة معالَجة للفحص",
+          "edit_signs": "{count, plural, one {ملف واحد فيه علامة تعديل} two {ملفان فيهما علامة تعديل} few {# ملفات فيها علامة تعديل} many {# ملفًا فيها علامة تعديل} other {# ملف فيها علامة تعديل}} (برنامج تعديل في البيانات الوصفية: {editor_software}؛ نسختان من الصورة نفسها: {two_versions}). علامة، لا دليل أبدًا.",
+          "no_edit_signs": "لا علامات تعديل في البيانات الوصفية للصور"
+        },
+        "type_confident": {
+          "no_model": "لا يتوفّر نموذج للأنواع بعد",
+          "model_agrees": "يقرأ النموذج النوع نفسه: {type} ({confidence, number, percent})",
+          "model_reads_other": "يقرأ النموذج {type} ({confidence, number, percent})؛ واختار صاحب الشكوى {reporter_type}",
+          "model_type_unfit": "يقرأ النموذج {type} ({confidence, number, percent})، وهو نوع لا يناسب هذه الشكوى",
+          "model_unsure": "النموذج متردّد: {type} ({confidence, number, percent})",
+          "model_reads": "يقرأ النموذج {type} ({confidence, number, percent})"
+        }
+      },
+      "problems": {
+        "young_account": "حساب أُنشئ {account_days, plural, =0 {اليوم} one {منذ يوم واحد} two {منذ يومين} few {منذ # أيام} many {منذ # يومًا} other {منذ # يوم}} (أقلّ من {min_days} يومًا)",
+        "low_credibility": "مصداقية صاحب الشكوى دون مستوى المسار السريع",
+        "strikes": "{strikes, plural, one {إنذار واحد} two {إنذاران} few {# إنذارات} many {# إنذارًا} other {# إنذار}} على شكاوى سابقة",
+        "dismissed": "{dismissed, plural, one {شكوى سابقة واحدة لم يقبلها الإشراف} two {شكويان سابقتان لم يقبلهما الإشراف} few {# شكاوى سابقة لم يقبلها الإشراف} many {# شكوى سابقة لم يقبلها الإشراف} other {# شكوى سابقة لم يقبلها الإشراف}}",
+        "sanctions": "قيد ساري: {sanctions}"
+      },
+      "typeRoute": {
+        "teacherReads": "يقرأ الذكاء الاصطناعي الخارجي: {type}.",
+        "teacherNone": "لا يقرأ الذكاء الاصطناعي الخارجي أيًّا من الأنواع.",
+        "notRecorded": "لا يُسجَّل شيء دون الذكاء الاصطناعي الخارجي: يصنّف مشرفٌ الشكوى."
+      },
+      "apiText": "نصّ الواجهة البرمجية"
     },
     "score": {
       "recompute": "إعادة الحساب",
@@ -10385,7 +10447,9 @@
         "files": "ما يُظهره كلّ ملف",
         "differences": "اختلافات",
         "missing": "ما ينقص",
-        "questions": "أسئلة ممكنة"
+        "questions": "أسئلة ممكنة",
+        "timeline": "التسلسل الزمني",
+        "summary": "ملخّص"
       },
       "shows": "يُظهر",
       "doesNotShow": "لا يُظهر",
@@ -10444,7 +10508,11 @@
         "not_read": "{media, select, video {الفيديو} pdf {ملف PDF} other {هذا الملف}} لا يُقرأ آليًا: انظر إليه",
         "duplicate_upload": "رفع حساب آخر الملف نفسه أيضًا",
         "reused": "استُعمل من قبل في شكوى مُبلِّغ آخر",
-        "edit_sign": "وُجدت علامة تعديل"
+        "edit_sign": "وُجدت علامة تعديل",
+        "edit_sign_editor": "علامة تعديل: البرنامج «{software}» مذكور في البيانات الوصفية (علامة، لا دليل)",
+        "edit_sign_versions": "علامة تعديل: نسختان من الصورة نفسها بين الملفات (علامة، لا دليل)",
+        "reused_file": "الملف نفسه موجود في شكوى مُبلِّغ آخر",
+        "reused_picture": "الصورة نفسها موجودة في شكوى مُبلِّغ آخر"
       },
       "list": {
         "amount_differs": "تذكر الشكوى {amount}؛ والمبالغ المقروءة في الملفات هي {read}",
@@ -10478,6 +10546,43 @@
         "derja": "الدارجة",
         "fr": "الفرنسية",
         "en": "الإنجليزية"
+      },
+      "timeline": {
+        "incident": "الحادثة، كما أرّخها صاحب الشكوى",
+        "story": "حسب صاحب الشكوى: «{text}»",
+        "entry": "{who}: {entry_type}",
+        "evidence_date": "تاريخ مقروء في الملف {file}",
+        "more_evidence_requested": "طلب مشرف أدلة إضافية",
+        "published_unverified": "نُشرت بحالة «غير موثّقة» (نجحت كلّ الفحوص المطلوبة)",
+        "fast_tracked": "نُشرت بحالة «مراجعة نهائية» (المسار السريع للذكاء الاصطناعي)",
+        "reviewed": "راجعها مشرف",
+        "closed": "أُغلقت",
+        "deadline": "نهاية أجل الردّ"
+      },
+      "who": {
+        "claimant": "صاحب الشكوى",
+        "buyer": "المشتري",
+        "delivery_company": "شركة التوصيل",
+        "delivery_agent": "عون التوصيل",
+        "store": "المتجر",
+        "wallet_holder": "صاحب المحفظة",
+        "seller": "البائع"
+      },
+      "summary": {
+        "reported": "{reporter, select, store {متجر} other {مشترٍ}} يُبلِّغ عن {type} بخصوص {target, select, phone {الرقم المُبلَّغ عنه} payment_handle {المحفظة المُبلَّغ عنها} profile {المتجر المُبلَّغ عنه} carrier {شركة التوصيل} other {الطرف المُبلَّغ عنه}} ({target_display}): {facts}؛ {files, plural, =0 {بلا ملف} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}.",
+        "type": "«{type}»",
+        "noType": "مشكلة (النوع لم يُختر بعد)",
+        "answered": "{respondent, select, buyer {ردّ المشتري} delivery_company {ردّت شركة التوصيل} delivery_agent {ردّ عون التوصيل} store {ردّ المتجر} wallet_holder {ردّ صاحب المحفظة} other {ردّ البائع}} {answers, plural, one {مرّة واحدة} two {مرّتين} few {# مرّات} many {# مرّة} other {# مرّة}} {respondent_files, plural, =0 {بلا ملف} one {مع ملف واحد} two {مع ملفين} few {مع # ملفات} many {مع # ملفًا} other {مع # ملف}}.",
+        "not_published": "{respondent, select, buyer {المشتري} delivery_company {شركة التوصيل} delivery_agent {عون التوصيل} store {المتجر} wallet_holder {صاحب المحفظة} other {البائع}}: لا ردّ ممكن قبل النشر.",
+        "none": "لا ردّ من {respondent, select, buyer {المشتري} delivery_company {شركة التوصيل} delivery_agent {عون التوصيل} store {المتجر} wallet_holder {صاحب المحفظة} other {البائع}} بعد.",
+        "hidden": "{hidden, plural, one {مداخلة واحدة أخفاها الإشراف} two {مداخلتان أخفاهما الإشراف} few {# مداخلات أخفاها الإشراف} many {# مداخلة أخفاها الإشراف} other {# مداخلة أخفاها الإشراف}}.",
+        "checks": "الفحوص الآلية: ناجحة {passed}، لم تنجح {failed}، بلا نتيجة {open}.",
+        "checks_none": "لم تُشغَّل الفحوص الآلية بعد."
+      },
+      "plain": {
+        "title": "قراءة واضحة",
+        "note": "كلمات هذا الطرف بإملاء موحَّد (دارجة، عربيزي): ليست ترجمة.",
+        "terms": "حسب المسرد:"
       }
     }
   },
@@ -10658,11 +10763,13 @@
         "active": "مفعّل",
         "score_weight": "الوزن في النقاط",
         "claimant_credibility_penalty": "المصداقية المخصومة من المُبلِّغ",
-        "claimant_strike": "إنذار للمُبلِّغ"
+        "claimant_strike": "إنذار للمُبلِّغ",
+        "name": "الاسم",
+        "descriptions": "الأوصاف"
       },
       "recompute": "إعادة حساب النقاط",
-      "noAppLabel": "لا توجد تسمية في التطبيق بعد: يظهر الوصف.",
-      "descriptionHint": "ما يقرؤه الأعضاء عند اختيار هذا النوع.",
+      "noAppLabel": "لا يوجد اسم بهذه اللغة بعد: يظهر الرمز.",
+      "descriptionHint": "ما يقرؤه الأعضاء عند اختيار هذا النوع، باللغات الثلاث.",
       "directions": {
         "buyer_to_seller": "مشترٍ ← متجر",
         "seller_to_buyer": "متجر ← مشترٍ",
@@ -10686,10 +10793,11 @@
       "activeTypeHint": "مقترح للمطالبات الجديدة.",
       "inactiveTypeHint": "مخفي عن المطالبات الجديدة؛ القديمة تحتفظ به.",
       "problems": {
-        "description": "الوصف مطلوب",
+        "description": "الوصف مطلوب باللغات الثلاث",
         "evidence": "مجموعة أدلة واحدة على الأقل",
         "weight": "الوزن خارج الحدود",
-        "window": "المهلة خارج الحدود"
+        "window": "المهلة خارج الحدود",
+        "name": "الاسم مطلوب باللغات الثلاث"
       },
       "create": "إنشاء",
       "save": "حفظ",
@@ -10720,7 +10828,16 @@
         "both_parties": "الطرفان",
         "moderator": "مشرف",
         "system": "النظام"
-      }
+      },
+      "wordsHint": "الاسم القصير والوصف اللذان تعرضهما الصفحات، باللغات الثلاث.",
+      "langs": {
+        "fr": "الفرنسية",
+        "ar": "العربية",
+        "en": "الإنجليزية"
+      },
+      "nameIn": "الاسم ({language})",
+      "descriptionIn": "الوصف ({language})",
+      "namePlaceholder": "اسم قصير"
     },
     "carriers": {
       "factsK": "ما يراه الجميع",
@@ -11134,6 +11251,22 @@
         "listTitle": "أمثلة علّمها الفريق",
         "empty": "لم يُضَف أيّ مثال لهذا النموذج.",
         "by": "أضافه"
+      },
+      "note": {
+        "withEvent": "{event} · {note}",
+        "codes": {
+          "first_version": "النسخة الأولى: نشطة تلقائيًا.",
+          "activated": "فُعِّلت: Macro-F1 ‏{new} مقابل {old} للنسخة v{v}.",
+          "kept_inactive": "حُفظت غير نشطة: Macro-F1 ‏{new}، أقلّ من {old} للنسخة v{v}.",
+          "no_new_data": "لا جديد منذ النسخة النشطة: لم تُدرَّب أيّ نسخة.",
+          "already_active": "توجد نسخة نشطة: لم تُدرَّب أيّ نسخة."
+        },
+        "events": {
+          "first_use": "أوّل استعمال",
+          "nightly": "تدريب ليلي",
+          "dashboard": "أُطلقت من هذه الصفحة",
+          "command_line": "أُطلقت من سطر الأوامر"
+        }
       }
     },
     "overview": {
@@ -11428,6 +11561,10 @@
           "title": "مهامّ خلفية عالقة",
           "fact": "{jobs} مهامّ خلفية لم تنطلق، أقدمها منذ {minutes} دقيقة: هل العامل يشتغل؟"
         }
+      },
+      "hint": "إشارة",
+      "hints": {
+        "worker_not_running": "هل خدمة المهامّ الخلفية (الـ worker) تعمل؟ تُشغَّل بالأمر أدناه."
       }
     },
     "glossary": {

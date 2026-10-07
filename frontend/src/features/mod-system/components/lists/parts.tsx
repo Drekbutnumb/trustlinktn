@@ -1,18 +1,112 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Chip, Mono } from "@/components/ui";
+import { useLookupWords, wordIn, type LookupList, type Words } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
-/** The app's own words for a code (messages `claimTypes` / `evidenceKinds` / `outcomes`), if any. */
-export function useAppLabel(ns: "claimTypes" | "evidenceKinds" | "outcomes") {
-  const types = useTranslations("claimTypes");
-  const kinds = useTranslations("evidenceKinds");
-  const outcomes = useTranslations("outcomes");
-  const t = ns === "claimTypes" ? types : ns === "evidenceKinds" ? kinds : outcomes;
-  return (code: string): string | null => (t.has(code as never) ? t(code as never) : null);
+import { LIMITS, WORD_LANGS, type WordLang, type WordsDraft } from "../../data";
+
+/**
+ * The name of a code in the page's locale: the row's own words when the page has the row (the
+ * admin lists, fresher than the cached reference), else the reference's, else the app's own
+ * words (messages `claimTypes` / `evidenceKinds` / `outcomes`); null when none.
+ */
+export function useAppLabel(ns: LookupList) {
+  const words = useLookupWords();
+  const locale = useLocale();
+  return (code: string, own?: Words | null): string | null =>
+    wordIn(own, locale) ?? words.name(ns, code);
+}
+
+/** A row's description in the page's locale, else its English description. */
+export function useRowDescription() {
+  const locale = useLocale();
+  return (row: { description: string; descriptions?: Words | null }): string =>
+    wordIn(row.descriptions, locale) ?? row.description;
+}
+
+/**
+ * A row's words in the three languages (they live in the database; the pages show the one of
+ * their locale): per language, its short name and its description. Arabic is written right to
+ * left. Every name and description is needed.
+ */
+export function WordsFields({
+  idPrefix,
+  name,
+  descriptions,
+  onName,
+  onDescriptions,
+  maxDescription,
+  hint,
+}: {
+  idPrefix: string;
+  name: WordsDraft;
+  descriptions: WordsDraft;
+  onName: (lang: WordLang, value: string) => void;
+  onDescriptions: (lang: WordLang, value: string) => void;
+  maxDescription: number;
+  hint?: ReactNode;
+}) {
+  const t = useTranslations("modSystem.lists");
+  return (
+    <section className="flex flex-col gap-3" data-testid="list-words">
+      <div className="flex flex-col gap-1">
+        <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+          {t("fields.name")} · {t("fields.description")}
+        </span>
+        <p className="m-0 text-[12px] text-muted">{hint ?? t("wordsHint")}</p>
+      </div>
+      {WORD_LANGS.map((lang) => {
+        const language = t(`langs.${lang}`);
+        const blank = !name[lang].trim();
+        return (
+          <div
+            key={lang}
+            className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-[640px]:grid-cols-1"
+            data-testid={`list-words-${lang}`}
+          >
+            <label
+              htmlFor={`${idPrefix}-name-${lang}`}
+              className="pt-2.5 text-[12.5px] font-bold text-text"
+            >
+              {language}
+            </label>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <input
+                id={`${idPrefix}-name-${lang}`}
+                value={name[lang]}
+                onChange={(e) => onName(lang, e.target.value)}
+                maxLength={LIMITS.name}
+                dir={lang === "ar" ? "rtl" : "ltr"}
+                lang={lang}
+                autoComplete="off"
+                placeholder={t("namePlaceholder")}
+                aria-label={t("nameIn", { language })}
+                aria-invalid={blank || undefined}
+                className={cn(
+                  "h-10 w-full rounded-md border border-line bg-input px-3 text-[13.5px] font-bold text-text outline-none focus:border-line-hi",
+                  lang === "ar" && "font-arabic",
+                )}
+                data-testid={`list-name-${lang}`}
+              />
+              <DescriptionField
+                id={`${idPrefix}-description-${lang}`}
+                value={descriptions[lang]}
+                onChange={(v) => onDescriptions(lang, v)}
+                max={maxDescription}
+                label={t("descriptionIn", { language })}
+                lang={lang}
+                testId={`list-description-${lang}`}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
 }
 
 const OUTCOME_FACT_WORDS = {
@@ -63,24 +157,33 @@ export function DescriptionField({
   onChange,
   max,
   label,
+  lang,
+  testId = "list-description",
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
   max: number;
   label: string;
+  lang?: WordLang;
+  testId?: string;
 }) {
   return (
     <div className="flex flex-col gap-1">
       <textarea
         id={id}
-        rows={3}
+        rows={2}
         maxLength={max}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className="w-full rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text outline-none focus:border-line-hi"
-        data-testid="list-description"
+        dir={lang === "ar" ? "rtl" : lang ? "ltr" : undefined}
+        lang={lang}
+        className={cn(
+          "w-full rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text outline-none focus:border-line-hi",
+          lang === "ar" && "font-arabic",
+        )}
+        data-testid={testId}
       />
       <Mono
         className={cn(

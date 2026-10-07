@@ -299,18 +299,6 @@
       "lookupKinds": {
         "store": "Boutiques",
         "phone": "Numéros"
-      },
-      "deliveryTypes": {
-        "cod_not_remitted": "Paiement à la livraison non reversé",
-        "delivery_bad_behavior": "Comportement du livreur",
-        "delivery_delay": "Livraison très en retard",
-        "extra_fees_demanded": "Frais en plus demandés",
-        "fake_delivery_attempt": "Tentative de livraison non faite",
-        "no_communication": "Aucune réponse du transporteur",
-        "parcel_damaged": "Colis abîmé",
-        "parcel_lost": "Colis perdu",
-        "parcel_tampered": "Colis ouvert ou contenu changé",
-        "return_lost": "Retour jamais rendu"
       }
     }
   },
@@ -614,18 +602,6 @@
       "lookupKinds": {
         "store": "متاجر",
         "phone": "أرقام"
-      },
-      "deliveryTypes": {
-        "cod_not_remitted": "مبلغ الدفع عند الاستلام لم يُحوَّل",
-        "delivery_bad_behavior": "سلوك عون التوصيل",
-        "delivery_delay": "تأخر كبير في التوصيل",
-        "extra_fees_demanded": "طلب مبالغ إضافية",
-        "fake_delivery_attempt": "محاولة توصيل لم تتم",
-        "no_communication": "لا ردّ من شركة التوصيل",
-        "parcel_damaged": "طرد متضرر",
-        "parcel_lost": "طرد مفقود",
-        "parcel_tampered": "طرد مفتوح أو محتوى مستبدل",
-        "return_lost": "مرتجع لم يُعَد"
       }
     }
   },
@@ -929,18 +905,6 @@
       "lookupKinds": {
         "store": "Stores",
         "phone": "Phone numbers"
-      },
-      "deliveryTypes": {
-        "cod_not_remitted": "Cash on delivery not paid back",
-        "delivery_bad_behavior": "Delivery agent's behaviour",
-        "delivery_delay": "Very late delivery",
-        "extra_fees_demanded": "Extra fees asked",
-        "fake_delivery_attempt": "Delivery attempt not made",
-        "no_communication": "No answer from the carrier",
-        "parcel_damaged": "Parcel damaged",
-        "parcel_lost": "Parcel lost",
-        "parcel_tampered": "Parcel opened or item swapped",
-        "return_lost": "Return never given back"
       }
     }
   }

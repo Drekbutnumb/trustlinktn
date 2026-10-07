@@ -15,18 +15,20 @@ import {
   emptyClaimType,
   LIMITS,
   REPORTER_ROLES,
+  wordsDraft,
   type ClaimTypeDraft,
   type Direction,
   type ReporterRole,
 } from "../../data";
 import { ErrorLine, Label, Switch } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
-import { ActiveChip, CodeField, DescriptionField, Field, TogglePill, useAppLabel } from "./parts";
+import { ActiveChip, CodeField, Field, TogglePill, useAppLabel, WordsFields } from "./parts";
 import { NumberField } from "../settings/fields";
 
 function toDraft(t: ClaimType): ClaimTypeDraft {
   return {
-    description: t.description,
+    name: wordsDraft(t.name),
+    descriptions: wordsDraft({ ...t.descriptions, en: t.descriptions?.en ?? t.description }),
     direction: (DIRECTIONS as readonly string[]).includes(t.direction)
       ? (t.direction as Direction)
       : "either",
@@ -41,9 +43,9 @@ function toDraft(t: ClaimType): ClaimTypeDraft {
 }
 
 /**
- * A claim type, opened or new: its description, direction, who may file it, the evidence it asks
- * for (groups: at least one kind of each), its weight in the score, the days to answer, active.
- * Only what changed is sent; Ctrl+Enter saves.
+ * A claim type, opened or new: its name and description in fr / ar / en, direction, who may file
+ * it, the evidence it asks for (groups: at least one kind of each), its weight in the score, the
+ * days to answer, active. Only what changed is sent; Ctrl+Enter saves.
  */
 export function ClaimTypeEditor({
   type,
@@ -106,7 +108,7 @@ export function ClaimTypeEditor({
   const shownKinds = kinds.filter(
     (k) => k.active || d.required_evidence.some((g) => g.includes(k.code)),
   );
-  const label = type ? typeLabel(type.code) : null;
+  const label = type ? typeLabel(type.code, type.name) : null;
 
   return (
     <div
@@ -135,19 +137,15 @@ export function ClaimTypeEditor({
       <div className="flex flex-col gap-5 px-4 py-4">
         {isNew ? <CodeField value={code} onChange={setCode} valid={codeOk} taken={taken} /> : null}
 
-        <Field
-          label={t("fields.description")}
-          htmlFor="type-description"
+        <WordsFields
+          idPrefix="type"
+          name={d.name}
+          descriptions={d.descriptions}
+          onName={(lang, v) => set("name", { ...d.name, [lang]: v })}
+          onDescriptions={(lang, v) => set("descriptions", { ...d.descriptions, [lang]: v })}
+          maxDescription={LIMITS.typeDescription}
           hint={t("descriptionHint")}
-        >
-          <DescriptionField
-            id="type-description"
-            value={d.description}
-            onChange={(v) => set("description", v)}
-            max={LIMITS.typeDescription}
-            label={t("fields.description")}
-          />
-        </Field>
+        />
 
         <Field label={t("fields.direction")}>
           <div
@@ -236,7 +234,7 @@ export function ClaimTypeEditor({
                         )
                       }
                     >
-                      {kindLabel(k.code) ?? k.code}
+                      {kindLabel(k.code, k.name) ?? k.code}
                     </TogglePill>
                   );
                 })}

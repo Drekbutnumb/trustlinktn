@@ -7,14 +7,23 @@ import { Button, Chip, Kbd, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 
 import { saveOutcome, type Outcome } from "../../api";
-import { changedFields, LIMITS, OUTCOME_FACTS } from "../../data";
+import {
+  changedFields,
+  LIMITS,
+  OUTCOME_FACTS,
+  trimWords,
+  wordsDraft,
+  wordsProblems,
+  type WordsDraft,
+} from "../../data";
 import { ErrorLine, Switch } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
-import { ActiveChip, DescriptionField, Field, useAppLabel, useOutcomeFact } from "./parts";
+import { ActiveChip, Field, useAppLabel, useOutcomeFact, WordsFields } from "./parts";
 import { NumberField } from "../settings/fields";
 
 interface OutcomeDraft {
-  description: string;
+  name: WordsDraft;
+  descriptions: WordsDraft;
   score_weight: number;
   claimant_credibility_penalty: number;
   claimant_strike: boolean;
@@ -23,7 +32,8 @@ interface OutcomeDraft {
 
 function toDraft(o: Outcome): OutcomeDraft {
   return {
-    description: o.description,
+    name: wordsDraft(o.name),
+    descriptions: wordsDraft({ ...o.descriptions, en: o.descriptions?.en ?? o.description }),
     score_weight: o.score_weight,
     claimant_credibility_penalty: o.claimant_credibility_penalty,
     claimant_strike: o.claimant_strike,
@@ -46,16 +56,21 @@ export function OutcomeEditor({
   onWeightChanged: () => void;
 }) {
   const t = useTranslations("modSystem.lists");
-  const label = useAppLabel("outcomes")(outcome.code);
+  const label = useAppLabel("outcomes")(outcome.code, outcome.name);
   const factWords = useOutcomeFact();
   const before = toDraft(outcome);
   const [d, setD] = useState<OutcomeDraft>(() => before);
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const patch = changedFields(before, { ...d, description: d.description.trim() });
+  const patch = changedFields(before, {
+    ...d,
+    name: trimWords(d.name),
+    descriptions: trimWords(d.descriptions),
+  });
+  const problems = wordsProblems(d);
   const valid =
-    d.description.trim() !== "" &&
+    problems.length === 0 &&
     Number.isFinite(d.score_weight) &&
     Number.isFinite(d.claimant_credibility_penalty);
   const dirty = Object.keys(patch).length > 0;
@@ -111,19 +126,15 @@ export function OutcomeEditor({
       </DetailHead>
 
       <div className="flex flex-col gap-5 px-4 py-4">
-        <Field
-          label={t("fields.description")}
-          htmlFor="outcome-description"
+        <WordsFields
+          idPrefix="outcome"
+          name={d.name}
+          descriptions={d.descriptions}
+          onName={(lang, v) => set("name", { ...d.name, [lang]: v })}
+          onDescriptions={(lang, v) => set("descriptions", { ...d.descriptions, [lang]: v })}
+          maxDescription={LIMITS.outcomeDescription}
           hint={t("outcomeHint")}
-        >
-          <DescriptionField
-            id="outcome-description"
-            value={d.description}
-            onChange={(v) => set("description", v)}
-            max={LIMITS.outcomeDescription}
-            label={t("fields.description")}
-          />
-        </Field>
+        />
         <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
           <Field label={t("fields.score_weight")} hint={t("weightHint", LIMITS.outcomeWeight)}>
             <NumberField
@@ -176,6 +187,11 @@ export function OutcomeEditor({
             <span className="text-muted">{t("activeOutcomeHint")}</span>
           </span>
         </div>
+        {dirty && problems.length ? (
+          <p className="m-0 text-[12.5px] text-warn-text" data-testid="outcome-problems">
+            {problems.map((p) => t(`problems.${p}` as "problems.description")).join(" · ")}
+          </p>
+        ) : null}
         {error ? <ErrorLine error={error} /> : null}
       </div>
 

@@ -20,6 +20,7 @@ import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { signInHref } from "@/lib/auth/guard";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
 
 import { fromClaim, fromPublic, otherOf, toSegments, type Labels } from "../adapters";
@@ -124,13 +125,18 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     setFollowing(caseNumber, on).catch(() => setFollowingState(!on));
   };
 
+  // the database's names in the page's locale; the page's own words while the reference loads
+  const lookups = useLookupWords();
   const labels: Labels = useMemo(
     () => ({
-      kind: (code) => (EVIDENCE_KINDS.includes(code) ? tk(code as never) : tk("other")),
+      kind: (code) =>
+        lookups.fromApi("evidenceKinds", code) ??
+        (EVIDENCE_KINDS.includes(code) ? tk(code as never) : tk("other")),
       type: (code) =>
-        t.has(`types.${code}` as never) ? t(`types.${code}` as never) : t("types.other"),
+        lookups.fromApi("claimTypes", code) ??
+        (t.has(`types.${code}` as never) ? t(`types.${code}` as never) : t("types.other")),
     }),
-    [t, tk],
+    [t, tk, lookups],
   );
 
   // A party without its originals (or a reader who isn't one) sees the public version.

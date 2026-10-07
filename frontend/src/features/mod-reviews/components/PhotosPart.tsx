@@ -129,8 +129,8 @@ export function PhotosPart({
   };
 
   const def = asking ? (DECISIONS.find((d) => d.id === asking) ?? null) : null;
-  const oldest = rows[0]?.written_at ?? null;
-  const late = rows.filter((p) => ageLevel(p.written_at, queue.at) === "late").length;
+  const oldest = rows[0]?.waiting_since ?? null;
+  const late = rows.filter((p) => ageLevel(p.waiting_since, queue.at) === "late").length;
   const care = current ? needsCare(current.check) : false;
 
   return (

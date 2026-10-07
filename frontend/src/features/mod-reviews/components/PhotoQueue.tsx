@@ -97,7 +97,7 @@ export function PhotoQueue({
                   <strong className="min-w-0 truncate text-text">{head.store.name || "—"}</strong>
                   <Stars n={head.stars} size={10} />
                   <span className="flex-1" />
-                  <Age at={head.written_at} now={queue.at} />
+                  <Age at={head.waiting_since} now={queue.at} />
                 </p>
                 <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
                   {g.rows.map((p) => (
@@ -136,7 +136,7 @@ function Tile({
   const t = useTranslations("modReviews");
   const key = photoKey(p);
   const care = needsCare(p.check);
-  const late = ageLevel(p.written_at, now);
+  const late = ageLevel(p.waiting_since, now);
   return (
     <button
       type="button"

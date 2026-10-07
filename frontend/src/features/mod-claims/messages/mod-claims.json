@@ -236,7 +236,72 @@
         "notes": "Notes du calcul (texte de l'API)",
         "weight": "poids {n}",
         "cites": "Preuves citées :",
-        "summary": "{passed} passées · {failed} non passées · {open} sans résultat"
+        "summary": "{passed} passées · {failed} non passées · {open} sans résultat",
+        "details": {
+          "target_in_evidence": {
+            "no_text_read": "Aucun texte n'a pu être lu dans les preuves : la recherche n'a pas pu tourner",
+            "no_handle": "{target, select, carrier {La société de livraison n'a pas de nom à chercher dans les preuves} other {La boutique signalée n'a pas de nom de compte à chercher dans les preuves}}",
+            "target_unsupported": "Ce genre de cible ne se cherche pas dans le texte des preuves",
+            "target_found": "{target, select, phone {Le numéro signalé} payment_handle {Le portefeuille signalé} profile {La boutique signalée} carrier {La société de livraison} other {La cible signalée}} apparaît dans {files, plural, one {# fichier} other {# fichiers}}",
+            "target_not_found": "{target, select, phone {Le numéro signalé n'a pas été trouvé} payment_handle {Le portefeuille signalé n'a pas été trouvé} profile {La boutique signalée n'a pas été trouvée} carrier {La société de livraison n'a pas été trouvée} other {La cible signalée n'a pas été trouvée}} dans le texte lu des preuves"
+          },
+          "required_evidence": {
+            "type_unknown": "Le type n'est pas encore choisi : les preuves qu'il demande ne peuvent pas être vérifiées",
+            "type_not_found": "Type inconnu : {type}",
+            "kinds_missing": "Il manque pour « {type} » : {missing}",
+            "kinds_covered": "Chaque groupe de preuves demandé pour « {type} » est couvert"
+          },
+          "evidence_not_reused": {
+            "no_evidence": "Aucune preuve à comparer",
+            "files_reused": "{count, plural, one {# fichier déjà utilisé} other {# fichiers déjà utilisés}} dans la réclamation d'un autre déclarant (même fichier : {same_file} ; même image : {same_picture})",
+            "not_reused": "Aucun fichier n'a servi dans la réclamation d'un autre déclarant"
+          },
+          "reporter_in_good_standing": {
+            "reporter_problems": "À noter : {problems}",
+            "reporter_ok": "Compte établi, sans avertissement ni restriction"
+          },
+          "facts_only_wording": {
+            "label_words": "{count, plural, one {# mot-étiquette relevé} other {# mots-étiquettes relevés}} dans le récit (marqués dans le fil) : une reformulation factuelle peut être demandée",
+            "facts_only": "Le récit décrit des faits (aucun mot-étiquette)"
+          },
+          "dates_consistent": {
+            "no_dates": "Aucune date trouvée dans les preuves",
+            "date_near": "{nearest_days, plural, =0 {Une date des preuves est le jour de l'incident} one {Une date des preuves est à # jour de l'incident} other {Une date des preuves est à # jours de l'incident}} ({incident_date} ; marge : {window_days, plural, one {# jour} other {# jours}})",
+            "dates_far": "Les dates des preuves sont à {nearest_days, plural, one {# jour} other {# jours}} ou plus de l'incident ({incident_date} ; marge : {window_days, plural, one {# jour} other {# jours}})"
+          },
+          "amount_in_evidence": {
+            "no_claim_amount": "La réclamation ne donne aucun montant",
+            "no_amounts_read": "Aucun montant trouvé dans les preuves",
+            "amount_found": "Le montant de la réclamation ({amount}) apparaît dans {files, plural, one {# fichier} other {# fichiers}}",
+            "amount_not_found": "Le montant de la réclamation ({amount}) n'est pas parmi les montants lus : {read}"
+          },
+          "no_edit_signs": {
+            "no_processed_image": "Aucune image traitée à examiner",
+            "edit_signs": "{count, plural, one {# fichier porte un signe de retouche} other {# fichiers portent un signe de retouche}} (logiciel de retouche dans les métadonnées : {editor_software} ; deux versions d'une même image : {two_versions}). Un signe, jamais une preuve.",
+            "no_edit_signs": "Aucun signe de retouche dans les métadonnées des images"
+          },
+          "type_confident": {
+            "no_model": "Pas encore de modèle de types disponible",
+            "model_agrees": "Le modèle lit le même type : {type} ({confidence, number, percent})",
+            "model_reads_other": "Le modèle lit {type} ({confidence, number, percent}) ; l'auteur a choisi {reporter_type}",
+            "model_type_unfit": "Le modèle lit {type} ({confidence, number, percent}), un type qui ne convient pas à cette réclamation",
+            "model_unsure": "Le modèle hésite : {type} ({confidence, number, percent})",
+            "model_reads": "Le modèle lit {type} ({confidence, number, percent})"
+          }
+        },
+        "problems": {
+          "young_account": "compte créé {account_days, plural, =0 {aujourd'hui} one {il y a # jour} other {il y a # jours}} (moins de {min_days} jours)",
+          "low_credibility": "crédibilité de l'auteur sous le niveau de la voie rapide",
+          "strikes": "{strikes, plural, one {# avertissement} other {# avertissements}} sur des réclamations antérieures",
+          "dismissed": "{dismissed, plural, one {# réclamation antérieure non retenue} other {# réclamations antérieures non retenues}}",
+          "sanctions": "restriction en cours : {sanctions}"
+        },
+        "typeRoute": {
+          "teacherReads": "L'IA externe lit : {type}.",
+          "teacherNone": "L'IA externe ne lit aucun des types.",
+          "notRecorded": "Rien n'est enregistré sans l'IA externe : un modérateur classe la réclamation."
+        },
+        "apiText": "Texte de l'API"
       },
       "score": {
         "recompute": "Recalculer",
@@ -652,7 +717,9 @@
           "files": "Ce que montre chaque fichier",
           "differences": "Différences",
           "missing": "Ce qui manque",
-          "questions": "Questions possibles"
+          "questions": "Questions possibles",
+          "timeline": "Chronologie",
+          "summary": "Résumé"
         },
         "shows": "Montre",
         "doesNotShow": "Ne montre pas",
@@ -711,7 +778,11 @@
           "not_read": "{media, select, video {Une vidéo} pdf {Un PDF} other {Ce fichier}} n'est pas lu automatiquement : regardez-le",
           "duplicate_upload": "Le même fichier a aussi été envoyé par un autre compte",
           "reused": "Déjà utilisé dans la réclamation d'un autre déclarant",
-          "edit_sign": "Un signe de retouche a été relevé"
+          "edit_sign": "Un signe de retouche a été relevé",
+          "edit_sign_editor": "Signe de retouche : le logiciel « {software} » est nommé dans les métadonnées (un signe, pas une preuve)",
+          "edit_sign_versions": "Signe de retouche : deux versions de la même image parmi les fichiers (un signe, pas une preuve)",
+          "reused_file": "Le même fichier est dans la réclamation d'un autre déclarant",
+          "reused_picture": "La même image est dans la réclamation d'un autre déclarant"
         },
         "list": {
           "amount_differs": "La réclamation donne {amount} ; les montants lus dans les fichiers sont {read}",
@@ -745,6 +816,43 @@
           "derja": "derja",
           "fr": "français",
           "en": "anglais"
+        },
+        "timeline": {
+          "incident": "L'incident, daté par l'auteur",
+          "story": "Selon l'auteur : « {text} »",
+          "entry": "{who} : {entry_type}",
+          "evidence_date": "Une date lue dans le fichier {file}",
+          "more_evidence_requested": "Un modérateur a demandé plus de preuves",
+          "published_unverified": "Publiée en « Non vérifié » (chaque vérification requise est passée)",
+          "fast_tracked": "Publiée en « Revue finale » (voie rapide de l'IA)",
+          "reviewed": "Revue par un modérateur",
+          "closed": "Close",
+          "deadline": "Fin du délai de réponse"
+        },
+        "who": {
+          "claimant": "L'auteur",
+          "buyer": "L'acheteur",
+          "delivery_company": "La société de livraison",
+          "delivery_agent": "Le livreur",
+          "store": "La boutique",
+          "wallet_holder": "Le titulaire du portefeuille",
+          "seller": "Le vendeur"
+        },
+        "summary": {
+          "reported": "{reporter, select, store {Une boutique} other {Un acheteur}} signale {type} au sujet {target, select, phone {du numéro signalé} payment_handle {du portefeuille signalé} profile {de la boutique signalée} carrier {de la société de livraison} other {de la cible signalée}} ({target_display}) : {facts} ; {files, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}}.",
+          "type": "« {type} »",
+          "noType": "un problème (type pas encore choisi)",
+          "answered": "{respondent, select, buyer {L'acheteur} delivery_company {La société de livraison} delivery_agent {Le livreur} store {La boutique} wallet_holder {Le titulaire du portefeuille} other {Le vendeur}} a répondu {answers, plural, one {une fois} other {# fois}} avec {respondent_files, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}}.",
+          "not_published": "{respondent, select, buyer {L'acheteur} delivery_company {La société de livraison} delivery_agent {Le livreur} store {La boutique} wallet_holder {Le titulaire du portefeuille} other {Le vendeur}} ne peut pas répondre avant la publication.",
+          "none": "Pas encore de réponse {respondent, select, buyer {de l'acheteur} delivery_company {de la société de livraison} delivery_agent {du livreur} store {de la boutique} wallet_holder {du titulaire du portefeuille} other {du vendeur}}.",
+          "hidden": "{hidden, plural, one {# entrée masquée} other {# entrées masquées}} par la modération.",
+          "checks": "Vérifications automatiques : {passed, plural, one {# passée} other {# passées}}, {failed, plural, one {# non passée} other {# non passées}}, {open} sans résultat.",
+          "checks_none": "Les vérifications automatiques n'ont pas encore tourné."
+        },
+        "plain": {
+          "title": "Lecture en clair",
+          "note": "Les mots de cette partie avec une orthographe unifiée (derja, arabizi) : ce n'est pas une traduction.",
+          "terms": "Selon le glossaire :"
         }
       }
     }
@@ -986,7 +1094,72 @@
         "notes": "Computation notes (API text)",
         "weight": "weight {n}",
         "cites": "Evidence cited:",
-        "summary": "{passed} passed · {failed} not passed · {open} no result"
+        "summary": "{passed} passed · {failed} not passed · {open} no result",
+        "details": {
+          "target_in_evidence": {
+            "no_text_read": "No text could be read from the evidence: the search could not run",
+            "no_handle": "{target, select, carrier {The delivery company has no name to look for in the evidence} other {The reported store has no account name to look for in the evidence}}",
+            "target_unsupported": "This kind of target is not looked for in the evidence text",
+            "target_found": "{target, select, phone {The reported number} payment_handle {The reported wallet} profile {The reported store} carrier {The delivery company} other {The reported party}} appears in {files, plural, one {# file} other {# files}}",
+            "target_not_found": "{target, select, phone {The reported number} payment_handle {The reported wallet} profile {The reported store} carrier {The delivery company} other {The reported party}} was not found in the text read from the evidence"
+          },
+          "required_evidence": {
+            "type_unknown": "The type is not chosen yet: the evidence it needs cannot be checked",
+            "type_not_found": "Unknown type: {type}",
+            "kinds_missing": "Missing for “{type}”: {missing}",
+            "kinds_covered": "Every evidence group “{type}” needs is covered"
+          },
+          "evidence_not_reused": {
+            "no_evidence": "No evidence to compare",
+            "files_reused": "{count, plural, one {# file already used} other {# files already used}} in another reporter's claim (same file: {same_file}; same picture: {same_picture})",
+            "not_reused": "No file was used in another reporter's claim"
+          },
+          "reporter_in_good_standing": {
+            "reporter_problems": "To note: {problems}",
+            "reporter_ok": "Established account, no strikes or restrictions"
+          },
+          "facts_only_wording": {
+            "label_words": "{count, plural, one {# label word} other {# label words}} in the story (marked in the thread): a factual rewording can be asked for",
+            "facts_only": "The story describes facts (no label words)"
+          },
+          "dates_consistent": {
+            "no_dates": "No dates found in the evidence",
+            "date_near": "{nearest_days, plural, =0 {A date in the evidence is the day of the incident} one {A date in the evidence is # day from the incident} other {A date in the evidence is # days from the incident}} ({incident_date}; margin: {window_days, plural, one {# day} other {# days}})",
+            "dates_far": "The dates in the evidence are {nearest_days, plural, one {# day} other {# days}} or more from the incident ({incident_date}; margin: {window_days, plural, one {# day} other {# days}})"
+          },
+          "amount_in_evidence": {
+            "no_claim_amount": "The claim gives no amount",
+            "no_amounts_read": "No amounts found in the evidence",
+            "amount_found": "The claim's amount ({amount}) appears in {files, plural, one {# file} other {# files}}",
+            "amount_not_found": "The claim's amount ({amount}) is not among the amounts read: {read}"
+          },
+          "no_edit_signs": {
+            "no_processed_image": "No processed image to look at",
+            "edit_signs": "{count, plural, one {# file has an edit sign} other {# files have an edit sign}} (editing software in the metadata: {editor_software}; two versions of one picture: {two_versions}). A sign, never a proof.",
+            "no_edit_signs": "No edit signs in the images' metadata"
+          },
+          "type_confident": {
+            "no_model": "No claim-type model available yet",
+            "model_agrees": "The model reads the same type: {type} ({confidence, number, percent})",
+            "model_reads_other": "The model reads {type} ({confidence, number, percent}); the reporter chose {reporter_type}",
+            "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
+            "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
+            "model_reads": "The model reads {type} ({confidence, number, percent})"
+          }
+        },
+        "problems": {
+          "young_account": "account created {account_days, plural, =0 {today} one {# day ago} other {# days ago}} (under {min_days} days)",
+          "low_credibility": "reporter credibility below the fast-track level",
+          "strikes": "{strikes, plural, one {# strike} other {# strikes}} on earlier claims",
+          "dismissed": "{dismissed, plural, one {# earlier claim dismissed} other {# earlier claims dismissed}}",
+          "sanctions": "active restriction: {sanctions}"
+        },
+        "typeRoute": {
+          "teacherReads": "The external AI reads: {type}.",
+          "teacherNone": "The external AI reads none of the types.",
+          "notRecorded": "Nothing is recorded without the external AI: a moderator classifies the claim."
+        },
+        "apiText": "API text"
       },
       "score": {
         "recompute": "Recompute",
@@ -1402,7 +1575,9 @@
           "files": "What each file shows",
           "differences": "Differences",
           "missing": "What is missing",
-          "questions": "Questions you may ask"
+          "questions": "Questions you may ask",
+          "timeline": "Timeline",
+          "summary": "Summary"
         },
         "shows": "Shows",
         "doesNotShow": "Does not show",
@@ -1461,7 +1636,11 @@
           "not_read": "{media, select, video {A video} pdf {A PDF} other {This file}} is not read automatically: look at it",
           "duplicate_upload": "The same file was also uploaded by another account",
           "reused": "Already used in another reporter's claim",
-          "edit_sign": "An edit sign was found"
+          "edit_sign": "An edit sign was found",
+          "edit_sign_editor": "Edit sign: the software “{software}” is named in the metadata (a sign, not a proof)",
+          "edit_sign_versions": "Edit sign: two versions of the same picture among the files (a sign, not a proof)",
+          "reused_file": "The same file is in another reporter's claim",
+          "reused_picture": "The same picture is in another reporter's claim"
         },
         "list": {
           "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
@@ -1495,6 +1674,43 @@
           "derja": "Derja",
           "fr": "French",
           "en": "English"
+        },
+        "timeline": {
+          "incident": "The incident, as the claimant dates it",
+          "story": "As the claimant tells it: “{text}”",
+          "entry": "{who}: {entry_type}",
+          "evidence_date": "A date read in file {file}",
+          "more_evidence_requested": "A moderator asked for more evidence",
+          "published_unverified": "Published as “Unverified” (every required check passed)",
+          "fast_tracked": "Published as “Final review” (AI fast-track)",
+          "reviewed": "Reviewed by a moderator",
+          "closed": "Closed",
+          "deadline": "End of the answer deadline"
+        },
+        "who": {
+          "claimant": "The claimant",
+          "buyer": "The buyer",
+          "delivery_company": "The delivery company",
+          "delivery_agent": "The delivery agent",
+          "store": "The store",
+          "wallet_holder": "The wallet's holder",
+          "seller": "The seller"
+        },
+        "summary": {
+          "reported": "{reporter, select, store {A store} other {A buyer}} reports {type} about {target, select, phone {the reported number} payment_handle {the reported wallet} profile {the reported store} carrier {the delivery company} other {the reported party}} ({target_display}): {facts}; {files, plural, =0 {no file} one {# file} other {# files}}.",
+          "type": "“{type}”",
+          "noType": "a problem (type not chosen yet)",
+          "answered": "{respondent, select, buyer {The buyer} delivery_company {The delivery company} delivery_agent {The delivery agent} store {The store} wallet_holder {The wallet's holder} other {The seller}} answered {answers, plural, one {once} other {# times}} with {respondent_files, plural, =0 {no file} one {# file} other {# files}}.",
+          "not_published": "{respondent, select, buyer {The buyer} delivery_company {The delivery company} delivery_agent {The delivery agent} store {The store} wallet_holder {The wallet's holder} other {The seller}} cannot answer before it is published.",
+          "none": "No answer from {respondent, select, buyer {the buyer} delivery_company {the delivery company} delivery_agent {the delivery agent} store {the store} wallet_holder {the wallet's holder} other {the seller}} yet.",
+          "hidden": "{hidden, plural, one {# entry} other {# entries}} hidden by moderation.",
+          "checks": "Automatic checks: {passed} passed, {failed} not passed, {open} with no result.",
+          "checks_none": "The automatic checks have not run yet."
+        },
+        "plain": {
+          "title": "Plain reading",
+          "note": "This side's own words with unified spellings (Derja, Arabizi): not a translation.",
+          "terms": "From the glossary:"
         }
       }
     }
@@ -1736,7 +1952,72 @@
         "notes": "ملاحظات الحساب (نص الواجهة البرمجية)",
         "weight": "الوزن {n}",
         "cites": "الأدلة المذكورة:",
-        "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}"
+        "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}",
+        "details": {
+          "target_in_evidence": {
+            "no_text_read": "تعذّرت قراءة أيّ نصّ في الأدلة: لم يمكن إجراء البحث",
+            "no_handle": "{target, select, carrier {ليس لشركة التوصيل اسم يُبحث عنه في الأدلة} other {ليس للمتجر المُبلَّغ عنه اسم حساب يُبحث عنه في الأدلة}}",
+            "target_unsupported": "هذا النوع من الأطراف لا يُبحث عنه في نصّ الأدلة",
+            "target_found": "{target, select, phone {الرقم المُبلَّغ عنه يظهر} payment_handle {المحفظة المُبلَّغ عنها تظهر} profile {المتجر المُبلَّغ عنه يظهر} carrier {شركة التوصيل تظهر} other {الطرف المُبلَّغ عنه يظهر}} في {files, plural, one {ملف واحد} two {ملفين} few {# ملفات} many {# ملفًا} other {# ملف}}",
+            "target_not_found": "{target, select, phone {لم يُعثر على الرقم المُبلَّغ عنه} payment_handle {لم يُعثر على المحفظة المُبلَّغ عنها} profile {لم يُعثر على المتجر المُبلَّغ عنه} carrier {لم يُعثر على شركة التوصيل} other {لم يُعثر على الطرف المُبلَّغ عنه}} في النصّ المقروء من الأدلة"
+          },
+          "required_evidence": {
+            "type_unknown": "النوع لم يُختر بعد: لا يمكن التحقّق من الأدلة التي يتطلّبها",
+            "type_not_found": "نوع غير معروف: {type}",
+            "kinds_missing": "ينقص بالنسبة إلى «{type}»: {missing}",
+            "kinds_covered": "كلّ مجموعة أدلة يتطلّبها «{type}» متوفّرة"
+          },
+          "evidence_not_reused": {
+            "no_evidence": "لا أدلة للمقارنة",
+            "files_reused": "{count, plural, one {ملف واحد استُعمل} two {ملفان استُعملا} few {# ملفات استُعملت} many {# ملفًا استُعمل} other {# ملف استُعمل}} من قبل في شكوى مُبلِّغ آخر (الملف نفسه: {same_file}؛ الصورة نفسها: {same_picture})",
+            "not_reused": "لم يُستعمل أيّ ملف في شكوى مُبلِّغ آخر"
+          },
+          "reporter_in_good_standing": {
+            "reporter_problems": "للملاحظة: {problems}",
+            "reporter_ok": "حساب قائم، بلا إنذارات ولا قيود"
+          },
+          "facts_only_wording": {
+            "label_words": "{count, plural, one {كلمة وصم واحدة} two {كلمتا وصم} few {# كلمات وصم} many {# كلمة وصم} other {# كلمة وصم}} في الرواية (مُعلَّمة في المداخلات): يمكن طلب إعادة صياغة وقائعية",
+            "facts_only": "الرواية تصف وقائع (بلا كلمات وصم)"
+          },
+          "dates_consistent": {
+            "no_dates": "لم يُعثر على أيّ تاريخ في الأدلة",
+            "date_near": "{nearest_days, plural, =0 {تاريخ في الأدلة هو يوم الحادثة} one {تاريخ في الأدلة يبعد يومًا واحدًا عن الحادثة} two {تاريخ في الأدلة يبعد يومين عن الحادثة} few {تاريخ في الأدلة يبعد # أيام عن الحادثة} many {تاريخ في الأدلة يبعد # يومًا عن الحادثة} other {تاريخ في الأدلة يبعد # يوم عن الحادثة}} ({incident_date}؛ الهامش: {window_days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}})",
+            "dates_far": "التواريخ في الأدلة تبعد {nearest_days, plural, one {يومًا واحدًا} two {يومين} few {# أيام} many {# يومًا} other {# يوم}} أو أكثر عن الحادثة ({incident_date}؛ الهامش: {window_days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}})"
+          },
+          "amount_in_evidence": {
+            "no_claim_amount": "لا تذكر الشكوى أيّ مبلغ",
+            "no_amounts_read": "لم يُعثر على أيّ مبلغ في الأدلة",
+            "amount_found": "مبلغ الشكوى ({amount}) يظهر في {files, plural, one {ملف واحد} two {ملفين} few {# ملفات} many {# ملفًا} other {# ملف}}",
+            "amount_not_found": "مبلغ الشكوى ({amount}) ليس بين المبالغ المقروءة: {read}"
+          },
+          "no_edit_signs": {
+            "no_processed_image": "لا صورة معالَجة للفحص",
+            "edit_signs": "{count, plural, one {ملف واحد فيه علامة تعديل} two {ملفان فيهما علامة تعديل} few {# ملفات فيها علامة تعديل} many {# ملفًا فيها علامة تعديل} other {# ملف فيها علامة تعديل}} (برنامج تعديل في البيانات الوصفية: {editor_software}؛ نسختان من الصورة نفسها: {two_versions}). علامة، لا دليل أبدًا.",
+            "no_edit_signs": "لا علامات تعديل في البيانات الوصفية للصور"
+          },
+          "type_confident": {
+            "no_model": "لا يتوفّر نموذج للأنواع بعد",
+            "model_agrees": "يقرأ النموذج النوع نفسه: {type} ({confidence, number, percent})",
+            "model_reads_other": "يقرأ النموذج {type} ({confidence, number, percent})؛ واختار صاحب الشكوى {reporter_type}",
+            "model_type_unfit": "يقرأ النموذج {type} ({confidence, number, percent})، وهو نوع لا يناسب هذه الشكوى",
+            "model_unsure": "النموذج متردّد: {type} ({confidence, number, percent})",
+            "model_reads": "يقرأ النموذج {type} ({confidence, number, percent})"
+          }
+        },
+        "problems": {
+          "young_account": "حساب أُنشئ {account_days, plural, =0 {اليوم} one {منذ يوم واحد} two {منذ يومين} few {منذ # أيام} many {منذ # يومًا} other {منذ # يوم}} (أقلّ من {min_days} يومًا)",
+          "low_credibility": "مصداقية صاحب الشكوى دون مستوى المسار السريع",
+          "strikes": "{strikes, plural, one {إنذار واحد} two {إنذاران} few {# إنذارات} many {# إنذارًا} other {# إنذار}} على شكاوى سابقة",
+          "dismissed": "{dismissed, plural, one {شكوى سابقة واحدة لم يقبلها الإشراف} two {شكويان سابقتان لم يقبلهما الإشراف} few {# شكاوى سابقة لم يقبلها الإشراف} many {# شكوى سابقة لم يقبلها الإشراف} other {# شكوى سابقة لم يقبلها الإشراف}}",
+          "sanctions": "قيد ساري: {sanctions}"
+        },
+        "typeRoute": {
+          "teacherReads": "يقرأ الذكاء الاصطناعي الخارجي: {type}.",
+          "teacherNone": "لا يقرأ الذكاء الاصطناعي الخارجي أيًّا من الأنواع.",
+          "notRecorded": "لا يُسجَّل شيء دون الذكاء الاصطناعي الخارجي: يصنّف مشرفٌ الشكوى."
+        },
+        "apiText": "نصّ الواجهة البرمجية"
       },
       "score": {
         "recompute": "إعادة الحساب",
@@ -2152,7 +2433,9 @@
           "files": "ما يُظهره كلّ ملف",
           "differences": "اختلافات",
           "missing": "ما ينقص",
-          "questions": "أسئلة ممكنة"
+          "questions": "أسئلة ممكنة",
+          "timeline": "التسلسل الزمني",
+          "summary": "ملخّص"
         },
         "shows": "يُظهر",
         "doesNotShow": "لا يُظهر",
@@ -2211,7 +2494,11 @@
           "not_read": "{media, select, video {الفيديو} pdf {ملف PDF} other {هذا الملف}} لا يُقرأ آليًا: انظر إليه",
           "duplicate_upload": "رفع حساب آخر الملف نفسه أيضًا",
           "reused": "استُعمل من قبل في شكوى مُبلِّغ آخر",
-          "edit_sign": "وُجدت علامة تعديل"
+          "edit_sign": "وُجدت علامة تعديل",
+          "edit_sign_editor": "علامة تعديل: البرنامج «{software}» مذكور في البيانات الوصفية (علامة، لا دليل)",
+          "edit_sign_versions": "علامة تعديل: نسختان من الصورة نفسها بين الملفات (علامة، لا دليل)",
+          "reused_file": "الملف نفسه موجود في شكوى مُبلِّغ آخر",
+          "reused_picture": "الصورة نفسها موجودة في شكوى مُبلِّغ آخر"
         },
         "list": {
           "amount_differs": "تذكر الشكوى {amount}؛ والمبالغ المقروءة في الملفات هي {read}",
@@ -2245,6 +2532,43 @@
           "derja": "الدارجة",
           "fr": "الفرنسية",
           "en": "الإنجليزية"
+        },
+        "timeline": {
+          "incident": "الحادثة، كما أرّخها صاحب الشكوى",
+          "story": "حسب صاحب الشكوى: «{text}»",
+          "entry": "{who}: {entry_type}",
+          "evidence_date": "تاريخ مقروء في الملف {file}",
+          "more_evidence_requested": "طلب مشرف أدلة إضافية",
+          "published_unverified": "نُشرت بحالة «غير موثّقة» (نجحت كلّ الفحوص المطلوبة)",
+          "fast_tracked": "نُشرت بحالة «مراجعة نهائية» (المسار السريع للذكاء الاصطناعي)",
+          "reviewed": "راجعها مشرف",
+          "closed": "أُغلقت",
+          "deadline": "نهاية أجل الردّ"
+        },
+        "who": {
+          "claimant": "صاحب الشكوى",
+          "buyer": "المشتري",
+          "delivery_company": "شركة التوصيل",
+          "delivery_agent": "عون التوصيل",
+          "store": "المتجر",
+          "wallet_holder": "صاحب المحفظة",
+          "seller": "البائع"
+        },
+        "summary": {
+          "reported": "{reporter, select, store {متجر} other {مشترٍ}} يُبلِّغ عن {type} بخصوص {target, select, phone {الرقم المُبلَّغ عنه} payment_handle {المحفظة المُبلَّغ عنها} profile {المتجر المُبلَّغ عنه} carrier {شركة التوصيل} other {الطرف المُبلَّغ عنه}} ({target_display}): {facts}؛ {files, plural, =0 {بلا ملف} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}.",
+          "type": "«{type}»",
+          "noType": "مشكلة (النوع لم يُختر بعد)",
+          "answered": "{respondent, select, buyer {ردّ المشتري} delivery_company {ردّت شركة التوصيل} delivery_agent {ردّ عون التوصيل} store {ردّ المتجر} wallet_holder {ردّ صاحب المحفظة} other {ردّ البائع}} {answers, plural, one {مرّة واحدة} two {مرّتين} few {# مرّات} many {# مرّة} other {# مرّة}} {respondent_files, plural, =0 {بلا ملف} one {مع ملف واحد} two {مع ملفين} few {مع # ملفات} many {مع # ملفًا} other {مع # ملف}}.",
+          "not_published": "{respondent, select, buyer {المشتري} delivery_company {شركة التوصيل} delivery_agent {عون التوصيل} store {المتجر} wallet_holder {صاحب المحفظة} other {البائع}}: لا ردّ ممكن قبل النشر.",
+          "none": "لا ردّ من {respondent, select, buyer {المشتري} delivery_company {شركة التوصيل} delivery_agent {عون التوصيل} store {المتجر} wallet_holder {صاحب المحفظة} other {البائع}} بعد.",
+          "hidden": "{hidden, plural, one {مداخلة واحدة أخفاها الإشراف} two {مداخلتان أخفاهما الإشراف} few {# مداخلات أخفاها الإشراف} many {# مداخلة أخفاها الإشراف} other {# مداخلة أخفاها الإشراف}}.",
+          "checks": "الفحوص الآلية: ناجحة {passed}، لم تنجح {failed}، بلا نتيجة {open}.",
+          "checks_none": "لم تُشغَّل الفحوص الآلية بعد."
+        },
+        "plain": {
+          "title": "قراءة واضحة",
+          "note": "كلمات هذا الطرف بإملاء موحَّد (دارجة، عربيزي): ليست ترجمة.",
+          "terms": "حسب المسرد:"
         }
       }
     }

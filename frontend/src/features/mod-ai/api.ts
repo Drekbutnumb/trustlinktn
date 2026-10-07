@@ -37,9 +37,19 @@ export function getOverview(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/overview", { signal }));
 }
 
-/** `GET /ai/admin/briefing`: what needs attention now (AI provider when available, else rules). */
-export function getBriefing(signal?: AbortSignal) {
-  return unwrap(api.GET("/api/v1/ai/admin/briefing", { signal }));
+/** The languages the AI provider can write the briefing in (the API's enum). */
+const BRIEFING_LANGUAGES = ["fr", "ar", "en"] as const;
+type BriefingLanguage = (typeof BRIEFING_LANGUAGES)[number];
+
+/**
+ * `GET /ai/admin/briefing?language=`: what needs attention now (AI provider when available, written
+ * in the reader's language, else rules; the facts also come as codes in `items`).
+ */
+export function getBriefing(locale: string, signal?: AbortSignal) {
+  const language = (BRIEFING_LANGUAGES as readonly string[]).includes(locale)
+    ? (locale as BriefingLanguage)
+    : undefined;
+  return unwrap(api.GET("/api/v1/ai/admin/briefing", { params: { query: { language } }, signal }));
 }
 
 /** `GET /ai/admin/router?days=`: who answered each task (local model, external AI, rules). */

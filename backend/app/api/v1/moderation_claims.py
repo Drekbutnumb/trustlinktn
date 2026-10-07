@@ -42,9 +42,20 @@ class AiCheckOut(BaseModel):
     code: str  # target_in_evidence | required_evidence | evidence_not_reused | ...
     passed: bool | None
     weight: float
-    detail: str  # plain words for the moderator
+    detail: str  # plain English for the moderator (word it from detail_code)
     evidence_ids: list[str]  # the files the check is about
     data: dict = {}
+    detail_code: str | None = Field(
+        default=None,
+        description="the result as a stable code (services/ai/checks.py DETAIL_CODES, e.g. "
+        "target_found, kinds_missing, dates_far, amount_not_found, model_unsure); null: checked "
+        "before the codes (re-run the checks)",
+    )
+    detail_params: dict = Field(
+        default_factory=dict,
+        description="the values `detail` is built from (counts, days, amount + currency, type "
+        "codes, evidence kind codes...)",
+    )
 
 
 class AiTypeSuggestionOut(BaseModel):
@@ -173,6 +184,13 @@ class BriefQuestionOut(BriefItemOut):
     to: Literal["claimant", "respondent"] = Field(description="who the question is for")
 
 
+class BriefTermOut(BaseModel):
+    """A glossary word of a plain reading and what the glossary says it means (staff's words)."""
+
+    word: str
+    meaning: str
+
+
 class BriefSideOut(BaseModel):
     """What one side says (its entries), facts first."""
 
@@ -184,8 +202,22 @@ class BriefSideOut(BaseModel):
     entry_ids: list[str]
     languages: list[str] = Field(description="ar | derja | fr | en, as detected in its texts")
     plain_reading: str | None = Field(
-        description="Derja / Arabizi / Arabic texts: the normaliser's plain reading (not a "
-        "translation); null otherwise"
+        description="Derja / Arabizi / Arabic texts: the normaliser's plain reading (the side's "
+        "own words, spellings unified; not a translation); null otherwise"
+    )
+    plain_terms: list[BriefTermOut] = Field(
+        default_factory=list,
+        description="the glossary words the plain reading kept, with the glossary's meaning",
+    )
+    summary_code: str | None = Field(
+        default=None,
+        description="the rules' summary as a code: claimant_summary | respondent_summary (kept "
+        "when `summary` is the external AI's)",
+    )
+    summary_params: dict = Field(
+        default_factory=dict,
+        description="its values: reporter, type, target, target_display, quote / respondent, "
+        "answers, files, quote",
     )
 
 
@@ -217,13 +249,32 @@ class BriefCheckOut(BaseModel):
     detail: str
     evidence_ids: list[str]
     weight: float
+    detail_code: str | None = Field(
+        default=None, description="as AiCheckOut.detail_code (null: checked before the codes)"
+    )
+    detail_params: dict = Field(
+        default_factory=dict,
+        description="as AiCheckOut.detail_params, without label words (`words` becomes `count`)",
+    )
 
 
 class BriefTimelineOut(BaseModel):
     at: str = Field(description="ISO date or date-time (Tunis)")
     kind: Literal["incident", "story", "entry", "evidence_date", "milestone", "deadline"]
-    text: str
+    text: str = Field(
+        description="plain English (word it from `code`); for `story`, the claimant's own words"
+    )
     cites: list[str]
+    code: str | None = Field(
+        default=None,
+        description="incident | story | entry | evidence_date | more_evidence_requested | "
+        "published_unverified | fast_tracked | reviewed | closed | deadline",
+    )
+    params: dict = Field(
+        default_factory=dict,
+        description="entry: role, entry_type, respondent; evidence_date: file (its number); "
+        "deadline: respondent",
+    )
 
 
 class BriefVerificationOut(BaseModel):
@@ -266,6 +317,17 @@ class ClaimBriefOut(BaseModel):
     )
     refreshed_at: str | None = Field(description="when the external AI was last asked")
     notice: str
+    summary_code: str | None = Field(
+        default=None,
+        description="the rules' summary as a code (case_summary), kept when `summary` is the "
+        "external AI's",
+    )
+    summary_params: dict = Field(
+        default_factory=dict,
+        description="its values: reporter, type, target, target_display, incident_date, amount, "
+        "platform, files, respondent, answer (answered | not_published | none), answers, "
+        "respondent_files, hidden, checks_run, checks_passed, checks_failed, checks_open",
+    )
 
 
 class CaseOut(BaseModel):

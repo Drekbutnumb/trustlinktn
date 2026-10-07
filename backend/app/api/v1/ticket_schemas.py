@@ -238,7 +238,19 @@ class StaffHistoryOut(BaseModel):
     status: str
     at: datetime
     by: StaffPersonOut | None = None
-    note: str | None = None
+    note: str | None = Field(
+        default=None,
+        description="the moderator's internal note as written; for a note the platform wrote "
+        "itself (`code` set), its English default",
+    )
+    code: str | None = Field(
+        default=None,
+        description="a note the platform wrote itself, to word on screen (first_answer: the "
+        "first answer moved the ticket on); null for a moderator's own note",
+    )
+    params: dict[str, str] = Field(
+        default_factory=dict, description="values the worded `code` uses (none yet)"
+    )
 
 
 class StaffPhotoOut(BaseModel):

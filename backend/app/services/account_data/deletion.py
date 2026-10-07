@@ -314,7 +314,7 @@ class DeletionService:
                 )
             )
         ):
-            await set_comment_status(self.s, pcomment, "removed")
+            await set_comment_status(self.s, pcomment, "removed", by="author")
 
     async def _remove_saved(self, uid: uuid.UUID, now: datetime) -> None:
         """Her own data: addresses, saved things, follows, alerts, basket, drafts, notifications

@@ -27,7 +27,7 @@ import {
   type TicketReference,
   type TicketRow,
 } from "../api";
-import { closingStatus, isOpenStatus, nameIn, staffFrom } from "../data";
+import { closingStatus, isOpenStatus, nameIn } from "../data";
 import { AssignDialog } from "./AssignDialog";
 import { CaseFacts } from "./CaseFacts";
 import { CaseHeader, type CaseAction } from "./CaseHeader";
@@ -228,10 +228,6 @@ export function TicketCase({
     });
   };
 
-  const staff = staffFrom(
-    [...queue.map((r) => r.assigned_to), ticket.assigned_to, ...ticket.history.map((h) => h.by)],
-    meId,
-  );
   const facts = <CaseFacts ticket={ticket} statuses={statuses} queue={queue} onOpen={onOpen} />;
 
   return (
@@ -302,7 +298,7 @@ export function TicketCase({
       {dialog?.kind === "assign" ? (
         <AssignDialog
           ticket={ticket}
-          staff={staff}
+          meId={meId}
           onOpenChange={(o) => (o ? undefined : setDialog(null))}
           onConfirm={async (assigneeId) => {
             const r = await assignTicket(ticket.id, { assignee_id: assigneeId });

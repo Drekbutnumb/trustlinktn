@@ -565,23 +565,6 @@ export function platformName(code: string | null | undefined): string | null {
 /** What a lookup checked (`GET /admin/stats` lookups_24h; message keys `lookupKinds.<code>`). */
 export const LOOKUP_KINDS = ["store", "phone"] as const;
 
-/**
- * Claim types against delivery companies, named here (message keys `deliveryTypes.<code>`); the
- * other types use the app's `claimTypes` names. A new type without a name shows its code.
- */
-export const DELIVERY_TYPES = [
-  "cod_not_remitted",
-  "delivery_bad_behavior",
-  "delivery_delay",
-  "extra_fees_demanded",
-  "fake_delivery_attempt",
-  "no_communication",
-  "parcel_damaged",
-  "parcel_lost",
-  "parcel_tampered",
-  "return_lost",
-] as const;
-
 /** The watcher alerts about the background work (shown with the system's numbers). */
 export const SYSTEM_ALERT_KINDS: readonly string[] = ["outbox_failing", "outbox_stuck"];
 

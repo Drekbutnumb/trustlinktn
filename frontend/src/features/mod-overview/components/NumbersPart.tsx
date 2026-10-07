@@ -4,13 +4,13 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { SegmentedSwitch, Skeleton } from "@/components/ui";
+import { useLookupWords } from "@/lib/lookups";
 
 import { type Briefing, getTimeseries, type Stats, type Timeseries } from "../api";
 import {
   CLAIM_STATUSES,
   DAY_RANGES,
   type DayRange,
-  DELIVERY_TYPES,
   DIRECTIONS,
   known,
   LAST_24H,
@@ -208,7 +208,7 @@ function Platform({ s }: { s: Stats }) {
 /** The period's claims by type, platform and direction, the outcomes, the first-decision time. */
 function Totals({ ts }: { ts: Timeseries }) {
   const t = useTranslations("modOverview");
-  const types = useTranslations("claimTypes");
+  const words = useLookupWords();
   const closed: Record<string, number> = {};
   for (const d of ts.series)
     for (const [k, n] of Object.entries(d.claims_closed)) closed[k] = (closed[k] ?? 0) + n;
@@ -238,11 +238,7 @@ function Totals({ ts }: { ts: Timeseries }) {
             label:
               c === "unclassified"
                 ? t("totals.unclassified")
-                : types.has(c as never)
-                  ? types(c as never)
-                  : known(DELIVERY_TYPES, c)
-                    ? t(`deliveryTypes.${c}`)
-                    : c.replace(/_/g, " "),
+                : (words.type(c) ?? c.replace(/_/g, " ")),
             n,
           }))}
           empty={t("stats.none")}

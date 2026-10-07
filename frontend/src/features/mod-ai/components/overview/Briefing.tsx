@@ -7,15 +7,16 @@ import { Link } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
 import type { Briefing as BriefingT } from "../../api";
-import { briefLines, type AiPart, type BriefLine } from "../../data";
+import { briefLinesOf, type AiPart, type BriefLine } from "../../data";
 import { CopyId, Kicker, Panel } from "../bits";
 import { useKindTitle } from "../names";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
 /**
- * "Le point": the briefing's facts in the reader's language (from its numbers), the text the AI
- * provider wrote when it answered (marked as written by the AI), and the alerts to look at first.
+ * "Le point": the briefing's facts in the reader's language (the codes the API counted, else its
+ * numbers), the text the AI provider wrote in that language when it answered (marked as written by
+ * the AI), and the alerts to look at first.
  */
 export function Briefing({
   briefing,
@@ -29,7 +30,7 @@ export function Briefing({
   const t = useTranslations("modAi.overview.brief");
   const kindName = useKindTitle();
   if (!briefing) return loading ? <Skeleton className="h-44 w-full rounded-xl" /> : null;
-  const lines = briefLines(briefing.stats as Record<string, unknown>);
+  const lines = briefLinesOf(briefing.items, briefing.stats as Record<string, unknown>);
   return (
     <section aria-labelledby="ai-brief-title" data-testid="ai-briefing">
       <Kicker

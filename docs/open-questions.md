@@ -199,14 +199,17 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
 ## Slice 10 — the moderator pages (2026-10-07; choices taken, change any of them)
 - No moderator drawing: built in the look of "Ma boutique" (frame, colour groups, density). A drawing can still come.
 - Desktop first; the phone version later.
-- Left for the backend (the pages show what the API gives): several texts come in English from the API (AI check
-  details, a model version's note, the brief's timeline and plain reading, claim type / outcome / evidence kind
-  descriptions): a code + values would let the pages word them in fr / ar / en. The prediction log masks a date as a
-  phone number ("[phone]"). A comment its author deleted has the same status as one a moderator removed. The ticket
-  audit stores the note "first answer" in English. A review photo has no "waiting since" date (the page shows when the
-  review was written). There is no list of staff members to give a ticket to.
-- Demo data still missing for a few paths: a deleted account (to free its number), a ticket about a reported message
-  of a conversation, a screenshot with an AI "name" box.
+- Done the same day (2026-10-07): the AI checks, the brief (summary, timeline, plain reading with the glossary's
+  words), a model version's note and the AI admin texts come with a code + values, worded in fr / ar / en; the lookup
+  lists (claim types, outcomes, evidence kinds) have their words in three languages in the database (migration 0044,
+  edited in Système › Listes); the prediction log no longer masks dates as numbers; an author's own deletion is its
+  own fact; the ticket audit stores codes; a review photo has its "waiting since" date; GET /admin/staff lists the team;
+  the demo has a deleted account, a ticket about a reported message, a screenshot with an AI name box.
+- Still English from the API: the fast-track and router reasons, the parts the external AI writes (it is asked in
+  English), POST /ai/summarize-claim, the AI notes on community reports; other lookup tables (report reasons, post
+  kinds, payment methods...) have English labels only. The community filter still reads an ISO date or an 8-digit
+  amount as a phone number (services/community/filters.find_phone_numbers).
+- Words picked for the lookups (check them): evidence kind "other" = "Autre preuve".
 
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`

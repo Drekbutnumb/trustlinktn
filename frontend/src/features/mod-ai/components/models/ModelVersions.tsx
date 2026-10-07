@@ -12,7 +12,7 @@ import { activateVersion, listVersions, type AiModel, type AiVersion } from "../
 import { f1Delta, METRICS, WEAK_F1 } from "../../data";
 import { CopyId, DateTime, ErrorLine, Meter, useErrorText, When } from "../bits";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { LabelName, useLabelWords } from "../names";
+import { LabelName, useLabelWords, useNoteWords } from "../names";
 import { Block } from "../predictions/OutputView";
 import { useLoad } from "../useLoad";
 
@@ -131,8 +131,11 @@ function VersionRow({
   const t = useTranslations("modAi.models.versions");
   const metrics = useTranslations("modAi.metrics");
   const format = useFormatter();
+  const noteWords = useNoteWords();
   const m = v.metrics;
   const delta = f1Delta(m.macro_f1, m.compared_with?.macro_f1);
+  // the API's English note only for a code the page has no words for
+  const note = noteWords(v.note_code, v.note_params) ?? v.notes;
   return (
     <li
       className={cn(
@@ -228,10 +231,12 @@ function VersionRow({
                 </dd>
               </>
             ) : null}
-            {v.notes ? (
+            {note ? (
               <>
                 <dt className="text-muted">{t("notes")}</dt>
-                <dd className="m-0 [overflow-wrap:anywhere]">{v.notes}</dd>
+                <dd className="m-0 [overflow-wrap:anywhere]" data-testid="ai-version-note">
+                  {note}
+                </dd>
               </>
             ) : null}
             {m.skipped_classes?.length ? (

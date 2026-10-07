@@ -7,14 +7,38 @@ import { Button, Kbd, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 
 import { saveEvidenceKind, type EvidenceKind } from "../../api";
-import { changedFields, CODE_PATTERN, LIMITS } from "../../data";
+import {
+  changedFields,
+  CODE_PATTERN,
+  LIMITS,
+  trimWords,
+  wordsDraft,
+  wordsProblems,
+  type WordsDraft,
+} from "../../data";
 import { ErrorLine, Label, Switch } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
-import { ActiveChip, CodeField, DescriptionField, Field, TogglePill, useAppLabel } from "./parts";
+import { ActiveChip, CodeField, TogglePill, useAppLabel, WordsFields } from "./parts";
+
+interface KindDraft {
+  name: WordsDraft;
+  descriptions: WordsDraft;
+  active: boolean;
+}
+
+function toDraft(kind: EvidenceKind | null): KindDraft {
+  return {
+    name: wordsDraft(kind?.name),
+    descriptions: wordsDraft(
+      kind ? { ...kind.descriptions, en: kind.descriptions?.en ?? kind.description } : null,
+    ),
+    active: kind?.active ?? true,
+  };
+}
 
 /**
- * An evidence kind, opened or new: its description and active; the claim types that ask for it
- * (each opens that type).
+ * An evidence kind, opened or new: its name and description in fr / ar / en and active; the
+ * claim types that ask for it (each opens that type).
  */
 export function EvidenceKindEditor({
   kind,
@@ -33,16 +57,20 @@ export function EvidenceKindEditor({
   const label = useAppLabel("evidenceKinds");
   const typeLabel = useAppLabel("claimTypes");
   const isNew = !kind;
-  const before = { description: kind?.description ?? "", active: kind?.active ?? true };
+  const before = toDraft(kind);
   const [code, setCode] = useState("");
-  const [d, setD] = useState(() => before);
+  const [d, setD] = useState<KindDraft>(() => before);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const codeOk = CODE_PATTERN.test(code);
   const taken = isNew && codes.includes(code);
-  const patch = isNew ? { ...d, description: d.description.trim() } : changedFields(before, d);
-  const dirty = isNew ? d.description.trim() !== "" : Object.keys(patch).length > 0;
-  const ready = dirty && d.description.trim() !== "" && (!isNew || (codeOk && !taken));
+  const clean = { ...d, name: trimWords(d.name), descriptions: trimWords(d.descriptions) };
+  const patch = isNew ? clean : changedFields(before, clean);
+  const problems = wordsProblems(d);
+  const dirty = isNew
+    ? [...Object.values(d.name), ...Object.values(d.descriptions)].some((w) => w.trim() !== "")
+    : Object.keys(patch).length > 0;
+  const ready = dirty && problems.length === 0 && (!isNew || (codeOk && !taken));
 
   const save = async () => {
     if (!ready || busy) return;
@@ -62,7 +90,7 @@ export function EvidenceKindEditor({
     }
   };
 
-  const appLabel = kind ? label(kind.code) : null;
+  const appLabel = kind ? label(kind.code, kind.name) : null;
   return (
     <div
       className="flex min-h-full flex-1 flex-col"
@@ -88,15 +116,16 @@ export function EvidenceKindEditor({
       </DetailHead>
       <div className="flex flex-col gap-5 px-4 py-4">
         {isNew ? <CodeField value={code} onChange={setCode} valid={codeOk} taken={taken} /> : null}
-        <Field label={t("fields.description")} htmlFor="kind-description">
-          <DescriptionField
-            id="kind-description"
-            value={d.description}
-            onChange={(v) => setD((x) => ({ ...x, description: v }))}
-            max={LIMITS.kindDescription}
-            label={t("fields.description")}
-          />
-        </Field>
+        <WordsFields
+          idPrefix="kind"
+          name={d.name}
+          descriptions={d.descriptions}
+          onName={(lang, v) => setD((x) => ({ ...x, name: { ...x.name, [lang]: v } }))}
+          onDescriptions={(lang, v) =>
+            setD((x) => ({ ...x, descriptions: { ...x.descriptions, [lang]: v } }))
+          }
+          maxDescription={LIMITS.kindDescription}
+        />
         <div className="flex items-center gap-3">
           <Switch
             checked={d.active}
@@ -124,6 +153,11 @@ export function EvidenceKindEditor({
               <p className="m-0 text-[12.5px] text-muted">{t("usedByNone")}</p>
             )}
           </section>
+        ) : null}
+        {dirty && problems.length ? (
+          <p className="m-0 text-[12.5px] text-warn-text" data-testid="kind-problems">
+            {problems.map((p) => t(`problems.${p}` as "problems.description")).join(" · ")}
+          </p>
         ) : null}
         {error ? <ErrorLine error={error} /> : null}
       </div>

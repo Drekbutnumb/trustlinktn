@@ -145,6 +145,7 @@ function Step({
   const t = useTranslations("modTickets.case");
   const locale = useLocale();
   const noteText = useNoteText();
+  const note = noteText(h);
   const ref = statuses.find((s) => s.code === h.status);
   return (
     <div className={cn(styles.sys, "my-1")} data-testid="ticket-step">
@@ -163,11 +164,7 @@ function Step({
         )}
         {" · "}
         <When at={h.at} />
-        {h.note ? (
-          <span className="block text-faint italic">
-            {t("stepNote", { note: noteText(h.note) })}
-          </span>
-        ) : null}
+        {note ? <span className="block text-faint italic">{t("stepNote", { note })}</span> : null}
       </span>
     </div>
   );

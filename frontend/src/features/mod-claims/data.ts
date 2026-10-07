@@ -508,7 +508,11 @@ export const BRIEF_CODES = {
     "not_read",
     "duplicate_upload",
     "reused",
+    "reused_file",
+    "reused_picture",
     "edit_sign",
+    "edit_sign_editor",
+    "edit_sign_versions",
   ],
   list: [
     "amount_differs",
@@ -551,20 +555,270 @@ export const BRIEF_LANGUAGES = ["ar", "derja", "fr", "en"] as const;
 export const BRIEF_FILE_STATUSES = ["read", "no_text", "pending", "failed", "not_read"] as const;
 
 /**
+ * Items with more precise words for one of their values: `group.code` → the param that picks
+ * them and the key of each value (the item's own key otherwise, e.g. a check stored before the
+ * codes). Each key must be in BRIEF_CODES.
+ */
+export const BRIEF_VARIANTS: Partial<
+  Record<BriefGroup, Record<string, { param: string; keys: Record<string, string> }>>
+> = {
+  file: {
+    edit_sign: {
+      param: "sign_code",
+      keys: { editor_software: "edit_sign_editor", two_versions: "edit_sign_versions" },
+    },
+    reused: {
+      param: "how_code",
+      keys: { same_file: "reused_file", same_picture: "reused_picture" },
+    },
+  },
+};
+
+/**
  * The message key of a brief item, or null when the API's own text must be shown (written by the
  * external AI, or a code this page does not know). "No answer yet" without a deadline has its own
- * words.
+ * words, and so do the variants of BRIEF_VARIANTS.
  */
 export function briefKey(
   group: BriefGroup,
   item: { code: string | null; by: string; params?: Record<string, unknown> },
 ): string | null {
   if (item.by === "ai" || !item.code) return null;
-  const code =
-    group === "list" && item.code === "no_answer" && !item.params?.deadline
-      ? "no_answer_open"
-      : item.code;
+  let code: string = item.code;
+  if (group === "list" && code === "no_answer" && !item.params?.deadline) code = "no_answer_open";
+  const variant = BRIEF_VARIANTS[group]?.[code];
+  if (variant) code = variant.keys[String(item.params?.[variant.param] ?? "")] ?? code;
   return (BRIEF_CODES[group] as readonly string[]).includes(code) ? code : null;
+}
+
+/* ---------------------------------------------------------------- the brief's timeline */
+
+/**
+ * The codes of the brief's timeline (`BriefTimelineOut.code`, backend brief.py TIMELINE_CODES).
+ * `story` is the claimant's own dated event: its text is their words, shown as written.
+ */
+export const TIMELINE_CODES = [
+  "incident",
+  "story",
+  "entry",
+  "evidence_date",
+  "more_evidence_requested",
+  "published_unverified",
+  "fast_tracked",
+  "reviewed",
+  "closed",
+  "deadline",
+] as const;
+
+export type TimelineCode = (typeof TIMELINE_CODES)[number];
+
+/** A timeline line's code when the page has words for it, else null (the API's text). */
+export function timelineCode(item: { code?: string | null }): TimelineCode | null {
+  return (TIMELINE_CODES as readonly string[]).includes(item.code ?? "")
+    ? (item.code as TimelineCode)
+    : null;
+}
+
+/** Who answers a claim (`respondent` in the brief's values, backend brief.py RESPONDENT_CODES). */
+export const RESPONDENTS = [
+  "buyer",
+  "delivery_company",
+  "delivery_agent",
+  "store",
+  "wallet_holder",
+  "seller",
+] as const;
+
+/** Who wrote a timeline entry: the claimant, or the respondent by its kind (else the seller). */
+export function timelineWho(params: Record<string, unknown> | undefined): string {
+  if (params?.role === "claimant") return "claimant";
+  const r = String(params?.respondent ?? "");
+  return (RESPONDENTS as readonly string[]).includes(r) ? r : "seller";
+}
+
+/** A timeline date: a day ("2026-10-01") is written without a time, a date-time with it. */
+export function timelineHasTime(at: string): boolean {
+  return /T\d{2}:\d{2}/.test(at);
+}
+
+/* ---------------------------------------------------------------- the brief's summary */
+
+/** The sentences of the rules' summary (`summary_code` case_summary), in order. */
+export const SUMMARY_ANSWERS = ["answered", "not_published", "none"] as const;
+
+export interface SummaryLine {
+  /** modClaims.brief.summary.<key> */
+  key: string;
+  values: Record<string, string | number>;
+}
+
+/**
+ * The rules' summary as message lines (`ClaimBriefOut.summary_params`), or null when the API gave
+ * no code (a brief built before the codes: nothing is shown, the facts below say it all).
+ * `type` and `facts` are already words (the page's labels).
+ */
+export function summaryLines(
+  code: string | null | undefined,
+  p: Record<string, unknown> | undefined,
+  words: { type: string; facts: string; display: string },
+): SummaryLine[] | null {
+  if (code !== "case_summary" || !p) return null;
+  const n = (k: string) => (typeof p[k] === "number" ? (p[k] as number) : 0);
+  const respondent = String(p.respondent ?? "seller");
+  const lines: SummaryLine[] = [
+    {
+      key: "reported",
+      values: {
+        reporter: String(p.reporter ?? "buyer"),
+        type: words.type,
+        target: String(p.target ?? "other"),
+        target_display: words.display,
+        facts: words.facts,
+        files: n("files"),
+      },
+    },
+  ];
+  const answer = (SUMMARY_ANSWERS as readonly string[]).includes(String(p.answer))
+    ? String(p.answer)
+    : "none";
+  lines.push({
+    key: answer,
+    values: { respondent, answers: n("answers"), respondent_files: n("respondent_files") },
+  });
+  if (n("hidden") > 0) lines.push({ key: "hidden", values: { hidden: n("hidden") } });
+  lines.push(
+    p.checks_run
+      ? {
+          key: "checks",
+          values: {
+            passed: n("checks_passed"),
+            failed: n("checks_failed"),
+            open: n("checks_open"),
+          },
+        }
+      : { key: "checks_none", values: {} },
+  );
+  return lines;
+}
+
+/* ---------------------------------------------------------------- the checks' results */
+
+/**
+ * The result codes of the automatic checks (`AiCheckOut.detail_code`, backend checks.py
+ * DETAIL_CODES), by check: the page words them (`modClaims.ai.details.<check>.<code>`). A check
+ * stored before the codes (null), or a code the page does not know, shows the API's text.
+ */
+export const CHECK_DETAIL_CODES = {
+  target_in_evidence: [
+    "no_text_read",
+    "no_handle",
+    "target_unsupported",
+    "target_found",
+    "target_not_found",
+  ],
+  required_evidence: ["type_unknown", "type_not_found", "kinds_missing", "kinds_covered"],
+  evidence_not_reused: ["no_evidence", "files_reused", "not_reused"],
+  reporter_in_good_standing: ["reporter_problems", "reporter_ok"],
+  facts_only_wording: ["label_words", "facts_only"],
+  dates_consistent: ["no_dates", "date_near", "dates_far"],
+  amount_in_evidence: ["no_claim_amount", "no_amounts_read", "amount_found", "amount_not_found"],
+  no_edit_signs: ["no_processed_image", "edit_signs", "no_edit_signs"],
+  type_confident: [
+    "no_model",
+    "model_agrees",
+    "model_reads_other",
+    "model_type_unfit",
+    "model_unsure",
+    "model_reads",
+  ],
+} as const;
+
+export type CheckCode = keyof typeof CHECK_DETAIL_CODES;
+
+/** The parts of a `reporter_problems` result, in the order written (backend REPORTER_PROBLEMS). */
+export const REPORTER_PROBLEMS = [
+  "young_account",
+  "low_credibility",
+  "strikes",
+  "dismissed",
+  "sanctions",
+] as const;
+
+/** A check's result code when the page has words for it, else null (the API's text). */
+export function checkDetailCode(check: {
+  code: string;
+  detail_code?: string | null;
+}): { check: CheckCode; detail: string } | null {
+  const codes = (CHECK_DETAIL_CODES as Record<string, readonly string[]>)[check.code];
+  if (!codes || !check.detail_code || !codes.includes(check.detail_code)) return null;
+  return { check: check.code as CheckCode, detail: check.detail_code };
+}
+
+/** How the page words a check's values (dates, lists, money, reference codes). */
+export interface CheckWords {
+  date: (iso: string) => string;
+  list: (items: string[], type?: "conjunction" | "disjunction") => string;
+  money: (amount: string, currency: string | null) => string;
+  kind: (code: string) => string;
+  type: (code: string) => string;
+  sanction: (code: string) => string;
+  /** modClaims.ai.problems.<code> */
+  problem: (code: string, values: Record<string, string | number>) => string;
+}
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+
+/**
+ * The values of a check's result for its message: numbers stay numbers (plurals), codes become
+ * words, the claim's amount is written with its currency, the missing evidence groups read "A or
+ * B, and C". `target` and the select values stay codes (the message picks its words). Label words
+ * are never repeated (their count is enough: the thread marks them).
+ */
+export function checkValues(
+  params: Record<string, unknown> | undefined,
+  w: CheckWords,
+): Record<string, string | number> {
+  const p = params ?? {};
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (typeof v === "number") out[k] = v;
+  }
+  out.target = typeof p.target === "string" ? p.target : "other";
+  for (const k of ["type", "reporter_type", "teacher_type"]) {
+    if (typeof p[k] === "string") out[k] = w.type(p[k] as string);
+  }
+  if (typeof p.incident_date === "string") out.incident_date = w.date(p.incident_date);
+  if (typeof p.amount === "string")
+    out.amount = w.money(p.amount, typeof p.currency === "string" ? p.currency : null);
+  if (Array.isArray(p.read)) out.read = w.list(strings(p.read));
+  if (Array.isArray(p.sanctions)) out.sanctions = w.list(strings(p.sanctions).map(w.sanction));
+  if (Array.isArray(p.missing)) {
+    const groups = (p.missing as unknown[]).map((g) => strings(g).map(w.kind));
+    out.missing = w.list(groups.map((g) => w.list(g, "disjunction")));
+  }
+  if (Array.isArray(p.problems)) {
+    const known = strings(p.problems).filter((x) =>
+      (REPORTER_PROBLEMS as readonly string[]).includes(x),
+    );
+    out.problems = w.list(known.map((x) => w.problem(x, out)));
+  }
+  return out;
+}
+
+/**
+ * What the type model's check adds about the router: the external AI's reading
+ * (`teacherReads` / `teacherNone`), or that nothing is recorded without it (`notRecorded`).
+ */
+export function typeRouteKey(params: Record<string, unknown> | undefined): {
+  key: "teacherReads" | "teacherNone" | "notRecorded";
+  type: string | null;
+} | null {
+  if (params?.teacher) {
+    const type = typeof params.teacher_type === "string" ? params.teacher_type : null;
+    return { key: type ? "teacherReads" : "teacherNone", type };
+  }
+  if (params?.not_recorded) return { key: "notRecorded", type: null };
+  return null;
 }
 
 /** "entry:<id>" / "evidence:<id>", the brief's citations. */

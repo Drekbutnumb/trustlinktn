@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Mono } from "@/components/ui";
 
@@ -11,7 +11,34 @@ import {
   MODEL_NAMES,
   TASKS,
   TERM_CATEGORIES,
+  versionNote,
 } from "../data";
+
+/**
+ * A version's note (or a retrain's reason) in the reader's language: what started the training,
+ * then what it decided with the macro-F1 values. Null when the page has no words for its code (the
+ * caller shows the API's English text then).
+ */
+export function useNoteWords() {
+  const t = useTranslations("modAi.models.note");
+  const format = useFormatter();
+  return (
+    code: string | null | undefined,
+    params: Record<string, unknown> | null | undefined,
+  ): string | null => {
+    const n = versionNote(code, params);
+    if (!n) return null;
+    const pct = (v: number | null) =>
+      v == null ? "—" : format.number(v, { style: "percent", maximumFractionDigits: 1 });
+    const note = t(`codes.${n.code}` as "codes.activated", {
+      new: pct(n.f1),
+      old: pct(n.before),
+      v: n.version ?? "—",
+    });
+    const event = n.event ? t(`events.${n.event}`) : n.rawEvent;
+    return event ? t("withEvent", { event, note }) : note;
+  };
+}
 
 /** A task in words when it has some (TASKS), else its code. */
 export function TaskName({ task, withCode }: { task: string; withCode?: boolean }) {

@@ -24,6 +24,7 @@ import {
   matches,
   moveCursor,
   nextAfter,
+  shownStatus,
   targetOf,
   type CaseFacts,
   type DecisionDef,
@@ -143,6 +144,8 @@ export function ReportsPart({
         status: item.status,
         openReports: item.reports.filter((r) => r.status === "open").length,
         canDecide: item.can_decide,
+        removedBy: item.removed_by ?? null,
+        authorDeleted: item.author_deleted ?? false,
       }
     : null;
   const defs = decisionsFor(facts);
@@ -202,7 +205,8 @@ export function ReportsPart({
       });
       fact = t("done.report", {
         what: t(`kind.${kindOf(item)}`),
-        from: word(out.previous_status),
+        // an author's own delete reads as such, not as a moderator's removal
+        from: word(out.previous_status === item.status ? shownStatus(item) : out.previous_status),
         to: word(out.status),
         n: out.reports_closed,
       });

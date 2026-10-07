@@ -40,7 +40,20 @@ from app.models.base import CreatedAt, Timestamps, UUIDPk
 ACTIVE_CLAIM_STATUSES = ("submitted", "awaiting_response", "disputed")
 
 
-class EvidenceKind(Base):
+class _Worded:
+    """The words of a lookup row in the app's three languages (migration 0044): a short name and
+    a description. The English description is `description` (the AI prompts read it); NULL = not
+    worded yet in that language (the pages fall back to the app's own words). An admin edits them
+    in /moderation/system > Listes."""
+
+    name_fr: Mapped[str | None] = mapped_column(String(80))
+    name_ar: Mapped[str | None] = mapped_column(String(80))
+    name_en: Mapped[str | None] = mapped_column(String(80))
+    description_fr: Mapped[str | None] = mapped_column(Text)
+    description_ar: Mapped[str | None] = mapped_column(Text)
+
+
+class EvidenceKind(_Worded, Base):
     __tablename__ = "evidence_kinds"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -48,7 +61,7 @@ class EvidenceKind(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ClaimType(Base):
+class ClaimType(_Worded, Base):
     __tablename__ = "claim_types"
     __table_args__ = (
         CheckConstraint(
@@ -70,7 +83,7 @@ class ClaimType(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ClaimOutcome(Base):
+class ClaimOutcome(_Worded, Base):
     """How a claim ended. Worded as facts about what happened, never as a verdict."""
 
     __tablename__ = "claim_outcomes"

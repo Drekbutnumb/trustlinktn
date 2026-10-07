@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Chip, Skeleton } from "@/components/ui";
 import { Link } from "@/i18n";
@@ -32,7 +32,8 @@ export function OverviewPart({
 }) {
   const t = useTranslations("modAi.overview");
   const format = useFormatter();
-  const brief = useLoad("briefing", (s) => getBriefing(s), round);
+  const locale = useLocale();
+  const brief = useLoad(`briefing:${locale}`, (s) => getBriefing(locale, s), round);
   const b = brief.data;
   const stats = (b?.stats ?? null) as Record<string, unknown> | null;
   const attention = statOf(stats, "open_attention_alerts");

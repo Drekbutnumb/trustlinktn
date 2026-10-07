@@ -346,6 +346,7 @@ async def test_the_teachers_brief_is_verified_against_the_evidence(api, signup, 
     assert by_code(brief["differences"])["respondent_amount"]["params"] == {
         "amounts": ["75 TND"],
         "amount": "89.500 TND",
+        "respondent": "seller",
     }
     agreed = by_code(brief["questions"])["ask_agreed_amount"]
     assert agreed["to"] == "respondent" and f"evidence:{slip.id}" in agreed["cites"]

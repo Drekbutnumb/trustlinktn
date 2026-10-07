@@ -6,6 +6,7 @@ import {
   areaCounts,
   areaOf,
   auditCursor,
+  blankLangs,
   changedFields,
   claimTypePatch,
   claimTypeProblems,
@@ -28,6 +29,7 @@ import {
   partOf,
   payloadLinks,
   representativesFromAudit,
+  rowMatches,
   sameValue,
   shortcutsFor,
   shortId,
@@ -36,6 +38,7 @@ import {
   unitOf,
   validDraft,
   valueKind,
+  wordsDraft,
 } from "../data";
 
 describe("parts and roles", () => {
@@ -173,10 +176,22 @@ describe("lookup lists", () => {
     expect(CODE_PATTERN.test("Bad-Code")).toBe(false);
   });
 
+  const words = (en: string) => ({ fr: `FR ${en}`, ar: `عربي ${en}`, en });
+
   it("says what stops a claim type from being saved", () => {
-    expect(claimTypeProblems(emptyClaimType())).toEqual(["description", "evidence"]);
-    const ok = { ...emptyClaimType(), description: "x", required_evidence: [["chat_screenshot"]] };
+    expect(claimTypeProblems(emptyClaimType())).toEqual(["name", "description", "evidence"]);
+    const ok = {
+      ...emptyClaimType(),
+      name: words("Paid"),
+      descriptions: words("Paid, nothing came"),
+      required_evidence: [["chat_screenshot"]],
+    };
     expect(claimTypeProblems(ok)).toEqual([]);
+    // every language is needed
+    expect(claimTypeProblems({ ...ok, name: { ...ok.name, ar: " " } })).toEqual(["name"]);
+    expect(claimTypeProblems({ ...ok, descriptions: { ...ok.descriptions, fr: "" } })).toEqual([
+      "description",
+    ]);
     expect(claimTypeProblems({ ...ok, weight: 6 })).toEqual(["weight"]);
     expect(claimTypeProblems({ ...ok, response_window_days: 0 })).toEqual(["window"]);
   });
@@ -184,15 +199,44 @@ describe("lookup lists", () => {
   it("sends every field for a new type and only the changes for an existing one", () => {
     const before = {
       ...emptyClaimType(),
-      description: "Paid, nothing came",
+      name: words("Paid"),
+      descriptions: words("Paid, nothing came"),
       required_evidence: [["payment_receipt"]],
     };
     const created = claimTypePatch(null, { ...before, required_evidence: [["a"], []] });
     expect(created.required_evidence).toEqual([["a"]]);
-    expect(Object.keys(created)).toHaveLength(7);
+    expect(Object.keys(created)).toHaveLength(8);
     expect(claimTypePatch(before, { ...before, weight: 2 })).toEqual({ weight: 2 });
-    expect(claimTypePatch(before, { ...before, description: " Paid, nothing came " })).toEqual({});
+    expect(
+      claimTypePatch(before, {
+        ...before,
+        descriptions: { ...before.descriptions, en: " Paid, nothing came " },
+      }),
+    ).toEqual({});
+    expect(claimTypePatch(before, { ...before, name: { ...before.name, fr: "Payé" } })).toEqual({
+      name: { ...before.name, fr: "Payé" },
+    });
     expect(changedFields({ a: 1, b: "x" }, { a: 1, b: "y" })).toEqual({ b: "y" });
+  });
+
+  it("drafts a row's words and finds a row by any of them", () => {
+    expect(wordsDraft({ fr: "Colis perdu", ar: null })).toEqual({
+      fr: "Colis perdu",
+      ar: "",
+      en: "",
+    });
+    expect(blankLangs({ fr: "a", ar: " ", en: "" })).toEqual(["ar", "en"]);
+    const row = {
+      code: "parcel_lost",
+      description: "Parcel lost by the delivery company",
+      name: { fr: "Colis perdu", ar: "طرد مفقود", en: "Parcel lost" },
+      descriptions: null,
+    };
+    expect(rowMatches(row, "colis")).toBe(true);
+    expect(rowMatches(row, "مفقود")).toBe(true);
+    expect(rowMatches(row, "delivery company")).toBe(true);
+    expect(rowMatches(row, "remboursé")).toBe(false);
+    expect(rowMatches(row, " ")).toBe(true);
   });
 
   it("lists the claim types that ask for each evidence kind", () => {

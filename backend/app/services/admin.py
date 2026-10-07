@@ -38,6 +38,7 @@ from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.lookup_words import apply_words, merge_legacy_description, words_input
 from app.services.native_store import shown_valid_until
 from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
@@ -419,6 +420,11 @@ class AdminService:
     # ---------- configuration tables ----------
 
     async def upsert_claim_type(self, admin: User, code: str, data: dict[str, Any]) -> ClaimType:
+        """`data`: the row's fields plus its words (`name`, `descriptions`, the older
+        `description` = English); a new type needs every word (lookup_words)."""
+        given = _jsonable(data)
+        data = dict(data)
+        name, descriptions = words_input(data)
         kinds = set(await self.s.scalars(select(EvidenceKind.code)))
         for group in data.get("required_evidence") or []:
             unknown = set(group) - kinds
@@ -430,55 +436,70 @@ class AdminService:
         ctype = await self.s.get(ClaimType, code)
         created = ctype is None
         if created:
-            missing = {"description", "direction", "required_evidence"} - data.keys()
+            missing = {"direction", "required_evidence"} - data.keys()
             if missing:
                 raise ValidationFailedError(f"missing: {sorted(missing)}", code="invalid_input")
             ctype = ClaimType(code=code)
-            self.s.add(ctype)
         for k, v in data.items():
             setattr(ctype, k, v)
+        apply_words(ctype, name, descriptions, creating=created)
+        if created:
+            self.s.add(ctype)
         audit(
             self.s,
             admin.id,
             "claim_type.create" if created else "claim_type.update",
             "claim_type",
             code,
-            _jsonable(data),
+            given,
         )
         await self.s.flush()
         return ctype
 
     async def update_outcome(self, admin: User, code: str, data: dict[str, Any]) -> ClaimOutcome:
+        """`data`: weights, `active` and the words (`name`, `descriptions`, the older
+        `description` = English). Outcomes come with the code: none is created here."""
         outcome = await self.s.get(ClaimOutcome, code)
         if outcome is None:
             raise NotFoundError("outcome not found")
+        given = _jsonable(data)
+        data = dict(data)
+        name, descriptions = words_input(data)
         for k, v in data.items():
             setattr(outcome, k, v)
-        audit(self.s, admin.id, "claim_outcome.update", "claim_outcome", code, _jsonable(data))
+        apply_words(outcome, name, descriptions, creating=False)
+        audit(self.s, admin.id, "claim_outcome.update", "claim_outcome", code, given)
         await self.s.flush()
         return outcome
 
     async def upsert_evidence_kind(
-        self, admin: User, code: str, description: str | None, active: bool | None
+        self,
+        admin: User,
+        code: str,
+        description: str | None,
+        active: bool | None,
+        *,
+        name: dict[str, str | None] | None = None,
+        descriptions: dict[str, str | None] | None = None,
     ) -> EvidenceKind:
+        """A new kind needs its name and description in every language (lookup_words);
+        `description` is the English description (the older field)."""
+        descriptions = merge_legacy_description(descriptions, description)
         kind = await self.s.get(EvidenceKind, code)
+        created = kind is None
         if kind is None:
-            if not description:
-                raise ValidationFailedError("description required", code="invalid_input")
-            kind = EvidenceKind(code=code, description=description)
-            self.s.add(kind)
-        if description is not None:
-            kind.description = description
+            kind = EvidenceKind(code=code)
+        apply_words(kind, name, descriptions, creating=created)
         if active is not None:
             kind.active = active
-        audit(
-            self.s,
-            admin.id,
-            "evidence_kind.upsert",
-            "evidence_kind",
-            code,
-            {"description": description, "active": active},
-        )
+        if created:
+            self.s.add(kind)
+        detail: dict[str, Any] = {"description": description, "active": active}
+        if name is not None:
+            detail["name"] = name
+        if descriptions is not None:
+            detail["descriptions"] = descriptions
+        audit(self.s, admin.id, "evidence_kind.upsert", "evidence_kind", code, detail)
         await self.s.flush()
         return kind
 
@@ -711,7 +732,7 @@ class AdminService:
 
 def _jsonable(data: dict[str, Any]) -> dict[str, Any]:
     return {
-        k: (v if isinstance(v, (str, int, float, bool, list, type(None))) else str(v))
+        k: (v if isinstance(v, (str, int, float, bool, list, dict, type(None))) else str(v))
         for k, v in data.items()
     }
 

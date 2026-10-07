@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { ROUTES } from "@/lib/routes";
 
 import type { CardLabels } from "../adapters";
@@ -50,12 +51,14 @@ export function HomeScreen() {
   const [cards, setCards] = useState<FeedCard[]>([]);
   const [community, setCommunity] = useState<string | null>(null);
 
+  // the database's names in the page's locale (src/lib/lookups), else "other"
+  const lookups = useLookupWords();
   const labels: CardLabels = useMemo(
     () => ({
-      kind: (code) => (kinds.has(code as never) ? kinds(code as never) : kinds("other")),
-      type: (code) => (types.has(code as never) ? types(code as never) : types("other")),
+      kind: (code) => lookups.kind(code) ?? kinds("other"),
+      type: (code) => lookups.type(code) ?? types("other"),
     }),
-    [kinds, types],
+    [kinds, types, lookups],
   );
 
   const actions: CardActions = useMemo(

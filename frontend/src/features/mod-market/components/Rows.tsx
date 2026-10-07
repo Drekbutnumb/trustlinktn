@@ -7,7 +7,7 @@ import { Chip, Mono } from "@/components/ui";
 import { formatDinars } from "@/lib/money";
 
 import type { MarketReport, ReviewItem } from "../api";
-import { KIND_COLOR, QUIET_STATUSES } from "../data";
+import { KIND_COLOR, QUIET_STATUSES, shownStatus } from "../data";
 import { Age, StatusChip } from "./parts";
 import { QueueRow } from "./Queue";
 import { kindOf } from "./ReportCase";
@@ -73,7 +73,7 @@ export function ReportRow({
         {item.reasons.length > 1 ? (
           <Chip variant="neutral">{t("row.more", { n: item.reasons.length - 1 })}</Chip>
         ) : null}
-        {QUIET.has(item.status) ? null : <StatusChip status={item.status} />}
+        {QUIET.has(item.status) ? null : <StatusChip status={shownStatus(item)} />}
         {!item.can_decide ? <Chip variant="warn">{t("row.own")}</Chip> : null}
       </span>
     </QueueRow>

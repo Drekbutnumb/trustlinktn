@@ -5,6 +5,8 @@ import { useMemo, useRef, useState } from "react";
 
 import { Button, EmptyState, Icon, Kbd, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { useReference } from "@/lib/api";
+import type { Words } from "@/lib/lookups";
 
 import {
   listClaimTypes,
@@ -23,6 +25,7 @@ import {
   listOf,
   LISTS,
   matchesQuery,
+  rowMatches,
   stepId,
   type ListId,
 } from "../../data";
@@ -32,17 +35,25 @@ import { KBD_ON_RED, ListRow, PickHint, SearchField, ShortcutBar, SplitView } fr
 import { ClaimTypeEditor } from "./ClaimTypeEditor";
 import { EvidenceKindEditor } from "./EvidenceKindEditor";
 import { OutcomeEditor } from "./OutcomeEditor";
-import { ActiveChip, useAppLabel, useOutcomeFact } from "./parts";
+import { ActiveChip, useAppLabel, useOutcomeFact, useRowDescription } from "./parts";
 
-type Row = { code: string; description: string; active: boolean };
+type Row = {
+  code: string;
+  description: string;
+  active: boolean;
+  name?: Words | null;
+  descriptions?: Words | null;
+};
 const STATUS = ["all", "active", "inactive"] as const;
 type Status = (typeof STATUS)[number];
 const NEW = "new";
 
 /**
  * Listes: the lookup lists the platform reads instead of hard-coded words — claim types, claim
- * outcomes, evidence kinds. Each row editable (and addable where the API allows), "active" on or
- * off with A, a new row with N; the opened row is `?list=&id=`.
+ * outcomes, evidence kinds, each with its name and description in fr / ar / en (the pages show
+ * their locale's). Each row editable (and addable where the API allows), "active" on or off with
+ * A, a new row with N; the opened row is `?list=&id=`. A save refreshes the reference, so every
+ * page reads the new words.
  */
 export function ListsPart() {
   const t = useTranslations("modSystem.lists");
@@ -60,16 +71,18 @@ export function ListsPart() {
   const typeLabel = useAppLabel("claimTypes");
   const kindLabel = useAppLabel("evidenceKinds");
   const outcomeLabel = useAppLabel("outcomes");
+  const describe = useRowDescription();
+  const reference = useReference();
 
   const loads = { claim_types: types, outcomes, evidence_kinds: kinds } as const;
   const current = loads[list];
   const rows: readonly Row[] = (current.data ?? []) as readonly Row[];
-  const labelOf = (code: string) =>
+  const labelOf = (row: Row) =>
     list === "claim_types"
-      ? typeLabel(code)
+      ? typeLabel(row.code, row.name)
       : list === "outcomes"
-        ? outcomeLabel(code)
-        : kindLabel(code);
+        ? outcomeLabel(row.code, row.name)
+        : kindLabel(row.code, row.name);
   const usage = useMemo(() => kindsUsage(types.data ?? []), [types.data]);
   const shown = rows
     .filter((r) => status === "all" || (status === "active") === r.active)
@@ -77,8 +90,8 @@ export function ListsPart() {
       (r) =>
         !search ||
         matchesQuery(r.code, search) ||
-        r.description.toLowerCase().includes(search.toLowerCase()) ||
-        (labelOf(r.code) ?? "").toLowerCase().includes(search.toLowerCase()),
+        rowMatches(r, search) ||
+        (labelOf(r) ?? "").toLowerCase().includes(search.toLowerCase()),
     );
   const ids = shown.map((r) => r.code);
   const addable = ADDABLE_LISTS.includes(list);
@@ -91,13 +104,16 @@ export function ListsPart() {
   const replace = <T extends Row>(
     load: { setData: (u: (p: T[] | null) => T[]) => void },
     saved: T,
-  ) =>
+  ) => {
     load.setData((prev) => {
       const all = prev ?? [];
       return all.some((r) => r.code === saved.code)
         ? all.map((r) => (r.code === saved.code ? saved : r))
         : [...all, saved].sort((a, b) => a.code.localeCompare(b.code));
     });
+    // the other pages read the words from the cached reference: fetch it again
+    reference.reload().catch(() => undefined);
+  };
 
   const toggleActive = async () => {
     const row = rows.find((r) => r.code === openId);
@@ -245,7 +261,7 @@ export function ListsPart() {
                 </div>
               ) : null}
               {shown.map((r) => {
-                const label = labelOf(r.code);
+                const label = labelOf(r);
                 return (
                   <ListRow
                     key={r.code}
@@ -273,7 +289,7 @@ export function ListsPart() {
                         </Mono>
                       ) : null}
                       <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">
-                        {r.description}
+                        {describe(r)}
                       </span>
                       <RowFacts list={list} row={r} usage={usage} />
                     </span>

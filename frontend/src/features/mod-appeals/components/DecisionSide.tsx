@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Chip, Icon, KeyValue, KeyValueList, Mono } from "@/components/ui";
 import { FullDate, Notice, OriginalImage, SectionHead } from "@/features/mod-stores";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { moderationHref } from "@/lib/routes";
 
 import type { Appeal } from "../api";
@@ -68,7 +69,7 @@ function Reason({ text }: { text: string | null }) {
 
 function ClaimBody({ c }: { c: ClaimContext }) {
   const t = useTranslations("modAppeals");
-  const outcomes = useTranslations("outcomes");
+  const lookups = useLookupWords();
   const status = known(CLAIM_STATUSES, c.status);
   const direction = known(DIRECTIONS, c.direction);
   return (
@@ -79,7 +80,7 @@ function ClaimBody({ c }: { c: ClaimContext }) {
             {t("case.claim.outcome")}
           </span>
           <Chip variant="strong" size="md" className="w-fit" data-testid="decision-outcome">
-            {outcomes.has(c.outcome as never) ? outcomes(c.outcome as never) : c.outcome}
+            {lookups.outcome(c.outcome) ?? c.outcome}
           </Chip>
         </div>
       ) : null}

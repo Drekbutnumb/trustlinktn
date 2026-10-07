@@ -16,6 +16,10 @@ import {
   isKnown,
   parseCite,
   splitEntries,
+  summaryLines,
+  timelineCode,
+  timelineHasTime,
+  timelineWho,
   type BriefGroup,
   type BriefWords,
 } from "../data";
@@ -26,13 +30,19 @@ type BriefItem = Brief["differences"][number];
 type BriefQuestion = Brief["questions"][number];
 type BriefFile = Brief["evidence"][number];
 type BriefSide = NonNullable<Brief["respondent"]>;
+type BriefLine = Brief["timeline"][number];
 
 interface Ctx {
   /** The words of one item: the page's own for a known code, else the API's text. */
   word: (group: BriefGroup, item: BriefItem) => string;
+  /** The words of one timeline line: the page's own for a known code, else the API's text. */
+  line: (item: BriefLine) => string;
   files: string[];
   entries: string[];
 }
+
+/** The parts of the claim's facts the rules' summary gives (`summary_params`). */
+const SUMMARY_FACTS = ["incident", "amount", "platform"] as const;
 
 /**
  * The reasoning brief (`CaseOut.ai_brief`): what each side says, what each file shows and does
@@ -88,11 +98,53 @@ export function BriefPart({ c }: { c: ClaimCase }) {
     return t(`list.${key}` as "list.ask_kind", values);
   };
 
+  const files = evidenceOrder(c);
+  const line = (item: BriefLine): string => {
+    const code = timelineCode(item);
+    if (!code) return item.text;
+    const params = (item.params ?? {}) as Record<string, unknown>;
+    if (code === "story") return t("timeline.story", { text: item.text });
+    if (code === "entry")
+      return t("timeline.entry", {
+        who: t(`who.${timelineWho(params)}` as "who.claimant"),
+        entry_type: w.entryType(String(params.entry_type ?? "")),
+      });
+    if (code === "evidence_date") {
+      const cited = item.cites.map(parseCite).find((x) => x?.kind === "evidence");
+      const n = cited ? files.indexOf(cited.id) + 1 : 0;
+      return t("timeline.evidence_date", { file: n > 0 ? `P${n}` : `P${params.file ?? "?"}` });
+    }
+    return t(`timeline.${code}` as "timeline.closed");
+  };
+
   const ctx: Ctx = {
     word,
-    files: evidenceOrder(c),
+    line,
+    files,
     entries: splitEntries(c).thread.map((e) => e.id),
   };
+
+  // The rules' summary in the page's words (null: a brief built before the codes).
+  const sp = (b.summary_params ?? {}) as Record<string, unknown>;
+  const typeCode = typeof sp.type === "string" ? sp.type : null;
+  const summary = summaryLines(b.summary_code, sp, {
+    type: typeCode
+      ? t("summary.type", { type: labels.type(typeCode) ?? typeCode })
+      : t("summary.noType"),
+    facts: format.list(
+      SUMMARY_FACTS.filter((p) =>
+        p === "incident" ? typeof sp.incident_date === "string" : typeof sp[p] === "string",
+      ).map((p) =>
+        t(`claimFacts.${p}`, {
+          incident_date: typeof sp.incident_date === "string" ? w.date(sp.incident_date) : "",
+          amount: String(sp.amount ?? ""),
+          platform: w.platform(String(sp.platform ?? "")),
+        }),
+      ),
+      { type: "unit" },
+    ),
+    display: String(sp.target_display ?? ""),
+  });
 
   return (
     <Section
@@ -123,6 +175,19 @@ export function BriefPart({ c }: { c: ClaimCase }) {
             <Icon name="alert" size={13} className="mt-0.5 shrink-0" />
             {t("outdated")}
           </p>
+        ) : null}
+        {summary ? (
+          <div
+            className="rounded-lg border border-line2 px-3 py-2.5 text-[13px]"
+            data-testid="mod-claim-brief-summary"
+          >
+            <Label>{t("head.summary")}</Label>
+            <p className="m-0 mt-1">
+              {summary
+                .map((l) => t(`summary.${l.key}` as "summary.checks_none", l.values))
+                .join(" ")}
+            </p>
+          </div>
         ) : null}
         {b.summary_by === "ai" ? (
           <div className="rounded-lg border border-line2 bg-panel2 px-3 py-2.5 text-[13px]">
@@ -184,6 +249,8 @@ export function BriefPart({ c }: { c: ClaimCase }) {
             testId="mod-claim-brief-missing"
           />
         </div>
+
+        {b.timeline.length ? <TimelineBlock items={b.timeline} ctx={ctx} /> : null}
 
         {b.questions.length ? (
           <div data-testid="mod-claim-brief-questions">
@@ -284,6 +351,82 @@ function SideBlock({
           />
         ))}
       </ul>
+      {side.plain_reading ? <PlainReading side={side} /> : null}
+    </div>
+  );
+}
+
+/**
+ * A Derja / Arabizi / Arabic side's plain reading: its own words with unified spellings (the
+ * normaliser's, not a translation, so the same in every language of the page) and the glossary's
+ * words with what the glossary says they mean (staff's words). Nothing is translated here.
+ */
+function PlainReading({ side }: { side: BriefSide }) {
+  const t = useTranslations("modClaims.brief");
+  const terms = side.plain_terms ?? [];
+  return (
+    <div
+      className="mt-2.5 rounded-md border border-line2 bg-panel px-2.5 py-2"
+      data-testid="mod-claim-brief-plain"
+    >
+      <Label>{t("plain.title")}</Label>
+      <p className="m-0 mt-1 text-[11.5px] text-muted">{t("plain.note")}</p>
+      <p className="m-0 mt-1.5 text-[13px]" dir="auto">
+        {side.plain_reading}
+      </p>
+      {terms.length ? (
+        <p className="m-0 mt-1.5 flex flex-wrap items-center gap-1 text-[12px]">
+          <span className="text-muted">{t("plain.terms")}</span>
+          {terms.map((term) => (
+            <Chip key={term.word} variant="neutral">
+              <bdi>{term.word}</bdi>
+              <span aria-hidden>·</span>
+              <bdi>{term.meaning}</bdi>
+            </Chip>
+          ))}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The timeline: dated facts in order (the incident, the story, entries, dates read, milestones). */
+function TimelineBlock({ items, ctx }: { items: BriefLine[]; ctx: Ctx }) {
+  const t = useTranslations("modClaims.brief");
+  const format = useFormatter();
+  const when = (at: string): string => {
+    const d = new Date(at);
+    if (Number.isNaN(d.getTime())) return at;
+    return timelineHasTime(at)
+      ? format.dateTime(d, { dateStyle: "medium", timeStyle: "short" })
+      : format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });
+  };
+  return (
+    <div
+      className="rounded-lg border border-line2 px-3 py-2.5"
+      data-testid="mod-claim-brief-timeline"
+    >
+      <Label>{t("head.timeline")}</Label>
+      <ol className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+        {items.map((it, i) => {
+          const cites = it.cites.map(parseCite).filter((x) => x !== null);
+          return (
+            <li
+              key={i}
+              className="grid gap-x-3 text-[13px] leading-snug sm:grid-cols-[10rem_1fr]"
+              data-testid="mod-claim-brief-timeline-item"
+              data-code={it.code ?? undefined}
+            >
+              <time dateTime={it.at} className="font-mono text-[11.5px] text-muted">
+                {when(it.at)}
+              </time>
+              <span className="min-w-0">
+                {ctx.line(it)} <Cites cites={cites} files={ctx.files} entries={ctx.entries} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

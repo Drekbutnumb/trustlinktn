@@ -6,6 +6,8 @@ products (`product`), the same rules as the community's content queue.
 - A comment can be removed, hidden, restored or its reports dismissed: a written reason for remove
   and hide, every decision closes the open reports, is audited, tells the author (`content.removed`,
   `content.hidden`, `content.restored`) and the reporters (`content.report_decided`).
+- A comment its author deleted (`removed_by` author, catalogue/comments.py) is never restored; a
+  moderator's removal takes it over (the author is told), as in the communities.
 - A product's reports can be dismissed here. Taking a product down is the catalogue's own tool
   (`POST /admin/products/{id}/remove`: reason, event, the store told): `409 use_product_removal`
   here. That tool closes the reports with `close_reports`.
@@ -29,7 +31,12 @@ from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services.audit import audit
 from app.services.auth import ForbiddenError
-from app.services.catalogue.comments import set_comment_status
+from app.services.catalogue.comments import (
+    author_deleted,
+    removed_by,
+    set_comment_status,
+    take_over_removal,
+)
 from app.services.claims import ConflictError
 from app.services.community.moderation import ReasonCount, load_target
 from app.services.community.present import paginate
@@ -274,6 +281,7 @@ class MarketReportsService:
             "product_id": str(target.product_id if target_type == "pcomment" else target.id),
         }
         previous = target.status
+        by_author = target_type == "pcomment" and removed_by(target) == "author"
         outcome: Literal["actioned", "dismissed"] = "actioned"
         if action == "dismiss" and not await self.s.scalar(
             select(func.count()).where(
@@ -294,9 +302,14 @@ class MarketReportsService:
             match action:
                 case "remove" | "hide":
                     status = "removed" if action == "remove" else "hidden"
-                    if previous == "removed":
+                    # The author's own delete doesn't escape a removal: the moderator takes it
+                    # over (who/why), and the author is told, as in the communities.
+                    if previous == "removed" and not (action == "remove" and by_author):
                         raise ConflictError("this comment is already removed", code="not_visible")
-                    await set_comment_status(self.s, target, status)
+                    if by_author:
+                        take_over_removal(target)
+                    else:
+                        await set_comment_status(self.s, target, status, by="moderator")
                     await notify_user(
                         self.s,
                         target.author_user_id,
@@ -308,9 +321,9 @@ class MarketReportsService:
                         },
                     )
                 case "restore":
-                    if previous == "visible":
+                    if previous == "visible" or author_deleted(target):
                         raise ConflictError(
-                            "only a hidden or removed comment can be restored",
+                            "only a hidden comment or one removed by a moderator can be restored",
                             code="not_restorable",
                         )
                     await set_comment_status(self.s, target, "visible")
@@ -337,6 +350,7 @@ class MarketReportsService:
                 "previous_status": previous,
                 "status": target.status,
                 "reports_closed": closed,
+                **({"author_deleted": True} if action == "remove" and by_author else {}),
             },
         )
         await self.s.flush()

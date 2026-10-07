@@ -216,7 +216,14 @@ test.describe.serial("as the administrator", () => {
     await page.reload();
     await expect(page.getByTestId("claim-type-editor")).toBeVisible();
     expect(page.url()).toBe(url);
-    const description = page.getByTestId("claim-type-editor").getByTestId("list-description");
+    // its words in the three languages (from the database), Arabic right to left
+    const editor = page.getByTestId("claim-type-editor");
+    for (const lang of ["fr", "ar", "en"]) {
+      await expect(editor.getByTestId(`list-name-${lang}`)).not.toHaveValue("");
+      await expect(editor.getByTestId(`list-description-${lang}`)).not.toHaveValue("");
+    }
+    await expect(editor.getByTestId("list-name-ar")).toHaveAttribute("dir", "rtl");
+    const description = editor.getByTestId("list-description-fr");
     const text = await description.inputValue();
     await description.fill(`${text} (essai)`);
     await expect(page.getByTestId("type-save")).toBeEnabled();

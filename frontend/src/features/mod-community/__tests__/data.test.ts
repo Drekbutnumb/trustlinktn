@@ -22,11 +22,13 @@ import {
   PROPOSAL_DECISIONS,
   PROPOSAL_READY,
   shortId,
+  shownState,
   similarCommunities,
   sliceSegments,
   slugify,
   spanMark,
   splitAnimateurs,
+  takenOver,
   type ModItem,
 } from "../data";
 
@@ -126,6 +128,26 @@ describe("decisions on reported content", () => {
     expect(ids(decisionsFor(item({ status: "removed", reports: [report("actioned")] })))).toEqual([
       "restore",
     ]);
+  });
+
+  it("deleted by its author: never restored, a moderator's removal takes it over", () => {
+    const deleted = item({ status: "removed", removed_by: "author", author_deleted: true });
+    expect(ids(decisionsFor(deleted))).toEqual(["dismiss", "remove"]);
+    expect(shownState(deleted)).toBe("author_deleted");
+    expect(takenOver(deleted)).toBe(false);
+    const taken = item({
+      status: "removed",
+      removed_by: "moderator",
+      author_deleted: true,
+      reports: [report("actioned")],
+    });
+    expect(ids(decisionsFor(taken))).toEqual([]);
+    expect(shownState(taken)).toBe("removed");
+    expect(takenOver(taken)).toBe(true);
+    const moderated = item({ status: "removed", removed_by: "moderator", author_deleted: false });
+    expect(shownState(moderated)).toBe("removed");
+    expect(takenOver(moderated)).toBe(false);
+    expect(shownState(item())).toBe("visible");
   });
 
   it("own content: nothing", () => {

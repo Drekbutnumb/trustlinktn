@@ -19,7 +19,8 @@ Training is CPU work in a thread; a model trains in a few seconds.
 import asyncio
 import json
 import logging
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import lru_cache
 from hashlib import sha256
@@ -80,8 +81,81 @@ SPECS: dict[str, ModelSpec] = {
 class TrainResult:
     row: AiModel | None  # the new version (or the existing active one when skipped)
     activated: bool
-    reason: str
+    reason: str  # in English (older clients); the screens word `code` + `params`
     skipped: bool = False
+    code: str | None = None  # one of NOTE_CODES
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+# ---------- a version's note: a code + its values (the screens word it), and English ----------
+
+# What started a training (params.event): code -> the words the English note starts with.
+TRAIN_EVENTS = {
+    "first_use": "first use",
+    "nightly": "nightly",
+    "dashboard": "dashboard",
+    "command_line": "command line",
+}
+# What a training decided. The first three are a version's note; the last two say why no
+# version was trained (TrainResult only).
+NOTE_CODES = ("first_version", "activated", "kept_inactive", "no_new_data", "already_active")
+NOTE_KEY = "note"  # metrics["note"] = {"code": ..., "params": {...}}
+_NOTE_TEXT = re.compile(
+    r"^(?:(?P<event>[^:]+): )?(?P<what>first version|activated|kept inactive)"
+    r"(?:: macro-F1 (?P<new>[\d.]+) (?:vs|<) (?P<old>[\d.]+) \(v(?P<version>\d+)\))?$"
+)
+
+
+def event_code(event: str | None) -> str | None:
+    """An event as a code ("first use" or "first_use" -> "first_use"); any other trigger
+    -> its snake_case."""
+    words = " ".join((event or "").split()).casefold()
+    if not words:
+        return None
+    for code, english in TRAIN_EVENTS.items():
+        if words in (code, english):
+            return code
+    return re.sub(r"[^a-z0-9]+", "_", words).strip("_")[:32] or None
+
+
+def note_text(code: str, params: dict[str, Any]) -> str:
+    """The English of a note code (stored in ai_models.notes, returned as `reason`)."""
+    new, old = params.get("macro_f1"), params.get("compared_macro_f1")
+    version = params.get("compared_version")
+    if code == "activated":
+        return f"activated: macro-F1 {new:.2f} vs {old:.2f} (v{version})"
+    if code == "kept_inactive":
+        return f"kept inactive: macro-F1 {new:.2f} < {old:.2f} (v{version})"
+    return {
+        "first_version": "first version",
+        "no_new_data": "no new data since the active version",
+        "already_active": "already active",
+    }.get(code, code.replace("_", " "))
+
+
+def note_of(row: AiModel) -> tuple[str | None, dict[str, Any]]:
+    """(code, params) of a version's note: stored with its metrics, else read back from the
+    English note of a version trained before codes were stored. (None, {}) when unknown."""
+    metrics = row.metrics or {}
+    stored = metrics.get(NOTE_KEY)
+    if isinstance(stored, dict) and isinstance(stored.get("code"), str):
+        params = stored.get("params")
+        return stored["code"], dict(params) if isinstance(params, dict) else {}
+    m = _NOTE_TEXT.match((row.notes or "").strip())
+    if m is None:
+        return None, {}
+    params: dict[str, Any] = {}
+    if m["event"] and (event := event_code(m["event"])):
+        params["event"] = event
+    if m["new"] is not None:  # the measured values (the English note rounds them)
+        compared = metrics.get("compared_with")
+        compared = compared if isinstance(compared, dict) else {}
+        params.update(
+            macro_f1=metrics.get("macro_f1", float(m["new"])),
+            compared_macro_f1=compared.get("macro_f1", float(m["old"])),
+            compared_version=int(m["version"]),
+        )
+    return m["what"].replace(" ", "_"), params
 
 
 # ---------- seed data ----------
@@ -419,7 +493,7 @@ async def train_model(
     samples, fingerprint = await dataset(session, name, glossary)
     active = await registry.active_row(session, name)
     if only_if_new_data and active is not None and active.metrics.get("fingerprint") == fingerprint:
-        return TrainResult(active, False, "no new data since the active version", skipped=True)
+        return _skipped(active, "no_new_data", notes)
 
     holdout = float(await get_setting(session, "ai_holdout_fraction"))
     min_per_class = int(await get_setting(session, "ai_min_samples_per_class"))
@@ -440,19 +514,23 @@ async def train_model(
     await registry.upload(key, data)
 
     new_f1 = metrics["macro_f1"]
+    params: dict[str, Any] = {"macro_f1": new_f1}
+    if event := event_code(notes):
+        params["event"] = event
     if active is None:
-        activate, reason = True, "first version"
+        activate, code = True, "first_version"
     else:
         old_f1 = float(active.metrics.get("macro_f1") or 0.0)
         tolerance = float(await get_setting(session, "ai_activation_tolerance"))
         metrics["compared_with"] = {"version": active.version, "macro_f1": old_f1}
         activate = new_f1 >= old_f1 - tolerance
-        reason = (
-            f"activated: macro-F1 {new_f1:.2f} vs {old_f1:.2f} (v{active.version})"
-            if activate
-            else f"kept inactive: macro-F1 {new_f1:.2f} < {old_f1:.2f} (v{active.version})"
+        code = "activated" if activate else "kept_inactive"
+        params.update(
+            compared_version=active.version, compared_macro_f1=old_f1, tolerance=tolerance
         )
+    reason = note_text(code, params)
     metrics.update(fingerprint=fingerprint, glossary=glossary.version, size_bytes=len(data))
+    metrics[NOTE_KEY] = {"code": code, "params": params}
     row = AiModel(
         name=name,
         version=version,
@@ -476,7 +554,14 @@ async def train_model(
         ),
     )
     logger.info("trained %s v%s (%s samples): %s", name, version, len(samples), reason)
-    return TrainResult(row, activate, reason)
+    return TrainResult(row, activate, reason, code=code, params=params)
+
+
+def _skipped(active: AiModel, code: str, event: str | None) -> TrainResult:
+    params = {"event": e} if (e := event_code(event)) else {}
+    return TrainResult(
+        active, False, note_text(code, params), skipped=True, code=code, params=params
+    )
 
 
 async def ensure_model(session: AsyncSession, name: str) -> TrainResult:
@@ -484,7 +569,7 @@ async def ensure_model(session: AsyncSession, name: str) -> TrainResult:
     await _lock(session, name)
     active = await registry.active_row(session, name)
     if active is not None:
-        return TrainResult(active, False, "already active", skipped=True)
+        return _skipped(active, "already_active", None)
     return await train_model(session, name, notes="first use")
 
 

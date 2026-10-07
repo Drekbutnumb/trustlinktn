@@ -9,6 +9,7 @@ import { Button, EmptyState, Icon, Kbd, useMediaQuery } from "@/components/ui";
 import { isStaff, ModerationFrame } from "@/features/shell";
 import { usePathname } from "@/i18n";
 import { useMe } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import {
@@ -44,7 +45,7 @@ const WIDE = "(min-width: 901px)";
  */
 export function EvidenceScreen() {
   const t = useTranslations("modEvidence");
-  const kinds = useTranslations("evidenceKinds");
+  const lookups = useLookupWords();
   const errorText = useErrorText();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -64,10 +65,7 @@ export function EvidenceScreen() {
 
   const items = queue.items;
   const counts = useMemo(() => countFilters(items ?? []), [items]);
-  const kindWords = useCallback(
-    (k: string) => (kinds.has(k as "other") ? kinds(k as "other") : k),
-    [kinds],
-  );
+  const kindWords = useCallback((k: string) => lookups.kind(k) ?? k, [lookups]);
   const shown = useMemo(
     () => applyFilter(items ?? [], filter, q, kindWords),
     [items, filter, q, kindWords],

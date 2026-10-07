@@ -14,6 +14,7 @@ from app.api.v1 import (
     account_data,
     admin,
     admin_products,
+    admin_staff,
     admin_tickets,
     ai,
     appeals,
@@ -416,6 +417,7 @@ app.include_router(catalogue_reference.router)
 app.include_router(admin_products.router)
 app.include_router(tickets.router)
 app.include_router(admin_tickets.router)
+app.include_router(admin_staff.router)
 app.include_router(market.router)
 app.include_router(market_alerts.router)
 app.include_router(market_comments.router)

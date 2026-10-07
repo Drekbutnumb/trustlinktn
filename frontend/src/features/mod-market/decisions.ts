@@ -16,6 +16,10 @@ export interface CaseFacts {
   status: string;
   openReports: number;
   canDecide: boolean;
+  /** A removed comment: who removed it (`removed_by`: "author" | "moderator"). */
+  removedBy?: string | null;
+  /** Its author deleted it (even if a moderator's removal took it over): never restored. */
+  authorDeleted?: boolean;
 }
 
 export type DecisionId =
@@ -85,7 +89,11 @@ export const DECISIONS: readonly DecisionDef[] = [
     minReason: 0,
     maxReason: 2000,
     irreversible: false,
-    applies: (c) => c.kind === "pcomment" && (c.status === "hidden" || c.status === "removed"),
+    // never what its author deleted (the API answers 409 not_restorable)
+    applies: (c) =>
+      c.kind === "pcomment" &&
+      (c.status === "hidden" || c.status === "removed") &&
+      !c.authorDeleted,
   },
   {
     id: "dismiss",
@@ -107,7 +115,8 @@ export const DECISIONS: readonly DecisionDef[] = [
     minReason: 5,
     maxReason: 2000,
     irreversible: false,
-    applies: (c) => c.kind === "pcomment" && c.status !== "removed",
+    // an author's own delete can still be taken over by a moderator's removal (the author is told)
+    applies: (c) => c.kind === "pcomment" && (c.status !== "removed" || c.removedBy === "author"),
   },
   {
     id: "takeDown",

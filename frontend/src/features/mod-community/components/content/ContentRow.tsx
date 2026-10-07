@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-import { AGE_THRESHOLDS, openReports, type ModItem } from "../../data";
+import { AGE_THRESHOLDS, openReports, shownState, type ModItem } from "../../data";
 import { Age } from "../kit";
 import { useCodeWords } from "./words";
 
@@ -88,7 +88,7 @@ export function ContentRow({
             ) : null}
             {item.status !== "visible" ? (
               <span className="inline-flex h-5 items-center rounded-xs bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn-text">
-                {words.state(item.status)}
+                {words.state(shownState(item))}
               </span>
             ) : null}
             <span className="flex-1" />

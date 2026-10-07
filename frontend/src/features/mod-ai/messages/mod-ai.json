@@ -206,6 +206,22 @@
           "precision": "Précision",
           "recall": "Rappel"
         },
+        "note": {
+          "withEvent": "{event} · {note}",
+          "codes": {
+            "first_version": "Première version : active d'office.",
+            "activated": "Activée : macro-F1 {new} contre {old} pour la v{v}.",
+            "kept_inactive": "Gardée inactive : macro-F1 {new}, sous les {old} de la v{v}.",
+            "no_new_data": "Rien de nouveau depuis la version active : aucune version entraînée.",
+            "already_active": "Une version est déjà active : aucune version entraînée."
+          },
+          "events": {
+            "first_use": "Première utilisation",
+            "nightly": "Entraînement de nuit",
+            "dashboard": "Lancée depuis cette page",
+            "command_line": "Lancée en ligne de commande"
+          }
+        },
         "try": {
           "text": "Un texte comme les gens l'écrivent",
           "placeholder": "Ex. : Commandit robe taille M, jatni taille S w ma jawbounich.",
@@ -475,6 +491,10 @@
           "last_seen": "Vue pour la dernière fois",
           "resolution_note": "Note",
           "auto_resolved": "Close d'elle-même"
+        },
+        "hint": "Piste",
+        "hints": {
+          "worker_not_running": "Le service des tâches de fond (le « worker ») tourne-t-il ? Il se lance avec la commande ci-dessous."
         },
         "subject": "Sujet",
         "subjects": {
@@ -999,6 +1019,22 @@
           "precision": "الضبط",
           "recall": "الاستدعاء"
         },
+        "note": {
+          "withEvent": "{event} · {note}",
+          "codes": {
+            "first_version": "النسخة الأولى: نشطة تلقائيًا.",
+            "activated": "فُعِّلت: Macro-F1 ‏{new} مقابل {old} للنسخة v{v}.",
+            "kept_inactive": "حُفظت غير نشطة: Macro-F1 ‏{new}، أقلّ من {old} للنسخة v{v}.",
+            "no_new_data": "لا جديد منذ النسخة النشطة: لم تُدرَّب أيّ نسخة.",
+            "already_active": "توجد نسخة نشطة: لم تُدرَّب أيّ نسخة."
+          },
+          "events": {
+            "first_use": "أوّل استعمال",
+            "nightly": "تدريب ليلي",
+            "dashboard": "أُطلقت من هذه الصفحة",
+            "command_line": "أُطلقت من سطر الأوامر"
+          }
+        },
         "try": {
           "text": "نصّ كما يكتبه الناس",
           "placeholder": "مثال: Commandit robe taille M, jatni taille S w ma jawbounich.",
@@ -1269,6 +1305,10 @@
           "last_seen": "آخر رصد",
           "resolution_note": "ملاحظة",
           "auto_resolved": "أُغلق تلقائيًا"
+        },
+        "hint": "إشارة",
+        "hints": {
+          "worker_not_running": "هل خدمة المهامّ الخلفية (الـ worker) تعمل؟ تُشغَّل بالأمر أدناه."
         },
         "subject": "الموضوع",
         "subjects": {
@@ -1792,6 +1832,22 @@
           "precision": "Precision",
           "recall": "Recall"
         },
+        "note": {
+          "withEvent": "{event} · {note}",
+          "codes": {
+            "first_version": "First version: active straight away.",
+            "activated": "Activated: macro-F1 {new} against {old} for v{v}.",
+            "kept_inactive": "Kept inactive: macro-F1 {new}, below the {old} of v{v}.",
+            "no_new_data": "Nothing new since the active version: no version trained.",
+            "already_active": "A version is already active: no version trained."
+          },
+          "events": {
+            "first_use": "First use",
+            "nightly": "Nightly training",
+            "dashboard": "Started from this page",
+            "command_line": "Started from the command line"
+          }
+        },
         "try": {
           "text": "A text as people write it",
           "placeholder": "E.g.: Commandit robe taille M, jatni taille S w ma jawbounich.",
@@ -2062,6 +2118,10 @@
           "last_seen": "Last seen",
           "resolution_note": "Note",
           "auto_resolved": "Cleared by itself"
+        },
+        "hint": "Lead",
+        "hints": {
+          "worker_not_running": "Is the background-job service (the \"worker\") running? It starts with the command below."
         },
         "subject": "Subject",
         "subjects": {

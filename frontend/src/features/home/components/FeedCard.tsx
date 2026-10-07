@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -441,6 +442,7 @@ function MenuItem({
 function Outcome({ code, by }: { code: string; by: "both_parties" | "moderator" | "system" }) {
   const t = useTranslations("home.card.ending");
   const words = useTranslations("outcomes");
-  const outcome = words.has(code as never) ? words(code as never) : words("other");
+  const lookups = useLookupWords();
+  const outcome = lookups.outcome(code) ?? words("other");
   return <>{t(by, { outcome })}</>;
 }

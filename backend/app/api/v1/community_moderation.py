@@ -284,6 +284,12 @@ class ModerationItemOut(BaseModel):
     auto_hidden: bool  # hidden by member reports or by an animateur, waiting for a decision
     # Who hid it: reports | animateur | moderator; null when it is not hidden.
     hidden_by: Literal["reports", "animateur", "moderator"] | None = None
+    # Who removed it: author (a delete, or the account's deletion) | moderator; null when it is
+    # not removed.
+    removed_by: Literal["author", "moderator"] | None = None
+    # The author deleted it, even if a moderator's removal took it over since: it can't be
+    # restored (`409 not_restorable`).
+    author_deleted: bool = False
     content: ModContentOut
     author: ModAuthorOut | None
     reasons: list[ReasonCountOut]  # most frequent first
@@ -375,6 +381,8 @@ async def _items_out(
                 status=t.status,
                 auto_hidden=i.auto_hidden,
                 hidden_by=i.hidden_by,
+                removed_by=i.removed_by,
+                author_deleted=i.author_deleted,
                 content=ModContentOut(
                     kind=i.post.kind if is_post else "comment",
                     title=i.post.title,

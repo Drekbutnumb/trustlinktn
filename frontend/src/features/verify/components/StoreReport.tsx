@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
 import { Link } from "@/i18n";
 import { api, TIERS, unwrap, useMe, type StoreLookup, type Tier } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const { openTicket } = useTicketWindow();
   const t = useTranslations("verify.report");
   const tiers = useTranslations("tiers");
-  const types = useTranslations("claimTypes");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
@@ -225,7 +226,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
                 <>
                   <span className="min-w-0 flex-1">
                     <strong className="block text-[14px]">
-                      {r.type ? types(r.type as never) : t("untyped")}
+                      {r.type ? (lookups.type(r.type) ?? r.type) : t("untyped")}
                     </strong>
                     <span className="text-[12.5px] text-muted">{t(`rowState.${r.state}`)}</span>
                   </span>

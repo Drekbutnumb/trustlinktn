@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, Chip, KeyValue, KeyValueList, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 import { ApiError } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 
 import { reprocessEvidence, type Review } from "../api";
 import { flattenMeta, META_KEYS, PROCESSING_CHIP } from "../data";
@@ -30,7 +31,7 @@ export function FilePanel({
 }) {
   const t = useTranslations("modEvidence.file");
   const words = useTranslations("modEvidence");
-  const kinds = useTranslations("evidenceKinds");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const errorText = useErrorText();
   const [ask, setAsk] = useState(false);
@@ -47,10 +48,7 @@ export function FilePanel({
         <Eyebrow>{t("facts")}</Eyebrow>
         <KeyValueList density="compact">
           <KeyValue label={t("id")} value={<CopyId id={ev.id} />} />
-          <KeyValue
-            label={t("kind")}
-            value={kinds.has(ev.kind as "other") ? kinds(ev.kind as "other") : ev.kind}
-          />
+          <KeyValue label={t("kind")} value={lookups.kind(ev.kind) ?? ev.kind} />
           <KeyValue label={t("mime")} value={ev.mime} mono />
           <KeyValue label={t("size")} value={size(ev.size_bytes)} mono />
           <KeyValue

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Chip, Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, moderationHref } from "@/lib/routes";
 
 import type { QueueItem, Review } from "../api";
@@ -29,7 +30,7 @@ export function CaseHead({
   onBack: () => void;
 }) {
   const t = useTranslations("modEvidence");
-  const kinds = useTranslations("evidenceKinds");
+  const lookups = useLookupWords();
   const size = useSize();
   const ev = review.evidence;
   const family = familyOf(ev.mime);
@@ -52,7 +53,7 @@ export function CaseHead({
           <Icon name={FAMILY_ICON[family]} size={17} />
         </span>
         <h2 className="m-0 font-display text-[20px] leading-tight font-bold tracking-[-0.01em]">
-          {kinds.has(ev.kind as "other") ? kinds(ev.kind as "other") : ev.kind}
+          {lookups.kind(ev.kind) ?? ev.kind}
         </h2>
         <CopyId id={ev.id} />
         <span className="flex-1" />

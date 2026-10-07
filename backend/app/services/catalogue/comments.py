@@ -67,6 +67,11 @@ KIND_REPLY = "product.reply"  # a reply to your comment
 Filter = Literal["all", "questions", "buyers"]
 Sort = Literal["best", "new"]
 AUTHOR_DELETED = "deleted_by_author"
+# Who removed a comment (`flags.removed_by`): its author (a delete, or the account's deletion) or a
+# moderator. An author's delete also sets `flags.author_deleted`, kept when a moderator's removal
+# takes it over: what the author deleted is never restored.
+RemovedBy = Literal["author", "moderator"]
+REMOVED_BY: tuple[RemovedBy, ...] = ("author", "moderator")
 
 
 def shown(viewer: User | None):
@@ -279,7 +284,7 @@ class ProductCommentService:
         if comment is None or comment.author_user_id != user.id:
             raise NotFoundError("comment not found", code="comment_not_found")
         if comment.status != "removed":
-            await set_comment_status(self.s, comment, "removed")
+            await set_comment_status(self.s, comment, "removed", by="author")
         return comment
 
     # ---------- "Utile" ----------
@@ -343,9 +348,16 @@ class ProductCommentService:
         return comment, existing.counted
 
 
-async def set_comment_status(session: AsyncSession, comment: ProductComment, status: str) -> bool:
+async def set_comment_status(
+    session: AsyncSession,
+    comment: ProductComment,
+    status: str,
+    *,
+    by: RemovedBy | None = None,
+) -> bool:
     """visible | hidden | removed, keeping the parent's reply count right (it counts visible
-    replies). False when nothing changed. Moderation uses it too."""
+    replies). False when nothing changed. Moderation uses it too. A removal records who did it
+    (`by`, see REMOVED_BY); back to visible, that fact goes."""
     if status not in ("visible", "hidden", "removed"):
         raise ValueError(f"unknown status: {status}")
     before = comment.status
@@ -353,6 +365,14 @@ async def set_comment_status(session: AsyncSession, comment: ProductComment, sta
         return False
     comment.status = status
     comment.removed_at = None if status == "visible" else datetime.now(UTC)
+    flags = {k: v for k, v in (comment.flags or {}).items() if k != "removed_by"}
+    if status == "visible":
+        flags.pop("author_deleted", None)
+    elif status == "removed" and by is not None:
+        flags["removed_by"] = by
+        if by == "author":
+            flags["author_deleted"] = True
+    comment.flags = flags  # a new dict: the column is replaced as a whole
     if comment.parent_id is not None and (before == "visible") != (status == "visible"):
         parent = await session.get(
             ProductComment, comment.parent_id, with_for_update=True, populate_existing=True
@@ -361,6 +381,28 @@ async def set_comment_status(session: AsyncSession, comment: ProductComment, sta
             parent.reply_count = max(0, parent.reply_count + (1 if status == "visible" else -1))
     await session.flush()
     return True
+
+
+def removed_by(comment: ProductComment) -> RemovedBy | None:
+    """Who removed a removed comment (author | moderator); None when it is not removed, or for a
+    row removed before this fact was kept."""
+    if comment.status != "removed":
+        return None
+    by = (comment.flags or {}).get("removed_by")
+    return by if by in REMOVED_BY else None
+
+
+def author_deleted(comment: ProductComment) -> bool:
+    """Its author deleted it (even when a moderator's removal took it over since): never
+    restored, that would publish what the author deleted."""
+    return comment.status == "removed" and bool((comment.flags or {}).get("author_deleted"))
+
+
+def take_over_removal(comment: ProductComment) -> None:
+    """A moderator removes a comment its author had deleted: the removal is the moderator's from
+    now on (the author is told); `author_deleted` stays."""
+    comment.flags = {**(comment.flags or {}), "removed_by": "moderator"}
+    comment.removed_at = datetime.now(UTC)
 
 
 # ---------- presenting ----------

@@ -429,6 +429,20 @@ their ids only; never describe people. "first": up to 3 alert ids to look at fir
         max_tokens=500,
     )
 )
+# v2: written in the reader's language (the staff page passes it).
+register(
+    Prompt(
+        name="watcher_briefing",
+        version="v2",
+        system="""Write a short briefing (max 120 words, in $language) for the platform \
+admin from the alerts in the data block: what needs attention first and why, as neutral \
+facts about activity patterns (counts, time windows). Refer to alerts, claims or accounts \
+by their ids only; never describe people. "first": up to 3 alert ids to look at first.""",
+        user="$alerts",
+        schema=BRIEFING_SCHEMA,
+        max_tokens=600,
+    )
+)
 
 # Vision reading of one evidence image (evidence processing, ai-vision). The image is
 # sent with the request; everything written in it is data.

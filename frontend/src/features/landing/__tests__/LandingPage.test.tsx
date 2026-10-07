@@ -28,6 +28,7 @@ const REFERENCE: Reference = {
   payment_methods: [],
   label_words: [],
   limits: { default_response_window_days: 14 },
+  names: { claim_types: {}, claim_outcomes: {}, evidence_kinds: {} },
 };
 
 // No network: `POST /lookup/store` and `GET /reference` answer from here.

@@ -13,7 +13,7 @@ import {
   keyLabel,
   OWN_ERROR_CODES,
   shortId,
-  SYSTEM_NOTES,
+  systemNoteKey,
   TONE_VAR,
   type ShortcutId,
   type Tone,
@@ -52,13 +52,17 @@ export function useErrorText(): (e: unknown) => string {
   );
 }
 
-/** A status step's note in words: the API's own markers worded, a moderator's note as written. */
-export function useNoteText(): (note: string) => string {
+/**
+ * A status step's note in words (null: none): a note the platform wrote itself (`code`) worded
+ * here, a moderator's note as written (a code this page doesn't know: the API's English default).
+ */
+export function useNoteText(): (h: { note?: string | null; code?: string | null }) => string | null {
   const t = useTranslations("modTickets.systemNotes");
   return useCallback(
-    (note: string) => {
-      const key = SYSTEM_NOTES[note.trim().toLowerCase()];
-      return key ? t(key) : note;
+    (h: { note?: string | null; code?: string | null }) => {
+      const key = systemNoteKey(h.code);
+      if (key) return t(key);
+      return h.note?.trim() ? h.note : null;
     },
     [t],
   );

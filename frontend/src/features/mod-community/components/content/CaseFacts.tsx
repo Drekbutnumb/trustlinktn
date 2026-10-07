@@ -8,7 +8,16 @@ import { shortId } from "@/lib/ids";
 import { moderationHref, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { aiFlags, isKnown, PHOTO_FACTS, spanMark, type ModItem, type TextCheck } from "../../data";
+import {
+  aiFlags,
+  isKnown,
+  PHOTO_FACTS,
+  shownState,
+  spanMark,
+  takenOver,
+  type ModItem,
+  type TextCheck,
+} from "../../data";
 import { CopyId, SectionLabel, useWhen } from "../kit";
 import { useCodeWords } from "./words";
 
@@ -308,7 +317,8 @@ export function HistoryBlock({ item }: { item: ModItem }) {
       <SectionLabel>{t("title")}</SectionLabel>
       <div className="rounded-lg border border-line bg-panel px-3.5 py-2.5">
         <KeyValueList density="compact">
-          <KeyValue label={t("state")} value={words.state(item.status)} />
+          <KeyValue label={t("state")} value={words.state(shownState(item))} />
+          {takenOver(item) ? <KeyValue label={t("authorDeletedFirst")} value={t("yes")} /> : null}
           {item.hidden_by ? (
             <KeyValue label={t("hiddenBy")} value={words.hiddenBy(item.hidden_by)} />
           ) : null}

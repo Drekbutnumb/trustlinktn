@@ -155,6 +155,8 @@
         "savedOutcome": "Issue {code} enregistrée",
         "savedKind": "Type de preuve {code} enregistré",
         "fields": {
+          "name": "Nom",
+          "descriptions": "Descriptions",
           "description": "Description",
           "direction": "Sens",
           "reporter_roles": "Qui peut la déposer",
@@ -167,8 +169,17 @@
           "claimant_strike": "Avertissement au déclarant"
         },
         "recompute": "Recalculer les scores",
-        "noAppLabel": "Pas encore de libellé dans l'application : la description s'affiche.",
-        "descriptionHint": "Ce que les membres lisent quand ils choisissent ce type.",
+        "noAppLabel": "Pas encore de nom dans cette langue : le code s'affiche.",
+        "descriptionHint": "Ce que les membres lisent quand ils choisissent ce type, dans les trois langues.",
+        "wordsHint": "Le nom court et la description que les pages montrent, dans les trois langues.",
+        "langs": {
+          "fr": "Français",
+          "ar": "Arabe",
+          "en": "Anglais"
+        },
+        "nameIn": "Nom ({language})",
+        "descriptionIn": "Description ({language})",
+        "namePlaceholder": "Nom court",
         "directions": {
           "buyer_to_seller": "Acheteur → boutique",
           "seller_to_buyer": "Boutique → acheteur",
@@ -189,7 +200,8 @@
         "activeTypeHint": "proposé pour les nouvelles réclamations.",
         "inactiveTypeHint": "caché des nouvelles réclamations ; les anciennes le gardent.",
         "problems": {
-          "description": "description à écrire",
+          "name": "nom à écrire dans les trois langues",
+          "description": "description à écrire dans les trois langues",
           "evidence": "au moins un groupe de preuves",
           "weight": "poids hors limites",
           "window": "délai hors limites"
@@ -530,6 +542,8 @@
         "savedOutcome": "تم حفظ النتيجة {code}",
         "savedKind": "تم حفظ نوع الدليل {code}",
         "fields": {
+          "name": "الاسم",
+          "descriptions": "الأوصاف",
           "description": "الوصف",
           "direction": "الاتجاه",
           "reporter_roles": "من يمكنه تقديمها",
@@ -542,8 +556,17 @@
           "claimant_strike": "إنذار للمُبلِّغ"
         },
         "recompute": "إعادة حساب النقاط",
-        "noAppLabel": "لا توجد تسمية في التطبيق بعد: يظهر الوصف.",
-        "descriptionHint": "ما يقرؤه الأعضاء عند اختيار هذا النوع.",
+        "noAppLabel": "لا يوجد اسم بهذه اللغة بعد: يظهر الرمز.",
+        "descriptionHint": "ما يقرؤه الأعضاء عند اختيار هذا النوع، باللغات الثلاث.",
+        "wordsHint": "الاسم القصير والوصف اللذان تعرضهما الصفحات، باللغات الثلاث.",
+        "langs": {
+          "fr": "الفرنسية",
+          "ar": "العربية",
+          "en": "الإنجليزية"
+        },
+        "nameIn": "الاسم ({language})",
+        "descriptionIn": "الوصف ({language})",
+        "namePlaceholder": "اسم قصير",
         "directions": {
           "buyer_to_seller": "مشترٍ ← متجر",
           "seller_to_buyer": "متجر ← مشترٍ",
@@ -564,7 +587,8 @@
         "activeTypeHint": "مقترح للمطالبات الجديدة.",
         "inactiveTypeHint": "مخفي عن المطالبات الجديدة؛ القديمة تحتفظ به.",
         "problems": {
-          "description": "الوصف مطلوب",
+          "name": "الاسم مطلوب باللغات الثلاث",
+          "description": "الوصف مطلوب باللغات الثلاث",
           "evidence": "مجموعة أدلة واحدة على الأقل",
           "weight": "الوزن خارج الحدود",
           "window": "المهلة خارج الحدود"
@@ -901,6 +925,8 @@
         "savedOutcome": "Outcome {code} saved",
         "savedKind": "Evidence kind {code} saved",
         "fields": {
+          "name": "Name",
+          "descriptions": "Descriptions",
           "description": "Description",
           "direction": "Direction",
           "reporter_roles": "Who can file it",
@@ -913,8 +939,17 @@
           "claimant_strike": "Strike for the claimant"
         },
         "recompute": "Recompute scores",
-        "noAppLabel": "No label in the app yet: the description is shown.",
-        "descriptionHint": "What members read when they pick this type.",
+        "noAppLabel": "No name in this language yet: the code is shown.",
+        "descriptionHint": "What members read when they pick this type, in the three languages.",
+        "wordsHint": "The short name and the description the pages show, in the three languages.",
+        "langs": {
+          "fr": "French",
+          "ar": "Arabic",
+          "en": "English"
+        },
+        "nameIn": "Name ({language})",
+        "descriptionIn": "Description ({language})",
+        "namePlaceholder": "Short name",
         "directions": {
           "buyer_to_seller": "Buyer → store",
           "seller_to_buyer": "Store → buyer",
@@ -935,7 +970,8 @@
         "activeTypeHint": "offered for new claims.",
         "inactiveTypeHint": "hidden from new claims; older ones keep it.",
         "problems": {
-          "description": "description to write",
+          "name": "name to write in the three languages",
+          "description": "description to write in the three languages",
           "evidence": "at least one evidence group",
           "weight": "weight out of bounds",
           "window": "time to answer out of bounds"

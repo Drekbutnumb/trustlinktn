@@ -16,6 +16,7 @@ from app.api.deps import DbSession, require_role
 from app.api.v1.community_moderation import ModReportOut, ReasonCountOut
 from app.api.v1.community_schemas import Page
 from app.models.users import User
+from app.services.catalogue.comments import author_deleted, removed_by
 from app.services.catalogue.market_moderation import MarketReportItem, MarketReportsService
 from app.services.community.present import member_name
 
@@ -40,6 +41,16 @@ class MarketReportItemOut(BaseModel):
     product_name: str
     store_name: str
     status: str  # a comment: visible | hidden | removed; a product: its status
+    removed_by: Literal["author", "moderator"] | None = Field(
+        default=None,
+        description="a removed comment: who removed it (author: its author deleted it, or the "
+        "account was deleted); null otherwise, and for a comment removed before this was kept",
+    )
+    author_deleted: bool = Field(
+        default=False,
+        description="its author deleted it, even if a moderator's removal took it over since: it "
+        "can't be restored (`409 not_restorable`)",
+    )
     body: str | None  # the comment's text (null for a product)
     kind: str | None  # comment | question (null for a product)
     author: MarketReportAuthorOut | None
@@ -63,6 +74,8 @@ def _out(i: MarketReportItem) -> MarketReportItemOut:
         product_name=i.product.name,
         store_name=i.store_name,
         status=t.status,
+        removed_by=removed_by(t) if is_comment else None,
+        author_deleted=author_deleted(t) if is_comment else False,
         body=t.body if is_comment else None,
         kind=t.kind if is_comment else None,
         author=MarketReportAuthorOut(
@@ -162,7 +175,8 @@ async def decide_market_report(
 ) -> MarketDecisionOut:
     """Moderator or admin, never on their own content. A comment: remove | hide (written reason
     required) | restore | dismiss (the reports). A product: dismiss only; take a product down with
-    `POST /admin/products/{id}/remove`. Closes the open reports, tells the author
+    `POST /admin/products/{id}/remove`. A comment its author deleted (`removed_by` author): remove
+    takes the removal over, restore is refused. Closes the open reports, tells the author
     (`content.removed` / `content.hidden` / `content.restored`) and the reporters, audited.
 
     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,

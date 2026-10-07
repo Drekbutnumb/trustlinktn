@@ -7512,7 +7512,8 @@
       "state": {
         "visible": "Visible",
         "hidden": "Hidden",
-        "removed": "Removed"
+        "removed": "Removed",
+        "author_deleted": "Deleted by its author"
       },
       "hiddenBy": {
         "reports": "by the reports",
@@ -7743,7 +7744,8 @@
         "decided": "Decided",
         "targetId": "Content",
         "postId": "Post",
-        "community": "Community"
+        "community": "Community",
+        "authorDeletedFirst": "Deleted by its author first"
       }
     },
     "proposals": {
@@ -8216,18 +8218,6 @@
     "lookupKinds": {
       "store": "Stores",
       "phone": "Phone numbers"
-    },
-    "deliveryTypes": {
-      "cod_not_remitted": "Cash on delivery not paid back",
-      "delivery_bad_behavior": "Delivery agent's behaviour",
-      "delivery_delay": "Very late delivery",
-      "extra_fees_demanded": "Extra fees asked",
-      "fake_delivery_attempt": "Delivery attempt not made",
-      "no_communication": "No answer from the carrier",
-      "parcel_damaged": "Parcel damaged",
-      "parcel_lost": "Parcel lost",
-      "parcel_tampered": "Parcel opened or item swapped",
-      "return_lost": "Return never given back"
     }
   },
   "modTickets": {
@@ -8395,13 +8385,17 @@
     "assignDialog": {
       "title": "Hand over {number}",
       "text": "To another active moderator or admin. They see it in “Taken by me”.",
-      "known": "Team members seen in the queue",
-      "knownNote": "Those who already took or moved a ticket.",
-      "noneKnown": "Nobody else shows in the queue yet.",
-      "byId": "Or their account id",
-      "byIdPh": "00000000-0000-0000-0000-000000000000",
+      "known": "Team members",
+      "knownNote": "The active moderators and admins, except you, who has the ticket and who wrote it.",
+      "noneKnown": "Nobody else on the team can take it for now.",
       "cancel": "Cancel",
-      "confirm": "Hand over"
+      "confirm": "Hand over",
+      "loadError": "The team list could not be loaded.",
+      "retry": "Try again",
+      "role": {
+        "moderator": "Moderator",
+        "admin": "Admin"
+      }
     },
     "composer": {
       "readyAria": "Insert a ready reply",
@@ -9383,7 +9377,8 @@
       "refused": "Refused",
       "active": "Active",
       "suspended": "Suspended",
-      "deleted": "Deleted"
+      "deleted": "Deleted",
+      "author_deleted": "Deleted by its author"
     },
     "reasons": {
       "accusation": "Accuses someone",
@@ -9486,7 +9481,9 @@
       "noBody": "The text is no longer available.",
       "statusNote": {
         "hidden": "Hidden for now: readers no longer see it while a decision waits.",
-        "removed": "Removed: readers no longer see it."
+        "removed": "Removed: readers no longer see it.",
+        "author_deleted": "Deleted by its author: readers no longer see it. It can't be restored; removing it makes it a moderation decision (the author is told).",
+        "taken_over": "Deleted by its author first, then removed by a moderator: it can't be restored."
       },
       "pick": {
         "title": "Pick a case",
@@ -9969,7 +9966,72 @@
       "notes": "Computation notes (API text)",
       "weight": "weight {n}",
       "cites": "Evidence cited:",
-      "summary": "{passed} passed · {failed} not passed · {open} no result"
+      "summary": "{passed} passed · {failed} not passed · {open} no result",
+      "details": {
+        "target_in_evidence": {
+          "no_text_read": "No text could be read from the evidence: the search could not run",
+          "no_handle": "{target, select, carrier {The delivery company has no name to look for in the evidence} other {The reported store has no account name to look for in the evidence}}",
+          "target_unsupported": "This kind of target is not looked for in the evidence text",
+          "target_found": "{target, select, phone {The reported number} payment_handle {The reported wallet} profile {The reported store} carrier {The delivery company} other {The reported party}} appears in {files, plural, one {# file} other {# files}}",
+          "target_not_found": "{target, select, phone {The reported number} payment_handle {The reported wallet} profile {The reported store} carrier {The delivery company} other {The reported party}} was not found in the text read from the evidence"
+        },
+        "required_evidence": {
+          "type_unknown": "The type is not chosen yet: the evidence it needs cannot be checked",
+          "type_not_found": "Unknown type: {type}",
+          "kinds_missing": "Missing for “{type}”: {missing}",
+          "kinds_covered": "Every evidence group “{type}” needs is covered"
+        },
+        "evidence_not_reused": {
+          "no_evidence": "No evidence to compare",
+          "files_reused": "{count, plural, one {# file already used} other {# files already used}} in another reporter's claim (same file: {same_file}; same picture: {same_picture})",
+          "not_reused": "No file was used in another reporter's claim"
+        },
+        "reporter_in_good_standing": {
+          "reporter_problems": "To note: {problems}",
+          "reporter_ok": "Established account, no strikes or restrictions"
+        },
+        "facts_only_wording": {
+          "label_words": "{count, plural, one {# label word} other {# label words}} in the story (marked in the thread): a factual rewording can be asked for",
+          "facts_only": "The story describes facts (no label words)"
+        },
+        "dates_consistent": {
+          "no_dates": "No dates found in the evidence",
+          "date_near": "{nearest_days, plural, =0 {A date in the evidence is the day of the incident} one {A date in the evidence is # day from the incident} other {A date in the evidence is # days from the incident}} ({incident_date}; margin: {window_days, plural, one {# day} other {# days}})",
+          "dates_far": "The dates in the evidence are {nearest_days, plural, one {# day} other {# days}} or more from the incident ({incident_date}; margin: {window_days, plural, one {# day} other {# days}})"
+        },
+        "amount_in_evidence": {
+          "no_claim_amount": "The claim gives no amount",
+          "no_amounts_read": "No amounts found in the evidence",
+          "amount_found": "The claim's amount ({amount}) appears in {files, plural, one {# file} other {# files}}",
+          "amount_not_found": "The claim's amount ({amount}) is not among the amounts read: {read}"
+        },
+        "no_edit_signs": {
+          "no_processed_image": "No processed image to look at",
+          "edit_signs": "{count, plural, one {# file has an edit sign} other {# files have an edit sign}} (editing software in the metadata: {editor_software}; two versions of one picture: {two_versions}). A sign, never a proof.",
+          "no_edit_signs": "No edit signs in the images' metadata"
+        },
+        "type_confident": {
+          "no_model": "No claim-type model available yet",
+          "model_agrees": "The model reads the same type: {type} ({confidence, number, percent})",
+          "model_reads_other": "The model reads {type} ({confidence, number, percent}); the reporter chose {reporter_type}",
+          "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
+          "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
+          "model_reads": "The model reads {type} ({confidence, number, percent})"
+        }
+      },
+      "problems": {
+        "young_account": "account created {account_days, plural, =0 {today} one {# day ago} other {# days ago}} (under {min_days} days)",
+        "low_credibility": "reporter credibility below the fast-track level",
+        "strikes": "{strikes, plural, one {# strike} other {# strikes}} on earlier claims",
+        "dismissed": "{dismissed, plural, one {# earlier claim dismissed} other {# earlier claims dismissed}}",
+        "sanctions": "active restriction: {sanctions}"
+      },
+      "typeRoute": {
+        "teacherReads": "The external AI reads: {type}.",
+        "teacherNone": "The external AI reads none of the types.",
+        "notRecorded": "Nothing is recorded without the external AI: a moderator classifies the claim."
+      },
+      "apiText": "API text"
     },
     "score": {
       "recompute": "Recompute",
@@ -10385,7 +10447,9 @@
         "files": "What each file shows",
         "differences": "Differences",
         "missing": "What is missing",
-        "questions": "Questions you may ask"
+        "questions": "Questions you may ask",
+        "timeline": "Timeline",
+        "summary": "Summary"
       },
       "shows": "Shows",
       "doesNotShow": "Does not show",
@@ -10444,7 +10508,11 @@
         "not_read": "{media, select, video {A video} pdf {A PDF} other {This file}} is not read automatically: look at it",
         "duplicate_upload": "The same file was also uploaded by another account",
         "reused": "Already used in another reporter's claim",
-        "edit_sign": "An edit sign was found"
+        "edit_sign": "An edit sign was found",
+        "edit_sign_editor": "Edit sign: the software “{software}” is named in the metadata (a sign, not a proof)",
+        "edit_sign_versions": "Edit sign: two versions of the same picture among the files (a sign, not a proof)",
+        "reused_file": "The same file is in another reporter's claim",
+        "reused_picture": "The same picture is in another reporter's claim"
       },
       "list": {
         "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
@@ -10478,6 +10546,43 @@
         "derja": "Derja",
         "fr": "French",
         "en": "English"
+      },
+      "timeline": {
+        "incident": "The incident, as the claimant dates it",
+        "story": "As the claimant tells it: “{text}”",
+        "entry": "{who}: {entry_type}",
+        "evidence_date": "A date read in file {file}",
+        "more_evidence_requested": "A moderator asked for more evidence",
+        "published_unverified": "Published as “Unverified” (every required check passed)",
+        "fast_tracked": "Published as “Final review” (AI fast-track)",
+        "reviewed": "Reviewed by a moderator",
+        "closed": "Closed",
+        "deadline": "End of the answer deadline"
+      },
+      "who": {
+        "claimant": "The claimant",
+        "buyer": "The buyer",
+        "delivery_company": "The delivery company",
+        "delivery_agent": "The delivery agent",
+        "store": "The store",
+        "wallet_holder": "The wallet's holder",
+        "seller": "The seller"
+      },
+      "summary": {
+        "reported": "{reporter, select, store {A store} other {A buyer}} reports {type} about {target, select, phone {the reported number} payment_handle {the reported wallet} profile {the reported store} carrier {the delivery company} other {the reported party}} ({target_display}): {facts}; {files, plural, =0 {no file} one {# file} other {# files}}.",
+        "type": "“{type}”",
+        "noType": "a problem (type not chosen yet)",
+        "answered": "{respondent, select, buyer {The buyer} delivery_company {The delivery company} delivery_agent {The delivery agent} store {The store} wallet_holder {The wallet's holder} other {The seller}} answered {answers, plural, one {once} other {# times}} with {respondent_files, plural, =0 {no file} one {# file} other {# files}}.",
+        "not_published": "{respondent, select, buyer {The buyer} delivery_company {The delivery company} delivery_agent {The delivery agent} store {The store} wallet_holder {The wallet's holder} other {The seller}} cannot answer before it is published.",
+        "none": "No answer from {respondent, select, buyer {the buyer} delivery_company {the delivery company} delivery_agent {the delivery agent} store {the store} wallet_holder {the wallet's holder} other {the seller}} yet.",
+        "hidden": "{hidden, plural, one {# entry} other {# entries}} hidden by moderation.",
+        "checks": "Automatic checks: {passed} passed, {failed} not passed, {open} with no result.",
+        "checks_none": "The automatic checks have not run yet."
+      },
+      "plain": {
+        "title": "Plain reading",
+        "note": "This side's own words with unified spellings (Derja, Arabizi): not a translation.",
+        "terms": "From the glossary:"
       }
     }
   },
@@ -10658,11 +10763,13 @@
         "active": "Active",
         "score_weight": "Weight in the score",
         "claimant_credibility_penalty": "Credibility the claimant loses",
-        "claimant_strike": "Strike for the claimant"
+        "claimant_strike": "Strike for the claimant",
+        "name": "Name",
+        "descriptions": "Descriptions"
       },
       "recompute": "Recompute scores",
-      "noAppLabel": "No label in the app yet: the description is shown.",
-      "descriptionHint": "What members read when they pick this type.",
+      "noAppLabel": "No name in this language yet: the code is shown.",
+      "descriptionHint": "What members read when they pick this type, in the three languages.",
       "directions": {
         "buyer_to_seller": "Buyer → store",
         "seller_to_buyer": "Store → buyer",
@@ -10686,10 +10793,11 @@
       "activeTypeHint": "offered for new claims.",
       "inactiveTypeHint": "hidden from new claims; older ones keep it.",
       "problems": {
-        "description": "description to write",
+        "description": "description to write in the three languages",
         "evidence": "at least one evidence group",
         "weight": "weight out of bounds",
-        "window": "time to answer out of bounds"
+        "window": "time to answer out of bounds",
+        "name": "name to write in the three languages"
       },
       "create": "Create",
       "save": "Save",
@@ -10720,7 +10828,16 @@
         "both_parties": "both parties",
         "moderator": "a moderator",
         "system": "the system"
-      }
+      },
+      "wordsHint": "The short name and the description the pages show, in the three languages.",
+      "langs": {
+        "fr": "French",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "nameIn": "Name ({language})",
+      "descriptionIn": "Description ({language})",
+      "namePlaceholder": "Short name"
     },
     "carriers": {
       "factsK": "What everyone sees",
@@ -11134,6 +11251,22 @@
         "listTitle": "Examples taught by the team",
         "empty": "No example added for this model.",
         "by": "Added by"
+      },
+      "note": {
+        "withEvent": "{event} · {note}",
+        "codes": {
+          "first_version": "First version: active straight away.",
+          "activated": "Activated: macro-F1 {new} against {old} for v{v}.",
+          "kept_inactive": "Kept inactive: macro-F1 {new}, below the {old} of v{v}.",
+          "no_new_data": "Nothing new since the active version: no version trained.",
+          "already_active": "A version is already active: no version trained."
+        },
+        "events": {
+          "first_use": "First use",
+          "nightly": "Nightly training",
+          "dashboard": "Started from this page",
+          "command_line": "Started from the command line"
+        }
       }
     },
     "overview": {
@@ -11428,6 +11561,10 @@
           "title": "Background jobs stuck",
           "fact": "{jobs} background jobs have not started, the oldest for {minutes} min: is the worker running?"
         }
+      },
+      "hint": "Lead",
+      "hints": {
+        "worker_not_running": "Is the background-job service (the \"worker\") running? It starts with the command below."
       }
     },
     "glossary": {

@@ -265,6 +265,51 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     photos: first add a photo to a product in Ma boutique › Produits, then search with that same picture) and "Suivies"; the right column (my questions, seen
     lately); an order's "La boutique" card with three facts; Mes litiges › "Suivis".
 
+## Moderator scenes
+The moderators' morning (`backend/app/demo/moderation.py`): every queue of `/moderation/<section>` holds a few
+items. Sign in as `moderator` (20 400 100) unless a line says `admin` (20 400 300) or `moderator2`. The seed's
+cheat sheet lists the ids under "Moderator scene M…". Invented stores and people; facts only.
+
+- **M1 Réclamations** (`/moderation/claims`, "Les miennes"): two claims you already opened: Sport Zone sent 41
+  instead of 43; Bijoux Lina's bracelet, where the buyer hid her address and number herself before sending.
+- **M2 A receipt seen before**: hamza.t's two claims (Bijoux Lina, Sport Zone) carry the D17 receipt D17-88412 that
+  another account sent earlier: the claim says the file was already used.
+- **M3 Evidence asked**: two claims wait for the buyer's extra file (the listing, the conversation).
+- **M4 Both sides answered** (stage "disputed"): Tech Monastir (battery 71 % against 92 %) and Atelier Bois Sousse
+  (a cracked leg, the ColisExpress slip): record the outcome with a written reason.
+- **M5 Tickets** (`/moderation/tickets`): T-2052 (a ColisExpress agent asked 5 DT more), T-2053 (a post reported as
+  an accusation), T-2049 (yours, answered), T-2047 (moderator2's), T-2054 (M17), T-2055 (M16).
+- **M6 Top tiers to confirm** (`/moderation/stores?part=tiers`): Gadget House and Sport Zone have two independent
+  reviewed claims each, unanswered.
+- **M7 Appeals** (`/moderation/appeals`): Karim appeals moderator2's outcome on Dar Rayhana's cream; hamza.t
+  appeals his filing suspension. You decide them (never the moderator who decided first).
+- **M8 An account with sanctions** (`/moderation/users`): hamza.t, a lookup suspension lifted the next day and an
+  active filing suspension.
+- **M9 Stores to verify** (`/moderation/stores`): Gadget House's bio shows its code; Bijoux Lina's shows another one.
+- **M10 Community** (`/moderation/community`): a post about Gadget House reported as an accusation (T-2053 and a
+  member); a comment "earn money from home" hidden by three members' reports.
+- **M11 Community proposals** (as `admin`, `/moderation/community?part=proposals`): three new communities proposed.
+- **M12 Marché** (`/moderation/market`): Mode Sfax's answer asking to be paid first, a comment pushing to another
+  page, Tech Monastir's phone sheet questioned by two buyers; two Dar Rayhana products of sensitive categories.
+- **M13 Reviews** (`/moderation/reviews`): two ratings proved by a receipt, two review photos.
+- **M14 AI** (`/moderation/ai`): three Derja words the AI proposed (fasa5li, mfakka, mcha9ga), the watcher's alerts.
+- **M15 System** (as `admin`, `/moderation/system?part=jobs`): a job that failed five times (retry it), a parked
+  job; `?part=audit`: every staff action above.
+- **M16 Free a deleted account's number**: Rania S. deleted her account 10 days ago; her number 21 840 220 is
+  refused at sign-up ("Ce numéro appartenait à un compte supprimé"). Salma's ticket T-2055: her operator gave her
+  that number. Open the account (`admin`: "Trouver un compte" with the number; `moderator`: the id from the cheat
+  sheet) → "Libérer" → a ready reason ("Numéro réattribué") → "Libérer le numéro". The number can now sign up
+  (`/sign-up` with 21 840 220, the code is in the backend log) as a new account; the old one stays deleted, and
+  what was reported about the number stays with the number.
+- **M17 Remove a message of an order**: ticket T-2054. Olfa G. ordered Mode Sfax's jean jacket on the Marché; once
+  the order was confirmed, the store wrote in the order's conversation "payez d'avance 20 DT par D17 … sinon nous
+  l'annulons" (she read it with the warning "demande un paiement avant la livraison"; nothing was blocked). Open the
+  ticket: "La conversation visée", the "message visé" → "Retirer" → a written reason. Both sides now read "retiré
+  par un modérateur"; the team still reads the text, and the reason is in the log.
+- **M18 A person's name on a screenshot**: Karim's Sport Zone claim (M1). The store's answer says "Bonjour Karim":
+  the AI module proposed a zone "Nom" (source "IA") on that line. In `/moderation/evidence`, open the chat →
+  "Masquer" (or "Laisser visible"); the file is published only once every zone is decided.
+
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.
 - A setting changed but nothing moved: `POST /admin/scores/recompute-all`.

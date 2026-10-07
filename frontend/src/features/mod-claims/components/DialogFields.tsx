@@ -121,6 +121,11 @@ export function ClassifyFields({
             />
             <span className="min-w-0 flex-1">
               <strong className="block">{labels.type(x.code)}</strong>
+              {labels.typeDescription(x.code) ? (
+                <span className="block text-[12px] leading-snug text-muted">
+                  {labels.typeDescription(x.code)}
+                </span>
+              ) : null}
               <Mono className="text-[11px] text-faint">{x.code}</Mono>
             </span>
             {x.code === current ? <Chip variant="neutral">{t("current")}</Chip> : null}

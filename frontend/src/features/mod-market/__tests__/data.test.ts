@@ -8,6 +8,8 @@ import {
   NAV_KEYS,
   READY_REASONS,
   REPORT_REASONS,
+  SHOWN_COMMENT_STATUSES,
+  STATUS_NOTES,
   ageHours,
   ageTone,
   caseKey,
@@ -24,6 +26,8 @@ import {
   reasonProblem,
   shares,
   shortId,
+  shownStatus,
+  statusNoteOf,
   statusOf,
   storeState,
   targetOf,
@@ -77,6 +81,29 @@ describe("decisions", () => {
   });
   it("a removed comment without open reports: restore only", () => {
     expect(ids(comment("removed", 0))).toEqual(["restore"]);
+    expect(ids({ ...comment("removed", 0), removedBy: "moderator" })).toEqual(["restore"]);
+  });
+  it("a comment its author deleted is never restored; a removal takes it over", () => {
+    const deleted = { ...comment("removed"), removedBy: "author", authorDeleted: true };
+    expect(ids(deleted)).toEqual(["dismiss", "remove"]);
+    const takenOver = { ...comment("removed", 0), removedBy: "moderator", authorDeleted: true };
+    expect(ids(takenOver)).toEqual([]);
+    expect(decisionForKey(deleted, "u")).toBeNull();
+  });
+  it("the state shown: the author's own delete is its own fact", () => {
+    expect(shownStatus({ status: "removed", removed_by: "author" })).toBe("author_deleted");
+    expect(shownStatus({ status: "removed", removed_by: "moderator" })).toBe("removed");
+    expect(shownStatus({ status: "removed", removed_by: null })).toBe("removed");
+    expect(shownStatus({ status: "published" })).toBe("published");
+    expect(statusNoteOf({ status: "visible" })).toBeNull();
+    expect(statusNoteOf({ status: "hidden" })).toBe("hidden");
+    expect(statusNoteOf({ status: "removed", removed_by: "moderator" })).toBe("removed");
+    expect(statusNoteOf({ status: "removed", removed_by: "author", author_deleted: true })).toBe(
+      "author_deleted",
+    );
+    expect(
+      statusNoteOf({ status: "removed", removed_by: "moderator", author_deleted: true }),
+    ).toBe("taken_over");
   });
   it("a reported product: dismiss, take down (never hide or remove here)", () => {
     expect(ids({ kind: "product", status: "published", openReports: 1, canDecide: true })).toEqual([
@@ -150,6 +177,11 @@ describe("words for every code", () => {
       const ready = m.ready![d.id] as Record<string, string>;
       for (const code of READY_REASONS[d.id]) expect(ready[code], `${d.id}.${code}`).toBeTruthy();
     }
+  });
+  it("every shown state and status note has words", () => {
+    for (const s of SHOWN_COMMENT_STATUSES) expect(m.status![s], s).toBeTruthy();
+    const notes = (m.case as Record<string, Record<string, string>>).statusNote!;
+    for (const n of STATUS_NOTES) expect(notes[n], n).toBeTruthy();
   });
   it("every reason, error and key has words", () => {
     for (const r of REPORT_REASONS) expect(m.reasons![r]).toBeTruthy();

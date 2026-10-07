@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import { CHECK_CODES, edgeColor } from "../data";
@@ -790,10 +791,15 @@ function ProposalRow(props: {
   );
 }
 
-/** An outcome's words (outcomes are a lookup table: a code the app doesn't know reads "other"). */
+/**
+ * An outcome's words (outcomes are a lookup table): the database's name in the page's locale,
+ * else the page's own word, else "other".
+ */
 export function useOutcomeWords(): (code: string) => string {
   const t = useTranslations("dispute.outcome");
-  return (code) => (t.has(code as never) ? t(code as never) : t("other"));
+  const lookups = useLookupWords();
+  return (code) =>
+    lookups.fromApi("outcomes", code) ?? (t.has(code as never) ? t(code as never) : t("other"));
 }
 
 export function OutcomeLabel({ code }: { code: string }) {

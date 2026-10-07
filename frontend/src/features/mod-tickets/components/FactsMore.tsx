@@ -84,6 +84,7 @@ export function HistoryFacts({ ticket, statuses }: FactsProps) {
           {ticket.history.map((h, i) => {
             const ref = statuses.find((s) => s.code === h.status);
             const last = i === ticket.history.length - 1;
+            const note = noteText(h);
             return (
               <li key={`${h.status}-${h.at}-${i}`} className="relative flex gap-2.5 pb-3 last:pb-0">
                 {last ? null : (
@@ -109,9 +110,9 @@ export function HistoryFacts({ ticket, statuses }: FactsProps) {
                       </>
                     ) : null}
                   </span>
-                  {h.note ? (
+                  {note ? (
                     <span className="mt-0.5 block [overflow-wrap:anywhere] text-faint italic">
-                      {t("note", { note: noteText(h.note) })}
+                      {t("note", { note })}
                     </span>
                   ) : null}
                 </span>

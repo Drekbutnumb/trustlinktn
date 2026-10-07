@@ -6,8 +6,65 @@ import { Button, Chip, Icon, Kbd, Mono } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { AiCheck, ClaimCase } from "../api";
-import { evidenceOrder } from "../data";
+import {
+  checkDetailCode,
+  checkValues,
+  evidenceOrder,
+  isKnown,
+  typeRouteKey,
+  type CheckWords,
+} from "../data";
 import { Cites, Code, DateText, Label, Panel, Section, useLabels } from "./bits";
+
+/**
+ * A check's result in the page's words (its `detail_code` + values), and what the type model's
+ * check adds about the external AI; null for a check stored before the codes (the API's text).
+ */
+function useCheckWords(): (check: AiCheck) => { text: string; route: string | null } | null {
+  const t = useTranslations("modClaims.ai");
+  const codes = useTranslations("modClaims.codes");
+  const format = useFormatter();
+  const labels = useLabels();
+  const words: CheckWords = {
+    date: (iso) => {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : format.dateTime(d, { dateStyle: "medium" });
+    },
+    list: (xs, type = "conjunction") => format.list(xs, { type }),
+    money: (amount, currency) => {
+      const n = Number(amount);
+      if (!Number.isFinite(n)) return currency ? `${amount} ${currency}` : amount;
+      return currency && /^[A-Z]{3}$/.test(currency)
+        ? format.number(n, { style: "currency", currency })
+        : format.number(n);
+    },
+    kind: (code) => labels.kind(code),
+    type: (code) => labels.type(code) ?? code,
+    sanction: (code) =>
+      isKnown("sanctions", code)
+        ? codes(`sanctions.${code}` as "sanctions.account_suspended")
+        : code,
+    problem: (code, values) => t(`problems.${code}` as "problems.strikes", values),
+  };
+  return (check) => {
+    const known = checkDetailCode(check);
+    if (!known) return null;
+    const values = checkValues(check.detail_params, words);
+    const text = t(
+      `details.${known.check}.${known.detail}` as "details.type_confident.model_reads",
+      values,
+    );
+    const route = typeRouteKey(check.detail_params);
+    return {
+      text,
+      route: route
+        ? t(`typeRoute.${route.key}` as "typeRoute.teacherReads", {
+            type: route.type ? words.type(route.type) : "",
+          })
+        : null,
+    };
+  };
+}
 
 /** A check's state: passed, not passed, could not run (null). */
 function CheckMark({ passed }: { passed: boolean | null }) {
@@ -48,8 +105,12 @@ export function AiPart({
   const t = useTranslations("modClaims");
   const format = useFormatter();
   const labels = useLabels();
+  const wordOf = useCheckWords();
   const ai = c.ai_checks;
   const order = evidenceOrder(c);
+  // Why the fast-track left the claim (fasttrack.py reasons) and the router's reason: the API's
+  // own texts (English), kept for the curious under the checks.
+  const notes = ai ? [...ai.reasons, ...(ai.route?.reason ? [ai.route.reason] : [])] : [];
   const counts = ai
     ? {
         passed: ai.checks.filter((x) => x.passed === true).length,
@@ -99,7 +160,7 @@ export function AiPart({
             </dl>
             <ul className="m-0 mt-3 flex list-none flex-col p-0" data-testid="mod-claim-ai-checks">
               {ai.checks.map((check) => (
-                <CheckRow key={check.code} check={check} files={order} />
+                <CheckRow key={check.code} check={check} files={order} words={wordOf(check)} />
               ))}
             </ul>
             {ai.type_suggestion ? (
@@ -190,23 +251,18 @@ export function AiPart({
                 </dd>
               </div>
             </dl>
-            <details className="mt-3 text-[12px]" data-testid="mod-claim-ai-notes">
-              <summary className="cursor-pointer font-bold text-muted">{t("ai.notes")}</summary>
-              <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
-                {ai.checks.map((check) => (
-                  <li key={check.code}>
-                    <Mono className="text-[11px] text-muted">
-                      {check.code}: {check.detail}
-                    </Mono>
-                  </li>
-                ))}
-                {[...ai.reasons, ...(ai.route?.reason ? [ai.route.reason] : [])].map((r, i) => (
-                  <li key={i}>
-                    <Mono className="text-[11px] text-muted">{r}</Mono>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            {notes.length ? (
+              <details className="mt-3 text-[12px]" data-testid="mod-claim-ai-notes">
+                <summary className="cursor-pointer font-bold text-muted">{t("ai.notes")}</summary>
+                <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
+                  {notes.map((r, i) => (
+                    <li key={i}>
+                      <Mono className="text-[11px] text-muted">{r}</Mono>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </>
         )}
       </Panel>
@@ -214,14 +270,26 @@ export function AiPart({
   );
 }
 
-/** One check: its state, what it looks at, its weight, the evidence it cites (P1, P2...). */
-function CheckRow({ check, files }: { check: AiCheck; files: string[] }) {
+/**
+ * One check: its state, what it looks at, its weight, what it found (in the page's words, or the
+ * API's text marked as such for a check stored before the codes), the evidence it cites (P1...).
+ */
+function CheckRow({
+  check,
+  files,
+  words,
+}: {
+  check: AiCheck;
+  files: string[];
+  words: { text: string; route: string | null } | null;
+}) {
   const t = useTranslations("modClaims.ai");
   return (
     <li
       className="flex gap-2.5 border-b border-line2 py-2 last:border-b-0"
       data-testid="mod-claim-ai-check"
       data-code={check.code}
+      data-detail={check.detail_code ?? undefined}
     >
       <CheckMark passed={check.passed} />
       <div className="min-w-0 flex-1">
@@ -231,6 +299,19 @@ function CheckRow({ check, files }: { check: AiCheck; files: string[] }) {
           </strong>
           <Mono className="text-[10.5px] text-faint">{t("weight", { n: check.weight })}</Mono>
         </p>
+        {words ? (
+          <p className="m-0 mt-0.5 text-[12.5px] text-muted" data-testid="mod-claim-ai-detail">
+            {words.text}
+            {words.route ? <span className="block">{words.route}</span> : null}
+          </p>
+        ) : check.detail ? (
+          <p className="m-0 mt-0.5 text-[12px] text-muted" data-testid="mod-claim-ai-detail">
+            <span className="me-1.5 font-mono text-[10px] tracking-[0.08em] uppercase">
+              {t("apiText")}
+            </span>
+            <span lang="en">{check.detail}</span>
+          </p>
+        ) : null}
         {check.evidence_ids.length ? (
           <p className="m-0 mt-1">
             <Cites

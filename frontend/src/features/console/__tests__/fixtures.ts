@@ -190,6 +190,12 @@ export const REFERENCE: Reference = {
     {
       code: "different_product",
       description: "Received a completely different product than listed",
+      name: { fr: "Produit différent", ar: "منتج مختلف", en: "Different product" },
+      descriptions: {
+        fr: "Produit reçu complètement différent de celui de l'annonce",
+        ar: "وصل منتج مختلف تمامًا عن المعروض في الإعلان",
+        en: "Received a completely different product than listed",
+      },
       direction: "buyer_to_seller",
       required_evidence: [],
       reporter_roles: null,
@@ -198,6 +204,8 @@ export const REFERENCE: Reference = {
     {
       code: "custom_type",
       description: "A type added by an admin",
+      name: { fr: "Type ajouté", ar: "نوع مضاف", en: "Added type" },
+      descriptions: { fr: null, ar: null, en: "A type added by an admin" },
       direction: "buyer_to_seller",
       required_evidence: [],
       reporter_roles: null,
@@ -211,6 +219,12 @@ export const REFERENCE: Reference = {
     {
       code: "refunded",
       description: "Resolved: refunded",
+      name: { fr: "Remboursement", ar: "استرجاع المبلغ", en: "Refund" },
+      descriptions: {
+        fr: "Résolu : remboursé",
+        ar: "سُوّي: استُرجع المبلغ",
+        en: "Resolved: refunded",
+      },
       category: "resolved",
       set_by: "both_parties",
       applies_to: "all",
@@ -218,6 +232,8 @@ export const REFERENCE: Reference = {
     {
       code: "custom_outcome",
       description: "An admin outcome",
+      name: { fr: "Issue ajoutée", ar: "نتيجة مضافة", en: "Added outcome" },
+      descriptions: { fr: null, ar: null, en: "An admin outcome" },
       category: "moderator",
       set_by: "moderator",
       applies_to: "all",
@@ -226,6 +242,17 @@ export const REFERENCE: Reference = {
   payment_methods: [],
   label_words: [],
   limits: { default_response_window_days: 14 },
+  names: {
+    claim_types: {
+      different_product: { fr: "Produit différent", ar: "منتج مختلف", en: "Different product" },
+      custom_type: { fr: "Type ajouté", ar: "نوع مضاف", en: "Added type" },
+    },
+    claim_outcomes: {
+      refunded: { fr: "Remboursement", ar: "استرجاع المبلغ", en: "Refund" },
+      custom_outcome: { fr: "Issue ajoutée", ar: "نتيجة مضافة", en: "Added outcome" },
+    },
+    evidence_kinds: {},
+  },
 };
 
 /** The wording hard rule, checked on rendered text (mirrors e2e/fixtures.ts). */

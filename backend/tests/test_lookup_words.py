@@ -1,0 +1,78 @@
+"""The words of the lookup rows (claim types, outcomes, evidence kinds) in fr / ar / en."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from app.core.errors import ValidationFailedError
+from app.services.lookup_words import (
+    apply_words,
+    descriptions_of,
+    merge_legacy_description,
+    names_of,
+    words_input,
+)
+
+
+def row(**words):
+    base = dict.fromkeys(
+        ("name_fr", "name_ar", "name_en", "description", "description_fr", "description_ar")
+    )
+    return SimpleNamespace(**{**base, **words})
+
+
+def test_english_description_is_the_description_column():
+    r = row(name_fr="Colis perdu", description="Parcel lost", description_ar="طرد مفقود")
+    assert names_of(r) == {"fr": "Colis perdu", "ar": None, "en": None}
+    assert descriptions_of(r) == {"fr": None, "ar": "طرد مفقود", "en": "Parcel lost"}
+
+
+def test_older_description_field_is_english_unless_descriptions_en_is_sent():
+    assert merge_legacy_description(None, None) is None
+    assert merge_legacy_description(None, "Lost") == {"en": "Lost"}
+    assert merge_legacy_description({"fr": "Perdu"}, "Lost") == {"fr": "Perdu", "en": "Lost"}
+    assert merge_legacy_description({"en": "Parcel lost"}, "Lost") == {"en": "Parcel lost"}
+
+
+def test_words_input_takes_the_words_out_of_the_body():
+    data = {"name": {"fr": "A"}, "description": "B", "weight": 1.0}
+    name, descriptions = words_input(data)
+    assert (name, descriptions, data) == ({"fr": "A"}, {"en": "B"}, {"weight": 1.0})
+
+
+def test_apply_changes_only_the_languages_given_and_trims():
+    r = row(name_fr="Ancien", name_ar="قديم", name_en="Old", description="Old one")
+    changes = apply_words(r, {"fr": "  Nouveau ", "ar": None}, {"en": "New one"}, creating=False)
+    assert changes == {"name_fr": "Nouveau", "description": "New one"}
+    assert (r.name_fr, r.name_ar, r.name_en, r.description) == (
+        "Nouveau",
+        "قديم",
+        "Old",
+        "New one",
+    )
+    # The same text again changes nothing.
+    assert apply_words(r, {"fr": "Nouveau"}, None, creating=False) == {}
+
+
+def test_blank_word_is_refused():
+    with pytest.raises(ValidationFailedError) as e:
+        apply_words(row(), {"ar": "   "}, None, creating=False)
+    assert e.value.code == "invalid_input" and "name.ar" in str(e.value)
+
+
+def test_new_row_needs_every_language():
+    with pytest.raises(ValidationFailedError) as e:
+        apply_words(
+            row(), {"fr": "Message vocal", "en": "Voice note"}, {"en": "Voice"}, creating=True
+        )
+    message = str(e.value)
+    assert "name.ar" in message and "descriptions.fr" in message
+    assert "name.fr" not in message and "descriptions.en" not in message
+    r = row()
+    apply_words(
+        r,
+        {"fr": "Message vocal", "ar": "رسالة صوتية", "en": "Voice note"},
+        {"fr": "Vocal", "ar": "صوتية", "en": "Voice"},
+        creating=True,
+    )
+    assert descriptions_of(r) == {"fr": "Vocal", "ar": "صوتية", "en": "Voice"}

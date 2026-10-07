@@ -12,6 +12,7 @@ import { ApiError, lookupStore, type components } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { uploadEvidence } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { parseTunisianPhone } from "@/lib/scan";
 import { cn } from "@/lib/utils";
@@ -673,7 +674,9 @@ function Step({
   );
 }
 
+/** A claim type's name in the page's locale (the database's words, src/lib/lookups). */
 function TypeLabel({ code }: { code: string }) {
   const t = useTranslations("claimTypes");
-  return <>{t.has(code as never) ? t(code as never) : t("other")}</>;
+  const lookups = useLookupWords();
+  return <>{lookups.type(code) ?? t("other")}</>;
 }
