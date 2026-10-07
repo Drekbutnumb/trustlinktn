@@ -6538,7 +6538,8 @@
       "failed": "The answer could not be sent.",
       "contextAria": "The context",
       "productK": "The product",
-      "orderK": "The order"
+      "orderK": "The order",
+      "closed": "This thread is closed: it can no longer be answered."
     }
   }
 }

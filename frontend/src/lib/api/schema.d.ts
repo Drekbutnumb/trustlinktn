@@ -7672,6 +7672,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/store/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's inbox
+         * @description The verified store owner. One list of what buyers say to the store: its order conversations
+         *     and private questions, the public questions and comments under its products (not its own words,
+         *     not from accounts it hides), and its published reviews. Waiting threads first (the last word is
+         *     not the store's and it can still be answered), then the newest activity first. `filter`: `all`,
+         *     `todo` (waiting), `order`, `question` (questions and comments, public or private), `review`;
+         *     `counts` give every filter whatever is on. `who` is a nickname, never a phone; a private
+         *     question has none. `excerpt` is the last word, numbers masked. `limit`: `store_inbox_page_size`
+         *     by default, `store_inbox_page_max` at most.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`.
+         */
+        get: operations["getMyStoreInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/inbox/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One thread of my store's inbox
+         * @description The verified store owner. One thread by its `key` (`conversation:<id>`, `comment:<id>` or
+         *     `review:<id>`, as the list gives it): its messages oldest first (a conversation's newest
+         *     `store_inbox_thread_messages`, `truncated` says there were more), and the context: the product
+         *     (name, price, photo) and the order slip (never the buyer's phone or address). `can_answer` and
+         *     `blocked_code` say whether the store can answer now (`conversation_closed`, `already_replied`,
+         *     `product_not_found`). Opening a thread does not mark a conversation read: use
+         *     `POST /me/conversations/{id}/read` with `refs.conversation_id`.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found` (a key that is not one,
+         *     or a thread that is not in this store's inbox).
+         */
+        get: operations["getMyStoreInboxThread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/inbox/{key}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a thread of my store's inbox
+         * @description The verified store owner. Answers where the thread lives, with that place's own rules: a
+         *     message in the conversation (private: only the store and the buyer), the store's reply under
+         *     the comment or question (public), the store's one answer under the review (public). Returns
+         *     the thread as it stands.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`, `409
+         *     conversation_closed`, `409 already_replied` (a review is answered once), `404
+         *     product_not_found` (the product is not on the Marché now), `422 empty_message` /
+         *     `invalid_body` / `accusation_not_allowed` / `phone_number_not_allowed` (the text rules of the
+         *     place; a conversation masks a number instead), `429 rate_limited`.
+         */
+        post: operations["answerMyStoreInboxThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/inbox/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose an answer to a thread of my store's inbox
+         * @description The verified store owner. A proposed answer to the last thing the buyer wrote, never sent by
+         *     itself and never written anywhere: the store's own FAQ line or ready reply that shares the most
+         *     words with it (Derja and Arabizi words read like the Marché search), or for a delivery question
+         *     ("livraison", a governorate with "combien") a sentence from the store's zones and fees ("La
+         *     livraison à Gabès coûte 8 DT et prend 2 jours. Vous payez au livreur."), or, when an AI provider
+         *     answers, its text (`engine: external`). `text` is null when there is nothing to propose.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`.
+         */
+        post: operations["draftMyStoreInboxAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/disputes": {
         parameters: {
             query?: never;
@@ -16282,6 +16396,315 @@ export interface components {
             /** Matches */
             matches: components["schemas"]["MatchOut"][];
             web_search: components["schemas"]["WebLinksOut"] | null;
+        };
+        /** InboxAnswerIn */
+        InboxAnswerIn: {
+            /**
+             * Text
+             * @description checked by the rules of its source
+             */
+            text: string;
+        };
+        /**
+         * InboxCountsOut
+         * @description How many threads each filter holds, whatever filter is on.
+         */
+        InboxCountsOut: {
+            /** All */
+            all: number;
+            /**
+             * Todo
+             * @description waiting for the store's answer
+             */
+            todo: number;
+            /** Order */
+            order: number;
+            /**
+             * Question
+             * @description questions and comments, public or private
+             */
+            question: number;
+            /** Review */
+            review: number;
+        };
+        /**
+         * InboxDraftOut
+         * @description A proposed answer. The store reads it, edits it and sends it with `POST .../answer`: nothing
+         *     is ever sent by itself.
+         */
+        InboxDraftOut: {
+            /**
+             * Text
+             * @description null: nothing to propose
+             */
+            text: string | null;
+            /** Source */
+            source: ("ready_reply" | "faq" | "delivery" | "ai") | null;
+            /**
+             * Engine
+             * @description `external`: an AI provider wrote it; `internal`: the store's own words and delivery zones, no provider needed
+             * @enum {string}
+             */
+            engine: "internal" | "external";
+        };
+        /** InboxItemOut */
+        InboxItemOut: {
+            /**
+             * Key
+             * @description `conversation:<id>`, `comment:<id>` or `review:<id>`
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "order" | "question" | "comment" | "review";
+            /**
+             * Who
+             * @description a nickname, never a phone: the buyer of an order, the author of a public question or comment, the buyer of a reviewed order; null for a private question (anonymous for the store) and a review without an order
+             */
+            who: string | null;
+            /**
+             * At
+             * Format: date-time
+             * @description the last activity of the thread
+             */
+            at: string;
+            /**
+             * Excerpt
+             * @description the last word of the thread, numbers masked, at most `store_inbox_excerpt_chars` characters (empty: a photo, or a text withheld)
+             */
+            excerpt: string;
+            /**
+             * Last Side
+             * @description who wrote the last word (null: nothing yet)
+             */
+            last_side: ("buyer" | "store") | null;
+            /**
+             * Photo
+             * @description the last message is a photo (conversations)
+             */
+            photo: boolean;
+            /**
+             * Waiting
+             * @description the last word is not the store's and the thread can still be answered
+             */
+            waiting: boolean;
+            /**
+             * Title
+             * @description what it is about: the order reference for an order, else the product's name
+             */
+            title: string | null;
+            /**
+             * Public
+             * @description the answer is public (a question, a comment, a review)
+             */
+            public: boolean;
+            /**
+             * Stars
+             * @description a review's mark, 1 to 5
+             */
+            stars?: number | null;
+            refs: components["schemas"]["InboxRefsOut"];
+        };
+        /** InboxMessageOut */
+        InboxMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buyer" | "store";
+            /**
+             * Mine
+             * @description the store wrote it
+             */
+            mine: boolean;
+            /**
+             * Who
+             * @description a nickname for a buyer's word when one may be shown
+             */
+            who: string | null;
+            /**
+             * Text
+             * @description null: no text (a photo only, a review without words, a message a moderator removed, or a text withheld because it holds a label word)
+             */
+            text: string | null;
+            photo?: components["schemas"]["PhotoOut"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Masked
+             * @description a phone number was masked in it
+             */
+            masked: boolean;
+            /**
+             * Pay First
+             * @description a store's word that asks to be paid before delivery
+             */
+            pay_first: boolean;
+            /**
+             * Removed
+             * @description a moderator removed it (after a report)
+             */
+            removed: boolean;
+            /**
+             * Hidden
+             * @description the text is withheld (a label word)
+             */
+            hidden: boolean;
+        };
+        /** InboxPageOut */
+        InboxPageOut: {
+            counts: components["schemas"]["InboxCountsOut"];
+            /**
+             * Items
+             * @description waiting threads first, then the newest activity first
+             */
+            items: components["schemas"]["InboxItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * InboxRefsOut
+         * @description Where the thread lives, so the app can open the order, the product or the conversation.
+         */
+        InboxRefsOut: {
+            /**
+             * Conversation Id
+             * @description an order conversation or a private question (messaging)
+             */
+            conversation_id?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Reference */
+            order_reference?: string | null;
+            /**
+             * Product Id
+             * @description the product asked about, or the first line of the order
+             */
+            product_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /**
+             * Comment Id
+             * @description a public question or comment under a product
+             */
+            comment_id?: string | null;
+            /**
+             * Rating Id
+             * @description a published review
+             */
+            rating_id?: string | null;
+        };
+        /** InboxReviewOut */
+        InboxReviewOut: {
+            /** Stars */
+            stars: number;
+            /**
+             * As Described
+             * @description the buyer's "comme annoncé ?"; null: older
+             */
+            as_described: boolean | null;
+            /**
+             * Photos
+             * @description only the photos a moderator checked
+             */
+            photos: components["schemas"]["ReviewPhotoOut"][];
+            /** Useful Count */
+            useful_count: number;
+        };
+        /** InboxThreadOut */
+        InboxThreadOut: {
+            /**
+             * Key
+             * @description `conversation:<id>`, `comment:<id>` or `review:<id>`
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "order" | "question" | "comment" | "review";
+            /**
+             * Who
+             * @description a nickname, never a phone: the buyer of an order, the author of a public question or comment, the buyer of a reviewed order; null for a private question (anonymous for the store) and a review without an order
+             */
+            who: string | null;
+            /**
+             * At
+             * Format: date-time
+             * @description the last activity of the thread
+             */
+            at: string;
+            /**
+             * Excerpt
+             * @description the last word of the thread, numbers masked, at most `store_inbox_excerpt_chars` characters (empty: a photo, or a text withheld)
+             */
+            excerpt: string;
+            /**
+             * Last Side
+             * @description who wrote the last word (null: nothing yet)
+             */
+            last_side: ("buyer" | "store") | null;
+            /**
+             * Photo
+             * @description the last message is a photo (conversations)
+             */
+            photo: boolean;
+            /**
+             * Waiting
+             * @description the last word is not the store's and the thread can still be answered
+             */
+            waiting: boolean;
+            /**
+             * Title
+             * @description what it is about: the order reference for an order, else the product's name
+             */
+            title: string | null;
+            /**
+             * Public
+             * @description the answer is public (a question, a comment, a review)
+             */
+            public: boolean;
+            /**
+             * Stars
+             * @description a review's mark, 1 to 5
+             */
+            stars?: number | null;
+            refs: components["schemas"]["InboxRefsOut"];
+            /**
+             * Messages
+             * @description oldest first
+             */
+            messages: components["schemas"]["InboxMessageOut"][];
+            /**
+             * Truncated
+             * @description older messages were left out (`store_inbox_thread_messages`)
+             */
+            truncated: boolean;
+            product: components["schemas"]["ConversationProductOut"] | null;
+            order: components["schemas"]["ConversationOrderOut"] | null;
+            review: components["schemas"]["InboxReviewOut"] | null;
+            /** Can Answer */
+            can_answer: boolean;
+            /**
+             * Blocked Code
+             * @description why it cannot be answered now: `conversation_closed`, `already_replied`, `product_not_found` (the product is not on the Marché now)
+             */
+            blocked_code: string | null;
+            /**
+             * Closes At
+             * @description when an order conversation closes
+             */
+            closes_at: string | null;
         };
         /** InfoOut */
         InfoOut: {
@@ -42393,6 +42816,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleasesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreInbox: {
+        parameters: {
+            query?: {
+                filter?: "all" | "todo" | "order" | "question" | "review";
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPageOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreInboxThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxThreadOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    answerMyStoreInboxThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxThreadOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    draftMyStoreInboxAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDraftOut"];
                 };
             };
             /** @description Error: see `error.code` */

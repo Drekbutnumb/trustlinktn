@@ -152,3 +152,23 @@ test("the store page's reviews: as drawn, filtered, with their useful votes", as
   await expect(page.getByTestId("store-buyers")).toContainText("pas comme annoncé");
   await expect(page.getByTestId("review-useful").first()).toBeVisible();
 });
+
+test("Ma boutique › Messages: one inbox, a thread, a proposed answer", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/inbox");
+  await expect(page.getByTestId("store-inbox")).toBeVisible();
+  await page.getByTestId("inbox-filter-question").click();
+  await page.getByTestId("inbox-item").first().click();
+  await expect(page.getByTestId("inbox-thread")).toContainText(/public|privé/);
+  await page.getByTestId("inbox-draft").click();
+  // a proposal fills the box, or the page says there is none: nothing is sent by itself
+  await expect(
+    page.getByTestId("inbox-answer").or(page.getByText("Pas de proposition")),
+  ).toBeVisible();
+  const text = (await page.getByTestId("store-inbox").innerText()).toLowerCase();
+  expect(text).not.toMatch(/arnaqu|escroc|fraude|\+216 ?\d{2}/);
+});

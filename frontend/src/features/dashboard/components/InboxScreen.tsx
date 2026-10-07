@@ -55,7 +55,12 @@ function InboxTab() {
         setInbox(r);
         setOpen((k) => (k && r.items.some((i) => i.key === k) ? k : (r.items[0]?.key ?? null)));
       },
-      () => setInbox({ counts: {} as Inbox["counts"], items: [], next_cursor: null }),
+      () =>
+        setInbox({
+          counts: { all: 0, todo: 0, order: 0, question: 0, review: 0 },
+          items: [],
+          next_cursor: null,
+        }),
     );
     return () => c.abort();
   }, [filter, round]);
@@ -210,9 +215,8 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
     setBusy(true);
     setNote(null);
     try {
-      await answerInbox(itemKey, text.trim());
+      setThread(await answerInbox(itemKey, text.trim()));
       setText("");
-      await load();
       onAnswered();
     } catch (e) {
       setNote(
@@ -228,7 +232,9 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
     <>
       <section className="flex min-w-0 flex-col" data-testid="inbox-thread">
         <div className="border-b border-line2 px-4 py-3">
-          <p className="m-0 truncate text-[14.5px] font-bold">{thread.title}</p>
+          <p className="m-0 truncate text-[14.5px] font-bold">
+            {thread.title ?? t(`kinds.${thread.kind}`)}
+          </p>
           <p className="m-0 text-[12.5px] text-muted">
             {thread.public ? t("publicSub") : t("privateSub")}
           </p>
@@ -260,8 +266,14 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
           ))}
         </ol>
         <div className="border-t border-line2 p-3">
+          {!thread.canAnswer ? (
+            <p className="m-0 mb-2 text-[12.5px] text-muted" data-testid="inbox-closed">
+              {t("closed")}
+            </p>
+          ) : null}
           <textarea
             rows={3}
+            disabled={!thread.canAnswer}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={thread.public ? t("publicPh") : t("privatePh")}
@@ -270,7 +282,11 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
             data-testid="inbox-answer"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy || !text.trim()} onClick={() => void send()}>
+            <Button
+              size="sm"
+              disabled={busy || !text.trim() || !thread.canAnswer}
+              onClick={() => void send()}
+            >
               {thread.public ? t("sendPublic") : t("send")}
             </Button>
             <Button
@@ -325,8 +341,10 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
               {thread.order.reference}
             </Link>
             <span className="text-muted">
-              {thread.order.status_name ?? thread.order.status} ·{" "}
-              {formatDinars(thread.order.total, locale)} DT
+              {typeof thread.order.status_name === "string"
+                ? thread.order.status_name
+                : (thread.order.status_name?.[locale] ?? thread.order.status)}{" "}
+              · {formatDinars(thread.order.total, locale)} DT
             </span>
           </div>
         ) : null}

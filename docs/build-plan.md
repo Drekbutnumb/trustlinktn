@@ -181,8 +181,10 @@ FAQ proposals, reviews as drawn (form, filters, utile) on the store page and Ré
 older ratings). Checks: backend full run 2794 passed + the 2 fixed tests (9 passed in their file), ruff clean;
 `pnpm check` 1597 unit tests, exit 0; e2e on the isolated copy 166 passed, 37 skipped, 3 flaky passed on retry, the 4
 failures were test-side and pass now (27 passed in their files). Visual compare: Commandes board 39 % (data), Marché ›
-Prix 28 %, Réglages 21 %, store page 52 % (the header: cover height fixed after). **Next:** the moderator screens
-(draw first, with the user), the phone versions; open questions 55 / 65 (shop editors in Ma boutique).
+Prix 28 %, Réglages 21 %, store page 52 % (the header: cover height fixed after). **Then the same night:** part J (one inbox in Ma boutique › Messages, `/dashboard/inbox`, DSH-3) and part K (the
+proposed delivery day, the store sets the expected day), the set-up's editors in place (OQ 55 / 65), settings rows
+(motion, per-channel switches, SMS code), the saved page grid / list, the store cover. **Next:** the moderator screens
+(draw first, with the user), the phone versions.
 
 **2026-10-06 — section 9b ("Ma boutique": Analyse, Audience, Marché, Veille, Stock, Sorties) done, waiting for the user's
 checkpoint.** Schema by the lead (migration 0040), backend by two Sonnet helpers, the screens by the lead, each compared

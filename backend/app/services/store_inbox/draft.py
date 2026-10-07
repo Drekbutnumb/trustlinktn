@@ -40,7 +40,7 @@ from app.models.messaging import ReadyReply
 from app.models.stores import Governorate, StoreDelivery, StoreDetails
 from app.models.users import User
 from app.services.ai import prompts as ai_prompts
-from app.services.ai.derja import _AR_PREFIXES, base_normalize  # the clitics Arabic words carry
+from app.services.ai.derja import _AR_PREFIXES, base_normalize
 from app.services.community.filters import find_label_words
 from app.services.conversations.guards import mask_numbers
 from app.services.conversations.ready_replies import default_replies
@@ -51,7 +51,8 @@ from app.services.store_details import StoreFieldError
 from app.services.store_inbox.thread import Loaded
 
 TEMPLATES = Path(__file__).parent / "data" / "draft_templates.json"
-LANGUAGES = ("fr", "ar", "en")
+# the clitics an Arabic word carries ("لقابس" is "to Gabès"): the glossary's, and lam and feh
+CLITICS = (*_AR_PREFIXES, "ل", "ف")
 _VARIABLE = re.compile(r"\{[^{}]*\}")
 FACTS_FAQ_LINES = 8  # how many FAQ lines the AI is shown
 
@@ -121,13 +122,24 @@ def delivery_sentence(
     return f"{t['head'][lang]}{where}{middle}.{t['tail'][lang]}"
 
 
+def draft_language(question: str, owner: str) -> str:
+    """The language of a draft: Arabic when the buyer wrote in Arabic letters, else the store
+    owner's own (French or English; French when the owner reads Arabic and the buyer wrote Latin
+    letters, as Derja in Arabizi or French)."""
+    arabic = sum(1 for c in question if "؀" <= c <= "ۿ")
+    latin = sum(1 for c in question if c.isascii() and c.isalpha())
+    if arabic > latin:
+        return "ar"
+    return owner if owner in ("fr", "en") else "fr"
+
+
 def question_tokens(text: str) -> list[str]:
     """The words of a question as the search reads them, plus each Arabic word without its clitic
     ("لقابس" also gives "قابس")."""
     tokens = base_normalize(text).split()
     extra = []
     for token in tokens:
-        for prefix in _AR_PREFIXES:
+        for prefix in CLITICS:
             if token.startswith(prefix) and len(token) > len(prefix) + 1:
                 extra.append(token[len(prefix) :])
     return [*tokens, *extra]
@@ -159,7 +171,7 @@ class DraftService:
         if not question:
             return none
         thread = loaded.thread
-        lang = user.language if user.language in LANGUAGES else "fr"
+        lang = draft_language(question, user.language)
         tokens = question_tokens(question)
 
         governorate = await self._governorate(tokens)

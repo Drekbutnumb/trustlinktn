@@ -144,4 +144,3 @@ async def make_other_store(session, signup, verified_stores, api, buyers: list[P
             f"review:{rating.id}",
         ],
     }
-

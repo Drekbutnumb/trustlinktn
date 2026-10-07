@@ -6538,7 +6538,8 @@
       "failed": "La réponse n'a pas pu partir.",
       "contextAria": "Le contexte",
       "productK": "Le produit",
-      "orderK": "La commande"
+      "orderK": "La commande",
+      "closed": "Ce fil est fermé : on ne peut plus y répondre."
     }
   }
 }

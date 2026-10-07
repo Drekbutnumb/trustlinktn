@@ -4,6 +4,7 @@
  * gives them; the store's own data only, never a buyer's phone or address.
  */
 import { api, unwrap } from "@/lib/api";
+import type { components } from "@/lib/api";
 
 type Named = { code: string; name: unknown };
 
@@ -458,106 +459,96 @@ export const reputationReviews = (
 
 /* ---- "Ma boutique › Messages": one inbox (DSH-3) ---- */
 
-type Raw = Record<string, unknown>;
-const rec = (v: unknown): Raw => (v && typeof v === "object" ? (v as Raw) : {});
-const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+type Schemas = components["schemas"];
 
-export interface InboxItem {
-  key: string;
-  kind: "order" | "question" | "comment" | "review";
-  who: string | null;
-  at: string;
-  excerpt: string;
-  waiting: boolean;
-  title: string;
-  public: boolean;
-  refs: { order_reference?: string | null; product_name?: string | null };
-}
-export interface Inbox {
-  counts: Record<"all" | "todo" | "order" | "question" | "review", number>;
-  items: InboxItem[];
-  next_cursor: string | null;
-}
+export type Inbox = Schemas["InboxPageOut"];
+export type InboxItem = Inbox["items"][number];
+type ThreadRaw = Schemas["InboxThreadOut"];
+
+/** One thread as the screen shows it: the messages, the context, whether it can be answered. */
 export interface InboxThread {
-  title: string;
+  title: string | null;
+  kind: ThreadRaw["kind"];
   public: boolean;
+  canAnswer: boolean;
+  blocked: string | null;
+  conversationId: string | null;
   messages: { mine: boolean; who: string | null; at: string; text: string }[];
   product: { id: string; name: string; price: string | null; photo_url: string | null } | null;
   order: {
     id: string;
     reference: string;
     status: string;
-    status_name: string | null;
+    status_name: Record<string, string> | string | null;
     total: string;
   } | null;
 }
 
-export async function getInbox(
-  query: { filter: string; cursor?: string | null },
+export function getInbox(
+  query: { filter: "all" | "todo" | "order" | "question" | "review"; cursor?: string | null },
   signal?: AbortSignal,
-): Promise<Inbox> {
-  const r = (await unwrap(
-    api.GET("/api/v1/me/store/inbox" as never, { params: { query }, signal } as never),
-  )) as Raw;
-  return r as unknown as Inbox;
+) {
+  return unwrap(api.GET("/api/v1/me/store/inbox", { params: { query }, signal }));
 }
 
-/** One thread of the inbox, read into the screen's shape (sides, texts, the context). */
-export async function getInboxThread(key: string, signal?: AbortSignal): Promise<InboxThread> {
-  const r = (await unwrap(
-    api.GET(
-      "/api/v1/me/store/inbox/{key}" as never,
-      { params: { path: { key } }, signal } as never,
-    ),
-  )) as Raw;
-  const msgs = (
-    Array.isArray(r.messages) ? r.messages : Array.isArray(r.items) ? r.items : []
-  ) as Raw[];
-  const product = rec(r.product);
-  const order = rec(r.order);
-  const photo = rec(product.photo);
+function threadOf(r: ThreadRaw): InboxThread {
+  const photo = r.product?.photo as { url?: string; thumb_url?: string | null } | null | undefined;
   return {
-    title: str(r.title) ?? "",
-    public: r.public === true,
-    messages: msgs.map((m) => ({
-      mine: m.mine === true || m.side === "store",
-      who: str(m.who) ?? str(m.nickname) ?? null,
-      at: str(m.at) ?? str(m.created_at) ?? new Date(0).toISOString(),
-      text: str(m.text) ?? str(m.body) ?? "",
-    })),
-    product: str(product.id)
+    title: r.title ?? null,
+    kind: r.kind,
+    public: r.public,
+    canAnswer: r.can_answer,
+    blocked: r.blocked_code ?? null,
+    conversationId: r.refs?.conversation_id ?? null,
+    messages: r.messages
+      .filter((m) => !m.removed && !m.hidden)
+      .map((m) => ({ mine: m.mine, who: m.who ?? null, at: m.at, text: m.text ?? "" })),
+    product: r.product
       ? {
-          id: str(product.id)!,
-          name: str(product.name) ?? "",
-          price: str(product.price),
-          photo_url: str(product.photo_url) ?? str(photo.thumb_url) ?? str(photo.url),
+          id: r.product.id,
+          name: r.product.name,
+          price: (r.product.price as string | null) ?? null,
+          photo_url: photo?.thumb_url ?? photo?.url ?? null,
         }
       : null,
-    order: str(order.id)
+    order: r.order
       ? {
-          id: str(order.id)!,
-          reference: str(order.reference) ?? "",
-          status: str(order.status) ?? "",
-          status_name:
-            typeof order.status_name === "string"
-              ? order.status_name
-              : (str(rec(order.status_name).fr) ?? null),
-          total: str(order.total) ?? "0",
+          id: r.order.id,
+          reference: r.order.reference,
+          status: r.order.status,
+          status_name: (r.order.status_name as Record<string, string> | string | null) ?? null,
+          total: String(r.order.total),
         }
       : null,
   };
 }
 
-export const answerInbox = (key: string, text: string) =>
-  unwrap(
-    api.POST(
-      "/api/v1/me/store/inbox/{key}/answer" as never,
-      { params: { path: { key } }, body: { text } } as never,
+/** One thread; an order's conversation is marked read once the store opened it. */
+export async function getInboxThread(key: string, signal?: AbortSignal): Promise<InboxThread> {
+  const r = await unwrap(
+    api.GET("/api/v1/me/store/inbox/{key}", { params: { path: { key } }, signal }),
+  );
+  const thread = threadOf(r);
+  if (thread.conversationId)
+    void api
+      .POST("/api/v1/me/conversations/{conversation_id}/read", {
+        params: { path: { conversation_id: thread.conversationId } },
+      })
+      .catch(() => undefined);
+  return thread;
+}
+
+export async function answerInbox(key: string, text: string): Promise<InboxThread> {
+  return threadOf(
+    await unwrap(
+      api.POST("/api/v1/me/store/inbox/{key}/answer", {
+        params: { path: { key } },
+        body: { text },
+      }),
     ),
   );
+}
 
 /** A proposed answer (the store's FAQ, a ready reply, its delivery fees; AI only with a key). */
-export const draftInbox = async (key: string) =>
-  (await unwrap(
-    api.POST("/api/v1/me/store/inbox/{key}/draft" as never, { params: { path: { key } } } as never),
-  )) as { text: string | null; source: string; engine: string };
+export const draftInbox = (key: string) =>
+  unwrap(api.POST("/api/v1/me/store/inbox/{key}/draft", { params: { path: { key } } }));

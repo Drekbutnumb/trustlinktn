@@ -21511,6 +21511,291 @@
     ]
    }
   },
+  "/api/v1/me/store/inbox": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "My store's inbox",
+    "description": "The verified store owner. One list of what buyers say to the store: its order conversations\nand private questions, the public questions and comments under its products (not its own words,\nnot from accounts it hides), and its published reviews. Waiting threads first (the last word is\nnot the store's and it can still be answered), then the newest activity first. `filter`: `all`,\n`todo` (waiting), `order`, `question` (questions and comments, public or private), `review`;\n`counts` give every filter whatever is on. `who` is a nickname, never a phone; a private\nquestion has none. `excerpt` is the last word, numbers masked. `limit`: `store_inbox_page_size`\nby default, `store_inbox_page_max` at most.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`.",
+    "operationId": "getMyStoreInbox",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "filter",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "todo",
+        "order",
+        "question",
+        "review"
+       ],
+       "type": "string",
+       "default": "all",
+       "title": "Filter"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 512
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 50,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxPageOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/inbox/{key}": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "One thread of my store's inbox",
+    "description": "The verified store owner. One thread by its `key` (`conversation:<id>`, `comment:<id>` or\n`review:<id>`, as the list gives it): its messages oldest first (a conversation's newest\n`store_inbox_thread_messages`, `truncated` says there were more), and the context: the product\n(name, price, photo) and the order slip (never the buyer's phone or address). `can_answer` and\n`blocked_code` say whether the store can answer now (`conversation_closed`, `already_replied`,\n`product_not_found`). Opening a thread does not mark a conversation read: use\n`POST /me/conversations/{id}/read` with `refs.conversation_id`.\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found` (a key that is not one,\nor a thread that is not in this store's inbox).",
+    "operationId": "getMyStoreInboxThread",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxThreadOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/inbox/{key}/answer": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Answer a thread of my store's inbox",
+    "description": "The verified store owner. Answers where the thread lives, with that place's own rules: a\nmessage in the conversation (private: only the store and the buyer), the store's reply under\nthe comment or question (public), the store's one answer under the review (public). Returns\nthe thread as it stands.\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`, `409\nconversation_closed`, `409 already_replied` (a review is answered once), `404\nproduct_not_found` (the product is not on the Marché now), `422 empty_message` /\n`invalid_body` / `accusation_not_allowed` / `phone_number_not_allowed` (the text rules of the\nplace; a conversation masks a number instead), `429 rate_limited`.",
+    "operationId": "answerMyStoreInboxThread",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InboxAnswerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxThreadOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/store/inbox/{key}/draft": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Propose an answer to a thread of my store's inbox",
+    "description": "The verified store owner. A proposed answer to the last thing the buyer wrote, never sent by\nitself and never written anywhere: the store's own FAQ line or ready reply that shares the most\nwords with it (Derja and Arabizi words read like the Marché search), or for a delivery question\n(\"livraison\", a governorate with \"combien\") a sentence from the store's zones and fees (\"La\nlivraison à Gabès coûte 8 DT et prend 2 jours. Vous payez au livreur.\"), or, when an AI provider\nanswers, its text (`engine: external`). `text` is null when there is nothing to propose.\n\nErrors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`.",
+    "operationId": "draftMyStoreInboxAnswer",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxDraftOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/public/disputes": {
    "get": {
     "tags": [
@@ -45899,6 +46184,678 @@
      "web_search"
     ],
     "title": "ImageOut"
+   },
+   "InboxAnswerIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4000,
+      "title": "Text",
+      "description": "checked by the rules of its source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "InboxAnswerIn"
+   },
+   "InboxCountsOut": {
+    "properties": {
+     "all": {
+      "type": "integer",
+      "title": "All"
+     },
+     "todo": {
+      "type": "integer",
+      "title": "Todo",
+      "description": "waiting for the store's answer"
+     },
+     "order": {
+      "type": "integer",
+      "title": "Order"
+     },
+     "question": {
+      "type": "integer",
+      "title": "Question",
+      "description": "questions and comments, public or private"
+     },
+     "review": {
+      "type": "integer",
+      "title": "Review"
+     }
+    },
+    "type": "object",
+    "required": [
+     "all",
+     "todo",
+     "order",
+     "question",
+     "review"
+    ],
+    "title": "InboxCountsOut",
+    "description": "How many threads each filter holds, whatever filter is on."
+   },
+   "InboxDraftOut": {
+    "properties": {
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text",
+      "description": "null: nothing to propose"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "ready_reply",
+         "faq",
+         "delivery",
+         "ai"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "engine": {
+      "type": "string",
+      "enum": [
+       "internal",
+       "external"
+      ],
+      "title": "Engine",
+      "description": "`external`: an AI provider wrote it; `internal`: the store's own words and delivery zones, no provider needed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "source",
+     "engine"
+    ],
+    "title": "InboxDraftOut",
+    "description": "A proposed answer. The store reads it, edits it and sends it with `POST .../answer`: nothing\nis ever sent by itself."
+   },
+   "InboxItemOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "`conversation:<id>`, `comment:<id>` or `review:<id>`"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "order",
+       "question",
+       "comment",
+       "review"
+      ],
+      "title": "Kind"
+     },
+     "who": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Who",
+      "description": "a nickname, never a phone: the buyer of an order, the author of a public question or comment, the buyer of a reviewed order; null for a private question (anonymous for the store) and a review without an order"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At",
+      "description": "the last activity of the thread"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt",
+      "description": "the last word of the thread, numbers masked, at most `store_inbox_excerpt_chars` characters (empty: a photo, or a text withheld)"
+     },
+     "last_side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "buyer",
+         "store"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Side",
+      "description": "who wrote the last word (null: nothing yet)"
+     },
+     "photo": {
+      "type": "boolean",
+      "title": "Photo",
+      "description": "the last message is a photo (conversations)"
+     },
+     "waiting": {
+      "type": "boolean",
+      "title": "Waiting",
+      "description": "the last word is not the store's and the thread can still be answered"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title",
+      "description": "what it is about: the order reference for an order, else the product's name"
+     },
+     "public": {
+      "type": "boolean",
+      "title": "Public",
+      "description": "the answer is public (a question, a comment, a review)"
+     },
+     "stars": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stars",
+      "description": "a review's mark, 1 to 5"
+     },
+     "refs": {
+      "$ref": "#/components/schemas/InboxRefsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "kind",
+     "who",
+     "at",
+     "excerpt",
+     "last_side",
+     "photo",
+     "waiting",
+     "title",
+     "public",
+     "refs"
+    ],
+    "title": "InboxItemOut"
+   },
+   "InboxMessageOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "store"
+      ],
+      "title": "Side"
+     },
+     "mine": {
+      "type": "boolean",
+      "title": "Mine",
+      "description": "the store wrote it"
+     },
+     "who": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Who",
+      "description": "a nickname for a buyer's word when one may be shown"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text",
+      "description": "null: no text (a photo only, a review without words, a message a moderator removed, or a text withheld because it holds a label word)"
+     },
+     "photo": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "masked": {
+      "type": "boolean",
+      "title": "Masked",
+      "description": "a phone number was masked in it"
+     },
+     "pay_first": {
+      "type": "boolean",
+      "title": "Pay First",
+      "description": "a store's word that asks to be paid before delivery"
+     },
+     "removed": {
+      "type": "boolean",
+      "title": "Removed",
+      "description": "a moderator removed it (after a report)"
+     },
+     "hidden": {
+      "type": "boolean",
+      "title": "Hidden",
+      "description": "the text is withheld (a label word)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "side",
+     "mine",
+     "who",
+     "text",
+     "at",
+     "masked",
+     "pay_first",
+     "removed",
+     "hidden"
+    ],
+    "title": "InboxMessageOut"
+   },
+   "InboxPageOut": {
+    "properties": {
+     "counts": {
+      "$ref": "#/components/schemas/InboxCountsOut"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/InboxItemOut"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "waiting threads first, then the newest activity first"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "counts",
+     "items",
+     "next_cursor"
+    ],
+    "title": "InboxPageOut"
+   },
+   "InboxRefsOut": {
+    "properties": {
+     "conversation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Id",
+      "description": "an order conversation or a private question (messaging)"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "order_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Reference"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id",
+      "description": "the product asked about, or the first line of the order"
+     },
+     "product_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name"
+     },
+     "comment_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment Id",
+      "description": "a public question or comment under a product"
+     },
+     "rating_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating Id",
+      "description": "a published review"
+     }
+    },
+    "type": "object",
+    "title": "InboxRefsOut",
+    "description": "Where the thread lives, so the app can open the order, the product or the conversation."
+   },
+   "InboxReviewOut": {
+    "properties": {
+     "stars": {
+      "type": "integer",
+      "title": "Stars"
+     },
+     "as_described": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Described",
+      "description": "the buyer's \"comme annoncé ?\"; null: older"
+     },
+     "photos": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewPhotoOut"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "only the photos a moderator checked"
+     },
+     "useful_count": {
+      "type": "integer",
+      "title": "Useful Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stars",
+     "as_described",
+     "photos",
+     "useful_count"
+    ],
+    "title": "InboxReviewOut"
+   },
+   "InboxThreadOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "`conversation:<id>`, `comment:<id>` or `review:<id>`"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "order",
+       "question",
+       "comment",
+       "review"
+      ],
+      "title": "Kind"
+     },
+     "who": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Who",
+      "description": "a nickname, never a phone: the buyer of an order, the author of a public question or comment, the buyer of a reviewed order; null for a private question (anonymous for the store) and a review without an order"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At",
+      "description": "the last activity of the thread"
+     },
+     "excerpt": {
+      "type": "string",
+      "title": "Excerpt",
+      "description": "the last word of the thread, numbers masked, at most `store_inbox_excerpt_chars` characters (empty: a photo, or a text withheld)"
+     },
+     "last_side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "buyer",
+         "store"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Side",
+      "description": "who wrote the last word (null: nothing yet)"
+     },
+     "photo": {
+      "type": "boolean",
+      "title": "Photo",
+      "description": "the last message is a photo (conversations)"
+     },
+     "waiting": {
+      "type": "boolean",
+      "title": "Waiting",
+      "description": "the last word is not the store's and the thread can still be answered"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title",
+      "description": "what it is about: the order reference for an order, else the product's name"
+     },
+     "public": {
+      "type": "boolean",
+      "title": "Public",
+      "description": "the answer is public (a question, a comment, a review)"
+     },
+     "stars": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stars",
+      "description": "a review's mark, 1 to 5"
+     },
+     "refs": {
+      "$ref": "#/components/schemas/InboxRefsOut"
+     },
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/InboxMessageOut"
+      },
+      "type": "array",
+      "title": "Messages",
+      "description": "oldest first"
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated",
+      "description": "older messages were left out (`store_inbox_thread_messages`)"
+     },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConversationProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "order": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConversationOrderOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InboxReviewOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_answer": {
+      "type": "boolean",
+      "title": "Can Answer"
+     },
+     "blocked_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Code",
+      "description": "why it cannot be answered now: `conversation_closed`, `already_replied`, `product_not_found` (the product is not on the Marché now)"
+     },
+     "closes_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closes At",
+      "description": "when an order conversation closes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "kind",
+     "who",
+     "at",
+     "excerpt",
+     "last_side",
+     "photo",
+     "waiting",
+     "title",
+     "public",
+     "refs",
+     "messages",
+     "truncated",
+     "product",
+     "order",
+     "review",
+     "can_answer",
+     "blocked_code",
+     "closes_at"
+    ],
+    "title": "InboxThreadOut"
    },
    "InfoOut": {
     "properties": {

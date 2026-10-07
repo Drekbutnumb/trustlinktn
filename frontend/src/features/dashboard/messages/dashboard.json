@@ -503,7 +503,8 @@
         "failed": "La réponse n'a pas pu partir.",
         "contextAria": "Le contexte",
         "productK": "Le produit",
-        "orderK": "La commande"
+        "orderK": "La commande",
+        "closed": "Ce fil est fermé : on ne peut plus y répondre."
       }
     }
   },
@@ -1011,7 +1012,8 @@
         "failed": "تعذّر إرسال الردّ.",
         "contextAria": "السياق",
         "productK": "المنتج",
-        "orderK": "الطلب"
+        "orderK": "الطلب",
+        "closed": "هذه المحادثة مغلقة: لا يمكن الردّ عليها بعد الآن."
       }
     }
   },
@@ -1519,7 +1521,8 @@
         "failed": "The answer could not be sent.",
         "contextAria": "The context",
         "productK": "The product",
-        "orderK": "The order"
+        "orderK": "The order",
+        "closed": "This thread is closed: it can no longer be answered."
       }
     }
   }

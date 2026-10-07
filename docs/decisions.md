@@ -2132,3 +2132,12 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
   Derja plain reading; a moderator can free a deleted account's number; the owner previews a store in preparation;
   "Afficher le numéro" (logged); "Retirer tout ce qui n'est plus en vente"; her own files in "Mes données"; the old
   e-mail is told of a change; a new sign-in alert passes quiet hours; the order's conversation goes with a claim.
+- **"Ma boutique › Messages" is one inbox** (DSH-3): order messages (private), questions and comments on the products,
+  reviews (public answers), filtered as drawn; each answer goes through its own place's service and rules. "Proposer
+  une réponse" fills the box from the store's own FAQ, its ready replies or its delivery fees (the AI only with a key);
+  nothing is ever sent by itself. The Messages page stays the place of every conversation.
+- **A proposed day:** "Je ne serai pas là" shows on both sides of the order; the store takes the day or sets another,
+  and the buyer is told the new expected day.
+- **The set-up's editors open in place** after opening: "L'enseigne et le magasin" in Paramètres › Boutique, the zones
+  and fees in Livraison › Zones (open questions 55, 65). Paramètres also gets "Réduire les animations", one switch per
+  channel for every notice, and a store's "code SMS pour les actions sensibles" row.
