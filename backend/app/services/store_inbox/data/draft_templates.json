@@ -1,0 +1,24 @@
+{
+  "_note": "The sentences of a delivery draft (J4), per language: head + place + middle, a full stop, then the tail. {place} is the governorate's name, {fee} the fee without useless zeros, {delay} the delay in days. Edit the words here: no code to change.",
+  "head": {"fr": "La livraison", "ar": "التوصيل", "en": "Delivery"},
+  "place": {"fr": " à {place}", "ar": " إلى {place}", "en": " to {place}"},
+  "both": {
+    "fr": " coûte {fee} DT et prend {delay}",
+    "ar": " يكلف {fee} د.ت ويستغرق {delay}",
+    "en": " costs {fee} DT and takes {delay}"
+  },
+  "fee_only": {"fr": " coûte {fee} DT", "ar": " يكلف {fee} د.ت", "en": " costs {fee} DT"},
+  "delay_only": {"fr": " prend {delay}", "ar": " يستغرق {delay}", "en": " takes {delay}"},
+  "tail": {
+    "fr": " Vous payez au livreur.",
+    "ar": " الدفع للموزع عند الاستلام.",
+    "en": " You pay the courier."
+  },
+  "not_served": {
+    "fr": "Nous ne livrons pas à {place} pour le moment.",
+    "ar": "لا نوصل إلى {place} حاليا.",
+    "en": "We do not deliver to {place} for now."
+  },
+  "day_one": {"fr": "1 jour", "ar": "يوم واحد", "en": "1 day"},
+  "days": {"fr": "{n} jours", "ar": "{n} أيام", "en": "{n} days"}
+}
