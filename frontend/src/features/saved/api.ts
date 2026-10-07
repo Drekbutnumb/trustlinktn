@@ -46,3 +46,6 @@ export const createList = (name: string) =>
 
 export const watchList = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/saved/watch", { signal }));
+
+/** "Retirer tout ce qui n'est plus en vente": the saved products no longer for sale go (soft). */
+export const removeGone = () => unwrap(api.DELETE("/api/v1/me/saved/gone"));

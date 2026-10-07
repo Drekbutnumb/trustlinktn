@@ -25,9 +25,11 @@ export interface SuccessViewProps {
   via: SigninVia;
   /** The `?next=` path; `null` = the home page. */
   next: string | null;
+  /** This sign-in cancelled a pending account deletion (ACC-7): one more line, more time to read. */
+  restored?: boolean;
 }
 
-export function SuccessView({ via, next }: SuccessViewProps) {
+export function SuccessView({ via, next, restored = false }: SuccessViewProps) {
   const t = useTranslations("signin.done");
   const router = useRouter();
   const { user } = useAuth();
@@ -35,9 +37,12 @@ export function SuccessView({ via, next }: SuccessViewProps) {
   const unread = user?.unread_notifications ?? 0;
 
   useEffect(() => {
-    const id = setTimeout(() => router.push(next ?? ROUTES.landing), REDIRECT_MS);
+    const id = setTimeout(
+      () => router.push(next ?? ROUTES.landing),
+      restored ? REDIRECT_MS * 2 : REDIRECT_MS,
+    );
     return () => clearTimeout(id);
-  }, [router, next]);
+  }, [router, next, restored]);
 
   return (
     <div
@@ -90,6 +95,11 @@ export function SuccessView({ via, next }: SuccessViewProps) {
           {t(`via.${via}`)}
         </span>
       </span>
+      {restored ? (
+        <p data-slot="restored" className="m-0 text-[13.5px] font-bold text-green">
+          {t("restored")}
+        </p>
+      ) : null}
       <div className="mt-1 flex w-full flex-col gap-2">
         <div aria-hidden="true" className="h-1 overflow-hidden rounded-[2px] bg-line2">
           <span className={styles.bar} />

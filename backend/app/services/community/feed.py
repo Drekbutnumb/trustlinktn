@@ -72,6 +72,7 @@ from app.models.users import User
 from app.services.account_data.hides import not_hidden
 from app.services.community.present import keyset_after, order_clauses
 from app.services.community.shared_disputes import SHARED_KIND
+from app.services.community.subjects import SubjectService
 from app.services.public_disputes import listed_sql
 from app.services.settings import get_setting
 
@@ -561,6 +562,7 @@ class FeedFilters:
     max_price: Decimal | None = None
     has_media: bool | None = None
     language: str | None = None
+    subject: str | None = None  # a subject of the week (D2): only the posts that carry it
 
     def fingerprint(self) -> str:
         raw = json.dumps(asdict(self), default=str, sort_keys=True)
@@ -788,11 +790,17 @@ class FeedService:
 
     async def _filtered(self, viewer: User | None, f: FeedFilters) -> Select:
         stmt = visible_posts()
+        community = None
         if f.community:
             # An archived community stays readable: its own list still shows its posts
             # (the other tabs and lists leave them out).
             community = await community_by_slug(self.s, f.community, include_archived=True)
             stmt = visible_posts(include_archived=True).where(Post.community_id == community.id)
+        if f.subject:
+            # The posts of the week that carry the subject the home lists (found the same way).
+            days = int(await get_setting(self.s, "community_subject_feed_days"))
+            ids = await SubjectService(self.s, self.redis).post_ids(community, days, f.subject)
+            stmt = stmt.where(Post.id.in_(ids))
         if viewer is not None:
             stmt = stmt.where(Post.id.not_in(hidden_post_ids(viewer.id)))
             # What an account she hides wrote is not shown (ACC-7).

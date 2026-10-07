@@ -18,6 +18,7 @@ import {
   saveProduct,
   setAlert,
   type Product,
+  recordViews,
 } from "../api";
 import styles from "../market.module.css";
 import type { Labels } from "./labels";
@@ -99,6 +100,9 @@ export function ProductWindow({
     getProduct(id, governorate, c.signal).then(
       (p) => {
         setProduct(p);
+        if (!p.viewer.is_owner && loadedFor.current !== p.id) {
+          recordViews({ place: "product_window", opened_id: p.id, governorate });
+        }
         setSaved(p.viewer.saved);
         setAlertOn(p.viewer.alert);
         if (loadedFor.current !== p.id) setPhoto(0);
@@ -387,6 +391,26 @@ export function ProductWindow({
                 ) : (
                   <p className="m-0 text-[13px] text-muted">{t("pickGov")}</p>
                 )}
+                {product.terms ? (
+                  <p
+                    className="m-0 mt-2 border-t border-line2 pt-2 text-[12.5px] text-muted"
+                    data-testid="product-terms"
+                  >
+                    {[
+                      product.terms.preparation.hours == null
+                        ? t("terms.madeToOrder")
+                        : t("terms.prepared", { h: product.terms.preparation.hours }),
+                      product.terms.free_delivery ? t("terms.free") : null,
+                      product.terms.exchange
+                        ? t("terms.exchange", { n: product.terms.exchange_days })
+                        : null,
+                      product.terms.shop_pickup ? t("terms.pickup") : null,
+                      product.terms.own_delivery ? t("terms.own") : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                ) : null}
               </div>
               <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-[12.5px] text-text-soft">
                 {PROMISES.map((k) => (

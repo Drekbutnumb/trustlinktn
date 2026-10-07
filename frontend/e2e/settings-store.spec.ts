@@ -34,6 +34,9 @@ test("'Préparer une copie' asks for her data", async ({ page, request }, testIn
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
   await page.goto("/settings/privacy");
+  const row = page.getByTestId("my-data");
+  // wait for the row to know its state (a copy may already be asked from an earlier run)
+  await expect(row).toContainText(/Préparer une copie|en préparation|Télécharger/);
   const ask = page.getByTestId("my-data-ask");
   if (await ask.isVisible()) await ask.click();
   await expect(page.getByTestId("my-data")).toContainText(

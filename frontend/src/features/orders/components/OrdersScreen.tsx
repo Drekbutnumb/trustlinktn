@@ -269,6 +269,26 @@ function OrderLabel({
           </div>
         </div>
         <RouteLine order={like} />
+        {o.last_message ? (
+          <Link
+            href={orderHref(o.id)}
+            className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[12.5px] text-text no-underline"
+            data-testid="order-last-message"
+          >
+            <Icon name="chat" size={14} className="text-muted" />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="text-muted">
+                {o.last_message.mine ? t("lastMine") : t("lastTheirs")}
+              </span>{" "}
+              {o.last_message.preview}
+            </span>
+            {o.unread ? (
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red px-1.5 font-mono text-[10.5px] font-bold text-on-red">
+                {o.unread}
+              </span>
+            ) : null}
+          </Link>
+        ) : null}
         {o.last_event && status && ["shipped", "delivered"].includes(o.status) ? (
           <div
             className="flex items-start gap-2 rounded-md border border-line px-3 py-2"

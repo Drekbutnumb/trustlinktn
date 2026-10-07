@@ -55,3 +55,10 @@ function itemsOf(out: unknown): MyClaim[] {
   if (Array.isArray(out)) return out as MyClaim[];
   return ((out as { items?: MyClaim[] }).items ?? []) as MyClaim[];
 }
+
+export type FollowedDispute = components["schemas"]["FollowedDisputeOut"];
+
+/** "Suivis": the public disputes I follow without being a party (newest activity first). */
+export async function getFollowed(signal?: AbortSignal): Promise<FollowedDispute[]> {
+  return (await unwrap(api.GET("/api/v1/me/followed-disputes", { signal }))).items;
+}

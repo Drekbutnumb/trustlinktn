@@ -165,6 +165,11 @@ class DisputePageOut(_Out):
 
     items: list[DisputeCardOut]
     next_cursor: str | None
+    sort: Literal["newest", "for_you"] = Field(
+        default="newest",
+        description="the order served: for_you needs a signed-in reader, a signed-out one gets "
+        "newest",
+    )
 
 
 class PublicFileOut(_Out):
@@ -312,15 +317,25 @@ async def list_public_disputes(
     against: Literal["store", "company"] | None = Query(
         default=None, description="store: disputes against stores; company: delivery companies"
     ),
+    sort: Literal["newest", "for_you"] = Query(
+        default="newest",
+        description="newest: newest activity first; for_you: first the disputes about stores you "
+        "follow, ordered from or saved (and the disputes you follow), then those about stores of "
+        "the categories of the communities you follow, then the rest, newest first inside each "
+        "group (a signed-out reader gets newest; the page says which order it served)",
+    ),
     cursor: str | None = CURSOR,
     limit: int = LIMIT,
 ) -> DisputePageOut:
     """Anyone, no sign-in. Public disputes against stores and delivery companies, the
     newest activity first (the app groups them by day). Never a person, a number or a
     buyer. A signed-in reader (send the token) no longer gets the disputes they marked
-    "pas intéressé" (`POST /public/disputes/{case}/not-interested`).
+    "pas intéressé" (`POST /public/disputes/{case}/not-interested`), and may ask
+    `sort=for_you` ("Pour vous": her own follows, orders and saves decide the order, never other
+    people's, never a rank of a store, nothing paid).
 
-    Errors: `422 invalid_cursor` (damaged cursor: reload the first page)."""
+    Errors: `422 invalid_cursor` (damaged cursor, or a cursor of the other `sort`: reload the
+    first page)."""
     page = await svc.feed(
         tab=tab,
         platform=platform,
@@ -330,6 +345,7 @@ async def list_public_disputes(
         cursor=cursor,
         limit=limit,
         viewer=user,
+        sort=sort,
     )
     return DisputePageOut.model_validate(page)
 

@@ -84,6 +84,12 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   await expect(page.getByTestId("order")).toContainText("AR99001");
   const text = (await page.getByTestId("order").innerText()).toLowerCase();
   expect(text).not.toMatch(/arnaqu|escroc|fraude/);
+  // on its way: the store says what happened; a parcel back carries its reason (Analyse counts it)
+  await page
+    .getByRole("combobox", { name: "Pourquoi le colis est revenu" })
+    .selectOption("wrong_address");
+  await page.getByTestId("store-returned").click();
+  await expect(page.getByTestId("store-returned")).toBeHidden();
 });
 
 test("Mes commandes groups the orders and opens one", async ({ page, request }) => {

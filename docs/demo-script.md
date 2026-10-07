@@ -68,7 +68,7 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
 1. **"Is this store safe to buy from?"** (no sign-in) → `POST /lookup/store` with `tiktok.com/@bestdeals.tn.demo`
    - tier **corroborated** (3 independent buyers, not answered), **4/4 photos also on other stores**.
    - Same result with the old handle `@bestdeals.demo`: renaming doesn't erase history.
-   - Compare `instagram.com/chic.store.demo`: tier **resolved** (refunded), 6 originals registered, 4 confirmed orders, ratings.
+   - Compare `instagram.com/chic.store.demo`: tier **resolved** (refunded), 6 originals registered, 7 confirmed orders, ratings.
 2. **Identity graph**: signed in as a buyer, `POST /lookup/phone` with `52 610 202` (the number on the parcel label) → same corroborated history: the chat number, the parcel number and the TikTok store are one cluster.
 3. **"Check it's really them"**: Chic's trust card (cheat sheet "Step 3": web page `/c/<slug>`, API `GET /public/cards/<slug>`) → `POST /public/cards/<slug>/check` with `50 610 201` (BestDeals' chat number) → **no match**; with `98 100 200` → **match**. The QR (`/public/cards/<slug>/qr.png`) opens the card on a phone (needs `PUBLIC_BASE_URL` = LAN IP); `/public/cards/<slug>/story.png` is the same card as an Instagram story the store can post.
 4. **Store checks a buyer before shipping**: as `chic_owner`, `POST /orders` for buyer `29 510 107` → the automatic buyer check shows **2 refused parcels from 2 different stores** (tier "multiple reports": each store has its own proof); the WhatsApp link opens the order message.
@@ -219,6 +219,50 @@ seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene
     alert of a product; open the saved dispute (its "Suivi" is on), then on the Marché search "sac cuir" and
     "Enregistrer la recherche". As `chic_owner`: "Prix à suivre", the prices of other stores' products and its own
     closest one.
+
+38. **Confidentialité** (`/settings/privacy`, as `buyer_amira`): "Comptes que vous ne voulez plus voir" (she hid the
+    promo store's owner: its "NIKE AIR 42" post is not in her feed, it is in a signed-out feed), "Mes données"
+    (Préparer une copie: needs the worker; the link lasts 72 h), "Supprimer mon compte" (type the nickname: the
+    button stays off for any other word; never run it on a demo persona — on a fresh account, sign in again and the
+    welcome says "Votre compte est revenu").
+39. **A store's settings** (`/settings/shop`, as `chic_owner`): the business number and its SMS change, the name
+    locked by the verification, "Mettre la boutique en pause" (the Marché window then says nobody can order, the
+    basket shows it; turn it off again), Confidentialité ("sans clic" puts the number on the store page; public
+    questions off sends questions to "Écrire à la boutique"), Vente et livraison (pick-up, own delivery), the morning
+    summary in Notifications. Close the store only with a reopen right after (30 days, an SMS code).
+
+40. **Ma boutique › Aujourd'hui** (`/dashboard`, as `chic_owner`): the four tiles, the queue on its time ruler (an
+    order that cancels itself tonight, Karim's order to Gabès with its "Appeler" reminder, "tout s'est bien passé ?",
+    Mehdi's dispute to answer, a question, reviews, low stock); Ctrl K and type "robe" or an order's reference.
+41. **Livraison** (`/dashboard/delivery`): L'argent (the cash ColisExpress holds, one parcel delivered 10 days ago
+    shown apart; "Payé" on it), Retours ("Le colis est revenu"), En route, the zones.
+42. **Réputation and Réglages**: the public tier and six months of facts, answer a review in place; Réglages › Règles:
+    turn "Confirmer toute seule si le produit est en stock" on, order as a buyer: the order arrives confirmed (turn it
+    off again after).
+
+43. **Analyse** (`/dashboard/analysis`, as `chic_owner`): 30 days of orders against the period before, the hours;
+    "Où est-ce que je perds de l'argent ?" (Gabès: 1 parcel of 3 came back, the "appeler avant" rule on), "Qu'est-ce
+    qui se vend ?"; Audience: people, places, governorates with "moins de 5", what people do. Never who.
+44. **Marché** (`/dashboard/market`): Les prix (the dress 7 % above the median, Mode Sfax's 82 DT dress just went
+    under: the alert is in the bell), La demande (what finds nothing), Veille (Mode Sfax and Promo Nabeul's news),
+    Hashtags.
+45. **Produits › Stock** (`/dashboard/stock`): type a quantity for the beige XL (4 people wait) and "Enregistrer la
+    réception": they are told. Sorties: the product scheduled in 3 days.
+
+46. **Visite guidée** (`/dashboard`, as `chic_owner`, "Visite guidée" next to the store's chip): nine steps, one per
+    tab; "Suivant" opens each tab with its step at the bottom.
+47. **Commandes, the board** (`/dashboard/orders`): five columns from "À confirmer" to "Terminées"; filter "Hors
+    Marché" or a governorate; tick two cards: the bulk bar. "Mode préparation": tick a parcel, "Photo avant l'envoi"
+    (private, kept with the order), "Créer l'expédition". "+ Commande hors Marché": Facebook, a number, "Vérifier"
+    (the buyer report, logged), a product, the WhatsApp text; "Envoyer" opens WhatsApp.
+48. **Vous et votre catégorie** (`/dashboard/market`, under the prices): Chic replies faster and delivers sooner than
+    its category's median, but "comme sur la photo" is under it (1 of 2): nobody else is named. The Aujourd'hui tile
+    shows the Marché's median reply time too.
+49. **A product in a community** (`/dashboard/products` › "Dans une communauté"): the composer opens with the product's
+    big card (or the mini line); post it: the feed shows the card with today's price, "Commander" and "Poser une
+    question".
+50. **The buyer's side** (as `buyer`): the Marché's "Photo" search and "Suivies"; the right column (my questions, seen
+    lately); an order's "La boutique" card with three facts; Mes litiges › "Suivis".
 
 ## If something looks wrong
 - Re-run the seed (step 2): it wipes and rebuilds everything in ~1 min; signed-in tokens become invalid, sign in again.

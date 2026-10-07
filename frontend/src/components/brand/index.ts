@@ -35,3 +35,5 @@ export type { ProductPhotoProps } from "./ProductPhoto";
 
 export { PriceTag } from "./PriceTag";
 export type { PriceTagProps } from "./PriceTag";
+
+export { SharedProduct } from "./SharedProduct";

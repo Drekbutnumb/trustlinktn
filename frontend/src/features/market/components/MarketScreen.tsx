@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
@@ -20,15 +20,19 @@ import {
   getRecent,
   getReference,
   getStoreReference,
+  recordViews,
+  getSide,
   saveSearch,
   search,
+  searchByPhoto,
+  type Side,
   setGovernorate,
   type Card,
   type CatalogueReference,
   type ListQuery,
 } from "../api";
 import styles from "../market.module.css";
-import { chipsOf, SORTS, type Sort, type UnderstoodChip } from "../rules";
+import { chipsOf, SIGNED_IN_SORTS, SORTS, type Sort, type UnderstoodChip } from "../rules";
 import { BasketPanel } from "./BasketPanel";
 import { labelsOf } from "./labels";
 import { FeedCard, GridCard, PriceTag } from "./MarketCard";
@@ -74,6 +78,9 @@ export function MarketScreen() {
   const [asked, setAsked] = useState(() => params.get("q") ?? "");
   const [chips, setChips] = useState<UnderstoodChip[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
+  // "Chercher avec une photo": the results replace the list until the next search or filter
+  const [photo, setPhoto] = useState<"busy" | number | "failed" | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [recent, setRecent] = useState<Card[]>([]);
@@ -127,9 +134,15 @@ export function MarketScreen() {
       : getProducts(query, c.signal);
     run.then(
       (page) => {
+        setPhoto(null);
         setCards(page.items);
         setCursor(page.next_cursor ?? null);
         setLoadedKey(key);
+        recordViews({
+          place: asked ? "market_search" : "market_feed",
+          product_ids: page.items.map((card) => card.id),
+          governorate: query.governorate ?? null,
+        });
       },
       () => setLoadedKey(key),
     );
@@ -242,11 +255,16 @@ export function MarketScreen() {
           ))}
         </span>
       }
-      aside={<BuyFacts />}
+      aside={
+        <>
+          <BuyFacts />
+          {signedIn ? <SideLists onOpen={(id) => openProduct(id)} /> : null}
+        </>
+      }
     >
       <div className="flex flex-col gap-4" data-testid="market">
         <div role="group" aria-label={t("sortAria")} className="flex gap-4 border-b border-line2">
-          {SORTS.map((s) => (
+          {SORTS.filter((s) => signedIn || !SIGNED_IN_SORTS.includes(s)).map((s) => (
             <button
               key={s}
               type="button"
@@ -282,7 +300,70 @@ export function MarketScreen() {
           <Button type="submit" variant="secondary" disabled={!q.trim() && !asked}>
             {t("search")}
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={photo === "busy"}
+            onClick={() => photoInput.current?.click()}
+            aria-label={t("photo.aria")}
+            data-testid="market-photo"
+          >
+            <Icon name="image" size={15} /> {t("photo.button")}
+          </Button>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic"
+            hidden
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setPhoto("busy");
+              try {
+                const out = await searchByPhoto(file);
+                setCards(out.items.map((m) => m.product));
+                setCursor(null);
+                setPhoto(out.items.length);
+              } catch {
+                setPhoto("failed");
+              }
+            }}
+          />
         </form>
+        {photo !== null ? (
+          <p
+            className="m-0 flex flex-wrap items-center gap-2 text-[13px]"
+            data-testid="photo-results"
+          >
+            <Icon name="image" size={14} className="text-muted" />
+            {photo === "busy"
+              ? t("photo.busy")
+              : photo === "failed"
+                ? t("photo.failed")
+                : t("photo.found", { n: photo })}
+            {photo !== "busy" ? (
+              <button
+                type="button"
+                className="border-0 bg-transparent p-0 font-bold text-text underline"
+                onClick={() => {
+                  setPhoto(null);
+                  setLoadedKey("");
+                  getProducts(query).then(
+                    (page) => {
+                      setCards(page.items);
+                      setCursor(page.next_cursor ?? null);
+                      setLoadedKey(key);
+                    },
+                    () => undefined,
+                  );
+                }}
+              >
+                {t("photo.clear")}
+              </button>
+            ) : null}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
           {chips.length > 0 ? (
             <>
@@ -655,5 +736,80 @@ function BuyFacts() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The drawing's right column, signed in: my questions to stores, what I opened lately, and the
+ * ways to my saved things and saved searches. */
+function SideLists({ onOpen }: { onOpen: (id: string) => void }) {
+  const t = useTranslations("market");
+  const locale = useLocale();
+  const [side, setSide] = useState<Side | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    getSide(c.signal).then(setSide, () => undefined);
+    return () => c.abort();
+  }, []);
+  const K = "m-0 mb-1.5 font-mono text-[11px] tracking-[0.12em] text-muted uppercase";
+  return (
+    <div className="mt-6 flex flex-col gap-5" data-testid="market-side">
+      {side && side.questions.length ? (
+        <section>
+          <h2 className={K}>{t("side.questions")}</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+            {side.questions.map((q) => (
+              <li key={q.product.id + q.asked_at}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(q.product.id)}
+                  className="w-full border-0 bg-transparent p-0 text-start text-text"
+                >
+                  <strong className="block truncate">{q.product.name}</strong>
+                  <span className={cn("text-[12px]", q.answered ? "text-green" : "text-muted")}>
+                    {q.product.store.name} · {q.answered ? t("side.answered") : t("side.waiting")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {side && side.recent.length ? (
+        <section>
+          <h2 className={K}>{t("side.recent")}</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {side.recent.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(p.id)}
+                  className="flex w-full items-center gap-2.5 border-0 bg-transparent p-0 text-start text-text"
+                >
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-sm">
+                    <ProductPhoto
+                      url={p.photos[0]?.url ?? null}
+                      seed={p.id}
+                      category={p.category_code}
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{p.name}</span>
+                  <span className="font-mono text-[12px]">
+                    {formatDinars(p.promo_price ?? p.price, locale)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <section className="flex flex-col gap-1 text-[13px]">
+        <Link href={ROUTES.saved} className="font-bold text-text no-underline">
+          {t("side.saved")} ›
+        </Link>
+        <Link href={`${ROUTES.saved}?kind=search`} className="font-bold text-text no-underline">
+          {t("side.searches")} ›
+        </Link>
+      </section>
+    </div>
   );
 }

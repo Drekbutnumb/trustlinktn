@@ -23,6 +23,8 @@ from app.models.community import Media
 from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDetails
+from app.models.users import User
+from app.services.catalogue.visibility import owns_store
 from app.services.image_match import cluster_profile_ids
 from app.services.my_store import NATIVE_PLATFORM
 from app.services.settings import get_setting
@@ -55,6 +57,7 @@ class PageStore:
     details: StoreDetails
     kind: str  # social | native: the kind of its current ownership period
     owner_user_id: uuid.UUID
+    preview: bool = False  # the owner looks at her store while it is still in preparation
 
     @property
     def id(self) -> uuid.UUID:
@@ -107,6 +110,27 @@ async def find_public_store(
     if period is None:
         raise StoreNotFoundError("store not found")
     return PageStore(profile, details, period.verification_kind, period.user_id)
+
+
+async def find_page_store(session: AsyncSession, viewer: User | None, *, slug: str) -> PageStore:
+    """The store of a page for this reader: the public rule (`find_public_store`) and, for the
+    signed-in owner of a store still in preparation, her own store as a preview (`preview: true`).
+    Anyone else gets the same `404 store_not_found` as for a store with no page."""
+    try:
+        return await find_public_store(session, slug=slug)
+    except StoreNotFoundError:
+        if viewer is None:
+            raise
+    details = await session.scalar(
+        select(StoreDetails).where(
+            StoreDetails.slug == slug.strip().lower(), StoreDetails.status == "in_preparation"
+        )
+    )
+    if details is None or not await owns_store(session, viewer, details.profile_id):
+        raise StoreNotFoundError("store not found")
+    store = await store_of_owner(session, details.profile_id, details)
+    store.preview = True
+    return store
 
 
 async def store_of_owner(

@@ -1,0 +1,412 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { Button, Icon, type IconName } from "@/components/ui";
+import { DashboardFrame } from "@/features/shell";
+import { Link } from "@/i18n";
+import type { Tier } from "@/lib/api";
+import { disputeHref, storeHref } from "@/lib/routes";
+import { tierLook } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
+
+import { getReputation, getStoreSettings, replyToReview, type Reputation } from "../api";
+import { useSub } from "../useSub";
+import { StoreGate } from "./StoreGate";
+
+/**
+ * "Ma boutique › Réputation" (drawing dashboard-desktop, tab reputation; build map DSH-9): what the
+ * public sees (the evidence-state tier, never a score), the last six months as facts, the disputes
+ * about the store, the reviews and their answers, the trust cards. Nothing here can hide a fact.
+ */
+export function ReputationScreen() {
+  return (
+    <StoreGate>
+      <ReputationTab />
+    </StoreGate>
+  );
+}
+
+function ReputationTab() {
+  const { sub, setSub } = useSub("reputation");
+  const [rep, setRep] = useState<Reputation | null>(null);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    getReputation(c.signal).then(setRep, () => undefined);
+    return () => c.abort();
+  }, [round]);
+  return (
+    <DashboardFrame tab="reputation" sub={sub} onSub={setSub}>
+      <div data-testid="reputation-tab">
+        {sub === "public" ? (
+          <PublicView rep={rep} />
+        ) : sub === "disputes" ? (
+          <Disputes rep={rep} />
+        ) : sub === "reviews" ? (
+          <Reviews rep={rep} onDone={() => setRound((n) => n + 1)} />
+        ) : (
+          <Cards rep={rep} />
+        )}
+      </div>
+    </DashboardFrame>
+  );
+}
+
+function PublicView({ rep }: { rep: Reputation | null }) {
+  const t = useTranslations("dashboard.reputation");
+  const tiers = useTranslations("tiers");
+  const format = useFormatter();
+  const [slug, setSlug] = useState<string | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    getStoreSettings(c.signal).then(
+      (s) => setSlug(((s as { slug?: string | null }).slug ?? null) || null),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, []);
+  const raw = rep?.public?.tier;
+  const code = (typeof raw === "string" ? raw : (raw as { code?: string } | null)?.code) as
+    Tier | undefined;
+  const f = (rep?.public?.facts ?? {}) as Facts;
+  const disputes = f.disputes ?? { public: 0, answered: 0, resolved: 0 };
+  const open = Math.max(0, disputes.public - disputes.resolved);
+  const months = rep?.months ?? [];
+  const facts: { icon: IconName; k: string; v: string }[] = [
+    { icon: "orders", k: t("facts.finished"), v: String(f.orders?.finished_total ?? 0) },
+    {
+      icon: "picture",
+      k: t("facts.pictured"),
+      v: f.as_pictured?.answered
+        ? t("facts.outOf", { yes: f.as_pictured.yes, all: f.as_pictured.answered })
+        : "—",
+    },
+    {
+      icon: "clock",
+      k: t("facts.replies"),
+      v: f.reply_hours != null ? t("facts.hours", { h: Math.round(f.reply_hours) }) : "—",
+    },
+    {
+      icon: "truck",
+      k: t("facts.delivery"),
+      v: f.delivery_days_median != null ? t("facts.days", { n: f.delivery_days_median }) : "—",
+    },
+    {
+      icon: "star",
+      k: t("facts.ratings"),
+      v: f.ratings?.count
+        ? t("facts.ratingsV", { avg: f.ratings.average ?? 0, n: f.ratings.count })
+        : "—",
+    },
+    {
+      icon: "claims",
+      k: t("facts.disputes"),
+      v: t("facts.disputesV", { resolved: disputes.resolved, open }),
+    },
+  ];
+  return (
+    <section className="flex flex-col gap-4" data-testid="reputation-public">
+      <div className="flex flex-wrap items-center gap-6 rounded-xl border border-line bg-panel p-5">
+        <span
+          aria-hidden
+          className="grid size-[92px] shrink-0 place-items-center rounded-full border-2 text-center font-mono text-[9.5px] leading-tight font-bold uppercase"
+          style={
+            code
+              ? {
+                  borderColor: `var(${tierLook(code).color})`,
+                  color: `var(${tierLook(code).color})`,
+                }
+              : undefined
+          }
+        >
+          <span>
+            <Icon name="check" size={16} strokeWidth={3} className="mx-auto mb-1 block" />
+            {code ? tiers(`${code}.label` as "resolved.label") : ""}
+          </span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("tierLead")}
+          </p>
+          <p className="m-0 mt-1 font-display text-[26px] font-bold">
+            {code ? tiers(`${code}.label` as "resolved.label") : "—"}
+          </p>
+          <p className="m-0 mt-1 text-[13.5px] text-muted">
+            {t("tierSay", { n: disputes.public, resolved: disputes.resolved, open })}
+          </p>
+          {slug ? (
+            <Link
+              href={storeHref(slug)}
+              className="mt-2 inline-block text-[13px] font-bold text-text"
+            >
+              {t("seePage")} ›
+            </Link>
+          ) : null}
+        </div>
+        <div className="basis-full">
+          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("months")}
+          </p>
+          <ol className="m-0 flex list-none gap-1 p-0">
+            {months.map((m) => {
+              const state =
+                m.disputes_opened > m.disputes_resolved
+                  ? "open"
+                  : m.orders_finished || m.disputes_resolved
+                    ? "clear"
+                    : "quiet";
+              return (
+                <li
+                  key={m.month}
+                  className="flex-1"
+                  data-testid="reputation-month"
+                  data-state={state}
+                >
+                  <span
+                    className={cn(
+                      "block h-2.5 rounded-sm",
+                      state === "open"
+                        ? "bg-warn-text"
+                        : state === "clear"
+                          ? "bg-green"
+                          : "bg-line-hi",
+                    )}
+                    title={t("monthTip", {
+                      finished: m.orders_finished,
+                      opened: m.disputes_opened,
+                      resolved: m.disputes_resolved,
+                    })}
+                  />
+                  <span className="mt-1 block font-mono text-[10.5px] text-muted">
+                    {format.dateTime(new Date(`${m.month}-15`), { month: "short" })}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="m-0 mt-2 flex flex-wrap gap-4 text-[12px] text-muted">
+            {(["quiet", "open", "clear"] as const).map((k) => (
+              <span key={k} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2.5 rounded-sm",
+                    k === "open" ? "bg-warn-text" : k === "clear" ? "bg-green" : "bg-line-hi",
+                  )}
+                />
+                {t(`legend.${k}`)}
+              </span>
+            ))}
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
+        <section
+          className="rounded-xl border border-line bg-panel p-4"
+          data-testid="reputation-facts"
+        >
+          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("factsK")}
+          </p>
+          <ul className="m-0 list-none divide-y divide-line2 p-0">
+            {facts.map((x) => (
+              <li key={x.k} className="flex items-center gap-2.5 py-2 text-[13px]">
+                <Icon name={x.icon} size={14} className="text-muted" />
+                <span className="flex-1">{x.k}</span>
+                <strong>{x.v}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="rounded-xl border border-line bg-panel p-4">
+          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            {t("counts.k")}
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0 text-[13px]">
+            {(["answer", "resolve", "never"] as const).map((k) => (
+              <li key={k} className="flex gap-2.5">
+                <Icon
+                  name={k === "never" ? "close" : "check"}
+                  size={14}
+                  strokeWidth={3}
+                  className={k === "never" ? "mt-0.5 text-muted" : "mt-0.5 text-green"}
+                />
+                <span>
+                  <strong className="block">{t(`counts.${k}.k`)}</strong>
+                  <span className="text-muted">{t(`counts.${k}.sub`)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <p className="m-0 text-[12px] text-muted">{t("never")}</p>
+    </section>
+  );
+}
+
+type Facts = {
+  orders?: { finished_total: number };
+  as_pictured?: { yes: number; answered: number };
+  reply_hours?: number | null;
+  delivery_days_median?: number | null;
+  ratings?: { average: number | null; count: number };
+  disputes?: { public: number; answered: number; resolved: number };
+};
+
+function Disputes({ rep }: { rep: Reputation | null }) {
+  const t = useTranslations("dashboard.reputation");
+  const format = useFormatter();
+  const rows = rep?.disputes ?? [];
+  return (
+    <section data-testid="reputation-disputes">
+      {rep && rows.length === 0 ? (
+        <p className="m-0 text-[13.5px] text-muted">{t("noDisputes")}</p>
+      ) : null}
+      <ul className="m-0 list-none divide-y divide-line2 overflow-hidden rounded-xl border border-line bg-panel p-0">
+        {rows.map((d) => (
+          <li
+            key={d.claim_id}
+            className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]"
+          >
+            <Link href={disputeHref(d.claim_id)} className="min-w-0 flex-1 font-bold text-text">
+              {d.case_number ? (
+                <span className="me-2 font-mono text-muted">{d.case_number}</span>
+              ) : null}
+              {textOf(d.title)}
+            </Link>
+            <span
+              className={
+                d.answered ? "text-[12px] text-green" : "text-[12px] font-bold text-warn-text"
+              }
+            >
+              {d.answered ? t("answered") : t("toAnswer")}
+            </span>
+            {d.deadline && !d.answered ? (
+              <span className="font-mono text-[11.5px] text-muted">
+                {format.dateTime(new Date(d.deadline), {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }) {
+  const t = useTranslations("dashboard.reputation");
+  const rows = rep?.reviews ?? [];
+  return (
+    <section data-testid="reputation-reviews">
+      {rep && rows.length === 0 ? (
+        <p className="m-0 text-[13.5px] text-muted">{t("noReviews")}</p>
+      ) : null}
+      <ul className="m-0 list-none divide-y divide-line2 overflow-hidden rounded-xl border border-line bg-panel p-0">
+        {rows.map((r) => (
+          <ReviewRow key={r.rating_id} r={r} onDone={onDone} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: () => void }) {
+  const t = useTranslations("dashboard.reputation");
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 text-[13.5px]" data-testid="reputation-review">
+      <div className="flex items-center gap-2">
+        {r.order_reference ? (
+          <span className="font-mono text-[12px] text-muted">{r.order_reference}</span>
+        ) : null}
+        <span className="flex-1" />
+        <span
+          className={r.replied ? "text-[12px] text-green" : "text-[12px] font-bold text-warn-text"}
+        >
+          {r.replied ? t("replied") : t("toReply")}
+        </span>
+      </div>
+      {r.text ? (
+        <p className="m-0">« {r.text} »</p>
+      ) : (r as { text_hidden?: boolean }).text_hidden ? (
+        <p className="m-0 text-muted italic">{t("hiddenText")}</p>
+      ) : null}
+      {r.replied && r.reply_text ? (
+        <p className="m-0 border-s-2 border-line-hi ps-3 text-muted">{r.reply_text}</p>
+      ) : null}
+      {!r.replied ? (
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!draft.trim()) return;
+            setBusy(true);
+            await replyToReview(r.rating_id, draft.trim()).then(onDone, () => setBusy(false));
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={t("replyPh")}
+            aria-label={t("replyPh")}
+            className="h-9 min-w-0 flex-1 rounded-md border border-line bg-input px-3 text-[13px] text-text"
+          />
+          <Button type="submit" size="sm" disabled={!draft.trim() || busy}>
+            {t("reply")}
+          </Button>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
+function Cards({ rep }: { rep: Reputation | null }) {
+  const t = useTranslations("dashboard.reputation");
+  const cards = (rep?.cards ?? []) as { id: string; slug?: string; url?: string; views?: number }[];
+  return (
+    <section data-testid="reputation-cards">
+      <p className="m-0 mb-3 text-[13.5px] text-muted">{t("cardsLead")}</p>
+      {rep && cards.length === 0 ? (
+        <p className="m-0 text-[13.5px] text-muted">{t("noCards")}</p>
+      ) : null}
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        {cards.map((c, i) => (
+          <li
+            key={c.id ?? i}
+            className="flex items-center gap-3 rounded-lg border border-line bg-panel px-3 py-2 text-[12.5px]"
+          >
+            {c.url ? (
+              <a
+                href={c.url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono font-bold text-text"
+              >
+                {c.slug ?? c.url}
+              </a>
+            ) : (
+              <span className="font-mono">{c.slug ?? c.id}</span>
+            )}
+            <span className="text-muted">{t("cardViews", { n: c.views ?? 0 })}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A masked public title ({text, masks}) or a plain string. */
+function textOf(v: unknown): string {
+  if (typeof v === "string") return v;
+  const o = (v ?? {}) as { text?: unknown };
+  return typeof o.text === "string" ? o.text : "";
+}

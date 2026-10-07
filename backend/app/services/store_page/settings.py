@@ -18,4 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "store_facts_median_days": 365,
     # SPG-4: how many of my orders / disputes with a store "vous et cette boutique" lists.
     "store_page_you_and_store_max": 5,
+    # C7 "Afficher le numéro": how many times one reader (account, else device) may ask for a
+    # store's business number in an hour.
+    "business_phone_views_per_hour": 10,
 }

@@ -116,4 +116,5 @@ async def viewer_of(session: AsyncSession, user: User | None, store: PageStore) 
         notify_products=bool(follow and follow.notify_products),
         is_owner=owner,
         you_and_store=None if owner else await you_and_store(session, user, store),
+        preview=store.preview,
     )

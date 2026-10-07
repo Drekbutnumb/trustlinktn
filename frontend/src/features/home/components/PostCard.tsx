@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SharedProduct } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { postHref } from "@/lib/routes";
@@ -160,6 +161,7 @@ export function PostCard({
             {post.body_preview}
           </p>
         ) : null}
+        {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
         {post.media.length > 0 && post.media[0].thumb_url ? (
           // A picture of the post, served by the API: next/image can't optimise it.
           // eslint-disable-next-line @next/next/no-img-element

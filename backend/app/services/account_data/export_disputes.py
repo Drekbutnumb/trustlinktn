@@ -3,8 +3,9 @@ her own evidence files with kind and date, the outcomes), the answers she wrote 
 side, and her tickets (the thread with the platform).
 
 Never: the other side's identity or texts, a reporter's identity of a claim against her, the number
-a seller-to-buyer claim reports (a person's phone), anybody's original evidence (her own files are
-listed, not given back), the automatic checks of the evidence pipeline.
+a seller-to-buyer claim reports (a person's phone), anybody's original evidence but her own (her own
+files are listed, and their originals go in the zip: `ExportContext.own_file`), the automatic checks
+of the evidence pipeline.
 """
 
 import uuid
@@ -92,8 +93,8 @@ async def _entries(ctx: ExportContext, claim_ids: list[uuid.UUID]) -> dict[uuid.
 
 
 async def _evidence(ctx: ExportContext, entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, list]:
-    """The files she attached to these entries: kind, type, size and date (the file itself stays
-    where it is: her original is hers, and nobody else's is ever in this export)."""
+    """The files she attached to these entries: kind, type, size, date and where the original sits
+    in the zip (it is hers; nobody else's is ever in this export)."""
     if not entry_ids:
         return {}
     rows = await ctx.entities(
@@ -108,17 +109,8 @@ async def _evidence(ctx: ExportContext, entry_ids: list[uuid.UUID]) -> dict[uuid
     )
     out: dict[uuid.UUID, list] = defaultdict(list)
     for ev in rows:
-        out[ev.entry_id].append(_file(ev))
+        out[ev.entry_id].append(ctx.own_file(ev))
     return out
-
-
-def _file(ev: Evidence) -> dict[str, Any]:
-    return {
-        "kind": ev.kind_code,
-        "mime": ev.mime,
-        "size_bytes": ev.size_bytes,
-        "uploaded_at": ev.uploaded_at or ev.created_at,
-    }
 
 
 async def _against(ctx: ExportContext, claims: list[Claim]) -> dict[uuid.UUID, dict[str, Any]]:
@@ -256,7 +248,7 @@ async def _tickets(ctx: ExportContext) -> list[dict[str, Any]]:
             .order_by(Evidence.created_at)
         )
     ).all():
-        files_of[ticket_id].append(_file(ev))
+        files_of[ticket_id].append(ctx.own_file(ev))
     return [
         {
             "number": t.number,

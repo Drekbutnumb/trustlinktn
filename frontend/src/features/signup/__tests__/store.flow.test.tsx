@@ -177,11 +177,14 @@ describe("a store born here, with the real flow", () => {
       email: "amira@exemple.tn",
     });
     expect(body).not.toHaveProperty("store_url");
-    expect(flow().state.result).toMatchObject({
-      storeKind: "here",
-      storeChallenge: null,
-      nativeStore: { profileId: "p1", slug: "dar-jasmin", name: "Dar Jasmin" },
-    });
+    // the ending can show a render before the flow's result settles (slow machine): wait for it
+    await waitFor(() =>
+      expect(flow().state.result).toMatchObject({
+        storeKind: "here",
+        storeChallenge: null,
+        nativeStore: { profileId: "p1", slug: "dar-jasmin", name: "Dar Jasmin" },
+      }),
+    );
     expect(document.querySelector('[data-slot="native-ending"]')).toHaveTextContent("Dar Jasmin");
     expect(document.querySelector('[data-slot="native-email"]')).toHaveTextContent(
       "a•••@exemple.tn",
@@ -272,7 +275,8 @@ describe("a store born here, with the real flow", () => {
     await fillCommon();
     createAccount();
     await screen.findByText(text);
-    expect(flow().state.fieldErrors.storeName).toBe(code);
+    // the words can show a render before the field error settles (slow machine): wait for it
+    await waitFor(() => expect(flow().state.fieldErrors.storeName).toBe(code));
   });
 
   it("does not blame the name for a refusal of something else", async () => {
@@ -352,8 +356,13 @@ describe('"J\'ai ouvert le lien" of a store born here', () => {
     await openNativeEnding();
     api.getMe.mockRejectedValue(apiError(0, "network_error"));
     fireEvent.click(screen.getByRole("button", { name: "J'ai ouvert le lien" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Connexion impossible");
-    expect(flow().state.emailCheck).toEqual({ status: "failed", error: "network_error" });
+    // the role="alert" may appear before its words on a loaded machine: wait for both
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Connexion impossible"),
+    );
+    await waitFor(() =>
+      expect(flow().state.emailCheck).toEqual({ status: "failed", error: "network_error" }),
+    );
   });
 
   it("does not ask twice while a check is running", async () => {
@@ -522,7 +531,7 @@ describe("the screenshot import of a store with a page", () => {
     await waitFor(() => expect(shotRow()).toHaveAttribute("data-state", "ready"));
 
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(storeApi.submitStoreScreenshot).toHaveBeenCalledWith("c1", "ev1");
+    await waitFor(() => expect(storeApi.submitStoreScreenshot).toHaveBeenCalledWith("c1", "ev1"));
     await waitFor(() => expect(shotRow()).toHaveAttribute("data-state", "sending"));
     expect(shotRow()).toHaveTextContent("348 Ko · envoi au modérateur…");
     // Too late to take it back, and no second hand-over.

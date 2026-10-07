@@ -47,6 +47,7 @@ from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import Governorate, StoreDetails
 from app.models.users import User
+from app.services.catalogue.terms import terms_of
 from app.services.catalogue.visibility import promo_is_live
 from app.services.lookup import LookupService
 from app.services.native_store import verification_kinds
@@ -85,6 +86,17 @@ async def reader_governorate(
         if place is not None and place.active:
             return place.code
     return None
+
+
+def excerpt_of(description: str | None, limit: int) -> str:
+    """The first `limit` characters of a description on one line, cut at a word ("" when none)."""
+    text = " ".join((description or "").split())
+    if limit <= 0 or len(text) <= limit:
+        return text if limit > 0 else ""
+    cut = text[:limit]
+    if text[limit] != " " and " " in cut:  # the cut falls inside a word: drop that word
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:.-")
 
 
 class OptionVocabulary:
@@ -265,7 +277,7 @@ class MarketCards:
             return MarketDeliveryOut(
                 governorate=gov, delivered=False, fee=None, total=None, delay_days=None
             )
-        fee = money(quote.fee) or Decimal("0.000")
+        fee = Decimal("0.000") if product.free_delivery else money(quote.fee) or Decimal("0.000")
         return MarketDeliveryOut(
             governorate=gov,
             delivered=True,
@@ -402,6 +414,8 @@ class MarketCards:
         drops = await self.price_drops(ids)
         viewer = await self.viewer_state(products)
         states = await store_states(self.s, [p.profile_id for p in products])
+        terms = await terms_of(self.s, products)
+        excerpt_chars = int(await get_setting(self.s, "market_card_excerpt_chars"))
         now = datetime.now(UTC)
         out = []
         for p in products:
@@ -430,6 +444,8 @@ class MarketCards:
                     price_drop=drops.get(p.id),
                     published_at=p.published_at,
                     viewer=viewer[p.id],
+                    terms=terms[p.id],
+                    excerpt=excerpt_of(p.description, excerpt_chars),
                 )
             )
         return out

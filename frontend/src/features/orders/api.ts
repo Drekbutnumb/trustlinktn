@@ -107,3 +107,96 @@ export function packing(signal?: AbortSignal) {
 export function openOrderConversation(orderId: string) {
   return unwrap(api.POST("/api/v1/me/conversations", { body: { order_id: orderId } }));
 }
+
+/** The store's facts kept by TrustLinkTN (its public page), for the order's "La boutique" card. */
+export async function getStoreFacts(slug: string, signal?: AbortSignal) {
+  const page = await unwrap(
+    api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }),
+  );
+  return page.facts;
+}
+export type StoreFacts = Awaited<ReturnType<typeof getStoreFacts>>;
+
+/** "Ma boutique › Commandes": the board, one column per step (Marché and order book together). */
+export function getBoard(
+  query: { source?: "market" | "book"; governorate?: string },
+  signal?: AbortSignal,
+) {
+  return unwrap(api.GET("/api/v1/me/store/orders/board", { params: { query }, signal }));
+}
+export type Board = Awaited<ReturnType<typeof getBoard>>;
+export type BoardItem = Board["columns"][number]["items"][number];
+
+/** "Commande hors Marché": an order of the order book; the buyer confirms it on WhatsApp. */
+export function createBookOrder(body: {
+  buyer_phone: string;
+  channel_code: string;
+  items: { name: string; qty: number; unit_price: string }[];
+}) {
+  return unwrap(api.POST("/api/v1/orders", { body: body as never }));
+}
+
+/** "Vérifier" in the drawer: the buyer report a verified store gets for a full number (logged). */
+export function lookupBuyer(phone: string) {
+  return unwrap(api.POST("/api/v1/lookup/phone", { body: { phone } }));
+}
+
+/** The store's own products, for the drawer's product picker (published first). */
+export async function myProducts(signal?: AbortSignal) {
+  const page = await unwrap(
+    api.GET("/api/v1/me/store/products", { params: { query: { limit: 50 } as never }, signal }),
+  );
+  return (page.items as { id: string; name: string; price: string | null; status: string }[])
+    .filter((p) => p.status === "published")
+    .map(({ id, name, price }) => ({ id, name, price }));
+}
+
+/** The photo of the packed parcel (private evidence the store uploaded), kept with the order. */
+export function setParcelPhoto(orderId: string, evidenceId: string) {
+  return unwrap(
+    api.PUT("/api/v1/me/store/orders/{order_id}/parcel-photo", {
+      params: id(orderId),
+      body: { evidence_id: evidenceId },
+    }),
+  );
+}
+
+/** Correct the tracking number of a parcel on its way (the history keeps both). */
+export function fixTracking(orderId: string, tracking: string) {
+  return unwrap(
+    api.PATCH("/api/v1/me/store/orders/{order_id}/tracking", {
+      params: id(orderId),
+      body: { tracking },
+    }),
+  );
+}
+
+/** "Je ne serai pas là": the buyer proposes another day; the store is told (it moves the day itself). */
+export function anotherDay(orderId: string, day: string, note?: string) {
+  return unwrap(
+    api.POST("/api/v1/me/orders/{order_id}/another-day", {
+      params: id(orderId),
+      body: { day, note: note || null } as never,
+    }),
+  );
+}
+
+/** The store cancels a confirmed order (a reason code; the buyer is told, the stock comes back). */
+export function storeCancel(orderId: string, reason: string) {
+  return unwrap(
+    api.POST("/api/v1/me/store/orders/{order_id}/cancel", {
+      params: id(orderId),
+      body: { reason } as never,
+    }),
+  );
+}
+
+/** "Refusé par l'acheteur": the parcel was refused at the door. */
+export function refusedAtDoor(orderId: string) {
+  return unwrap(
+    api.POST("/api/v1/me/store/orders/{order_id}/refused", {
+      params: id(orderId),
+      body: {} as never,
+    }),
+  );
+}

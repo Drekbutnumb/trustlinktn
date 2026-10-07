@@ -24,15 +24,18 @@ from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.catalogue import Product, ProductOptionAxis, ProductVariant
+from app.models.community import StoreFollow
 from app.models.stores import StoreDetails
 from app.models.users import User
+from app.services.auth import AuthError
 from app.services.catalogue.cards import MarketCards, reader_governorate
 from app.services.catalogue.hashtags import hashtag_key
 from app.services.catalogue.visibility import has_hashtag, price_now, public_clause
 from app.services.community.present import paginate
 from app.services.settings import get_setting
 
-Sort = Literal["newest", "price_asc", "price_desc"]
+# `followed` is a filter, not a rank: the products of the stores I follow, newest first.
+Sort = Literal["newest", "price_asc", "price_desc", "followed"]
 MAX_PAGE = 60
 
 
@@ -186,11 +189,19 @@ class MarketService:
     async def products(
         self, f: Filters, sort: Sort, cursor: str | None, limit: int
     ) -> tuple[list[Product], str | None]:
-        """One page of public products."""
+        """One page of public products. `followed`: only the stores the reader follows (a signed-in
+        reader: `401` otherwise), newest first."""
         order, key, value = order_for(sort)
-        stmt = select(Product, value.label("sort_value")).where(
-            public_clause(), *await filter_clauses(self.s, f)
-        )
+        conds = await filter_clauses(self.s, f)
+        if sort == "followed":
+            if self.viewer is None:
+                raise AuthError("sign in to see the stores you follow")
+            conds.append(
+                Product.profile_id.in_(
+                    select(StoreFollow.profile_id).where(StoreFollow.user_id == self.viewer.id)
+                )
+            )
+        stmt = select(Product, value.label("sort_value")).where(public_clause(), *conds)
         rows, next_cursor = await paginate(
             self.s, stmt, order, cursor=cursor, limit=limit, key=key, scalars=False
         )

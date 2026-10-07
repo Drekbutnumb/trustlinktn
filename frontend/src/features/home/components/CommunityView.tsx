@@ -1,10 +1,12 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
+import { SharedProduct } from "@/components/brand";
 import { Button, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useRouter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";
@@ -12,6 +14,8 @@ import { cn } from "@/lib/utils";
 
 import {
   createPost,
+  getSharedPreview,
+  recordSharedViews,
   getCommunities,
   getCommunityFeed,
   type Community,
@@ -59,7 +63,10 @@ export function CommunityView({
   useEffect(() => {
     const controller = new AbortController();
     getCommunityFeed(tab, community, null, controller.signal).then(
-      (p) => setPage({ key, status: "ready", items: p.items, next: p.next }),
+      (p) => {
+        setPage({ key, status: "ready", items: p.items, next: p.next });
+        recordSharedViews(p.items);
+      },
       () => {
         if (!controller.signal.aborted) setPage({ key, status: "error", items: [], next: null });
       },
@@ -219,6 +226,20 @@ function Composer({
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "Partager dans une communauté" (dashboard-desktop, Catalogue): `?share=<product id>` opens the
+  // composer with the product, as a big card or a mini line (drawing home-desktop, "compCard").
+  const params = useSearchParams();
+  const router = useRouter();
+  const shareId = params.get("share");
+  const [shape, setShape] = useState<"big" | "mini">("big");
+  const [preview, setPreview] = useState<Awaited<ReturnType<typeof getSharedPreview>> | null>(null);
+  useEffect(() => {
+    if (!shareId) return;
+    const c = new AbortController();
+    getSharedPreview(shareId, c.signal).then(setPreview, () => setPreview(null));
+    return () => c.abort();
+  }, [shareId]);
+  const sharing = Boolean(shareId);
   const chosen = community || communities[0]?.slug || "";
   const missing = title.trim().length < TITLE_MIN;
 
@@ -241,13 +262,15 @@ function Composer({
     try {
       const post = await createPost({
         community: chosen,
-        kind,
+        kind: sharing ? "shared_product" : kind,
         title: title.trim(),
         body: body.trim(),
+        ...(sharing && shareId ? { product_id: shareId, product_card: shape } : {}),
       });
       onPosted(post);
       setTitle("");
       setBody("");
+      if (sharing) router.replace(`${ROUTES.home}?feed=community`, { scroll: false });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "";
       setError(errors.has(code as never) ? errors(code as never) : t("error"));
@@ -278,13 +301,29 @@ function Composer({
             </option>
           ))}
         </select>
-        <span role="group" aria-label={t("kindAria")} className={styles.viewSwitch}>
-          {(["question", "discussion"] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {t(`kind.${k}`)}
-            </button>
-          ))}
-        </span>
+        {sharing ? (
+          <span role="group" aria-label={t("share.shapeAria")} className={styles.viewSwitch}>
+            {(["big", "mini"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={shape === k}
+                onClick={() => setShape(k)}
+                data-testid={`share-shape-${k}`}
+              >
+                {t(`share.shape.${k}`)}
+              </button>
+            ))}
+          </span>
+        ) : (
+          <span role="group" aria-label={t("kindAria")} className={styles.viewSwitch}>
+            {(["question", "discussion"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {t(`kind.${k}`)}
+              </button>
+            ))}
+          </span>
+        )}
         <span className="flex-1" />
         {me?.nickname ? (
           <span className="text-[12.5px] text-muted">
@@ -317,7 +356,23 @@ function Composer({
         placeholder={t("bodyPh")}
         className="mt-2 w-full resize-y border-0 bg-transparent text-[14.5px] leading-[1.55] text-text outline-none placeholder:text-faint"
       />
-      {!title ? (
+      {sharing ? (
+        <div data-testid="share-preview">
+          {preview ? (
+            <SharedProduct
+              shared={{ available: true, shape, card: preview, verified_purchase: false }}
+            />
+          ) : null}
+          <button
+            type="button"
+            className="mt-2 border-0 bg-transparent p-0 text-[12.5px] font-bold text-muted underline"
+            onClick={() => router.replace(`${ROUTES.home}?feed=community`, { scroll: false })}
+          >
+            {t("share.remove")}
+          </button>
+        </div>
+      ) : null}
+      {!title && !sharing ? (
         <div className="flex flex-wrap gap-2">
           {QUICK_STARTS.map((q) => (
             <button
@@ -347,7 +402,11 @@ function Composer({
           aria-disabled={missing || busy}
           className="h-9 rounded-md border border-line-hi bg-panel2 px-3.5 text-[13.5px] font-bold text-text aria-disabled:opacity-60"
         >
-          {kind === "question" ? t("send.question") : t("send.discussion")}
+          {sharing
+            ? t("share.send")
+            : kind === "question"
+              ? t("send.question")
+              : t("send.discussion")}
         </button>
       </div>
     </form>

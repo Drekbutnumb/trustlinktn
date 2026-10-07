@@ -123,6 +123,26 @@ class Order(UUIDPk, Timestamps, Base):
     store_answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     went_well_auto: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     outcome_shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The carrier's money and the parcels that came back (DLV-4, "Ma boutique", tab Livraison): the
+    # cash the carrier paid back to the store for this parcel (cash on delivery), and the day a
+    # returned parcel reached the shop again (its stock is given back then).
+    remitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    remitted_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    return_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The photo of the packed parcel and its label, taken before shipping (section 9c, the store's
+    # rule `photo_before_ship`): private evidence of the store, attached to a dispute about this
+    # order. Seen only by the store and staff (and by the buyer once a dispute is approved).
+    parcel_photo_evidence_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("evidence.id"))
+    # Where an order of the order book was taken ("Commande hors Marché": Facebook, Instagram,
+    # TikTok, the phone...), a code of the lookup `order_channels`; null for a Marché order.
+    channel_code: Mapped[str | None] = mapped_column(ForeignKey("order_channels.code"))
+
+
+class OrderChannel(_Labelled, Base):
+    """Where an order typed by the store was taken: facebook, instagram, tiktok, phone, whatsapp,
+    shop, other (section 9c, "Commande hors Marché")."""
+
+    __tablename__ = "order_channels"
 
 
 class OrderStatus(_Labelled, Base):
@@ -202,7 +222,12 @@ class OrderEvent(UUIDPk, CreatedAt, Base):
 
 
 class StoreRating(UUIDPk, CreatedAt, Base):
-    """Buyer rating with proof of purchase. Separate from claims; never averaged with them."""
+    """Buyer rating with proof of purchase. Separate from claims; never averaged with them.
+
+    Two shapes (section 9c, REV-1): the older four criteria (1-5 each), and the review as
+    drawn: stars (1-5), "comme annoncé" (yes / no), a text and the buyer's photos (each shown only
+    once a moderator checked its masking). A row has one shape or the other; the store's rating
+    fact reads both (the stars, or the mean of the four criteria)."""
 
     __tablename__ = "store_ratings"
     __table_args__ = (
@@ -210,7 +235,12 @@ class StoreRating(UUIDPk, CreatedAt, Base):
         CheckConstraint("proof_type IN ('order', 'receipt_photo')", name="proof_type"),
         *(
             CheckConstraint(f"{c} BETWEEN 1 AND 5", name=c)
-            for c in ("matches_photos", "delivery_time", "communication", "packaging")
+            for c in ("matches_photos", "delivery_time", "communication", "packaging", "stars")
+        ),
+        CheckConstraint(
+            "stars IS NOT NULL OR (matches_photos IS NOT NULL AND delivery_time IS NOT NULL"
+            " AND communication IS NOT NULL AND packaging IS NOT NULL)",
+            name="one_shape",
         ),
         UniqueConstraint("order_id"),
         UniqueConstraint("proof_evidence_id"),
@@ -222,15 +252,30 @@ class StoreRating(UUIDPk, CreatedAt, Base):
     proof_type: Mapped[str] = mapped_column(String(16))
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
     proof_evidence_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("evidence.id"))
-    matches_photos: Mapped[int] = mapped_column(SmallInteger)
-    delivery_time: Mapped[int] = mapped_column(SmallInteger)
-    communication: Mapped[int] = mapped_column(SmallInteger)
-    packaging: Mapped[int] = mapped_column(SmallInteger)
+    matches_photos: Mapped[int | None] = mapped_column(SmallInteger)
+    delivery_time: Mapped[int | None] = mapped_column(SmallInteger)
+    communication: Mapped[int | None] = mapped_column(SmallInteger)
+    packaging: Mapped[int | None] = mapped_column(SmallInteger)
+    # the review as drawn (REV-1)
+    stars: Mapped[int | None] = mapped_column(SmallInteger)
+    as_described: Mapped[bool | None] = mapped_column(Boolean)
+    # the buyer's photos: [{"media_id": ..., "checked": bool}] (shown only when checked)
+    photos: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    useful_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     comment: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), server_default="pending")
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     store_reply: Mapped[str | None] = mapped_column(Text)
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StoreRatingVote(CreatedAt, Base):
+    """A "utile" vote on a review, one per reader (REV-1); never touches tiers or facts."""
+
+    __tablename__ = "store_rating_votes"
+
+    rating_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("store_ratings.id"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
 
 
 class TrustCard(UUIDPk, CreatedAt, Base):

@@ -135,6 +135,10 @@ class DemoProduct:
     drop: tuple[str, str, int] | None = None
     status: str = "published"
     excluded: list[str] = field(default_factory=list)
+    # delivery terms (section 9c): preparation delay code, free delivery, exchange
+    prep: str = "h24"
+    free_delivery: bool = False
+    exchange: bool = False
 
 
 SIZES = ("s", "m", "l", "xl")
@@ -168,6 +172,7 @@ DEMO_PRODUCTS = [
             ("care", "Entretien", "lavable à 30°"),
         ],
         drop=("99.000", "89.000", 3),
+        exchange=True,
     ),
     DemoProduct(
         "chemise",
@@ -183,6 +188,8 @@ DEMO_PRODUCTS = [
         axes=("colour", "size_clothes"),
         hashtags=["lin", "chemise"],
         facts=[("material", "Matière", "100 % lin"), ("care", "Entretien", "lavable à 30°")],
+        prep="h48",
+        exchange=True,
     ),
     DemoProduct(
         "sac",
@@ -199,6 +206,8 @@ DEMO_PRODUCTS = [
         hashtags=["sac", "cuir"],
         facts=[("material", "Matière", "cuir véritable"), (None, "Taille", "32 × 24 cm")],
         promo=("95.000", 5),
+        free_delivery=True,
+        exchange=True,
     ),
     DemoProduct(
         "jupe",
@@ -212,6 +221,8 @@ DEMO_PRODUCTS = [
         {("s",): 3, ("m",): 5, ("l",): 2},
         axes=("size_clothes",),
         hashtags=["jupe", "plisse"],
+        prep="made_to_order",
+        exchange=True,
     ),
     # ----- Mode Sfax: the jean jacket (a store that asks to be paid first, flagged) -----
     DemoProduct(
@@ -440,6 +451,7 @@ DEMO_PRODUCTS = [
         axes=("size_clothes",),
         hashtags=["lin", "robe", "ete"],
         facts=[("material", "Matière", "lin et coton"), ("care", "Entretien", "lavable à 30°")],
+        exchange=True,
     ),
     DemoProduct(
         "robe_ete",
@@ -598,6 +610,9 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
         warranty_months=spec.warranty[0] if spec.warranty else None,
         warranty_by=spec.warranty[1] if spec.warranty else None,
         parcel_size_code=spec.parcel,
+        preparation_code=spec.prep,
+        free_delivery=spec.free_delivery,
+        exchange=spec.exchange,
         option_axes=list(spec.axes),
         free_option=free,
         facts=[{"field": f, "label": lab, "value": v} for f, lab, v in spec.facts],

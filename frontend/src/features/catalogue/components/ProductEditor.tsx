@@ -25,7 +25,7 @@ import {
   type ProductPatch,
   type Reference,
 } from "../api";
-import { MISSING, STATUSES, TIPS, WARRANTIES, type ProductStatus } from "../data";
+import { MISSING, STATUSES, TIPS, WARRANTIES, type ProductStatus, DELIVERY_TERMS } from "../data";
 import {
   axesFor,
   gridOf,
@@ -886,6 +886,43 @@ export function ProductEditor({
                   <p className="m-0 mt-1 text-[11.5px] text-muted">{t("parcelNote")}</p>
                 </div>
                 <div>
+                  <span className={K}>{t("fields.preparation")}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(reference.preparation_delays ?? []).map((p) => (
+                      <button
+                        key={p.code}
+                        type="button"
+                        aria-pressed={(form.preparation_code ?? "h24") === p.code}
+                        className={CHIP((form.preparation_code ?? "h24") === p.code)}
+                        onClick={() => change({ preparation_code: p.code })}
+                        data-testid={`prep-${p.code}`}
+                      >
+                        {name(p.name, p.code)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5" data-testid="delivery-terms">
+                  {DELIVERY_TERMS.map((k) => (
+                    <label
+                      key={k}
+                      className="flex cursor-pointer items-start gap-3 rounded-md border border-line px-3 py-2.5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form[k])}
+                        onChange={(e) => change({ [k]: e.target.checked })}
+                        className="mt-1"
+                      />
+                      <span>
+                        <strong className="block text-[13px]">{t(`terms.${k}.k`)}</strong>
+                        <span className="text-[12px] text-muted">{t(`terms.${k}.sub`)}</span>
+                      </span>
+                    </label>
+                  ))}
+                  <p className="m-0 text-[11.5px] text-muted">{t("terms.note")}</p>
+                </div>
+                <div>
                   <span className={K}>{t("excluded")}</span>
                   <div className="flex flex-col gap-1.5">
                     {groupGovernorates(governorates).map((g) => (
@@ -1084,5 +1121,10 @@ function formOf(p: Product): ProductPatch {
     facts: p.facts,
     hashtags: p.hashtags,
     excluded_governorates: p.excluded_governorates,
+    preparation_code: p.preparation_code,
+    free_delivery: p.free_delivery,
+    exchange: p.exchange,
+    own_delivery: p.own_delivery,
+    shop_pickup: p.shop_pickup,
   };
 }

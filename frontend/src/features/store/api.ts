@@ -4,6 +4,7 @@
  * the owner's display settings. The facts record is TrustLinkTN's: nothing here writes it.
  */
 import { api, unwrap } from "@/lib/api";
+import { getDeviceKey } from "@/lib/auth";
 
 import type { Sort } from "./data";
 
@@ -82,4 +83,25 @@ export function saveDisplay(body: {
 /** The governorates' names (the page gives delivery zones by code). */
 export function storeReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/stores", { signal }));
+}
+
+/**
+ * The store's audience (DSH-5): the products its page showed, counted once per person (the server
+ * keeps a keyed hash, never who; the owner's own visits are not counted). Fire and forget.
+ */
+export function recordStoreViews(productIds: string[]): void {
+  if (!productIds.length) return;
+  void api
+    .POST("/api/v1/market/views", {
+      body: { place: "store_page", product_ids: productIds.slice(0, 60) } as never,
+      headers: { "X-Device-Key": getDeviceKey() },
+    })
+    .catch(() => undefined);
+}
+
+/** "Afficher le numéro": the store's business number (logged, rate-limited). */
+export function showBusinessPhone(slug: string) {
+  return unwrap(
+    api.POST("/api/v1/public/stores/{slug}/business-phone", { params: { path: { slug } } }),
+  );
 }

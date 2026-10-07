@@ -17,7 +17,7 @@ which also gives the price history.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -26,6 +26,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -66,6 +67,16 @@ class ParcelSize(_Labelled, Base):
     """Parcel size: petit, moyen, volumineux (a supplement on the fee, set by the store)."""
 
     __tablename__ = "parcel_sizes"
+
+
+class PreparationDelay(_Labelled, Base):
+    """How long a product takes before it leaves (the product window's "Délai de préparation"):
+    24 h, 48 h, 72 h, sur commande. `hours` is null for made to order. Shown to buyers on the
+    product ("préparé en 48 h", "fabriqué sur commande")."""
+
+    __tablename__ = "preparation_delays"
+
+    hours: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class ProductStatus(_Labelled, Base):
@@ -190,6 +201,17 @@ class Product(UUIDPk, Timestamps, Base):
     hashtags: Mapped[list[str]] = mapped_column(
         ARRAY(String(40)), server_default=text("'{}'::varchar[]")
     )  # normalised search keys, without "#" (CAT-4)
+    # The product's delivery terms (section 9c, the product window's "Livraison"): its preparation
+    # delay, free delivery (the store pays the fee), an exchange within the setting's days, and the
+    # store's own delivery or pick-up for this product (only when the store has that mode).
+    preparation_code: Mapped[str] = mapped_column(
+        ForeignKey("preparation_delays.code"), server_default="h24"
+    )
+    free_delivery: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    exchange: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # null = as the store (its delivery modes); false = not for this product.
+    own_delivery: Mapped[bool | None] = mapped_column(Boolean)
+    shop_pickup: Mapped[bool | None] = mapped_column(Boolean)
     status: Mapped[str] = mapped_column(ForeignKey("product_statuses.code"), server_default="draft")
     release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # scheduled
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -295,3 +317,66 @@ class ProductComment(UUIDPk, Base):
     )
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProductView(UUIDPk, CreatedAt, Base):
+    """One person seeing a product somewhere (DSH-5, "Ma boutique", Audience): where (the
+    Marché feed, a search, the store page, a community post, saved…), from which governorate, and
+    whether the product window was opened. Never who: `viewer_key` is a keyed hash of the account or
+    of the device, only to count people once; a cell under 5 people is shown as "moins de 5"."""
+
+    __tablename__ = "product_views"
+    __table_args__ = (
+        Index("ix_product_views_store_time", "store_profile_id", "created_at"),
+        Index("ix_product_views_product_time", "product_id", "created_at"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
+    store_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"))
+    viewer_key: Mapped[str] = mapped_column(String(64))
+    place: Mapped[str] = mapped_column(String(16))
+    governorate_code: Mapped[str | None] = mapped_column(ForeignKey("governorates.code"))
+    opened: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+class ProductViewDay(UUIDPk, Base):
+    """The totals of one day of product views, kept when the rows themselves are dropped (a nightly
+    job folds `product_views` older than the setting `product_views_keep_days` into these). Per
+    product, place and governorate: views, people (counted once that day), windows opened."""
+
+    __tablename__ = "product_view_days"
+    __table_args__ = (
+        Index(
+            "uq_product_view_days_cell",
+            "product_id",
+            "day",
+            "place",
+            "governorate_code",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+        Index("ix_product_view_days_store_day", "store_profile_id", "day"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
+    store_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"))
+    day: Mapped[date] = mapped_column(Date)
+    place: Mapped[str] = mapped_column(String(16))
+    governorate_code: Mapped[str | None] = mapped_column(ForeignKey("governorates.code"))
+    views: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    people: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    opened: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+class MarketSearch(UUIDPk, CreatedAt, Base):
+    """A Marché search as typed (normalized words) and how many products it found (DSH-6,
+    "Ma boutique", Marché, La demande: what buyers look for, and what finds nothing). No account,
+    no device: only the words, the category asked and the buyer's governorate."""
+
+    __tablename__ = "market_searches"
+    __table_args__ = (Index("ix_market_searches_time", "created_at"),)
+
+    q: Mapped[str] = mapped_column(String(120))
+    results: Mapped[int] = mapped_column(Integer)
+    category_code: Mapped[str | None] = mapped_column(String(32))
+    governorate_code: Mapped[str | None] = mapped_column(ForeignKey("governorates.code"))

@@ -21,6 +21,7 @@ from app.api.v1.market_card_schemas import (
     MarketDeliveryOut,
     MarketPhotoOut,
     MarketStoreOut,
+    MarketTermsOut,
 )
 from app.api.v1.my_store_schemas import Labels
 
@@ -38,6 +39,32 @@ class MarketRecentOut(BaseModel):
     """Arrivés récemment: the newest products, by date (never by rank)."""
 
     items: list[MarketCardOut]
+
+
+class MarketSideStoreOut(BaseModel):
+    name: str
+    slug: str | None  # the store page: /stores/<slug>
+
+
+class MarketSideProductOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    store: MarketSideStoreOut
+
+
+class MarketSideQuestionOut(BaseModel):
+    """One question I asked under a product."""
+
+    product: MarketSideProductOut
+    asked_at: datetime
+    answered: bool  # the store answered it (the answer is in the product's thread)
+
+
+class MarketSideOut(BaseModel):
+    """The Marché's right column, for me alone: my last questions and the products I opened."""
+
+    questions: list[MarketSideQuestionOut]  # my last product questions, newest first
+    recent: list[MarketCardOut]  # the last distinct products I opened, newest first
 
 
 class MarketGovernorateIn(BaseModel):
@@ -209,6 +236,7 @@ class MarketProductOut(BaseModel):
     hashtags: list[str]  # search keys: a click on one searches the Marché
     price_history: list[MarketPriceHistoryOut]
     delivery: MarketDeliveryOut | None
+    terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
     store: MarketProductStoreOut
     as_pictured: MarketAsPicturedOut
     comments: int

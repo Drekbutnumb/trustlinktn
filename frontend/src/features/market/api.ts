@@ -6,6 +6,8 @@
  */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
+import { uploadMedia } from "@/lib/api/uploads";
+import { getDeviceKey } from "@/lib/auth";
 
 type Schemas = components["schemas"];
 
@@ -26,7 +28,7 @@ export interface ListQuery {
   governorate?: string;
   store?: string;
   hashtag?: string;
-  sort?: "newest" | "price_asc" | "price_desc";
+  sort?: "newest" | "price_asc" | "price_desc" | "followed";
   cursor?: string | null;
 }
 
@@ -172,3 +174,40 @@ export async function saveSearch(query: {
   });
   if (error && response.status !== 409) throw error;
 }
+
+/**
+ * The stores' audience (DSH-5): which products were seen where, counted once per person and place
+ * (the server keeps a keyed hash, never who). Fire and forget: a failure never bothers the buyer.
+ */
+export function recordViews(body: {
+  place: "market_feed" | "market_search" | "store_page" | "product_window";
+  product_ids?: string[];
+  opened_id?: string;
+  governorate?: string | null;
+}): void {
+  void api
+    .POST("/api/v1/market/views", {
+      body: {
+        place: body.place,
+        product_ids: (body.product_ids ?? []).slice(0, 60),
+        opened_id: body.opened_id ?? null,
+        governorate: body.governorate ?? null,
+      } as never,
+      headers: { "X-Device-Key": getDeviceKey() },
+    })
+    .catch(() => undefined);
+}
+
+/** "Chercher avec une photo": the picture is uploaded (`POST /media/uploads`), then the Marché's
+ * products with the same or a close photo come back (`POST /market/search/photo`). */
+export async function searchByPhoto(file: File) {
+  const media = await uploadMedia(file);
+  return unwrap(api.POST("/api/v1/market/search/photo", { body: { media_id: media.id } }));
+}
+
+/** The Marché's right column for a signed-in reader: my last questions to stores and the products I
+ * opened lately (`GET /me/market/side`). */
+export function getSide(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/market/side", { signal }));
+}
+export type Side = Awaited<ReturnType<typeof getSide>>;

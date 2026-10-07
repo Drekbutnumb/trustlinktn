@@ -4,8 +4,8 @@ import { dashboardHref } from "@/lib/routes";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
-/** "Ma boutique": its other tabs come with build map slice 9; for now it opens on Produits. */
+/** "Ma boutique" opens on Aujourd'hui (the queue of the day). */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
-  redirect({ href: dashboardHref("products"), locale });
+  redirect({ href: dashboardHref("today"), locale });
 }

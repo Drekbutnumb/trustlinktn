@@ -18,7 +18,7 @@ export interface MainViewProps {
   method: SigninMethod;
   last: SigninMethod | null;
   onMethod: (method: SigninMethod) => void;
-  onSignedIn: (via: SigninVia) => void;
+  onSignedIn: (via: SigninVia, restored?: boolean) => void;
   onForgot: () => void;
   onDemoTarget: OnDemoTarget;
 }
@@ -64,12 +64,15 @@ export function MainView({
       >
         {method === "password" ? (
           <PasswordTab
-            onSignedIn={() => onSignedIn("password")}
+            onSignedIn={(restored) => onSignedIn("password", restored)}
             onForgot={onForgot}
             onUseSms={() => onMethod("sms")}
           />
         ) : (
-          <SmsTab onSignedIn={() => onSignedIn("sms")} onDemoTarget={onDemoTarget} />
+          <SmsTab
+            onSignedIn={(restored) => onSignedIn("sms", restored)}
+            onDemoTarget={onDemoTarget}
+          />
         )}
       </div>
     </div>

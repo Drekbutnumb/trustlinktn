@@ -32,3 +32,6 @@ export const STATUSES = [
   "removed",
 ] as const;
 export type ProductStatus = (typeof STATUSES)[number];
+
+/** The product window's delivery toggles (drawing dashboard-desktop, section "Livraison"), in order. */
+export const DELIVERY_TERMS = ["free_delivery", "exchange", "own_delivery", "shop_pickup"] as const;

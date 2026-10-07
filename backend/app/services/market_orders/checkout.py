@@ -9,7 +9,9 @@ delivery fee) is given to the courier, or paid at pickup.
 What happens, in one transaction: every check first (the store and its products are on the Marché,
 the options are complete, the mode and the governorate fit, the account's limits), then the stock of
 each cell is taken (`log_stock_crossing`), the order, its lines and its first event are written, the
-basket lines it used leave the basket, and the store's owner is told (`order.placed`).
+basket lines it used leave the basket, and the store's owner is told (`order.placed`). A store
+that turned on its rule `auto_confirm_in_stock` has the order confirmed at once, as if it clicked
+(`store_today/rules.py`).
 
 Limits (409 `first_order_pending`, `reason` says which): an account with no finished order has one
 open order; two returned / refused / not picked up orders without a contest since the last received
@@ -60,6 +62,7 @@ from app.services.native_store import check_order_limit
 from app.services.orders import new_reference
 from app.services.ownership import OwnershipService
 from app.services.store_settings.common import ensure_store_takes_orders
+from app.services.store_today.rules import auto_confirm_if_wanted
 
 ADDRESS_MIN = 5  # characters: "12 rue X" is the shortest an address can be
 
@@ -260,6 +263,7 @@ class CheckoutService:
         )
         await notify_user(self.s, seller_id, "order.placed", {"order_id": str(order.id)})
         await self.s.flush()
+        await auto_confirm_if_wanted(self.s, order, seller_id)  # the store's own rule, if on
         await self.s.refresh(order)
         return order
 

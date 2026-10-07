@@ -203,6 +203,12 @@ class SavedItemRemovedOut(BaseModel):
     saved: bool = False
 
 
+class SavedGoneRemovedOut(BaseModel):
+    removed: int = Field(
+        description="how many saved products were taken off (the ones no longer for sale)"
+    )
+
+
 class SavedListsOut(BaseModel):
     lists: list[SavedListOut]
     max: int = Field(description="how many lists a member can keep (saved_lists_max)")

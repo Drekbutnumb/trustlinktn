@@ -3,6 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
+import { SharedProduct } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
@@ -194,6 +195,7 @@ export function PostScreen({ id }: { id: string }) {
           {post.body ? (
             <p className="mt-2 mb-0 text-[15.5px] leading-[1.6] whitespace-pre-line">{post.body}</p>
           ) : null}
+          {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
           {post.price ? (
             <p className="mt-2 mb-0 font-mono text-[15px] font-bold">
               {post.price} {post.currency}

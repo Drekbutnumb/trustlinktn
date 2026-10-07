@@ -75,8 +75,9 @@ def actions(order: Order, now: datetime, hold_days: int) -> list[str]:
             out.append("delivered")
         if market and mode == PICKUP and pickup_hold_over(order, now, hold_days):
             out.append("not_picked_up")
+        out.append("cancel")  # the store cancels it with a reason, until it is shipped (D5)
     elif status == "shipped":
-        out += ["delivered", "returned"]
+        out += ["delivered", "returned", "refused"]  # "refused": the buyer refused it (D6)
     elif status == "delivered":
         out.append("returned")
         if waits_for_answer(order):

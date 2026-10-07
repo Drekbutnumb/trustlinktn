@@ -41,6 +41,7 @@ from app.models.community import Reaction
 from app.models.identity import IdentifierLink, Profile
 from app.models.users import User
 from app.services.catalogue.cards import MarketCards, OptionVocabulary, money, reader_governorate
+from app.services.catalogue.terms import terms_of
 from app.services.catalogue.visibility import get_public_product, promo_is_live, public_clause
 from app.services.commerce_facts import store_commerce
 from app.services.community import limits
@@ -132,6 +133,7 @@ class MarketProductService:
             hashtags=list(product.hashtags or []),
             price_history=await self.price_history(product),
             delivery=await self.cards.delivery(product, money(price_now)),  # type: ignore[arg-type]
+            terms=(await terms_of(self.s, [product]))[product.id],
             store=await self.store_with_numbers(store, product.profile_id),
             as_pictured=MarketAsPicturedOut(available=False),
             comments=counts.get(product.id, 0),

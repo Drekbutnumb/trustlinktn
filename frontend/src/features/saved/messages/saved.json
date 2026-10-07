@@ -12,7 +12,8 @@
         "fresh": "{n} du nouveau",
         "gone": "{n} plus en vente",
         "markSeen": "Tout marquer comme vu",
-        "none": "rien de neuf"
+        "none": "rien de neuf",
+        "removeGone": "Retirer tout ce qui n'est plus en vente"
       },
       "tabsAria": "Ce que vous avez enregistré",
       "kinds": {
@@ -73,7 +74,8 @@
         "fresh": "{n} جديد",
         "gone": "{n} لم يعد للبيع",
         "markSeen": "تعليم الكل كمُشاهَد",
-        "none": "لا جديد"
+        "none": "لا جديد",
+        "removeGone": "إزالة كل ما لم يعد معروضًا للبيع"
       },
       "tabsAria": "ما حفظته",
       "kinds": {
@@ -134,7 +136,8 @@
         "fresh": "{n} new",
         "gone": "{n} no longer for sale",
         "markSeen": "Mark all as seen",
-        "none": "nothing new"
+        "none": "nothing new",
+        "removeGone": "Remove everything no longer for sale"
       },
       "tabsAria": "What you saved",
       "kinds": {

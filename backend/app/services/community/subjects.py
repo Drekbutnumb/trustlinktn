@@ -16,6 +16,7 @@ subjects themselves, by how many posts carry them.
 
 import json
 import re
+import uuid
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -47,6 +48,14 @@ class Subject:
 
 def _squash(text: str) -> str:
     return _SQUASH.sub("", text.casefold())
+
+
+@dataclass
+class _Scan:
+    counts: Counter[str]  # posts per subject key
+    labels: dict[str, str]  # key -> label
+    free: set[str]  # keys that came from a hashtag or an AI topic
+    carried: list[tuple[uuid.UUID, set[str]]]  # each scanned post and the keys it carries
 
 
 @dataclass
@@ -102,14 +111,43 @@ class SubjectService:
             await self.redis.set(key, payload, ex=ttl)
         return found
 
+    async def post_ids(
+        self, community: Community | None, days: int, key: str
+    ) -> list[uuid.UUID]:
+        """The posts of the last `days` days that carry this subject (the feed's `subject`
+        filter, D2). Only a subject the week lists counts (the same list `subjects()` gives
+        everyone): any other key finds nothing, so a word that is never a subject (a number, a
+        label word, a store's name, a nickname) cannot be filtered on."""
+        key = key.strip()
+        if key not in {s.key for s in await self.subjects(community, days)}:
+            return []
+        found = await self._scan(community, days)
+        return [post_id for post_id, keys in found.carried if key in keys]
+
     async def _find(self, community: Community | None, days: int) -> list[Subject]:
         most = int(await get_setting(self.s, "community_subjects_max"))
         min_posts = int(await get_setting(self.s, "community_subjects_min_posts"))
+        found = await self._scan(community, days)
+        counts, labels = found.counts, found.labels
+        taken = await self._names_of_people_and_stores(
+            {k for k in counts if k in found.free}, labels
+        )
+        kept = [
+            Subject(key=key, label=labels[key], posts=n)
+            for key, n in counts.items()
+            if n >= min_posts and key not in taken
+        ]
+        kept.sort(key=lambda s: (-s.posts, s.label))
+        return kept[:most]
+
+    async def _scan(self, community: Community | None, days: int) -> _Scan:
+        """Reads the newest posts of the period: the subject keys each one carries, how many posts
+        carry each key, the label of each key, and which keys came from a hashtag or an AI topic."""
         scan = int(await get_setting(self.s, "community_subjects_scan_max"))
         words = [str(w) for w in await get_setting(self.s, "label_words")]
         lexicon = _lexicon(await get_setting(self.s, "community_subject_lexicon"), words)
 
-        stmt = select(Post.title, Post.body, Post.ai_facts).where(
+        stmt = select(Post.id, Post.title, Post.body, Post.ai_facts).where(
             Post.status == "visible", Post.created_at >= datetime.now(UTC) - timedelta(days=days)
         )
         if community is not None:
@@ -123,7 +161,8 @@ class SubjectService:
         counts: Counter[str] = Counter()
         labels: dict[str, str] = dict(lexicon.labels)
         free: set[str] = set()  # keys that came from a hashtag or an AI topic
-        for title, body, facts in rows:
+        carried: list[tuple[uuid.UUID, set[str]]] = []
+        for post_id, title, body, facts in rows:
             found: set[str] = set()
             written = f"{title}\n{body}"
             text = f" {filters.normalize(written)} "
@@ -148,15 +187,8 @@ class SubjectService:
                     free.add(key)
                 found.add(key)
             counts.update(found)
-
-        taken = await self._names_of_people_and_stores({k for k in counts if k in free}, labels)
-        kept = [
-            Subject(key=key, label=labels[key], posts=n)
-            for key, n in counts.items()
-            if n >= min_posts and key not in taken
-        ]
-        kept.sort(key=lambda s: (-s.posts, s.label))
-        return kept[:most]
+            carried.append((post_id, found))
+        return _Scan(counts, labels, free, carried)
 
     async def _names_of_people_and_stores(self, keys: set[str], labels: dict[str, str]) -> set[str]:
         """Free-text keys that are a store's name, handle or page name, or a member's nickname

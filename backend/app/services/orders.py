@@ -28,7 +28,7 @@ from app.core.crypto import IdentifierCrypto
 from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import RateLimitedError
 from app.models.claims import ClaimType
-from app.models.commerce import Carrier, Order, OrderEvent, PaymentMethod
+from app.models.commerce import Carrier, Order, OrderChannel, OrderEvent, PaymentMethod
 from app.models.identity import Identifier, Profile
 from app.models.users import User
 from app.services.auth import ForbiddenError
@@ -132,6 +132,7 @@ class OrderService:
         note: str | None,
         ip: str | None,
         carrier_code: str | None = None,
+        channel_code: str | None = None,
     ) -> CreatedOrder:
         store = await self._my_store(user, store_url)
         # A new store born here: a few open orders until some are delivered (STO-3).
@@ -146,9 +147,11 @@ class OrderService:
             raise ValidationFailedError("that's your own number", code="own_number")
 
         carrier = await self._carrier(carrier_code, delivery_company)
+        channel = await self._channel(channel_code)
         order = Order(
             reference=new_reference(),
             carrier_code=carrier.code if carrier else None,
+            channel_code=channel,
             store_profile_id=store.id,
             seller_user_id=user.id,
             buyer_identifier_id=buyer.id,
@@ -178,6 +181,15 @@ class OrderService:
         await self.s.flush()
         await self.s.refresh(order)
         return CreatedOrder(order, check, unavailable)
+
+    async def _channel(self, code: str | None) -> str | None:
+        """Where the order was taken (a code of `order_channels`); `422 unknown_channel`."""
+        if not code or not code.strip():
+            return None
+        channel = await self.s.get(OrderChannel, code.strip().lower())
+        if channel is None or not channel.active:
+            raise ValidationFailedError("unknown channel", code="unknown_channel")
+        return channel.code
 
     async def _carrier(self, code: str | None, name: str | None) -> Carrier | None:
         """Explicit code, or recognized from the free-text delivery company."""

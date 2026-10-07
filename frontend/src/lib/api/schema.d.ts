@@ -2675,6 +2675,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/store/orders/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders board
+         * @description The store's orders in five columns, the way a parcel moves: `to_confirm` (Marché orders not
+         *     confirmed yet, and order-book orders waiting for the buyer's WhatsApp confirmation),
+         *     `to_prepare` (confirmed), `with_carrier` (shipped), `awaiting_buyer` (delivered, the buyer has
+         *     not said "reçu"), `done` (finished: the newest few; `count` is all of the last 30 days). Each
+         *     `count` is the whole column; the first four show up to `orders_board_column_max` cards, the
+         *     oldest first. A card is the order's row plus its governorate and city, its channel (order book),
+         *     whether the parcel photo is taken, "how it went" on a finished Marché order (the buyer's answer
+         *     only once both show) and, for an order-book order only, the last 3 digits of the number the
+         *     store typed. No buyer record on the board: it is read inside one confirmed order, and logged.
+         *
+         *     `sources` (how many Marché and order-book orders, the governorate filter applied) and
+         *     `governorates` (where the open orders go, most first, the source filter applied) feed the
+         *     filter chips.
+         *
+         *     Errors: `422 unknown_governorate`.
+         */
+        get: operations["getStoreOrdersBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/store/orders/confirm": {
         parameters: {
             query?: never;
@@ -2881,6 +2915,61 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/parcel-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a photo of the packed parcel
+         * @description The photo of the packed parcel and its label, taken before it leaves (the store's rule
+         *     `photo_before_ship`): an image you uploaded (`POST /evidence/uploads`, then complete). It stays
+         *     with the order as your private evidence: the buyer never sees it on her order, and (like any
+         *     evidence) only you and the staff open the file. A new photo replaces the last one. The order's
+         *     history gets a `parcel_photo` event (no file name, no link) that the buyer's history leaves
+         *     out. Answers the order as `GET /me/store/orders/{id}` does, without the buyer's record.
+         *
+         *     Errors: `409 order_state_invalid` (only a confirmed or shipped order), `404 evidence_not_found`
+         *     (not an upload of yours), `409 evidence_not_uploaded`, `409 evidence_in_use` (already part of a
+         *     claim), `422 evidence_not_an_image`.
+         */
+        put: operations["putStoreOrderParcelPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct the tracking number
+         * @description Corrects the tracking number of a shipped order. The order's history gets a
+         *     `tracking_changed` event whose note holds the old and the new number (JSON). The same number
+         *     again changes nothing. Answers the order as `GET /me/store/orders/{id}` does, without the
+         *     buyer's record.
+         *
+         *     Errors: `409 order_state_invalid` (only while the order is shipped), `422 tracking_invalid`
+         *     (empty).
+         */
+        patch: operations["patchStoreOrderTracking"];
         trace?: never;
     };
     "/api/v1/me/store/orders/{order_id}/went-well": {
@@ -3524,17 +3613,22 @@ export interface paths {
          * The Marché: products to buy
          * @description Public, no sign-in. Published products of verified stores that are open, newest first or by
          *     price (`sort`: `newest`, `price_asc`, `price_desc`: nothing is paid, boosted or recommended).
-         *     Filters: `category`, `type`, `condition`, `price_min`, `price_max` (the price now, the promotion
-         *     price while it lasts), `size` and `colour` (in stock in that size / colour; both = one cell with
-         *     both), `in_stock`, `store` (a profile id), `store_type`, `hashtag` (any spelling: "kattan" and
-         *     "lin" are the same one). A page ends with `next_cursor` ("Voir plus"), never endless.
+         *     `sort=followed` is "Suivies": only the products of the stores you follow, newest first (a
+         *     filter, not a rank; needs sign-in). Each card has `terms` (preparation delay, free delivery,
+         *     exchange, the store's own delivery and pick-up for it) and `excerpt` (the description's first
+         *     characters, cut at a word). Filters: `category`, `type`, `condition`, `price_min`,
+         *     `price_max` (the price now, the promotion price while it lasts), `size` and `colour` (in stock
+         *     in that size / colour; both = one cell with both), `in_stock`, `store` (a profile id),
+         *     `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one). A page ends with
+         *     `next_cursor` ("Voir plus"), never endless.
          *
          *     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
          *     each card carries what delivery there costs and the total given to the delivery person;
          *     without one, `delivery` is null. A product the store does not deliver there says so and is
          *     still listed.
          *
-         *     Errors: `422 unknown_governorate`, `invalid_cursor`.
+         *     Errors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,
+         *     `invalid_cursor`.
          */
         get: operations["listMarketProducts"];
         put?: never;
@@ -3586,7 +3680,9 @@ export interface paths {
          *     win over what the words say. Newest first (or by price): nothing is ranked.
          *
          *     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
-         *     Vérifier, signed in). At most `search_per_minute` searches a minute per reader.
+         *     Vérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page
+         *     of a search is logged for the stores' "La demande" (the words, how many products it found, the
+         *     category and the governorate; never an account, a device or an address).
          *
          *     Errors: `422 unknown_governorate`, `invalid_cursor`, `phone_number_not_allowed`;
          *     `429 rate_limited`.
@@ -3640,8 +3736,10 @@ export interface paths {
          *     stock), the price history and the promotion, what delivery to the reader's governorate costs
          *     and the total given to the delivery person (no money passes through the site), the store (its
          *     page, how it was verified, its evidence tier, its numbers), the number of comments and six
-         *     other products of the store. `as_pictured` ("reçu comme sur la photo") is not available until
-         *     orders exist. Comments: `GET /market/products/{id}/comments`.
+         *     other products of the store. `terms`: the preparation delay, free delivery, exchange (and its
+         *     days) and whether the store's own delivery and pick-up apply to this product. `as_pictured`
+         *     ("reçu comme sur la photo") is not available until orders exist. Comments:
+         *     `GET /market/products/{id}/comments`.
          *
          *     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
          *     open), `422 unknown_governorate`.
@@ -3678,6 +3776,29 @@ export interface paths {
          *     Errors: `404 product_not_found`.
          */
         delete: operations["unsaveMarketProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/market/side": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Marché's right column
+         * @description Signed-in. For you alone: your last product questions (`questions`: the product, when you
+         *     asked, whether the store answered) and the last distinct products you opened (`recent`: cards,
+         *     newest first). Only products the Marché shows now; the products come from your own views, which
+         *     no store can read by person.
+         */
+        get: operations["getMyMarketSide"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5377,9 +5498,9 @@ export interface paths {
          *     a WhatsApp message with a confirmation link to send to the buyer.
          *
          *     Errors: `403 store_required`, `422 not_your_store`, `422 own_number`, `422
-         *     invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`, `409
-         *     new_store_order_limit` (a store born here: `open_orders_max` open orders until
-         *     `finished_orders_to_unlock` are delivered).
+         *     invalid_items`, `invalid_payment_method`, `invalid_carrier`, `unknown_channel`,
+         *     `invalid_identifier`, `409 new_store_order_limit` (a store born here: `open_orders_max` open
+         *     orders until `finished_orders_to_unlock` are delivered).
          */
         post: operations["createOrder"];
         delete?: never;
@@ -5854,7 +5975,8 @@ export interface paths {
          *     and the channels that cannot be switched off (`locked`: a dispute is always shown in the app);
          *     which channels exist for me (`email`: only with a confirmed address; a choice is kept until
          *     then); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them
-         *     WhatsApp and e-mail wait until they end, the bell does not.
+         *     WhatsApp and e-mail wait until they end, the bell does not (a new sign-in alert is a security
+         *     alert: it is sent at once).
          */
         get: operations["getNotificationSettings"];
         /**
@@ -6428,9 +6550,11 @@ export interface paths {
          *     and its products (no new order); a closed one with its `status`, its facts, reviews and
          *     disputes, no shop and no products. `business_phone` carries the store's business number only
          *     when it switched "show the number without a click" on. The owner's view is this page with
-         *     `viewer.is_owner`.
+         *     `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
+         *     who gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or
+         *     order).
          *
-         *     Errors: `404 store_not_found` (not verified, or not open yet), `422
+         *     Errors: `404 store_not_found` (not verified, or not open yet and not yours), `422
          *     unknown_governorate`.
          */
         get: operations["getPublicStorePage"];
@@ -6456,7 +6580,8 @@ export interface paths {
          *     `price_asc`, `price_desc`, or `most_ordered` (how many orders the store took: a count, nothing
          *     is paid).
          *     `categories` counts the store's categories among what the search finds; `groups` (with
-         *     `group=month`) is the timeline: how many products went online each month.
+         *     `group=month`) is the timeline: how many products went online each month. The signed-in owner
+         *     of a store still in preparation gets her own published products (the preview of the page).
          *
          *     Errors: `404 store_not_found`, `422 invalid_cursor`, `unknown_governorate`, `invalid_sort`.
          */
@@ -6726,6 +6851,508 @@ export interface paths {
          *     reopen_window_over`.
          */
         post: operations["reopenMyStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's queue of the day
+         * @description The verified store owner. Everything that waits for the store, one task each, in three
+         *     groups by Tunis time: `tonight` (a deadline before the end of today, late ones included),
+         *     `tomorrow`, `anytime` (later, or none); a group with no task is left out; soonest deadline
+         *     first, none last. Task kinds: `order_to_confirm` (deadline: when it cancels itself),
+         *     `order_to_ship` and `call_before` (the promised day), `dispute_to_answer` (the turn's
+         *     deadline), `question`, `review_to_answer`, `order_finished` (when "tout s'est bien passé ?"
+         *     goes automatic), `low_stock`. Each task carries the one object it is about (`order`, `claim`,
+         *     `question`, `review`, `product`); a task's `key` is stable. `tiles` count everything, even what
+         *     the lists cut (`store_today_tasks_per_kind`). A buyer's phone and address are never here.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search my store's things
+         * @description The verified store owner. Its orders by reference (or part of it) and its products by name
+         *     or hashtag, 5 of each at most (`store_search_results`). A query that looks like a phone number
+         *     searches nothing (empty lists): numbers are checked in Vérifier.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 query_too_short`.
+         */
+        get: operations["searchMyStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's automatic rules
+         * @description The verified store owner. Its four automatic rules and the Monday summary: a rule that was
+         *     never saved is off (the Monday summary starts on). `auto_confirm_in_stock`: a placed Marché
+         *     order whose every line is in stock is confirmed at once; `message_on_ship`: shipping an order
+         *     writes "Votre colis est parti" in its conversation; `call_before`: governorates whose confirmed
+         *     orders show a "call before" task; `photo_before_ship`: the packing list asks for a photo of each
+         *     parcel (`photo_asked`).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreRules"];
+        /**
+         * Set my store's rules
+         * @description The verified store owner. Saves the rules sent (a field left out stays as it is; a full body
+         *     replaces them all; `call_before` is the whole list of governorate codes). Each change is
+         *     logged (`store_detail_changes`). Returns the rules.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_governorate` (a code that is not
+         *     one of the 24 governorates, listed in `unknown`).
+         */
+        put: operations["putMyStoreRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/today/glance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The top of my store's queue of the day
+         * @description The verified store owner. What waits in one number and the most urgent task, what moved
+         *     since yesterday at this hour (orders, questions, reviews, parcels delivered), orders today
+         *     against yesterday at the same hour, parcels to ship, the cash the carriers still hold, the reply
+         *     time its public page shows, the last seven days of orders and the seven before. Numbers only.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreGlance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/tab-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The numbers on my store's tabs
+         * @description The verified store owner. The tasks waiting today, the orders to act on (to confirm + to
+         *     ship), the conversations with something unread, the disputes and reviews to answer.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreTabCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/delivery/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's delivery board
+         * @description The verified store owner. The four sections of "Livraison": `carriers` (the companies it
+         *     works with: parcels on their way, delivered parcels whose cash they hold, the amounts, and the
+         *     part waiting more than `cash_waiting_days` (7) days), `transit` (parcels shipped and not
+         *     delivered, with the days since), `returns` (parcels that come back: marked on their way, then
+         *     "came back"), and `cash` (what companies hold, what they paid back in the last 30 days, and the
+         *     parcels waiting, oldest first, at most `cash_orders_max` (50), to tick one by one). Cash waiting
+         *     is a parcel delivered, paid at delivery and carried by a company, not paid back yet. Nothing
+         *     here shows a buyer's phone or address.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyDeliveryBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/remitted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a parcel's cash as paid back
+         * @description The verified store owner. The carrier paid back the cash of this parcel: the date and the
+         *     amount are kept (default: what the buyer paid at the door; never more). One tick per parcel.
+         *     No money passes through TrustLinkTN: this only records what the store was paid.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
+         *     store), `409 not_remittable` (the order is not delivered, not paid at delivery, or not carried
+         *     by a company), `409 already_remitted`, `422 invalid_amount` (more than the buyer paid).
+         */
+        post: operations["markOrderRemitted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/orders/{order_id}/came-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a returned parcel as back at the shop
+         * @description The verified store owner. A returned (or refused) parcel reached the shop again: the date
+         *     is kept and the quantities of its lines go back on sale if they were not yet (a Marché order).
+         *     Twice is fine: the first date stays.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
+         *     store), `409 not_returned` (the order is not a parcel on its way back).
+         */
+        post: operations["markOrderCameBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/reputation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's reputation
+         * @description The verified store owner. Exactly what the public sees: `public` (the evidence-state tier
+         *     and the facts record of its public page), `months` (the last 6 months, oldest first: orders
+         *     received and how they went, public disputes published, answered, settled), `disputes` (its
+         *     public disputes, masked, with the deadline of its turn), `reviews` (its published reviews of
+         *     verified purchases, as buyers wrote them: answered or not) and `cards` (its trust cards). The
+         *     store can answer a dispute in its thread and a review under it, never edit or hide them. No
+         *     field is the trust score.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyReputation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record product views
+         * @description Public, no sign-in needed (a signed-in reader is counted as one person, else the
+         *     `X-Device-Key` header, else the address and browser). The web app says where products were
+         *     seen (`place`: `market_feed`, `market_search`, `store_page`, `community_post`,
+         *     `product_window`, `saved`, `home`), up to 60 `product_ids` on screen, and `opened_id` for the
+         *     product whose window was opened from there; `governorate` is the reader's (default: the one
+         *     saved with the account). What is kept is a keyed hash of the reader, never who: the store sees
+         *     numbers only (Audience, Analyse), with any cell under 5 people hidden. The same reader, product
+         *     and place count once per 30 minutes; a store's own views are not counted; a product the Marché
+         *     does not show is left out without a word. Always `204`.
+         *
+         *     Errors: `422 invalid_place`, `422 too_many_products`, `422 nothing_to_record` (no id sent),
+         *     `422 unknown_governorate`; `429 rate_limited`.
+         */
+        post: operations["recordProductViews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's four answers
+         * @description The verified store owner. The store's own figures for the last `days` days (7, 30 or 90;
+         *     default 30), and the period before for comparison: `losses` (parcels sent and those that came
+         *     back, the delivery fees lost, by governorate and by reason when the store said it, and the
+         *     governorates where its rule "call before shipping" is on), `sells` (for each product: the
+         *     people who saw it and opened it, the saves, the orders and the orders per 100 people who saw
+         *     it; under 5 people the views and the rate are hidden: `under_five`), `pictured` ("comme sur la
+         *     photo": the answers that are shown, in all and by product), `carriers` (parcels, returns and
+         *     the median days to deliver, per company), `per_day` (orders per Tunis day, with the same day
+         *     of the period before) and `hours` (orders per hour of the day). Numbers only: no buyer is
+         *     named, no phone, no address.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`.
+         */
+        get: operations["getMyStoreAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's audience
+         * @description The verified store owner. Who saw the store's products in the last `days` days (7, 30 or 90;
+         *     default 30), in numbers: `people` (different readers) and `views`, `interactions` (saves of its
+         *     products, "utile" and shares on its posts, questions under its products, new followers),
+         *     `followers`, `deltas` against the period before (in %; followers in units), `places` (where
+         *     products were seen, with the people, views and opens of each), `governorates` (people per
+         *     governorate), `hours` (views per hour of the day), `actions` and `posts` (its community posts
+         *     of the period with their numbers). A place or a governorate with fewer than 5 people is
+         *     `under_five`: no number ("moins de 5"). Never who looked.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`.
+         */
+        get: operations["getMyStoreAudience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's market tab
+         * @description The verified store owner. `prices`: each published product of mine with what it costs now,
+         *     its close products (another open store's published product of the same category with a similar
+         *     name: name, store, price; at most `close_products_max` (8), the closest first), the `median` of
+         *     their prices and my `position` against it (`below`, `around` within 5 %, `above`; none without
+         *     a close product). `demand`: what buyers search the Marché for in the last 30 days (`searches`,
+         *     and `empty` for those that found no product; each typed at least `demand_min_searches` (3)
+         *     times, never who typed it), my sold-out cells that readers wait for (`sold_out`, a number),
+         *     and saves per category in the last 7 days for the categories I sell in (`saves`, left out when
+         *     fewer than 3 stores sell there). `tags`: my hashtags and the ones buyers search most, with my
+         *     products and the market's products that carry each, and the searches of the last 7 days
+         *     against the 7 before. When a close product goes under one of mine the owner is told
+         *     (`market.close_cheaper`, once per pair and day).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreMarket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/market/bench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store against its category
+         * @description The verified store owner. "Vous et votre catégorie": my `category` (where most of my
+         *     published products are) and, for `reply_time` (minutes: the median of my first replies, the
+         *     store page's own fact), `delivery_days` (the median days from the order being placed to the
+         *     parcel delivered) and `as_pictured` (percent of the "comme sur la photo: oui" answers shown,
+         *     from 2 answers): `mine`, and the category's `median`, `low` (10th percentile) and `high` (90th)
+         *     across its stores (verified, open, at least one finished Marché order in the last 90 days).
+         *     `better`: faster, shorter or higher than the median. A row with data from fewer than 5 stores
+         *     has no median, low or high (`under_five`); `mine` is still shown. Never another store's name or
+         *     number: only these aggregates, kept 10 minutes per category.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreBench"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's watch
+         * @description The verified store owner. `stores`: the stores the account follows (the follow of the store
+         *     page). `events`: what happened to their products that the Marché shows, last 30 days, newest
+         *     first, at most 100: `added` (put online), `price_changed` (`from` and `to`), `back_in_stock`,
+         *     `sold_out`; `close_to` lists my published products it is close to. Public facts only.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreWatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's stock
+         * @description The verified store owner. Each product that is online, paused, scheduled or waiting for a
+         *     moderator: its `total`, its cells (`options`, `stock`, `sold_14d`: units sold in the last 14
+         *     days (orders that came back or were declined or cancelled are not sales), `days_left` at that
+         *     pace (null when nothing sold), `waiting`: readers waiting for it to come back, a number) and
+         *     `forecast_14d`: the units it sells in 14 days if the pace holds.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/products/{product_id}/reception": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive stock
+         * @description The verified store owner. Adds `quantity` to each cell (`options` as in the stock grid;
+         *     several cells at once; a cell named twice adds up). The history gets `stock_received`, and a
+         *     cell that was at 0 on a product that has been online writes `back_in_stock` and tells the
+         *     readers who waited for it, once each (the restock alert). Answers the product's stock row.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not a product of this
+         *     store), `409 product_state_invalid` (removed), `422 invalid_options` (a cell that is not one of
+         *     the product's grid, too many cells, too many units for a cell).
+         */
+        post: operations["receiveMyProductStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's releases
+         * @description The verified store owner. `upcoming`: scheduled products with their day (`publish_at`),
+         *     soonest first. `recent`: products put online in the last 30 days, newest first, with their last
+         *     7 days in numbers (`views_7d`, `orders_7d`, `saves_7d`; counts only).
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`.
+         */
+        get: operations["getMyStoreReleases"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7064,6 +7691,31 @@ export interface paths {
          *     Errors: `404 not_saved`.
          */
         delete: operations["removeSavedItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved/gone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take off everything that is no longer for sale
+         * @description Signed-in, active member. "Retirer tout ce qui n'est plus en vente": takes off every saved
+         *     product the Marché no longer shows (removed, paused or not published, its store closed or no
+         *     longer verified), the same way each one is taken off by hand: the save goes, and its list and
+         *     note with it. A product that is only sold out stays (it can come back in stock), and so does
+         *     a paused store's. Nothing else you saved is touched. Answers how many went (0 when nothing
+         *     was gone).
+         */
+        delete: operations["removeSavedGone"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7541,8 +8193,9 @@ export interface paths {
         /**
          * Form reference data
          * @description Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,
-         *     platforms, delivery companies, claim outcomes, payment methods, label words and form
-         *     limits. Build forms from this, never from hardcoded lists.
+         *     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
+         *     order of the order book was taken), label words and form limits. Build forms from this, never
+         *     from hardcoded lists.
          */
         get: operations["getReference"];
         put?: never;
@@ -10781,6 +11434,174 @@ export interface components {
             /** Model */
             model: string;
         };
+        /**
+         * AnalysisCarrierOut
+         * @description "Mon livreur est-il fiable ?": the store's own parcels with one company.
+         */
+        AnalysisCarrierOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parcels */
+            parcels: number;
+            /** Returned */
+            returned: number;
+            /**
+             * Days Median
+             * @description median days from shipping to delivery; null when none was delivered
+             */
+            days_median: number | null;
+        };
+        /** AnalysisDayOut */
+        AnalysisDayOut: {
+            /**
+             * Day
+             * Format: date
+             * @description a Tunis day
+             */
+            day: string;
+            /** Orders */
+            orders: number;
+            /**
+             * Previous
+             * @description orders on the same day of the period before
+             */
+            previous: number;
+        };
+        /** AnalysisGovernorateOut */
+        AnalysisGovernorateOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** Sent */
+            sent: number;
+            /** Returned */
+            returned: number;
+        };
+        /** AnalysisHourOut */
+        AnalysisHourOut: {
+            /**
+             * Hour
+             * @description Tunis hour
+             */
+            hour: number;
+            /** Orders */
+            orders: number;
+        };
+        /**
+         * AnalysisLossesOut
+         * @description "Où est-ce que je perds de l'argent ?": parcels that came back (returned or refused).
+         */
+        AnalysisLossesOut: {
+            /**
+             * Sent
+             * @description parcels handed over in the period (not pickups)
+             */
+            sent: number;
+            /**
+             * Returned
+             * @description of those, returned or refused at the door
+             */
+            returned: number;
+            /**
+             * Fees Lost
+             * @description the delivery fees of the parcels that came back
+             */
+            fees_lost: string;
+            /** Currency */
+            currency: string;
+            /**
+             * By Governorate
+             * @description governorates with a parcel sent, the most returned first
+             */
+            by_governorate: components["schemas"]["AnalysisGovernorateOut"][];
+            /**
+             * Reasons
+             * @description why, when the store said it
+             */
+            reasons: components["schemas"]["AnalysisReasonOut"][];
+            /**
+             * Call Rule On
+             * @description governorate codes of the store's rule 'call before shipping'
+             */
+            call_rule_on: string[];
+        };
+        /**
+         * AnalysisPicturedOut
+         * @description "Est-ce comme sur la photo ?": the answers that are shown (both sides answered, or the
+         *     timer counted), by the day they were shown.
+         */
+        AnalysisPicturedOut: {
+            /** Yes */
+            yes: number;
+            /** No */
+            no: number;
+            /** Products */
+            products: components["schemas"]["AnalysisPicturedProductOut"][];
+        };
+        /** AnalysisPicturedProductOut */
+        AnalysisPicturedProductOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Yes */
+            yes: number;
+            /** No */
+            no: number;
+        };
+        /** AnalysisReasonOut */
+        AnalysisReasonOut: {
+            /**
+             * Code
+             * @description a code of the setting `analysis_return_reasons`
+             */
+            code: string;
+            /** N */
+            n: number;
+        };
+        /**
+         * AnalysisSellsRowOut
+         * @description "Qu'est-ce qui se vend ?": one product. `views` and `opens` count people (a reader counts
+         *     once per product); under 5 people they are hidden.
+         */
+        AnalysisSellsRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Views
+             * @description people who saw it; null when under 5 people
+             */
+            views: number | null;
+            /**
+             * Opens
+             * @description people who opened its window; null when under 5
+             */
+            opens: number | null;
+            /** Saves */
+            saves: number;
+            /**
+             * Orders
+             * @description orders with it in the period (cancelled or declined: no)
+             */
+            orders: number;
+            /**
+             * Rate
+             * @description orders per 100 people who saw it; null when under 5 people saw it
+             */
+            rate: number | null;
+            /** Under Five */
+            under_five: boolean;
+        };
         /** AnimatedOut */
         AnimatedOut: {
             community: components["schemas"]["CommunityRefOut"];
@@ -11083,6 +11904,104 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AudienceActionOut */
+        AudienceActionOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "save" | "useful" | "share" | "question" | "follow";
+            /** N */
+            n: number;
+        };
+        /**
+         * AudienceDeltasOut
+         * @description Against the period before: in % (null when there was nothing before); followers in units.
+         */
+        AudienceDeltasOut: {
+            /** People */
+            people: number | null;
+            /** Views */
+            views: number | null;
+            /** Interactions */
+            interactions: number | null;
+            /** Followers */
+            followers: number;
+        };
+        /** AudienceGovernorateOut */
+        AudienceGovernorateOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /**
+             * People
+             * @description null when under 5 people
+             */
+            people: number | null;
+            /** Under Five */
+            under_five: boolean;
+        };
+        /** AudienceHourOut */
+        AudienceHourOut: {
+            /**
+             * Hour
+             * @description Tunis hour
+             */
+            hour: number;
+            /** Views */
+            views: number;
+        };
+        /** AudiencePlaceOut */
+        AudiencePlaceOut: {
+            /**
+             * Place
+             * @description a code of the setting `product_view_places`
+             */
+            place: string;
+            /**
+             * People
+             * @description null when under 5 people
+             */
+            people: number | null;
+            /**
+             * Views
+             * @description null when under 5 people
+             */
+            views: number | null;
+            /**
+             * Opens
+             * @description null when under 5 people
+             */
+            opens: number | null;
+            /** Under Five */
+            under_five: boolean;
+        };
+        /**
+         * AudiencePostOut
+         * @description One of the store's community posts of the period: the owner's numbers, nothing else.
+         */
+        AudiencePostOut: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Title */
+            title: string;
+            /** Community Name */
+            community_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Views */
+            views: number;
+            /** Reactions */
+            reactions: number;
+            /** Comments */
+            comments: number;
+        };
         /** AuditOut */
         AuditOut: {
             /**
@@ -11296,6 +12215,164 @@ export interface components {
             verification_kind: ("social" | "native") | null;
         };
         /**
+         * BoardCarrierOut
+         * @description One delivery company the store works with, and what it holds for the store.
+         */
+        BoardCarrierOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * In Transit
+             * @description parcels handed to it and not delivered yet
+             */
+            in_transit: number;
+            /**
+             * Delivered Unpaid
+             * @description delivered parcels paid at delivery whose cash it has not paid back
+             */
+            delivered_unpaid: number;
+            /**
+             * Cash Waiting
+             * @description the cash of those parcels (what buyers paid)
+             */
+            cash_waiting: string;
+            /**
+             * Cash Waiting Over
+             * @description the part of it waiting for more than `cash_waiting_days` days
+             */
+            cash_waiting_over: string;
+        };
+        /** BoardCarrierRefOut */
+        BoardCarrierRefOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * BoardCashOrderOut
+         * @description A delivered parcel whose cash the carrier has not paid back: the page ticks it when the
+         *     money arrives (`POST /me/store/orders/{id}/remitted`).
+         */
+        BoardCashOrderOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            carrier: components["schemas"]["BoardCarrierRefOut"] | null;
+            /**
+             * Amount
+             * @description what the buyer paid at the door
+             */
+            amount: string;
+            /**
+             * Delivered At
+             * Format: date-time
+             */
+            delivered_at: string;
+            /**
+             * Days
+             * @description whole days since the delivery
+             */
+            days: number;
+        };
+        /**
+         * BoardCashOut
+         * @description The carriers' money, for the whole store. No money passes through TrustLinkTN: the store
+         *     only ticks what a company paid back.
+         */
+        BoardCashOut: {
+            /**
+             * Waiting
+             * @description delivered, paid at delivery, not paid back yet
+             */
+            waiting: string;
+            /**
+             * Waiting Over
+             * @description the part of it waiting for more than `cash_waiting_days` (7) days
+             */
+            waiting_over: string;
+            /**
+             * Paid Back 30 Days
+             * @description what companies paid back in the last 30 days
+             */
+            paid_back_30_days: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Orders
+             * @description the parcels waiting, oldest first, at most `cash_orders_max` (50)
+             */
+            orders: components["schemas"]["BoardCashOrderOut"][];
+        };
+        /**
+         * BoardReturnOut
+         * @description A parcel that comes back to the shop (returned by the buyer or the company, or refused at
+         *     the door).
+         */
+        BoardReturnOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "returned" | "refused";
+            governorate: components["schemas"]["CodeNameOut"] | null;
+            /**
+             * Returned At
+             * Format: date-time
+             * @description when the order was marked as coming back
+             */
+            returned_at: string;
+            /**
+             * Return Received At
+             * @description when it reached the shop again
+             */
+            return_received_at: string | null;
+            /** Came Back */
+            came_back: boolean;
+        };
+        /**
+         * BoardTransitOut
+         * @description A parcel on its way (shipped, not delivered yet).
+         */
+        BoardTransitOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            /** @description null: no company was typed */
+            carrier: components["schemas"]["BoardCarrierRefOut"] | null;
+            /** @description null for an order book order */
+            governorate: components["schemas"]["CodeNameOut"] | null;
+            /** City */
+            city: string | null;
+            /**
+             * Shipped At
+             * Format: date-time
+             */
+            shipped_at: string;
+            /**
+             * Days
+             * @description whole days since it was shipped
+             */
+            days: number;
+        };
+        /**
          * BoxIn
          * @description A box to blur, in the image's pixels (`width` x `height` of the review).
          */
@@ -11460,6 +12537,31 @@ export interface components {
             /** Watermark */
             watermark: string;
         };
+        /** CameBackOut */
+        CameBackOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "returned" | "refused";
+            /**
+             * Return Received At
+             * Format: date-time
+             */
+            return_received_at: string;
+            /**
+             * Stock Back
+             * @description the quantities of its lines are on sale again (a Marché order)
+             */
+            stock_back: boolean;
+        };
         /** CardIn */
         CardIn: {
             /**
@@ -11601,6 +12703,15 @@ export interface components {
             name: components["schemas"]["Labels"];
             /** Parent */
             parent: string | null;
+        };
+        /** CategorySavesOut */
+        CategorySavesOut: {
+            category: components["schemas"]["CodeNameOut"];
+            /**
+             * N
+             * @description saves of the category's products in the last 7 days
+             */
+            n: number;
         };
         /** ChallengeOut */
         ChallengeOut: {
@@ -12425,6 +13536,25 @@ export interface components {
         ClassifyIn: {
             /** Type */
             type: string;
+        };
+        /**
+         * ClosePriceOut
+         * @description A close product of another open store: what it is called and what it costs now.
+         */
+        ClosePriceOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            store: components["schemas"]["MarketStoreRefOut"];
+            /**
+             * Price
+             * @description what it costs now (a promotion price while it lasts)
+             */
+            price: string;
         };
         /** ClusterOut */
         ClusterOut: {
@@ -13299,6 +14429,22 @@ export interface components {
             /** Reason Code */
             reason_code: string | null;
         };
+        /** DeliveryBoardOut */
+        DeliveryBoardOut: {
+            /** Carriers */
+            carriers: components["schemas"]["BoardCarrierOut"][];
+            /**
+             * Transit
+             * @description oldest first
+             */
+            transit: components["schemas"]["BoardTransitOut"][];
+            /**
+             * Returns
+             * @description not back yet first (oldest first), then the ones back in the last days
+             */
+            returns: components["schemas"]["BoardReturnOut"][];
+            cash: components["schemas"]["BoardCashOut"];
+        };
         /** DeliveryNoteIn */
         DeliveryNoteIn: {
             /**
@@ -13361,6 +14507,29 @@ export interface components {
             fee: string | null;
             /** Delay Days */
             delay_days: number | null;
+        };
+        /** DemandOut */
+        DemandOut: {
+            /**
+             * Searches
+             * @description what buyers search the Marché for, the most typed first (last 30 days; each typed at least `demand_min_searches` times)
+             */
+            searches: components["schemas"]["SearchCountOut"][];
+            /**
+             * Empty
+             * @description searches that found no product (same window and minimum)
+             */
+            empty: components["schemas"]["SearchCountOut"][];
+            /**
+             * Sold Out
+             * @description my sold-out cells that readers wait for, the most waited first
+             */
+            sold_out: components["schemas"]["SoldOutWaitingOut"][];
+            /**
+             * Saves
+             * @description saves per category in the last 7 days, for the categories I sell in; a category with fewer than `demand_min_stores` stores is left out
+             */
+            saves: components["schemas"]["CategorySavesOut"][];
         };
         /** DevMessageOut */
         DevMessageOut: {
@@ -14833,6 +16002,67 @@ export interface components {
             /** Low Stock */
             low_stock: boolean;
         };
+        /** MarketBenchOut */
+        MarketBenchOut: {
+            /** @description my main category (where most of my published products are); null when the store has no published product and declared no category */
+            category: components["schemas"]["CodeNameOut"] | null;
+            /**
+             * Stores
+             * @description how many stores of the category count (verified, open, at least one finished Marché order in the last 90 days); a number only, never which
+             */
+            stores: number;
+            /**
+             * Rows
+             * @description reply_time, delivery_days, as_pictured
+             */
+            rows: components["schemas"]["MarketBenchRowOut"][];
+        };
+        /**
+         * MarketBenchRowOut
+         * @description One number of the store against the stores of its category.
+         */
+        MarketBenchRowOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "reply_time" | "delivery_days" | "as_pictured";
+            /**
+             * Mine
+             * @description my own number; null when I have no data for it (never hidden from me)
+             */
+            mine: number | null;
+            /**
+             * Median
+             * @description the category's median; null when under five stores have data
+             */
+            median: number | null;
+            /**
+             * Low
+             * @description the category's 10th percentile; same rule as `median`
+             */
+            low: number | null;
+            /**
+             * High
+             * @description the category's 90th percentile; same rule as `median`
+             */
+            high: number | null;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "minutes" | "days" | "percent";
+            /**
+             * Better
+             * @description true: faster (reply time), shorter (delivery) or higher (as pictured) than the median; false: equal or the other way; null: nothing to compare
+             */
+            better: boolean | null;
+            /**
+             * Under Five
+             * @description fewer than `bench_min_stores` (5) stores have data: no median, low or high
+             */
+            under_five: boolean;
+        };
         /** MarketCardOut */
         MarketCardOut: {
             /**
@@ -14870,6 +16100,9 @@ export interface components {
             /** Published At */
             published_at: string | null;
             viewer: components["schemas"]["MarketCardViewerOut"];
+            terms: components["schemas"]["MarketTermsOut"];
+            /** Excerpt */
+            excerpt: string;
         };
         /**
          * MarketCardViewerOut
@@ -15360,6 +16593,14 @@ export interface components {
              */
             next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the store you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
             /**
              * Created At
              * Format: date-time
@@ -15453,6 +16694,17 @@ export interface components {
             items: components["schemas"]["MarketPhotoMatchOut"][];
         };
         /**
+         * MarketPreparationOut
+         * @description How long the product takes before it leaves ("préparé en 48 h", "fabriqué sur commande").
+         */
+        MarketPreparationOut: {
+            /** Code */
+            code: string;
+            /** Hours */
+            hours: number | null;
+            name: components["schemas"]["Labels"];
+        };
+        /**
          * MarketPriceDropOut
          * @description The price was lowered: "99 → 89 DT le 28/09" (the mark stays `market_price_drop_days`).
          */
@@ -15479,6 +16731,44 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /**
+         * MarketPriceOut
+         * @description One of my published products against its close products.
+         */
+        MarketPriceOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description what it costs now (a promotion price while it lasts)
+             */
+            price: string;
+            /**
+             * Close
+             * @description its close products, the closest first (at most `close_products_max`)
+             */
+            close: components["schemas"]["ClosePriceOut"][];
+            /**
+             * Median
+             * @description the median price of `close`; null when none
+             */
+            median: string | null;
+            /**
+             * Position
+             * @description my price against the median: below, around (within `store_market_around_percent`, 5 %) or above; null when there is no close product
+             */
+            position: ("below" | "around" | "above") | null;
+            /**
+             * N
+             * @description how many close products
+             */
+            n: number;
         };
         /** MarketProductOut */
         MarketProductOut: {
@@ -15537,6 +16827,7 @@ export interface components {
             /** Price History */
             price_history: components["schemas"]["MarketPriceHistoryOut"][];
             delivery: components["schemas"]["MarketDeliveryOut"] | null;
+            terms: components["schemas"]["MarketTermsOut"];
             store: components["schemas"]["MarketProductStoreOut"];
             as_pictured: components["schemas"]["MarketAsPicturedOut"];
             /** Comments */
@@ -15686,6 +16977,48 @@ export interface components {
             /** Slug */
             slug: string | null;
         };
+        /**
+         * MarketSideOut
+         * @description The Marché's right column, for me alone: my last questions and the products I opened.
+         */
+        MarketSideOut: {
+            /** Questions */
+            questions: components["schemas"]["MarketSideQuestionOut"][];
+            /** Recent */
+            recent: components["schemas"]["MarketCardOut"][];
+        };
+        /** MarketSideProductOut */
+        MarketSideProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            store: components["schemas"]["MarketSideStoreOut"];
+        };
+        /**
+         * MarketSideQuestionOut
+         * @description One question I asked under a product.
+         */
+        MarketSideQuestionOut: {
+            product: components["schemas"]["MarketSideProductOut"];
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Answered */
+            answered: boolean;
+        };
+        /** MarketSideStoreOut */
+        MarketSideStoreOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
         /** MarketSizeOut */
         MarketSizeOut: {
             /** Axis */
@@ -15727,6 +17060,53 @@ export interface components {
             tier: string;
         };
         /**
+         * MarketStoreRefOut
+         * @description A store, as the public sees it: its name and the short name of its page.
+         */
+        MarketStoreRefOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** MarketTagOut */
+        MarketTagOut: {
+            /**
+             * Tag
+             * @description the hashtag key, without #
+             */
+            tag: string;
+            /**
+             * Mine
+             * @description my published products that carry it
+             */
+            mine: number;
+            /**
+             * Market
+             * @description every product the Marché shows that carries it
+             */
+            market: number;
+            trend: components["schemas"]["TagTrendOut"];
+        };
+        /**
+         * MarketTermsOut
+         * @description A product's delivery terms, as the store set them. The two modes are resolved: true only
+         *     when the store offers that mode and this product does not say no to it.
+         */
+        MarketTermsOut: {
+            preparation: components["schemas"]["MarketPreparationOut"];
+            /** Free Delivery */
+            free_delivery: boolean;
+            /** Exchange */
+            exchange: boolean;
+            /** Exchange Days */
+            exchange_days: number;
+            /** Own Delivery */
+            own_delivery: boolean;
+            /** Shop Pickup */
+            shop_pickup: boolean;
+        };
+        /**
          * MarketUnderstoodOut
          * @description What the search understood in the words (facts about the query, shown as removable chips).
          */
@@ -15761,6 +17141,80 @@ export interface components {
             low_stock: boolean;
             /** Price */
             price: string | null;
+        };
+        /**
+         * MarketWatchEventOut
+         * @description Something that happened to a product of a store I follow (last 30 days).
+         */
+        MarketWatchEventOut: {
+            store: components["schemas"]["MarketStoreRefOut"];
+            product: components["schemas"]["MarketWatchProductOut"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "added" | "price_changed" | "back_in_stock" | "sold_out";
+            /**
+             * From
+             * @description the price before (price_changed only)
+             */
+            from: string | null;
+            /**
+             * To
+             * @description the price after (price_changed only)
+             */
+            to: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Close To
+             * @description my products it is close to
+             */
+            close_to: string[];
+        };
+        /** MarketWatchOut */
+        MarketWatchOut: {
+            /**
+             * Stores
+             * @description the stores I follow
+             */
+            stores: components["schemas"]["MarketWatchedStoreOut"][];
+            /**
+             * Events
+             * @description newest first
+             */
+            events: components["schemas"]["MarketWatchEventOut"][];
+        };
+        /** MarketWatchProductOut */
+        MarketWatchProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** MarketWatchedStoreOut */
+        MarketWatchedStoreOut: {
+            /**
+             * Profile Id
+             * Format: uuid
+             */
+            profile_id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string | null;
+            /**
+             * Since
+             * Format: date-time
+             * @description when I followed it
+             */
+            since: string;
         };
         /**
          * MaskBoxIn
@@ -16719,6 +18173,14 @@ export interface components {
              */
             next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the store you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
             /**
              * Created At
              * Format: date-time
@@ -16803,6 +18265,14 @@ export interface components {
              */
             next_action: ("answer_received" | "answer_as_pictured" | "cancel_possible") | null;
             last_event: components["schemas"]["OrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the store you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
             /**
              * Created At
              * Format: date-time
@@ -17456,6 +18926,15 @@ export interface components {
             can_withdraw: boolean;
         };
         /**
+         * OrderChannelRef
+         * @description Where an order of the order book was taken (Facebook, Instagram, the phone...).
+         */
+        OrderChannelRef: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+        };
+        /**
          * OrderDeliveryOut
          * @description How it is delivered. The buyer's address and phone are not here: they stay on the order.
          */
@@ -17494,6 +18973,8 @@ export interface components {
             delivery_company: string | null;
             /** Carrier Code */
             carrier_code: string | null;
+            /** Channel Code */
+            channel_code?: string | null;
             /** Tracking Number */
             tracking_number: string | null;
             /** City */
@@ -17543,6 +19024,12 @@ export interface components {
              * @description a carrier code (GET /api/v1/reference), e.g. intigo
              */
             carrier_code?: string | null;
+            /**
+             * Channel Code
+             * @description where the order was taken: a code of order_channels (GET /api/v1/reference)
+             * @example facebook
+             */
+            channel_code?: string | null;
             /** Tracking Number */
             tracking_number?: string | null;
             /**
@@ -17582,6 +19069,34 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /**
+         * OrderLastMessageOut
+         * @description The last message of the order's conversation, for a row of an order list. The text is as
+         *     saved (label words refused, phone numbers masked), one line.
+         */
+        OrderLastMessageOut: {
+            /**
+             * Preview
+             * @description at most 80 characters; empty for a photo without text
+             */
+            preview: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Mine
+             * @description written by my side
+             */
+            mine: boolean;
+            /**
+             * Photo
+             * @description the message carries a photo
+             * @default false
+             */
+            photo: boolean;
         };
         /** OrderLineOut */
         OrderLineOut: {
@@ -17631,6 +19146,8 @@ export interface components {
             delivery_company: string | null;
             /** Carrier Code */
             carrier_code: string | null;
+            /** Channel Code */
+            channel_code?: string | null;
             /** Tracking Number */
             tracking_number: string | null;
             /** City */
@@ -17976,6 +19493,11 @@ export interface components {
             /** Is Owner */
             is_owner: boolean;
             you_and_store: components["schemas"]["YouAndStoreOut"] | null;
+            /**
+             * Preview
+             * @default false
+             */
+            preview: boolean;
         };
         /** Page[AdminProposalOut] */
         Page_AdminProposalOut_: {
@@ -18739,6 +20261,16 @@ export interface components {
             excluded_governorates?: string[] | null;
             /** Hashtags */
             hashtags?: string[] | null;
+            /** Preparation Code */
+            preparation_code?: string | null;
+            /** Free Delivery */
+            free_delivery?: boolean | null;
+            /** Exchange */
+            exchange?: boolean | null;
+            /** Own Delivery */
+            own_delivery?: boolean | null;
+            /** Shop Pickup */
+            shop_pickup?: boolean | null;
         };
         /** ProductDecisionIn */
         ProductDecisionIn: {
@@ -18947,6 +20479,16 @@ export interface components {
             excluded_governorates: string[];
             /** Hashtags */
             hashtags: string[];
+            /** Preparation Code */
+            preparation_code: string;
+            /** Free Delivery */
+            free_delivery: boolean;
+            /** Exchange */
+            exchange: boolean;
+            /** Own Delivery */
+            own_delivery: boolean | null;
+            /** Shop Pickup */
+            shop_pickup: boolean | null;
             /** Status */
             status: string;
             /** Release At */
@@ -19031,6 +20573,16 @@ export interface components {
             excluded_governorates?: string[] | null;
             /** Hashtags */
             hashtags?: string[] | null;
+            /** Preparation Code */
+            preparation_code?: string | null;
+            /** Free Delivery */
+            free_delivery?: boolean | null;
+            /** Exchange */
+            exchange?: boolean | null;
+            /** Own Delivery */
+            own_delivery?: boolean | null;
+            /** Shop Pickup */
+            shop_pickup?: boolean | null;
         };
         /** ProductPhotoIn */
         ProductPhotoIn: {
@@ -19047,6 +20599,17 @@ export interface components {
         ProductPhotoOrderIn: {
             /** Media Ids */
             media_ids: string[];
+        };
+        /**
+         * ProductPreparationRef
+         * @description How long a product takes before it leaves: 24 h, 48 h, 72 h, made to order.
+         */
+        ProductPreparationRef: {
+            /** Code */
+            code: string;
+            /** Hours */
+            hours: number | null;
+            name: components["schemas"]["Labels"];
         };
         /** ProductPublishIn */
         ProductPublishIn: {
@@ -19065,6 +20628,8 @@ export interface components {
             conditions: components["schemas"]["ProductLabelledRef"][];
             /** Parcel Sizes */
             parcel_sizes: components["schemas"]["ProductLabelledRef"][];
+            /** Preparation Delays */
+            preparation_delays: components["schemas"]["ProductPreparationRef"][];
             /** Statuses */
             statuses: components["schemas"]["ProductStatusRef"][];
             /** Option Axes */
@@ -19274,6 +20839,31 @@ export interface components {
         ProductVariantsIn: {
             /** Variants */
             variants: components["schemas"]["ProductVariantIn"][];
+        };
+        /**
+         * ProductViewsIn
+         * @description Where a reader saw products. `place`: a code of the setting `product_view_places`
+         *     (market_feed, market_search, store_page, community_post, product_window, saved, home).
+         *     `opened_id`: the product whose window was opened from there.
+         */
+        ProductViewsIn: {
+            /** Place */
+            place: string;
+            /**
+             * Product Ids
+             * @description the products on screen (at most `views_batch_max`: 60)
+             */
+            product_ids?: string[];
+            /**
+             * Opened Id
+             * @description the product opened from this place (counts as seen too)
+             */
+            opened_id?: string | null;
+            /**
+             * Governorate
+             * @description the reader's governorate code (default: the one saved with the account)
+             */
+            governorate?: string | null;
         };
         /** ProfileCountsOut */
         ProfileCountsOut: {
@@ -20091,6 +21681,26 @@ export interface components {
             /** Verify Url */
             verify_url: string;
         };
+        /** ReceptionCellIn */
+        ReceptionCellIn: {
+            /**
+             * Options
+             * @description the cell, as in the stock grid (`{}` for a product without options)
+             */
+            options?: {
+                [key: string]: string;
+            };
+            /**
+             * Quantity
+             * @description units received
+             */
+            quantity: number;
+        };
+        /** ReceptionIn */
+        ReceptionIn: {
+            /** Cells */
+            cells: components["schemas"]["ReceptionCellIn"][];
+        };
         /** RecomputedOut */
         RecomputedOut: {
             /** Recomputed */
@@ -20324,6 +21934,8 @@ export interface components {
             claim_outcomes: components["schemas"]["OutcomeRef"][];
             /** Payment Methods */
             payment_methods: components["schemas"]["PaymentMethodRef"][];
+            /** Order Channels */
+            order_channels: components["schemas"]["OrderChannelRef"][];
             /** Label Words */
             label_words: string[];
             /** Limits */
@@ -20358,6 +21970,92 @@ export interface components {
             original: components["schemas"]["OriginalOut"];
             /** Seen On Other Stores */
             seen_on_other_stores: number;
+        };
+        /** ReleaseRecentOut */
+        ReleaseRecentOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Views 7D
+             * @description times it was seen in the last 7 days
+             */
+            views_7d: number;
+            /**
+             * Orders 7D
+             * @description orders with it in the last 7 days (cancelled ones out)
+             */
+            orders_7d: number;
+            /**
+             * Saves 7D
+             * @description times it was saved in the last 7 days
+             */
+            saves_7d: number;
+        };
+        /** ReleaseUpcomingOut */
+        ReleaseUpcomingOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Publish At
+             * Format: date-time
+             */
+            publish_at: string;
+        };
+        /** ReleasesOut */
+        ReleasesOut: {
+            /**
+             * Upcoming
+             * @description scheduled products, soonest first
+             */
+            upcoming: components["schemas"]["ReleaseUpcomingOut"][];
+            /**
+             * Recent
+             * @description products put online in the last 30 days, newest first
+             */
+            recent: components["schemas"]["ReleaseRecentOut"][];
+        };
+        /** RemitIn */
+        RemitIn: {
+            /**
+             * Amount
+             * @description what the carrier paid back for this parcel (default: what the buyer paid at the door; never more)
+             * @example 96.000
+             */
+            amount?: number | string | null;
+        };
+        /** RemittedOut */
+        RemittedOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Remitted At
+             * Format: date-time
+             */
+            remitted_at: string;
+            /** Remitted Amount */
+            remitted_amount: string;
+            /** Currency */
+            currency: string;
         };
         /** RemoveEdgeIn */
         RemoveEdgeIn: {
@@ -20538,6 +22236,177 @@ export interface components {
         ReprocessOut: {
             /** Processing Status */
             processing_status: string;
+        };
+        /**
+         * ReputationDisputeOut
+         * @description A public dispute about the store, as the public reads it (masked). The store answers it in
+         *     its thread; it can neither hide nor edit it.
+         */
+        ReputationDisputeOut: {
+            /**
+             * Claim Id
+             * Format: uuid
+             */
+            claim_id: string;
+            /** Case Number */
+            case_number: string;
+            /**
+             * Title
+             * @description the masked public title; null when withheld
+             */
+            title: string | null;
+            /** Title Withheld */
+            title_withheld: boolean;
+            /**
+             * Public State
+             * @enum {string}
+             */
+            public_state: "unverified" | "final_review" | "verified";
+            /** Status */
+            status: string;
+            /**
+             * Answered
+             * @description the store answered in the thread
+             */
+            answered: boolean;
+            /**
+             * To Answer
+             * @description the turn to write is the store's
+             */
+            to_answer: boolean;
+            /**
+             * Deadline
+             * @description until when the store should write (its turn)
+             */
+            deadline: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             * @description when it was published
+             */
+            opened_at: string;
+        };
+        /**
+         * ReputationMonthOut
+         * @description One month, in orders and disputes (a cohort: the orders received that month, the disputes
+         *     published that month).
+         */
+        ReputationMonthOut: {
+            /**
+             * Month
+             * @description YYYY-MM, Tunis time
+             */
+            month: string;
+            /**
+             * Orders Finished
+             * @description orders the buyer received that month
+             */
+            orders_finished: number;
+            /**
+             * Went Well
+             * @description of them, those without a shown answer saying the parcel was not like the picture
+             */
+            went_well: number;
+            /**
+             * As Pictured Yes
+             * @description shown answers: like the picture
+             */
+            as_pictured_yes: number;
+            /**
+             * As Pictured No
+             * @description shown answers: not like the picture
+             */
+            as_pictured_no: number;
+            /**
+             * Disputes Opened
+             * @description public disputes published that month
+             */
+            disputes_opened: number;
+            /**
+             * Disputes Answered
+             * @description of them, the ones the store answered
+             */
+            disputes_answered: number;
+            /**
+             * Disputes Resolved
+             * @description of them, the ones settled by both sides
+             */
+            disputes_resolved: number;
+        };
+        /** ReputationOut */
+        ReputationOut: {
+            public: components["schemas"]["ReputationPublicOut"];
+            /**
+             * Months
+             * @description the last months, oldest first
+             */
+            months: components["schemas"]["ReputationMonthOut"][];
+            /**
+             * Disputes
+             * @description newest activity first
+             */
+            disputes: components["schemas"]["ReputationDisputeOut"][];
+            /**
+             * Reviews
+             * @description newest first
+             */
+            reviews: components["schemas"]["ReputationReviewOut"][];
+            /**
+             * Cards
+             * @description the store's trust cards, as GET /stores/cards
+             */
+            cards: components["schemas"]["CardOut"][];
+        };
+        /**
+         * ReputationPublicOut
+         * @description What the public sees of the store: the same record as its public page. The tier describes
+         *     the evidence state, never the people, and no number is the trust score.
+         */
+        ReputationPublicOut: {
+            /**
+             * Tier
+             * @description the public tier code (GET /reference)
+             */
+            tier: string;
+            facts: components["schemas"]["FactsRecordOut"];
+        };
+        /**
+         * ReputationReviewOut
+         * @description A published review of a verified purchase. The store can answer it once, never edit or
+         *     hide it. A text that uses a label word stays hidden, as on the public page.
+         */
+        ReputationReviewOut: {
+            /**
+             * Rating Id
+             * Format: uuid
+             */
+            rating_id: string;
+            /** Order Reference */
+            order_reference: string | null;
+            /**
+             * Stars
+             * @description the four marks' mean, rounded: 1-5
+             */
+            stars: number;
+            /** Criteria */
+            criteria: {
+                [key: string]: number;
+            };
+            /** Text */
+            text: string | null;
+            /** Text Hidden */
+            text_hidden: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Replied */
+            replied: boolean;
+            /** Reply Text */
+            reply_text: string | null;
+            /** Reply Hidden */
+            reply_hidden: boolean;
         };
         /** RequestEvidenceIn */
         RequestEvidenceIn: {
@@ -20915,6 +22784,14 @@ export interface components {
              * @description the word for the delivery person an order starts from
              */
             default_note: string | null;
+        };
+        /** SavedGoneRemovedOut */
+        SavedGoneRemovedOut: {
+            /**
+             * Removed
+             * @description how many saved products were taken off (the ones no longer for sale)
+             */
+            removed: number;
         };
         /**
          * SavedItemCountsOut
@@ -21448,6 +23325,19 @@ export interface components {
              * @description a completed upload (kind profile_screenshot) of the bio showing the code
              */
             evidence_id: string;
+        };
+        /** SearchCountOut */
+        SearchCountOut: {
+            /**
+             * Q
+             * @description the words, normalised (no accents, lowercase)
+             */
+            q: string;
+            /**
+             * N
+             * @description how many times it was searched
+             */
+            n: number;
         };
         /**
          * SearchOut
@@ -22036,6 +23926,25 @@ export interface components {
              */
             expires_in: number;
         };
+        /**
+         * SoldOutWaitingOut
+         * @description A sold-out cell of mine that readers wait for: how many, never who.
+         */
+        SoldOutWaitingOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Waiting */
+            waiting: number;
+        };
         /** SpanOut */
         SpanOut: {
             /** Start */
@@ -22511,6 +24420,251 @@ export interface components {
              */
             at: string;
         };
+        /** StockCellOut */
+        StockCellOut: {
+            /** Options */
+            options: {
+                [key: string]: string;
+            };
+            /** Stock */
+            stock: number;
+            /**
+             * Sold 14D
+             * @description units sold in the last 14 days
+             */
+            sold_14d: number;
+            /**
+             * Days Left
+             * @description days the stock lasts at the pace of the last 14 days; null: nothing sold
+             */
+            days_left: number | null;
+            /**
+             * Waiting
+             * @description readers waiting for it to come back (a number, never who)
+             */
+            waiting: number;
+        };
+        /** StockOut */
+        StockOut: {
+            /** Products */
+            products: components["schemas"]["StockProductOut"][];
+        };
+        /** StockProductOut */
+        StockProductOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Total
+             * @description units in stock, every cell
+             */
+            total: number;
+            /** Cells */
+            cells: components["schemas"]["StockCellOut"][];
+            /**
+             * Forecast 14D
+             * @description units it sells in 14 days if the pace of the last 14 days holds
+             */
+            forecast_14d: number;
+        };
+        /**
+         * StoreAnalysisOut
+         * @description The store's four answers for `days` days, and the day-by-day and hour-by-hour orders.
+         */
+        StoreAnalysisOut: {
+            /** Days */
+            days: number;
+            losses: components["schemas"]["AnalysisLossesOut"];
+            /** Sells */
+            sells: components["schemas"]["AnalysisSellsRowOut"][];
+            pictured: components["schemas"]["AnalysisPicturedOut"];
+            /** Carriers */
+            carriers: components["schemas"]["AnalysisCarrierOut"][];
+            /**
+             * Per Day
+             * @description one entry per day, oldest first
+             */
+            per_day: components["schemas"]["AnalysisDayOut"][];
+            /**
+             * Hours
+             * @description 24 entries, orders by hour of the day
+             */
+            hours: components["schemas"]["AnalysisHourOut"][];
+        };
+        /**
+         * StoreAudienceOut
+         * @description Who saw the store's products, in numbers: where, from which governorate, at which hour.
+         */
+        StoreAudienceOut: {
+            /** Days */
+            days: number;
+            /**
+             * People
+             * @description different people who saw a product of the store
+             */
+            people: number;
+            /** Views */
+            views: number;
+            /**
+             * Interactions
+             * @description the sum of `actions`
+             */
+            interactions: number;
+            /**
+             * Followers
+             * @description followers now
+             */
+            followers: number;
+            deltas: components["schemas"]["AudienceDeltasOut"];
+            /**
+             * Places
+             * @description most views first
+             */
+            places: components["schemas"]["AudiencePlaceOut"][];
+            /**
+             * Governorates
+             * @description most people first
+             */
+            governorates: components["schemas"]["AudienceGovernorateOut"][];
+            /**
+             * Hours
+             * @description 24 entries, views by hour of the day
+             */
+            hours: components["schemas"]["AudienceHourOut"][];
+            /** Actions */
+            actions: components["schemas"]["AudienceActionOut"][];
+            /**
+             * Posts
+             * @description the store's posts of the period
+             */
+            posts: components["schemas"]["AudiencePostOut"][];
+        };
+        /** StoreBoardColumnOut */
+        StoreBoardColumnOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "to_confirm" | "to_prepare" | "with_carrier" | "awaiting_buyer" | "done";
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["StoreBoardRowOut"][];
+        };
+        /** StoreBoardGovernorateOut */
+        StoreBoardGovernorateOut: {
+            /** Code */
+            code: string;
+            name: components["schemas"]["Labels"];
+            /** N */
+            n: number;
+        };
+        /** StoreBoardOut */
+        StoreBoardOut: {
+            /** Columns */
+            columns: components["schemas"]["StoreBoardColumnOut"][];
+            sources: components["schemas"]["StoreBoardSourcesOut"];
+            /** Governorates */
+            governorates: components["schemas"]["StoreBoardGovernorateOut"][];
+        };
+        /**
+         * StoreBoardRowOut
+         * @description A card of the board: the order's row, plus what the card shows. No buyer record here (it is
+         *     read only inside one confirmed order, and logged).
+         */
+        StoreBoardRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "book" | "market";
+            /** Status */
+            status: string;
+            status_name: components["schemas"]["StoreOrderStatusNameOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            buyer: components["schemas"]["StoreOrderBuyerOut"] | null;
+            lines_summary: components["schemas"]["StoreOrderLinesSummaryOut"];
+            /**
+             * Total
+             * @description lines + delivery fee: what the courier collects (TND)
+             */
+            total: string;
+            /** Fee */
+            fee: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /** Next Action */
+            next_action: ("confirm" | "ship" | "hand_over" | "answer_how_it_went") | null;
+            /** Actions */
+            actions: string[];
+            /**
+             * Confirm By
+             * @description the order cancels itself after this
+             */
+            confirm_by: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            last_event: components["schemas"]["StoreOrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the buyer you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
+            governorate: components["schemas"]["CodeNameOut"] | null;
+            /** City */
+            city: string | null;
+            channel: components["schemas"]["CodeNameOut"] | null;
+            /** Parcel Photo */
+            parcel_photo: boolean;
+            /** @description a Marché order the buyer received: the two answers; null otherwise */
+            went_well: components["schemas"]["StoreBoardWentWellOut"] | null;
+            /**
+             * Buyer Phone Tail
+             * @description order book only: the last 3 digits of the number the store itself typed; never on a Marché order
+             */
+            buyer_phone_tail: string | null;
+        };
+        /** StoreBoardSourcesOut */
+        StoreBoardSourcesOut: {
+            /** All */
+            all: number;
+            /** Market */
+            market: number;
+            /** Book */
+            book: number;
+        };
+        /**
+         * StoreBoardWentWellOut
+         * @description "How it went" on a finished order: the two answers show together, so the buyer's stays null
+         *     until both are in. `auto_on` is the day an unanswered side is filled in as "went well" by
+         *     itself (null once both answers show).
+         */
+        StoreBoardWentWellOut: {
+            /** Buyer */
+            buyer: boolean | null;
+            /** Store */
+            store: boolean | null;
+            /** Auto On */
+            auto_on: string | null;
+        };
         /** StoreBriefOut */
         StoreBriefOut: {
             /**
@@ -22828,10 +24982,39 @@ export interface components {
              */
             notify_products: boolean;
         };
+        /**
+         * StoreHeaderOut
+         * @description The store chip at the top of every "Ma boutique" tab.
+         */
+        StoreHeaderOut: {
+            /** Name */
+            name: string;
+            /**
+             * Slug
+             * @description its public page, for 'Voir comme un acheteur'
+             */
+            slug: string | null;
+            /**
+             * Tier
+             * @description the public evidence-state tier (never a score)
+             */
+            tier: string;
+        };
         /** StoreLookupIn */
         StoreLookupIn: {
             /** Url */
             url: string;
+        };
+        /** StoreMarketOut */
+        StoreMarketOut: {
+            /** Prices */
+            prices: components["schemas"]["MarketPriceOut"][];
+            demand: components["schemas"]["DemandOut"];
+            /**
+             * Tags
+             * @description my hashtags and the ones buyers search most, the most searched first
+             */
+            tags: components["schemas"]["MarketTagOut"][];
         };
         /** StoreNewsItemOut */
         StoreNewsItemOut: {
@@ -22993,6 +25176,14 @@ export interface components {
             /** Tracking Number */
             tracking_number: string | null;
             last_event: components["schemas"]["StoreOrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the buyer you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
             /** Lines */
             lines: components["schemas"]["StoreOrderLineOut"][];
             delivery: components["schemas"]["StoreOrderDeliveryOut"];
@@ -23004,6 +25195,8 @@ export interface components {
              */
             note: string | null;
             tracking: components["schemas"]["StoreOrderTrackingOut"] | null;
+            /** @description the store's photo of the packed parcel, if it took one */
+            parcel_photo?: components["schemas"]["StoreOrderParcelPhotoOut"] | null;
             how_it_went: components["schemas"]["StoreOrderHowItWentOut"];
             /** Contact Open */
             contact_open: boolean;
@@ -23071,6 +25264,14 @@ export interface components {
             /** Tracking Number */
             tracking_number: string | null;
             last_event: components["schemas"]["StoreOrderLastEventOut"] | null;
+            /** @description the order's conversation: its last message; null when none */
+            last_message?: components["schemas"]["OrderLastMessageOut"] | null;
+            /**
+             * Unread
+             * @description messages of the buyer you have not read in the order's conversation
+             * @default 0
+             */
+            unread: number;
         };
         /** StoreOrderLastEventOut */
         StoreOrderLastEventOut: {
@@ -23133,17 +25334,46 @@ export interface components {
             /** Orders */
             orders: string[];
             photo: components["schemas"]["StoreOrderPhotoOut"] | null;
+            /**
+             * Photo Asked
+             * @default false
+             */
+            photo_asked: boolean;
         };
         /** StoreOrderPackingOut */
         StoreOrderPackingOut: {
             /** Items */
             items: components["schemas"]["StoreOrderPackingItemOut"][];
+            /**
+             * Parcels
+             * @description the confirmed orders listed above, oldest first
+             */
+            parcels?: components["schemas"]["StoreOrderPackingParcelOut"][];
             /** Orders Count */
             orders_count: number;
             /** Units */
             units: number;
             /** Truncated */
             truncated: boolean;
+            /**
+             * Photo Asked
+             * @default false
+             */
+            photo_asked: boolean;
+        };
+        /**
+         * StoreOrderPackingParcelOut
+         * @description One parcel to pack (one confirmed order) and whether its photo is taken.
+         */
+        StoreOrderPackingParcelOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            parcel_photo: components["schemas"]["StoreOrderParcelPhotoOut"] | null;
         };
         /** StoreOrderPageOut */
         StoreOrderPageOut: {
@@ -23157,6 +25387,30 @@ export interface components {
              * @description sum of the totals of the orders on the way (TND)
              */
             to_collect: string;
+        };
+        /** StoreOrderParcelPhotoIn */
+        StoreOrderParcelPhotoIn: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             * @description an image you uploaded (POST /evidence/uploads, then complete)
+             */
+            evidence_id: string;
+        };
+        /**
+         * StoreOrderParcelPhotoOut
+         * @description The photo of the packed parcel (an evidence of the store: open it with
+         *     `GET /evidence/{evidence_id}/view`). Private: the buyer never sees it, and only a dispute about
+         *     the order that a moderator approved makes it visible to her, like any evidence.
+         */
+        StoreOrderParcelPhotoOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Taken At */
+            taken_at: string | null;
         };
         /** StoreOrderPhotoOut */
         StoreOrderPhotoOut: {
@@ -23213,6 +25467,19 @@ export interface components {
             at: string;
             /** Note */
             note: string | null;
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+        };
+        /** StoreOrderTrackingIn */
+        StoreOrderTrackingIn: {
+            /**
+             * Tracking
+             * @description the corrected tracking number
+             */
+            tracking: string;
         };
         /** StoreOrderTrackingOut */
         StoreOrderTrackingOut: {
@@ -23421,6 +25688,53 @@ export interface components {
             };
         };
         /**
+         * StoreRulesIn
+         * @description Send the rules to change (a field left out stays as it is); a full body replaces them all.
+         */
+        StoreRulesIn: {
+            /** Auto Confirm In Stock */
+            auto_confirm_in_stock?: boolean | null;
+            /** Message On Ship */
+            message_on_ship?: boolean | null;
+            /** Call Before */
+            call_before?: string[] | null;
+            /** Photo Before Ship */
+            photo_before_ship?: boolean | null;
+            /** Weekly Summary */
+            weekly_summary?: boolean | null;
+        };
+        /**
+         * StoreRulesOut
+         * @description A store's automatic rules (a rule never touches the facts record).
+         */
+        StoreRulesOut: {
+            /**
+             * Auto Confirm In Stock
+             * @description a placed Marché order whose every line is in stock is confirmed at once
+             */
+            auto_confirm_in_stock: boolean;
+            /**
+             * Message On Ship
+             * @description when the store ships an order, a message tells the buyer the parcel left
+             */
+            message_on_ship: boolean;
+            /**
+             * Call Before
+             * @description governorates: a confirmed order sent there shows a 'call before' task
+             */
+            call_before: components["schemas"]["CodeNameOut"][];
+            /**
+             * Photo Before Ship
+             * @description the packing list asks for a photo of each parcel before it leaves
+             */
+            photo_before_ship: boolean;
+            /**
+             * Weekly Summary
+             * @description the Monday summary
+             */
+            weekly_summary: boolean;
+        };
+        /**
          * StoreSavesWeekOut
          * @description Chez vous: how many times the store's own products were saved in the last 7 days (Tunis
          *     days, today included). Counts only, never who.
@@ -23450,6 +25764,46 @@ export interface components {
             name: string;
             /** Saves */
             saves: number;
+        };
+        /** StoreSearchOrderOut */
+        StoreSearchOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** First Product Name */
+            first_product_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StoreSearchOut */
+        StoreSearchOut: {
+            /** Orders */
+            orders: components["schemas"]["StoreSearchOrderOut"][];
+            /** Products */
+            products: components["schemas"]["StoreSearchProductOut"][];
+        };
+        /** StoreSearchProductOut */
+        StoreSearchProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Price */
+            price: string | null;
         };
         /**
          * StoreSettingsOut
@@ -23579,6 +25933,30 @@ export interface components {
         StoreSlugOut: {
             /** Slug */
             slug: string;
+        };
+        /**
+         * StoreTabCountsOut
+         * @description The numbers on the "Ma boutique" tabs.
+         */
+        StoreTabCountsOut: {
+            store: components["schemas"]["StoreHeaderOut"];
+            /** Today */
+            today: number;
+            /**
+             * Orders
+             * @description orders to confirm + orders to ship
+             */
+            orders: number;
+            /**
+             * Messages
+             * @description conversations with something unread
+             */
+            messages: number;
+            /**
+             * Reputation
+             * @description disputes + reviews to answer
+             */
+            reputation: number;
         };
         /** StoreTypeRef */
         StoreTypeRef: {
@@ -23737,6 +26115,24 @@ export interface components {
             show_finished_orders: boolean;
             /** Show Governorate */
             show_governorate: boolean;
+        };
+        /** TagTrendOut */
+        TagTrendOut: {
+            /**
+             * Searches
+             * @description searches with the hashtag, the last 7 days
+             */
+            searches: number;
+            /**
+             * Previous
+             * @description the 7 days before
+             */
+            previous: number;
+            /**
+             * Percent
+             * @description the change in percent; null when none before
+             */
+            percent: number | null;
         };
         /**
          * TargetIn
@@ -24116,6 +26512,294 @@ export interface components {
             entry_type: string;
             /** Suggested Boxes */
             suggested_boxes: number;
+        };
+        /** TodayClaimOut */
+        TodayClaimOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Case Number
+             * @description the public code, once the dispute is public
+             */
+            case_number: string | null;
+            /**
+             * Title
+             * @description the masked public title; null until the dispute is public, or when it uses a label word
+             */
+            title: string | null;
+        };
+        /** TodayDayOut */
+        TodayDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Orders */
+            orders: number;
+        };
+        /**
+         * TodayGlanceOut
+         * @description The top of "Aujourd'hui": numbers only.
+         */
+        TodayGlanceOut: {
+            /**
+             * Count
+             * @description the tasks waiting (as in `GET /me/store/today`)
+             */
+            count: number;
+            /** @description the first task of the queue */
+            most_urgent: components["schemas"]["TodayTaskOut"] | null;
+            since: components["schemas"]["TodaySinceOut"];
+            /**
+             * Orders Today
+             * @description orders placed today (Tunis), cancelled ones left out
+             */
+            orders_today: number;
+            /**
+             * Orders Yesterday
+             * @description orders placed yesterday until this same hour
+             */
+            orders_yesterday: number;
+            /** To Ship */
+            to_ship: number;
+            /**
+             * Cash Waiting
+             * @description the cash the carriers still hold (DLV-4)
+             */
+            cash_waiting: string;
+            /** Cash Parcels */
+            cash_parcels: number;
+            /**
+             * Reply Hours
+             * @description the store's median reply time, as its public page shows it
+             */
+            reply_hours: number | null;
+            /**
+             * Week
+             * @description the last seven days, oldest first, today last
+             */
+            week: components["schemas"]["TodayDayOut"][];
+            /** Week Total */
+            week_total: number;
+            /**
+             * Week Before
+             * @description orders in the seven days before
+             */
+            week_before: number;
+        };
+        /** TodayGroupOut */
+        TodayGroupOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "tonight" | "tomorrow" | "anytime";
+            /** Tasks */
+            tasks: components["schemas"]["TodayTaskOut"][];
+        };
+        /**
+         * TodayOrderOut
+         * @description The order a task is about (one line of the queue: "Remettre #ORD-… au livreur").
+         */
+        TodayOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /** @description null for a pickup or an order-book order */
+            governorate: components["schemas"]["CodeNameOut"] | null;
+            first_product: components["schemas"]["TodayProductRefOut"] | null;
+            /**
+             * Lines
+             * @description how many products the order holds
+             */
+            lines: number;
+            /** City */
+            city: string | null;
+            /**
+             * Delivery Mode
+             * @description `carrier`, `own` or `pickup` (null: order book)
+             */
+            delivery_mode: string | null;
+            /**
+             * Buyer Nickname
+             * @description the buyer's public nickname (Marché orders)
+             */
+            buyer_nickname: string | null;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            /**
+             * Groups
+             * @description `tonight` (before the end of today, Tunis time, late ones included), `tomorrow`, `anytime`; a group with no task is left out; soonest deadline first, none last
+             */
+            groups: components["schemas"]["TodayGroupOut"][];
+            tiles: components["schemas"]["TodayTilesOut"];
+        };
+        /** TodayProductRefOut */
+        TodayProductRefOut: {
+            /**
+             * Id
+             * @description null for a line of an order-book order
+             */
+            id: string | null;
+            /** Name */
+            name: string;
+        };
+        /** TodayQuestionOut */
+        TodayQuestionOut: {
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            product: components["schemas"]["TodayProductRefOut"];
+            /** Author Nickname */
+            author_nickname: string | null;
+            /** Text */
+            text: string;
+        };
+        /** TodayReviewOut */
+        TodayReviewOut: {
+            /**
+             * Rating Id
+             * Format: uuid
+             */
+            rating_id: string;
+            /**
+             * Order Reference
+             * @description null for a rating proved by a receipt photo
+             */
+            order_reference: string | null;
+            /**
+             * Stars
+             * @description the four marks' mean, rounded half up (as the page shows it)
+             */
+            stars: number;
+            /**
+             * Criteria
+             * @description the four marks as stored (1 to 5)
+             */
+            criteria: {
+                [key: string]: number;
+            };
+            /**
+             * Text
+             * @description null when none, or when it uses a label word
+             */
+            text: string | null;
+        };
+        /** TodaySinceOut */
+        TodaySinceOut: {
+            /**
+             * At
+             * Format: date-time
+             * @description since when (yesterday at this hour)
+             */
+            at: string;
+            /** Orders */
+            orders: number;
+            /** Questions */
+            questions: number;
+            /** Reviews */
+            reviews: number;
+            /**
+             * Delivered
+             * @description parcels delivered
+             */
+            delivered: number;
+        };
+        /** TodayStockOut */
+        TodayStockOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Stock Left
+             * @description what is left of the variant that runs out first
+             */
+            stock_left: number;
+            /**
+             * Days Left
+             * @description days of stock at the pace of the last sales; null: nothing sold lately
+             */
+            days_left: number | null;
+            /**
+             * Options
+             * @description the variant, e.g. {colour: beige, size: m}
+             */
+            options: {
+                [key: string]: string;
+            };
+        };
+        /** TodayTaskOut */
+        TodayTaskOut: {
+            /**
+             * Key
+             * @description stable: `<kind>:<id>`, e.g. `order_to_confirm:<order id>`
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "order_to_confirm" | "order_to_ship" | "dispute_to_answer" | "question" | "review_to_answer" | "order_finished" | "low_stock" | "call_before";
+            /** Deadline */
+            deadline: string | null;
+            /**
+             * Since
+             * Format: date-time
+             * @description when it started to wait for the store
+             */
+            since: string;
+            order?: components["schemas"]["TodayOrderOut"] | null;
+            claim?: components["schemas"]["TodayClaimOut"] | null;
+            question?: components["schemas"]["TodayQuestionOut"] | null;
+            review?: components["schemas"]["TodayReviewOut"] | null;
+            product?: components["schemas"]["TodayStockOut"] | null;
+        };
+        /** TodayTilesOut */
+        TodayTilesOut: {
+            /**
+             * To Confirm
+             * @description placed Marché orders the store has not confirmed yet
+             */
+            to_confirm: number;
+            /**
+             * To Ship
+             * @description confirmed orders not shipped yet
+             */
+            to_ship: number;
+            /**
+             * To Answer
+             * @description disputes waiting for the store's answer + reviews without one
+             */
+            to_answer: number;
+            /**
+             * Questions
+             * @description questions under its products without an answer
+             */
+            questions: number;
         };
         /** TodoCountsOut */
         TodoCountsOut: {
@@ -29493,6 +32177,49 @@ export interface operations {
             };
         };
     };
+    getStoreOrdersBoard: {
+        parameters: {
+            query?: {
+                /** @description only Marché orders, or only the order book's */
+                source?: ("market" | "book") | null;
+                /** @description only orders to this governorate (a code) */
+                governorate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreBoardOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     confirmStoreOrders: {
         parameters: {
             query?: never;
@@ -29849,6 +32576,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreOrderItemOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putStoreOrderParcelPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderParcelPhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderDetailOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    patchStoreOrderTracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOrderTrackingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreOrderDetailOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -31057,7 +33872,7 @@ export interface operations {
     listMarketProducts: {
         parameters: {
             query?: {
-                sort?: "newest" | "price_asc" | "price_desc";
+                sort?: "newest" | "price_asc" | "price_desc" | "followed";
                 /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
                 governorate?: string | null;
                 /** @description next_cursor of the last page */
@@ -31161,7 +33976,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                sort?: "newest" | "price_asc" | "price_desc";
+                sort?: "newest" | "price_asc" | "price_desc" | "followed";
                 /** @description a governorate code: delivery totals are computed for it (default: the one kept with PUT /me/market/governorate, else none) */
                 governorate?: string | null;
                 /** @description next_cursor of the last page */
@@ -31366,6 +34181,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketSaveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyMarketSide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSideOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -37100,6 +39953,757 @@ export interface operations {
             };
         };
     };
+    getMyStoreToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    searchMyStore: {
+        parameters: {
+            query: {
+                /** @description 2 characters at least */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSearchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreRulesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    putMyStoreRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreRulesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreGlance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayGlanceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreTabCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreTabCountsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyDeliveryBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryBoardOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markOrderRemitted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RemitIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemittedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    markOrderCameBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameBackOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyReputation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    recordProductViews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductViewsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreAnalysis: {
+        parameters: {
+            query?: {
+                /** @description the period in days: 7, 30 or 90 (the setting; default 30) */
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAnalysisOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreAudience: {
+        parameters: {
+            query?: {
+                /** @description the period in days: 7, 30 or 90 (the setting; default 30) */
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAudienceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreMarket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreMarketOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreBench: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketBenchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketWatchOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    receiveMyProductStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockProductOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStoreReleases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasesOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     listPublicDisputes: {
         parameters: {
             query?: {
@@ -37770,6 +41374,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedItemRemovedOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    removeSavedGone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedGoneRemovedOut"];
                 };
             };
             /** @description Error: see `error.code` */

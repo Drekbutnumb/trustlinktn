@@ -19,6 +19,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 const lookupStore = vi.fn<(url: string) => Promise<StoreLookup>>();
 
 const REFERENCE: Reference = {
+  order_channels: [],
   claim_types: [],
   evidence_kinds: [],
   platforms: [],

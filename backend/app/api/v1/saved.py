@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request
 
 from app.api.deps import AppSettings, CurrentUser, DbSession, RedisDep
 from app.api.v1.saved_schemas import (
+    SavedGoneRemovedOut,
     SavedItemAnyOut,
     SavedItemIn,
     SavedItemRemovedOut,
@@ -142,6 +143,23 @@ async def remove_saved_item(
     key = await svc.remove(type_, ident)
     await session.commit()
     return SavedItemRemovedOut(key=key, saved=False)
+
+
+@router.delete(
+    "/me/saved/gone",
+    response_model=SavedGoneRemovedOut,
+    summary="Take off everything that is no longer for sale",
+)
+async def remove_saved_gone(session: DbSession, svc: Service) -> SavedGoneRemovedOut:
+    """Signed-in, active member. "Retirer tout ce qui n'est plus en vente": takes off every saved
+    product the Marché no longer shows (removed, paused or not published, its store closed or no
+    longer verified), the same way each one is taken off by hand: the save goes, and its list and
+    note with it. A product that is only sold out stays (it can come back in stock), and so does
+    a paused store's. Nothing else you saved is touched. Answers how many went (0 when nothing
+    was gone)."""
+    removed = await svc.remove_gone()
+    await session.commit()
+    return SavedGoneRemovedOut(removed=removed)
 
 
 @router.post("/me/saved/seen", response_model=SavedSeenOut, summary="I looked at my saved things")

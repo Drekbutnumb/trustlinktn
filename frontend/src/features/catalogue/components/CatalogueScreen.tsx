@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
-import { AppPage } from "@/features/shell";
+import { AppPage, DashboardFrame, DashboardStoreChip } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
@@ -17,7 +17,6 @@ import { getReference, listProducts, type Reference, type ProductRow } from "../
 import { ProductEditor } from "./ProductEditor";
 
 /** The dashboard's tabs that exist so far (drawing: nine; the others come with build map slice 9). */
-const TABS = ["products", "orders"] as const;
 const STATUS_FILTERS = ["all", "published", "draft", "sold_out"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
@@ -135,27 +134,9 @@ function Catalogue() {
   }, [ref, locale]);
 
   return (
-    <AppPage title={t("title")}>
+    <AppPage title={t("title")} titleExtra={<DashboardStoreChip />}>
       <div className="flex flex-col gap-4" data-testid="catalogue">
-        <nav aria-label={t("tabsAria")} className="flex gap-4 border-b border-line2">
-          {TABS.map((tab) => (
-            <Link
-              key={tab}
-              href={dashboardHref(tab)}
-              aria-current={tab === "products" ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 px-1 text-[14px] font-bold no-underline",
-                tab === "products" ? "border-red text-text" : "border-transparent text-muted",
-              )}
-            >
-              <Icon name={tab === "products" ? "tag" : "orders"} size={14} /> {t(`tabs.${tab}`)}
-            </Link>
-          ))}
-        </nav>
-        <p className="m-0 flex items-center gap-2 text-[13.5px]">
-          <span className="size-1.5 rounded-full bg-warn-text" aria-hidden />
-          <strong>{t("lead.b")}</strong> <span className="text-text-soft">{t("lead.text")}</span>
-        </p>
+        <DashboardFrame tab="products" sub="catalog" />
 
         <div className="flex flex-wrap items-center gap-2">
           <form
@@ -418,6 +399,15 @@ function ProductCard({
             >
               {copied ? t("copied") : t("share")}
             </button>
+          ) : null}
+          {row.status === "published" ? (
+            <Link
+              href={`${ROUTES.home}?feed=community&share=${row.id}`}
+              className="inline-flex h-7 items-center rounded-md px-1.5 font-bold text-text no-underline"
+              data-testid="share-community"
+            >
+              {t("shareCommunity")}
+            </Link>
           ) : null}
         </div>
       </div>

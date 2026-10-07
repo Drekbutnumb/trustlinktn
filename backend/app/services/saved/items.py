@@ -4,8 +4,8 @@ taking things off.
 Reading: `page` puts the member's saved things of every kind in one list, newest saved first, with
 the counts of the tabs and the lists (always over everything saved, whatever the filters), and for
 each item its card and what changed since the last look (build.py). Writing: `update` (list, note,
-price alert), `remove` (through the paths each kind already has), `seen` ("Depuis votre dernière
-visite" goes back to zero).
+price alert), `remove` (through the paths each kind already has), `remove_gone` (every saved
+product no longer for sale at once), `seen` ("Depuis votre dernière visite" goes back to zero).
 
 Private: only the member's own, never another's. Never a person. Sorting is neutral (the day it
 was saved), nothing is ranked or recommended.
@@ -38,7 +38,7 @@ from app.models.saved import SavedDetail, SavedList
 from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services.catalogue.cards import money
-from app.services.catalogue.visibility import promo_is_live
+from app.services.catalogue.visibility import promo_is_live, public_clause
 from app.services.community.reactions import ReactionService
 from app.services.dispute_follows import DisputeFollowService
 from app.services.public_disputes import PublicDisputes
@@ -310,6 +310,37 @@ class SavedService:
         )
         await self.s.flush()
         return ref.key
+
+    async def remove_gone(self) -> int:
+        """Takes off every saved product the Marché no longer shows (the rule of `off_sale`: not
+        public). The save is removed like `remove` does it, its list and note with it; a sold-out
+        product stays (it can come back). Returns how many."""
+        products = [r for r in (await self._refs())[0] if r.type == "product"]
+        if not products:
+            return 0
+        ids = [r.target_id for r in products]
+        shown = set(
+            await self.s.scalars(select(Product.id).where(Product.id.in_(ids), public_clause()))
+        )
+        gone = [i for i in ids if i not in shown]
+        if gone:
+            await self.s.execute(
+                delete(Reaction).where(
+                    Reaction.user_id == self.user.id,
+                    Reaction.target_type == "product",
+                    Reaction.target_id.in_(gone),
+                    Reaction.kind == "save",
+                )
+            )
+            await self.s.execute(
+                delete(SavedDetail).where(
+                    SavedDetail.user_id == self.user.id,
+                    SavedDetail.target_type == "product",
+                    SavedDetail.target_id.in_(gone),
+                )
+            )
+            await self.s.flush()
+        return len(gone)
 
     async def _unsave(self, target_id: uuid.UUID, target_type: str) -> None:
         await self.s.execute(

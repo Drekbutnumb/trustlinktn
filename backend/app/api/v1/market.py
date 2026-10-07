@@ -29,14 +29,21 @@ from app.api.v1.market_schemas import (
     MarketSaveOut,
     MarketSearchOut,
     MarketSearchStoreOut,
+    MarketSideOut,
     MarketUnderstoodOut,
 )
 from app.core.crypto import get_crypto
 from app.models.users import User
-from app.services.catalogue.cards import GOVERNORATE_PREFERENCE, money, reader_governorate
+from app.services.catalogue.cards import (
+    GOVERNORATE_PREFERENCE,
+    MarketCards,
+    money,
+    reader_governorate,
+)
 from app.services.catalogue.market import Filters, MarketService, Sort
 from app.services.catalogue.product_page import MarketProductService
 from app.services.catalogue.search import MarketSearch
+from app.services.catalogue.side import MarketSideService
 
 router = APIRouter(prefix="/api/v1", tags=["market"])
 
@@ -129,17 +136,22 @@ async def list_market_products(
 ) -> MarketPageOut:
     """Public, no sign-in. Published products of verified stores that are open, newest first or by
     price (`sort`: `newest`, `price_asc`, `price_desc`: nothing is paid, boosted or recommended).
-    Filters: `category`, `type`, `condition`, `price_min`, `price_max` (the price now, the promotion
-    price while it lasts), `size` and `colour` (in stock in that size / colour; both = one cell with
-    both), `in_stock`, `store` (a profile id), `store_type`, `hashtag` (any spelling: "kattan" and
-    "lin" are the same one). A page ends with `next_cursor` ("Voir plus"), never endless.
+    `sort=followed` is "Suivies": only the products of the stores you follow, newest first (a
+    filter, not a rank; needs sign-in). Each card has `terms` (preparation delay, free delivery,
+    exchange, the store's own delivery and pick-up for it) and `excerpt` (the description's first
+    characters, cut at a word). Filters: `category`, `type`, `condition`, `price_min`,
+    `price_max` (the price now, the promotion price while it lasts), `size` and `colour` (in stock
+    in that size / colour; both = one cell with both), `in_stock`, `store` (a profile id),
+    `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one). A page ends with
+    `next_cursor` ("Voir plus"), never endless.
 
     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
     each card carries what delivery there costs and the total given to the delivery person;
     without one, `delivery` is null. A product the store does not deliver there says so and is
     still listed.
 
-    Errors: `422 unknown_governorate`, `invalid_cursor`."""
+    Errors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,
+    `invalid_cursor`."""
     market = _market(request, session, settings, viewer, redis)
     cards, next_cursor, _ = await market.listing(
         f.filters, sort=sort, cursor=cursor, limit=limit, governorate=governorate
@@ -190,7 +202,9 @@ async def search_market(
     win over what the words say. Newest first (or by price): nothing is ranked.
 
     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
-    Vérifier, signed in). At most `search_per_minute` searches a minute per reader.
+    Vérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page
+    of a search is logged for the stores' "La demande" (the words, how many products it found, the
+    category and the governorate; never an account, a device or an address).
 
     Errors: `422 unknown_governorate`, `invalid_cursor`, `phone_number_not_allowed`;
     `429 rate_limited`."""
@@ -209,6 +223,7 @@ async def search_market(
         governorate=governorate,
         rate_key=_rate_key(viewer, request),
     )
+    await session.commit()  # the first page of the search is logged (words only, never who)
     u = found.understood
     return MarketSearchOut(
         understood=MarketUnderstoodOut(
@@ -282,8 +297,10 @@ async def get_market_product(
     stock), the price history and the promotion, what delivery to the reader's governorate costs
     and the total given to the delivery person (no money passes through the site), the store (its
     page, how it was verified, its evidence tier, its numbers), the number of comments and six
-    other products of the store. `as_pictured` ("reçu comme sur la photo") is not available until
-    orders exist. Comments: `GET /market/products/{id}/comments`.
+    other products of the store. `terms`: the preparation delay, free delivery, exchange (and its
+    days) and whether the store's own delivery and pick-up apply to this product. `as_pictured`
+    ("reçu comme sur la photo") is not available until orders exist. Comments:
+    `GET /market/products/{id}/comments`.
 
     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
     open), `422 unknown_governorate`."""
@@ -328,6 +345,27 @@ async def unsave_market_product(
     out = await _page(request, session, settings, user, redis).save(user, product_id, False)
     await session.commit()
     return out
+
+
+# ---------- the right column ----------
+
+
+@router.get("/me/market/side", response_model=MarketSideOut, summary="The Marché's right column")
+async def get_my_market_side(
+    request: Request, session: DbSession, settings: AppSettings, user: CurrentUser, redis: RedisDep
+) -> MarketSideOut:
+    """Signed-in. For you alone: your last product questions (`questions`: the product, when you
+    asked, whether the store answered) and the last distinct products you opened (`recent`: cards,
+    newest first). Only products the Marché shows now; the products come from your own views, which
+    no store can read by person."""
+    cards = MarketCards(
+        session,
+        user,
+        s3_public=request.app.state.s3_public,
+        bucket=settings.s3_bucket_evidence,
+        redis=redis,
+    )
+    return await MarketSideService(session, user, cards).get()
 
 
 # ---------- the reader's governorate ----------

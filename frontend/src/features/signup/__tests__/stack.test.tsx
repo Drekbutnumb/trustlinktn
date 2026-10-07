@@ -352,8 +352,11 @@ describe("step stack", () => {
 
     fireEvent.click(resend);
     await waitFor(() => expect(api.signupStart).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole("button", { name: "Renvoyer (1:00)" })).toBeInTheDocument();
-    expect(screen.getByText("5:00")).toBeInTheDocument();
+    // a new countdown starts (a loaded machine may already show the next second)
+    expect(
+      await screen.findByRole("button", { name: /^Renvoyer \((1:00|0:5\d)\)$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^(5:00|4:5\d)$/)).toBeInTheDocument();
   });
 
   it("takes the buyer to the ending card with the profile folded", async () => {

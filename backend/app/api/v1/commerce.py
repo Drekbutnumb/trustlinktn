@@ -84,6 +84,12 @@ class OrderIn(BaseModel):
         max_length=32,
         description="a carrier code (GET /api/v1/reference), e.g. intigo",
     )
+    channel_code: str | None = Field(
+        default=None,
+        max_length=32,
+        description="where the order was taken: a code of order_channels (GET /api/v1/reference)",
+        examples=["facebook"],
+    )
     tracking_number: str | None = Field(default=None, max_length=64)
     city: str | None = Field(default=None, max_length=64, examples=["Sfax"])
     note: str | None = Field(default=None, max_length=1000, description="private to the store")
@@ -107,6 +113,7 @@ class OrderOut(BaseModel):
     payment_method: str
     delivery_company: str | None
     carrier_code: str | None
+    channel_code: str | None = None  # where the order was taken (order_channels); null: not said
     tracking_number: str | None
     city: str | None
     note: str | None
@@ -153,6 +160,7 @@ async def order_out(session, order: Order) -> OrderOut:
         currency=order.currency,
         payment_method=order.payment_method,
         delivery_company=order.delivery_company,
+        channel_code=order.channel_code,
         carrier_code=order.carrier_code,
         tracking_number=order.tracking_number,
         city=order.city,
@@ -180,9 +188,9 @@ async def create_order(
     a WhatsApp message with a confirmation link to send to the buyer.
 
     Errors: `403 store_required`, `422 not_your_store`, `422 own_number`, `422
-    invalid_items`, `invalid_payment_method`, `invalid_carrier`, `invalid_identifier`, `409
-    new_store_order_limit` (a store born here: `open_orders_max` open orders until
-    `finished_orders_to_unlock` are delivered)."""
+    invalid_items`, `invalid_payment_method`, `invalid_carrier`, `unknown_channel`,
+    `invalid_identifier`, `409 new_store_order_limit` (a store born here: `open_orders_max` open
+    orders until `finished_orders_to_unlock` are delivered)."""
     created = await svc.create(
         user,
         store_url=body.store_url,
@@ -195,6 +203,7 @@ async def create_order(
         note=body.note,
         ip=_ip(request),
         carrier_code=body.carrier_code,
+        channel_code=body.channel_code,
     )
     text, link = await svc.whatsapp_message(created.order)
     await svc.s.commit()

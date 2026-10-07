@@ -20,4 +20,8 @@ DEFAULTS: dict[str, Any] = {
     # ORD-1: lines one basket keeps; one line holds at most `basket_line_quantity_max` of a product.
     "basket_max_lines": 30,
     "basket_line_quantity_max": 20,
+    # Section 9c, D4 ("Je ne serai pas là"): how many days ahead the buyer may give another day, and
+    # the length of her note.
+    "order_another_day_max_days": 7,
+    "order_another_day_note_max_chars": 200,
 }

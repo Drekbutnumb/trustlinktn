@@ -55,7 +55,8 @@
           "reset": "connecté par nouveau mot de passe"
         },
         "backTo": "Retour à la page d'où vous veniez…",
-        "backHome": "Retour à l'accueil…"
+        "backHome": "Retour à l'accueil…",
+        "restored": "Votre compte est revenu : sa suppression est annulée."
       },
       "errors": {
         "invalid_credentials": "Identifiant ou mot de passe incorrect."
@@ -118,7 +119,8 @@
           "reset": "دخول بكلمة مرور جديدة"
         },
         "backTo": "العودة إلى الصفحة التي جئت منها…",
-        "backHome": "العودة إلى الصفحة الرئيسية…"
+        "backHome": "العودة إلى الصفحة الرئيسية…",
+        "restored": "عاد حسابك: أُلغي حذفه."
       },
       "errors": {
         "invalid_credentials": "المعرّف أو كلمة المرور غير صحيحة."
@@ -181,7 +183,8 @@
           "reset": "signed in with a new password"
         },
         "backTo": "Back to the page you came from…",
-        "backHome": "Back to the home page…"
+        "backHome": "Back to the home page…",
+        "restored": "Your account is back: its deletion is cancelled."
       },
       "errors": {
         "invalid_credentials": "Wrong identifier or password."

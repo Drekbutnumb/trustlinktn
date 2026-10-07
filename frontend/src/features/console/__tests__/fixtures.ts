@@ -185,6 +185,7 @@ export const UNRESOLVED: StoreLookup = base({
 });
 
 export const REFERENCE: Reference = {
+  order_channels: [],
   claim_types: [
     {
       code: "different_product",

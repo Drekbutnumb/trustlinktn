@@ -58,6 +58,7 @@ from app.services.store_page.common import (
     StoreNotFoundError,
     accounts_of,
     code_name,
+    find_page_store,
     find_public_store,
     first_verified_at,
     labels,
@@ -150,8 +151,9 @@ class StorePageService:
     # ---------- the routes' entries ----------
 
     async def by_slug(self, slug: str, governorate: str | None = None) -> PublicStorePageOut:
-        """`404 store_not_found` for a store that is not verified, or not open, paused or closed."""
-        return await self.build(await find_public_store(self.s, slug=slug), governorate)
+        """`404 store_not_found` for a store that is not verified, or not open, paused or closed
+        (its signed-in owner sees it while it is in preparation: `viewer.preview`)."""
+        return await self.build(await find_page_store(self.s, self.viewer, slug=slug), governorate)
 
     async def slug_of(self, profile_id: uuid.UUID) -> StoreSlugOut:
         """The short name of a store known by its profile id, under the same rule as the page."""
@@ -164,6 +166,8 @@ class StorePageService:
 
     async def build(self, store: PageStore, governorate: str | None = None) -> PublicStorePageOut:
         details, profile = store.details, store.profile
+        if store.preview:  # the owner's look at her store in preparation: her products show
+            self.catalogue.preview_profile_id = store.id
         ids = await profile_ids_of(self.s, profile)
         record = await facts(self.s, store.id, redis=self.redis)
         pictures = await Pictures(self.s, s3_public=self.s3_public, bucket=self.bucket).many(

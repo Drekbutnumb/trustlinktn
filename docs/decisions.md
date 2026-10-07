@@ -1996,3 +1996,122 @@ alerts, saved searches, a store's "Prix à suivre" and weekly saves, SAV-3 and S
   alert on; saving the same search twice counts as done.
 - **Not in this section:** the Marché's right column of saved searches, editing a saved search from the page (the
   routes exist), a bulk "retirer ce qui n'est plus en vente".
+
+## Build section 8b-2 — hidden accounts, data, deletion, a store's settings (2026-10-06)
+Contract: `docs/contracts/section-8b2-settings.md`. Schema by the lead (migration 0038), backend by two Sonnet helpers
+(A: hidden accounts, "Mes données", deletion, ACC-7; B: a store's settings, ACC-8; A was stopped at about 80 % when the
+user stopped the run on 2026-10-05 and finished by the lead on 2026-10-06), the screens by the lead.
+- **The settings page has two audiences:** a store gets "Boutique" and "Vente et livraison" (a buyer's "Livraison"
+  sends a store there); the sections are data (`sectionsFor`).
+- **Hiding an account changes only what she reads:** its posts and comments leave her feed, threads, search and
+  product questions, its community notices leave her bell. Never a report, a fact, a dispute, an order or a message.
+- **"Mes données" is one zip of JSON files** built by a job, with a link for 72 hours, one copy a day: her own data
+  only; never another person's phone or address, a reporter's identity or another person's evidence; evidence is
+  listed (kind, date), not copied.
+- **Deleting an account takes 14 days; signing in again cancels it** (password or SMS code; the welcome says
+  "Votre compte est revenu"). Then: name, e-mail, nickname, bio, password, addresses, saved things, follows, sessions
+  gone; posts and comments removed; disputes, entries, evidence, ratings, orders stay without her name. A store owner
+  closes the store first; an order still moving blocks it. **Her number cannot sign up again** (`409
+  phone_account_deleted`) until a moderator frees it (a later step).
+- **A store pauses or closes:** paused = its products stay on the Marché and its page, nobody can order (the window
+  says so, the basket and the ordering page show it); closed = off the Marché, basket lines removed, its page stays
+  public with its facts, reviews and disputes ("Boutique fermée"); 30 days to reopen; closing needs an SMS code to the
+  owner's own number and the typed name.
+- **The business number on the page** shows only when the store turns "sans clic" on (there is no "show on a click"
+  route yet); public questions off → the window offers "Écrire à la boutique".
+- **The morning summary** (orders to confirm, unanswered questions, low stock) goes at 8 h Tunis time, only when one is
+  above 0, through the store's "orders" notification group.
+- **Not in this section:** the "L'enseigne et le magasin" block in Boutique (still in `/setup`), the dashboard's
+  Réglages tab (delay, automatic rules, ready replies: slice 9), freeing a deleted account's number (moderator screens).
+
+## Build section 9a — "Ma boutique": Aujourd'hui, Livraison, Réputation, Réglages (2026-10-06)
+Contract: `docs/contracts/section-9a-dashboard.md`. Schema by the lead (migration 0039: the carrier's money paid back
+per parcel, the day a returned parcel came back, a store's automatic rules and its Monday summary), backend by two Sonnet
+helpers (A: the queue of the day, the search bar, the rules and their effects, the Monday summary; B: the delivery board,
+"payé" / "revenu", reputation month by month), the screens by the lead.
+- **One frame for every tab** (`@/features/shell` `DashboardFrame`): the search bar (Ctrl K), the nine tabs in their
+  four colour groups (data: `shell/dashboard/data.ts`; a tab not built yet is hidden), the tab's job line and its
+  sections (kept in the address as `?sub=`). Produits and Commandes now use it. "Ma boutique" opens on Aujourd'hui.
+- **Aujourd'hui** is a queue of facts with deadlines, on a time ruler: orders to confirm (they cancel themselves),
+  orders to ship, disputes to answer (the turn's deadline), product questions, reviews to answer, "tout s'est bien
+  passé ?", low stock, a "call before" reminder. Each task opens the place where it is done; "Oui, tout s'est bien
+  passé" is answered in place. No buyer's phone or address ever.
+- **Messages** is not a second inbox: the tab opens the Messages page.
+- **Livraison** shows what TrustLinkTN knows, never money it holds: parcels on the way, returns ("le colis est
+  revenu"), the cash each carrier still holds ("payé" when the carrier paid it back). The zones and fees are shown;
+  they are edited in the set-up page.
+- **Réputation** shows the public tier (the evidence state, never a score), six months of facts, the disputes, the
+  reviews (answered in place) and the trust cards. A review with a label word stays hidden here too.
+- **Réglages**: the shop's words and address, the automatic rules (they apply: confirm by itself when in stock, a
+  message at shipping, a reminder to call before shipping to chosen governorates, a photo asked before sending), the
+  alerts (Paramètres › Notifications), the ready replies. The Monday summary goes at 9 h (Tunis), the morning one at 8 h.
+- **The demo keeps "confirmer toute seule" off** (the end-to-end order flow confirms by hand); the presenter turns it
+  on live.
+- **Not in this section (9b):** Analyse and Audience (DSH-4, DSH-5), Marché and Veille (DSH-6, DSH-7), Stock and Sorties
+  (DSH-8); also not built: "plus tard" on a task, the counts on the tabs, the right column of Aujourd'hui, editing the
+  zones, hours, type, hashtags and FAQ here (still in `/setup`).
+- **Aujourd'hui as drawn** (reworked the same day after comparing it with the drawing, the user said "not finished"):
+  the store chip with its public level and "Voir comme un acheteur" on the title row of every tab, "+ Produit" next to
+  the search bar, the numbers on the tabs (red for Aujourd'hui and Réputation), the hero ("16 choses vous
+  attendent." and the most urgent one), "Depuis hier HH:MM" (orders, questions, reviews, parcels delivered), the four
+  tiles as drawn (orders today against yesterday at the same hour, to ship, the cash with the carriers, the reply time
+  its page shows), "Confirmer" / "Refuser : plus en stock" done in place, the ruler's dotted line and dates, and the
+  seven days of orders on the right. Backend by the lead: `GET /me/store/today/glance`, `GET /me/store/tab-counts`.
+  **Left out on purpose:** the buyer's "fiabilité" line in the queue (a store sees a buyer's record only inside a
+  confirmed order, logged), the guided tour, "+ Commande hors Marché" (no order-book form yet), J / K keys; "Chez les
+  boutiques suivies" and "Analyse ›" come with 9b.
+
+## Build section 9b — "Ma boutique": Analyse, Audience, Marché, Veille, Stock, Sorties (2026-10-06)
+Contract: `docs/contracts/section-9b-dashboard.md`. Schema by the lead (migration 0040: who-less product views, Marché
+searches), backend by two Sonnet helpers (A: views, the four answers, audience; B: close products and prices, the demand,
+hashtags, the watch, stock, reception, releases, the "close product cheaper" alert), the screens by the lead, each
+compared with the drawing.
+- **Views are counted, never who:** the Marché records the cards a page shows and the product windows opened; the server
+  keeps a keyed hash of the account or the device (`X-Device-Key`), counts a person once per place for 30 minutes and
+  never counts a store's own views. A cell under 5 people shows "moins de 5" and gives no number.
+- **Analyse answers four questions** (where money is lost, what sells, as pictured, the carriers) for 7, 30 or 90 days,
+  against the period before, with orders per day and per hour. Returns are counted by governorate and by the reason
+  written on the "returned" move.
+- **Close products** are other open stores' products of the same category with similar names (no embeddings: words in
+  common, small spelling slips allowed). Prices are public prices; nothing here changes anyone's place on the Marché.
+  When a close product goes under one of mine, I am told once per pair and day (`market.close_cheaper`).
+- **The demand** shows what buyers search (3 times at least), what finds nothing, sold-out sizes with a waiting list and
+  saves by category (only where at least 3 stores sell); no account, no device in the logged searches.
+- **Stock** shows each cell's stock, the last 14 days' sales and the days left; a reception adds several quantities at
+  once and tells the waiting list. **Sorties**: scheduled products and how the last ones started.
+- **Not in this section:** the drawing's "Vous et votre catégorie" (category medians of reply time, delay, as pictured),
+  the preparation delay setting, a daily aggregate / purge job for the views, the reason chips on the "returned" move,
+  the store page's views (only the Marché records them so far).
+- **A shipped order now says what happened** (added after 9b): "Livré" or "Le colis est revenu" with its reason (data `RETURN_REASONS`, the codes of `analysis_return_reasons`), so Analyse can count the reasons; before, a store had no button after shipping.
+
+## Build section 9c — what the drawings show and the build had left out (2026-10-07)
+Contract: `docs/contracts/section-9c-drawn-gaps.md`. The open questions that asked "it is drawn: add it?" are built as
+drawn (an approved drawing is the answer); the choice taken for each is written in `docs/open-questions.md`. Schema by
+the lead (migration 0041: the lookups `preparation_delays` and `order_channels`, a product's delivery terms, the daily
+totals of product views, an order's parcel photo and channel), backend by four Sonnet helpers (A: commerce, B: numbers,
+C: small gaps, D: more drawn gaps), the screens by the lead.
+- **A product's delivery terms** (product window, "Livraison"): a preparation delay (24 / 48 / 72 h, made to order),
+  free delivery (the store pays: an order whose every line is free has no fee), an exchange within 7 days, own delivery
+  and pick-up (null = as the store; true only when the store has that mode). The Marché's window says them in one line.
+- **"Ma boutique › Commandes" is the drawn board**: five columns (à confirmer, à préparer, chez le livreur, attend
+  l'acheteur, terminées), Marché and order book together, filtered by source and governorate; the list stays as "Tout
+  le carnet" (`?view=list`). No buyer record on the board (a buyer's record is shown only inside one confirmed order,
+  logged). "Mode préparation" packs today's parcels with the private photo before shipping (`orders.parcel_photo_
+  evidence_id`, seen by the store and staff, by the buyer only once a dispute is approved). "Imprimer l'étiquette"
+  prints the reference, the product, the city and the cash to collect: never a phone or an address.
+- **"+ Commande hors Marché"** types an order-book order: where it was taken (lookup `order_channels`), the buyer's
+  number (with "Vérifier": the existing buyer report, logged), the product, the WhatsApp text; the buyer confirms with
+  a word, as for every order-book order.
+- **"Visite guidée"**: one step per tab, `?tour=<n>`; the Messages step stays on the page (Messages is its own page).
+- **"Vous et votre catégorie"**: my reply time, delivery days and "comme sur la photo" against the median of my main
+  category's stores (verified, open, a finished Marché order in 90 days), with the 10th and 90th percentiles as the
+  range; under 5 stores: no median. No other store is named; the Aujourd'hui tile shows the reply-time median too.
+- **Product views are folded after 180 days** into daily totals (Analyse and Audience compare up to 90 days with the
+  90 before, so 180 keeps them exact).
+- **A product shared in a community post** shows as its big card or mini line (feed, post page, store page); a store
+  shares from "Ma boutique › Produits" ("Dans une communauté"), the composer shows the card first. Its views count as
+  `community_post`.
+- **Also built:** photo search on the Marché, "Suivies" (products of the stores I follow, newest first, signed in), the
+  Marché's right column (my questions to stores, seen lately, links to saved things), "Suivis" in Mes litiges, the
+  store's facts on an order's "La boutique" card, last message + unread on Mes commandes, correcting a tracking number
+  (logged in the order's events), the owner's "Ajouter un produit" and "Publier depuis votre page" on the store page.

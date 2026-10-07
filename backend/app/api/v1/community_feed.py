@@ -261,6 +261,15 @@ async def list_feed(
     max_price: Annotated[Decimal | None, Query(ge=0)] = None,
     has_media: bool | None = None,
     language: Annotated[str | None, Query(max_length=8)] = None,
+    subject: Annotated[
+        str | None,
+        Query(
+            max_length=64,
+            description="a `key` of GET /communities/subjects (the subjects of the week): only "
+            "the posts of the last `community_subject_feed_days` days that carry it; a key the "
+            "week does not list finds nothing",
+        ),
+    ] = None,
     cursor: CursorParam = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> FeedPageOut:
@@ -287,6 +296,7 @@ async def list_feed(
         max_price=max_price,
         has_media=has_media,
         language=language,
+        subject=(subject or "").strip() or None,
     )
     page = await FeedService(session, redis).feed(
         viewer, tab, period=period, filters=filters, cursor=cursor, limit=limit

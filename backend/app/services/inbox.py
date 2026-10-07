@@ -106,7 +106,8 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #                          products published since your last look at it or the last alert; at most
 #                          one per `saved_search_alert_hours`, only with the search's alert on)
 # Marché orders, the store's moves (to the buyer; payload order_id, plus the codes named):
-#   order.confirmed        the store took your order
+#   order.confirmed        the store took your order (payload auto: true when its rule
+#                          `auto_confirm_in_stock` took it at once)
 #   order.declined         the store declined it (payload reason: a code of `order_decline_reasons`)
 #   order.shipped          handed to the courier, or on its way (payload carrier_code when known)
 #   order.delivered        the store says it was delivered: answer "reçue ?"
@@ -133,6 +134,18 @@ from app.services.preferences.delivery import enqueue_external, plan_for
 #                          profile_id, date, orders_to_confirm, questions_unanswered, low_stock:
 #                          numbers only; sent at `store_daily_summary_hour`, only when one of the
 #                          three is above 0, once per store and day; in the group `orders`)
+#   store.weekly_summary   (to the store's owner) the Monday summary of the week that ended (payload
+#                          profile_id, week_start: the Monday, YYYY-MM-DD, orders, orders_before,
+#                          returned, returned_top_governorate: a code or null, best_product_id: or
+#                          null, answer_hours_avg: or null, cash_waiting: three-decimal text;
+#                          sent Mondays at `store_weekly_summary_hour`, once per store and week,
+#                          only when orders, orders_before, returned or cash_waiting is above 0;
+#                          in the group `orders`)
+# A store's market tab (9b, DSH-6):
+#   market.close_cheaper   (to the store's owner) a close product of another open store went under
+#                          one of yours (payload product_id: yours, close_product_id, price: its
+#                          price now, three-decimal text; once per pair and Tunis day; in the group
+#                          `stock`)
 # Account security (8b):
 #   account.new_sign_in    a sign-in from a device never seen (payload device: platform, browser,
 #                          system; no address); only when `preferences.security.alert_new_sign_in`

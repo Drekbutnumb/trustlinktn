@@ -214,6 +214,9 @@ class PageViewerOut(BaseModel):
     notify_products: bool
     is_owner: bool
     you_and_store: YouAndStoreOut | None  # signed in and not the owner
+    # true: the owner looks at her store while it is still in preparation (nobody else can: no
+    # follow, no order, nothing recorded)
+    preview: bool = False
 
 
 class PublicStorePageOut(BaseModel):
@@ -253,6 +256,10 @@ class PublicStorePageOut(BaseModel):
 
 class StoreSlugOut(BaseModel):
     slug: str
+
+
+class BusinessPhoneShownOut(BaseModel):
+    phone: str  # the store's SMS-confirmed business number, "+216 22 123 456"
 
 
 # ---------- products of the store (SPG-5) ----------

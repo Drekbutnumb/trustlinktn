@@ -38,14 +38,20 @@ from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
 from app.demo import art
 from app.demo.account import build_account
+from app.demo.account_data import build_account_data
+from app.demo.bench import build_bench
 from app.demo.market import COMMUNITY_CATEGORIES, build_market
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
 from app.demo.preferences import build_preferences
 from app.demo.profiles import build_profiles
 from app.demo.saved import build_saved
 from app.demo.saved_alerts import build_saved_alerts
+from app.demo.store_analysis import build_store_analysis
+from app.demo.store_board import build_store_board
+from app.demo.store_market import build_store_market
 from app.demo.store_page import build_store_page
 from app.demo.store_settings import build_store_settings
+from app.demo.store_today import build_store_today
 from app.demo.tickets import build_tickets
 from app.models.ai import AiModel, WatcherAlert
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
@@ -1228,6 +1234,12 @@ class Seeder:
         "scene_saved",
         "scene_saved_alerts",
         "scene_store_settings",
+        "scene_account_data",
+        "scene_store_board",
+        "scene_store_today",
+        "scene_store_analysis",
+        "scene_store_market",
+        "scene_bench",
     )
 
     async def scene_chic(self) -> None:
@@ -2161,6 +2173,51 @@ class Seeder:
         questions."""
         await build_store_settings(self)
 
+    async def scene_account_data(self) -> None:
+        """30. Account data (build map section 8b-2, ACC-7): Amira hides the promo store's owner
+        (its posts leave her feed); no copy of her data built in advance, no account being
+        deleted (app/demo/account_data.py). After the community."""
+        await build_account_data(self)
+
+    async def scene_store_board(self) -> None:
+        """33. Delivery board (build map DLV-4, section 9a): Chic Store's ColisExpress parcels, the
+        cash waiting (one for more than 7 days) and paid back, one on the way to Gabès, a returned
+        parcel not back yet and one that came back (app/demo/store_board.py). The reputation tab
+        reads what the scenes before made."""
+        await build_store_board(self, {"chic": CHIC})
+
+    async def scene_store_today(self) -> None:
+        """32. "Aujourd'hui" and the automatic rules (build map DSH-1, DSH-2, ACC-8, section 9a):
+        Chic Store's queue holds every kind of task (orders to confirm and to ship, a "call
+        before", a delivered order waiting for "how it went", a public dispute to answer), its
+        rules are on (confirm at once, call before Gabès) and the Monday summary runs once
+        (app/demo/store_today.py). After everything it reads."""
+        await build_store_today(self, {"chic": CHIC}, _edited)
+
+    async def scene_store_analysis(self) -> None:
+        """34. Analyse and Audience (build map DSH-4, DSH-5, section 9b): Chic Store's product
+        views over 30 days and the 30 before (places, governorates, hours; the saved page and
+        Tataouine are "moins de 5"), a few Marché searches, and its returned parcels with their
+        fee and reason, two more to Gabès (app/demo/store_analysis.py). After the scenes that
+        make its orders, saves, questions and posts."""
+        await build_store_analysis(self, {"chic": CHIC})
+
+    async def scene_store_market(self) -> None:
+        """35. Marché tab, watch and stock (build map DSH-6, DSH-7, DSH-8, section 9b): three
+        products of other stores close to Chic's (Mode Sfax's dress went under Chic's: the alert
+        waits for the worker), Marché searches week by week (three find nothing), four readers
+        waiting for the XL of Chic's dress, two followed stores, one scheduled product
+        (app/demo/store_market.py). After the Marché, the saved page and the delivery scenes."""
+        await build_store_market(self, {"chic": CHIC, "mode": MODE, "promo": PROMO})
+
+    async def scene_bench(self) -> None:
+        """36. The category bench (section 9c, B1 and B3): six invented stores of fashion with
+        five finished Marché orders each over 60 days (reply times, delivery days, "comme sur la
+        photo" answers) and two finished orders with an answer for Chic Store, so "Vous et votre
+        catégorie" shows numbers (app/demo/bench.py). After every scene that reads Chic's
+        numbers."""
+        await build_bench(self, {"chic": CHIC})
+
     def who(self, name: str) -> User:
         return self.users[WHO[name]]
 
@@ -2514,6 +2571,8 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
     print("        promo.nabeul.demo (Facebook, verified, reposts a Chic photo in Fashion),")
     print("        montres.sousse.demo (Instagram, a fast-tracked claim under final review)")
     print("        dar.rayhana.demo, atelier.bois.sousse.demo, tech.monastir.demo (Marché stores)")
+    print("        nour.boutique.demo, dar.yasmine.demo, souk.mode.tunis.demo, maison.lina.demo,")
+    print("        atelier.salwa.demo, chez.hana.demo (fashion stores of the category bench)")
     print("Communities:", ", ".join(slug for slug, *_ in COMMUNITIES))
     for line in report:
         print(" -", line)

@@ -248,7 +248,10 @@ function Checkout() {
   }
   if (!group) return <Bare onClose={leave} step={null} t={t} />;
 
-  const blocked = group.blocked === "first_order_pending";
+  const firstOrder = group.blocked === "first_order_pending";
+  // a store paused or closed since the product went into the basket: nobody can order (ACC-8)
+  const storeOff = group.blocked === "store_paused" || group.blocked === "store_closed";
+  const blocked = firstOrder || storeOff;
 
   return (
     <Bare
@@ -275,6 +278,15 @@ function Checkout() {
           <div className="bg-panel p-5">
             {placed ? (
               <Done store={group.store.name} placed={placed} dayWord={dayWord} t={t} />
+            ) : storeOff ? (
+              <div
+                className="rounded-lg border border-warn-text/50 bg-warn-bg p-4"
+                data-testid="checkout-store-off"
+              >
+                <p className="m-0 font-bold text-warn-text">
+                  {errors(group.blocked as "store_paused" | "store_closed")}
+                </p>
+              </div>
             ) : blocked ? (
               <div
                 className="rounded-lg border border-warn-text/50 bg-warn-bg p-4"

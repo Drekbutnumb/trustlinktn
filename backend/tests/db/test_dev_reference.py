@@ -25,7 +25,13 @@ async def test_reference_lists_form_data_without_sign_in(api, session):
         update(ClaimType).where(ClaimType.code == "fake_listing").values(active=False)
     )
     await session.commit()
-    r = await api.get("/api/v1/reference")
+    try:
+        r = await api.get("/api/v1/reference")
+    finally:  # the lookup rows outlive the test: the next tests of this worker need the type
+        await session.execute(
+            update(ClaimType).where(ClaimType.code == "fake_listing").values(active=True)
+        )
+        await session.commit()
     assert r.status_code == 200, r.text
     body = r.json()
     types = {t["code"]: t for t in body["claim_types"]}

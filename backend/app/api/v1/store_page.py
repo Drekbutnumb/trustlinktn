@@ -7,6 +7,7 @@ without an account, by the store's short name (`/stores/<slug>` on the site).
 - `GET /public/stores/{slug}/reviews`  reviews of verified purchases and "how it went";
 - `GET /public/stores/{slug}/disputes` its public disputes (masked, section 2's cards);
 - `GET /public/stores/by-profile/{id}` the short name of a store known by its profile id;
+- `POST /public/stores/{slug}/business-phone` "Afficher le numéro": its business number, logged;
 - `PATCH /me/store/page`               the owner's pins, blocks and look;
 - `GET /me/store/post-targets`         where the store may share its products from its page.
 
@@ -29,6 +30,7 @@ from fastapi import APIRouter, Path, Query, Request
 from app.api.deps import AppSettings, CurrentUser, DbSession, OptionalUser, RedisDep
 from app.api.v1.public_disputes import CURSOR, DisputePageOut
 from app.api.v1.store_page_schemas import (
+    BusinessPhoneShownOut,
     PostTargetsOut,
     PublicStorePageOut,
     ReviewsPageOut,
@@ -37,11 +39,13 @@ from app.api.v1.store_page_schemas import (
     StoreSlugOut,
 )
 from app.models.users import User
+from app.services.store_analysis.views import Viewer
 from app.services.store_page.catalogue import StoreCatalogue
-from app.services.store_page.common import find_public_store, profile_ids_of
+from app.services.store_page.common import find_page_store, find_public_store, profile_ids_of
 from app.services.store_page.disputes import store_disputes
 from app.services.store_page.owner import OwnerPage
 from app.services.store_page.page import StorePageService
+from app.services.store_page.phone import show_business_phone
 from app.services.store_page.reviews import reviews_page
 
 router = APIRouter(prefix="/api/v1", tags=["store page"])
@@ -117,9 +121,11 @@ async def get_public_store_page(
     and its products (no new order); a closed one with its `status`, its facts, reviews and
     disputes, no shop and no products. `business_phone` carries the store's business number only
     when it switched "show the number without a click" on. The owner's view is this page with
-    `viewer.is_owner`.
+    `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
+    who gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or
+    order).
 
-    Errors: `404 store_not_found` (not verified, or not open yet), `422
+    Errors: `404 store_not_found` (not verified, or not open yet and not yours), `422
     unknown_governorate`."""
     return await _page_service(request, session, settings, viewer, redis).by_slug(slug, governorate)
 
@@ -167,16 +173,18 @@ async def list_store_products(
     `price_asc`, `price_desc`, or `most_ordered` (how many orders the store took: a count, nothing
     is paid).
     `categories` counts the store's categories among what the search finds; `groups` (with
-    `group=month`) is the timeline: how many products went online each month.
+    `group=month`) is the timeline: how many products went online each month. The signed-in owner
+    of a store still in preparation gets her own published products (the preview of the page).
 
     Errors: `404 store_not_found`, `422 invalid_cursor`, `unknown_governorate`, `invalid_sort`."""
-    store = await find_public_store(session, slug=slug)
+    store = await find_page_store(session, viewer, slug=slug)
     catalogue = StoreCatalogue(
         session,
         viewer,
         s3_public=request.app.state.s3_public,
         bucket=settings.s3_bucket_evidence,
         redis=redis,
+        preview_profile_id=store.id if store.preview else None,
     )
     return await catalogue.listing(
         store.id,
@@ -243,6 +251,37 @@ async def list_store_page_disputes(
     return DisputePageOut.model_validate(
         await store_disputes(session, profile_id, cursor=cursor, limit=limit)
     )
+
+
+@router.post(
+    "/public/stores/{slug}/business-phone",
+    response_model=BusinessPhoneShownOut,
+    summary="Show a store's business number",
+)
+async def post_store_business_phone(
+    request: Request,
+    session: DbSession,
+    redis: RedisDep,
+    viewer: OptionalUser,
+    slug: str = SLUG,
+) -> BusinessPhoneShownOut:
+    """Public, no sign-in (a token or the `X-Device-Key` header says who asks). "Afficher le
+    numéro": the store's own SMS-confirmed business number, the one it chose to show, as
+    `"+216 22 123 456"`. Never a person's phone: a store with no business number has none to show.
+    Every display is logged (the account when signed in, else a hash of the device) and one reader
+    may ask `business_phone_views_per_hour` times an hour (10).
+
+    Errors: `404 store_not_found` (no page), `404 no_business_phone` (the store has none to
+    show), `429 rate_limited` (`retry_after_seconds`)."""
+    who = Viewer(
+        user=viewer,
+        device_key=request.headers.get("x-device-key"),
+        ip=request.client.host if request.client else "unknown",
+        user_agent=request.headers.get("user-agent", ""),
+    )
+    phone = await show_business_phone(session, redis, who, slug)
+    await session.commit()
+    return BusinessPhoneShownOut(phone=phone)
 
 
 # ---------- the owner ----------

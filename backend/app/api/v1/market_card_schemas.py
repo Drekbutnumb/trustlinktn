@@ -15,6 +15,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.v1.my_store_schemas import Labels
+
 
 class MarketPhotoOut(BaseModel):
     id: uuid.UUID
@@ -59,6 +61,26 @@ class MarketDeliveryOut(BaseModel):
     delay_days: int | None
 
 
+class MarketPreparationOut(BaseModel):
+    """How long the product takes before it leaves ("préparé en 48 h", "fabriqué sur commande")."""
+
+    code: str  # a code of `preparation_delays` (GET /reference/catalogue)
+    hours: int | None  # null: made to order
+    name: Labels
+
+
+class MarketTermsOut(BaseModel):
+    """A product's delivery terms, as the store set them. The two modes are resolved: true only
+    when the store offers that mode and this product does not say no to it."""
+
+    preparation: MarketPreparationOut
+    free_delivery: bool  # the store pays the delivery fee
+    exchange: bool  # the store takes an exchange...
+    exchange_days: int  # ...within this many days (the setting `product_exchange_days`)
+    own_delivery: bool  # the store brings it itself
+    shop_pickup: bool  # it can be picked up at the shop
+
+
 class MarketPriceDropOut(BaseModel):
     """The price was lowered: "99 → 89 DT le 28/09" (the mark stays `market_price_drop_days`)."""
 
@@ -97,3 +119,6 @@ class MarketCardOut(BaseModel):
     price_drop: MarketPriceDropOut | None
     published_at: datetime | None
     viewer: MarketCardViewerOut
+    terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
+    # The description's first `market_card_excerpt_chars` characters, cut at a word; "" when none.
+    excerpt: str

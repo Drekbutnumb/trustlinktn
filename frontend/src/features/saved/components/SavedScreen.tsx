@@ -22,6 +22,7 @@ import {
   watchList,
   type SavedKind,
   type SavedPage,
+  removeGone,
 } from "../api";
 import { KINDS, KIND_LOOK } from "../data";
 
@@ -135,6 +136,16 @@ function Saved() {
             <span className="text-[12.5px] text-muted">{t("since.none")}</span>
           )}
           <span className="flex-1" />
+          {gone ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void removeGone().then(reload, () => undefined)}
+              data-testid="remove-gone"
+            >
+              {t("since.removeGone")}
+            </Button>
+          ) : null}
           {changed.length ? (
             <Button
               variant="secondary"

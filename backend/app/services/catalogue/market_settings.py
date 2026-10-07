@@ -11,6 +11,13 @@ DEFAULTS: dict[str, Any] = {
     # CAT-8: other products of the same store under a product, and one page of its thread.
     "market_other_products": 6,
     "market_comments_page_size": 20,
+    # A product that takes exchanges: the days a buyer has to ask for one (shown in its terms).
+    "product_exchange_days": 7,
+    # A card's excerpt: the first characters of the description, cut at a word.
+    "market_card_excerpt_chars": 120,
+    # The Marché's right column: product questions shown, products opened shown.
+    "market_side_questions": 5,
+    "market_side_recent": 8,
     # CAT-7: stores listed in a search (those carrying the searched shop hashtag), the stores read
     # to find them, and the products a search by photo returns.
     "market_search_stores_max": 5,

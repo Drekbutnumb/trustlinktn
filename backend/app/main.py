@@ -55,10 +55,14 @@ from app.api.v1 import (
     reference,
     saved,
     saved_alerts,
+    store_analysis,
+    store_board,
     store_details,
+    store_market,
     store_orders,
     store_page,
     store_settings,
+    store_today,
     stores,
     tickets,
 )
@@ -420,6 +424,10 @@ app.include_router(public.router)
 # /public/stores/ratings must not be read as a short name.
 app.include_router(store_page.router)
 app.include_router(store_settings.router)
+app.include_router(store_today.router)
+app.include_router(store_board.router)
+app.include_router(store_analysis.router)
+app.include_router(store_market.router)
 app.include_router(public_disputes.router)
 app.include_router(dispute_follows.router)
 app.include_router(saved.router)

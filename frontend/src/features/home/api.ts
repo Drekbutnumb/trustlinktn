@@ -7,6 +7,7 @@
  */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
+import { getDeviceKey } from "@/lib/auth";
 import { scanReportHref } from "@/lib/routes";
 
 import { FEED_PAGE } from "./data";
@@ -108,6 +109,9 @@ export async function createPost(body: {
   kind: string;
   title: string;
   body: string;
+  /** kind `shared_product`: the Marché product and its card (big or mini). */
+  product_id?: string;
+  product_card?: "big" | "mini";
 }): Promise<PostCard> {
   return unwrap(api.POST("/api/v1/posts", { body }));
 }
@@ -267,4 +271,58 @@ export async function hidePostAsAnimateur(postId: string, reasonCode: string): P
       body: { reason_code: reasonCode },
     }),
   );
+}
+
+/** A product about to be shared in a post, shown as its card would be (`GET /market/products/{id}`). */
+export async function getSharedPreview(productId: string, signal?: AbortSignal) {
+  const p = await unwrap(
+    api.GET("/api/v1/market/products/{product_id}", {
+      params: { path: { product_id: productId } },
+      signal,
+    }),
+  );
+  type SharedCard = NonNullable<NonNullable<PostCard["shared_product"]>["card"]>;
+  // the product's page has axes, a card has colours and sizes: the same values, flattened
+  const values = (kind: string) =>
+    p.axes.filter((a) => a.kind === kind).flatMap((a) => a.values.map((v) => ({ a, v })));
+  const card: SharedCard = {
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    promo_price: p.promo_price ?? null,
+    currency: p.currency,
+    photos: p.photos,
+    store: p.store,
+    category_code: p.category_code,
+    condition_code: p.condition_code,
+    colours: values("colour").map(({ v }) => ({ code: v.code, hex: v.hex ?? null })),
+    sizes: values("size").map(({ a, v }) => ({
+      axis: a.code,
+      code: v.code,
+      in_stock: v.in_stock ?? true,
+    })),
+    sold_out: p.sold_out,
+    orderable: p.orderable,
+    delivery: p.delivery ?? null,
+    comments: p.comments,
+    price_drop: null,
+    published_at: p.published_at ?? null,
+    viewer: p.viewer,
+    terms: p.terms,
+    excerpt: p.description.slice(0, 120),
+  };
+  return card;
+}
+
+/** The products shared in the posts just shown count as seen in a community post (place
+ * `community_post`, who-less: `POST /market/views`, the device key counts a person once). */
+export function recordSharedViews(posts: PostCard[]): void {
+  const ids = posts.flatMap((p) => (p.shared_product?.card ? [p.shared_product.card.id] : []));
+  if (!ids.length) return;
+  void api
+    .POST("/api/v1/market/views", {
+      body: { place: "community_post", product_ids: ids.slice(0, 60) } as never,
+      headers: { "X-Device-Key": getDeviceKey() },
+    })
+    .catch(() => undefined);
 }

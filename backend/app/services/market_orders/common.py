@@ -24,6 +24,7 @@ from app.models.identity import Identifier, Profile
 from app.models.stores import StoreDelivery, StoreDetails
 from app.models.users import User
 from app.services.catalogue.common import FREE_KEY, money
+from app.services.catalogue.terms import modes_for
 from app.services.catalogue.visibility import promo_is_live
 from app.services.native_store import verification_kinds
 from app.services.settings import get_setting
@@ -35,6 +36,11 @@ PICKUP = "pickup"
 DELIVERED_MODES = ("carrier", "own")
 # A buyer's answer to a miss: an order event whose note starts like this (append-only history).
 CONTEST_NOTE = "contested by the buyer"
+# The store's own moves that are not a state change: an order event that keeps the order's state
+# and starts its note like this. The photo of the packed parcel is private to the store (the buyer's
+# history leaves it out); a corrected tracking number is followed by a JSON {"old", "new"}.
+PARCEL_PHOTO_NOTE = "parcel_photo"
+TRACKING_CHANGED_NOTE = "tracking_changed"
 MISSED = ("returned", "refused", "not_picked_up")
 ONE_AT_A_TIME_FIRST = "first_order"
 ONE_AT_A_TIME_MISSED = "missed_deliveries"
@@ -214,7 +220,9 @@ async def store_lines(
 
 @dataclass
 class DeliveryPlan:
-    """How one store brings these products to one governorate."""
+    """How one store brings these products to one governorate. `modes` are the store's delivery
+    modes that every product allows (a product can say no to `own` or `pickup`); `fee` is 0 when
+    every product has free delivery (the store pays)."""
 
     governorate: str | None
     served: bool | None  # None: no governorate asked
@@ -245,7 +253,7 @@ async def delivery_plan(
     """The store's delivery to a governorate for these products: served or not (a governorate a
     product excludes is not served), the fee for the largest parcel, the delay, the modes."""
     row = await session.get(StoreDelivery, profile_id)
-    modes = list(row.mode_codes) if row is not None else []
+    modes = modes_for(row.mode_codes if row is not None else [], products)
     base = DeliveryPlan(
         governorate,
         None if governorate is None else False,
@@ -272,7 +280,8 @@ async def delivery_plan(
     if not quote.served:
         return base
     base.served = True
-    base.fee = money(quote.fee) or Decimal("0.000")
+    free = bool(products) and all(p.free_delivery for p in products)  # the store pays the fee
+    base.fee = Decimal("0.000") if free else money(quote.fee) or Decimal("0.000")
     base.delay_days = quote.delay_days
     return base
 

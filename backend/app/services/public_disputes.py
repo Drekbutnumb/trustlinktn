@@ -54,6 +54,8 @@ from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services import text_masking as tm
 from app.services import turns
+from app.services.disputes_for_you import GROUPS
+from app.services.disputes_for_you import group_sql as for_you_group_sql
 from app.services.parties import party_role, respondent_user_ids
 from app.services.settings import get_setting
 
@@ -404,6 +406,7 @@ class DisputeThread(DisputeCard):
 class DisputePage:
     items: list[DisputeCard]
     next_cursor: str | None
+    sort: str = "newest"  # the order served: newest | for_you (a signed-out reader gets newest)
 
 
 @dataclass
@@ -524,6 +527,28 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, str] | None:
         raise ValidationFailedError("invalid cursor", code="invalid_cursor") from exc
 
 
+# The "Pour vous" order has one more key in front: the group (0, 1, 2), "g<group>:" before the
+# usual cursor, so a cursor of the other order is refused, never misread.
+GROUP_PREFIX = "g"
+
+
+def encode_group_cursor(group: int, at: datetime, case_number: str) -> str:
+    return f"{GROUP_PREFIX}{group}:{encode_cursor(at, case_number)}"
+
+
+def decode_group_cursor(cursor: str | None) -> tuple[int, datetime, str] | None:
+    if not cursor:
+        return None
+    head, _, rest = cursor.partition(":")
+    if not (head.startswith(GROUP_PREFIX) and head[1:].isdigit() and rest):
+        raise ValidationFailedError("invalid cursor", code="invalid_cursor")
+    group = int(head[1:])
+    at, case = decode_cursor(rest) or (None, None)
+    if not 0 <= group < GROUPS or at is None or case is None:
+        raise ValidationFailedError("invalid cursor", code="invalid_cursor")
+    return group, at, case
+
+
 @dataclass
 class _Context:
     """What masking and the cards need, loaded once for a page of claims."""
@@ -562,8 +587,12 @@ class PublicDisputes:
         cursor: str | None = None,
         limit: int = 20,
         viewer: User | None = None,
+        sort: str = "newest",
     ) -> DisputePage:
-        """viewer: a signed-in reader never sees again what they marked "pas intéressé"."""
+        """viewer: a signed-in reader never sees again what they marked "pas intéressé".
+        sort: "newest" (newest activity first) or "for_you" (D1: the stores she follows, ordered
+        from or saved first, then the categories of her communities, then the rest; newest first
+        inside each group; a signed-out reader gets newest, and `sort` in the page says so)."""
         where = []
         if viewer is not None:
             where.append(~marked_sql(viewer.id))
@@ -583,6 +612,11 @@ class PublicDisputes:
             where.append(Claim.direction == "buyer_to_seller")
         elif against == "company":
             where.append(Claim.direction == "to_delivery")
+        if sort == "for_you" and viewer is not None:
+            group = await for_you_group_sql(self.s, viewer)
+            page = await self._page(where, cursor, limit, viewer, group=group)
+            page.sort = "for_you"
+            return page
         return await self._page(where, cursor, limit, viewer)
 
     async def of_store(self, profile_id: uuid.UUID, cursor: str | None, limit: int) -> DisputePage:
@@ -663,30 +697,55 @@ class PublicDisputes:
         return list(seen)
 
     async def _page(
-        self, where: list, cursor: str | None, limit: int, viewer: User | None = None
+        self,
+        where: list,
+        cursor: str | None,
+        limit: int,
+        viewer: User | None = None,
+        group=None,
     ) -> DisputePage:
+        """`group`: a SQL group number per claim (the "Pour vous" order): lower groups come first,
+        newest activity first inside a group."""
         activity = activity_sql()
-        stmt = select(Claim, activity.label("activity")).where(listed_sql(), *where)
-        after = decode_cursor(cursor)
-        if after is not None:
-            stmt = stmt.where(tuple_(activity, Claim.case_number) < tuple_(*after))
-        rows = (
-            await self.s.execute(
-                stmt.order_by(activity.desc(), Claim.case_number.desc()).limit(limit + 1)
-            )
-        ).all()
+        columns = [Claim, activity.label("activity")]
+        order = [activity.desc(), Claim.case_number.desc()]
+        stmt_where = [listed_sql(), *where]
+        if group is not None:
+            columns.append(group.label("grp"))
+            order.insert(0, group.asc())
+            after_group = decode_group_cursor(cursor)
+            if after_group is not None:
+                g, at, case = after_group
+                stmt_where.append(
+                    or_(
+                        group > g,
+                        and_(group == g, tuple_(activity, Claim.case_number) < tuple_(at, case)),
+                    )
+                )
+        else:
+            after = decode_cursor(cursor)
+            if after is not None:
+                stmt_where.append(tuple_(activity, Claim.case_number) < tuple_(*after))
+        stmt = select(*columns).where(*stmt_where)
+        rows = (await self.s.execute(stmt.order_by(*order).limit(limit + 1))).all()
         page = rows[:limit]
-        claims = [c for c, _ in page]
+        claims = [row[0] for row in page]
         ctx = await self._context(claims)
         roles = {}
         if viewer is not None:
             for c in claims:
                 roles[c.id] = await party_role(self.s, viewer, c)
-        items = [self._card(c, ctx, at, MINE.get(roles.get(c.id) or "")) for c, at in page]
+        items = [
+            self._card(row[0], ctx, row[1], MINE.get(roles.get(row[0].id) or "")) for row in page
+        ]
         next_cursor = None
         if len(rows) > limit and page:
-            last, at = page[-1]
-            next_cursor = encode_cursor(at, last.case_number)
+            last = page[-1]
+            next_cursor = (
+                encode_group_cursor(last[2], last[1], last[0].case_number)
+                if group is not None
+                else encode_cursor(last[1], last[0].case_number)
+            )
         return DisputePage(items, next_cursor)
 
     # ---------- one dispute ----------
@@ -1021,6 +1080,20 @@ class PublicDisputes:
         if not await is_public_kind(self.s, claim):
             return None
         return (await self._respondents([claim])).get(claim.id)
+
+    async def targets_of(self, claims: list[Claim]) -> dict[uuid.UUID, tuple[str, str | None]]:
+        """Who each claim is about, for the parties' own lists (D3): ("store", its public name),
+        ("company", its name), or ("person", None): a reported person, number, wallet, buyer or
+        delivery agent is never named in a list."""
+        ids = [c.id for c in claims]
+        if not ids:
+            return {}
+        public = set(await self.s.scalars(select(Claim.id).where(Claim.id.in_(ids), public_kind_sql())))
+        named = await self._respondents([c for c in claims if c.id in public])
+        return {
+            c.id: (named[c.id].kind, named[c.id].name) if c.id in named else ("person", None)
+            for c in claims
+        }
 
     async def _respondents(self, claims: list[Claim]) -> dict[uuid.UUID, Respondent]:
         out: dict[uuid.UUID, Respondent] = {}

@@ -9,11 +9,16 @@ new address encrypted (never in clear), its HMAC, and the hashes of the token an
 is not an `email_tokens` row because that table's CHECK allows only the purpose `verify_email` and
 holds no encrypted address (a migration would be needed); a lost key just means asking again.
 Confirming an address also verifies the account's store born here, like the sign-up's confirmation.
+
+Once the change is made, the OLD address is told (section 9c, C3): a short notice with the date,
+no link that undoes anything (the new address is not named; she contacts a moderator if it was not
+her). It is best effort: a failed notice never undoes the change.
 """
 
 import base64
 import hmac
 import json
+import logging
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -26,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.crypto import IdentifierCrypto
 from app.core.rate_limit import hit
+from app.core.tz import TUNIS
 from app.models.users import User
 from app.services.audit import audit
 from app.services.claims import ConflictError
@@ -40,6 +46,8 @@ from app.services.email_verification import (
 from app.services.native_store import NativeStoreService
 from app.services.settings import get_setting
 from app.services.signup import EmailTakenError, validate_email
+
+logger = logging.getLogger(__name__)
 
 # Where the e-mail's link opens in the web app (the settings page reads `email_token`).
 LINK_PATH = "/settings/account?email_token={token}"
@@ -71,6 +79,32 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "أو أدخل هذا الرمز في التطبيق: {code}\n\n"
         "الرابط والرمز صالحان لمدة {hours} ساعة. لا يتغير بريد الحساب إلا بعد هذا التأكيد. "
         "إذا لم تطلب ذلك، تجاهل هذه الرسالة.",
+    ),
+}
+
+
+# The notice to the OLD address: the date, nothing else (no new address, no link).
+OLD_ADDRESS_NOTICES: dict[str, tuple[str, str]] = {
+    "fr": (
+        "L'adresse e-mail de votre compte a changé - TrustLinkTN",
+        "Bonjour,\n\n"
+        "L'adresse e-mail de votre compte TrustLinkTN a été changée le {when}. Cette adresse "
+        "n'est plus celle du compte.\n\n"
+        "Si ce n'est pas vous, contactez un modérateur de TrustLinkTN.",
+    ),
+    "en": (
+        "The email address of your account changed - TrustLinkTN",
+        "Hello,\n\n"
+        "The email address of your TrustLinkTN account was changed on {when}. This address is "
+        "no longer the account's.\n\n"
+        "If this was not you, contact a TrustLinkTN moderator.",
+    ),
+    "ar": (
+        "تم تغيير عنوان البريد الإلكتروني لحسابك - TrustLinkTN",
+        "مرحبا،\n\n"
+        "تم تغيير عنوان البريد الإلكتروني لحسابك على TrustLinkTN بتاريخ {when}. "
+        "لم يعد هذا العنوان عنوان الحساب.\n\n"
+        "إذا لم تكن أنت، تواصل مع أحد مشرفي TrustLinkTN.",
     ),
 }
 
@@ -166,13 +200,31 @@ class EmailChangeService:
         await self._ensure_free(digest, user.id)
         locked = await self.s.get(User, user.id, with_for_update=True, populate_existing=True)
         assert locked is not None
+        old_blob = locked.email_encrypted
+        now = datetime.now(UTC)
         locked.email_hmac = digest
         locked.email_encrypted = base64.b64decode(record["enc"])
-        locked.email_verified_at = datetime.now(UTC)
+        locked.email_verified_at = now
         audit(self.s, locked.id, "account.email_changed", "user", locked.id)
         await self.s.flush()
         verified = await NativeStoreService(self.s, self.crypto).verify_by_email(locked)
+        await self._tell_old_address(old_blob, locked.language, now)
         return EmailChanged(decrypt_email(self.crypto, locked.email_encrypted), verified)
+
+    async def _tell_old_address(
+        self, old_blob: bytes | None, language: str, when: datetime
+    ) -> None:
+        """Best effort: the old address gets the notice; a failure never undoes the change."""
+        if old_blob is None:  # an account without an address has nobody to tell
+            return
+        subject, body = OLD_ADDRESS_NOTICES.get(language, OLD_ADDRESS_NOTICES["fr"])
+        try:
+            old = decrypt_email(self.crypto, old_blob)
+            await self.sender.send(
+                old, subject, body.format(when=when.astimezone(TUNIS).strftime("%d/%m/%Y %H:%M"))
+            )
+        except Exception as exc:
+            logger.warning("email change: notice to the old address not sent: %r", exc)
 
     async def _ensure_free(self, digest: bytes, user_id: uuid.UUID) -> None:
         taken = await self.s.scalar(

@@ -21,6 +21,20 @@
     },
     "status": {
       "loading": "Loading…"
+    },
+    "product": {
+      "gone": "This product is no longer for sale.",
+      "ship": "Delivery {fee} DT · {days, plural, one {# day} other {# days}}",
+      "shipFee": "Delivery {fee} DT",
+      "notHere": "Not delivered to your governorate",
+      "dt": "DT",
+      "verified": "verified purchase",
+      "open": "Open {name}",
+      "morePhotos": "+{n} photos",
+      "see": "See the product",
+      "order": "Order",
+      "ask": "Ask a question",
+      "today": "today's price and stock"
     }
   },
   "header": {
@@ -1228,7 +1242,8 @@
         "reset": "signed in with a new password"
       },
       "backTo": "Back to the page you came from…",
-      "backHome": "Back to the home page…"
+      "backHome": "Back to the home page…",
+      "restored": "Your account is back: its deletion is cancelled."
     },
     "errors": {
       "invalid_credentials": "Wrong identifier or password.",
@@ -1533,6 +1548,151 @@
         "sent": "You can close this window."
       },
       "failed": "The ticket was not sent. Try again."
+    },
+    "dashboard": {
+      "tabsAria": "Parts of the dashboard",
+      "subsAria": "Sections",
+      "searchPh": "An order, a product…",
+      "searchAria": "Search my store",
+      "searchNone": "Nothing matches. Try an order number or a product name.",
+      "results": "Results",
+      "foundOrders": "Orders",
+      "foundProducts": "Products",
+      "tabs": {
+        "today": "Today",
+        "orders": "Orders",
+        "products": "Products",
+        "inbox": "Messages",
+        "analysis": "Analysis",
+        "market": "Market",
+        "delivery": "Delivery",
+        "reputation": "Reputation",
+        "settings": "Settings"
+      },
+      "jobs": {
+        "today": {
+          "title": "Today.",
+          "text": "Everything waiting for you, most urgent first."
+        },
+        "orders": {
+          "title": "Orders.",
+          "text": "Every order, from confirmation to delivery."
+        },
+        "products": {
+          "title": "Products.",
+          "text": "Your catalogue, your stock, your releases."
+        },
+        "inbox": {
+          "title": "Messages.",
+          "text": "All your conversations in one place."
+        },
+        "analysis": {
+          "title": "Analysis.",
+          "text": "Your sales in four answers, and your audience."
+        },
+        "market": {
+          "title": "Market.",
+          "text": "Your prices, demand, the other stores."
+        },
+        "delivery": {
+          "title": "Delivery.",
+          "text": "Your zones, your parcels, your money."
+        },
+        "reputation": {
+          "title": "Reputation.",
+          "text": "What the public sees of you."
+        },
+        "settings": {
+          "title": "Settings.",
+          "text": "How your store works."
+        }
+      },
+      "subs": {
+        "delivery": {
+          "zones": "Zones and fees",
+          "transit": "On the way",
+          "returns": "Returns",
+          "cash": "The money",
+          "carriers": "Carriers"
+        },
+        "reputation": {
+          "public": "Public view",
+          "disputes": "Disputes",
+          "reviews": "Reviews",
+          "card": "Card"
+        },
+        "settings": {
+          "shop": "The store",
+          "rules": "Rules",
+          "alerts": "Alerts",
+          "replies": "Replies"
+        },
+        "products": {
+          "catalog": "Catalogue",
+          "stock": "Stock",
+          "releases": "Releases"
+        },
+        "analysis": {
+          "answers": "Four answers",
+          "reach": "Audience"
+        },
+        "market": {
+          "price": "Prices",
+          "demand": "Demand",
+          "watch": "Watch",
+          "tags": "Hashtags"
+        }
+      },
+      "newProduct": "+ Product",
+      "seeAsBuyer": "See it as a buyer",
+      "verified": "Verified owner",
+      "newOrder": "+ Off-Marché order",
+      "tour": {
+        "open": "Guided tour",
+        "k": "Guided tour · {n} of {total}",
+        "close": "Close the tour",
+        "prev": "Back",
+        "next": "Next",
+        "end": "Finish",
+        "steps": {
+          "today": {
+            "title": "Today's queue",
+            "text": "Everything waiting for you is here, sorted by deadline. Each line is done in place: confirm, reply, ship."
+          },
+          "orders": {
+            "title": "The orders board",
+            "text": "One column per step. Open the packing mode to pack today's parcels."
+          },
+          "products": {
+            "title": "Your products",
+            "text": "The catalogue, stock by colour and size, and scheduled releases. “+ Product” opens the full sheet."
+          },
+          "inbox": {
+            "title": "Your messages",
+            "text": "Order messages and questions about your products: one inbox, the Messages page, with the context on the side."
+          },
+          "analysis": {
+            "title": "Four answers",
+            "text": "Where you lose money, what sells, whether it's as pictured, whether your carrier is reliable. And “Audience”: where people saw you and what each place brings."
+          },
+          "market": {
+            "title": "The market",
+            "text": "Where your prices stand, what buyers look for, what's new at the stores you follow, and the hashtags."
+          },
+          "delivery": {
+            "title": "Delivery",
+            "text": "Your carriers, parcels on the way, returns, and the cash the carrier owes you."
+          },
+          "reputation": {
+            "title": "Your reputation",
+            "text": "Exactly what the public sees: the state of your disputes, your reviews, your trust card."
+          },
+          "settings": {
+            "title": "Settings",
+            "text": "The store, automatic rules, alerts and your quick replies."
+          }
+        }
+      }
     }
   },
   "setup": {
@@ -2937,7 +3097,16 @@
         "question": "Ask the question",
         "discussion": "Post"
       },
-      "error": "The post didn't go through. Try again."
+      "error": "The post didn't go through. Try again.",
+      "share": {
+        "shapeAria": "How the product shows",
+        "shape": {
+          "big": "Big card",
+          "mini": "Mini card"
+        },
+        "remove": "Remove the product",
+        "send": "Share"
+      }
     },
     "side": {
       "mine": {
@@ -3350,7 +3519,8 @@
     "tabs": {
       "all": "All",
       "filed": "Filed by me",
-      "about": "About me"
+      "about": "About me",
+      "followed": "Followed"
     },
     "search": "A title, a dispute number…",
     "empty": "No dispute yet.",
@@ -3387,6 +3557,16 @@
       "disputed": "Disputed · waiting for the other side",
       "resolved": "Settled amicably",
       "closed": "Finished"
+    },
+    "followed": {
+      "empty": "You don't follow any dispute. On a public dispute's page, “Follow” tells you when it moves.",
+      "moved": "moved since your last visit",
+      "withheld": "Title withheld",
+      "state": {
+        "unverified": "Not verified",
+        "final_review": "Final review",
+        "verified": "Verified by a moderator"
+      }
     }
   },
   "claim": {
@@ -3636,15 +3816,6 @@
     "title": "My shop",
     "denied": "“My shop” opens once your store is verified.",
     "deniedLink": "Getting started",
-    "tabsAria": "Sections of My shop",
-    "tabs": {
-      "products": "Products",
-      "orders": "Orders"
-    },
-    "lead": {
-      "b": "Products.",
-      "text": "Your catalogue, your stock, your releases."
-    },
     "searchPh": "A product, a #hashtag",
     "statusAria": "Products' state",
     "status": {
@@ -3778,7 +3949,8 @@
         "price": "The price",
         "description": "The description",
         "descriptionPh": "What the photo doesn't show.",
-        "parcel": "Parcel size"
+        "parcel": "Parcel size",
+        "preparation": "Preparation time"
       },
       "forbidden": "Never sold here: {list}.",
       "sensitive": "This category goes through a moderator before it is online.",
@@ -3850,8 +4022,28 @@
       "namePlaceholder": "Your product's name",
       "descPlaceholder": "Your description shows here.",
       "keepDraft": "Keep as a draft",
-      "publish": "Publish"
-    }
+      "publish": "Publish",
+      "terms": {
+        "free_delivery": {
+          "k": "Free delivery",
+          "sub": "You pay the fee; it says so on the card."
+        },
+        "exchange": {
+          "k": "Exchange possible",
+          "sub": "Within 7 days, if the item was not used."
+        },
+        "own_delivery": {
+          "k": "I deliver myself",
+          "sub": "In your governorate, without a carrier."
+        },
+        "shop_pickup": {
+          "k": "Pick-up at the shop",
+          "sub": "The buyer pays on the spot, at pick-up."
+        },
+        "note": "By default, your store's settings. “I deliver myself” and “Pick-up at the shop” need that mode in your settings."
+      }
+    },
+    "shareCommunity": "In a community"
   },
   "market": {
     "pageTitle": "Market",
@@ -3866,7 +4058,8 @@
     "sorts": {
       "newest": "Newest",
       "price_asc": "Price ↑",
-      "price_desc": "Price ↓"
+      "price_desc": "Price ↓",
+      "followed": "Followed"
     },
     "searchAria": "Search a product, a store, a hashtag",
     "search": "Search",
@@ -3891,7 +4084,8 @@
     "title": {
       "newest": "Market · newest",
       "price_asc": "Market · cheapest first",
-      "price_desc": "Market · dearest first"
+      "price_desc": "Market · dearest first",
+      "followed": "The stores you follow"
     },
     "count": "{n, plural, =0 {no product} one {# product} other {# products}}",
     "layoutAria": "Layout",
@@ -3988,7 +4182,15 @@
       "signInToOrder": "Sign in to order",
       "basketFailed": "That didn't work. Try again.",
       "askStore": "Write to the store",
-      "notOrderable": "This store is paused or closed: nobody can order for now."
+      "notOrderable": "This store is paused or closed: nobody can order for now.",
+      "terms": {
+        "madeToOrder": "made to order",
+        "prepared": "prepared in {h} h",
+        "free": "free delivery",
+        "exchange": "exchange within {n} days",
+        "pickup": "pick-up at the shop possible",
+        "own": "delivered by the store itself"
+      }
     },
     "thread": {
       "title": "Questions and comments",
@@ -4039,7 +4241,23 @@
       "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here."
     },
     "saveSearch": "Save this search",
-    "searchSaved": "Search saved"
+    "searchSaved": "Search saved",
+    "photo": {
+      "button": "Photo",
+      "aria": "Search with a photo",
+      "busy": "Looking for products that look like your photo…",
+      "found": "{n, plural, =0 {No product looks like your photo.} one {# product looks like your photo.} other {# products look like your photo.}}",
+      "failed": "The photo could not be read. Try another picture.",
+      "clear": "Back to the Marché"
+    },
+    "side": {
+      "questions": "Your questions to stores",
+      "answered": "answered",
+      "waiting": "waiting for an answer",
+      "recent": "Seen lately",
+      "saved": "Saved",
+      "searches": "Saved searches"
+    }
   },
   "checkout": {
     "title": "Your order",
@@ -4356,7 +4574,21 @@
       "toYouK": "Your turn",
       "failed": "That didn't work. Try again.",
       "missing": "This order doesn't exist or isn't yours.",
-      "storeK": "The store"
+      "storeK": "The store",
+      "facts": {
+        "finished": "Finished orders",
+        "reply": "Replies in",
+        "pictured": "Received as pictured",
+        "none": "not yet",
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "outOf": "{yes} of {n}"
+      },
+      "fixTracking": {
+        "open": "Correct the number",
+        "aria": "New tracking number",
+        "save": "Save"
+      }
     },
     "record": {
       "received": "Orders received",
@@ -4417,17 +4649,21 @@
         "returned": "The parcel came back.",
         "not_picked_up": "Not picked up."
       },
-      "declineWhy": "Why decline"
+      "declineWhy": "Why decline",
+      "shippedTitle": "The parcel is on its way.",
+      "shippedText": "Say what happened: delivered, or back (and why: Analysis counts it).",
+      "delivered": "Delivered",
+      "backWhy": "Why the parcel came back",
+      "cameBack": "The parcel came back",
+      "refused": "Refused by the buyer",
+      "storeCancel": "Cancel the order",
+      "cancelWhy": "Why cancel"
     },
     "store": {
       "title": "My shop",
       "denied": "“My shop” opens once your store is verified.",
       "deniedLink": "Getting started",
       "tabsAria": "Sections of My shop",
-      "dashTabs": {
-        "products": "Products",
-        "orders": "Orders"
-      },
       "tabs": {
         "all": "All",
         "to_do": "To do",
@@ -4474,6 +4710,144 @@
       "kept": "kept as proof if a dispute opens",
       "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
       "write": "Write a message"
+    },
+    "back": {
+      "unreachable": "unreachable",
+      "refused_at_door": "refused at the door",
+      "wrong_address": "wrong address",
+      "changed_mind": "changed their mind",
+      "damaged": "damaged",
+      "other": "other"
+    },
+    "board": {
+      "sourceAria": "Where the orders come from",
+      "source": {
+        "all": "All",
+        "market": "Marché",
+        "book": "Off-Marché"
+      },
+      "checkBuyer": "Check a buyer",
+      "governorate": "Governorate",
+      "allGov": "All",
+      "dt": "DT",
+      "allDone": "The whole book",
+      "bulk": {
+        "picked": "{n, plural, one {# order selected} other {# orders selected}}",
+        "confirm": "Confirm · {n}",
+        "ship": "Create the shipments · {n}",
+        "labels": "Print the labels",
+        "none": "Clear the selection"
+      },
+      "col": {
+        "to_confirm": {
+          "title": "To confirm",
+          "sub": "By you (Marché) or by the buyer on WhatsApp."
+        },
+        "to_prepare": {
+          "title": "To prepare",
+          "sub": "Confirmed by both sides: to hand to the courier."
+        },
+        "with_carrier": {
+          "title": "With the courier",
+          "sub": "Tracking comes from your delivery account."
+        },
+        "awaiting_buyer": {
+          "title": "Waiting for the buyer",
+          "sub": "Delivered per tracking: they confirm within 3 days."
+        },
+        "done": {
+          "title": "Finished",
+          "sub": "Received. You say whether it went well; otherwise it is said on its own."
+        }
+      },
+      "card": {
+        "pick": "Pick {ref}",
+        "buyer": "buyer",
+        "bookBuyer": "customer · …{tail}",
+        "whatsappSent": "WhatsApp sent",
+        "confirmBy": "confirm before {time}",
+        "photoKept": "parcel photo kept",
+        "toHand": "to hand to the courier",
+        "expected": "arrives {day}",
+        "awaitBuyer": "answer within 3 days",
+        "confirm": "Confirm",
+        "ship": "Create the shipment"
+      },
+      "done": {
+        "both": "went well, both sides ✓",
+        "one": "said by one side",
+        "toSay": "to say · on its own on {day}",
+        "toSayNow": "to say"
+      },
+      "label": {
+        "title": "Labels",
+        "cash": "To collect: {total} DT"
+      },
+      "pack": {
+        "open": "Packing mode · {n}",
+        "aria": "Packing mode",
+        "k": "Packing mode",
+        "say": "{n} of {total} {total, plural, one {parcel ready} other {parcels ready}}",
+        "nothing": "Nothing to prepare",
+        "close": "Close",
+        "empty": "No parcel to prepare.",
+        "tick": "Parcel ready: {ref}",
+        "toCollect": "{total} DT to collect",
+        "photo": "Photo before sending",
+        "photoKept": "Photo kept ✓",
+        "photoFailed": "Photo not sent, try again",
+        "label": "Print the label",
+        "note": "The photo before sending stays private, with the order. It is ready as evidence if a dispute opens.",
+        "ship": "{n, plural, =0 {Create the shipment} one {Create the shipment} other {Create the # shipments}}"
+      },
+      "new": {
+        "k": "Order book",
+        "title": "Off-Marché order",
+        "close": "Close",
+        "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms with one word: the order then enters your book with its proof.",
+        "whereK": "Where the order comes from",
+        "channel": {
+          "facebook": "Facebook",
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "phone": "Phone",
+          "whatsapp": "WhatsApp",
+          "shop": "In the shop",
+          "other": "Other"
+        },
+        "phoneK": "The buyer's number",
+        "phoneAria": "Buyer's number",
+        "check": "Check",
+        "checkClean": "No reviewed report on this number",
+        "checkReported": "Reviewed reports exist on this number: see the details in Check.",
+        "checkFailed": "The check did not go through.",
+        "checkNote": "Only disputes reviewed by a moderator are shown. This check is logged under your name.",
+        "productK": "The product",
+        "previewK": "The WhatsApp message the buyer gets",
+        "preview": "Hello, you ordered “{product}” ({price} DT, paid on delivery). Reply YES to confirm.",
+        "send": "Send the WhatsApp confirmation",
+        "needPhone": "enter the number",
+        "sent": "Order added to the book.",
+        "openWhatsapp": "Open WhatsApp",
+        "failed": "The order could not be added."
+      }
+    },
+    "lastMine": "You:",
+    "lastTheirs": "The store:",
+    "storeCancel": {
+      "out_of_stock": "out of stock",
+      "buyer_asked": "the buyer asked",
+      "cannot_deliver": "cannot deliver",
+      "other": "other"
+    },
+    "another": {
+      "open": "I won't be there",
+      "lead": "Propose another day: the store gets it in your messages and moves the delivery.",
+      "notePh": "A word for the store (optional)",
+      "send": "Propose this day",
+      "cancel": "Cancel",
+      "sent": "Sent to the store. It will confirm the new day.",
+      "failed": "The day could not be sent."
     }
   },
   "messages": {
@@ -4909,11 +5283,15 @@
       },
       "none": "No product online yet.",
       "noMatch": "No product matches.",
-      "timeline": "The products, month by month"
+      "timeline": "The products, month by month",
+      "add": "Add a product",
+      "addSub": "the full sheet opens in My store"
     },
     "posts": {
       "none": "No post yet.",
-      "stats": "{views} views · {reactions} reactions · {comments} comments (you only)"
+      "stats": "{views} views · {reactions} reactions · {comments} comments (you only)",
+      "write": "Post from your page: something new, a question for your buyers, a product to share.",
+      "writeGo": "Write"
     },
     "buyers": {
       "asPictured": "Received as pictured",
@@ -4978,7 +5356,13 @@
       "returns": {
         "k": "Returns and exchanges"
       },
-      "lastActive": "Active {when}"
+      "lastActive": "Active {when}",
+      "number": {
+        "k": "Business number",
+        "sub": "The store's number, confirmed by SMS.",
+        "show": "Show the number",
+        "logged": "The store's business number. Each display is logged."
+      }
     },
     "display": {
       "button": "Display",
@@ -5001,6 +5385,15 @@
       "pins": "Featured · {n} of {max}",
       "pin": "Feature",
       "pinned": "Featured ✓"
+    },
+    "state": {
+      "paused": "Store paused: its products stay visible, nobody can order for now.",
+      "closed": "Store closed: its facts record, reviews and disputes stay visible."
+    },
+    "preview": {
+      "k": "Preview.",
+      "text": "Your store is not open yet: nobody else sees this page.",
+      "go": "Getting started"
     }
   },
   "settings": {
@@ -5523,7 +5916,8 @@
       "fresh": "{n} new",
       "gone": "{n} no longer for sale",
       "markSeen": "Mark all as seen",
-      "none": "nothing new"
+      "none": "nothing new",
+      "removeGone": "Remove everything no longer for sale"
     },
     "tabsAria": "What you saved",
     "kinds": {
@@ -5568,6 +5962,448 @@
       "k": "Prices to watch",
       "dt": "DT",
       "yours": "your nearest:"
+    }
+  },
+  "dashboard": {
+    "title": "My store",
+    "denied": "My store opens when your store is verified.",
+    "deniedLink": "Getting started",
+    "today": {
+      "tiles": {
+        "to_ship": "To ship",
+        "orders_today": "Orders today",
+        "cash": "With the carrier",
+        "reply": "You answer in"
+      },
+      "queue": "TODAY'S QUEUE · {n}",
+      "groups": {
+        "tonight": "BEFORE TONIGHT",
+        "tomorrow": "BEFORE TOMORROW NIGHT",
+        "anytime": "WHEN YOU CAN"
+      },
+      "empty": {
+        "title": "All done.",
+        "text": "Nothing is waiting. We will tell you at the next order."
+      },
+      "wentWell": "Yes, it went well",
+      "kinds": {
+        "order_to_confirm": {
+          "k": "ORDER",
+          "title": "Confirm {reference} · {product}",
+          "sub": "{total} DT on delivery, {governorate}. Without an answer, it cancels itself.",
+          "go": "Open the order"
+        },
+        "order_to_ship": {
+          "k": "TO SHIP",
+          "title": "Ship {reference} · {product}",
+          "sub": "To {governorate}.",
+          "go": "Prepare the parcel"
+        },
+        "dispute_to_answer": {
+          "k": "DISPUTE",
+          "title": "Answer dispute {case_number}",
+          "sub": "{title}. Your answer, with a proof, shows under the dispute.",
+          "go": "Answer with a proof"
+        },
+        "question": {
+          "k": "QUESTION",
+          "title": "\"{text}\"",
+          "sub": "@{author}, on {product} · everyone will see your answer.",
+          "go": "Answer"
+        },
+        "review_to_answer": {
+          "k": "REVIEW",
+          "title": "Answer the review on {reference}",
+          "sub": "\"{text}\"",
+          "go": "Answer"
+        },
+        "order_finished": {
+          "k": "ORDER FINISHED",
+          "title": "{reference} · {product}: did it go well with the buyer?",
+          "sub": "Without your answer, \"went well\" is added by itself.",
+          "go": "Open"
+        },
+        "low_stock": {
+          "k": "STOCK",
+          "title": "{product}: {left} left",
+          "sub": "About {days} days of stock at the last two weeks' pace.",
+          "go": "See the product",
+          "subNoSales": "No sale in the last two weeks: think of restocking it."
+        },
+        "call_before": {
+          "k": "CALL",
+          "title": "Call before shipping {reference}",
+          "sub": "Your rule for {governorate}: a call before sending.",
+          "go": "Open the order"
+        }
+      },
+      "tileSub": {
+        "more": "{n} more than yesterday at this hour",
+        "less": "{n} fewer than yesterday at this hour",
+        "same": "as many as yesterday at this hour",
+        "toShip": "confirmed, to prepare",
+        "cash": "{n, plural, one {# parcel delivered, to pay back to you} other {# parcels delivered, to pay back to you}}",
+        "reply": "shown on your page",
+        "replyNone": "not enough conversations yet",
+        "replyMedian": "shown on your page · Marché median: {h} h"
+      },
+      "hours": "{h} h",
+      "dt": "DT",
+      "hero": "{n, plural, one {# thing is waiting for you.} other {# things are waiting for you.}}",
+      "first": "Most urgent: {what}",
+      "since": "Since yesterday {at}",
+      "sinceWhat": {
+        "orders": "{n, plural, one {order} other {orders}}",
+        "questions": "{n, plural, one {question} other {questions}}",
+        "reviews": "{n, plural, one {review} other {reviews}}",
+        "delivered": "{n, plural, one {parcel delivered} other {parcels delivered}}"
+      },
+      "week": {
+        "k": "Last 7 days",
+        "total": "{n, plural, one {# order in 7 days,} other {# orders in 7 days,}}",
+        "more": "{n} more than the 7 days before.",
+        "less": "{n} fewer than the 7 days before.",
+        "same": "as many as the 7 days before."
+      },
+      "confirm": "Confirm",
+      "declineStock": "Decline: out of stock",
+      "see": "See",
+      "groupWhen": {
+        "tonight": "today",
+        "anytime": "no time limit"
+      }
+    },
+    "delivery": {
+      "zones": {
+        "lead": "{n, plural, one {# governorate served} other {# governorates served}}.",
+        "edit": "Edit in getting started",
+        "dt": "DT",
+        "days": "{n, plural, one {# day} other {# days}}",
+        "flat": "All of Tunisia: {fee} DT, {south} DT for the south."
+      },
+      "transit": {
+        "none": "No parcel on the way.",
+        "noCarrier": "delivered by you",
+        "days": "{n, plural, =0 {left today} one {# day on the way} other {# days on the way}}"
+      },
+      "returns": {
+        "none": "No return.",
+        "cameBack": "The parcel came back",
+        "back": "back on {date}"
+      },
+      "cash": {
+        "waiting": "With the carriers",
+        "waiting_over": "For more than 7 days",
+        "paid_back_30_days": "Received in 30 days",
+        "dt": "DT",
+        "carrierLine": "{n} on the way, {waiting} to receive",
+        "since": "{n, plural, =0 {delivered today} one {delivered # day ago} other {delivered # days ago}}",
+        "paid": "Paid",
+        "note": "No money passes through TrustLinkTN: you note here what your carrier paid you."
+      },
+      "carriers": {
+        "delay": "Average delay",
+        "days": "{n} d",
+        "returned": "Parcels returned or refused",
+        "delivered": "Delivered on the first try",
+        "used": "your parcels go with it",
+        "notUsed": "not used in 90 days",
+        "notEnough": "Not enough parcels for numbers yet.",
+        "note": "These numbers are public: they count every store's parcels. The tracking number is typed on the order."
+      }
+    },
+    "reputation": {
+      "tierLead": "What the public sees",
+      "seePage": "See my public page",
+      "months": "Your state, month by month",
+      "never": "The facts record is kept by TrustLinkTN: you can neither edit nor hide it.",
+      "noDisputes": "No dispute about your store.",
+      "answered": "answered",
+      "toAnswer": "to answer",
+      "noReviews": "No review yet.",
+      "replied": "answered",
+      "toReply": "to answer",
+      "replyPh": "Your answer, shown under the review",
+      "reply": "Answer",
+      "cardsLead": "Your trust cards: a code to paste on your pages that leads to your facts.",
+      "noCards": "No card yet.",
+      "hiddenText": "Text hidden: it contains a word that judges a person (as on the public page).",
+      "cardViews": "{n, plural, =0 {not seen yet} one {seen once} other {seen # times}}",
+      "tierSay": "This state describes the evidence, not the store: {n, plural, =0 {no dispute} one {# dispute} other {# disputes}}, {resolved} resolved with the buyer, {open} ongoing. No score is shown to anyone, not even to you.",
+      "monthTip": "{finished} finished orders, {opened} disputes opened, {resolved} resolved",
+      "legend": {
+        "quiet": "no activity",
+        "open": "a dispute ongoing",
+        "clear": "no open dispute"
+      },
+      "factsK": "The facts shown",
+      "facts": {
+        "finished": "Finished orders",
+        "pictured": "Received as pictured",
+        "outOf": "{yes} of {all}",
+        "replies": "Answers in",
+        "hours": "{h} h",
+        "delivery": "Delivered in",
+        "days": "{n} d",
+        "ratings": "Reviews",
+        "ratingsV": "{avg}/5 · {n}",
+        "disputes": "Disputes",
+        "disputesV": "{resolved} resolved, {open} ongoing"
+      },
+      "counts": {
+        "k": "What counts, and what does not",
+        "answer": {
+          "k": "Answer every dispute",
+          "sub": "with a proof, in time. A dispute without an answer stays shown as it is."
+        },
+        "resolve": {
+          "k": "Resolve with the buyer",
+          "sub": "a dispute resolved on both sides shows \"resolved\", with what was done."
+        },
+        "never": {
+          "k": "What does not count",
+          "sub": "reactions, comments, followers and hashtags never change your state."
+        }
+      }
+    },
+    "settings": {
+      "shop": {
+        "nameLocked": "the name changes only with a new verification.",
+        "fields": {
+          "description": "The description",
+          "return_policy_text": "Returns and exchanges"
+        },
+        "save": "Save",
+        "saved": "Saved.",
+        "failed": "That did not work. Try again.",
+        "more": "Type, hashtags, address, hours: getting started",
+        "k": "The store",
+        "pagesK": "Your pages and your number",
+        "proved": "proved",
+        "toProve": "to prove",
+        "numberK": "Business number",
+        "noNumber": "none",
+        "confirmed": "confirmed",
+        "pagesNote": "A page is \"proved\" when the code posted on it was found. The public sees only your business number."
+      },
+      "rules": {
+        "auto_confirm_in_stock": {
+          "k": "Confirm by itself when the product is in stock",
+          "sub": "The order goes to \"to prepare\" without waiting for your click."
+        },
+        "message_on_ship": {
+          "k": "Message the buyer at shipping",
+          "sub": "\"Your parcel is on its way.\" with the tracking number."
+        },
+        "photo_before_ship": {
+          "k": "Ask for a photo before sending",
+          "sub": "In the preparation, for every parcel."
+        },
+        "weekly_summary": {
+          "k": "Get the week's summary",
+          "sub": "A few lines, every Monday at 9."
+        },
+        "call_before": {
+          "k": "Reminder: call before shipping to…",
+          "sub": "The reminder joins your daily queue for every order to these governorates."
+        }
+      },
+      "alerts": {
+        "lead": "What tells you, and where (app, WhatsApp, e-mail), is set in your settings, with the morning summary.",
+        "go": "Open Settings › Notifications"
+      },
+      "replies": {
+        "lead": "Your ready replies, one click away in your conversations.",
+        "remove": "Remove",
+        "titlePh": "A short name (\"Delays\")",
+        "bodyPh": "The text of the reply",
+        "add": "Add"
+      }
+    },
+    "analysis": {
+      "ownOnly": "Your own figures · nobody else sees them · compared with the period before",
+      "periodAria": "Period",
+      "days": "{n} days",
+      "dt": "DT",
+      "q": {
+        "loss": "Where do I lose money?",
+        "sells": "What sells?",
+        "pictured": "Is it as pictured?",
+        "carrier": "Is my carrier reliable?"
+      },
+      "lossBig": "of delivery lost",
+      "outOf": "{n} of {all}",
+      "reasons": {
+        "unreachable": "unreachable",
+        "wrong_address": "wrong address",
+        "refused_at_door": "refused at the door",
+        "changed_mind": "changed their mind",
+        "damaged": "damaged",
+        "other": "other"
+      },
+      "ruleOn": "The \"call before\" rule is on: see it",
+      "ruleOff": "Remind me to call before shipping",
+      "sellsBig": "of views become orders",
+      "sellsLine": "{views} views · {orders} orders",
+      "seePrices": "See my prices in Market",
+      "picturedBig": "say so on delivery",
+      "picturedNote": "It is the only question the buyer is asked on delivery. You cannot change the answer, but you can fix the photo.",
+      "notPictured": "{n} \"not as pictured\"",
+      "carrierBig": "on average, for your parcels",
+      "carrierLine": "{parcels} parcels · {returned} returned · {days} d",
+      "perDay": "Orders per day",
+      "previousLine": "The line: the period before.",
+      "hoursK": "The hours people order",
+      "reach": {
+        "never": "Numbers only: you are never told who looked.",
+        "kpi": {
+          "people": "People",
+          "views": "Views",
+          "interactions": "Interactions",
+          "followers": "Followers"
+        },
+        "placesK": "Where you were seen",
+        "placesNote": "A view = a person who saw one of your products at that place.",
+        "col": {
+          "place": "The place",
+          "views": "Views",
+          "opens": "Products opened",
+          "people": "People"
+        },
+        "places": {
+          "market_feed": "The Market",
+          "market_search": "A search",
+          "store_page": "Your page",
+          "community_post": "A post",
+          "product_window": "The product window",
+          "saved": "Saved",
+          "home": "Home"
+        },
+        "underFive": "fewer than 5",
+        "govK": "Where people look from",
+        "govNote": "A governorate with fewer than 5 people shows \"fewer than 5\".",
+        "hoursK": "When people look",
+        "actionsK": "What people do",
+        "actions": {
+          "save": "save",
+          "follow": "follow",
+          "question": "ask a question",
+          "share": "share",
+          "useful": "find it useful"
+        },
+        "postsK": "Your posts · {n}",
+        "postLine": "{views} views · {reactions} reactions · {comments} comments"
+      },
+      "sellsFew": "fewer than 5 people · {orders} orders",
+      "perDaySay": "{n, plural, one {# order} other {# orders}} in {days} days,",
+      "more": "{n} more than the period before.",
+      "less": "{n} fewer than the period before.",
+      "same": "as many as the period before.",
+      "kpi": {
+        "sent": "Parcels handed over",
+        "returned": "Returned"
+      },
+      "ago": "{n} days ago",
+      "today": "today",
+      "peak": "Mostly between {from} and {to}.",
+      "questionsAria": "Four questions",
+      "daysAvg": "{n} days",
+      "answerK": "Answer {n}",
+      "lossTitle": "{returned} parcels of {sent} came back.",
+      "lossSay2": "Every return costs you the delivery: {fees} DT in the period.",
+      "byGov": "Parcels returned, by governorate"
+    },
+    "market": {
+      "dt": "DT",
+      "position": {
+        "none": "Not enough close products yet."
+      },
+      "searchesK": "What buyers search",
+      "emptyK": "What finds nothing",
+      "emptyNote": "Searches with no product at all: an idea of what is missing.",
+      "soldOutK": "Sold-out sizes, waiting list",
+      "waiting": "{n} waiting",
+      "savesK": "Saved, by category",
+      "col": {
+        "tag": "Hashtag",
+        "mine": "Your products",
+        "market": "Market",
+        "trend": "Searches (7 d)"
+      },
+      "tagsNote": "A hashtag is a search key: a click runs the search.",
+      "watchNone": "Nothing new at the stores you follow.",
+      "event": {
+        "added": "added \"{product}\"",
+        "price_changed": "changed the price of \"{product}\": {from} → {to} DT",
+        "back_in_stock": "\"{product}\" is back in stock",
+        "sold_out": "\"{product}\" is out of stock"
+      },
+      "closeToMine": "close to one of your products",
+      "followedK": "Stores you follow",
+      "followNote": "Follow a store from its page to see its news here.",
+      "productsAria": "Your products",
+      "whereK": "Where your price stands",
+      "above": "You are {n} % above the median.",
+      "below": "You are {n} % below the median.",
+      "atMedian": "You are at the median.",
+      "rangeSay": "{name}: {n, plural, one {# close product} other {# close products}}, at {stores, plural, one {# store} other {# stores}}, from {lo} to {hi} DT.",
+      "medianLabel": "median {v} DT",
+      "you": "you · {v} DT",
+      "alertNote": "A dot = a product close to yours at another store (public prices). You are told when one goes under your price.",
+      "closestK": "The closest products",
+      "cheaper": "{v} DT less than you",
+      "dearer": "{v} DT more than you",
+      "samePrice": "the same price",
+      "bench": {
+        "k": "You and your category",
+        "you": "you {v}",
+        "category": "category {v}",
+        "fewStores": "fewer than 5 stores",
+        "min": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} d",
+        "pct": "{n} %",
+        "rows": {
+          "reply_time": "Reply time",
+          "delivery_days": "Delivery time",
+          "as_pictured": "Received as pictured"
+        },
+        "say": {
+          "reply_time": {
+            "better": "faster than the stores' median",
+            "worse": "slower than the median: unanswered questions cost orders"
+          },
+          "delivery_days": {
+            "better": "shorter than the median",
+            "worse": "longer than the median: see “Delivery”"
+          },
+          "as_pictured": {
+            "better": "above the median",
+            "worse": "{n} points under the median: see “Analysis”, answer 3"
+          }
+        },
+        "note": "{n, plural, =0 {No store of your category has numbers yet.} one {Compared with # store of your category, unnamed.} other {Compared with # stores of your category, unnamed.}}"
+      }
+    },
+    "stock": {
+      "total": "{n} in stock",
+      "forecast": "{n} sold in 14 days at this pace",
+      "col": {
+        "cell": "Size / colour",
+        "stock": "Stock",
+        "sold": "Sold 14 d",
+        "days": "Days left",
+        "waiting": "Waiting",
+        "received": "Received"
+      },
+      "receivedAria": "Quantity received for {cell}",
+      "receive": "Save the reception"
+    },
+    "releases": {
+      "upcomingK": "Next releases",
+      "noneUpcoming": "No release scheduled.",
+      "recentK": "The last 30 days",
+      "firstWeek": "1st week: {views} views · {orders} orders · {saves} saved"
     }
   }
 }

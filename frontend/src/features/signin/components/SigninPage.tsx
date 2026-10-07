@@ -48,6 +48,8 @@ export function SigninPage() {
   const [screen, setScreen] = useState<Screen>("main");
   const [chosen, setChosen] = useState<SigninMethod | null>(null);
   const [via, setVia] = useState<SigninVia>("password");
+  // the sign-in cancelled a pending account deletion: the welcome says the account is back
+  const [restored, setRestored] = useState(false);
   const [demo, setDemo] = useState<DemoTarget>(NO_DEMO);
   // "Recommencer" in the demo box: a fresh card (new round = new state below).
   const [round, setRound] = useState(0);
@@ -65,10 +67,11 @@ export function SigninPage() {
   const method: SigninMethod = chosen ?? (last === "sms" ? "sms" : "password");
 
   const onSignedIn = useCallback(
-    (how: SigninVia) => {
+    (how: SigninVia, wasRestored = false) => {
       arrived.current = true;
       saveLast(methodOf(how));
       setVia(how);
+      setRestored(wasRestored);
       setScreen("done");
     },
     [saveLast],
@@ -124,7 +127,7 @@ export function SigninPage() {
                 onDemoTarget={onDemoTarget}
               />
             ) : (
-              <SuccessView via={via} next={next} />
+              <SuccessView via={via} next={next} restored={restored} />
             )}
           </SigninCard>
         </div>

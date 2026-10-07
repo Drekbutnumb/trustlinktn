@@ -3,14 +3,16 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { SharedProduct } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
-import { disputeHref, postHref } from "@/lib/routes";
+import { dashboardHref, disputeHref, postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
   storeDisputes,
   storePosts,
+  recordStoreViews,
   storeProducts,
   storeReviews,
   type StorePage,
@@ -31,20 +33,23 @@ export function StoreTabs({
   tab,
   page,
   q,
+  owner = false,
 }: {
   tab: Exclude<Tab, "showcase">;
   page: StorePage;
   q: string;
+  /** The store's owner sees "Ajouter un produit" and "Publier depuis votre page". */
+  owner?: boolean;
 }) {
   const p = page as unknown as Any;
-  if (tab === "products") return <Products slug={str(p.slug)} q={q} />;
-  if (tab === "posts") return <Posts profileId={str(p.profile_id)} />;
+  if (tab === "products") return <Products slug={str(p.slug)} q={q} owner={owner} />;
+  if (tab === "posts") return <Posts profileId={str(p.profile_id)} owner={owner} />;
   if (tab === "buyers") return <Buyers slug={str(p.slug)} />;
   if (tab === "disputes") return <Disputes slug={str(p.slug)} />;
   return <Infos page={p} />;
 }
 
-function Products({ slug, q }: { slug: string; q: string }) {
+function Products({ slug, q, owner }: { slug: string; q: string; owner: boolean }) {
   const t = useTranslations("store.products");
   const locale = useLocale();
   const format = useFormatter();
@@ -56,7 +61,10 @@ function Products({ slug, q }: { slug: string; q: string }) {
     const timer = window.setTimeout(
       () =>
         storeProducts(slug, { q, category, sort, group: "month" }, c.signal).then(
-          setData,
+          (d) => {
+            setData(d);
+            recordStoreViews(idsOf(d));
+          },
           () => undefined,
         ),
       q ? 250 : 0,
@@ -108,12 +116,28 @@ function Products({ slug, q }: { slug: string; q: string }) {
           ))}
         </select>
       </div>
-      {data && items.length === 0 ? (
+      {data && items.length === 0 && !owner ? (
         <p className="m-0 rounded-lg border border-dashed border-line p-6 text-center text-[13.5px] text-muted">
           {t(q ? "noMatch" : "none")}
         </p>
       ) : (
         <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-2">
+          {owner ? (
+            // drawing store-desktop, owner view: the first tile adds a product
+            <Link
+              href={`${dashboardHref("products")}?product=new`}
+              className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-hi p-4 text-center text-[14px] font-bold text-text no-underline hover:bg-panel2"
+              data-testid="store-add-product"
+            >
+              <span className="grid size-[46px] place-items-center rounded-strip bg-panel2">
+                <Icon name="plus" size={20} strokeWidth={2.4} />
+              </span>
+              {t("add")}
+              <span className="max-w-[170px] text-[12px] font-medium text-muted">
+                {t("addSub")}
+              </span>
+            </Link>
+          ) : null}
           {items.map((it) => (
             <ProductCard names={names} key={str(it.id)} p={it} />
           ))}
@@ -139,7 +163,7 @@ function Products({ slug, q }: { slug: string; q: string }) {
   );
 }
 
-function Posts({ profileId }: { profileId: string }) {
+function Posts({ profileId, owner }: { profileId: string; owner: boolean }) {
   const t = useTranslations("store.posts");
   const format = useFormatter();
   const [now] = useState(() => Date.now());
@@ -152,35 +176,60 @@ function Posts({ profileId }: { profileId: string }) {
     );
     return () => c.abort();
   }, [profileId]);
-  if (rows && !rows.length) return <Empty text={t("none")} />;
+  const write = owner ? (
+    <Link
+      href={`${ROUTES.home}?feed=community`}
+      className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-[14px] text-muted no-underline hover:border-line-hi"
+      data-testid="store-write-post"
+    >
+      <Icon name="pencil" size={16} />
+      <span className="flex-1">{t("write")}</span>
+      <strong className="text-text">{t("writeGo")} ›</strong>
+    </Link>
+  ) : null;
+  if (rows && !rows.length)
+    return (
+      <>
+        {write}
+        <Empty text={t("none")} />
+      </>
+    );
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="store-posts">
-      {(rows ?? []).map((p) => (
-        <li key={str(p.id)}>
-          <Link
-            href={postHref(str(p.id))}
-            className="block rounded-xl border border-line bg-panel p-4 text-text no-underline hover:border-line-hi"
-          >
-            <p className="m-0 text-[12px] text-muted">
-              {str(p.created_at) ? format.relativeTime(new Date(str(p.created_at)), now) : ""}
-              {str(obj(p.community).name) ? ` · ${str(obj(p.community).name)}` : ""}
-            </p>
-            <p className="m-0 mt-1 line-clamp-3 text-[14px] leading-normal">
-              {str(p.title) || str(p.body)}
-            </p>
-            {p.owner_stats ? (
-              <p className="m-0 mt-2 font-mono text-[11.5px] text-muted">
-                {t("stats", {
-                  views: num(obj(p.owner_stats).views),
-                  reactions: num(obj(p.owner_stats).reactions),
-                  comments: num(obj(p.owner_stats).comments),
-                })}
+    <>
+      {write}
+      <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="store-posts">
+        {(rows ?? []).map((p) => (
+          <li key={str(p.id)}>
+            <Link
+              href={postHref(str(p.id))}
+              className="block rounded-xl border border-line bg-panel p-4 text-text no-underline hover:border-line-hi"
+            >
+              <p className="m-0 text-[12px] text-muted">
+                {str(p.created_at) ? format.relativeTime(new Date(str(p.created_at)), now) : ""}
+                {str(obj(p.community).name) ? ` · ${str(obj(p.community).name)}` : ""}
               </p>
+              <p className="m-0 mt-1 line-clamp-3 text-[14px] leading-normal">
+                {str(p.title) || str(p.body)}
+              </p>
+              {p.owner_stats ? (
+                <p className="m-0 mt-2 font-mono text-[11.5px] text-muted">
+                  {t("stats", {
+                    views: num(obj(p.owner_stats).views),
+                    reactions: num(obj(p.owner_stats).reactions),
+                    comments: num(obj(p.owner_stats).comments),
+                  })}
+                </p>
+              ) : null}
+            </Link>
+            {p.shared_product ? (
+              <SharedProduct
+                shared={p.shared_product as Parameters<typeof SharedProduct>[0]["shared"]}
+              />
             ) : null}
-          </Link>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -386,4 +435,13 @@ function chip(on: boolean) {
     "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold",
     on ? "border-text bg-text text-bg" : "border-line bg-transparent text-text",
   );
+}
+
+/** The product ids a products answer shows (flat list or month groups). */
+function idsOf(d: unknown): string[] {
+  const o = (d ?? {}) as { items?: unknown[]; groups?: { items?: unknown[] }[] };
+  const items = [...(o.items ?? []), ...(o.groups ?? []).flatMap((g) => g.items ?? [])];
+  return items
+    .map((x) => (x as { id?: unknown }).id)
+    .filter((id): id is string => typeof id === "string");
 }

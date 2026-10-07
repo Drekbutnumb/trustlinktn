@@ -4,7 +4,9 @@
  * price, never "recommended").
  */
 
-export const SORTS = ["newest", "price_asc", "price_desc"] as const;
+export const SORTS = ["newest", "price_asc", "price_desc", "followed"] as const;
+/** Sorts that need an account ("Suivies": the stores I follow). */
+export const SIGNED_IN_SORTS: readonly Sort[] = ["followed"];
 export type Sort = (typeof SORTS)[number];
 
 export interface PhotoLike {

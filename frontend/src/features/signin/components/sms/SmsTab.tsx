@@ -31,7 +31,8 @@ import { useCodeChallenge, type CodeChallenge } from "./useCodeChallenge";
 import { useDemoTarget } from "./useDemoTarget";
 
 export interface SmsTabProps {
-  onSignedIn: () => void;
+  /** `restored`: this sign-in cancelled a pending account deletion (ACC-7). */
+  onSignedIn: (restored?: boolean) => void;
   onDemoTarget: OnDemoTarget;
 }
 
@@ -44,13 +45,13 @@ export function SmsTab({ onSignedIn, onDemoTarget }: SmsTabProps) {
   const challenge = useCodeChallenge({
     send: (phone) => requestOtp(phone),
     verify: async (phone, code) => {
-      await verifyOtp(phone, code);
+      const tokens = await verifyOtp(phone, code);
       try {
         await getMe();
       } catch {
         // Signed in (the token is stored): the profile loads again with the next screen.
       }
-      signedIn.current();
+      signedIn.current(tokens?.deletion_cancelled === true);
     },
   });
   const { state: s, setCode } = challenge;

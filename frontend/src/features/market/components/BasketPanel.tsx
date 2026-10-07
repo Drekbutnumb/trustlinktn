@@ -29,6 +29,7 @@ export function BasketPanel({
   onChange: (count: number) => void;
 }) {
   const t = useTranslations("market.basket");
+  const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const [basket, setBasket] = useState<Basket | null>(null);
 
@@ -146,11 +147,23 @@ export function BasketPanel({
                   </div>
                   {g.blocked === "first_order_pending" ? (
                     <p className="m-0 mt-2 text-[12px] text-warn-text">{t("firstOrder")}</p>
+                  ) : g.blocked === "store_paused" || g.blocked === "store_closed" ? (
+                    // a paused or closed store: its products stay in the basket, nobody can order
+                    <p
+                      className="m-0 mt-2 text-[12px] text-warn-text"
+                      data-testid="basket-store-off"
+                    >
+                      {errors(g.blocked)}
+                    </p>
                   ) : null}
                   <Button
                     className={cn("mt-2 w-full", gi > 0 && "bg-transparent")}
                     variant={gi === 0 ? undefined : "secondary"}
-                    disabled={g.blocked === "first_order_pending"}
+                    disabled={
+                      g.blocked === "first_order_pending" ||
+                      g.blocked === "store_paused" ||
+                      g.blocked === "store_closed"
+                    }
                     onClick={() =>
                       window.open(checkoutHref(g.store.profile_id), "_blank", "noopener")
                     }

@@ -113,6 +113,78 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
     bag inside "Mode"). Use the close-products search of DSH-6 when it exists?
 51. **A saved search never goes into a list** (lists are for products, posts, disputes, stores). OK?
 
+## Section 8b-2 — hidden accounts, data, deletion, a store's settings
+52. **A deleted account's number cannot sign up again** (`409 phone_account_deleted`) until a moderator frees it (the
+    identity core keeps the number). OK, or let it sign up as a brand-new account at once?
+53. **"Mes données" holds JSON only**: her evidence files are listed (kind, date), not copied into the zip. Add her
+    own files?
+54. **The store's business number shows only with "sans clic" on**: there is no "Afficher le numéro" click route on
+    the public page yet. Add one (logged, rate-limited)?
+55. **"L'enseigne et le magasin"** (type, hashtags, address, hours, Maps) is edited only in `/setup`, not in
+    Paramètres › Boutique as drawn. Add the editor there?
+56. **Closing a store removes its products from every basket** (instead of showing them as "plus en vente"). OK?
+57. **Reopening goes back to "open"**, never to "paused", and the last delivery mode may be switched off (the store
+    then takes no order). OK?
+58. **The morning summary counts Marché orders only** (not order-book orders) and goes through the store's "orders"
+    group (its outside-the-app sentence says "an order needs your attention"). A sentence of its own?
+59. **A hidden account's store posts** leave her feed too (the hide is on the account, not on the store). OK?
+
+## Section 9a — "Ma boutique": Aujourd'hui, Livraison, Réputation, Réglages
+60. **"Bien passées" in Réputation = finished orders minus the "pas comme sur la photo" answers.** Use the store's and
+    the buyer's "tout s'est bien passé" answers instead?
+61. **The tile "Litiges à répondre" also counts the reviews to answer.** Split them?
+62. **Cash waiting counts carrier deliveries only** (pick-up and own delivery are paid to the store directly), and
+    refused parcels count as returns. OK?
+63. **"Payé" and "revenu" are bookkeeping**: they write the audit log, not the order's steps. Show them in the order's
+    steps?
+64. **Low stock** = less than 3 days of stock at the last 14 days' pace (or ≤ 2 left with no sale). OK?
+65. **The zones, hours, type, hashtags and FAQ** are still edited only in `/setup`; Livraison and Réglages link there.
+    Add the editors in "Ma boutique"?
+66. **No "plus tard" on a task, no counts on the tabs, no right column on Aujourd'hui** yet. Wanted for the demo?
+67. **"Confirmer toute seule" is off in the demo seed** (the end-to-end order flow confirms by hand). OK to turn it on
+    live during the demo?
+
+68. **The buyer's "fiabilité" line in the queue of the day** (drawn) is left out: the rules show a buyer's record to a
+    store only inside a confirmed order, logged. Show it only on confirmed orders' tasks?
+69. **"+ Commande hors Marché"** (an order-book order typed by the store) and **"Visite guidée"** have no screen yet.
+    Wanted for the demo?
+70. **The tile "Vous répondez en"** shows the store's own reply time; the drawn "médiane du Marché" needs every store's
+    time. Add it?
+
+## Section 9b — Analyse, Audience, Marché, Veille, Stock
+71. **"Vous et votre catégorie"** (my reply time, delay and "comme sur la photo" against the category's median) is
+    drawn but not built: it needs every store's numbers by category. Add it?
+72. **The preparation delay** (24 / 48 / 72 h in Réglages) has no field yet. Add one (and show it to buyers)?
+73. **Product views grow one row per view** (no daily totals, no purge). Add a nightly job (keep totals, drop rows older
+    than 90 days)?
+74. **Return reasons**: done on 2026-10-06: a shipped order shows "Livré" and "Le colis est revenu" with a reason (the six codes of the setting), written in the move's note as "reason: <code>". The order book (orders typed by the store) has no such screen yet.
+75. **Close products use names and categories** (no photo or text embeddings, the AI keys are empty on purpose). OK
+    for the demo?
+76. **"Comme sur la photo" is empty for Chic Store in the demo** (no finished Marché order with an answer). Seed one?
+77. **Only the Marché records views** (feed, search, product window); the store page and community posts do not yet.
+
+## Section 9c — answered by building what is drawn (2026-10-07; choices taken, change any of them)
+- **5** "Pour vous" = disputes about stores I follow, ordered from or saved, then stores of my communities' categories,
+  newest first inside each group. **9** subjects of the week filter the feed. **14** "Suivis" built in Mes litiges.
+  **15** Mes litiges rows say the store or company; a person is never named in a list.
+- **18** the Marché's right column: my questions to stores, seen lately, links to saved things and saved searches.
+  **19 / 72** delivery terms per product (preparation delay, free delivery, exchange, own delivery, pick-up; null = as
+  the store). **20** "Suivies" sort + card excerpt. **21** photo search button.
+- **23** the order's "La boutique" card shows three facts (finished orders, reply time, as pictured). **24** "Je ne
+  serai pas là": an order event + a message to the store; the expected day changes only by the store. **25** the store
+  can cancel a confirmed order with a reason code. **26** "Refusé par l'acheteur" button sets the refused state.
+  **27** the tracking number can be corrected (logged). **33** last message + unread on order cards.
+- **34** FAQ proposals from questions asked 3 times in 30 days. **39** owner's "Ajouter un produit" and "Publier
+  depuis votre page". **41** an owner preview of a store in preparation. **44** a new sign-in alert passes quiet hours.
+  **46** the old e-mail is told. **49** "Retirer tout ce qui n'est plus en vente". **53** her own evidence files in
+  her data export (capped at 200 MB). **54** "Afficher le numéro" (logged, rate-limited).
+- **66** no right column on Aujourd'hui: the drawing's right side is only the language / theme / bell controls.
+  **69** "+ Commande hors Marché" and "Visite guidée" built. **70 / 71** "Vous et votre catégorie" built (under 5
+  stores: no median). **73** views folded after 180 days. **76** Chic Store has two finished orders with an answer in
+  the demo. **77** the store page and community posts record views too.
+- Still open: 22 (REV-1, keep the 4 criteria?), 55 / 65 (the shop's details and zones are edited in `/setup`,
+  linked from Réglages and Livraison), 68 (no buyer line on the board), the moderator screens (draw first).
+
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
    ("Words written during the build, not in the drawings") for sections 1, 2 and 3: please read them once.

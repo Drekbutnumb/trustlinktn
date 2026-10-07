@@ -10,7 +10,7 @@ import { formatDinars } from "@/lib/money";
 import { disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { storeReference, type StorePage } from "../api";
+import { showBusinessPhone, storeReference, type StorePage } from "../api";
 import { DAYS } from "../data";
 import { label } from "../rules";
 
@@ -159,6 +159,23 @@ export function StoreSide({ page, onInfos }: { page: StorePage; onInfos: () => v
         </Card>
       ) : null}
 
+      {str(p.business_phone) ? (
+        // shown only when the store chose "sans clic" (ACC-8): its business number, never a person's
+        <Card k={t("number.k")}>
+          <a
+            href={`tel:${str(p.business_phone).replace(/\s+/g, "")}`}
+            className="font-mono text-[15px] font-bold text-text no-underline"
+            data-testid="store-business-phone"
+            dir="ltr"
+          >
+            {str(p.business_phone)}
+          </a>
+          <p className="m-0 mt-1 text-[12px] text-muted">{t("number.sub")}</p>
+        </Card>
+      ) : str(p.slug) ? (
+        <ShowNumber slug={str(p.slug)} />
+      ) : null}
+
       {str(shop.address) ? (
         <Card
           k={t("shop.k")}
@@ -271,5 +288,42 @@ function Card({
       </div>
       {children}
     </section>
+  );
+}
+
+/** "Afficher le numéro" (open question 54): the store's business number on a click, logged and
+ * rate-limited; never a person's number. */
+function ShowNumber({ slug }: { slug: string }) {
+  const t = useTranslations("store.side.number");
+  const [phone, setPhone] = useState<string | null | "none">(null);
+  if (phone === "none") return null;
+  return (
+    <Card k={t("k")}>
+      {phone ? (
+        <a
+          href={`tel:${phone.replace(/\s+/g, "")}`}
+          className="font-mono text-[15px] font-bold text-text no-underline"
+          data-testid="store-business-phone"
+          dir="ltr"
+        >
+          {phone}
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() =>
+            void showBusinessPhone(slug).then(
+              (out) => setPhone(out.phone),
+              () => setPhone("none"),
+            )
+          }
+          className="h-9 rounded-md border border-line-hi bg-transparent px-3 text-[13px] font-bold text-text"
+          data-testid="store-show-phone"
+        >
+          {t("show")}
+        </button>
+      )}
+      <p className="m-0 mt-1 text-[12px] text-muted">{t("logged")}</p>
+    </Card>
   );
 }

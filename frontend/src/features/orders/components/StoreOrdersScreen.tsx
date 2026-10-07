@@ -1,21 +1,22 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { PriceTag } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
-import { AppPage } from "@/features/shell";
+import { AppPage, DashboardFrame, DashboardStoreChip } from "@/features/shell";
 import { Link } from "@/i18n";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, ROUTES } from "@/lib/routes";
+import { orderHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { confirmMany, listStore, packing, type StoreOrders, type StoreTab } from "../api";
+import { StoreOrdersBoard } from "./StoreOrdersBoard";
 
 /** The dashboard's tabs that exist so far (drawing: nine; the others come with build map slice 9). */
-const DASH_TABS = ["products", "orders"] as const;
 const TABS: readonly StoreTab[] = ["all", "to_do", "on_the_way", "done"];
 
 /**
@@ -53,33 +54,32 @@ function StoreOrders() {
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [pack, setPack] = useState<Awaited<ReturnType<typeof packing>> | null>(null);
+  // the board by default (drawing); "Tout le carnet" (`?view=list`) is the whole list, page by page
+  const board = useSearchParams().get("view") !== "list";
 
   useEffect(() => {
+    if (board) return;
     const c = new AbortController();
     listStore({ tab }, c.signal).then(setData, () => undefined);
     return () => c.abort();
-  }, [tab, round]);
+  }, [tab, round, board]);
 
   const toConfirm = (data?.items ?? []).filter((o) => o.next_action === "confirm").map((o) => o.id);
 
+  if (board)
+    return (
+      <AppPage title={t("title")} titleExtra={<DashboardStoreChip />}>
+        <div className="flex flex-col gap-4" data-testid="store-orders">
+          <DashboardFrame tab="orders" />
+          <StoreOrdersBoard />
+        </div>
+      </AppPage>
+    );
+
   return (
-    <AppPage title={t("title")}>
+    <AppPage title={t("title")} titleExtra={<DashboardStoreChip />}>
       <div className="flex flex-col gap-4" data-testid="store-orders">
-        <nav aria-label={t("tabsAria")} className="flex gap-4 border-b border-line2">
-          {DASH_TABS.map((k) => (
-            <Link
-              key={k}
-              href={dashboardHref(k)}
-              aria-current={k === "orders" ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 px-1 text-[14px] font-bold no-underline",
-                k === "orders" ? "border-red text-text" : "border-transparent text-muted",
-              )}
-            >
-              {t(`dashTabs.${k}`)}
-            </Link>
-          ))}
-        </nav>
+        <DashboardFrame tab="orders" />
 
         <dl className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line bg-panel max-[760px]:grid-cols-2">
           {(["to_do", "on_the_way", "done", "all"] as const).map((k) => (

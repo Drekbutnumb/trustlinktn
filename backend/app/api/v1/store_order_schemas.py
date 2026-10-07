@@ -10,7 +10,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.api.v1.market_order_schemas import OrderLastMessageOut
+from app.api.v1.my_store_schemas import Labels
 from app.api.v1.public import ClaimDraftOut
+from app.api.v1.store_page_schemas import CodeNameOut
 
 NextAction = Literal["confirm", "ship", "hand_over", "answer_how_it_went"]
 Tab = Literal["all", "to_do", "on_the_way", "done"]
@@ -61,6 +64,12 @@ class StoreOrderItemOut(BaseModel):
     confirm_by: datetime | None = Field(description="the order cancels itself after this")
     tracking_number: str | None
     last_event: StoreOrderLastEventOut | None
+    last_message: OrderLastMessageOut | None = Field(
+        default=None, description="the order's conversation: its last message; null when none"
+    )
+    unread: int = Field(
+        default=0, description="messages of the buyer you have not read in the order's conversation"
+    )
 
 
 class StoreOrderCountsOut(BaseModel):
@@ -102,6 +111,7 @@ class StoreOrderStepOut(BaseModel):
     status: str
     at: datetime
     note: str | None
+    auto: bool = False  # written by one of the store's automatic rules (auto-confirm)
 
 
 class StoreOrderTrackingOut(BaseModel):
@@ -130,12 +140,24 @@ class StoreOrderBuyerRecordOut(BaseModel):
     contested: int  # of the returned / refused / not picked up ones, those the buyer contested
 
 
+class StoreOrderParcelPhotoOut(BaseModel):
+    """The photo of the packed parcel (an evidence of the store: open it with
+    `GET /evidence/{evidence_id}/view`). Private: the buyer never sees it, and only a dispute about
+    the order that a moderator approved makes it visible to her, like any evidence."""
+
+    evidence_id: uuid.UUID
+    taken_at: datetime | None  # when the file was uploaded
+
+
 class StoreOrderDetailOut(StoreOrderItemOut):
     lines: list[StoreOrderLineOut]
     delivery: StoreOrderDeliveryOut
-    steps: list[StoreOrderStepOut]  # every state change, oldest first
+    steps: list[StoreOrderStepOut]  # every state change (and the store's own notes), oldest first
     note: str | None = Field(description="the store's private note")
     tracking: StoreOrderTrackingOut | None
+    parcel_photo: StoreOrderParcelPhotoOut | None = Field(
+        default=None, description="the store's photo of the packed parcel, if it took one"
+    )
     how_it_went: StoreOrderHowItWentOut
     contact_open: bool  # the phone and the address may be displayed (each display is logged)
     contact_until: datetime | None
@@ -166,6 +188,16 @@ class StoreOrderReturnedIn(BaseModel):
 
 class StoreOrderNoteIn(BaseModel):
     text: str = Field(max_length=1000, description="the store's private note; empty clears it")
+
+
+class StoreOrderParcelPhotoIn(BaseModel):
+    evidence_id: uuid.UUID = Field(
+        description="an image you uploaded (POST /evidence/uploads, then complete)"
+    )
+
+
+class StoreOrderTrackingIn(BaseModel):
+    tracking: str = Field(max_length=64, description="the corrected tracking number")
 
 
 class StoreOrderBulkIn(BaseModel):
@@ -215,10 +247,82 @@ class StoreOrderPackingItemOut(BaseModel):
     quantity: int
     orders: list[str]  # order references
     photo: StoreOrderPhotoOut | None
+    photo_asked: bool = False  # the store's rule `photo_before_ship`: a photo before it leaves
+
+
+class StoreOrderPackingParcelOut(BaseModel):
+    """One parcel to pack (one confirmed order) and whether its photo is taken."""
+
+    order_id: uuid.UUID
+    reference: str
+    parcel_photo: StoreOrderParcelPhotoOut | None
 
 
 class StoreOrderPackingOut(BaseModel):
     items: list[StoreOrderPackingItemOut]
+    parcels: list[StoreOrderPackingParcelOut] = Field(
+        default_factory=list, description="the confirmed orders listed above, oldest first"
+    )
     orders_count: int
     units: int
     truncated: bool  # more confirmed orders than `store_orders_packing_max`
+    photo_asked: bool = False  # the store's rule `photo_before_ship` is on
+
+
+# ---------- the Commandes board ----------
+
+BoardKey = Literal["to_confirm", "to_prepare", "with_carrier", "awaiting_buyer", "done"]
+BoardSource = Literal["market", "book"]
+
+
+class StoreBoardWentWellOut(BaseModel):
+    """ "How it went" on a finished order: the two answers show together, so the buyer's stays null
+    until both are in. `auto_on` is the day an unanswered side is filled in as "went well" by
+    itself (null once both answers show)."""
+
+    buyer: bool | None  # "comme sur la photo ?": null until both answers show
+    store: bool | None  # the store's own answer
+    auto_on: date | None
+
+
+class StoreBoardRowOut(StoreOrderItemOut):
+    """A card of the board: the order's row, plus what the card shows. No buyer record here (it is
+    read only inside one confirmed order, and logged)."""
+
+    governorate: CodeNameOut | None  # null for a pickup or an order of the order book
+    city: str | None
+    channel: CodeNameOut | None  # where an order of the order book was taken; null on the Marché
+    parcel_photo: bool  # the photo of the packed parcel is taken
+    went_well: StoreBoardWentWellOut | None = Field(
+        description="a Marché order the buyer received: the two answers; null otherwise"
+    )
+    buyer_phone_tail: str | None = Field(
+        description="order book only: the last 3 digits of the number the store itself typed; "
+        "never on a Marché order"
+    )
+
+
+class StoreBoardColumnOut(BaseModel):
+    key: BoardKey
+    count: (
+        int  # all the orders of the column (`done`: finished in the last days), not only the items
+    )
+    items: list[StoreBoardRowOut]
+
+
+class StoreBoardSourcesOut(BaseModel):
+    all: int
+    market: int
+    book: int
+
+
+class StoreBoardGovernorateOut(BaseModel):
+    code: str
+    name: Labels
+    n: int  # open orders to this governorate
+
+
+class StoreBoardOut(BaseModel):
+    columns: list[StoreBoardColumnOut]  # always the five, in this order
+    sources: StoreBoardSourcesOut  # the orders on the board, with the governorate filter applied
+    governorates: list[StoreBoardGovernorateOut]  # on the open orders (source filter applied)

@@ -13,7 +13,8 @@
       "sorts": {
         "newest": "Nouveautés",
         "price_asc": "Prix ↑",
-        "price_desc": "Prix ↓"
+        "price_desc": "Prix ↓",
+        "followed": "Suivies"
       },
       "searchAria": "Chercher un produit, une boutique, un hashtag",
       "search": "Chercher",
@@ -38,7 +39,8 @@
       "title": {
         "newest": "Marché · nouveautés",
         "price_asc": "Marché · du moins cher au plus cher",
-        "price_desc": "Marché · du plus cher au moins cher"
+        "price_desc": "Marché · du plus cher au moins cher",
+        "followed": "Les boutiques que vous suivez"
       },
       "count": "{n, plural, =0 {aucun produit} one {# produit} other {# produits}}",
       "layoutAria": "Affichage",
@@ -135,7 +137,15 @@
         "signInToOrder": "Se connecter pour commander",
         "basketFailed": "Ça n'a pas marché. Réessayez.",
         "askStore": "Écrire à la boutique",
-        "notOrderable": "Cette boutique est en pause ou fermée : on ne peut pas commander pour l'instant."
+        "notOrderable": "Cette boutique est en pause ou fermée : on ne peut pas commander pour l'instant.",
+        "terms": {
+          "madeToOrder": "fabriqué sur commande",
+          "prepared": "préparé en {h} h",
+          "free": "livraison offerte",
+          "exchange": "échange sous {n} jours",
+          "pickup": "retrait en boutique possible",
+          "own": "livré par la boutique elle-même"
+        }
       },
       "thread": {
         "title": "Questions et commentaires",
@@ -186,7 +196,23 @@
         "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici."
       },
       "saveSearch": "Enregistrer la recherche",
-      "searchSaved": "Recherche enregistrée"
+      "searchSaved": "Recherche enregistrée",
+      "photo": {
+        "button": "Photo",
+        "aria": "Chercher avec une photo",
+        "busy": "On cherche les produits qui ressemblent à votre photo…",
+        "found": "{n, plural, =0 {Aucun produit ne ressemble à votre photo.} one {# produit ressemble à votre photo.} other {# produits ressemblent à votre photo.}}",
+        "failed": "La photo n'a pas pu être lue. Essayez une autre image.",
+        "clear": "Revenir au Marché"
+      },
+      "side": {
+        "questions": "Vos questions aux boutiques",
+        "answered": "répondue",
+        "waiting": "en attente de réponse",
+        "recent": "Vus récemment",
+        "saved": "Enregistrés",
+        "searches": "Recherches enregistrées"
+      }
     }
   },
   "ar": {
@@ -203,7 +229,8 @@
       "sorts": {
         "newest": "الجديد",
         "price_asc": "السعر ↑",
-        "price_desc": "السعر ↓"
+        "price_desc": "السعر ↓",
+        "followed": "المتابَعة"
       },
       "searchAria": "ابحث عن منتج أو متجر أو وسم",
       "search": "بحث",
@@ -228,7 +255,8 @@
       "title": {
         "newest": "السوق · الجديد",
         "price_asc": "السوق · من الأرخص إلى الأغلى",
-        "price_desc": "السوق · من الأغلى إلى الأرخص"
+        "price_desc": "السوق · من الأغلى إلى الأرخص",
+        "followed": "المتاجر التي تتابعها"
       },
       "count": "{n, plural, =0 {لا منتج} one {منتج واحد} other {# منتجات}}",
       "layoutAria": "طريقة العرض",
@@ -325,7 +353,15 @@
         "signInToOrder": "سجّل الدخول للطلب",
         "basketFailed": "لم ينجح ذلك. أعد المحاولة.",
         "askStore": "راسل المتجر",
-        "notOrderable": "هذا المتجر متوقف أو مغلق: لا يمكن الطلب الآن."
+        "notOrderable": "هذا المتجر متوقف أو مغلق: لا يمكن الطلب الآن.",
+        "terms": {
+          "madeToOrder": "يُصنع حسب الطلب",
+          "prepared": "يُحضَّر في {h} ساعة",
+          "free": "توصيل مجاني",
+          "exchange": "استبدال خلال {n} أيام",
+          "pickup": "الاستلام من المحل ممكن",
+          "own": "يوصّله المتجر بنفسه"
+        }
       },
       "thread": {
         "title": "أسئلة وتعليقات",
@@ -376,7 +412,23 @@
         "note": "متجر واحد = طلبية واحدة: لكل متجر زرّه وموزّعه ومجموعه. لا تدفع شيئًا هنا."
       },
       "saveSearch": "حفظ البحث",
-      "searchSaved": "تم حفظ البحث"
+      "searchSaved": "تم حفظ البحث",
+      "photo": {
+        "button": "صورة",
+        "aria": "البحث بصورة",
+        "busy": "نبحث عن المنتجات الشبيهة بصورتك…",
+        "found": "{n, plural, =0 {لا يوجد منتج يشبه صورتك.} one {منتج واحد يشبه صورتك.} other {# منتجات تشبه صورتك.}}",
+        "failed": "تعذّرت قراءة الصورة. جرّب صورة أخرى.",
+        "clear": "العودة إلى السوق"
+      },
+      "side": {
+        "questions": "أسئلتك للمتاجر",
+        "answered": "تمّ الردّ",
+        "waiting": "بانتظار الردّ",
+        "recent": "شوهد مؤخرًا",
+        "saved": "المحفوظات",
+        "searches": "عمليات البحث المحفوظة"
+      }
     }
   },
   "en": {
@@ -393,7 +445,8 @@
       "sorts": {
         "newest": "Newest",
         "price_asc": "Price ↑",
-        "price_desc": "Price ↓"
+        "price_desc": "Price ↓",
+        "followed": "Followed"
       },
       "searchAria": "Search a product, a store, a hashtag",
       "search": "Search",
@@ -418,7 +471,8 @@
       "title": {
         "newest": "Market · newest",
         "price_asc": "Market · cheapest first",
-        "price_desc": "Market · dearest first"
+        "price_desc": "Market · dearest first",
+        "followed": "The stores you follow"
       },
       "count": "{n, plural, =0 {no product} one {# product} other {# products}}",
       "layoutAria": "Layout",
@@ -515,7 +569,15 @@
         "signInToOrder": "Sign in to order",
         "basketFailed": "That didn't work. Try again.",
         "askStore": "Write to the store",
-        "notOrderable": "This store is paused or closed: nobody can order for now."
+        "notOrderable": "This store is paused or closed: nobody can order for now.",
+        "terms": {
+          "madeToOrder": "made to order",
+          "prepared": "prepared in {h} h",
+          "free": "free delivery",
+          "exchange": "exchange within {n} days",
+          "pickup": "pick-up at the shop possible",
+          "own": "delivered by the store itself"
+        }
       },
       "thread": {
         "title": "Questions and comments",
@@ -566,7 +628,23 @@
         "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here."
       },
       "saveSearch": "Save this search",
-      "searchSaved": "Search saved"
+      "searchSaved": "Search saved",
+      "photo": {
+        "button": "Photo",
+        "aria": "Search with a photo",
+        "busy": "Looking for products that look like your photo…",
+        "found": "{n, plural, =0 {No product looks like your photo.} one {# product looks like your photo.} other {# products look like your photo.}}",
+        "failed": "The photo could not be read. Try another picture.",
+        "clear": "Back to the Marché"
+      },
+      "side": {
+        "questions": "Your questions to stores",
+        "answered": "answered",
+        "waiting": "waiting for an answer",
+        "recent": "Seen lately",
+        "saved": "Saved",
+        "searches": "Saved searches"
+      }
     }
   }
 }

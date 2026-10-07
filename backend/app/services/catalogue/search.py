@@ -20,6 +20,9 @@ the word among their own shop hashtags, in alphabetical order.
 
 A phone number is never searched (`422 phone_number_not_allowed`: a number is checked with
 Vérifier, signed in). Searches are rate limited per reader (`search_per_minute`).
+
+The first page of a search is logged for the stores' "La demande" (`store_market/searches.py`): the
+words, how many products it found, the category and the governorate, never who. The route commits.
 """
 
 import json
@@ -52,6 +55,7 @@ from app.services.catalogue.visibility import LISTED_STATUSES, has_any_hashtag, 
 from app.services.community.filters import _DIGITS, PHONE_BLOCKED, find_phone_numbers
 from app.services.image_match import find_matches
 from app.services.settings import get_setting
+from app.services.store_market.searches import record_search
 
 TERMS_FILE = Path(__file__).resolve().parent / "data" / "market_terms.json"
 MAX_WORDS = 8
@@ -278,6 +282,17 @@ class MarketSearch:
         keys = [w.key for w in parsed.words if w.key]
         shops = await self._store_rows() if keys else []
         u.hashtags = await self._known_hashtags(keys, shops)
+        if cursor is None:  # the first page is the search; "Voir plus" is the same search
+            await record_search(  # what buyers look for, never who (the caller commits)
+                self.s,
+                raw=q,
+                words=parsed.words,
+                filters=filters,
+                category=filters.category or u.category,
+                governorate=gov,
+                found=len(products),
+                has_more=next_cursor is not None,
+            )
         return SearchResult(
             understood=u,
             cards=await self.market.cards(gov).cards(products),

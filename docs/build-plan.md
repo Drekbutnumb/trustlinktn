@@ -165,7 +165,29 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
-**2026-10-05 — STOPPED BY THE USER in the middle of section 8b-2. START HERE NEXT TIME.** Sections 2 → 8c are
+**2026-10-06 — section 9b ("Ma boutique": Analyse, Audience, Marché, Veille, Stock, Sorties) done, waiting for the user's
+checkpoint.** Schema by the lead (migration 0040), backend by two Sonnet helpers, the screens by the lead, each compared
+with the drawing (Analyse and Marché › Prix rebuilt to the drawn layout). "Ma boutique" now has all nine tabs. Checks:
+backend full run 2558 passed, exit 0; `pnpm check` 1594 unit tests, exit 0; e2e on the isolated copy 153 passed, 37 skipped, exit 0; visual compare: Analyse 25 %, Marché › Prix rebuilt to the drawing. Decisions: "Build section 9b"; questions 71-77. Next: slice 10 (moderator screens: draw first).
+
+**2026-10-06 — section 9a ("Ma boutique": Aujourd'hui, Livraison, Réputation, Réglages) done, waiting for the user's
+checkpoint.** Schema by the lead (migration 0039), backend by two Sonnet helpers (A: the queue of the day, the search
+bar, the automatic rules and their effects, the Monday summary; B: the delivery board, "payé" / "revenu", reputation by
+month). The screens by the lead: one shared frame for every tab (`DashboardFrame` in the shell; Produits and Commandes
+moved to it), `src/features/dashboard` (Aujourd'hui, Livraison, Réputation, Réglages). At the join: "confirmer toute
+seule" kept off in the demo seed (the order e2e confirms by hand), a flaky sign-up countdown test made tolerant.
+Checks: backend full run 2392 passed, exit 0; `pnpm check` 1594 unit tests, exit 0; e2e on the isolated copy 151 passed, 37 skipped, exit 0. Then Aujourd'hui reworked to the drawing (the user: "not finished"): glance + tab counts routes and their tests (6), visual compare from 28 % to 15 % different, the dashboard / orders / catalogue e2e 15 passed, `pnpm check` 1594, exit 0. Decisions: "Build section 9a"; questions 60-67. Next: 9b (Analyse, Audience, Marché, Veille, Stock).
+
+**2026-10-06 — section 8b-2 (hidden accounts, data, deletion, a store's settings) done, waiting for the user's
+checkpoint.** Helper A's missing parts finished by the lead: the deletion tests (`tests/db/test_account_data_deletion.py`:
+the request, a sign-in cancels it by password or SMS, past the date no sign-in, the nightly job deletes and keeps what
+must stay, the number cannot sign up again, a store owner closes first), the export test fixed (it ran the job inside the
+open dispatch and hung), the demo scene "Step 30" (`app/demo/account_data.py`: Amira hides the promo store's owner) with
+its seed check. Screens: a paused / closed store in the basket and on the ordering page, the store page's state band and
+business number, "Votre compte est revenu" after a sign-in that cancels a deletion; a flaky sign-up unit test made to wait.
+Checks: backend full run 2279 passed, 1 failed (test pollution: `test_dev_reference` switched a claim type off and never back; fixed, the two files pass together in one worker); `pnpm check` 1589 unit tests, exit 0; e2e on the isolated copy 141 passed, 37 skipped, 2 flaky (the Marché's delivery total, the phone sign-up), exit 0. Decisions: "Build section 8b-2"; questions 52-59. Next: slice 9 ("Ma boutique": the other tabs).
+
+**2026-10-05 — stopped by the user in the middle of section 8b-2 (finished on 2026-10-06, see the entry above).** Sections 2 → 8c are
 done, checked and committed (see their notes below). Section 8b-2 (ACC-7 hidden accounts / data export / account
 deletion, ACC-8 a store's settings; contract `docs/contracts/section-8b2-settings.md`) is about 80 % built. The lead's
 raw notes of the whole run: `docs/build-notes/2026-10-05-run/` (`settings2_notes.md` = this section).

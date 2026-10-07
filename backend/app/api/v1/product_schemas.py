@@ -50,6 +50,14 @@ class ProductLabelledRef(BaseModel):
     name: Labels
 
 
+class ProductPreparationRef(BaseModel):
+    """How long a product takes before it leaves: 24 h, 48 h, 72 h, made to order."""
+
+    code: str
+    hours: int | None  # null: made to order
+    name: Labels
+
+
 class ProductStatusRef(BaseModel):
     code: str  # draft | review | scheduled | published | paused | refused | removed
     name: Labels
@@ -87,6 +95,7 @@ class ProductReferenceOut(BaseModel):
     types: list[ProductTypeRef]
     conditions: list[ProductLabelledRef]
     parcel_sizes: list[ProductLabelledRef]
+    preparation_delays: list[ProductPreparationRef]  # the product window's "Délai de préparation"
     statuses: list[ProductStatusRef]
     option_axes: list[ProductOptionAxisRef]
     fields: list[ProductFieldRef]
@@ -153,6 +162,14 @@ class ProductPatchIn(BaseModel):
     size_guide: ProductSizeGuide | None = None
     excluded_governorates: list[str] | None = None  # governorates it is not delivered to
     hashtags: list[str] | None = None  # "#" optional; only the normalised keys are kept
+    # Delivery terms (the window's "Livraison"). `null` goes back to the default: 24 h, no free
+    # delivery, no exchange; for the two modes, `null` is "as the store" and `false` is "not for
+    # this product". `true` only while the store has that delivery mode (`409 delivery_mode_off`).
+    preparation_code: str | None = None  # preparation_delays code (GET /reference/catalogue)
+    free_delivery: bool | None = None  # the store pays the delivery fee
+    exchange: bool | None = None  # the store takes an exchange (`product_exchange_days`)
+    own_delivery: bool | None = None  # the store's own delivery for this product
+    shop_pickup: bool | None = None  # pick-up at the shop for this product
 
 
 class ProductCreateIn(ProductPatchIn):
@@ -246,6 +263,11 @@ class ProductOut(BaseModel):
     size_guide: ProductSizeGuide | None
     excluded_governorates: list[str]
     hashtags: list[str]  # normalised keys
+    preparation_code: str  # a code of `preparation_delays`
+    free_delivery: bool
+    exchange: bool
+    own_delivery: bool | None  # null = as the store's delivery modes; false = not this product
+    shop_pickup: bool | None
     status: str  # draft | review | scheduled | published | paused | refused | removed
     release_at: datetime | None
     published_at: datetime | None

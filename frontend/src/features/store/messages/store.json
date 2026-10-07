@@ -109,11 +109,15 @@
         },
         "none": "Pas encore de produit en ligne.",
         "noMatch": "Aucun produit ne correspond.",
-        "timeline": "Les produits, mois par mois"
+        "timeline": "Les produits, mois par mois",
+        "add": "Ajouter un produit",
+        "addSub": "la fiche complète s'ouvre dans Ma boutique"
       },
       "posts": {
         "none": "Pas encore de publication.",
-        "stats": "{views} vues · {reactions} réactions · {comments} commentaires (vous seul)"
+        "stats": "{views} vues · {reactions} réactions · {comments} commentaires (vous seul)",
+        "write": "Publier depuis votre page : une nouveauté, une question à vos clients, un produit à partager.",
+        "writeGo": "Écrire"
       },
       "buyers": {
         "asPictured": "Reçu comme sur la photo",
@@ -178,7 +182,13 @@
         "returns": {
           "k": "Retours et échanges"
         },
-        "lastActive": "Active {when}"
+        "lastActive": "Active {when}",
+        "number": {
+          "k": "Numéro professionnel",
+          "sub": "Le numéro de la boutique, confirmé par SMS.",
+          "show": "Afficher le numéro",
+          "logged": "Le numéro professionnel de la boutique. Chaque affichage est enregistré."
+        }
       },
       "display": {
         "button": "Affichage",
@@ -201,6 +211,15 @@
         "pins": "À la une · {n} sur {max}",
         "pin": "Mettre à la une",
         "pinned": "À la une ✓"
+      },
+      "state": {
+        "paused": "Boutique en pause : ses produits restent visibles, on ne peut pas commander pour l'instant.",
+        "closed": "Boutique fermée : sa fiche de faits, ses avis et ses litiges restent visibles."
+      },
+      "preview": {
+        "k": "Aperçu.",
+        "text": "Votre boutique n'est pas encore ouverte : personne d'autre ne voit cette page.",
+        "go": "Mise en route"
       }
     }
   },
@@ -314,11 +333,15 @@
         },
         "none": "لا منتجات بعد.",
         "noMatch": "لا منتج مطابق.",
-        "timeline": "المنتجات شهرًا بشهر"
+        "timeline": "المنتجات شهرًا بشهر",
+        "add": "إضافة منتج",
+        "addSub": "تُفتح البطاقة كاملة في متجري"
       },
       "posts": {
         "none": "لا منشورات بعد.",
-        "stats": "{views} مشاهدة · {reactions} تفاعل · {comments} تعليق (أنت فقط)"
+        "stats": "{views} مشاهدة · {reactions} تفاعل · {comments} تعليق (أنت فقط)",
+        "write": "انشر من صفحتك: جديد، سؤال لزبائنك، منتج للمشاركة.",
+        "writeGo": "اكتب"
       },
       "buyers": {
         "asPictured": "مستلم مطابق للصورة",
@@ -383,7 +406,13 @@
         "returns": {
           "k": "الإرجاع والاستبدال"
         },
-        "lastActive": "نشط {when}"
+        "lastActive": "نشط {when}",
+        "number": {
+          "k": "الرقم المهني",
+          "sub": "رقم المتجر، مؤكد عبر SMS.",
+          "show": "إظهار الرقم",
+          "logged": "الرقم المهني للمتجر. كل عرض مُسجَّل."
+        }
       },
       "display": {
         "button": "العرض",
@@ -406,6 +435,15 @@
         "pins": "في الواجهة · {n} من {max}",
         "pin": "وضع في الواجهة",
         "pinned": "في الواجهة ✓"
+      },
+      "state": {
+        "paused": "المتجر متوقف مؤقتًا: تبقى منتجاته ظاهرة، ولا يمكن الطلب الآن.",
+        "closed": "المتجر مغلق: تبقى بطاقة وقائعه وآراؤه ونزاعاته ظاهرة."
+      },
+      "preview": {
+        "k": "معاينة.",
+        "text": "متجرك لم يُفتح بعد: لا أحد غيرك يرى هذه الصفحة.",
+        "go": "الانطلاق"
       }
     }
   },
@@ -519,11 +557,15 @@
         },
         "none": "No product online yet.",
         "noMatch": "No product matches.",
-        "timeline": "The products, month by month"
+        "timeline": "The products, month by month",
+        "add": "Add a product",
+        "addSub": "the full sheet opens in My store"
       },
       "posts": {
         "none": "No post yet.",
-        "stats": "{views} views · {reactions} reactions · {comments} comments (you only)"
+        "stats": "{views} views · {reactions} reactions · {comments} comments (you only)",
+        "write": "Post from your page: something new, a question for your buyers, a product to share.",
+        "writeGo": "Write"
       },
       "buyers": {
         "asPictured": "Received as pictured",
@@ -588,7 +630,13 @@
         "returns": {
           "k": "Returns and exchanges"
         },
-        "lastActive": "Active {when}"
+        "lastActive": "Active {when}",
+        "number": {
+          "k": "Business number",
+          "sub": "The store's number, confirmed by SMS.",
+          "show": "Show the number",
+          "logged": "The store's business number. Each display is logged."
+        }
       },
       "display": {
         "button": "Display",
@@ -611,6 +659,15 @@
         "pins": "Featured · {n} of {max}",
         "pin": "Feature",
         "pinned": "Featured ✓"
+      },
+      "state": {
+        "paused": "Store paused: its products stay visible, nobody can order for now.",
+        "closed": "Store closed: its facts record, reviews and disputes stay visible."
+      },
+      "preview": {
+        "k": "Preview.",
+        "text": "Your store is not open yet: nobody else sees this page.",
+        "go": "Getting started"
       }
     }
   }

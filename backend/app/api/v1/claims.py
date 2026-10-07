@@ -199,16 +199,40 @@ class ClaimSeenOut(BaseModel):
     )
 
 
+class MyClaimTargetOut(BaseModel):
+    """Who a claim of my lists is about: the row says it (never a person's name)."""
+
+    kind: Literal["store", "company", "person"]
+    name: str | None = Field(
+        description="the store's or the delivery company's public name; null for a person (a "
+        "reported person, number, wallet, buyer or delivery agent is never named in a list)"
+    )
+
+
 class MyClaimOut(ClaimSummaryOut, ClaimSeenOut):
     """A claim in my lists (`GET /me/claims`, `GET /me/claims-against`)."""
 
+    target: MyClaimTargetOut = Field(
+        default_factory=lambda: MyClaimTargetOut(kind="person", name=None),
+        description="who the claim is about, for the row (a store or a delivery company by its "
+        "name; a person is only `person`, without a name)",
+    )
+
     @classmethod
-    def mine(cls, c: Claim, seen: Seen | None, hide_content: bool = False) -> "MyClaimOut":
+    def mine(
+        cls,
+        c: Claim,
+        seen: Seen | None,
+        hide_content: bool = False,
+        target: tuple[str, str | None] | None = None,
+    ) -> "MyClaimOut":
         base = ClaimSummaryOut.of(c, hide_content=hide_content).model_dump()
+        kind, name = target or ("person", None)
         return cls(
             **base,
             moved=seen.moved if seen else False,
             seen_at=seen.seen_at if seen else None,
+            target=MyClaimTargetOut(kind=kind, name=name),  # type: ignore[arg-type]
         )
 
 
@@ -587,10 +611,12 @@ async def get_claim(
 async def list_my_claims(user: CurrentUserAllowSuspended, svc: Service) -> list[MyClaimOut]:
     """Signed-in user (a suspended account too). Returns the claims you filed, as
     summaries (open one with `getClaim`), each with `moved` since your last look and
-    `seen_at` (CLM-5)."""
+    `seen_at` (CLM-5), and `target`: who it is about (a store or a delivery company by its name,
+    a person never named)."""
     claims = await svc.filed_by(user)
     seen = await claim_views.seen_states(svc.s, user, [(c, "claimant") for c in claims])
-    return [MyClaimOut.mine(c, seen.get(c.id)) for c in claims]
+    targets = await PublicDisputes(svc.s, get_crypto()).targets_of(claims)
+    return [MyClaimOut.mine(c, seen.get(c.id), target=targets.get(c.id)) for c in claims]
 
 
 @router.get("/me/claims-against", response_model=list[MyClaimOut], summary="Claims about me")
@@ -598,11 +624,18 @@ async def list_claims_against_me(user: CurrentUserAllowSuspended, svc: Service) 
     """Signed-in user (a suspended account too). Self-check: every claim you answer for
     (your number and its wallets, your stores, the delivery companies you represent).
     Content shows once a moderator made it public (`content_hidden` until then). `moved`
-    since your last look: a claim about you you never opened counts as moved."""
+    since your last look: a claim about you you never opened counts as moved. `target` as in
+    `GET /me/claims`."""
     claims = await svc.against(user)
     seen = await claim_views.seen_states(svc.s, user, [(c, "respondent") for c in claims])
+    targets = await PublicDisputes(svc.s, get_crypto()).targets_of(claims)
     return [
-        MyClaimOut.mine(c, seen.get(c.id), hide_content=content_hidden_for(c, "respondent"))
+        MyClaimOut.mine(
+            c,
+            seen.get(c.id),
+            hide_content=content_hidden_for(c, "respondent"),
+            target=targets.get(c.id),
+        )
         for c in claims
     ]
 

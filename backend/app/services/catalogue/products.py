@@ -49,6 +49,7 @@ from app.api.v1.product_schemas import (
 )
 from app.models.catalogue import (
     ParcelSize,
+    PreparationDelay,
     Product,
     ProductCondition,
     ProductEvent,
@@ -60,7 +61,7 @@ from app.models.catalogue import (
     ProductVariant,
 )
 from app.models.community import Media
-from app.models.stores import Category, Governorate
+from app.models.stores import Category, Governorate, StoreDelivery
 from app.models.users import User
 from app.services.catalogue.common import (
     EVENTS_SHOWN,
@@ -68,6 +69,7 @@ from app.services.catalogue.common import (
     PRICE_MAX,
     PRICE_MIN,
     CategoryForbiddenError,
+    DeliveryModeOffError,
     ProductFieldError,
     ProductIncompleteError,
     ProductStateError,
@@ -112,6 +114,9 @@ CATEGORY_CHANGE_STATUSES = ("draft", "refused", "paused")  # the category is fix
 PUBLISHABLE_STATUSES = ("draft", "refused", "scheduled")
 SOLD_OUT = "sold_out"  # a filter of the list (and a count), not a status
 PATCH_FIELDS = frozenset(ProductPatchIn.model_fields)
+DEFAULT_PREPARATION = "h24"  # a new product leaves within 24 hours
+# The delivery terms a product can say yes to, with the delivery mode each one needs.
+MODE_FIELDS = {"own_delivery": "own", "shop_pickup": "pickup"}
 
 
 def _clean(text: str | None) -> str:
@@ -338,6 +343,11 @@ class ProductService:
             size_guide=ProductSizeGuide(**product.size_guide) if product.size_guide else None,
             excluded_governorates=list(product.excluded_governorates),
             hashtags=list(product.hashtags),
+            preparation_code=product.preparation_code,
+            free_delivery=product.free_delivery,
+            exchange=product.exchange,
+            own_delivery=product.own_delivery,
+            shop_pickup=product.shop_pickup,
             status=product.status,
             release_at=product.release_at,
             published_at=product.published_at,
@@ -404,6 +414,11 @@ class ProductService:
             extra_lines=[],
             excluded_governorates=[],
             hashtags=[],
+            preparation_code=DEFAULT_PREPARATION,
+            free_delivery=False,
+            exchange=False,
+            own_delivery=None,
+            shop_pickup=None,
             status="draft",
             completeness=0,
         )
@@ -823,6 +838,8 @@ class ProductService:
                 )
             values["excluded_governorates"] = codes
 
+        await self._terms(product, body, sent, values)
+
         raw_tags = await self._hashtags(product, body, sent, values, limits)
 
         # the community rules: one pass over every text that changed
@@ -836,6 +853,36 @@ class ProductService:
                 exc.extra["index"] = index
                 raise
         return values
+
+    async def _terms(
+        self, product: Product, body: ProductPatchIn, sent: set[str], values: dict[str, Any]
+    ) -> None:
+        """The delivery terms: the preparation delay (a code of the lookup), free delivery and
+        exchange (`null` is off), and the store's own delivery and pick-up for this product (`null`
+        is as the store; `true` only while the store has that mode, `409 delivery_mode_off`)."""
+        if "preparation_code" in sent:
+            if body.preparation_code is None:
+                values["preparation_code"] = DEFAULT_PREPARATION
+            elif body.preparation_code != product.preparation_code:
+                values["preparation_code"] = await self._code(
+                    PreparationDelay,
+                    body.preparation_code,
+                    "preparation_code",
+                    "preparation_invalid",
+                )
+        for field in ("free_delivery", "exchange"):
+            if field in sent:
+                values[field] = bool(getattr(body, field))
+        wanted = [f for f in MODE_FIELDS if f in sent and getattr(body, f) is True]
+        if any(getattr(product, f) is not True for f in wanted):
+            row = await self.s.get(StoreDelivery, product.profile_id)
+            has = list(row.mode_codes or []) if row is not None else []
+            for field in wanted:
+                if getattr(product, field) is not True and MODE_FIELDS[field] not in has:
+                    raise DeliveryModeOffError(field, MODE_FIELDS[field])
+        for field in MODE_FIELDS:
+            if field in sent:
+                values[field] = getattr(body, field)
 
     def _money(
         self,

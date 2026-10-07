@@ -9,6 +9,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 
 from app.core.crypto import get_crypto
+from app.demo.bench import BENCH_CONVERSATIONS, BENCH_PRODUCTS, BENCH_USERS
 from app.demo.market import DEMO_PRODUCTS, DEMO_SHARES, DEMO_TALK
 from app.demo.personas import PERSONAS
 from app.demo.seed import (
@@ -65,6 +66,12 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _notification_choices_and_addresses(api, signup, seeder)
     await _saved_alerts(api, signup, session, seeder)
     await _store_settings(api, signup, session, seeder)
+    await _account_data(api, signup, seeder)
+    await _store_board(api, signup, seeder)
+    await _store_today(api, signup, session, seeder)
+    await _store_analysis(api, signup, seeder)
+    await _store_market(api, signup, session, seeder)
+    await _category_bench(api, signup, session, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -75,7 +82,11 @@ async def _store(api, url: str) -> dict:
 
 async def _accounts_come_from_personas(session, seeded):
     with_account = [p for p in PERSONAS if p.role]
-    assert await session.scalar(select(func.count(User.id))) == len(with_account) + 1
+    # the personas' accounts, the --moderator-phone one, and the category bench's owners and buyers
+    # (step 36: accounts of the seed that nobody signs in with)
+    assert await session.scalar(select(func.count(User.id))) == (
+        len(with_account) + 1 + BENCH_USERS
+    )
     moderators = await session.scalar(
         select(func.count(User.id)).where(User.role_code == "moderator")
     )
@@ -93,7 +104,9 @@ async def _store_lookups(api):
     chic = await _store(api, CHIC)
     assert chic["claims_by_buyers"]["tier"] == "resolved"
     assert chic["photos"]["originals_registered"] == 6
-    assert chic["commerce"]["orders_delivered_confirmed"] == 4
+    # the four of step 8, Salma's Marché order waiting for the store's "how it went" (step 32),
+    # and the two finished orders with an answer of the category bench (step 36)
+    assert chic["commerce"]["orders_delivered_confirmed"] == 7
     assert chic["commerce"]["ratings"]["count"] == 4
 
     assert (await _store(api, MODE))["claims_by_buyers"]["tier"] == "disputed"
@@ -322,9 +335,14 @@ async def _fast_track_waits_for_final_review(api, moderator, seeded):
 
     r = await api.get("/api/v1/moderation/claims?stage=final_review", headers=moderator)
     assert r.status_code == 200, r.text
-    # The final review also has the "Non vérifié" claim (scene_public_disputes).
+    # The final review also has the "Non vérifié" claims (scene_public_disputes; Mehdi's, against
+    # Chic Store: the dispute Chic has to answer in its "Aujourd'hui", scene_store_today).
     states = {q["claim"]["id"]: q["claim"]["public_state"] for q in r.json()}
-    assert states == {str(claim.id): "final_review", str(seeded.unverified.id): "unverified"}
+    assert states == {
+        str(claim.id): "final_review",
+        str(seeded.unverified.id): "unverified",
+        str(seeded.chic_unverified.id): "unverified",
+    }
     r = await api.get(f"/api/v1/moderation/claims/{claim.id}", headers=moderator)
     assert r.json()["suggested_target_confirmed"] is True
 
@@ -437,8 +455,11 @@ async def _market_world(api, signup, session, seeded):
     r = await api.get("/api/v1/market/products", params={"limit": 60})
     assert r.status_code == 200, r.text
     cards = {c["name"]: c for c in r.json()["items"]}
+    from app.demo.store_market import CLOSE_PRODUCTS  # step 35: close products of other stores
+
     waiting = [p for p in DEMO_PRODUCTS if p.status != "published"]
-    assert len(cards) == len(DEMO_PRODUCTS) - len(waiting) and r.json()["next_cursor"] is None
+    online = len(DEMO_PRODUCTS) - len(waiting) + len(CLOSE_PRODUCTS) + BENCH_PRODUCTS  # step 36
+    assert len(cards) == online and r.json()["next_cursor"] is None
     assert 14 <= len(DEMO_PRODUCTS) <= 18
     assert not {p.name for p in waiting} & set(cards)  # a sensitive product waits for a moderator
     in_review = await session.scalar(
@@ -459,6 +480,24 @@ async def _market_world(api, signup, session, seeded):
     }
     assert cards["Panier en osier, petit modèle"]["sold_out"] is True
     assert cards["Sac cuir camel, anses réglables"]["promo_price"] == "95.000"
+    # Chic Store's delivery terms (section 9c): a mix, exchange on the fashion ones
+    chic_terms = {n: c["terms"] for n, c in cards.items() if c["store"]["name"] == "Chic Store"}
+    assert len(chic_terms) >= 5 and all(
+        t["exchange"] and t["exchange_days"] == 7 for t in chic_terms.values()
+    )
+    assert {t["preparation"]["code"] for t in chic_terms.values()} == {
+        "h24",
+        "h48",
+        "made_to_order",
+    }
+    assert [n for n, t in chic_terms.items() if t["free_delivery"]] == [
+        "Sac cuir camel, anses réglables"
+    ]
+    assert chic_terms["Jupe plissée noire"]["preparation"]["hours"] is None  # made to order
+    assert robe["terms"]["preparation"]["code"] == "h24" and robe["excerpt"].startswith(
+        "Robe droite"
+    )
+    assert len(robe["excerpt"]) <= 120
     phone = cards["Samsung Galaxy A54, 128 Go"]
     assert phone["condition_code"] == "refurbished" and phone["store"]["name"] == "Tech Monastir"
     page = (await api.get(f"/api/v1/market/products/{phone['id']}")).json()
@@ -501,6 +540,7 @@ async def _market_orders(api, signup, session, seeder):
     """The Marché orders (section 7a): every state, for the buyers and for the stores, with real
     past dates, the stock taken, a basket in two stores, the contact and the record logged."""
     from app.demo.market_orders import DEMO_ORDERS
+    from app.demo.store_today import TODAY_ORDERS
     from app.models.catalogue import Product, ProductVariant
     from app.models.commerce import BasketLine, Order, OrderContactView, OrderEvent
     from app.models.system import Setting
@@ -511,10 +551,16 @@ async def _market_orders(api, signup, session, seeder):
     await session.commit()
     orders = {
         o.confirm_token.removeprefix("demo-"): o
-        for o in await session.scalars(select(Order).where(Order.source == "market"))
+        for o in await session.scalars(
+            select(Order).where(
+                Order.source == "market",
+                ~Order.confirm_token.like("demo-bench-%"),  # the category bench's (step 36)
+            )
+        )
     }
-    assert set(orders) == {spec.key for spec in DEMO_ORDERS}
-    expected = {s.key: (s.steps[-1][0] if s.steps else "pending_confirmation") for s in DEMO_ORDERS}
+    specs = [*DEMO_ORDERS, *TODAY_ORDERS]  # + the three of Chic's "Aujourd'hui" (step 32)
+    assert set(orders) == {spec.key for spec in specs}
+    expected = {s.key: (s.steps[-1][0] if s.steps else "pending_confirmation") for s in specs}
     assert {k: o.status for k, o in orders.items()} == expected
     assert {"delivered", "pending_confirmation", "declined", "not_picked_up"} <= set(
         expected.values()
@@ -642,7 +688,8 @@ async def _market_orders(api, signup, session, seeder):
             Notification.kind == "order.placed", Notification.read_at.is_(None)
         )
     )
-    assert unread == 2  # the two orders placed less than a day ago
+    # the orders placed less than a day ago: Amira's two, Youssef's and Karim's at Chic (step 32)
+    assert unread == 4
 
 
 async def _conversations(api, signup, session, seeder):
@@ -653,7 +700,10 @@ async def _conversations(api, signup, session, seeder):
     from app.models.messaging import Conversation
 
     assert any(label.startswith("Step 22") for label, _ in seeder.cheat)
-    assert await session.scalar(select(func.count()).select_from(Conversation)) == len(TALKS)
+    assert (
+        await session.scalar(select(func.count()).select_from(Conversation))
+        == len(TALKS) + BENCH_CONVERSATIONS
+    )
     base = "/api/v1/me/conversations"
 
     async def listing(headers, **params):
@@ -974,3 +1024,368 @@ async def _store_settings(api, signup, session, seeder):
     assert settings["status"] == "open" and settings["slug"] == "chic-store"
     assert settings["public_questions"] is True and settings["daily_summary"] is True
     assert sum(k.startswith("Step 31") for k, _ in seeder.cheat) >= 4
+
+
+async def _account_data(api, signup, seeder):
+    """Step 30: Amira no longer wants to see the promo store's owner: its post leaves her feed (and
+    only hers); no copy of her data built in advance, no account being deleted."""
+    amira, _ = await signup("22 510 101")
+    r = await api.get("/api/v1/me/hidden-accounts", headers=amira)
+    assert r.status_code == 200, r.text
+    promo = seeder.users["promo_owner"].nickname
+    assert [h["nickname"] for h in r.json()["items"]] == [promo]
+    nike = str(seeder.posts["promo_nike"].id)
+    assert nike not in [p["id"] for p in await _feed(api, "latest", amira)]
+    assert nike in [p["id"] for p in await _feed(api, "latest")]  # signed out: still there
+    r = await api.get("/api/v1/me/data-export", headers=amira)
+    assert r.status_code == 200 and r.json() is None
+    assert sum(k.startswith("Step 30") for k, _ in seeder.cheat) >= 3
+
+
+async def _store_board(api, signup, seeder):
+    """Step 33: Chic Store's delivery board: ColisExpress holds some cash (one parcel for more than
+    7 days), has paid some back, one parcel is on the way to Gabès, one returned parcel is not
+    back yet and one reached the shop; its reputation reads exactly what the public page shows."""
+    chic, _ = await signup("98 100 200")
+    r = await api.get("/api/v1/me/store/delivery/board", headers=chic)
+    assert r.status_code == 200, r.text
+    board = r.json()
+    cash = board["cash"]
+    assert Decimal(cash["waiting_over"]) == Decimal("126.000")  # the one for more than 7 days
+    assert Decimal(cash["waiting"]) >= Decimal("126.000") + Decimal("64.500")
+    assert Decimal(cash["paid_back_30_days"]) == Decimal("229.000")
+    assert cash["orders"][0]["days"] >= 10  # oldest first
+    assert {o["carrier"]["code"] for o in cash["orders"]} == {"colisexpress"}
+    [colis] = board["carriers"]
+    assert colis["code"] == "colisexpress" and colis["name"] == "ColisExpress"
+    assert colis["delivered_unpaid"] == len(cash["orders"]) and colis["in_transit"] >= 2
+    gabes = [t for t in board["transit"] if (t["governorate"] or {}).get("code") == "gabes"]
+    assert len(gabes) == 1 and gabes[0]["days"] == 3
+    flags = [r["came_back"] for r in board["returns"]]  # not back yet first, then the ones back
+    assert False in flags and True in flags and flags == sorted(flags)
+    # the store ticks the late parcel: it leaves the cash list
+    late = cash["orders"][0]
+    r = await api.post(f"/api/v1/me/store/orders/{late['order_id']}/remitted", headers=chic)
+    assert r.status_code == 200, r.text
+    after = (await api.get("/api/v1/me/store/delivery/board", headers=chic)).json()["cash"]
+    assert Decimal(after["waiting_over"]) < Decimal(cash["waiting_over"])
+    # the reputation is the public page's record, with its disputes and reviews
+    r = await api.get("/api/v1/me/store/reputation", headers=chic)
+    assert r.status_code == 200, r.text
+    page = r.json()
+    public = (await api.get("/api/v1/public/stores/chic-store")).json()["facts"]
+    assert page["public"]["facts"] == public and page["public"]["tier"] == public["evidence_state"]
+    assert len(page["months"]) == 6 and page["reviews"] and page["cards"]
+    assert sum(k.startswith("Step 33") for k, _ in seeder.cheat) >= 4
+
+
+async def _store_today(api, signup, session, seeder):
+    """Step 32: Chic Store's "Aujourd'hui" holds every kind of task, its rules are on, an order
+    placed at Chic is confirmed at once, and the buyer's contact is nowhere in the queue."""
+    from app.models.system import Setting
+
+    # these accounts signed in many times in this test: the sign-in limits are tested elsewhere
+    await session.merge(Setting(key="otp_per_phone_day", value=1000))
+    await session.commit()
+    chic, _ = await signup("98 100 200")
+    r = await api.get("/api/v1/me/store/today", headers=chic)
+    assert r.status_code == 200, r.text
+    today = r.json()
+    tasks = [t for g in today["groups"] for t in g["tasks"]]
+    assert {t["kind"] for t in tasks} == {
+        "order_to_confirm",
+        "order_to_ship",
+        "call_before",
+        "dispute_to_answer",
+        "question",
+        "review_to_answer",
+        "order_finished",
+        "low_stock",
+    }
+    keys = [g["key"] for g in today["groups"]]
+    assert keys == sorted(keys, key=("tonight", "tomorrow", "anytime").index)
+    tiles = today["tiles"]
+    assert tiles["to_confirm"] == 1 and tiles["to_ship"] >= 2 and tiles["questions"] == 1
+    assert tiles["to_answer"] >= 1 + 3  # the dispute and the three reviews without a reply
+    [dispute] = [t for t in tasks if t["kind"] == "dispute_to_answer"]
+    assert dispute["claim"]["title"] == "Jupe commandée en M, reçue en S"
+    assert dispute["claim"]["case_number"].startswith("TL-") and dispute["deadline"]
+    [call] = [t for t in tasks if t["kind"] == "call_before"]
+    assert call["order"]["governorate"]["code"] == "gabes"
+    [finished] = [t for t in tasks if t["kind"] == "order_finished"]
+    assert finished["deadline"] is not None and finished["order"]["first_product"]["name"]
+    # the buyers' phones and addresses are never in the queue
+    assert "Rue Habib Bourguiba" not in r.text and "Khezama" not in r.text
+
+    rules = (await api.get("/api/v1/me/store/rules", headers=chic)).json()
+    # off in the seed: the end-to-end order flow confirms Chic's orders by hand
+    assert rules["auto_confirm_in_stock"] is False and rules["weekly_summary"] is True
+    assert [g["code"] for g in rules["call_before"]] == ["gabes"]
+    assert rules["message_on_ship"] is False and rules["photo_before_ship"] is False
+
+    # the search bar: a product by name, an order by its reference; a number searches nothing
+    search = "/api/v1/me/store/search"
+    products = (await api.get(search, params={"q": "chemise"}, headers=chic)).json()["products"]
+    assert [p["name"] for p in products] == ["Chemise en lin blanc"]
+    reference = call["order"]["reference"]
+    found = (await api.get(search, params={"q": reference}, headers=chic)).json()
+    assert [o["reference"] for o in found["orders"]] == [reference]
+    found = (await api.get(search, params={"q": "21800101"}, headers=chic)).json()
+    assert found == {"orders": [], "products": []}
+
+    # with "confirm at once" switched on (as the presenter does live), an order placed at Chic is
+    # confirmed at once (Amira has finished orders: several may be open)
+    r = await api.put("/api/v1/me/store/rules", json={"auto_confirm_in_stock": True}, headers=chic)
+    assert r.status_code == 200 and r.json()["auto_confirm_in_stock"] is True
+    amira, _ = await signup("22 510 101")
+    store = (await api.get("/api/v1/me/store/settings", headers=chic)).json()
+    body = {
+        "store_profile_id": store["profile_id"],
+        "lines": [
+            {
+                "product_id": products[0]["id"],
+                "options": {"colour": "white", "size_clothes": "m"},
+                "quantity": 1,
+            }
+        ],
+        "delivery": {
+            "mode": "carrier",
+            "governorate": "tunis",
+            "city": "La Marsa",
+            "address": "12 rue des Jasmins, résidence Les Pins",
+            "recipient": "Amira B.",
+        },
+        "consent": True,
+        "commitment": True,
+        "basket_line_ids": [],
+    }
+    r = await api.post("/api/v1/me/orders/market", json=body, headers=amira)
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "confirmed"
+    detail = (await api.get(f"/api/v1/me/store/orders/{r.json()['id']}", headers=chic)).json()
+    assert [(s["status"], s["auto"]) for s in detail["steps"]] == [
+        ("pending_confirmation", False),
+        ("confirmed", True),
+    ]
+    after = (await api.get("/api/v1/me/store/today", headers=chic)).json()["tiles"]
+    assert after["to_confirm"] == 1 and after["to_ship"] == tiles["to_ship"] + 1
+
+    # the Monday summary ran once with the seed: the stores with something to say have its line
+    told = list(
+        await session.scalars(
+            select(Notification).where(Notification.kind == "store.weekly_summary")
+        )
+    )
+    assert told and all(n.payload["week_start"] for n in told)
+    assert sum(k.startswith("Step 32") for k, _ in seeder.cheat) >= 6
+
+
+async def _store_analysis(api, signup, seeder):
+    """Step 34: Chic Store's audience and four answers: views from several places, governorates
+    and hours (the saved page and Tataouine are "moins de 5": no number), a rise against the month
+    before, Gabès where 1 parcel of 3 came back (the buyer could not be reached) and its "call
+    before shipping" rule is on, and nobody is named."""
+    chic, _ = await signup("98 100 200")
+    r = await api.get("/api/v1/me/store/audience", headers=chic)
+    assert r.status_code == 200, r.text
+    audience = r.json()
+    assert audience["people"] > 150 and audience["views"] > 500
+    assert audience["deltas"]["views"] > 0 and audience["deltas"]["people"] is not None
+    places = {p["place"]: p for p in audience["places"]}
+    assert {"market_feed", "community_post", "market_search", "store_page", "home"} <= set(places)
+    assert places["saved"]["under_five"] and places["saved"]["people"] is None
+    assert places["saved"]["views"] is None  # a single number would give a person away
+    assert not places["market_feed"]["under_five"] and places["market_feed"]["people"] > 30
+    govs = {g["code"]: g for g in audience["governorates"]}
+    assert govs["tataouine"]["under_five"] and govs["tataouine"]["people"] is None
+    assert not govs["tunis"]["under_five"] and govs["tunis"]["people"] > 30
+    hours = {h["hour"]: h["views"] for h in audience["hours"]}
+    assert sum(hours.values()) == audience["views"] and max(hours, key=hours.get) in (20, 21, 22)
+    assert audience["followers"] >= 1 and audience["actions"]  # from the scenes before
+
+    r = await api.get("/api/v1/me/store/analysis", headers=chic)
+    assert r.status_code == 200, r.text
+    answers = r.json()
+    losses = answers["losses"]
+    assert losses["sent"] > losses["returned"] >= 3 and Decimal(losses["fees_lost"]) >= 21
+    gabes = {g["code"]: g for g in losses["by_governorate"]}["gabes"]
+    assert (gabes["sent"], gabes["returned"]) == (3, 1)  # 1 colis sur 3 revient
+    reasons = {x["code"]: x["n"] for x in losses["reasons"]}
+    assert reasons["unreachable"] == 1 and sum(reasons.values()) >= 3
+    assert losses["call_rule_on"] == ["gabes"]
+    assert [c["code"] for c in answers["carriers"]] == ["colisexpress"]
+    assert answers["carriers"][0]["days_median"] is not None
+    sells = {row["name"]: row for row in answers["sells"]}
+    robe = sells["Robe lin beige, coupe droite"]
+    assert robe["views"] > 50 and robe["orders"] >= 1 and robe["rate"] is not None
+    assert len(answers["per_day"]) == 30 and sum(h["orders"] for h in answers["hours"]) >= 1
+    text = r.text.lower()
+    assert "phone" not in text and "address" not in text and "score" not in text
+
+    # a view is recorded live (and a store's own view is not counted)
+    robe_id = str(robe["product_id"])
+    before = audience["views"]
+    for headers in (None, chic):
+        r = await api.post(
+            "/api/v1/market/views",
+            json={"place": "market_feed", "product_ids": [robe_id]},
+            headers={"X-Device-Key": "demo-device-" + "0" * 12} if headers is None else headers,
+        )
+        assert r.status_code == 204, r.text
+    after = (await api.get("/api/v1/me/store/audience", headers=chic)).json()
+    assert after["views"] == before + 1
+    assert sum(k.startswith("Step 34") for k, _ in seeder.cheat) >= 3
+
+
+async def _store_market(api, signup, session, seeder):
+    """Step 35: Chic Store's market tab, watch and stock: close products of other stores (Mode
+    Sfax's dress is cheaper, its shirt dearer), what buyers search (three searches find nothing,
+    the hashtags trend up), four readers waiting for the XL, two followed stores, a scheduled
+    product; the close-product alert is in Chic's bell, once; nobody who searched or waits is
+    named."""
+    import uuid
+
+    from app.models.catalogue import Product
+    from app.models.system import OutboxJob
+
+    chic, chic_id = await signup("98 100 200")
+    r = await api.get("/api/v1/me/store/market", headers=chic)
+    assert r.status_code == 200, r.text
+    market = r.json()
+    prices = {p["name"]: p for p in market["prices"]}
+    robe = prices["Robe lin beige, coupe droite"]
+    assert robe["n"] == 1 and robe["close"][0]["price"] == "82.000"
+    assert robe["close"][0]["store"]["name"] == "Mode Sfax"
+    assert (robe["median"], robe["position"]) == ("82.000", "above")  # 89 DT against 82
+    assert prices["Chemise en lin blanc"]["position"] == "below"  # 65 DT against 69
+    assert prices["Sac cuir camel, anses réglables"]["close"][0]["store"]["name"] == "Promo Nabeul"
+    assert prices["Jupe plissée noire"]["close"] == [] and prices["Jupe plissée noire"]["n"] == 0
+
+    demand = market["demand"]
+    empty = {s["q"]: s["n"] for s in demand["empty"]}
+    assert {"robe lin grande taille", "chemise lin noire", "ensemble lin deux pieces"} <= set(empty)
+    assert {s["q"] for s in demand["searches"]} >= {"robe lin", "chemise lin"}
+    assert set(demand["searches"][0]) == {"q", "n"}  # no account, no device
+    (waiting,) = demand["sold_out"]  # the beige XL of the dress
+    assert waiting["name"] == "Robe lin beige, coupe droite" and waiting["waiting"] == 4
+    assert waiting["options"] == {"colour": "beige", "size_clothes": "xl"}
+    tags = {t["tag"]: t for t in market["tags"]}
+    assert tags["lin"]["mine"] >= 3 and tags["lin"]["market"] > tags["lin"]["mine"]
+    assert tags["lin"]["trend"]["searches"] > tags["lin"]["trend"]["previous"] > 0
+    assert tags["lin"]["trend"]["percent"] > 0
+    assert "score" not in r.text.lower()
+
+    r = await api.get("/api/v1/me/store/watch", headers=chic)
+    assert r.status_code == 200, r.text
+    watch = r.json()
+    assert {s["name"] for s in watch["stores"]} == {"Mode Sfax", "Promo Nabeul"}
+    drop = next(
+        e
+        for e in watch["events"]
+        if e["kind"] == "price_changed"
+        and e["product"]["name"] == "Robe en lin beige, coupe droite"
+    )
+    assert (drop["from"], drop["to"]) == ("95.000", "82.000")
+    own_robe = await session.scalar(
+        select(Product.id).where(Product.name == "Robe lin beige, coupe droite")
+    )
+    assert drop["close_to"] == [str(own_robe)]
+    assert {"added", "back_in_stock", "sold_out"} <= {e["kind"] for e in watch["events"]}
+
+    told = list(
+        await session.scalars(
+            select(Notification).where(
+                Notification.user_id == uuid.UUID(chic_id),
+                Notification.kind == "market.close_cheaper",
+            )
+        )
+    )
+    assert len(told) == 1  # once for the pair and the day
+    assert told[0].payload["product_id"] == str(own_robe) and told[0].payload["price"] == "82.000"
+
+    r = await api.get("/api/v1/me/store/stock", headers=chic)
+    assert r.status_code == 200, r.text
+    rows = {p["name"]: p for p in r.json()["products"]}
+    xl = next(
+        c
+        for c in rows["Robe lin beige, coupe droite"]["cells"]
+        if c["options"]["size_clothes"] == "xl"
+    )
+    assert xl["stock"] == 0 and xl["waiting"] == 4 and xl["options"]["colour"] == "beige"
+    assert rows["Robe lin bleu ciel, manches courtes"]["total"] == 12  # scheduled: stock to follow
+    assert any(c["sold_14d"] > 0 for p in rows.values() for c in p["cells"])
+
+    r = await api.get("/api/v1/me/store/releases", headers=chic)
+    assert r.status_code == 200, r.text
+    releases = r.json()
+    assert [u["name"] for u in releases["upcoming"]] == ["Robe lin bleu ciel, manches courtes"]
+    assert any(p["name"] == "Robe lin beige, coupe droite" for p in releases["recent"])
+
+    # "j'ai reçu du stock": the XL comes back, its four readers are told by the worker
+    r = await api.post(
+        f"/api/v1/me/store/products/{own_robe}/reception",
+        json={"cells": [{"options": {"colour": "beige", "size_clothes": "xl"}, "quantity": 6}]},
+        headers=chic,
+    )
+    assert r.status_code == 200, r.text
+    jobs = await session.scalars(
+        select(OutboxJob).where(OutboxJob.job_type == "product.back_in_stock")
+    )
+    assert any(j.payload["product_id"] == str(own_robe) for j in jobs)
+
+    # a dearer close product goes under Chic's price live: the check is asked for at once
+    mode, _ = await signup("97 300 400")
+    shirt = await session.scalar(
+        select(Product).where(Product.name == "Chemise lin blanc, col classique")
+    )
+    r = await api.patch(
+        f"/api/v1/me/store/products/{shirt.id}", json={"price": "59.000"}, headers=mode
+    )
+    assert r.status_code == 200, r.text
+    checks = await session.scalars(
+        select(OutboxJob).where(OutboxJob.job_type == "market.close_check")
+    )
+    assert any(c.payload == {"product_id": str(shirt.id), "before": "69.000"} for c in checks)
+    assert sum(k.startswith("Step 35") for k, _ in seeder.cheat) >= 6
+
+
+async def _category_bench(api, signup, session, seeder):
+    """Step 36: "Vous et votre catégorie" has numbers for Chic Store: six invented stores of fashion
+    count with Chic, so no row is under five; Chic answers and delivers faster than the median and
+    its "comme sur la photo" share (one oui, one non) is under it; a store of the bench reads the
+    same category with its own numbers; a store alone in its category has no median; nobody else is
+    named."""
+    from app.demo.bench import BENCH_STORES
+
+    chic, _ = await signup("98 100 200")
+    r = await api.get("/api/v1/me/store/market/bench", headers=chic)
+    assert r.status_code == 200, r.text
+    bench = r.json()
+    assert bench["category"]["code"] == "fashion"
+    assert bench["stores"] == len(BENCH_STORES) + 1  # the bench's stores and Chic
+    rows = {row["key"]: row for row in bench["rows"]}
+    assert set(rows) == {"reply_time", "delivery_days", "as_pictured"}
+    for row in rows.values():
+        assert row["under_five"] is False and row["mine"] is not None
+        assert row["low"] <= row["median"] <= row["high"]
+    assert rows["reply_time"]["mine"] == 111 and rows["reply_time"]["better"] is True  # 1 h 51
+    assert rows["delivery_days"]["mine"] == 2.1 and rows["delivery_days"]["better"] is True
+    assert rows["as_pictured"]["mine"] == 50.0 and rows["as_pictured"]["better"] is False
+    assert all(store.name not in r.text for store in BENCH_STORES)  # never another store's name
+    assert "score" not in r.text.lower()
+
+    nour, _ = await signup("21 810 201")  # Boutique Nour: the fastest of the bench
+    own = (await api.get("/api/v1/me/store/market/bench", headers=nour)).json()
+    assert own["category"]["code"] == "fashion" and own["stores"] == bench["stores"]
+    mine = {row["key"]: row for row in own["rows"]}
+    assert mine["reply_time"]["mine"] < 60 and mine["reply_time"]["better"] is True
+    assert mine["reply_time"]["median"] == rows["reply_time"]["median"]  # the same category
+
+    rayhana, _ = await signup("99 610 110")  # Dar Rayhana: alone in beauty
+    alone = (await api.get("/api/v1/me/store/market/bench", headers=rayhana)).json()
+    assert alone["category"]["code"] == "beauty" and alone["stores"] < 5
+    assert all(
+        row["under_five"] and row["median"] is None and row["low"] is None and row["high"] is None
+        for row in alone["rows"]
+    )
+    assert sum(k.startswith("Step 36") for k, _ in seeder.cheat) >= 3

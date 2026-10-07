@@ -111,7 +111,21 @@
         "toYouK": "À vous",
         "failed": "Ça n'a pas marché. Réessayez.",
         "missing": "Cette commande n'existe pas ou n'est pas la vôtre.",
-        "storeK": "La boutique"
+        "storeK": "La boutique",
+        "facts": {
+          "finished": "Commandes terminées",
+          "reply": "Répond en",
+          "pictured": "Reçu comme sur la photo",
+          "none": "pas encore",
+          "minutes": "{n} min",
+          "hours": "{n} h",
+          "outOf": "{yes} sur {n}"
+        },
+        "fixTracking": {
+          "open": "Corriger le numéro",
+          "aria": "Nouveau numéro de suivi",
+          "save": "Enregistrer"
+        }
       },
       "record": {
         "received": "Commandes reçues",
@@ -172,17 +186,21 @@
           "returned": "Le colis est revenu.",
           "not_picked_up": "Non retirée."
         },
-        "declineWhy": "Pourquoi refuser"
+        "declineWhy": "Pourquoi refuser",
+        "shippedTitle": "Le colis est en route.",
+        "shippedText": "Dites ce qui s'est passé : livré, ou revenu (et pourquoi : Analyse le compte).",
+        "delivered": "Livré",
+        "backWhy": "Pourquoi le colis est revenu",
+        "cameBack": "Le colis est revenu",
+        "refused": "Refusé par l'acheteur",
+        "storeCancel": "Annuler la commande",
+        "cancelWhy": "Pourquoi annuler"
       },
       "store": {
         "title": "Ma boutique",
         "denied": "« Ma boutique » s'ouvre une fois votre boutique vérifiée.",
         "deniedLink": "Mise en route",
         "tabsAria": "Sections de Ma boutique",
-        "dashTabs": {
-          "products": "Produits",
-          "orders": "Commandes"
-        },
         "tabs": {
           "all": "Toutes",
           "to_do": "À faire",
@@ -229,6 +247,31 @@
         "kept": "gardés comme preuve si un litige s'ouvre",
         "text": "La conversation de cette commande est dans Messages, avec ses étapes. Pas de paiement à l'avance, pas de numéro.",
         "write": "Écrire un message"
+      },
+      "back": {
+        "unreachable": "injoignable",
+        "refused_at_door": "refusé à la porte",
+        "wrong_address": "adresse fausse",
+        "changed_mind": "a changé d'avis",
+        "damaged": "abîmé",
+        "other": "autre"
+      },
+      "lastMine": "Vous :",
+      "lastTheirs": "La boutique :",
+      "storeCancel": {
+        "out_of_stock": "plus en stock",
+        "buyer_asked": "l'acheteur l'a demandé",
+        "cannot_deliver": "impossible de livrer",
+        "other": "autre"
+      },
+      "another": {
+        "open": "Je ne serai pas là",
+        "lead": "Proposez un autre jour : la boutique le reçoit dans vos messages et décale la livraison.",
+        "notePh": "Un mot pour la boutique (facultatif)",
+        "send": "Proposer ce jour",
+        "cancel": "Annuler",
+        "sent": "C'est envoyé à la boutique. Elle vous confirme le nouveau jour.",
+        "failed": "Le jour n'a pas pu être envoyé."
       }
     }
   },
@@ -344,7 +387,21 @@
         "toYouK": "دورك",
         "failed": "لم ينجح ذلك. أعد المحاولة.",
         "missing": "هذه الطلبية غير موجودة أو ليست لك.",
-        "storeK": "المتجر"
+        "storeK": "المتجر",
+        "facts": {
+          "finished": "طلبات مكتملة",
+          "reply": "يردّ في",
+          "pictured": "وصل مثل الصورة",
+          "none": "ليس بعد",
+          "minutes": "{n} د",
+          "hours": "{n} س",
+          "outOf": "{yes} من {n}"
+        },
+        "fixTracking": {
+          "open": "تصحيح الرقم",
+          "aria": "رقم تتبّع جديد",
+          "save": "حفظ"
+        }
       },
       "record": {
         "received": "طلبيات مستلمة",
@@ -405,17 +462,21 @@
           "returned": "عاد الطرد.",
           "not_picked_up": "لم تُستلم."
         },
-        "declineWhy": "سبب الرفض"
+        "declineWhy": "سبب الرفض",
+        "shippedTitle": "الطرد في الطريق.",
+        "shippedText": "قل ما حدث: سُلّم، أو عاد (ولماذا: التحليل يحسبه).",
+        "delivered": "سُلّم",
+        "backWhy": "لماذا عاد الطرد",
+        "cameBack": "عاد الطرد",
+        "refused": "رفضه المشتري",
+        "storeCancel": "إلغاء الطلب",
+        "cancelWhy": "سبب الإلغاء"
       },
       "store": {
         "title": "متجري",
         "denied": "«متجري» يُفتح بعد التحقق من متجرك.",
         "deniedLink": "خطوات البدء",
         "tabsAria": "أقسام متجري",
-        "dashTabs": {
-          "products": "المنتجات",
-          "orders": "الطلبيات"
-        },
         "tabs": {
           "all": "الكل",
           "to_do": "للإنجاز",
@@ -462,6 +523,31 @@
         "kept": "محفوظة كدليل إن فُتح نزاع",
         "text": "محادثة هذا الطلب في الرسائل، مع مراحله. لا دفع مسبق ولا أرقام.",
         "write": "كتابة رسالة"
+      },
+      "back": {
+        "unreachable": "لا يُجيب",
+        "refused_at_door": "رُفض عند الباب",
+        "wrong_address": "عنوان خاطئ",
+        "changed_mind": "غيّر رأيه",
+        "damaged": "تالف",
+        "other": "آخر"
+      },
+      "lastMine": "أنت:",
+      "lastTheirs": "المتجر:",
+      "storeCancel": {
+        "out_of_stock": "نفد من المخزون",
+        "buyer_asked": "طلب المشتري ذلك",
+        "cannot_deliver": "يتعذّر التوصيل",
+        "other": "آخر"
+      },
+      "another": {
+        "open": "لن أكون موجودًا",
+        "lead": "اقترح يومًا آخر: يصل للمتجر في رسائلك ويؤجّل التوصيل.",
+        "notePh": "كلمة للمتجر (اختياري)",
+        "send": "اقتراح هذا اليوم",
+        "cancel": "إلغاء",
+        "sent": "أُرسل للمتجر. سيؤكّد لك اليوم الجديد.",
+        "failed": "تعذّر إرسال اليوم."
       }
     }
   },
@@ -577,7 +663,21 @@
         "toYouK": "Your turn",
         "failed": "That didn't work. Try again.",
         "missing": "This order doesn't exist or isn't yours.",
-        "storeK": "The store"
+        "storeK": "The store",
+        "facts": {
+          "finished": "Finished orders",
+          "reply": "Replies in",
+          "pictured": "Received as pictured",
+          "none": "not yet",
+          "minutes": "{n} min",
+          "hours": "{n} h",
+          "outOf": "{yes} of {n}"
+        },
+        "fixTracking": {
+          "open": "Correct the number",
+          "aria": "New tracking number",
+          "save": "Save"
+        }
       },
       "record": {
         "received": "Orders received",
@@ -638,17 +738,21 @@
           "returned": "The parcel came back.",
           "not_picked_up": "Not picked up."
         },
-        "declineWhy": "Why decline"
+        "declineWhy": "Why decline",
+        "shippedTitle": "The parcel is on its way.",
+        "shippedText": "Say what happened: delivered, or back (and why: Analysis counts it).",
+        "delivered": "Delivered",
+        "backWhy": "Why the parcel came back",
+        "cameBack": "The parcel came back",
+        "refused": "Refused by the buyer",
+        "storeCancel": "Cancel the order",
+        "cancelWhy": "Why cancel"
       },
       "store": {
         "title": "My shop",
         "denied": "“My shop” opens once your store is verified.",
         "deniedLink": "Getting started",
         "tabsAria": "Sections of My shop",
-        "dashTabs": {
-          "products": "Products",
-          "orders": "Orders"
-        },
         "tabs": {
           "all": "All",
           "to_do": "To do",
@@ -695,6 +799,31 @@
         "kept": "kept as proof if a dispute opens",
         "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
         "write": "Write a message"
+      },
+      "back": {
+        "unreachable": "unreachable",
+        "refused_at_door": "refused at the door",
+        "wrong_address": "wrong address",
+        "changed_mind": "changed their mind",
+        "damaged": "damaged",
+        "other": "other"
+      },
+      "lastMine": "You:",
+      "lastTheirs": "The store:",
+      "storeCancel": {
+        "out_of_stock": "out of stock",
+        "buyer_asked": "the buyer asked",
+        "cannot_deliver": "cannot deliver",
+        "other": "other"
+      },
+      "another": {
+        "open": "I won't be there",
+        "lead": "Propose another day: the store gets it in your messages and moves the delivery.",
+        "notePh": "A word for the store (optional)",
+        "send": "Propose this day",
+        "cancel": "Cancel",
+        "sent": "Sent to the store. It will confirm the new day.",
+        "failed": "The day could not be sent."
       }
     }
   }

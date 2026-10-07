@@ -10,8 +10,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.api.deps import DbSession
+from app.api.v1.my_store_schemas import Labels
 from app.models.claims import ClaimOutcome, ClaimType, EvidenceKind
-from app.models.commerce import Carrier, PaymentMethod
+from app.models.commerce import Carrier, OrderChannel, PaymentMethod
 from app.models.identity import Platform
 from app.services.settings import get_setting
 
@@ -67,6 +68,13 @@ class PaymentMethodRef(BaseModel):
     label: str
 
 
+class OrderChannelRef(BaseModel):
+    """Where an order of the order book was taken (Facebook, Instagram, the phone...)."""
+
+    code: str
+    name: Labels
+
+
 class ReferenceOut(BaseModel):
     claim_types: list[ClaimTypeRef]
     evidence_kinds: list[CodeDescription]
@@ -74,6 +82,7 @@ class ReferenceOut(BaseModel):
     carriers: list[CarrierRef]
     claim_outcomes: list[OutcomeRef]
     payment_methods: list[PaymentMethodRef]
+    order_channels: list[OrderChannelRef]
     # Words the claim form hints against ("describe what happened, not the person").
     label_words: list[str]
     limits: dict[str, int | float]
@@ -82,8 +91,9 @@ class ReferenceOut(BaseModel):
 @router.get("/reference", response_model=ReferenceOut, summary="Form reference data")
 async def get_reference(session: DbSession) -> ReferenceOut:
     """Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,
-    platforms, delivery companies, claim outcomes, payment methods, label words and form
-    limits. Build forms from this, never from hardcoded lists."""
+    platforms, delivery companies, claim outcomes, payment methods, order channels (where an
+    order of the order book was taken), label words and form limits. Build forms from this, never
+    from hardcoded lists."""
     types = await session.scalars(
         select(ClaimType).where(ClaimType.active).order_by(ClaimType.code)
     )
@@ -99,6 +109,11 @@ async def get_reference(session: DbSession) -> ReferenceOut:
     )
     methods = await session.scalars(
         select(PaymentMethod).where(PaymentMethod.active).order_by(PaymentMethod.code)
+    )
+    channels = await session.scalars(
+        select(OrderChannel)
+        .where(OrderChannel.active)
+        .order_by(OrderChannel.sort, OrderChannel.code)
     )
     return ReferenceOut(
         claim_types=[
@@ -126,6 +141,10 @@ async def get_reference(session: DbSession) -> ReferenceOut:
             for o in outcomes
         ],
         payment_methods=[PaymentMethodRef(code=m.code, label=m.label) for m in methods],
+        order_channels=[
+            OrderChannelRef(code=c.code, name=Labels(fr=c.name_fr, ar=c.name_ar, en=c.name_en))
+            for c in channels
+        ],
         label_words=list(await get_setting(session, "label_words")),
         limits={k: await get_setting(session, k) for k in FORM_LIMITS},
     )

@@ -35,6 +35,9 @@ BUYERS = {
     "amira": ("tunis", "Tunis", "Rue des Orangers 14, Lafayette", "Amira B.", None),
     "youssef": ("sfax", "Sfax", "Avenue des Oliviers 8, Sfax Ville", "Youssef M.", "+21654000111"),
     "salma": ("sousse", "Sousse", "Rue des Dattiers 3, Khezama", "Salma T.", None),
+    # lives in Gabès: the buyer who asked "Vous livrez à Gabès ?" under Chic's robe (step 20); his
+    # order is written by app/demo/store_today.py
+    "karim": ("gabes", "Gabès", "Rue Habib Bourguiba 21, Gabès Ville", "Karim T.", None),
 }
 
 

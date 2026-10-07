@@ -34,7 +34,8 @@ import { formatClock } from "../sms/time";
 
 export interface PasswordTabProps {
   /** Signed in and `/me` loaded (or tried): the card shows the success view. */
-  onSignedIn: () => void;
+  /** `restored`: this sign-in cancelled a pending account deletion (ACC-7). */
+  onSignedIn: (restored?: boolean) => void;
   /** "Mot de passe oublié ?": the reset flow opens in the card. */
   onForgot: () => void;
   /** "connectez-vous par code SMS" in the lock message: opens the SMS tab. */
@@ -90,8 +91,10 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
     if (!ready) return;
     setBusy(true);
     setError(null);
+    let restored = false;
     try {
-      await loginWithPassword(identifierForApi(identifier), password);
+      const tokens = await loginWithPassword(identifierForApi(identifier), password);
+      restored = tokens.deletion_cancelled === true;
     } catch (failure) {
       const { code, retryAfterSeconds } = toApiError(failure);
       setBusy(false);
@@ -108,7 +111,7 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
     } catch {
       // The session exists (the token is stored): the welcome simply has no name.
     }
-    onSignedIn();
+    onSignedIn(restored);
   }
 
   const invalid = shownError !== null;

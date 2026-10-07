@@ -186,6 +186,16 @@ class OrderLastEventOut(BaseModel):
 NextAction = Literal["answer_received", "answer_as_pictured", "cancel_possible"]
 
 
+class OrderLastMessageOut(BaseModel):
+    """The last message of the order's conversation, for a row of an order list. The text is as
+    saved (label words refused, phone numbers masked), one line."""
+
+    preview: str = Field(description="at most 80 characters; empty for a photo without text")
+    at: datetime
+    mine: bool = Field(description="written by my side")
+    photo: bool = Field(default=False, description="the message carries a photo")
+
+
 class MyOrderOut(BaseModel):
     id: uuid.UUID
     reference: str
@@ -212,6 +222,12 @@ class MyOrderOut(BaseModel):
         "photo ?', or cancel (still possible until the store confirms)"
     )
     last_event: OrderLastEventOut | None
+    last_message: OrderLastMessageOut | None = Field(
+        default=None, description="the order's conversation: its last message; null when none"
+    )
+    unread: int = Field(
+        default=0, description="messages of the store you have not read in the order's conversation"
+    )
     created_at: datetime
 
 

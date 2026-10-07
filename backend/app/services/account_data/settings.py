@@ -14,6 +14,9 @@ DEFAULTS: dict[str, Any] = {
     "data_export_link_minutes": 15,
     "data_export_ttl_hours": 72,
     "data_export_rows_max": 5000,
+    # The original files of the evidence she uploaded herself go in the zip under `files/`, up to
+    # this many MB in all; above it the zip holds the list only and the manifest says so.
+    "data_export_files_max_mb": 200,
     # ACC-7 "Supprimer mon compte": the days between the request and the deletion (a sign-in
     # before then cancels it).
     "account_deletion_days": 14,

@@ -4,15 +4,6 @@
       "title": "Ma boutique",
       "denied": "« Ma boutique » s'ouvre une fois votre boutique vérifiée.",
       "deniedLink": "Mise en route",
-      "tabsAria": "Sections de Ma boutique",
-      "tabs": {
-        "products": "Produits",
-        "orders": "Commandes"
-      },
-      "lead": {
-        "b": "Produits.",
-        "text": "Votre catalogue, votre stock, vos sorties."
-      },
       "searchPh": "Un produit, un #hashtag",
       "statusAria": "État des produits",
       "status": {
@@ -146,7 +137,8 @@
           "price": "Le prix",
           "description": "La description",
           "descriptionPh": "Ce que la photo ne montre pas.",
-          "parcel": "La taille du colis"
+          "parcel": "La taille du colis",
+          "preparation": "Délai de préparation"
         },
         "forbidden": "Interdits à la vente : {list}.",
         "sensitive": "Cette catégorie passe par un modérateur avant d'être en ligne.",
@@ -218,8 +210,28 @@
         "namePlaceholder": "Le nom de votre produit",
         "descPlaceholder": "Votre description apparaît ici.",
         "keepDraft": "Garder en brouillon",
-        "publish": "Publier"
-      }
+        "publish": "Publier",
+        "terms": {
+          "free_delivery": {
+            "k": "Livraison offerte",
+            "sub": "Vous payez les frais ; c'est écrit sur la carte."
+          },
+          "exchange": {
+            "k": "Échange possible",
+            "sub": "Sous 7 jours, si l'article n'a pas servi."
+          },
+          "own_delivery": {
+            "k": "Je livre moi-même",
+            "sub": "Dans votre gouvernorat, sans transporteur."
+          },
+          "shop_pickup": {
+            "k": "Retrait en boutique",
+            "sub": "L'acheteur paie sur place, au retrait."
+          },
+          "note": "Par défaut, les réglages de votre boutique. « Je livre moi-même » et « Retrait en boutique » demandent ce mode dans vos réglages."
+        }
+      },
+      "shareCommunity": "Dans une communauté"
     }
   },
   "ar": {
@@ -227,15 +239,6 @@
       "title": "متجري",
       "denied": "«متجري» يُفتح بعد التحقق من متجرك.",
       "deniedLink": "خطوات البدء",
-      "tabsAria": "أقسام متجري",
-      "tabs": {
-        "products": "المنتجات",
-        "orders": "الطلبيات"
-      },
-      "lead": {
-        "b": "المنتجات.",
-        "text": "كتالوجك ومخزونك وإصداراتك."
-      },
       "searchPh": "منتج أو #وسم",
       "statusAria": "حالة المنتجات",
       "status": {
@@ -369,7 +372,8 @@
           "price": "السعر",
           "description": "الوصف",
           "descriptionPh": "ما لا تُظهره الصورة.",
-          "parcel": "حجم الطرد"
+          "parcel": "حجم الطرد",
+          "preparation": "مدّة التحضير"
         },
         "forbidden": "ممنوع بيعها: {list}.",
         "sensitive": "هذه الفئة تمرّ على مشرف قبل النشر.",
@@ -441,8 +445,28 @@
         "namePlaceholder": "اسم منتجك",
         "descPlaceholder": "يظهر وصفك هنا.",
         "keepDraft": "الإبقاء كمسودة",
-        "publish": "نشر"
-      }
+        "publish": "نشر",
+        "terms": {
+          "free_delivery": {
+            "k": "توصيل مجاني",
+            "sub": "أنت تدفع المصاريف؛ يُكتب ذلك على البطاقة."
+          },
+          "exchange": {
+            "k": "الاستبدال ممكن",
+            "sub": "خلال 7 أيام، إن لم يُستعمَل المنتج."
+          },
+          "own_delivery": {
+            "k": "أوصّل بنفسي",
+            "sub": "في ولايتك، دون شركة توصيل."
+          },
+          "shop_pickup": {
+            "k": "الاستلام من المحل",
+            "sub": "يدفع المشتري في المحل عند الاستلام."
+          },
+          "note": "افتراضيًا، إعدادات متجرك. « أوصّل بنفسي » و« الاستلام من المحل » يتطلّبان هذا النمط في إعداداتك."
+        }
+      },
+      "shareCommunity": "في مجتمع"
     }
   },
   "en": {
@@ -450,15 +474,6 @@
       "title": "My shop",
       "denied": "“My shop” opens once your store is verified.",
       "deniedLink": "Getting started",
-      "tabsAria": "Sections of My shop",
-      "tabs": {
-        "products": "Products",
-        "orders": "Orders"
-      },
-      "lead": {
-        "b": "Products.",
-        "text": "Your catalogue, your stock, your releases."
-      },
       "searchPh": "A product, a #hashtag",
       "statusAria": "Products' state",
       "status": {
@@ -592,7 +607,8 @@
           "price": "The price",
           "description": "The description",
           "descriptionPh": "What the photo doesn't show.",
-          "parcel": "Parcel size"
+          "parcel": "Parcel size",
+          "preparation": "Preparation time"
         },
         "forbidden": "Never sold here: {list}.",
         "sensitive": "This category goes through a moderator before it is online.",
@@ -664,8 +680,28 @@
         "namePlaceholder": "Your product's name",
         "descPlaceholder": "Your description shows here.",
         "keepDraft": "Keep as a draft",
-        "publish": "Publish"
-      }
+        "publish": "Publish",
+        "terms": {
+          "free_delivery": {
+            "k": "Free delivery",
+            "sub": "You pay the fee; it says so on the card."
+          },
+          "exchange": {
+            "k": "Exchange possible",
+            "sub": "Within 7 days, if the item was not used."
+          },
+          "own_delivery": {
+            "k": "I deliver myself",
+            "sub": "In your governorate, without a carrier."
+          },
+          "shop_pickup": {
+            "k": "Pick-up at the shop",
+            "sub": "The buyer pays on the spot, at pick-up."
+          },
+          "note": "By default, your store's settings. “I deliver myself” and “Pick-up at the shop” need that mode in your settings."
+        }
+      },
+      "shareCommunity": "In a community"
     }
   }
 }

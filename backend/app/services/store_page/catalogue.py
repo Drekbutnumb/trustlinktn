@@ -80,13 +80,22 @@ class StoreCatalogue:
     """The products of one store's page."""
 
     def __init__(
-        self, session: AsyncSession, viewer: User | None, *, s3_public, bucket, redis=None
+        self,
+        session: AsyncSession,
+        viewer: User | None,
+        *,
+        s3_public,
+        bucket,
+        redis=None,
+        preview_profile_id: uuid.UUID | None = None,
     ):
         self.s = session
         self.viewer = viewer
         self.s3_public = s3_public
         self.bucket = bucket
         self.redis = redis
+        # The one store still in preparation its owner looks at (C1): her published products show.
+        self.preview_profile_id = preview_profile_id
 
     def cards(self, governorate: str | None) -> MarketCards:
         return MarketCards(
@@ -101,7 +110,14 @@ class StoreCatalogue:
     # ---------- what the store shows ----------
 
     def base(self, profile_id: uuid.UUID) -> list:
-        """The conditions of "a product of this store the Marché shows"."""
+        """The conditions of "a product of this store the Marché shows". For the owner's preview of
+        a store in preparation: its published products, as they will show once it opens."""
+        if profile_id == self.preview_profile_id:
+            return [
+                Product.status == "published",
+                Product.removed_at.is_(None),
+                Product.profile_id == profile_id,
+            ]
         return [public_clause(), Product.profile_id == profile_id]
 
     async def count(self, profile_id: uuid.UUID) -> int:

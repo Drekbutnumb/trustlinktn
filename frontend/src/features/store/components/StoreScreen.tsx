@@ -320,6 +320,33 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
           </div>
         </section>
 
+        {viewer.preview === true ? (
+          // the owner of a store in preparation sees its page before anyone else (open question 41)
+          <p
+            className="m-0 flex flex-wrap items-center gap-2 rounded-lg border border-line-hi bg-panel px-4 py-2.5 text-[13px]"
+            data-testid="store-preview"
+          >
+            <Icon name="eye" size={14} />
+            <strong>{t("preview.k")}</strong>
+            <span className="text-muted">{t("preview.text")}</span>
+            <span className="flex-1" />
+            <Link href={ROUTES.setup} className="font-bold text-text">
+              {t("preview.go")} ›
+            </Link>
+          </p>
+        ) : null}
+        {p.status === "paused" || p.status === "closed" ? (
+          // a paused store keeps its products (nobody can order); a closed one keeps its facts,
+          // reviews and disputes, never its shop (ACC-8)
+          <p
+            className="m-0 flex items-center gap-2 rounded-lg border border-warn-text/50 bg-warn-bg px-4 py-2.5 text-[13px] font-bold text-warn-text"
+            data-testid="store-state"
+          >
+            <Icon name="clock" size={14} />
+            {t(p.status === "paused" ? "state.paused" : "state.closed")}
+          </p>
+        ) : null}
+
         <FactsRecord facts={facts} />
 
         <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-bg px-1 pt-2">
@@ -372,7 +399,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 onPosts={() => setTab("posts")}
               />
             ) : (
-              <StoreTabs tab={tab} page={page} q={q} />
+              <StoreTabs tab={tab} page={page} q={q} owner={isOwner} />
             )}
           </div>
           <StoreSide page={page} onInfos={() => setTab("infos")} />

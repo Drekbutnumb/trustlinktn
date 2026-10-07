@@ -3,10 +3,22 @@
     "myDisputes": {
       "title": "Mes litiges",
       "tiles": {
-        "toAnswer": { "k": "À vous", "sub": "des litiges attendent votre réponse" },
-        "open": { "k": "En cours", "sub": "en attente de l'autre partie ou d'un modérateur" },
-        "finished": { "k": "Terminés", "sub": "résolus ou décidés" },
-        "drafts": { "k": "Brouillons", "sub": "gardés sur votre compte" }
+        "toAnswer": {
+          "k": "À vous",
+          "sub": "des litiges attendent votre réponse"
+        },
+        "open": {
+          "k": "En cours",
+          "sub": "en attente de l'autre partie ou d'un modérateur"
+        },
+        "finished": {
+          "k": "Terminés",
+          "sub": "résolus ou décidés"
+        },
+        "drafts": {
+          "k": "Brouillons",
+          "sub": "gardés sur votre compte"
+        }
       },
       "moved": {
         "k": "Depuis votre dernière visite",
@@ -14,7 +26,12 @@
         "markAll": "Tout marquer comme vu"
       },
       "tabsAria": "Quels litiges",
-      "tabs": { "all": "Tout", "filed": "Déposés par moi", "about": "Sur moi" },
+      "tabs": {
+        "all": "Tout",
+        "filed": "Déposés par moi",
+        "about": "Sur moi",
+        "followed": "Suivis"
+      },
       "search": "Un titre, un numéro de litige…",
       "empty": "Aucun litige pour l'instant.",
       "file": "Déposer une réclamation",
@@ -50,6 +67,16 @@
         "disputed": "Contesté · en attente de l'autre partie",
         "resolved": "Résolu à l'amiable",
         "closed": "Terminé"
+      },
+      "followed": {
+        "empty": "Vous ne suivez aucun litige. Sur la page d'un litige public, « Suivre » vous prévient quand il bouge.",
+        "moved": "a bougé depuis votre dernière visite",
+        "withheld": "Titre retenu",
+        "state": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        }
       }
     }
   },
@@ -57,10 +84,22 @@
     "myDisputes": {
       "title": "نزاعاتي",
       "tiles": {
-        "toAnswer": { "k": "دورك", "sub": "نزاعات تنتظر ردك" },
-        "open": { "k": "جارية", "sub": "في انتظار الطرف الآخر أو مشرف" },
-        "finished": { "k": "منتهية", "sub": "محلولة أو مقرَّرة" },
-        "drafts": { "k": "مسودات", "sub": "محفوظة في حسابك" }
+        "toAnswer": {
+          "k": "دورك",
+          "sub": "نزاعات تنتظر ردك"
+        },
+        "open": {
+          "k": "جارية",
+          "sub": "في انتظار الطرف الآخر أو مشرف"
+        },
+        "finished": {
+          "k": "منتهية",
+          "sub": "محلولة أو مقرَّرة"
+        },
+        "drafts": {
+          "k": "مسودات",
+          "sub": "محفوظة في حسابك"
+        }
       },
       "moved": {
         "k": "منذ زيارتك الأخيرة",
@@ -68,7 +107,12 @@
         "markAll": "تعليم الكل كمقروء"
       },
       "tabsAria": "أي نزاعات",
-      "tabs": { "all": "الكل", "filed": "أودعتها", "about": "تخصني" },
+      "tabs": {
+        "all": "الكل",
+        "filed": "أودعتها",
+        "about": "تخصني",
+        "followed": "متابَعة"
+      },
       "search": "عنوان، رقم نزاع…",
       "empty": "لا نزاع حاليًا.",
       "file": "إيداع شكوى",
@@ -104,6 +148,16 @@
         "disputed": "متنازع عليه · في انتظار الطرف الآخر",
         "resolved": "سُوّي وديًا",
         "closed": "منتهٍ"
+      },
+      "followed": {
+        "empty": "لا تتابع أي نزاع. في صفحة نزاع عام، « متابعة » تُعلمك عندما يتغيّر.",
+        "moved": "تغيّر منذ زيارتك الأخيرة",
+        "withheld": "العنوان محجوب",
+        "state": {
+          "unverified": "غير مُتحقَّق منه",
+          "final_review": "مراجعة نهائية",
+          "verified": "تحقّق منه مشرف"
+        }
       }
     }
   },
@@ -111,10 +165,22 @@
     "myDisputes": {
       "title": "My disputes",
       "tiles": {
-        "toAnswer": { "k": "Your turn", "sub": "disputes wait for your answer" },
-        "open": { "k": "Open", "sub": "waiting for the other side or a moderator" },
-        "finished": { "k": "Finished", "sub": "resolved or decided" },
-        "drafts": { "k": "Drafts", "sub": "kept on your account" }
+        "toAnswer": {
+          "k": "Your turn",
+          "sub": "disputes wait for your answer"
+        },
+        "open": {
+          "k": "Open",
+          "sub": "waiting for the other side or a moderator"
+        },
+        "finished": {
+          "k": "Finished",
+          "sub": "resolved or decided"
+        },
+        "drafts": {
+          "k": "Drafts",
+          "sub": "kept on your account"
+        }
       },
       "moved": {
         "k": "Since your last visit",
@@ -122,7 +188,12 @@
         "markAll": "Mark all as seen"
       },
       "tabsAria": "Which disputes",
-      "tabs": { "all": "All", "filed": "Filed by me", "about": "About me" },
+      "tabs": {
+        "all": "All",
+        "filed": "Filed by me",
+        "about": "About me",
+        "followed": "Followed"
+      },
       "search": "A title, a dispute number…",
       "empty": "No dispute yet.",
       "file": "File a claim",
@@ -158,6 +229,16 @@
         "disputed": "Disputed · waiting for the other side",
         "resolved": "Settled amicably",
         "closed": "Finished"
+      },
+      "followed": {
+        "empty": "You don't follow any dispute. On a public dispute's page, “Follow” tells you when it moves.",
+        "moved": "moved since your last visit",
+        "withheld": "Title withheld",
+        "state": {
+          "unverified": "Not verified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        }
       }
     }
   }

@@ -7,7 +7,8 @@
   a dispute is always shown in the app), WhatsApp / e-mail when she left them on. E-mail needs a
   confirmed address. Inside her quiet hours the outside messages get a `run_after` (the end of the
   quiet hours); the bell never waits;
-- a `fixed` kind (the sign-in alert): the channels the data file names;
+- a `fixed` kind (the sign-in alert): the channels the data file names, sent at once even inside
+  her quiet hours when the file says `ignores_quiet_hours` (a security alert);
 - a kind a dedicated sender already tells outside the app (`claim.approved`, WhatsApp template of
   services/notifications.py): never sent twice (`own_sender`).
 
@@ -110,6 +111,9 @@ async def plan_for(
         external = []
     run_after = None
     quiet = quiet_hours_of(user)
+    # The sign-in alert is a security alert: it never waits for the end of her quiet hours.
+    if fixed is not None and fixed.ignores_quiet_hours:
+        quiet = None
     if external and quiet is not None:
         when = now or datetime.now(UTC)
         if in_quiet_hours(quiet, when):

@@ -137,6 +137,10 @@ SETTING_MINIMUMS: dict[str, float] = {
     # the store's orders: one order in a go, one confirmed order on the packing list
     "store_orders_bulk_max": 1,
     "store_orders_packing_max": 1,
+    # the Commandes board: a column shows a card at least, "Terminées" counts a day at least
+    # (0 cards in "Terminées" stays allowed: none shown)
+    "orders_board_column_max": 1,
+    "orders_board_done_days": 1,
     # the saved page: a member keeps at least one list (the lists exist)
     "saved_lists_max": 1,
     # saved searches: 0 hours would alert a search at every run (0 searches stays allowed: none)

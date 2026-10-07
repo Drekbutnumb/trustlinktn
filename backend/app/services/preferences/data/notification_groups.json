@@ -26,6 +26,7 @@
   "fixed": {
     "account.new_sign_in": {
       "defaults": {"app": true, "whatsapp": true, "email": false},
+      "ignores_quiet_hours": true,
       "text": {
         "fr": "Nouvelle connexion à votre compte depuis un appareil que nous ne connaissions pas. Si ce n'est pas vous, changez votre mot de passe.",
         "en": "New sign-in to your account from a device we had not seen. If it was not you, change your password.",
@@ -121,7 +122,8 @@
         "locked": [],
         "kinds": [
           "order.placed", "order.cancelled", "order.received", "order.not_received",
-          "order.expired", "order.auto_received", "order.outcome_shown", "store.daily_summary"
+          "order.expired", "order.auto_received", "order.outcome_shown", "store.daily_summary",
+          "store.weekly_summary"
         ],
         "text": {
           "fr": "Une commande de votre boutique attend votre attention.",
@@ -182,11 +184,11 @@
         "code": "stock",
         "defaults": {"app": true, "whatsapp": false, "email": true},
         "locked": [],
-        "kinds": [],
+        "kinds": ["market.close_cheaper"],
         "text": {
-          "fr": "Un produit est sous son seuil de stock.",
-          "en": "A product is under its stock threshold.",
-          "ar": "منتج تحت حدّ المخزون."
+          "fr": "Un produit de votre boutique demande votre attention : son stock, ou le prix d'un produit proche du vôtre.",
+          "en": "A product of your store needs your attention: its stock, or the price of a product close to yours.",
+          "ar": "منتج في متجرك يحتاج اهتمامك: مخزونه، أو سعر منتج قريب من منتجك."
         }
       },
       {

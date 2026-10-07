@@ -124,6 +124,7 @@ DEFAULTS.update(
         "community_subjects_max_days": 30,  # ?days= of the subjects, at most
         "community_subjects_scan_max": 2000,  # newest posts read to find the subjects
         "community_subjects_cache_seconds": 120,  # same for all: kept this long (0 = not kept)
+        "community_subject_feed_days": 7,  # D2: the feed's `subject` filter looks this many days back
         "community_for_you_max_items": 5,  # posts listed per "for you here" line
         # Subjects found by keywords: {key, label, words}. A post that holds one of the words
         # (compared without accents, case or doubled letters) is about that subject. Labels are

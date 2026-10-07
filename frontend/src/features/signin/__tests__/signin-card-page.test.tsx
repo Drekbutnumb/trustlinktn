@@ -426,6 +426,27 @@ describe("success", () => {
     expect(router.push).toHaveBeenCalledWith("/orders");
   });
 
+  it("says the account is back when the sign-in cancelled its deletion, and waits longer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    signInWorks();
+    api.loginWithPassword.mockResolvedValue({ access_token: "t", deletion_cancelled: true });
+    renderPage();
+    fillValid();
+    fireEvent.click(submit());
+    const done = await screen.findByRole("status");
+    expect(
+      within(done).getByText("Votre compte est revenu : sa suppression est annulée."),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REDIRECT_MS);
+    });
+    expect(router.push).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REDIRECT_MS);
+    });
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+
   it("has no unread chip at zero and no name without a nickname", async () => {
     api.loginWithPassword.mockResolvedValue({ access_token: "t" });
     api.getMe.mockImplementation(async () => {

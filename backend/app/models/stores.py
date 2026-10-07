@@ -221,6 +221,11 @@ class StoreDetails(Timestamps, Base):
     show_phone_without_click: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     public_questions: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     daily_summary: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # "Ma boutique", tab Réglages (section 9a): its automatic rules, as data
+    # ({"auto_confirm_in_stock": bool, "message_on_ship": bool, "call_before": [governorate codes],
+    # "photo_before_ship": bool}; a missing key = off), and the Monday summary on WhatsApp.
+    rules: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    weekly_summary: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
 class StoreDetailChange(UUIDPk, CreatedAt, Base):

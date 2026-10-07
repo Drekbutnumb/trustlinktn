@@ -3,6 +3,17 @@
  * `messages/orders.json`).
  */
 
+/** Why a parcel came back (codes of the setting `analysis_return_reasons`; "Ma boutique › Analyse"
+ * counts them). Written in the move's note as "reason: <code>". */
+export const RETURN_REASONS = [
+  "unreachable",
+  "refused_at_door",
+  "wrong_address",
+  "changed_mind",
+  "damaged",
+  "other",
+] as const;
+
 /** Why a store declines an order (codes of the setting `order_decline_reasons`). */
 export const DECLINE_REASONS = [
   "out_of_stock",
@@ -11,3 +22,44 @@ export const DECLINE_REASONS = [
   "buyer_unreachable",
   "other",
 ] as const;
+
+/** "Ma boutique › Commandes": the board's columns, in the drawing's order (keys of
+ * `GET /me/store/orders/board`), and the colour of each one's dot (tokens). */
+export const BOARD_COLUMNS = [
+  "to_confirm",
+  "to_prepare",
+  "with_carrier",
+  "awaiting_buyer",
+  "done",
+] as const;
+export type BoardColumn = (typeof BOARD_COLUMNS)[number];
+export const BOARD_DOT: Record<BoardColumn, string> = {
+  to_confirm: "var(--warn-text)",
+  to_prepare: "var(--red-text)",
+  with_carrier: "var(--step-blue)",
+  awaiting_buyer: "var(--faint)",
+  done: "var(--green)",
+};
+
+/** Where an off-Marché order was taken (codes of the lookup `order_channels`), as drawn first. */
+export const CHANNELS = [
+  "facebook",
+  "instagram",
+  "tiktok",
+  "phone",
+  "whatsapp",
+  "shop",
+  "other",
+] as const;
+
+/** Why a store cancels a confirmed order (codes of the setting `order_store_cancel_reasons`). */
+export const STORE_CANCEL_REASONS = [
+  "out_of_stock",
+  "buyer_asked",
+  "cannot_deliver",
+  "other",
+] as const;
+
+/** "Je ne serai pas là": the days a buyer can propose, from tomorrow (setting
+ * `order_another_day_max_days`). */
+export const ANOTHER_DAY_MAX = 7;

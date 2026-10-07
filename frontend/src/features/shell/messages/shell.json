@@ -222,6 +222,151 @@
           "sent": "Vous pouvez fermer cette fenêtre."
         },
         "failed": "Le ticket n'est pas parti. Réessayez."
+      },
+      "dashboard": {
+        "tabsAria": "Parties du tableau de bord",
+        "subsAria": "Sections",
+        "searchPh": "Une commande, un produit…",
+        "searchAria": "Chercher dans ma boutique",
+        "searchNone": "Rien ne correspond. Essayez un numéro de commande ou un nom de produit.",
+        "results": "Résultats",
+        "foundOrders": "Commandes",
+        "foundProducts": "Produits",
+        "tabs": {
+          "today": "Aujourd'hui",
+          "orders": "Commandes",
+          "products": "Produits",
+          "inbox": "Messages",
+          "analysis": "Analyse",
+          "market": "Marché",
+          "delivery": "Livraison",
+          "reputation": "Réputation",
+          "settings": "Réglages"
+        },
+        "jobs": {
+          "today": {
+            "title": "Aujourd'hui.",
+            "text": "Tout ce qui vous attend, le plus pressé d'abord."
+          },
+          "orders": {
+            "title": "Commandes.",
+            "text": "Chaque commande, de la confirmation à la réception."
+          },
+          "products": {
+            "title": "Produits.",
+            "text": "Votre catalogue, votre stock, vos sorties."
+          },
+          "inbox": {
+            "title": "Messages.",
+            "text": "Tous vos échanges, au même endroit."
+          },
+          "analysis": {
+            "title": "Analyse.",
+            "text": "Vos ventes en quatre réponses, et votre audience."
+          },
+          "market": {
+            "title": "Marché.",
+            "text": "Vos prix, la demande, les autres boutiques."
+          },
+          "delivery": {
+            "title": "Livraison.",
+            "text": "Vos zones, vos colis, votre argent."
+          },
+          "reputation": {
+            "title": "Réputation.",
+            "text": "Ce que le public voit de vous."
+          },
+          "settings": {
+            "title": "Réglages.",
+            "text": "Comment votre boutique fonctionne."
+          }
+        },
+        "subs": {
+          "delivery": {
+            "carriers": "Transporteurs",
+            "zones": "Zones et frais",
+            "transit": "En route",
+            "returns": "Retours",
+            "cash": "L'argent"
+          },
+          "reputation": {
+            "public": "Vue publique",
+            "disputes": "Litiges",
+            "reviews": "Avis",
+            "card": "Carte"
+          },
+          "settings": {
+            "shop": "La boutique",
+            "rules": "Règles",
+            "alerts": "Alertes",
+            "replies": "Réponses"
+          },
+          "products": {
+            "catalog": "Catalogue",
+            "stock": "Stock",
+            "releases": "Sorties"
+          },
+          "analysis": {
+            "answers": "Quatre réponses",
+            "reach": "Audience"
+          },
+          "market": {
+            "price": "Les prix",
+            "demand": "La demande",
+            "watch": "Veille",
+            "tags": "Hashtags"
+          }
+        },
+        "newProduct": "+ Produit",
+        "seeAsBuyer": "Voir comme un acheteur",
+        "verified": "Propriétaire vérifié",
+        "newOrder": "+ Commande hors Marché",
+        "tour": {
+          "open": "Visite guidée",
+          "k": "Visite guidée · {n} sur {total}",
+          "close": "Fermer la visite",
+          "prev": "Précédent",
+          "next": "Suivant",
+          "end": "Terminer",
+          "steps": {
+            "today": {
+              "title": "La file du jour",
+              "text": "Tout ce qui vous attend est ici, rangé par heure limite. Chaque ligne se fait sur place : confirmer, répondre, expédier."
+            },
+            "orders": {
+              "title": "Le tableau des commandes",
+              "text": "Une colonne par étape. Ouvrez le mode préparation pour emballer les colis du jour."
+            },
+            "products": {
+              "title": "Vos produits",
+              "text": "Le catalogue, le stock par couleur et par taille, et les sorties prévues. « + Produit » ouvre la fiche complète."
+            },
+            "inbox": {
+              "title": "Vos messages",
+              "text": "Messages de commande et questions sur vos produits : une seule boîte, la page Messages, avec le contexte à droite."
+            },
+            "analysis": {
+              "title": "Quatre réponses",
+              "text": "Où vous perdez de l'argent, ce qui se vend, si c'est comme sur la photo, si votre livreur est fiable. Et « Audience » : où l'on vous a vu, et ce que chaque endroit rapporte."
+            },
+            "market": {
+              "title": "Le marché",
+              "text": "Où sont vos prix, ce que les acheteurs cherchent, les nouveautés des boutiques que vous suivez, et les hashtags."
+            },
+            "delivery": {
+              "title": "La livraison",
+              "text": "Vos transporteurs, les colis en route, les retours, et l'argent que le livreur doit vous reverser."
+            },
+            "reputation": {
+              "title": "Votre réputation",
+              "text": "Exactement ce que le public voit : l'état de vos litiges, vos avis, votre carte de confiance."
+            },
+            "settings": {
+              "title": "Les réglages",
+              "text": "La boutique, les règles automatiques, les alertes et vos réponses rapides."
+            }
+          }
+        }
       }
     }
   },
@@ -448,6 +593,151 @@
           "sent": "يمكنك إغلاق هذه النافذة."
         },
         "failed": "لم تُرسل التذكرة. حاول مجددًا."
+      },
+      "dashboard": {
+        "tabsAria": "أقسام لوحة التحكم",
+        "subsAria": "الأقسام",
+        "searchPh": "طلب، منتج…",
+        "searchAria": "البحث في متجري",
+        "searchNone": "لا شيء يطابق. جرّب رقم طلب أو اسم منتج.",
+        "results": "النتائج",
+        "foundOrders": "الطلبات",
+        "foundProducts": "المنتجات",
+        "tabs": {
+          "today": "اليوم",
+          "orders": "الطلبات",
+          "products": "المنتجات",
+          "inbox": "الرسائل",
+          "analysis": "التحليل",
+          "market": "السوق",
+          "delivery": "التوصيل",
+          "reputation": "السمعة",
+          "settings": "الإعدادات"
+        },
+        "jobs": {
+          "today": {
+            "title": "اليوم.",
+            "text": "كل ما ينتظرك، الأكثر إلحاحًا أولًا."
+          },
+          "orders": {
+            "title": "الطلبات.",
+            "text": "كل طلب، من التأكيد إلى الاستلام."
+          },
+          "products": {
+            "title": "المنتجات.",
+            "text": "كتالوجك، مخزونك، إصداراتك."
+          },
+          "inbox": {
+            "title": "الرسائل.",
+            "text": "كل محادثاتك في مكان واحد."
+          },
+          "analysis": {
+            "title": "التحليل.",
+            "text": "مبيعاتك في أربع إجابات، وجمهورك."
+          },
+          "market": {
+            "title": "السوق.",
+            "text": "أسعارك، الطلب، المتاجر الأخرى."
+          },
+          "delivery": {
+            "title": "التوصيل.",
+            "text": "مناطقك، طرودك، أموالك."
+          },
+          "reputation": {
+            "title": "السمعة.",
+            "text": "ما يراه الجمهور عنك."
+          },
+          "settings": {
+            "title": "الإعدادات.",
+            "text": "كيف يعمل متجرك."
+          }
+        },
+        "subs": {
+          "delivery": {
+            "carriers": "الناقلون",
+            "zones": "المناطق والرسوم",
+            "transit": "في الطريق",
+            "returns": "المرتجعات",
+            "cash": "المال"
+          },
+          "reputation": {
+            "public": "العرض العام",
+            "disputes": "النزاعات",
+            "reviews": "الآراء",
+            "card": "البطاقة"
+          },
+          "settings": {
+            "shop": "المتجر",
+            "rules": "القواعد",
+            "alerts": "التنبيهات",
+            "replies": "الردود"
+          },
+          "products": {
+            "catalog": "الكتالوج",
+            "stock": "المخزون",
+            "releases": "الإصدارات"
+          },
+          "analysis": {
+            "answers": "أربع إجابات",
+            "reach": "الجمهور"
+          },
+          "market": {
+            "price": "الأسعار",
+            "demand": "الطلب",
+            "watch": "المراقبة",
+            "tags": "الوسوم"
+          }
+        },
+        "newProduct": "+ منتج",
+        "seeAsBuyer": "العرض كمشترٍ",
+        "verified": "مالك متحقق منه",
+        "newOrder": "+ طلب خارج السوق",
+        "tour": {
+          "open": "جولة تعريفية",
+          "k": "جولة تعريفية · {n} من {total}",
+          "close": "إغلاق الجولة",
+          "prev": "السابق",
+          "next": "التالي",
+          "end": "إنهاء",
+          "steps": {
+            "today": {
+              "title": "قائمة اليوم",
+              "text": "كل ما ينتظرك هنا، مرتّب حسب آخر أجل. كل سطر يُنجَز في مكانه: تأكيد، ردّ، شحن."
+            },
+            "orders": {
+              "title": "لوحة الطلبات",
+              "text": "عمود لكل مرحلة. افتح وضع التحضير لتغليف طرود اليوم."
+            },
+            "products": {
+              "title": "منتجاتك",
+              "text": "الكتالوج، المخزون حسب اللون والمقاس، والإصدارات المبرمجة. « + منتج » يفتح البطاقة كاملة."
+            },
+            "inbox": {
+              "title": "رسائلك",
+              "text": "رسائل الطلبات والأسئلة عن منتجاتك: صندوق واحد، صفحة الرسائل، والسياق على الجانب."
+            },
+            "analysis": {
+              "title": "أربع إجابات",
+              "text": "أين تخسر المال، ما الذي يُباع، هل هو مثل الصورة، هل شركة التوصيل موثوقة. و« الجمهور »: أين رآك الناس وما يجلبه كل مكان."
+            },
+            "market": {
+              "title": "السوق",
+              "text": "أين أسعارك، ما يبحث عنه المشترون، جديد المتاجر التي تتابعها، والوسوم."
+            },
+            "delivery": {
+              "title": "التوصيل",
+              "text": "شركات التوصيل، الطرود في الطريق، المرتجعات، والمال الذي يجب أن يعيده لك الموزّع."
+            },
+            "reputation": {
+              "title": "سمعتك",
+              "text": "ما يراه الجمهور بالضبط: حالة نزاعاتك، تقييماتك، بطاقة الثقة."
+            },
+            "settings": {
+              "title": "الإعدادات",
+              "text": "المتجر، القواعد التلقائية، التنبيهات وردودك السريعة."
+            }
+          }
+        }
       }
     }
   },
@@ -674,6 +964,151 @@
           "sent": "You can close this window."
         },
         "failed": "The ticket was not sent. Try again."
+      },
+      "dashboard": {
+        "tabsAria": "Parts of the dashboard",
+        "subsAria": "Sections",
+        "searchPh": "An order, a product…",
+        "searchAria": "Search my store",
+        "searchNone": "Nothing matches. Try an order number or a product name.",
+        "results": "Results",
+        "foundOrders": "Orders",
+        "foundProducts": "Products",
+        "tabs": {
+          "today": "Today",
+          "orders": "Orders",
+          "products": "Products",
+          "inbox": "Messages",
+          "analysis": "Analysis",
+          "market": "Market",
+          "delivery": "Delivery",
+          "reputation": "Reputation",
+          "settings": "Settings"
+        },
+        "jobs": {
+          "today": {
+            "title": "Today.",
+            "text": "Everything waiting for you, most urgent first."
+          },
+          "orders": {
+            "title": "Orders.",
+            "text": "Every order, from confirmation to delivery."
+          },
+          "products": {
+            "title": "Products.",
+            "text": "Your catalogue, your stock, your releases."
+          },
+          "inbox": {
+            "title": "Messages.",
+            "text": "All your conversations in one place."
+          },
+          "analysis": {
+            "title": "Analysis.",
+            "text": "Your sales in four answers, and your audience."
+          },
+          "market": {
+            "title": "Market.",
+            "text": "Your prices, demand, the other stores."
+          },
+          "delivery": {
+            "title": "Delivery.",
+            "text": "Your zones, your parcels, your money."
+          },
+          "reputation": {
+            "title": "Reputation.",
+            "text": "What the public sees of you."
+          },
+          "settings": {
+            "title": "Settings.",
+            "text": "How your store works."
+          }
+        },
+        "subs": {
+          "delivery": {
+            "carriers": "Carriers",
+            "zones": "Zones and fees",
+            "transit": "On the way",
+            "returns": "Returns",
+            "cash": "The money"
+          },
+          "reputation": {
+            "public": "Public view",
+            "disputes": "Disputes",
+            "reviews": "Reviews",
+            "card": "Card"
+          },
+          "settings": {
+            "shop": "The store",
+            "rules": "Rules",
+            "alerts": "Alerts",
+            "replies": "Replies"
+          },
+          "products": {
+            "catalog": "Catalogue",
+            "stock": "Stock",
+            "releases": "Releases"
+          },
+          "analysis": {
+            "answers": "Four answers",
+            "reach": "Audience"
+          },
+          "market": {
+            "price": "Prices",
+            "demand": "Demand",
+            "watch": "Watch",
+            "tags": "Hashtags"
+          }
+        },
+        "newProduct": "+ Product",
+        "seeAsBuyer": "See it as a buyer",
+        "verified": "Verified owner",
+        "newOrder": "+ Off-Marché order",
+        "tour": {
+          "open": "Guided tour",
+          "k": "Guided tour · {n} of {total}",
+          "close": "Close the tour",
+          "prev": "Back",
+          "next": "Next",
+          "end": "Finish",
+          "steps": {
+            "today": {
+              "title": "Today's queue",
+              "text": "Everything waiting for you is here, sorted by deadline. Each line is done in place: confirm, reply, ship."
+            },
+            "orders": {
+              "title": "The orders board",
+              "text": "One column per step. Open the packing mode to pack today's parcels."
+            },
+            "products": {
+              "title": "Your products",
+              "text": "The catalogue, stock by colour and size, and scheduled releases. “+ Product” opens the full sheet."
+            },
+            "inbox": {
+              "title": "Your messages",
+              "text": "Order messages and questions about your products: one inbox, the Messages page, with the context on the side."
+            },
+            "analysis": {
+              "title": "Four answers",
+              "text": "Where you lose money, what sells, whether it's as pictured, whether your carrier is reliable. And “Audience”: where people saw you and what each place brings."
+            },
+            "market": {
+              "title": "The market",
+              "text": "Where your prices stand, what buyers look for, what's new at the stores you follow, and the hashtags."
+            },
+            "delivery": {
+              "title": "Delivery",
+              "text": "Your carriers, parcels on the way, returns, and the cash the carrier owes you."
+            },
+            "reputation": {
+              "title": "Your reputation",
+              "text": "Exactly what the public sees: the state of your disputes, your reviews, your trust card."
+            },
+            "settings": {
+              "title": "Settings",
+              "text": "The store, automatic rules, alerts and your quick replies."
+            }
+          }
+        }
       }
     }
   }

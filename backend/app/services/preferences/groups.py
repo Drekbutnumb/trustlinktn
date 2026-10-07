@@ -41,6 +41,8 @@ class FixedKind:
     kind: str
     defaults: dict[str, bool]
     text: dict[str, str]
+    # A security alert: sent at once, even inside her quiet hours (every other notice waits).
+    ignores_quiet_hours: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,6 +81,7 @@ def catalog() -> Catalog:
             kind=kind,
             defaults={c: bool(v["defaults"][c]) for c in CHANNELS},
             text=dict(v["text"]),
+            ignores_quiet_hours=bool(v.get("ignores_quiet_hours", False)),
         )
         for kind, v in raw.get("fixed", {}).items()
     }

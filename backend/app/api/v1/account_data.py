@@ -132,9 +132,11 @@ async def request_data_export(
     you filed and the answers you wrote, your orders, ratings and messages, your posts and comments,
     what you saved, your tickets, who looked at your record, and, for a store, its products and
     orders (without any buyer). It holds nobody else's phone number or address, nobody who reported
-    you, and nobody's evidence but a list of your own files. A job builds it; you are told in the
-    bell (`account.data_export_ready`) and `GET /me/data-export` gives the link. One copy every
-    `data_export_every_hours` (24).
+    you, and nobody's evidence but your own: the files you uploaded yourself are listed and their
+    originals are in `files/` (never a masked copy, never another person's file; above
+    `data_export_files_max_mb`, 200, the zip holds the lists only and `manifest.json` says so). A
+    job builds it; you are told in the bell (`account.data_export_ready`) and `GET /me/data-export`
+    gives the link. One copy every `data_export_every_hours` (24).
 
     Errors: `409 export_too_soon` (with `next_at`)."""
     row = await ExportService(session, get_crypto()).request(user)

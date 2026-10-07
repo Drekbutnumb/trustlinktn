@@ -8,10 +8,11 @@ import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
-import { ApiError, ApiErrorCode, useMe } from "@/lib/api";
+import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { tierLook } from "@/lib/tiers";
 
 import {
   asPictured,
@@ -26,8 +27,14 @@ import {
   wentWell,
   type MyOrder,
   type StoreOrder,
+  getStoreFacts,
+  type StoreFacts,
+  fixTracking,
+  anotherDay,
+  refusedAtDoor,
+  storeCancel,
 } from "../api";
-import { DECLINE_REASONS } from "../data";
+import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
 import { sentenceOf } from "../rules";
 import { DayStub, RouteLine } from "./parts";
 
@@ -62,6 +69,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const [shown, setShown] = useState<{ phone?: string; address?: string }>({});
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<(typeof DECLINE_REASONS)[number]>("out_of_stock");
+  const [backReason, setBackReason] = useState<(typeof RETURN_REASONS)[number]>("unreachable");
+  const [cancelReason, setCancelReason] =
+    useState<(typeof STORE_CANCEL_REASONS)[number]>("out_of_stock");
   // A notification links the order without saying which side reads it: a verified store that is
   // not the buyer of this order goes to the store's view.
   const { me } = useMe();
@@ -222,6 +232,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 {o.store.platform} · {o.store.handle}
               </span>
             ) : null}
+            {o.store?.slug ? <StoreFactsLines slug={o.store.slug} /> : null}
           </section>
           <section className="rounded-xl border border-line bg-panel p-4" data-testid="my-data">
             <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
@@ -323,6 +334,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             ) : (
               <span className="text-muted">{t("one.noTracking")}</span>
             )}
+            {store && o.status === "shipped" ? (
+              <TrackingFix orderId={o.id} onSaved={() => void load()} />
+            ) : null}
           </p>
         </article>
 
@@ -451,10 +465,63 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           </div>
         </>
       );
+    if (o.status === "shipped" || o.status === "confirmed")
+      return (
+        <>
+          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>
+          <AnotherDay orderId={o.id} onSent={() => void load()} />
+        </>
+      );
     return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>;
   }
 
   function storeTodo() {
+    if (o.status === "shipped")
+      return (
+        <>
+          <p className="m-0 mt-1 font-bold">{t("todo.shippedTitle")}</p>
+          <p className="m-0 text-[13px] text-muted">{t("todo.shippedText")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => void act(() => storeAction(o.id, "delivered"))}
+              data-testid="store-delivered"
+            >
+              {t("todo.delivered")}
+            </Button>
+            <select
+              value={backReason}
+              onChange={(e) => setBackReason(e.target.value as (typeof RETURN_REASONS)[number])}
+              aria-label={t("todo.backWhy")}
+              className="h-10 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+            >
+              {RETURN_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`back.${r}`)}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void act(() => storeAction(o.id, "returned", { note: `reason: ${backReason}` }))
+              }
+              data-testid="store-returned"
+            >
+              {t("todo.cameBack")}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => refusedAtDoor(o.id))}
+              data-testid="store-refused"
+            >
+              {t("todo.refused")}
+            </Button>
+          </div>
+        </>
+      );
     if (o.status === "pending_confirmation")
       return (
         <>
@@ -521,6 +588,30 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               {t("todo.handedOver")}
             </Button>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line2 pt-3">
+            <select
+              value={cancelReason}
+              onChange={(e) =>
+                setCancelReason(e.target.value as (typeof STORE_CANCEL_REASONS)[number])
+              }
+              aria-label={t("todo.cancelWhy")}
+              className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+            >
+              {STORE_CANCEL_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`storeCancel.${r}`)}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act(() => storeCancel(o.id, cancelReason))}
+              data-testid="store-cancel"
+            >
+              {t("todo.storeCancel")}
+            </Button>
+          </div>
         </>
       );
     if (o.next_action === "answer_how_it_went")
@@ -547,4 +638,193 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       );
     return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>;
   }
+}
+
+/** The order's "La boutique" card (drawing orders-desktop): the store's state and three facts kept by
+ * TrustLinkTN (finished orders, reply time, "comme sur la photo"); never a score, never a label. */
+function StoreFactsLines({ slug }: { slug: string }) {
+  const t = useTranslations("orders.one.facts");
+  const tiers = useTranslations("tiers");
+  const [facts, setFacts] = useState<StoreFacts | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    getStoreFacts(slug, c.signal).then(setFacts, () => undefined);
+    return () => c.abort();
+  }, [slug]);
+  if (!facts) return null;
+  const tier = facts.evidence_state as Tier;
+  const rows: [string, string][] = [
+    [t("finished"), String(facts.orders.finished_total)],
+    [
+      t("reply"),
+      facts.reply_hours == null
+        ? t("none")
+        : facts.reply_hours < 1
+          ? t("minutes", { n: Math.max(1, Math.round(facts.reply_hours * 60)) })
+          : t("hours", { n: Math.round(facts.reply_hours) }),
+    ],
+    [
+      t("pictured"),
+      facts.as_pictured.answered
+        ? t("outOf", { yes: facts.as_pictured.yes, n: facts.as_pictured.answered })
+        : t("none"),
+    ],
+  ];
+  return (
+    <div data-testid="store-facts">
+      <p className="m-0 mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted">
+        <span
+          aria-hidden
+          className="size-[7px] rounded-full"
+          style={{ background: `var(${tierLook(tier).color})` }}
+        />
+        {tiers(`${tier}.label` as "resolved.label")}
+      </p>
+      <dl className="m-0 mt-2 text-[12.5px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3 border-t border-line2 py-1.5">
+            <dt className="text-muted">{k}</dt>
+            <dd className="m-0 font-mono font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** "Corriger le numéro" (open question 27): the store fixes a mistyped tracking number while the
+ * parcel is on its way; the order's history keeps the old and the new one. */
+function TrackingFix({ orderId, onSaved }: { orderId: string; onSaved: () => void }) {
+  const t = useTranslations("orders.one.fixTracking");
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="ms-auto border-0 bg-transparent p-0 text-[12px] font-bold text-text underline"
+        data-testid="tracking-fix"
+      >
+        {t("open")}
+      </button>
+    );
+  return (
+    <span className="ms-auto flex items-center gap-1.5">
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label={t("aria")}
+        maxLength={64}
+        className="h-8 w-36 rounded-md border border-line bg-input px-2 font-mono text-[12px] text-text"
+        data-testid="tracking-fix-input"
+      />
+      <button
+        type="button"
+        disabled={busy || !value.trim()}
+        onClick={async () => {
+          setBusy(true);
+          await fixTracking(orderId, value.trim()).catch(() => undefined);
+          setBusy(false);
+          setOpen(false);
+          onSaved();
+        }}
+        className="h-8 rounded-md border border-line-hi bg-transparent px-2.5 text-[12px] font-bold text-text disabled:opacity-50"
+        data-testid="tracking-fix-save"
+      >
+        {t("save")}
+      </button>
+    </span>
+  );
+}
+
+/** "Je ne serai pas là" (drawing orders-desktop): the buyer proposes another day; it goes to the
+ * store as a message of the order, and the store moves the expected day itself. */
+function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }) {
+  const t = useTranslations("orders.another");
+  const format = useFormatter();
+  const [open, setOpen] = useState(false);
+  const [day, setDay] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "failed">("idle");
+  const [base] = useState(() => Date.now());
+  const days = Array.from({ length: ANOTHER_DAY_MAX }, (_, i) => {
+    const d = new Date(base + (i + 1) * 86_400_000);
+    return d.toISOString().slice(0, 10);
+  });
+  if (state === "sent")
+    return (
+      <p className="m-0 mt-2 text-[13px] text-green" data-testid="another-day-sent">
+        {t("sent")}
+      </p>
+    );
+  if (!open)
+    return (
+      <Button
+        variant="secondary"
+        className="mt-2"
+        onClick={() => setOpen(true)}
+        data-testid="another-day"
+      >
+        {t("open")}
+      </Button>
+    );
+  return (
+    <div className="mt-2 flex flex-col gap-2" data-testid="another-day-form">
+      <p className="m-0 text-[12.5px] text-muted">{t("lead")}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {days.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={day === d}
+            onClick={() => setDay(d)}
+            className={
+              day === d
+                ? "h-8 rounded-full border border-text bg-text px-3 text-[12.5px] font-bold text-bg"
+                : "h-8 rounded-full border border-line bg-transparent px-3 text-[12.5px] font-bold text-text"
+            }
+          >
+            {format.dateTime(new Date(`${d}T12:00:00`), {
+              weekday: "short",
+              day: "2-digit",
+              month: "2-digit",
+            })}
+          </button>
+        ))}
+      </div>
+      <input
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={300}
+        placeholder={t("notePh")}
+        aria-label={t("notePh")}
+        className="h-9 rounded-md border border-line bg-input px-3 text-[13px] text-text"
+      />
+      <div className="flex gap-2">
+        <Button
+          disabled={!day || state === "busy"}
+          onClick={async () => {
+            if (!day) return;
+            setState("busy");
+            try {
+              await anotherDay(orderId, day, note.trim());
+              setState("sent");
+              onSent();
+            } catch {
+              setState("failed");
+            }
+          }}
+          data-testid="another-day-send"
+        >
+          {t("send")}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {t("cancel")}
+        </Button>
+      </div>
+      {state === "failed" ? <p className="m-0 text-[12.5px] text-red-text">{t("failed")}</p> : null}
+    </div>
+  );
 }

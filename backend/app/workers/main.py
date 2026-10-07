@@ -25,8 +25,11 @@ from app.services.notifications import notify_claim_approved
 from app.services.preferences import jobs as preferences_jobs
 from app.services.sanctions import end_expired_account_suspensions
 from app.services.saved_alerts import jobs as saved_alerts_jobs
+from app.services.store_analysis import jobs as store_analysis_jobs
 from app.services.store_check import StoreCheckService
+from app.services.store_market import jobs as store_market_jobs
 from app.services.store_settings import jobs as store_settings_jobs
+from app.services.store_today import jobs as store_today_jobs
 from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
 
@@ -242,6 +245,9 @@ class WorkerSettings:
         *saved_alerts_jobs.FUNCTIONS,
         *account_data_jobs.FUNCTIONS,
         *store_settings_jobs.FUNCTIONS,
+        *store_today_jobs.FUNCTIONS,
+        *store_market_jobs.FUNCTIONS,
+        *store_analysis_jobs.FUNCTIONS,
     ]
     cron_jobs: ClassVar = [
         cron(dispatch_outbox, second=set(range(0, 60, 3)), run_at_startup=True),
@@ -258,6 +264,8 @@ class WorkerSettings:
         *saved_alerts_jobs.CRONS,
         *account_data_jobs.CRONS,
         *store_settings_jobs.CRONS,
+        *store_today_jobs.CRONS,
+        *store_analysis_jobs.CRONS,
         *ai_jobs.CRONS,
     ]
     on_startup = startup

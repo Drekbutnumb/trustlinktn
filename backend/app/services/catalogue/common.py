@@ -48,6 +48,18 @@ class ProductStateError(ConflictError):
         self.extra = {"status": status}
 
 
+class DeliveryModeOffError(ConflictError):
+    """409 delivery_mode_off: a product cannot say yes to a delivery mode its store does not offer
+    (turn the mode on in the store's delivery first). `field` is the product field, `mode` the
+    delivery mode."""
+
+    code = "delivery_mode_off"
+
+    def __init__(self, field: str, mode: str):
+        super().__init__(f"the store does not offer this way to get it ({mode})")
+        self.extra = {"field": field, "mode": mode}
+
+
 class ProductFieldError(ValidationFailedError):
     """422 {"error": {"code", "message", "field"}}: a value of one field is not acceptable
     (`<field>_invalid` unless a more precise code exists)."""
@@ -128,11 +140,21 @@ def log_event(
 ) -> None:
     """Appends to the product's history (never edited, never deleted). A price that changed or a
     promotion that started also writes the outbox job `saved.price_check`: the readers who saved
-    the product with a price alert are told at once if it dropped (services/saved_alerts)."""
-    session.add(ProductEvent(product_id=product_id, kind=kind, data=data or {}))
+    the product with a price alert are told at once if it dropped (services/saved_alerts); and the
+    job `market.close_check` with the price it moved from: the owners of a close product that costs
+    more now are told (services/store_market/close_alert.py)."""
+    data = data or {}
+    session.add(ProductEvent(product_id=product_id, kind=kind, data=data))
     if kind in ("price_changed", "promo_started"):
         session.add(
             OutboxJob(job_type="saved.price_check", payload={"product_id": str(product_id)})
+        )
+        before = data.get("old") if kind == "price_changed" else data.get("price")
+        session.add(
+            OutboxJob(
+                job_type="market.close_check",
+                payload={"product_id": str(product_id), "before": before},
+            )
         )
 
 

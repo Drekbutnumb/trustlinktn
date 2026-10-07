@@ -168,7 +168,20 @@ export function settingsHref(
 }
 
 /** One tab of "Ma boutique" (drawing dashboard-desktop). */
-export function dashboardHref(tab: "products" | "orders" | "posts" | "settings"): string {
+export function dashboardHref(
+  tab:
+    | "today"
+    | "orders"
+    | "products"
+    | "posts"
+    | "analysis"
+    | "market"
+    | "delivery"
+    | "reputation"
+    | "settings"
+    | "stock"
+    | "releases",
+): string {
   return `${ROUTES.dashboard}/${tab}`;
 }
 

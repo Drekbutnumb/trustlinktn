@@ -55,12 +55,13 @@ from app.services.settings import get_setting
 PREVIEW = 120
 
 
-def preview(text: str | None) -> str | None:
-    """The first 120 characters on one line (the list's "last message")."""
+def preview(text: str | None, limit: int = PREVIEW) -> str | None:
+    """The first 120 characters on one line (the list's "last message"); `limit` for a shorter
+    line (the order lists show 80)."""
     if text is None:
         return None
     line = " ".join(text.split())
-    return line if len(line) <= PREVIEW else line[: PREVIEW - 1].rstrip() + "…"
+    return line if len(line) <= limit else line[: limit - 1].rstrip() + "…"
 
 
 def step_events(events: Sequence[OrderEvent]) -> list[OrderEvent]:

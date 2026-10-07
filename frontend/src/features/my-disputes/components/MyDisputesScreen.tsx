@@ -8,6 +8,7 @@ import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { api, unwrap, type components } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { segmentsText, toSegments } from "@/lib/masked-text";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -17,14 +18,16 @@ import {
   getCounts,
   getDrafts,
   getFiled,
+  getFollowed,
   markAllSeen,
+  type FollowedDispute,
   type ClaimCounts,
   type ClaimDraft,
   type MyClaim,
 } from "../api";
 
 type Todo = components["schemas"]["TodoOut"];
-type Tab = "all" | "filed" | "about";
+type Tab = "all" | "filed" | "about" | "followed";
 const OPEN = new Set(["submitted", "awaiting_response", "disputed"]);
 
 interface Row {
@@ -62,6 +65,13 @@ function Loaded() {
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
   const [seenAll, setSeenAll] = useState(false);
+  const [followed, setFollowed] = useState<FollowedDispute[] | null>(null);
+  useEffect(() => {
+    if (tab !== "followed" || followed !== null) return;
+    const c = new AbortController();
+    getFollowed(c.signal).then(setFollowed, () => setFollowed([]));
+    return () => c.abort();
+  }, [tab, followed]);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -157,7 +167,7 @@ function Loaded() {
           aria-label={t("tabsAria")}
           className="inline-flex rounded-md border border-line bg-panel p-1"
         >
-          {(["all", "filed", "about"] as const).map((k) => (
+          {(["all", "filed", "about", "followed"] as const).map((k) => (
             <button
               key={k}
               type="button"
@@ -185,7 +195,9 @@ function Loaded() {
         </label>
       </div>
 
-      {rows === null ? (
+      {tab === "followed" ? (
+        <Followed rows={followed} />
+      ) : rows === null ? (
         <Skeleton className="mt-4 h-48 rounded-xl" />
       ) : shown.length === 0 && drafts.length === 0 ? (
         <div className="mt-6 rounded-lg border border-dashed border-line px-5 py-6 text-[14px] text-muted">
@@ -327,5 +339,44 @@ function DisputeRow({
         </span>
       </Link>
     </li>
+  );
+}
+
+/** "Suivis" (drawing disputes-desktop): public disputes I follow, masked like every public page. */
+function Followed({ rows }: { rows: FollowedDispute[] | null }) {
+  const t = useTranslations("myDisputes.followed");
+  if (rows === null) return <Skeleton className="mt-4 h-48 rounded-xl" />;
+  if (rows.length === 0)
+    return (
+      <p className="mt-6 rounded-lg border border-dashed border-line px-5 py-6 text-[14px] text-muted">
+        {t("empty")}
+      </p>
+    );
+  return (
+    <ul className="m-0 mt-4 flex list-none flex-col gap-2 p-0" data-testid="followed-disputes">
+      {rows.map((d) => (
+        <li key={d.case_number}>
+          <Link
+            href={disputeHref(d.case_number)}
+            className="flex items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3 text-text no-underline hover:border-line-hi"
+          >
+            {d.moved ? (
+              <span aria-label={t("moved")} className="size-2 shrink-0 rounded-full bg-red" />
+            ) : null}
+            <span className="min-w-0 flex-1">
+              <span className="block font-mono text-[11px] text-muted">
+                {d.case_number} · {d.respondent.name}
+              </span>
+              <strong className="block truncate text-[14px]">
+                {segmentsText(toSegments(d.title)) || t("withheld")}
+              </strong>
+            </span>
+            <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-[12px] text-muted">
+              {t(`state.${d.public_state}`)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

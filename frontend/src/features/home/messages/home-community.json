@@ -92,7 +92,16 @@
           "question": "Poser la question",
           "discussion": "Publier"
         },
-        "error": "La publication n'est pas partie. Réessayez."
+        "error": "La publication n'est pas partie. Réessayez.",
+        "share": {
+          "shapeAria": "La forme du produit",
+          "shape": {
+            "big": "Grande carte",
+            "mini": "Mini carte"
+          },
+          "remove": "Retirer le produit",
+          "send": "Partager"
+        }
       }
     }
   },
@@ -189,7 +198,16 @@
           "question": "اطرح السؤال",
           "discussion": "انشر"
         },
-        "error": "لم يُنشر المنشور. أعد المحاولة."
+        "error": "لم يُنشر المنشور. أعد المحاولة.",
+        "share": {
+          "shapeAria": "شكل المنتج",
+          "shape": {
+            "big": "بطاقة كبيرة",
+            "mini": "بطاقة صغيرة"
+          },
+          "remove": "إزالة المنتج",
+          "send": "مشاركة"
+        }
       }
     }
   },
@@ -286,7 +304,16 @@
           "question": "Ask the question",
           "discussion": "Post"
         },
-        "error": "The post didn't go through. Try again."
+        "error": "The post didn't go through. Try again.",
+        "share": {
+          "shapeAria": "How the product shows",
+          "shape": {
+            "big": "Big card",
+            "mini": "Mini card"
+          },
+          "remove": "Remove the product",
+          "send": "Share"
+        }
       }
     }
   }

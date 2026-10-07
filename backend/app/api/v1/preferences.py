@@ -44,7 +44,8 @@ async def get_notification_settings(
     and the channels that cannot be switched off (`locked`: a dispute is always shown in the app);
     which channels exist for me (`email`: only with a confirmed address; a choice is kept until
     then); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them
-    WhatsApp and e-mail wait until they end, the bell does not."""
+    WhatsApp and e-mail wait until they end, the bell does not (a new sign-in alert is a security
+    alert: it is sent at once)."""
     return await NotificationSettingsService(session).get(user)
 
 

@@ -61,10 +61,13 @@ from app.models.users import User
 from app.services.catalogue.cards import MarketCards
 from app.services.claims import ConflictError
 from app.services.community.filters import ensure_allowed
+from app.services.conversations.common import BUYER
+from app.services.conversations.order_rows import order_message_facts
 from app.services.inbox import notify_user
 from app.services.market_orders.common import (
     CONTEST_NOTE,
     MISSED,
+    PARCEL_PHOTO_NOTE,
     mine,
     store_lines,
 )
@@ -249,11 +252,15 @@ class BuyerOrders:
             e.order_id: e
             for e in await self.s.scalars(
                 select(OrderEvent)
-                .where(OrderEvent.order_id.in_(ids))
+                .where(
+                    OrderEvent.order_id.in_(ids),
+                    or_(OrderEvent.note.is_(None), ~OrderEvent.note.startswith(PARCEL_PHOTO_NOTE)),
+                )
                 .ext(distinct_on(OrderEvent.order_id))
                 .order_by(OrderEvent.order_id, OrderEvent.created_at.desc(), OrderEvent.id.desc())
             )
         }
+        talk = await order_message_facts(self.s, ids, BUYER)  # last message and unread, per order
         out = []
         for order in orders:
             store = stores[order.store_profile_id]
@@ -303,6 +310,8 @@ class BuyerOrders:
                     last_event=OrderLastEventOut(status=event.status, at=event.created_at)
                     if event
                     else None,
+                    last_message=talk.get(order.id, (None, 0))[0],
+                    unread=talk.get(order.id, (None, 0))[1],
                     created_at=order.created_at,
                 )
             )
@@ -329,7 +338,11 @@ class BuyerOrders:
         shown = order.outcome_shown_at is not None
         return MarketOrderOut(
             **card.model_dump(),
-            history=[MyOrderEventOut(status=e.status, note=None, at=e.created_at) for e in events],
+            history=[
+                MyOrderEventOut(status=e.status, note=None, at=e.created_at)
+                for e in events
+                if not (e.note or "").startswith(PARCEL_PHOTO_NOTE)  # the store's private photo
+            ],
             lines=await self._lines(order),
             delivery=self._delivery(order),
             subtotal=order.subtotal,

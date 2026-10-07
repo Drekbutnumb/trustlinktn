@@ -35,7 +35,7 @@ describe("words", () => {
   });
 
   it("keeps neutral sorts only and drops empty query values", () => {
-    expect(SORTS).toEqual(["newest", "price_asc", "price_desc"]);
+    expect(SORTS).toEqual(["newest", "price_asc", "price_desc", "followed"]);
     expect(queryOf({ category: "fashion", size: "", in_stock: false, page: 0 })).toEqual({
       category: "fashion",
       page: 0,

@@ -15,6 +15,8 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import AppSettings, CurrentUser, DbSession
 from app.api.v1.store_order_schemas import (
+    BoardSource,
+    StoreBoardOut,
     StoreOrderBulkIn,
     StoreOrderBulkOut,
     StoreOrderContactIn,
@@ -25,13 +27,16 @@ from app.api.v1.store_order_schemas import (
     StoreOrderNoteIn,
     StoreOrderPackingOut,
     StoreOrderPageOut,
+    StoreOrderParcelPhotoIn,
     StoreOrderReturnedIn,
     StoreOrderShipIn,
+    StoreOrderTrackingIn,
     StoreOrderWentWellIn,
     StoreOrderWentWellOut,
     Tab,
 )
 from app.core.crypto import get_crypto
+from app.services.market_orders.board import StoreBoardService
 from app.services.market_orders.store import StoreOrderService
 
 router = APIRouter(prefix="/api/v1/me/store/orders", tags=["store orders"])
@@ -75,6 +80,35 @@ async def get_store_orders_packing(user: CurrentUser, svc: Orders) -> StoreOrder
     """The confirmed orders as one packing list: each product with its options, the quantity and the
     order references it serves."""
     return await svc.packing(user)
+
+
+@router.get("/board", response_model=StoreBoardOut, summary="The orders board")
+async def get_store_orders_board(
+    user: CurrentUser,
+    svc: Orders,
+    source: Annotated[
+        BoardSource | None, Query(description="only Marché orders, or only the order book's")
+    ] = None,
+    governorate: Annotated[
+        str | None, Query(max_length=32, description="only orders to this governorate (a code)")
+    ] = None,
+) -> StoreBoardOut:
+    """The store's orders in five columns, the way a parcel moves: `to_confirm` (Marché orders not
+    confirmed yet, and order-book orders waiting for the buyer's WhatsApp confirmation),
+    `to_prepare` (confirmed), `with_carrier` (shipped), `awaiting_buyer` (delivered, the buyer has
+    not said "reçu"), `done` (finished: the newest few; `count` is all of the last 30 days). Each
+    `count` is the whole column; the first four show up to `orders_board_column_max` cards, the
+    oldest first. A card is the order's row plus its governorate and city, its channel (order book),
+    whether the parcel photo is taken, "how it went" on a finished Marché order (the buyer's answer
+    only once both show) and, for an order-book order only, the last 3 digits of the number the
+    store typed. No buyer record on the board: it is read inside one confirmed order, and logged.
+
+    `sources` (how many Marché and order-book orders, the governorate filter applied) and
+    `governorates` (where the open orders go, most first, the source filter applied) feed the
+    filter chips.
+
+    Errors: `422 unknown_governorate`."""
+    return await StoreBoardService(svc).board(user, source=source, governorate=governorate)
 
 
 @router.post("/confirm", response_model=StoreOrderBulkOut, summary="Confirm several orders")
@@ -201,6 +235,57 @@ async def put_store_order_note(
 ) -> StoreOrderItemOut:
     """The store's private note on the order (the buyer never sees it); an empty text clears it."""
     out = await svc.set_note(user, order_id, body.text)
+    await session.commit()
+    return out
+
+
+@router.put(
+    "/{order_id}/parcel-photo",
+    response_model=StoreOrderDetailOut,
+    summary="Keep a photo of the packed parcel",
+)
+async def put_store_order_parcel_photo(
+    order_id: uuid.UUID,
+    body: StoreOrderParcelPhotoIn,
+    user: CurrentUser,
+    svc: Orders,
+    session: DbSession,
+) -> StoreOrderDetailOut:
+    """The photo of the packed parcel and its label, taken before it leaves (the store's rule
+    `photo_before_ship`): an image you uploaded (`POST /evidence/uploads`, then complete). It stays
+    with the order as your private evidence: the buyer never sees it on her order, and (like any
+    evidence) only you and the staff open the file. A new photo replaces the last one. The order's
+    history gets a `parcel_photo` event (no file name, no link) that the buyer's history leaves
+    out. Answers the order as `GET /me/store/orders/{id}` does, without the buyer's record.
+
+    Errors: `409 order_state_invalid` (only a confirmed or shipped order), `404 evidence_not_found`
+    (not an upload of yours), `409 evidence_not_uploaded`, `409 evidence_in_use` (already part of a
+    claim), `422 evidence_not_an_image`."""
+    out = await svc.set_parcel_photo(user, order_id, body.evidence_id)
+    await session.commit()
+    return out
+
+
+@router.patch(
+    "/{order_id}/tracking",
+    response_model=StoreOrderDetailOut,
+    summary="Correct the tracking number",
+)
+async def patch_store_order_tracking(
+    order_id: uuid.UUID,
+    body: StoreOrderTrackingIn,
+    user: CurrentUser,
+    svc: Orders,
+    session: DbSession,
+) -> StoreOrderDetailOut:
+    """Corrects the tracking number of a shipped order. The order's history gets a
+    `tracking_changed` event whose note holds the old and the new number (JSON). The same number
+    again changes nothing. Answers the order as `GET /me/store/orders/{id}` does, without the
+    buyer's record.
+
+    Errors: `409 order_state_invalid` (only while the order is shipped), `422 tracking_invalid`
+    (empty)."""
+    out = await svc.set_tracking(user, order_id, body.tracking)
     await session.commit()
     return out
 

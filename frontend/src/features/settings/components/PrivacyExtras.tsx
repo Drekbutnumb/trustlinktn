@@ -150,7 +150,7 @@ export function MyDataRow({ isStore }: { isStore: boolean }) {
       sub={status === "ready" ? t("ready", { until }) : t(isStore ? "subStore" : "sub")}
       testId="my-data"
     >
-      {status === "ready" && x?.download_url ? (
+      {x === undefined ? null : status === "ready" && x?.download_url ? (
         <a
           href={x.download_url}
           className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-hi px-3 text-[12.5px] font-bold text-text no-underline"
@@ -167,7 +167,6 @@ export function MyDataRow({ isStore }: { isStore: boolean }) {
         <Button
           variant="secondary"
           size="sm"
-          disabled={x === undefined}
           data-testid="my-data-ask"
           onClick={async () => {
             setError(null);

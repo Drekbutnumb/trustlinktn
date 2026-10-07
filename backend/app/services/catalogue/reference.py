@@ -16,12 +16,14 @@ from app.api.v1.product_schemas import (
     ProductLabelledRef,
     ProductOptionAxisRef,
     ProductOptionValueRef,
+    ProductPreparationRef,
     ProductReferenceOut,
     ProductStatusRef,
     ProductTypeRef,
 )
 from app.models.catalogue import (
     ParcelSize,
+    PreparationDelay,
     ProductCondition,
     ProductField,
     ProductOptionAxis,
@@ -90,6 +92,10 @@ async def catalogue_reference(session: AsyncSession) -> ProductReferenceOut:
         parcel_sizes=[
             ProductLabelledRef(code=r.code, name=labels_of(r))
             for r in await _active(session, ParcelSize)
+        ],
+        preparation_delays=[
+            ProductPreparationRef(code=r.code, hours=r.hours, name=labels_of(r))
+            for r in await _active(session, PreparationDelay)
         ],
         statuses=[
             ProductStatusRef(code=r.code, name=labels_of(r), public=r.public)

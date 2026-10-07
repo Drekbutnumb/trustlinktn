@@ -1,0 +1,353 @@
+{
+  "fr": {
+    "orders": {
+      "board": {
+        "sourceAria": "D'où viennent les commandes",
+        "source": {
+          "all": "Toutes",
+          "market": "Marché",
+          "book": "Hors Marché"
+        },
+        "checkBuyer": "Vérifier un acheteur",
+        "governorate": "Gouvernorat",
+        "allGov": "Tous",
+        "dt": "DT",
+        "allDone": "Tout le carnet",
+        "bulk": {
+          "picked": "{n, plural, one {# commande sélectionnée} other {# commandes sélectionnées}}",
+          "confirm": "Confirmer · {n}",
+          "ship": "Créer les expéditions · {n}",
+          "labels": "Imprimer les étiquettes",
+          "none": "Tout désélectionner"
+        },
+        "col": {
+          "to_confirm": {
+            "title": "À confirmer",
+            "sub": "Par vous (Marché) ou par l'acheteur sur WhatsApp."
+          },
+          "to_prepare": {
+            "title": "À préparer",
+            "sub": "Confirmées des deux côtés : à remettre au livreur."
+          },
+          "with_carrier": {
+            "title": "Chez le livreur",
+            "sub": "Le suivi vient de votre compte de livraison."
+          },
+          "awaiting_buyer": {
+            "title": "Attend l'acheteur",
+            "sub": "Livrées selon le suivi : il confirme sous 3 jours."
+          },
+          "done": {
+            "title": "Terminées",
+            "sub": "Reçues. Vous dites si tout s'est bien passé ; sinon c'est dit tout seul."
+          }
+        },
+        "card": {
+          "pick": "Choisir {ref}",
+          "buyer": "acheteur",
+          "bookBuyer": "client · …{tail}",
+          "whatsappSent": "WhatsApp envoyé",
+          "confirmBy": "à confirmer avant {time}",
+          "photoKept": "photo du colis gardée",
+          "toHand": "à remettre au livreur",
+          "expected": "arrive {day}",
+          "awaitBuyer": "réponse sous 3 jours",
+          "confirm": "Confirmer",
+          "ship": "Créer l'expédition"
+        },
+        "done": {
+          "both": "bien passé, des deux côtés ✓",
+          "one": "dit d'un côté",
+          "toSay": "à dire · tout seul le {day}",
+          "toSayNow": "à dire"
+        },
+        "label": {
+          "title": "Étiquettes",
+          "cash": "À encaisser : {total} DT"
+        },
+        "pack": {
+          "open": "Mode préparation · {n}",
+          "aria": "Mode préparation",
+          "k": "Mode préparation",
+          "say": "{n} sur {total} {total, plural, one {colis prêt} other {colis prêts}}",
+          "nothing": "Rien à préparer",
+          "close": "Fermer",
+          "empty": "Aucun colis à préparer.",
+          "tick": "Colis prêt : {ref}",
+          "toCollect": "{total} DT à encaisser",
+          "photo": "Photo avant l'envoi",
+          "photoKept": "Photo gardée ✓",
+          "photoFailed": "Photo non envoyée, réessayer",
+          "label": "Imprimer l'étiquette",
+          "note": "La photo avant l'envoi reste privée, avec la commande. Elle est prête comme preuve si un litige s'ouvre.",
+          "ship": "{n, plural, =0 {Créer l'expédition} one {Créer l'expédition} other {Créer les # expéditions}}"
+        },
+        "new": {
+          "k": "Carnet",
+          "title": "Commande hors Marché",
+          "close": "Fermer",
+          "lead": "Pour une commande prise sur Facebook, Instagram, TikTok ou par téléphone. L'acheteur reçoit un message WhatsApp et confirme d'un mot : la commande entre alors dans votre carnet avec sa preuve.",
+          "whereK": "D'où vient la commande",
+          "channel": {
+            "facebook": "Facebook",
+            "instagram": "Instagram",
+            "tiktok": "TikTok",
+            "phone": "Téléphone",
+            "whatsapp": "WhatsApp",
+            "shop": "En boutique",
+            "other": "Autre"
+          },
+          "phoneK": "Le numéro de l'acheteur",
+          "phoneAria": "Numéro de l'acheteur",
+          "check": "Vérifier",
+          "checkClean": "Aucun signalement revu sur ce numéro",
+          "checkReported": "Des signalements revus existent sur ce numéro : voyez le détail dans Vérifier.",
+          "checkFailed": "La vérification n'a pas abouti.",
+          "checkNote": "On montre seulement les litiges revus par un modérateur. Cette consultation est enregistrée à votre nom.",
+          "productK": "Le produit",
+          "previewK": "Le message WhatsApp que l'acheteur reçoit",
+          "preview": "Bonjour, vous avez commandé « {product} » ({price} DT, payé à la livraison). Répondez OUI pour confirmer.",
+          "send": "Envoyer la confirmation WhatsApp",
+          "needPhone": "entrez le numéro",
+          "sent": "Commande ajoutée au carnet.",
+          "openWhatsapp": "Ouvrir WhatsApp",
+          "failed": "La commande n'a pas pu être ajoutée."
+        }
+      }
+    }
+  },
+  "ar": {
+    "orders": {
+      "board": {
+        "sourceAria": "مصدر الطلبات",
+        "source": {
+          "all": "الكل",
+          "market": "السوق",
+          "book": "خارج السوق"
+        },
+        "checkBuyer": "تحقّق من مشترٍ",
+        "governorate": "الولاية",
+        "allGov": "الكل",
+        "dt": "د.ت",
+        "allDone": "الدفتر كاملًا",
+        "bulk": {
+          "picked": "{n, plural, one {طلب محدَّد} other {# طلبات محدَّدة}}",
+          "confirm": "تأكيد · {n}",
+          "ship": "إنشاء الشحنات · {n}",
+          "labels": "طباعة الملصقات",
+          "none": "إلغاء التحديد"
+        },
+        "col": {
+          "to_confirm": {
+            "title": "للتأكيد",
+            "sub": "منك (السوق) أو من المشتري على واتساب."
+          },
+          "to_prepare": {
+            "title": "للتحضير",
+            "sub": "مؤكَّدة من الطرفين: تُسلَّم للموزّع."
+          },
+          "with_carrier": {
+            "title": "عند الموزّع",
+            "sub": "التتبّع يأتي من حساب التوصيل الخاص بك."
+          },
+          "awaiting_buyer": {
+            "title": "بانتظار المشتري",
+            "sub": "مسلَّمة حسب التتبّع: يؤكّد خلال 3 أيام."
+          },
+          "done": {
+            "title": "مكتملة",
+            "sub": "وصلت. تقول إن كان كل شيء على ما يرام؛ وإلا يُقال تلقائيًا."
+          }
+        },
+        "card": {
+          "pick": "اختيار {ref}",
+          "buyer": "مشترٍ",
+          "bookBuyer": "زبون · …{tail}",
+          "whatsappSent": "أُرسل واتساب",
+          "confirmBy": "يُؤكَّد قبل {time}",
+          "photoKept": "صورة الطرد محفوظة",
+          "toHand": "يُسلَّم للموزّع",
+          "expected": "يصل {day}",
+          "awaitBuyer": "الردّ خلال 3 أيام",
+          "confirm": "تأكيد",
+          "ship": "إنشاء الشحنة"
+        },
+        "done": {
+          "both": "مرّ بخير، من الطرفين ✓",
+          "one": "قيل من طرف واحد",
+          "toSay": "للقول · تلقائيًا يوم {day}",
+          "toSayNow": "للقول"
+        },
+        "label": {
+          "title": "ملصقات",
+          "cash": "للتحصيل: {total} د.ت"
+        },
+        "pack": {
+          "open": "وضع التحضير · {n}",
+          "aria": "وضع التحضير",
+          "k": "وضع التحضير",
+          "say": "{n} من {total} {total, plural, one {طرد جاهز} other {طرود جاهزة}}",
+          "nothing": "لا شيء للتحضير",
+          "close": "إغلاق",
+          "empty": "لا يوجد طرد للتحضير.",
+          "tick": "طرد جاهز: {ref}",
+          "toCollect": "{total} د.ت للتحصيل",
+          "photo": "صورة قبل الإرسال",
+          "photoKept": "الصورة محفوظة ✓",
+          "photoFailed": "لم تُرسَل الصورة، أعد المحاولة",
+          "label": "طباعة الملصق",
+          "note": "صورة ما قبل الإرسال تبقى خاصة، مع الطلب. وهي جاهزة كدليل إذا فُتح نزاع.",
+          "ship": "{n, plural, =0 {إنشاء الشحنة} one {إنشاء الشحنة} other {إنشاء # شحنات}}"
+        },
+        "new": {
+          "k": "الدفتر",
+          "title": "طلب خارج السوق",
+          "close": "إغلاق",
+          "lead": "لطلب أُخذ على فيسبوك أو إنستغرام أو تيك توك أو بالهاتف. يتلقّى المشتري رسالة واتساب ويؤكّد بكلمة: يدخل الطلب دفترك مع دليله.",
+          "whereK": "من أين جاء الطلب",
+          "channel": {
+            "facebook": "فيسبوك",
+            "instagram": "إنستغرام",
+            "tiktok": "تيك توك",
+            "phone": "الهاتف",
+            "whatsapp": "واتساب",
+            "shop": "في المحل",
+            "other": "آخر"
+          },
+          "phoneK": "رقم المشتري",
+          "phoneAria": "رقم المشتري",
+          "check": "تحقّق",
+          "checkClean": "لا توجد بلاغات مُراجَعة على هذا الرقم",
+          "checkReported": "توجد بلاغات مُراجَعة على هذا الرقم: انظر التفاصيل في تحقّق.",
+          "checkFailed": "لم ينجح التحقّق.",
+          "checkNote": "نعرض فقط النزاعات التي راجعها مشرف. هذا البحث مُسجَّل باسمك.",
+          "productK": "المنتج",
+          "previewK": "رسالة واتساب التي يتلقّاها المشتري",
+          "preview": "مرحبًا، طلبت « {product} » ({price} د.ت، الدفع عند الاستلام). أجب بـ نعم للتأكيد.",
+          "send": "إرسال التأكيد عبر واتساب",
+          "needPhone": "أدخل الرقم",
+          "sent": "أُضيف الطلب إلى الدفتر.",
+          "openWhatsapp": "فتح واتساب",
+          "failed": "تعذّرت إضافة الطلب."
+        }
+      }
+    }
+  },
+  "en": {
+    "orders": {
+      "board": {
+        "sourceAria": "Where the orders come from",
+        "source": {
+          "all": "All",
+          "market": "Marché",
+          "book": "Off-Marché"
+        },
+        "checkBuyer": "Check a buyer",
+        "governorate": "Governorate",
+        "allGov": "All",
+        "dt": "DT",
+        "allDone": "The whole book",
+        "bulk": {
+          "picked": "{n, plural, one {# order selected} other {# orders selected}}",
+          "confirm": "Confirm · {n}",
+          "ship": "Create the shipments · {n}",
+          "labels": "Print the labels",
+          "none": "Clear the selection"
+        },
+        "col": {
+          "to_confirm": {
+            "title": "To confirm",
+            "sub": "By you (Marché) or by the buyer on WhatsApp."
+          },
+          "to_prepare": {
+            "title": "To prepare",
+            "sub": "Confirmed by both sides: to hand to the courier."
+          },
+          "with_carrier": {
+            "title": "With the courier",
+            "sub": "Tracking comes from your delivery account."
+          },
+          "awaiting_buyer": {
+            "title": "Waiting for the buyer",
+            "sub": "Delivered per tracking: they confirm within 3 days."
+          },
+          "done": {
+            "title": "Finished",
+            "sub": "Received. You say whether it went well; otherwise it is said on its own."
+          }
+        },
+        "card": {
+          "pick": "Pick {ref}",
+          "buyer": "buyer",
+          "bookBuyer": "customer · …{tail}",
+          "whatsappSent": "WhatsApp sent",
+          "confirmBy": "confirm before {time}",
+          "photoKept": "parcel photo kept",
+          "toHand": "to hand to the courier",
+          "expected": "arrives {day}",
+          "awaitBuyer": "answer within 3 days",
+          "confirm": "Confirm",
+          "ship": "Create the shipment"
+        },
+        "done": {
+          "both": "went well, both sides ✓",
+          "one": "said by one side",
+          "toSay": "to say · on its own on {day}",
+          "toSayNow": "to say"
+        },
+        "label": {
+          "title": "Labels",
+          "cash": "To collect: {total} DT"
+        },
+        "pack": {
+          "open": "Packing mode · {n}",
+          "aria": "Packing mode",
+          "k": "Packing mode",
+          "say": "{n} of {total} {total, plural, one {parcel ready} other {parcels ready}}",
+          "nothing": "Nothing to prepare",
+          "close": "Close",
+          "empty": "No parcel to prepare.",
+          "tick": "Parcel ready: {ref}",
+          "toCollect": "{total} DT to collect",
+          "photo": "Photo before sending",
+          "photoKept": "Photo kept ✓",
+          "photoFailed": "Photo not sent, try again",
+          "label": "Print the label",
+          "note": "The photo before sending stays private, with the order. It is ready as evidence if a dispute opens.",
+          "ship": "{n, plural, =0 {Create the shipment} one {Create the shipment} other {Create the # shipments}}"
+        },
+        "new": {
+          "k": "Order book",
+          "title": "Off-Marché order",
+          "close": "Close",
+          "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms with one word: the order then enters your book with its proof.",
+          "whereK": "Where the order comes from",
+          "channel": {
+            "facebook": "Facebook",
+            "instagram": "Instagram",
+            "tiktok": "TikTok",
+            "phone": "Phone",
+            "whatsapp": "WhatsApp",
+            "shop": "In the shop",
+            "other": "Other"
+          },
+          "phoneK": "The buyer's number",
+          "phoneAria": "Buyer's number",
+          "check": "Check",
+          "checkClean": "No reviewed report on this number",
+          "checkReported": "Reviewed reports exist on this number: see the details in Check.",
+          "checkFailed": "The check did not go through.",
+          "checkNote": "Only disputes reviewed by a moderator are shown. This check is logged under your name.",
+          "productK": "The product",
+          "previewK": "The WhatsApp message the buyer gets",
+          "preview": "Hello, you ordered “{product}” ({price} DT, paid on delivery). Reply YES to confirm.",
+          "send": "Send the WhatsApp confirmation",
+          "needPhone": "enter the number",
+          "sent": "Order added to the book.",
+          "openWhatsapp": "Open WhatsApp",
+          "failed": "The order could not be added."
+        }
+      }
+    }
+  }
+}

@@ -26,7 +26,7 @@ days, L ≈ 3+ days (for one model, backend + tests). **ASK** = a product choice
 | **Vérifier** (`verify`) | `/check` | ✅ section 4 (2026-10-05) | ✅ ~80 % | VER-1…5 |
 | Home · Litiges (`home`) | `/home` | ✅ section 3 (2026-10-05) | ❌ | PUB, HOME |
 | Home · Communautés (`home`) | `/home?feed=community` | ✅ section 3 (2026-10-05) | ✅ ~75 % | COM-1…5 |
-| Home · Marché (`home`) + product window | `/market` (`?p=<id>` window), `/products/{id}` | ✅ section 6 (2026-10-05) | ❌ | CAT, DLV, ORD-1 |
+| Home · Marché (`home`) + product window | `/market` (`?p=<id>` window), `/products/{id}` | ✅ section 6 (2026-10-05) | ✅ | CAT, DLV, ORD-1 |
 | Dispute thread (`dispute`) | `/disputes/{id}` | ✅ section 2 (2026-10-05) | 🟡 parties only | PUB, THR |
 | Claim window (`claim`) | `/disputes/new` | ✅ section 5 (2026-10-05) | 🟡 | CLM-1…4 |
 | Mes litiges (`disputes`) | `/disputes` | ✅ section 5 (2026-10-05) | 🟡 | CLM-5 |
@@ -34,10 +34,10 @@ days, L ≈ 3+ days (for one model, backend + tests). **ASK** = a product choice
 | Ordering steps (`order`) | `/checkout?store=<profile id>` (own tab) | ✅ section 7a (2026-10-05) | ✅ | — |
 | Mes commandes (`orders`) | `/orders`, `/orders/{id}` (`?as=store` for the store) | ✅ section 7a (2026-10-05); messages of an order: 7b | ✅ | MSG (7b) |
 | Messages (`messages`) | `/messages` (`?c=<id>`) | ✅ section 7b (2026-10-05) | ✅ | — |
-| Ma boutique (`dashboard`) | `/dashboard/{tab}` | 🟡 Produits + product window (section 6), Commandes + Préparation (section 7a, 2026-10-05); other tabs slice 9 | 🟡 order book, ratings, cards | DSH, DLV |
+| Ma boutique (`dashboard`) | `/dashboard/{tab}` | ✅ sections 6, 7a, 9a, 9b (2026-10-06): one frame, all nine tabs of the drawing (Aujourd'hui, Commandes, Produits with Catalogue / Stock / Sorties, Messages, Analyse with Audience, Marché with Les prix / La demande / Veille / Hashtags, Livraison, Réputation, Réglages) | ✅ | — |
 | Store page (`store`) | `/stores/{slug}` | ✅ section 8a (2026-10-05) | ✅ | — |
 | Buyer profile (`profile`) | `/profile/{nickname}` | ✅ section 8a (2026-10-05) | ✅ | — |
-| Settings + tickets (`settings`) | `/settings/{section}` | 🟡 section 8b (2026-10-05): Compte, Confidentialité (switches, who looked), Notifications, Livraison, Sécurité, Mes tickets, Aide; Boutique, export / deletion with 8b-2 | 🟡 | ACC-7, ACC-8 |
+| Settings + tickets (`settings`) | `/settings/{section}` | ✅ sections 8b + 8b-2 (2026-10-06): per audience (a store gets Boutique and Vente et livraison), Confidentialité with hidden accounts, Mes données and the sensitive zone; the Boutique section's "L'enseigne et le magasin" block is still only in `/setup` | 🟡 | — |
 | Enregistrés (`saved`) | `/saved` | ✅ section 8c (2026-10-05) | ✅ | — |
 | New store (`start`) | `/setup` | ✅ coded (section 1: lock, verification window, Mise en route, open screen) | ✅ | CAT-2 (the first product: skipped until products exist) |
 | Moderator screens | `/mod/...` | ❌ not drawn | 🟡 | MOD (draw first, ASK) |
@@ -62,7 +62,7 @@ the first proposal.
 | Left menu (8 items, same everywhere) + counters (disputes to answer, orders, unread messages, store to-dos) | ✅ `GET /me/counters` (NTF-1; messages: null until MSG) |
 | Notifications popover, read one / all | ✅ `GET /me/notifications`, `POST /me/notifications/read-all`, `POST /me/notifications/{notification_id}/read` |
 | Language, theme | ✅ `PATCH /me` (language); theme on the device |
-| Account menu → Paramètres / Contacter un modérateur (ticket window) / Se déconnecter | ✅ `POST /auth/logout`; ❌ TKT-1 for the ticket window |
+| Account menu → Paramètres / Contacter un modérateur (ticket window) / Se déconnecter | ✅ `POST /auth/logout`; ✅ TKT-1 for the ticket window |
 | Guest rail (no account: Accueil, Vérifier, Communautés + sign in / sign up) | front only |
 
 ### 2.2 Vérifier
@@ -71,69 +71,69 @@ the first proposal.
 | Search box (store link or number; words are not checked here), scan steps | ✅ `POST /lookup/store`, `POST /lookup/phone`, `POST /lookup/carrier` |
 | Link that can't be matched → ask for the page address | ✅ `link_unresolved` in the lookup answer |
 | En bref + level badge + tier bar + "pourquoi ce niveau" | ✅ lookup `claims_by_buyers.tier` and counts |
-| Chronologie | 🟡 first_seen, verified_since, previous_handles exist → ❌ VER-2 (events list) |
-| Signalements as rows (type, state, outcome, month, "Voir le litige ›") | ❌ VER-1 (rows) + PUB-10 (links to public threads) |
+| Chronologie | 🟡 first_seen, verified_since, previous_handles exist → ✅ VER-2 (events list) |
+| Signalements as rows (type, state, outcome, month, "Voir le litige ›") | ✅ VER-1 (rows) + PUB-10 (links to public threads) |
 | Identity + answers (owner verified, business number, answered / settled) | ✅ lookup `store` fact sheet |
 | Photos (indexed, also elsewhere, originals, side-by-side) | ✅ lookup `photos` |
 | Commandes et notes (confirmed orders, ratings by criterion) | ✅ lookup `commerce`, ✅ `GET /public/stores/ratings` |
 | Buyer report (a verified store checking a number) | ✅ lookup `buyer_report` |
-| Suivre / save / share | ✅ `PUT /stores/{profile_id}/follow`; ✅ save = the follow (SAV-1); ❌ VER-4 (share link) |
-| Récentes / Suivies + "depuis votre dernière vérification" | ❌ VER-3 |
+| Suivre / save / share | ✅ `PUT /stores/{profile_id}/follow`; ✅ save = the follow (SAV-1); ✅ VER-4 (share link) |
+| Récentes / Suivies + "depuis votre dernière vérification" | ✅ VER-3 |
 | Sticky actions: Déposer une réclamation / Ajouter une preuve d'achat | links to the claim window; ✅ `POST /ratings` (receipt proof) |
-| Signaler une erreur dans ce rapport | ❌ TKT-1 |
+| Signaler une erreur dans ce rapport | ✅ TKT-1 |
 
 ### 2.3 Home (one drawing, three views + the right column)
 | Part | Source |
 |---|---|
 | Hub / scan box: a known store answers in place, a number never | ✅ `POST /lookup/store` (light use) → 🟡 HOME-5 |
-| **Litiges feed** (tabs, filters, day groups, cards with steps and state) | ❌ PUB-5, PUB-1, PUB-2 |
-| Card menu: pas intéressé, pourquoi, suivre, save, share | ❌ HOME-6, THR-5, SAV-1 |
-| "À vous" (things to do with deadlines + news) | ❌ HOME-1 |
+| **Litiges feed** (tabs, filters, day groups, cards with steps and state) | ✅ PUB-5, PUB-1, PUB-2 |
+| Card menu: pas intéressé, pourquoi, suivre, save, share | ✅ HOME-6, THR-5, SAV-1 |
+| "À vous" (things to do with deadlines + news) | ✅ HOME-1 |
 | Start a claim from the feed (pick who) | links to the claim window |
-| Right · Litiges: next 7 days, Mes litiges counts, lire un litige, followed stores' changes, this week on TrustLinkTN | ❌ HOME-2, CLM-5, HOME-4, HOME-3; ✅ `GET /me/following/stores`, `GET /suggestions/stores` |
+| Right · Litiges: next 7 days, Mes litiges counts, lire un litige, followed stores' changes, this week on TrustLinkTN | ✅ HOME-2, CLM-5, HOME-4, HOME-3; ✅ `GET /me/following/stores`, `GET /suggestions/stores` |
 | **Communautés feed** (tabs, filters, explain, not interested) | ✅ `GET /feed`, `GET /feed/explain/{post_id}`, `POST /feed/not-interested` |
 | Composer (guard, similar questions, store publication) | ✅ `POST /posts`, `POST /community/composer-hints`, `POST /content-check`, `POST /media/uploads` |
-| Shared dispute / shared product in a post | ❌ COM-3, COM-4 |
-| Hidden by reports, animateur | 🟡 reports ✅ `POST /content-reports`; ❌ COM-2 |
-| Right · Communautés: pour vous ici, vos communautés (pulse), propose a community, sujets de la semaine | ✅ `GET /me/communities`, `GET /suggestions/communities`; ❌ COM-1, COM-5 |
-| **Marché** feed / grid, filters, recently arrived | ❌ CAT-6 |
+| Shared dispute / shared product in a post | ✅ COM-3, COM-4 |
+| Hidden by reports, animateur | 🟡 reports ✅ `POST /content-reports`; ✅ COM-2 |
+| Right · Communautés: pour vous ici, vos communautés (pulse), propose a community, sujets de la semaine | ✅ `GET /me/communities`, `GET /suggestions/communities`; ✅ COM-1, COM-5 |
+| **Marché** feed / grid, filters, recently arrived | ✅ CAT-6 |
 | Marché search (understood words, hashtags, stores with that hashtag, saved searches, by photo) | ✅ CAT-7; saved searches ✅ `POST /me/saved/searches` (SAV-3) |
 | Compare (up to three) | front only (data from CAT-6) |
-| **Product window** (gallery, announced vs received, colour/size, delivery to my town, order in two clicks, description, comments thread, store) | ❌ CAT-8, DLV-2, ORD-1, ORD-2 |
+| **Product window** (gallery, announced vs received, colour/size, delivery to my town, order in two clicks, description, comments thread, store) | ✅ CAT-8, DLV-2, ORD-1, ORD-2 |
 | Right · Marché: my order on its way, saved searches, "acheter ici, c'est" | ❌ ORD-7, SAV-1 |
-| Basket drawer (grouped by store) | ❌ ORD-1 |
+| Basket drawer (grouped by store) | ✅ ORD-1 |
 
 ### 2.4 Dispute thread
 | Part | Source |
 |---|---|
 | Thread for the two parties (entries, proofs, outcome) | ✅ `GET /claims/{claim_id}` |
-| Thread for the public and guests (masked) + "who sees what" tag + Originaux / Vue publique switch | ❌ PUB-6, PUB-3, PUB-4 |
-| Band: state, type, five steps, clock, follow / save / share | 🟡 state ✅; follow / save ✅ `PUT /public/disputes/{case_number}/follow` (one row: a saved dispute is its follow, section 8c); ❌ THR-2 (clock per turn) |
-| Composer: proof required, guard, numbers masked, label words stop, public preview | ✅ `POST /claims/{claim_id}/entries`, ✅ `POST /evidence/uploads`, `POST /evidence/{evidence_id}/complete`; ❌ THR-1 (turns), PUB-3 (masking preview) |
+| Thread for the public and guests (masked) + "who sees what" tag + Originaux / Vue publique switch | ✅ PUB-6, PUB-3, PUB-4 |
+| Band: state, type, five steps, clock, follow / save / share | 🟡 state ✅; follow / save ✅ `PUT /public/disputes/{case_number}/follow` (one row: a saved dispute is its follow, section 8c); ✅ THR-2 (clock per turn) |
+| Composer: proof required, guard, numbers masked, label words stop, public preview | ✅ `POST /claims/{claim_id}/entries`, ✅ `POST /evidence/uploads`, `POST /evidence/{evidence_id}/complete`; ✅ THR-1 (turns), PUB-3 (masking preview) |
 | "Aidez-moi à rédiger", Traduire | ✅ `POST /ai/draft-reply`, `POST /ai/translate` |
 | Proposer un accord / Accepter / Refuser | ✅ `POST /claims/{claim_id}/resolutions`, `.../accept`, `.../decline` |
 | Ending block + Faire appel (7 days) | ✅ `POST /appeals`; 🟡 THR-3 (7 days instead of 30) |
-| Proof viewer (compare) | ✅ `GET /evidence/{evidence_id}/view` (parties); ❌ PUB-4 (masked copies for the public) |
-| Les autres litiges de cette boutique | ❌ PUB-10 |
-| Signaler une info personnelle visible / une erreur | ❌ TKT-1 |
+| Proof viewer (compare) | ✅ `GET /evidence/{evidence_id}/view` (parties); ✅ PUB-4 (masked copies for the public) |
+| Les autres litiges de cette boutique | ✅ PUB-10 |
+| Signaler une info personnelle visible / une erreur | ✅ TKT-1 |
 
 ### 2.5 Claim window
 | Part | Source |
 |---|---|
 | 1 · who (store link, number, delivery company; a store: buyers and companies) | ✅ `POST /lookup/store`, `GET /lookup/carriers`, `GET /reference` |
-| An open dispute with the same store: said, never blocked | 🟡 today `POST /claims` answers 409 → ❌ CLM-1 |
+| An open dispute with the same store: said, never blocked | 🟡 today `POST /claims` answers 409 → ✅ CLM-1 |
 | 2 · what happened + helper (format, missing facts, your original text) | ✅ `POST /ai/claim-helper` → 🟡 CLM-4 |
 | 3 · proofs (upload, refused file reason) | ✅ `POST /evidence/uploads`, `POST /evidence/{evidence_id}/complete` |
-| Masking one screenshot (zones proposed, draw a zone) | ❌ CLM-3 |
-| 4 · who will see what, what happens next, live preview card | front (rules) + ❌ PUB-2 states |
+| Masking one screenshot (zones proposed, draw a zone) | ✅ CLM-3 |
+| 4 · who will see what, what happens next, live preview card | front (rules) + ✅ PUB-2 states |
 | Send | ✅ `POST /claims` |
-| Draft kept when closing | ❌ CLM-2 (ASK: on the device or the account) |
+| Draft kept when closing | ✅ CLM-2 (ASK: on the device or the account) |
 
 ### 2.6 Mes litiges
 | Part | Source |
 |---|---|
 | My disputes (filed / about me) | ✅ `GET /me/claims`, `GET /me/claims-against` |
-| Four numbers, "moved since last visit", tout marquer comme vu, follow / unfollow, drafts | ❌ CLM-5, THR-5, CLM-2 |
+| Four numbers, "moved since last visit", tout marquer comme vu, follow / unfollow, drafts | ✅ CLM-5, THR-5, CLM-2 |
 | Details under a row (last events, what's missing, accept / refuse a proposal) | ✅ `GET /claims/{claim_id}`, resolutions endpoints |
 
 ### 2.7 Post page
@@ -141,9 +141,9 @@ the first proposal.
 |---|---|
 | Post, comments tree, reply, react, accepted answer, edit / delete | ✅ `GET /posts/{post_id}`, `GET /posts/{post_id}/comments`, `POST /posts/{post_id}/comments`, `PUT /posts/{post_id}/reactions/{kind}`, `PUT /posts/{post_id}/accepted-answer` |
 | Translation under a Derja reply | ✅ `POST /ai/translate` |
-| Shared dispute card + the store's reply joined to it | ❌ COM-3 |
-| Follow the discussion, attachments on replies, mentions | ❌ COM-6 |
-| Hidden by the animateur | ❌ COM-2 |
+| Shared dispute card + the store's reply joined to it | ✅ COM-3 |
+| Follow the discussion, attachments on replies, mentions | ✅ COM-6 |
+| Hidden by the animateur | ✅ COM-2 |
 | Right: same community, community card | ✅ `GET /communities/{slug}`, `GET /feed` |
 
 ### 2.8 Ordering steps (own tab)
@@ -176,17 +176,17 @@ the first proposal.
 ### 2.11 Ma boutique (dashboard, nine tabs)
 | Tab | Source |
 |---|---|
-| Aujourd'hui (queue of the day, time ruler) | ❌ DSH-1 |
+| Aujourd'hui (queue of the day, time ruler) | ✅ `GET /me/store/today`, `GET /me/store/today/glance` (hero, since yesterday, tiles, seven days), `GET /me/store/tab-counts` (the store chip, the numbers on the tabs) |
 | Commandes (order book + Marché orders, one list) | ✅ `GET /me/store/orders`, `POST /me/store/orders/confirm`, moves, contact (section 7a); order book endpoints unchanged |
 | Préparation (packing list, pickup, labels, photo before shipping) | 🟡 `GET /me/store/orders/packing`; labels + photo before shipping later |
-| Produits + the product window (category forms, variants, stock, promo, schedule, preview) | ❌ CAT-1, CAT-2, CAT-4, CAT-5, CAT-10; ✅ photos via `POST /stores/originals` |
-| Messages (threads of 4 kinds) | ❌ MSG, CAT-8, REV-1 (link to the Messages page) |
-| Analyse (four answers + Audience) | ❌ DSH-4, DSH-5 |
-| Marché (price position, close products, watch) | ❌ DSH-6, DSH-7 |
-| Livraison (24-governorate map, fees, parcel sizes, carrier money) | ❌ DLV-1, DLV-2, DLV-4 |
-| Réputation (state by month, facts shown, reviews, trust card) | 🟡 `GET /stores/ratings`, `POST /ratings/{rating_id}/reply`, `GET /stores/cards`, `POST /stores/cards` → ❌ DSH-9, SPG-2 |
-| Réglages (shop, delays, returns, pages and number, opening, automatic rules, WhatsApp, Monday summary, FAQ) | 🟡 `POST /stores/{profile_id}/business-phone/start` → ❌ ACC-8, STO-5 |
-| Command bar search | ❌ DSH-2 |
+| Produits + the product window (category forms, variants, stock, promo, schedule, preview) | ✅ section 6 (`/dashboard/products`); Stock and Sorties sections with DSH-8 (9b) |
+| Messages (threads of 4 kinds) | ✅ the tab opens the Messages page (one place for every conversation) |
+| Analyse (four answers + Audience) | ✅ `GET /me/store/analysis`, `GET /me/store/audience`, `POST /market/views` |
+| Marché (price position, close products, watch) | ✅ `GET /me/store/market`, `GET /me/store/watch` |
+| Livraison (24-governorate map, fees, parcel sizes, carrier money) | ✅ `GET /me/store/delivery`, `GET /me/store/delivery/board`, `POST /me/store/orders/{order_id}/remitted`, `POST /me/store/orders/{order_id}/came-back`; the zones are edited in `/setup` |
+| Réputation (state by month, facts shown, reviews, trust card) | ✅ `GET /me/store/reputation`, `POST /ratings/{rating_id}/reply` |
+| Réglages (shop, delays, returns, pages and number, opening, automatic rules, WhatsApp, Monday summary, FAQ) | ✅ `GET /me/store/rules`, `PUT /me/store/rules`, `GET /me/store/details`, `PATCH /me/store/details`, `GET /me/store/ready-replies`, `POST /me/store/ready-replies`, `DELETE /me/store/ready-replies/{reply_id}`; hours, type, hashtags and FAQ still in `/setup` |
+| Command bar search | ✅ `GET /me/store/search` |
 
 ### 2.12 Store page (public + owner views)
 | Part | Source |
@@ -212,12 +212,12 @@ the first proposal.
 | Section | Source |
 |---|---|
 | Compte (name, e-mail, phone, password, language, look, motion) | ✅ `GET /me/settings`, `PATCH /me/settings`, `POST /me/email/change`, `POST /me/email/confirm`, `POST /me/phone/change/start`, `POST /me/phone/change/verify`, `POST /me/password` |
-| Confidentialité (who sees what, who looked, hidden accounts, data, delete) | ❌ ACC-2, ACC-7 |
+| Confidentialité (who sees what, who looked, hidden accounts, data, delete) | ✅ `GET /me/hidden-accounts`, `POST /me/hidden-accounts`, `DELETE /me/hidden-accounts/{nickname}`, `GET /me/data-export`, `POST /me/data-export`, `POST /me/deletion`; a store: `PATCH /me/store/settings`, `POST /me/store/close/start`, `POST /me/store/close`, `POST /me/store/reopen` |
 | Notifications (event × channel, quiet hours) | ✅ `GET /me/notification-settings`, `PUT /me/notification-settings` |
 | Livraison (buyer: addresses, second phone, note) | ✅ `GET /me/addresses`, `POST /me/addresses`, `POST /me/addresses/{address_id}/default`, `PUT /me/delivery-note` |
 | Sécurité (sessions, alert on new sign-in) | ✅ `GET /me/sessions`, `POST /me/sessions/revoke-others`, `PUT /me/security` |
-| Boutique (store: verification, business number, L'enseigne et le magasin, pause / close) | 🟡 `GET /me/ownership-challenges`, `POST /stores/{profile_id}/business-phone/start`, `POST /stores/{profile_id}/business-phone/verify` → ❌ STO-5, ACC-8 |
-| Vente (store) | ❌ ACC-8 |
+| Boutique (store: verification, business number, L'enseigne et le magasin, pause / close) | ✅ `GET /me/store/settings`, `POST /me/store/pause`, `POST /me/store/resume`, `POST /stores/{profile_id}/business-phone/start`, `POST /stores/{profile_id}/business-phone/verify`; 🟡 "L'enseigne et le magasin" only in `/setup` (STO-5 routes exist) |
+| Vente (store) | ✅ `PATCH /me/store/settings` (pick-up, own delivery); delay, rules, ready replies in "Ma boutique › Réglages" (slice 9) |
 | Mes tickets + the ticket window | ✅ window (7b) and page: `GET /me/tickets`, `GET /me/tickets/{ticket_id}`, `POST /me/tickets/{ticket_id}/messages` |
 | Aide | ✅ `GET /ai/help/topics`, `POST /ai/assistant` |
 
@@ -309,7 +309,7 @@ the first proposal.
 | STO-3 | ✅ (2026-10-03) Guards for stores born here: name not like a verified store, one per phone number, 5 open orders until 3 finished (settings) | S | STO-2 | signup, order |
 | STO-4 | ✅ (2026-10-03) One gate `has_verified_store` in front of every store action; the API says what is locked | S | STO-1 | start, all store screens |
 | STO-5 | ✅ (2026-10-03) (pins come with CAT) One store-details resource: type (`store_types`), shop hashtags (≤ 5), real shop (address, governorate, hours per day, Maps link, history), bio, description, logo, cover, layout, tint, pinned products / post, FAQ, structured return policy | M | UPL-1 | start, settings, store, home (Marché strip) |
-| STO-6 | 🟡 (2026-10-03) set-up state, open done; first product (step 4) done 2026-10-05; pause / close / SMS for sensitive actions later — Set-up state (identity, delivery, returns, first product) and store state (in preparation / open / paused / closed, 30 days to reopen); sensitive actions need an SMS code | M | STO-5, DLV-2, CAT-2 | start, settings, store |
+| STO-6 | ✅ (2026-10-06: pause / close with an SMS code / reopen done in section 8b-2) (2026-10-03) set-up state, open done; first product (step 4) done 2026-10-05; pause / close / SMS for sensitive actions later — Set-up state (identity, delivery, returns, first product) and store state (in preparation / open / paused / closed, 30 days to reopen); sensitive actions need an SMS code | M | STO-5, DLV-2, CAT-2 | start, settings, store |
 | STO-7 | ✅ (2026-10-03) Ownership screenshot by real upload; coded sign-up copy "Importez…" (fr / ar / en) with the upload in place | S | UPL-1 | signup, start |
 | STO-8 | "Remplir depuis ma page": prefill from the page snapshot (**ASK**) | S | — | start |
 | STO-9 | ✅ (2026-10-03) A store born here adds a page later and becomes `social` (reuse the ownership challenge) | S | STO-1 | settings |
@@ -334,7 +334,7 @@ the first proposal.
 | DLV-1 | ✅ (2026-10-03) (the buyer's default governorate comes with ORD) The 24 governorates (region, names fr / ar / en, map position); the buyer's default governorate | S | — | many |
 | DLV-2 | ✅ (2026-10-03) (parcel-size supplements come with DLV-4) Store delivery zones (served, fee, delay), parcel-size supplements, own delivery and pickup; a delivery quote (store × governorate) | M | DLV-1 | start, dashboard, store, home, order |
 | DLV-3 | 🟡 (2026-10-05) typed tracking done; carrier connectors dropped by the user (decisions 2026-09-29) — The store's carrier account (encrypted key, test), one connector interface + adapters; typed tracking as the fallback; tracking events pulled by a job (**ASK**: a demo adapter for ColisExpress?) | L | ORD-3 | orders, dashboard |
-| DLV-4 | Carrier money (paid back per parcel), returns "came back" (stock restored) | M | ORD-3 | dashboard |
+| DLV-4 | ✅ (2026-10-06) the money with each carrier ("payé" per parcel), returns "le colis est revenu"; nothing passes through TrustLinkTN — Carrier money (paid back per parcel), returns "came back" (stock restored) | M | ORD-3 | dashboard |
 
 ### I · Basket, ordering, Mes commandes (ORD) — D: "The ordering steps", "The basket…", "Missing the delivery…", "Orders…"
 | Id | What | Size | Needs | Screens |
@@ -382,8 +382,8 @@ the first proposal.
 | ACC-4 | ✅ (2026-10-05) groups as data, `notify_user` and the WhatsApp / e-mail senders honour them, quiet hours hold WhatsApp / e-mail — Notification preferences (event × channel, quiet hours; disputes always in-app); seller events; morning summary | M | — | settings |
 | ACC-5 | ✅ (2026-10-05) a second phone per address; the ordering page's prefill from the default address later — Saved addresses, second phone, default note and governorate | S | DLV-1 | settings, order |
 | ACC-6 | ✅ (2026-10-05) Sessions: list, revoke one, revoke others; alert on a new sign-in | S | — | settings |
-| ACC-7 | Hidden accounts, data export (job + file), account deletion (14 days, disputes kept without the name) | M | — | settings |
-| ACC-8 | Store settings: pause / close, preparation delay, automatic rules, WhatsApp alerts, weekly summary | M | STO-6 | settings, dashboard |
+| ACC-7 | ✅ (2026-10-06) hides change only what she reads (feed, comments, search, product questions, the bell); the export is one zip of JSON built by a job, a link for 72 h; deletion after 14 days, a sign-in cancels it, disputes stay without her name; a deleted account's number cannot sign up again (409, a moderator frees it later) — Hidden accounts, data export (job + file), account deletion (14 days, disputes kept without the name) | M | — | settings |
+| ACC-8 | ✅ (2026-10-06) the settings page's part: pause / resume, close with an SMS code and the typed name, reopen within 30 days, the number without a click, public questions, pick-up and own delivery (delivery modes), the morning summary at 8 h; the preparation delay, automatic rules and ready replies stay in "Ma boutique › Réglages" (slice 9, existing routes) — Store settings: pause / close, preparation delay, automatic rules, WhatsApp alerts, weekly summary | M | STO-6 | settings, dashboard |
 
 ### N · Tickets (TKT)
 | Id | What | Size | Needs | Screens |
@@ -402,15 +402,15 @@ the first proposal.
 ### P · Dashboard numbers (DSH) — D: "Store dashboard v2", "Dashboard → Analyse → Audience"
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| DSH-1 | Queue of the day: everything that waits, sorted by deadline, each with its action | M | ORD-3, MSG-2, REV-1 | dashboard |
-| DSH-2 | Command-bar search (orders, products) | S | CAT-2, ORD-2 | dashboard |
+| DSH-1 | ✅ (2026-10-06) eight kinds of task on a time ruler (before tonight / tomorrow night / when you can), Tunis time; no "plus tard" yet — Queue of the day: everything that waits, sorted by deadline, each with its action | M | ORD-3, MSG-2, REV-1 | dashboard |
+| DSH-2 | ✅ (2026-10-06) an order by its reference, a product by name or hashtag; a number searches nothing — Command-bar search (orders, products) | S | CAT-2, ORD-2 | dashboard |
 | DSH-3 | Messages tab data (order messages, questions, comments, reviews) | S | MSG, CAT-8, REV-1 | dashboard |
-| DSH-4 | Analysis: orders per day / hour, refused and returned by city and reason, views → orders, "comme sur la photo" per product, carrier figures, previous period | M | ORD-3, DSH-5 | dashboard |
-| DSH-5 | Audience: view events (place, governorate, hour), daily aggregates by job, per-post numbers, interactions; a cell under 5 people hidden | M | CAT-2 | dashboard |
-| DSH-6 | Market: close products (pgvector name + photo), price position from N stores, searches without result, sold-out sizes, saves per category; alert when a close product goes under my price | M | CAT-6 | dashboard, saved |
-| DSH-7 | Watch: follow a store's product events, "close to mine", alert settings | S | CAT-5 | dashboard |
-| DSH-8 | Stock reception (several quantities, waiting list told), 14-day forecast | S | CAT-9 | dashboard |
-| DSH-9 | Reputation tab: state month by month, facts shown | S | SPG-2 | dashboard |
+| DSH-4 | ✅ (2026-10-06) the four answers, orders per day against the period before, the hours — Analysis: orders per day / hour, refused and returned by city and reason, views → orders, "comme sur la photo" per product, carrier figures, previous period | M | ORD-3, DSH-5 | dashboard |
+| DSH-5 | ✅ (2026-10-06) who-less views (a keyed hash, counted once per person and place), cells under 5 people shown as "moins de 5"; no daily aggregate job (live counts) — Audience: view events (place, governorate, hour), daily aggregates by job, per-post numbers, interactions; a cell under 5 people hidden | M | CAT-2 | dashboard |
+| DSH-6 | ✅ (2026-10-06) close products = other open stores, same category, similar names (no embeddings); searches logged without account or device — Market: close products (pgvector name + photo), price position from N stores, searches without result, sold-out sizes, saves per category; alert when a close product goes under my price | M | CAT-6 | dashboard, saved |
+| DSH-7 | ✅ (2026-10-06) the follows of the owner, product events of the last 30 days, "proche d'un de vos produits" — Watch: follow a store's product events, "close to mine", alert settings | S | CAT-5 | dashboard |
+| DSH-8 | ✅ (2026-10-06) reception of several cells at once (the waiting list is told), sales of 14 days, days left, releases — Stock reception (several quantities, waiting list told), 14-day forecast | S | CAT-9 | dashboard |
+| DSH-9 | ✅ (2026-10-06) six months of facts, the same facts record as the public page, never a score — Reputation tab: state month by month, facts shown | S | SPG-2 | dashboard |
 
 ### Q · Vérifier extras (VER) — D: "Signed-in screens design" (Vérifier page)
 | Id | What | Size | Needs | Screens |
