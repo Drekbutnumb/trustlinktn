@@ -58,6 +58,11 @@
         "k": "Prix à suivre",
         "dt": "DT",
         "yours": "le vôtre le plus proche :"
+      },
+      "layoutAria": "Affichage",
+      "layout": {
+        "grid": "Grille",
+        "list": "Liste"
       }
     }
   },
@@ -120,6 +125,11 @@
         "k": "أسعار للمتابعة",
         "dt": "د.ت",
         "yours": "الأقرب من منتجاتك:"
+      },
+      "layoutAria": "العرض",
+      "layout": {
+        "grid": "شبكة",
+        "list": "قائمة"
       }
     }
   },
@@ -182,6 +192,11 @@
         "k": "Prices to watch",
         "dt": "DT",
         "yours": "your nearest:"
+      },
+      "layoutAria": "Layout",
+      "layout": {
+        "grid": "Grid",
+        "list": "List"
       }
     }
   }

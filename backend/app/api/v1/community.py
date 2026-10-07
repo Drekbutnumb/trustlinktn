@@ -584,7 +584,8 @@ async def create_post(body: PostIn, user: CurrentUser, svc: Posts, pres: Pres) -
 
     Errors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409
     community_archived`, `not_a_category_community` (a store's product, a help community),
-    `already_shared` (+ `post_id`), `403 store_required`, `not_your_store`, `not_a_party`,
+    `already_shared` (+ `post_id`), `media_in_use` (a picture that is on a review),
+    `403 store_required`, `not_your_store`, `not_a_party`,
     `posting_paused` (+ `until`), `422 phone_number_not_allowed` / `accusation_not_allowed`
     (+ `suggest`: `file_claim` | `remove_phone`, `field`, `spans`, `label_words`),
     `invalid_kind`, `invalid_title`, `body_too_long`, `price_not_allowed`, `too_many_media`,
@@ -833,7 +834,8 @@ async def create_comment(
     never suggested.
 
     Errors: `404 post_not_found`, `comment_not_found` (parent), `409
-    community_archived`, `403 not_your_store`, `posting_paused`, `422
+    community_archived`, `media_in_use` (a picture that is on a review), `403 not_your_store`,
+    `posting_paused`, `422
     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,
     `spans`, `label_words`), `thread_too_deep`, `invalid_body`, `too_many_media`,
     `too_many_files`, `file_not_allowed`, `media_invalid`, `media_flagged` (+ `media_ids`);

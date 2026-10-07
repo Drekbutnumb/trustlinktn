@@ -246,7 +246,12 @@
         "title": "Messages avec {name}",
         "kept": "gardés comme preuve si un litige s'ouvre",
         "text": "La conversation de cette commande est dans Messages, avec ses étapes. Pas de paiement à l'avance, pas de numéro.",
-        "write": "Écrire un message"
+        "write": "Écrire un message",
+        "me": "Vous",
+        "them": "L'autre partie",
+        "meShort": "V",
+        "themShort": "↔",
+        "removed": "message retiré par un modérateur"
       },
       "back": {
         "unreachable": "injoignable",
@@ -537,7 +542,12 @@
         "title": "الرسائل مع {name}",
         "kept": "محفوظة كدليل إن فُتح نزاع",
         "text": "محادثة هذا الطلب في الرسائل، مع مراحله. لا دفع مسبق ولا أرقام.",
-        "write": "كتابة رسالة"
+        "write": "كتابة رسالة",
+        "me": "أنت",
+        "them": "الطرف الآخر",
+        "meShort": "أ",
+        "themShort": "↔",
+        "removed": "رسالة أزالها مشرف"
       },
       "back": {
         "unreachable": "لا يُجيب",
@@ -828,7 +838,12 @@
         "title": "Messages with {name}",
         "kept": "kept as proof if a dispute opens",
         "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
-        "write": "Write a message"
+        "write": "Write a message",
+        "me": "You",
+        "them": "The other side",
+        "meShort": "Y",
+        "themShort": "↔",
+        "removed": "message removed by a moderator"
       },
       "back": {
         "unreachable": "unreachable",

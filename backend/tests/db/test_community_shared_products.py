@@ -7,11 +7,13 @@ its product."""
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import select, update
 
 from app.models.catalogue import Product, ProductVariant
+from app.models.commerce import Order, OrderLine
 from app.models.community import Community, Post
 from app.models.stores import StoreDetails
 from app.models.system import Setting
@@ -376,3 +378,81 @@ async def test_an_admin_ties_a_community_to_a_category(api, session, world):
     assert r.status_code == 403
     community = await session.scalar(select(Community).where(Community.slug == "avant-achat"))
     assert community is not None
+
+
+# ---------- "achat vérifié": computed from the writer's finished order ----------
+
+
+async def order_of(session, world: World, status: str, *, product: Product | None = None) -> Order:
+    """A Marché order of the world's buyer with one line of the product, in this state."""
+    product = product or world.robe
+    order = Order(
+        reference=f"ORD-{uuid.uuid4().hex[:6].upper()}",
+        store_profile_id=world.shop.profile.id,
+        seller_user_id=world.shop.user_id,
+        buyer_identifier_id=await session.scalar(
+            select(User.phone_identifier_id).where(User.id == world.buyer_id)
+        ),
+        buyer_user_id=world.buyer_id,
+        buyer_confirmed_at=datetime.now(UTC),
+        items=[],
+        total=Decimal("89.000"),
+        confirm_token=uuid.uuid4().hex[:24],
+        source="market",
+        status=status,
+    )
+    session.add(order)
+    await session.flush()
+    session.add(
+        OrderLine(
+            order_id=order.id,
+            product_id=product.id,
+            options={},
+            name=product.name,
+            unit_price=Decimal("89.000"),
+            quantity=1,
+        )
+    )
+    await session.commit()
+    return order
+
+
+async def verified(api, post_id: str, headers=None) -> bool:
+    r = await api.get(f"{API}/posts/{post_id}", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()["shared_product"]["verified_purchase"]
+
+
+async def test_a_finished_order_of_the_writer_makes_it_a_verified_purchase(api, session, world):
+    post = (await share(api, world.buyer, world.robe, card="mini")).json()
+    assert await verified(api, post["id"]) is False  # she never ordered it
+    other = await make_product(
+        session, world.shop.profile.id, world.shop.user_id, name="Chemise blanche"
+    )
+    await order_of(session, world, "delivered", product=other)
+    assert await verified(api, post["id"]) is False  # another product of the store does not count
+    # an order that is not finished, or that did not stay with her, is not a purchase
+    for status in ("pending_confirmation", "confirmed", "shipped", "cancelled", "returned"):
+        await order_of(session, world, status)
+        assert await verified(api, post["id"]) is False, status
+    await order_of(session, world, "delivered")
+    assert await verified(api, post["id"]) is True
+    # the feed and the post page say the same, to anyone (a yes or no: no order, no date)
+    feed = (await api.get(f"{API}/feed", params={"community": "fashion", "tab": "latest"})).json()
+    assert [i["shared_product"]["verified_purchase"] for i in feed["items"]] == [True]
+    assert await verified(api, post["id"], world.admin) is True
+
+
+async def test_only_the_writer_s_own_order_counts_and_a_store_never_has_the_mark(
+    api, session, world
+):
+    await order_of(session, world, "delivered")
+    # somebody else who shares the same product has no order of her own
+    mine = (await share(api, world.buyer, world.robe)).json()
+    theirs = (await share(api, world.admin, world.robe, community="beauty")).json()
+    assert await verified(api, mine["id"]) is True
+    assert await verified(api, theirs["id"]) is False
+    # the store sharing its own product does not buy from itself
+    own = (await share(api, world.shop.headers, world.robe)).json()
+    assert own["author"]["kind"] == "store"
+    assert await verified(api, own["id"]) is False

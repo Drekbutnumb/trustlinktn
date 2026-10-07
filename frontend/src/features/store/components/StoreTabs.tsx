@@ -19,7 +19,7 @@ import {
   type StoreProducts,
   markUseful,
 } from "../api";
-import { SORTS, type Sort, type Tab } from "../data";
+import { REVIEW_FILTERS, REVIEW_SORTS, SORTS, type Sort, type Tab } from "../data";
 import { label, outOfTen } from "../rules";
 import { ProductCard } from "./ProductCard";
 
@@ -237,14 +237,17 @@ function Posts({ profileId, owner }: { profileId: string; owner: boolean }) {
 function Buyers({ slug }: { slug: string }) {
   const t = useTranslations("store.buyers");
   const [data, setData] = useState<Any | null>(null);
+  const [filter, setFilter] = useState<(typeof REVIEW_FILTERS)[number]>("all");
+  const [sort, setSort] = useState<(typeof REVIEW_SORTS)[number]>("newest");
   useEffect(() => {
     const c = new AbortController();
-    storeReviews(slug, c.signal).then(
+    storeReviews(slug, c.signal, { filter, sort }).then(
       (r) => setData(r as Any),
       () => setData({}),
     );
     return () => c.abort();
-  }, [slug]);
+  }, [slug, filter, sort]);
+  const counts = obj(obj(data?.summary).counts);
   const summary = obj(data?.summary);
   const pictured = obj(summary.as_pictured);
   const went = obj(summary.how_it_went);
@@ -274,12 +277,46 @@ function Buyers({ slug }: { slug: string }) {
           <span className="text-[12px] text-muted">{t("howItWentSub")}</span>
         </div>
       </div>
+      <div className="flex flex-wrap items-center gap-2" data-testid="review-filters">
+        {REVIEW_FILTERS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={filter === k}
+            onClick={() => setFilter(k)}
+            className={chip(filter === k)}
+          >
+            {t(`filters.${k}`)}{" "}
+            <span className="font-mono text-[10.5px] opacity-70">{num(counts[k])}</span>
+          </button>
+        ))}
+        <span className="flex-1" />
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as (typeof REVIEW_SORTS)[number])}
+          aria-label={t("sortAria")}
+          className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
+        >
+          {REVIEW_SORTS.map((k) => (
+            <option key={k} value={k}>
+              {t(`sorts.${k}`)}
+            </option>
+          ))}
+        </select>
+      </div>
       {data && !items.length ? <Empty text={t("none")} /> : null}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {items.map((r) => (
           <li key={str(r.id)} className="rounded-xl border border-line bg-panel p-4">
             <div className="flex items-center gap-2">
-              <strong className="flex-1 text-[14px]">@{str(obj(r.author).nickname)}</strong>
+              <strong className="text-[14px]">@{str(obj(r.author).nickname)}</strong>
+              {str(obj(r.product).name) ? (
+                <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted">
+                  · {str(obj(r.product).name)}
+                </span>
+              ) : (
+                <span className="flex-1" />
+              )}
               <span className="rounded-sm border border-green px-1.5 font-mono text-[10px] font-bold tracking-[0.08em] text-green uppercase">
                 {t("verifiedPurchase")}
               </span>

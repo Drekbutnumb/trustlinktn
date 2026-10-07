@@ -352,7 +352,7 @@ def duration_label(seconds: float | None) -> str | None:
     """42.4 -> "0:42", 3725 -> "1:02:05"."""
     if seconds is None:
         return None
-    total = round(seconds)
+    total = int(seconds + 0.5)  # half up (round() would make 2.5 s "0:02")
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"

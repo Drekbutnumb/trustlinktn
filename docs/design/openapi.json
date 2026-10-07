@@ -4064,7 +4064,7 @@
      "moderation: evidence"
     ],
     "summary": "Open evidence to review",
-    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy.\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
+    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
     "operationId": "getEvidenceReview",
     "security": [
      {
@@ -4297,6 +4297,94 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/RedactionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/moderation/evidence/{evidence_id}/keyframes/{index}/faces/{face_id}/decision": {
+   "post": {
+    "tags": [
+     "moderation: evidence"
+    ],
+    "summary": "Confirm or reject a face on a video frame",
+    "description": "Moderator or admin (not a party). Decides a face the detector suggested on a still frame\nof a video (`keyframes[].faces[]` of the evidence review): confirmed = a face is there,\nrejected = it is not. A decision records your look: nothing is applied to the video and\nnothing is published by it. Returns the face.\n\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no such video, frame\nor face).",
+    "operationId": "decideKeyframeFace",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "evidence_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Evidence Id"
+      }
+     },
+     {
+      "name": "index",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Index"
+      }
+     },
+     {
+      "name": "face_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Face Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeyframeFaceDecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KeyframeFaceOut"
         }
        }
       }
@@ -6367,7 +6455,7 @@
      "my products"
     ],
     "summary": "Add a photo",
-    "description": "Attaches a picture of mine (uploaded with `POST /media/uploads` and completed, not used\nanywhere yet) as the last photo. It joins the image index as the store's photo: when another\nstore showed or registered it, the photo carries that fact (never a block).\n\nErrors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),\n`422 too_many_photos`, `409 product_state_invalid` (removed).",
+    "description": "Attaches a picture of mine (uploaded with `POST /media/uploads` and completed, not used\nanywhere yet) as the last photo. It joins the image index as the store's photo: when another\nstore showed or registered it, the photo carries that fact (never a block).\n\nErrors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),\n`422 too_many_photos`, `409 product_state_invalid` (removed), `409 media_in_use` (the picture\nis on a review: a review's photo stays on the review).",
     "operationId": "addMyProductPhoto",
     "security": [
      {
@@ -11413,7 +11501,7 @@
      "market"
     ],
     "summary": "Comment, ask or answer",
-    "description": "Signed-in, active member. A comment, or a question (`kind`), under a product; a reply with\n`parent_id` (a top-level comment of this product; a reply is always a comment, and a reply to\na reply goes under the same comment). The product's own store answers as the store. A reader's\npicture (`media_ids`, sent first with `createMediaUpload` and `completeMediaUpload`; a picture\nwhere a phone number is visible is refused until it is masked). Same text rules as\ncommunities. A store's message that asks to be paid first is flagged (`flags.pay_first`,\n`warning`), never blocked. Tells the product's owner (`product.comment`) or the author of the\ncomment answered (`product.reply`).\n\nErrors: `404 product_not_found`, `comment_not_found` (parent), `422\nphone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),\n`invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,\n`media_flagged` (+ `media_ids`), `file_not_allowed`; `403 posting_paused`, `403\npublic_questions_off` (a question when the store turned public questions off: write to it\nprivately); `429 rate_limited`.",
+    "description": "Signed-in, active member. A comment, or a question (`kind`), under a product; a reply with\n`parent_id` (a top-level comment of this product; a reply is always a comment, and a reply to\na reply goes under the same comment). The product's own store answers as the store. A reader's\npicture (`media_ids`, sent first with `createMediaUpload` and `completeMediaUpload`; a picture\nwhere a phone number is visible is refused until it is masked). Same text rules as\ncommunities. A store's message that asks to be paid first is flagged (`flags.pay_first`,\n`warning`), never blocked. Tells the product's owner (`product.comment`) or the author of the\ncomment answered (`product.reply`).\n\nErrors: `404 product_not_found`, `comment_not_found` (parent), `422\nphone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),\n`invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,\n`media_flagged` (+ `media_ids`), `file_not_allowed`; `409 media_in_use` (a picture that is on\na review); `403 posting_paused`, `403\npublic_questions_off` (a question when the store turned public questions off: write to it\nprivately); `429 rate_limited`.",
     "operationId": "createMarketComment",
     "security": [
      {
@@ -19429,7 +19517,7 @@
      "store page"
     ],
     "summary": "A store's reviews",
-    "description": "Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt\na moderator checked), newest first, with the store's single answer (it can never delete a\nreview). `summary`: \"comme sur la photo\" and how it went (counts of finished orders whose\nanswers are shown) and the ratings' average, spread and \"comme annoncé\" answers. Each review\nshows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,\nphotos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,\n`viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).\n\nErrors: `404 store_not_found`, `422 invalid_cursor`.",
+    "description": "Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt\na moderator checked), with the store's single answer (it can never delete a review).\n`filter` narrows the list: `all`, `photos` (a photo a moderator checked) or `not_as_described`\n(the buyer said \"pas comme annoncé\"); `sort` is `newest` (default) or `useful` (\"Les plus\nutiles\": \"utile\" votes, then newest). `next_cursor` belongs to the sort it came from.\n`summary`: \"comme sur la photo\" and how it went (counts of finished orders whose answers are\nshown), the ratings' average, spread and \"comme annoncé\" answers, and `counts`: how many\nreviews each filter holds, whatever filter is on. Each review shows its author's nickname,\nits `shape` (a review as drawn: stars, comme annoncé, text, photos; or the older four marks,\n`criteria`) and the reviewed `product` (the first line of its order, when the Marché still\nshows it). Photos are the checked ones only; signed in, `viewer_useful` says whether the\nreader marked a review useful (`PUT /reviews/{id}/useful`). \"Utile\" only orders the list: it\nnever touches a tier, a fact or a rating.\n\nErrors: `404 store_not_found`, `422 invalid_cursor`, `invalid_input` (an unknown filter or\nsort).",
     "operationId": "listStoreReviews",
     "security": [
      {
@@ -19491,6 +19579,39 @@
        "title": "Limit"
       },
       "description": "items per page"
+     },
+     {
+      "name": "filter",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "photos",
+        "not_as_described"
+       ],
+       "type": "string",
+       "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")",
+       "default": "all",
+       "title": "Filter"
+      },
+      "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "newest",
+        "useful"
+       ],
+       "type": "string",
+       "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")",
+       "default": "newest",
+       "title": "Sort"
+      },
+      "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")"
      }
     ],
     "responses": {
@@ -20632,8 +20753,48 @@
      "my store"
     ],
     "summary": "My store's reputation",
-    "description": "The verified store owner. Exactly what the public sees: `public` (the evidence-state tier\nand the facts record of its public page), `months` (the last 6 months, oldest first: orders\nreceived and how they went, public disputes published, answered, settled), `disputes` (its\npublic disputes, masked, with the deadline of its turn), `reviews` (its published reviews of\nverified purchases, as buyers wrote them: answered or not) and `cards` (its trust cards). The\nstore can answer a dispute in its thread and a review under it, never edit or hide them. No\nfield is the trust score.\n\nErrors: `404 no_store`, `403 store_not_verified`.",
+    "description": "The verified store owner. Exactly what the public sees: `public` (the evidence-state tier\nand the facts record of its public page), `months` (the last 6 months, oldest first: orders\nreceived and how they went, public disputes published, answered, settled), `disputes` (its\npublic disputes, masked, with the deadline of its turn), `reviews` (its published reviews of\nverified purchases, as buyers wrote them: answered or not; the first `store_reputation_rows_max`\nrows, in the order of `reviews_sort` and narrowed by `reviews_filter`, see `GET\n/me/store/reputation/reviews` for pages), `review_counts` (how many reviews each filter holds)\nand `cards` (its trust cards). The store can answer a dispute in its thread and a review under\nit, never edit or hide them. No field is the trust score.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 invalid_input` (an unknown filter or\nsort).",
     "operationId": "getMyReputation",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "reviews_filter",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "photos",
+        "not_as_described"
+       ],
+       "type": "string",
+       "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")",
+       "default": "all",
+       "title": "Reviews Filter"
+      },
+      "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")"
+     },
+     {
+      "name": "reviews_sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "newest",
+        "useful"
+       ],
+       "type": "string",
+       "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")",
+       "default": "newest",
+       "title": "Reviews Sort"
+      },
+      "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")"
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -20665,12 +20826,128 @@
        }
       }
      }
-    },
+    }
+   }
+  },
+  "/api/v1/me/store/reputation/reviews": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "My store's reviews, filtered and sorted",
+    "description": "The verified store owner. The Avis tab of \"Réputation\": the store's published reviews of\nverified purchases as buyers wrote them (answered or not, the store's one answer shows), a page\nat a time. `filter` is `all`, `photos` (a photo a moderator checked) or `not_as_described`;\n`sort` is `newest` or `useful` (\"Les plus utiles\": \"utile\" votes, then newest);\n`next_cursor` belongs to the sort it came from. `counts` says how many reviews each filter\nholds, whatever filter is on. Each review names its `product` (the first line of its order,\nwhen the Marché still shows it). \"Utile\" only orders the list: it never touches a tier, a\nfact or a rating; the store can answer a review once, never edit or hide it.\n\nErrors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`, `invalid_input` (an\nunknown filter or sort).",
+    "operationId": "listMyReputationReviews",
     "security": [
      {
       "HTTPBearer": []
      }
-    ]
+    ],
+    "parameters": [
+     {
+      "name": "filter",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "photos",
+        "not_as_described"
+       ],
+       "type": "string",
+       "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")",
+       "default": "all",
+       "title": "Filter"
+      },
+      "description": "all (default), photos (with a photo a moderator checked), or not_as_described (\"pas comme annoncé\")"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "newest",
+        "useful"
+       ],
+       "type": "string",
+       "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")",
+       "default": "newest",
+       "title": "Sort"
+      },
+      "description": "newest (default), or useful: most 'utile' votes first, then newest (\"Les plus utiles\")"
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 512
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "next_cursor",
+       "title": "Cursor"
+      },
+      "description": "next_cursor"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 50,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "reviews per page",
+       "title": "Limit"
+      },
+      "description": "reviews per page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReputationReviewsPageOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/market/views": {
@@ -25046,7 +25323,7 @@
      "community"
     ],
     "summary": "Create a post",
-    "description": "Signed-in, active member (store_post kinds: as a verified store you own, via\n`store_profile_id`; the post then shows the store, never you). Pictures: upload\nthem first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids (a\npicture where a phone number is visible must be masked first: `maskMedia`). Text rules:\nno phone numbers, no labels on people (describe facts or file a claim).\n\nKind `shared_dispute` (COM-3): shares a public dispute with `case_number` (and your own\nwords in `body`; `title` may stay empty). Only a party to the dispute can share it (the\nbuyer who filed it, or the reported store / company), always under your own nickname (never\nas a store), once per dispute per community, with no photo of its own: the post shows the\nlive public card of the dispute (`shared_dispute`: masked, the buyer is \"Acheteur\") and\nnothing else. The other side is told (`community.dispute_shared`). A private claim (a\nperson, a buyer, a number, a delivery agent), or one pulled back, can't be shared.\n\nKind `shared_product` (COM-4): shares a published product of the Marché with `product_id` and\nthe shape of its card, `product_card` `big` or `mini` (and your own words in `body`; `title`\nmay stay empty: the product's name is used). Anyone may share one, under their own nickname;\npictures (`media_ids`) are allowed like in any post. The post's card (`shared_product`) is the\nproduct's live Marché card: today's price and stock, `verified_purchase` false until orders\nexist; `available` false once the product is no longer on the Marché. When the poster owns the\nproduct's store, the post is the store's (\"publication de boutique\", shown as the store), only\nin a category community (a community tied to a product category) and at most\n`store_product_posts_per_day` per store per community per day (never a paid boost).\n\nErrors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409\ncommunity_archived`, `not_a_category_community` (a store's product, a help community),\n`already_shared` (+ `post_id`), `403 store_required`, `not_your_store`, `not_a_party`,\n`posting_paused` (+ `until`), `422 phone_number_not_allowed` / `accusation_not_allowed`\n(+ `suggest`: `file_claim` | `remove_phone`, `field`, `spans`, `label_words`),\n`invalid_kind`, `invalid_title`, `body_too_long`, `price_not_allowed`, `too_many_media`,\n`media_invalid`, `media_flagged` (+ `media_ids`), `file_not_allowed`, `case_number_required`,\n`case_number_not_allowed`, `store_not_allowed`, `media_not_allowed` (shared disputes);\n`product_required`, `product_card_required`, `product_not_allowed` (shared products);\n`429 rate_limited` (+ `action`, `window`, `limit`, `retry_after_seconds`),\n`store_product_post_limit` (a store's second product post in a community today).",
+    "description": "Signed-in, active member (store_post kinds: as a verified store you own, via\n`store_profile_id`; the post then shows the store, never you). Pictures: upload\nthem first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids (a\npicture where a phone number is visible must be masked first: `maskMedia`). Text rules:\nno phone numbers, no labels on people (describe facts or file a claim).\n\nKind `shared_dispute` (COM-3): shares a public dispute with `case_number` (and your own\nwords in `body`; `title` may stay empty). Only a party to the dispute can share it (the\nbuyer who filed it, or the reported store / company), always under your own nickname (never\nas a store), once per dispute per community, with no photo of its own: the post shows the\nlive public card of the dispute (`shared_dispute`: masked, the buyer is \"Acheteur\") and\nnothing else. The other side is told (`community.dispute_shared`). A private claim (a\nperson, a buyer, a number, a delivery agent), or one pulled back, can't be shared.\n\nKind `shared_product` (COM-4): shares a published product of the Marché with `product_id` and\nthe shape of its card, `product_card` `big` or `mini` (and your own words in `body`; `title`\nmay stay empty: the product's name is used). Anyone may share one, under their own nickname;\npictures (`media_ids`) are allowed like in any post. The post's card (`shared_product`) is the\nproduct's live Marché card: today's price and stock, `verified_purchase` false until orders\nexist; `available` false once the product is no longer on the Marché. When the poster owns the\nproduct's store, the post is the store's (\"publication de boutique\", shown as the store), only\nin a category community (a community tied to a product category) and at most\n`store_product_posts_per_day` per store per community per day (never a paid boost).\n\nErrors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409\ncommunity_archived`, `not_a_category_community` (a store's product, a help community),\n`already_shared` (+ `post_id`), `media_in_use` (a picture that is on a review),\n`403 store_required`, `not_your_store`, `not_a_party`,\n`posting_paused` (+ `until`), `422 phone_number_not_allowed` / `accusation_not_allowed`\n(+ `suggest`: `file_claim` | `remove_phone`, `field`, `spans`, `label_words`),\n`invalid_kind`, `invalid_title`, `body_too_long`, `price_not_allowed`, `too_many_media`,\n`media_invalid`, `media_flagged` (+ `media_ids`), `file_not_allowed`, `case_number_required`,\n`case_number_not_allowed`, `store_not_allowed`, `media_not_allowed` (shared disputes);\n`product_required`, `product_card_required`, `product_not_allowed` (shared products);\n`429 rate_limited` (+ `action`, `window`, `limit`, `retry_after_seconds`),\n`store_product_post_limit` (a store's second product post in a community today).",
     "operationId": "createPost",
     "requestBody": {
      "content": {
@@ -25439,7 +25716,7 @@
      "community"
     ],
     "summary": "Comment or reply",
-    "description": "Signed-in, active member (optionally as a verified store you own). Comment on a\npost, or reply to a comment (`parent_id`, up to depth 8). Same text rules as\n`createPost`. Notifies the post's author (`community.comment`) or the parent's\nauthor (`community.reply`), the members it names (`community.mention`) and the\nfollowers of the post (`community.followed_reply`), each person once.\n\nAttachments (COM-6): `media_ids` of pictures (at most `limits.media_per_comment`; a picture\nwhere a phone number is visible is refused until it is masked) and of one file (a PDF,\n`limits.files_per_comment`, 5 MB), all sent first with `createMediaUpload` and\n`completeMediaUpload`.\nMentions: store links and `@handle` of a verified store, and `@nickname` of an active\nmember, are kept on the comment (`mentions`, `member_mentions`); typed by the writer,\nnever suggested.\n\nErrors: `404 post_not_found`, `comment_not_found` (parent), `409\ncommunity_archived`, `403 not_your_store`, `posting_paused`, `422\nphone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,\n`spans`, `label_words`), `thread_too_deep`, `invalid_body`, `too_many_media`,\n`too_many_files`, `file_not_allowed`, `media_invalid`, `media_flagged` (+ `media_ids`);\n`429 rate_limited`.",
+    "description": "Signed-in, active member (optionally as a verified store you own). Comment on a\npost, or reply to a comment (`parent_id`, up to depth 8). Same text rules as\n`createPost`. Notifies the post's author (`community.comment`) or the parent's\nauthor (`community.reply`), the members it names (`community.mention`) and the\nfollowers of the post (`community.followed_reply`), each person once.\n\nAttachments (COM-6): `media_ids` of pictures (at most `limits.media_per_comment`; a picture\nwhere a phone number is visible is refused until it is masked) and of one file (a PDF,\n`limits.files_per_comment`, 5 MB), all sent first with `createMediaUpload` and\n`completeMediaUpload`.\nMentions: store links and `@handle` of a verified store, and `@nickname` of an active\nmember, are kept on the comment (`mentions`, `member_mentions`); typed by the writer,\nnever suggested.\n\nErrors: `404 post_not_found`, `comment_not_found` (parent), `409\ncommunity_archived`, `media_in_use` (a picture that is on a review), `403 not_your_store`,\n`posting_paused`, `422\nphone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,\n`spans`, `label_words`), `thread_too_deep`, `invalid_body`, `too_many_media`,\n`too_many_files`, `file_not_allowed`, `media_invalid`, `media_flagged` (+ `media_ids`);\n`429 rate_limited`.",
     "operationId": "createComment",
     "security": [
      {
@@ -44188,6 +44465,17 @@
      "shared_with_other_party": {
       "type": "boolean",
       "title": "Shared With Other Party"
+     },
+     "video": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VideoOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "a video's duration and size once the worker read it (null for any other file, or while it is processing)"
      }
     },
     "type": "object",
@@ -45756,6 +46044,151 @@
      "last_error"
     ],
     "title": "JobOut"
+   },
+   "KeyframeFaceDecisionIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "confirmed",
+       "rejected"
+      ],
+      "title": "Status",
+      "description": "confirmed: a face is there; rejected: it is not a face (the video itself is not changed either way)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "KeyframeFaceDecisionIn"
+   },
+   "KeyframeFaceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "x": {
+      "type": "integer",
+      "title": "X"
+     },
+     "y": {
+      "type": "integer",
+      "title": "Y"
+     },
+     "w": {
+      "type": "integer",
+      "title": "W"
+     },
+     "h": {
+      "type": "integer",
+      "title": "H"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "suggested",
+       "confirmed",
+       "rejected"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "x",
+     "y",
+     "w",
+     "h",
+     "confidence",
+     "status"
+    ],
+    "title": "KeyframeFaceOut",
+    "description": "A face the detector suggests on one still frame of a video: a proposal, in that frame's\npixels (`width` x `height` of the frame). Nothing is applied to the video."
+   },
+   "KeyframeOut": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "frame": {
+      "type": "integer",
+      "title": "Frame",
+      "description": "frame number in the video"
+     },
+     "time_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time Seconds",
+      "description": "where it is in the video; null if unknown"
+     },
+     "time_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time Label",
+      "description": "the same as \"0:42\""
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "the JPEG, a short-lived link (the same access as the original)"
+     },
+     "faces": {
+      "items": {
+       "$ref": "#/components/schemas/KeyframeFaceOut"
+      },
+      "type": "array",
+      "title": "Faces"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "frame",
+     "time_seconds",
+     "time_label",
+     "width",
+     "height",
+     "url",
+     "faces"
+    ],
+    "title": "KeyframeOut",
+    "description": "One still frame of a video evidence (private, derived from the original: staff only)."
    },
    "LabelledRef": {
     "properties": {
@@ -55452,6 +55885,17 @@
       "title": "Replied At",
       "description": "when the store answered"
      },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -55526,6 +55970,7 @@
      "useful_count",
      "viewer_useful",
      "replied_at",
+     "product",
      "id",
      "stars",
      "criteria",
@@ -59872,6 +60317,17 @@
       "title": "Replied At",
       "description": "when the store answered"
      },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -59960,6 +60416,7 @@
      "useful_count",
      "viewer_useful",
      "replied_at",
+     "product",
      "id",
      "store",
      "stars",
@@ -60929,6 +61386,17 @@
       "title": "Replied At",
       "description": "when the store answered"
      },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -60992,6 +61460,7 @@
      "useful_count",
      "viewer_useful",
      "replied_at",
+     "product",
      "id",
      "month",
      "proof_type",
@@ -63533,7 +64002,11 @@
       },
       "type": "array",
       "title": "Reviews",
-      "description": "newest first"
+      "description": "the Avis tab's first rows, in the order of `reviews_sort`, narrowed by `reviews_filter`"
+     },
+     "review_counts": {
+      "$ref": "#/components/schemas/ReviewCountsOut",
+      "description": "how many reviews each filter holds, whatever filter is on"
      },
      "cards": {
       "items": {
@@ -63550,6 +64023,7 @@
      "months",
      "disputes",
      "reviews",
+     "review_counts",
      "cards"
     ],
     "title": "ReputationOut"
@@ -63626,6 +64100,17 @@
       ],
       "title": "Replied At",
       "description": "when the store answered"
+     },
+     "product": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewProductOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public"
      },
      "rating_id": {
       "type": "string",
@@ -63711,6 +64196,7 @@
      "useful_count",
      "viewer_useful",
      "replied_at",
+     "product",
      "rating_id",
      "order_reference",
      "stars",
@@ -63724,6 +64210,41 @@
     ],
     "title": "ReputationReviewOut",
     "description": "A published review of a verified purchase. The store can answer it once, never edit or\nhide it. A text that uses a label word stays hidden, as on the public page. Its shape (a\nreview as drawn, or the older four marks), the checked photos and \"utile\" come from\n`ReviewShapeOut`."
+   },
+   "ReputationReviewsPageOut": {
+    "properties": {
+     "counts": {
+      "$ref": "#/components/schemas/ReviewCountsOut",
+      "description": "how many reviews each filter holds (all, photos, not_as_described), whatever filter is on"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ReputationReviewOut"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "in the order asked (`sort`)"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "counts",
+     "items",
+     "next_cursor"
+    ],
+    "title": "ReputationReviewsPageOut",
+    "description": "A page of the store's reviews, as the Avis tab lists them."
    },
    "RequestEvidenceIn": {
     "properties": {
@@ -63985,6 +64506,33 @@
     ],
     "title": "ReviewAuthorOut"
    },
+   "ReviewCountsOut": {
+    "properties": {
+     "all": {
+      "type": "integer",
+      "title": "All",
+      "description": "every published review"
+     },
+     "photos": {
+      "type": "integer",
+      "title": "Photos",
+      "description": "reviews with at least one photo a moderator checked"
+     },
+     "not_as_described": {
+      "type": "integer",
+      "title": "Not As Described",
+      "description": "reviews where the buyer said \"pas comme annoncé\""
+     }
+    },
+    "type": "object",
+    "required": [
+     "all",
+     "photos",
+     "not_as_described"
+    ],
+    "title": "ReviewCountsOut",
+    "description": "How many published reviews each filter of the Avis tab holds (whatever filter is on)."
+   },
    "ReviewCriteriaOut": {
     "properties": {
      "matches_photos": {
@@ -64208,6 +64756,14 @@
       "type": "array",
       "title": "Reporter Masks",
       "description": "the zones the reporter hid on their own screenshot: the starting point of the masked copy, waiting for your decision (a file with undecided ones is not published)"
+     },
+     "keyframes": {
+      "items": {
+       "$ref": "#/components/schemas/KeyframeOut"
+      },
+      "type": "array",
+      "title": "Keyframes",
+      "description": "a video's still frames with their time and the faces suggested on them (empty for any other file; `evidence.video` has the duration and size)"
      },
      "similar": {
       "items": {
@@ -64513,6 +65069,26 @@
     "title": "ReviewPhotoOut",
     "description": "A photo of a review, as the public sees it: a checked one."
    },
+   "ReviewProductOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "ReviewProductOut",
+    "description": "The product a review is about: the first line of its order, by its public name."
+   },
    "ReviewRatingsOut": {
     "properties": {
      "average": {
@@ -64610,13 +65186,18 @@
      },
      "ratings": {
       "$ref": "#/components/schemas/ReviewRatingsOut"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/ReviewCountsOut",
+      "description": "how many reviews each filter holds (all, photos, not_as_described), whatever filter is on"
      }
     },
     "type": "object",
     "required": [
      "as_pictured",
      "how_it_went",
-     "ratings"
+     "ratings",
+     "counts"
     ],
     "title": "ReviewSummaryOut"
    },
@@ -76330,6 +76911,96 @@
      "expires_at"
     ],
     "title": "VerificationOut"
+   },
+   "VideoOut": {
+    "properties": {
+     "duration_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Seconds",
+      "description": "frames / fps; null when unknown"
+     },
+     "duration_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Label",
+      "description": "the duration as \"0:42\" or \"1:02:05\""
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width",
+      "description": "pixels, as the video is shown"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "fps": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fps"
+     },
+     "frame_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frame Count"
+     },
+     "unreadable": {
+      "type": "boolean",
+      "title": "Unreadable",
+      "description": "true when the file could not be read: the other fields are null and the video is reviewed by a moderator as before"
+     }
+    },
+    "type": "object",
+    "required": [
+     "duration_seconds",
+     "duration_label",
+     "width",
+     "height",
+     "fps",
+     "frame_count",
+     "unreadable"
+    ],
+    "title": "VideoOut",
+    "description": "What was read from a video file (OpenCV, in the worker): shown as\n\"vidéo · 0:42 · 720x1280\". No picture or frame is part of it."
    },
    "ViewOut": {
     "properties": {

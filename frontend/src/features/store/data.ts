@@ -41,3 +41,7 @@ export const SIDE_CARDS: {
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export const PINS_MAX = 5;
+
+/** The Avis tab's filters and sorts (drawing store-desktop), in order. */
+export const REVIEW_FILTERS = ["all", "photos", "not_as_described"] as const;
+export const REVIEW_SORTS = ["newest", "useful"] as const;

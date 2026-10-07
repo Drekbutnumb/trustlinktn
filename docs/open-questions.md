@@ -182,7 +182,17 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   **69** "+ Commande hors Marché" and "Visite guidée" built. **70 / 71** "Vous et votre catégorie" built (under 5
   stores: no median). **73** views folded after 180 days. **76** Chic Store has two finished orders with an answer in
   the demo. **77** the store page and community posts record views too.
-- Still open: 22 (REV-1, keep the 4 criteria?), 55 / 65 (the shop's details and zones are edited in `/setup`,
+- **22** reviews as drawn are built (stars, "comme annoncé", text, photos a moderator checks, "utile"); the older
+  four-criteria ratings stay readable as they are (both shapes live together: say if the old ones should go).
+  **72** also a store-wide default delay in Réglages (the drawn chips): a new product starts with it.
+- **New 9c choices to confirm:** (a) 15 notices that stayed in the app (ticket answered / status, content
+  removed / hidden / restored / report decided, community proposal / animateur, product approved / refused / removed,
+  store verified / refused, data export ready) now also reach people outside it (WhatsApp / e-mail, by their groups);
+  one line in `notification_groups.json` (`bell_only`) puts any of them back in the bell only. (b) A number a moderator
+  frees after an account deletion signs up as a new account, and the reports about that number stay with the number.
+  (c) A video's suggested faces are a record for moderators (a video is never public and cannot be masked); its
+  publish does not wait for them.
+- Still open: 55 / 65 (the shop's details and zones are edited in `/setup`,
   linked from Réglages and Livraison), 68 (no buyer line on the board), the moderator screens (draw first).
 
 ## Words

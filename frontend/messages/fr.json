@@ -4239,7 +4239,8 @@
       "dt": "DT",
       "firstOrder": "Une commande à la fois pour commencer : celle-ci attend la fin de la première.",
       "orderAt": "Commander chez {store}",
-      "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici."
+      "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici.",
+      "gone": "plus en vente"
     },
     "saveSearch": "Enregistrer la recherche",
     "searchSaved": "Recherche enregistrée",
@@ -4710,7 +4711,12 @@
       "title": "Messages avec {name}",
       "kept": "gardés comme preuve si un litige s'ouvre",
       "text": "La conversation de cette commande est dans Messages, avec ses étapes. Pas de paiement à l'avance, pas de numéro.",
-      "write": "Écrire un message"
+      "write": "Écrire un message",
+      "me": "Vous",
+      "them": "L'autre partie",
+      "meShort": "V",
+      "themShort": "↔",
+      "removed": "message retiré par un modérateur"
     },
     "back": {
       "unreachable": "injoignable",
@@ -5018,7 +5024,8 @@
       "onlyNone": "Une conversation : vous et l'autre partie. Personne d'autre ne la lit.",
       "dispute": "Un litige ouvert depuis une commande emporte sa conversation comme preuve.",
       "report": "Un message signalé est lu par un modérateur. Rien d'autre."
-    }
+    },
+    "simpleReading": "lecture simple, sans IA"
   },
   "profile": {
     "title": "Profil",
@@ -5325,7 +5332,17 @@
         "yes": "comme annoncé",
         "no": "pas comme annoncé"
       },
-      "useful": "{n, plural, =0 {Utile} other {Utile · #}}"
+      "useful": "{n, plural, =0 {Utile} other {Utile · #}}",
+      "filters": {
+        "all": "Tous",
+        "photos": "Avec photo",
+        "not_as_described": "Pas tout à fait comme annoncé"
+      },
+      "sorts": {
+        "newest": "Les plus récents",
+        "useful": "Les plus utiles"
+      },
+      "sortAria": "Trier les avis"
     },
     "disputes": {
       "none": "Aucun litige public sur cette boutique."
@@ -5984,6 +6001,11 @@
       "k": "Prix à suivre",
       "dt": "DT",
       "yours": "le vôtre le plus proche :"
+    },
+    "layoutAria": "Affichage",
+    "layout": {
+      "grid": "Grille",
+      "list": "Liste"
     }
   },
   "dashboard": {
@@ -6192,7 +6214,17 @@
         "yes": "comme annoncé",
         "no": "pas comme annoncé"
       },
-      "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}"
+      "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}",
+      "filters": {
+        "all": "Tous",
+        "photos": "Avec photo",
+        "not_as_described": "Pas tout à fait comme annoncé"
+      },
+      "sorts": {
+        "newest": "Les plus récents",
+        "useful": "Les plus utiles"
+      },
+      "sortAria": "Trier les avis"
     },
     "settings": {
       "shop": {

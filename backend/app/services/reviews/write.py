@@ -68,7 +68,7 @@ class ReviewWriter:
             )
         if not ids:
             return []
-        rows = await self.media.attachable(user, ids, limit)
+        rows = await self.media.attachable(user, ids, limit, for_review=True)
         for m in rows:
             if not m.mime.startswith("image/"):
                 raise ValidationFailedError("a review takes pictures only", code="media_invalid")

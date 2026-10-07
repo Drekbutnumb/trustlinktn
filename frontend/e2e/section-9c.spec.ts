@@ -75,20 +75,25 @@ test("a store shares a product in a community: the composer shows its card", asy
   await expect(page).toHaveURL(/\/home\?feed=community&share=/);
   await expect(page.getByTestId("share-preview").getByTestId("shared-product")).toBeVisible();
   await page.getByTestId("share-shape-mini").click();
-  await expect(page.getByTestId("shared-product")).toHaveAttribute("data-shape", "mini");
+  await expect(page.getByTestId("share-preview").getByTestId("shared-product")).toHaveAttribute(
+    "data-shape",
+    "mini",
+  );
 });
 
 test("the Marché has a photo search and, signed in, the stores I follow", async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
   await page.goto("/market");
   await expect(page.getByTestId("market-photo")).toBeVisible();
   await page.getByRole("button", { name: "Suivies" }).click();
   await expect(page.getByTestId("market")).toBeVisible();
-  await expect(page.getByTestId("market-side")).toBeVisible();
+  // the right column is a desktop column (a phone shows the feed only)
+  if (testInfo.project.name === "chromium")
+    await expect(page.getByTestId("market-side")).toBeVisible();
 });
 
 test("Mes litiges lists the disputes I follow", async ({ page, request }) => {
@@ -111,4 +116,39 @@ test("an order shows the store's facts kept by TrustLinkTN", async ({ page, requ
     .getByRole("link", { name: /Ouvrir la commande/ })
     .click();
   await expect(page.locator('[data-testid="store-facts"]:visible')).toContainText("Répond en");
+});
+
+test("questions asked three times become a proposal for the store's FAQ", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/settings?sub=replies");
+  await expect(page.getByTestId("faq-proposals")).toContainText("Questions qui reviennent");
+});
+
+test("the board shows the order taken on Facebook, waiting for the buyer's WhatsApp", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.verifiedStoreOwner);
+  await page.goto("/dashboard/orders");
+  await expect(page.getByTestId("board-col-to_confirm")).toContainText("Facebook");
+  await expect(page.getByTestId("board-whatsapp").first()).toBeVisible();
+});
+
+test("the store page's reviews: as drawn, filtered, with their useful votes", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  await signInAs(page, demo.personas.buyer);
+  await page.goto("/stores/chic-store");
+  await page.getByTestId("store-tab-buyers").click();
+  await expect(page.getByTestId("review-filters")).toBeVisible();
+  await page.getByRole("button", { name: /^Pas tout à fait comme annoncé/ }).click();
+  await expect(page.getByTestId("store-buyers")).toContainText("pas comme annoncé");
+  await expect(page.getByTestId("review-useful").first()).toBeVisible();
 });

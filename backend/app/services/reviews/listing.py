@@ -1,7 +1,7 @@
 """A store's reviews as the Avis tab draws them (build map REV-1, section 9c part I): the filter
 chips (all / with photos / not as described), the sort (newest, or "les plus utiles"), keyset
-paging and the count of each chip. The store page and Réputation › Avis both read through here, so
-the two tabs never disagree.
+paging and the count of each chip. The store page and the store's Réputation tab both read through
+here, so the two never disagree.
 
 - filters: `photos` = at least one photo a moderator checked (a waiting or hidden photo is not
   public, so it does not count); `not_as_described` = the buyer said "pas comme annoncé" (an older
@@ -16,7 +16,7 @@ ratings.
 
 import uuid
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,9 +26,6 @@ from app.core.errors import ValidationFailedError
 from app.models.commerce import StoreRating
 from app.services.community.present import paginate
 from app.services.reviews.shape import has_shown_photo_sql
-
-ReviewFilter = Literal["all", "photos", "not_as_described"]
-ReviewSort = Literal["newest", "useful"]
 
 
 def published(profile_ids: Sequence[uuid.UUID]) -> tuple[Any, ...]:

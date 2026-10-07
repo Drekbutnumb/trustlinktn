@@ -165,16 +165,24 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
-**2026-10-07 — section 9c (what the drawings show and the build had left out) in progress.** Contract:
-`docs/contracts/section-9c-drawn-gaps.md`. Schema by the lead (migrations 0041: product delivery terms, view totals,
-parcel photo, order channels; 0042: reviews as drawn), backend by five Sonnet helpers (A commerce, B numbers, C small
-gaps, D more drawn gaps, E reviews), the screens by the lead: the Commandes board with packing mode and "+ Commande hors
-Marché", the guided tour, "Vous et votre catégorie", products shared in community posts, photo search, "Suivies" and
-the Marché's right column, "Suivis" in Mes litiges, the store's facts on an order, last message on order cards, the
-tracking correction, "Je ne serai pas là", the store's cancel and "Refusé par l'acheteur", FAQ proposals, the
-owner's tiles on the store page. Choices taken: `docs/open-questions.md` "Section 9c". Checkpoint commit 0651813
-(pushed) holds 8b-2, 9a, 9b and 9c so far. **Next:** join C, D, E (regen the client, fix types), the review screens,
-full backend run, `pnpm check`, re-seed + e2e, then the moderator screens (draw first, with the user).
+**2026-10-07 — section 9c (what the drawings show and the build had left out) done, waiting for the user's
+checkpoint.** Contract: `docs/contracts/section-9c-drawn-gaps.md`. Schema by the lead (migrations 0041: product delivery
+terms, view totals, parcel photo, order channels; 0042: reviews as drawn + the evidence kind `conversation_record`),
+backend by nine Sonnet helpers (A commerce, B numbers, C small gaps, D more drawn gaps, E reviews, F older items, G
+the demo, H video evidence, I the Avis tab), the screens by the lead: the Commandes board (five columns, filters, bulk
+bar, packing mode with the parcel photo, "+ Commande hors Marché", "Relancer sur WhatsApp"), the guided tour, "Vous et
+votre catégorie" (and the Marché median on the reply tile), the store-wide default preparation delay, products
+shared in community posts (big / mini), the Marché's photo search, "Suivies" and right column, "Pour vous" and the
+subjects filter, "Suivis" in Mes litiges with who each dispute is about, the store's facts and the thread inside an
+order, last message + unread, the tracking fix, "Je ne serai pas là", the store's cancel and "Refusé par l'acheteur",
+FAQ proposals, reviews as drawn (form, filters, utile) on the store page and Réputation, the owner's tiles and preview,
+"Afficher le numéro", "Retirer tout ce qui n'est plus en vente", the saved page's grid / list. Choices taken:
+`docs/open-questions.md` "Section 9c" (some need the user: notices now going outside the app, a freed number, the
+older ratings). Checks: backend full run 2794 passed + the 2 fixed tests (9 passed in their file), ruff clean;
+`pnpm check` 1597 unit tests, exit 0; e2e on the isolated copy 166 passed, 37 skipped, 3 flaky passed on retry, the 4
+failures were test-side and pass now (27 passed in their files). Visual compare: Commandes board 39 % (data), Marché ›
+Prix 28 %, Réglages 21 %, store page 52 % (the header: cover height fixed after). **Next:** the moderator screens
+(draw first, with the user), the phone versions; open questions 55 / 65 (shop editors in Ma boutique).
 
 **2026-10-06 — section 9b ("Ma boutique": Analyse, Audience, Marché, Veille, Stock, Sorties) done, waiting for the user's
 checkpoint.** Schema by the lead (migration 0040), backend by two Sonnet helpers, the screens by the lead, each compared

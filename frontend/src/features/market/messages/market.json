@@ -193,7 +193,8 @@
         "dt": "DT",
         "firstOrder": "Une commande à la fois pour commencer : celle-ci attend la fin de la première.",
         "orderAt": "Commander chez {store}",
-        "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici."
+        "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici.",
+        "gone": "plus en vente"
       },
       "saveSearch": "Enregistrer la recherche",
       "searchSaved": "Recherche enregistrée",
@@ -409,7 +410,8 @@
         "dt": "د.ت",
         "firstOrder": "طلبية واحدة في كل مرة للبداية: هذه تنتظر نهاية الأولى.",
         "orderAt": "اطلب من {store}",
-        "note": "متجر واحد = طلبية واحدة: لكل متجر زرّه وموزّعه ومجموعه. لا تدفع شيئًا هنا."
+        "note": "متجر واحد = طلبية واحدة: لكل متجر زرّه وموزّعه ومجموعه. لا تدفع شيئًا هنا.",
+        "gone": "لم يعد معروضًا للبيع"
       },
       "saveSearch": "حفظ البحث",
       "searchSaved": "تم حفظ البحث",
@@ -625,7 +627,8 @@
         "dt": "TND",
         "firstOrder": "One order at a time to start with: this one waits for the first to end.",
         "orderAt": "Order from {store}",
-        "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here."
+        "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here.",
+        "gone": "no longer for sale"
       },
       "saveSearch": "Save this search",
       "searchSaved": "Search saved",

@@ -59,6 +59,7 @@ from app.services.evidence import sniff_matches
 from app.services.image_index import ImageIndexService
 from app.services.image_match import cluster_profile_ids, find_matches
 from app.services.ocr import get_ocr_engine, phones_in_text
+from app.services.reviews.in_use import ensure_not_on_a_review
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -378,12 +379,20 @@ class MediaService:
     # ---------- attach ----------
 
     async def attachable(
-        self, user: User, media_ids: Sequence[uuid.UUID], max_count: int, *, max_files: int = 0
+        self,
+        user: User,
+        media_ids: Sequence[uuid.UUID],
+        max_count: int,
+        *,
+        max_files: int = 0,
+        for_review: bool = False,
     ) -> list[Media]:
         """The user's own ready, unattached media, in the given order (validated before
         the post/comment is created). `max_count` pictures and `max_files` files (a PDF; 0 =
         none: posts take none). A picture where the automatic check found a phone number (or
-        what community_media_check_blocks lists) is refused until it is masked."""
+        what community_media_check_blocks lists) is refused until it is masked. A picture that is
+        on a review is `409 media_in_use` (a review's own photos are the caller's check:
+        `for_review`)."""
         ids = list(dict.fromkeys(media_ids))
         if not ids:
             return []
@@ -417,6 +426,8 @@ class MediaService:
                     "upload the pictures first (POST /media/uploads, then complete)",
                     code="media_invalid",
                 )
+        if not for_review:
+            await ensure_not_on_a_review(self.s, ids)
         ordered = [rows[i] for i in ids]
         files = [m for m in ordered if not m.mime.startswith("image/")]
         if files and not max_files:

@@ -37,8 +37,21 @@ export function storeProducts(
 }
 export type StoreProducts = Awaited<ReturnType<typeof storeProducts>>;
 
-export function storeReviews(slug: string, signal?: AbortSignal) {
-  return unwrap(api.GET("/api/v1/public/stores/{slug}/reviews", { params: slugOf(slug), signal }));
+export type ReviewFilter = "all" | "photos" | "not_as_described";
+export type ReviewSort = "newest" | "useful";
+
+/** The store's reviews: all, with a checked photo, or "pas comme annoncé"; newest or most useful. */
+export function storeReviews(
+  slug: string,
+  signal?: AbortSignal,
+  query: { filter?: ReviewFilter; sort?: ReviewSort } = {},
+) {
+  return unwrap(
+    api.GET("/api/v1/public/stores/{slug}/reviews", {
+      params: { ...slugOf(slug), query },
+      signal,
+    }),
+  );
 }
 
 export function storeDisputes(slug: string, signal?: AbortSignal) {

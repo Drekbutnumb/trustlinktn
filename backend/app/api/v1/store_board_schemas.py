@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.api.v1.commerce import CardOut
-from app.api.v1.review_schemas import ReviewShapeOut
+from app.api.v1.review_schemas import ReviewCountsOut, ReviewShapeOut
 from app.api.v1.store_page_schemas import CodeNameOut, FactsRecordOut
 
 # ---------- Livraison ----------
@@ -194,9 +194,26 @@ class ReputationReviewOut(ReviewShapeOut):
     reply_hidden: bool
 
 
+class ReputationReviewsPageOut(BaseModel):
+    """A page of the store's reviews, as the Avis tab lists them."""
+
+    counts: ReviewCountsOut = Field(
+        description="how many reviews each filter holds (all, photos, not_as_described), "
+        "whatever filter is on"
+    )
+    items: list[ReputationReviewOut] = Field(description="in the order asked (`sort`)")
+    next_cursor: str | None
+
+
 class ReputationOut(BaseModel):
     public: ReputationPublicOut
     months: list[ReputationMonthOut] = Field(description="the last months, oldest first")
     disputes: list[ReputationDisputeOut] = Field(description="newest activity first")
-    reviews: list[ReputationReviewOut] = Field(description="newest first")
+    reviews: list[ReputationReviewOut] = Field(
+        description="the Avis tab's first rows, in the order of `reviews_sort`, narrowed by "
+        "`reviews_filter`"
+    )
+    review_counts: ReviewCountsOut = Field(
+        description="how many reviews each filter holds, whatever filter is on"
+    )
     cards: list[CardOut] = Field(description="the store's trust cards, as GET /stores/cards")

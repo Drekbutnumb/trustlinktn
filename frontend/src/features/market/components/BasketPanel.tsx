@@ -100,6 +100,11 @@ export function BasketPanel({
                         </span>
                         <span className="min-w-0 flex-1 text-[12.5px]">
                           <strong className="block truncate text-[13px]">{l.product.name}</strong>
+                          {!l.product.available ? (
+                            <span className="block font-bold text-muted" data-testid="basket-gone">
+                              {t("gone")}
+                            </span>
+                          ) : null}
                           <span
                             className={l.missing_options.length ? "text-warn-text" : "text-muted"}
                           >

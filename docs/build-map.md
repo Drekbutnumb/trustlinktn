@@ -278,7 +278,7 @@ the first proposal.
 | CLM-3 | ✅ (2026-10-05) Masking by the reporter on their own screenshots before sending | M | PUB-3 | claim |
 | CLM-4 | ✅ (2026-10-05) The helper returns the missing facts per field | S | — | claim |
 | CLM-5 | ✅ (2026-10-05) Counters (à vous, en cours, terminés, brouillons), "moved since last visit", mark as seen | S | — | disputes, home |
-| CLM-6 | 🟡 (2026-10-05) the order record (PDF, `order_record` evidence) is attached; the conversation with MSG-1 (section 7b) — A claim opened from an order attaches the order, its conversation and its tracking as evidence | M | ORD-2, MSG-1 | orders, messages |
+| CLM-6 | ✅ (2026-10-07, section 9c) the order's conversation is attached too (`conversation_record` PDF, private) — (2026-10-05) the order record (PDF, `order_record` evidence) is attached; the conversation with MSG-1 (section 7b) — A claim opened from an order attaches the order, its conversation and its tracking as evidence | M | ORD-2, MSG-1 | orders, messages |
 
 ### D · Home (HOME) — D: "Home, Litiges view v3 … v6"
 | Id | What | Size | Needs | Screens |
@@ -343,9 +343,9 @@ the first proposal.
 | ORD-2 | ✅ (2026-10-05) `source` book / market, order lines, stock taken at ordering, delivery choice encrypted, consent + commitment, first-order and missed-delivery rules, native-store limit — Marché order: extend `orders` with a source (`book` / `market`) — **ASK** — order lines, stock reserved, delivery choice (mode, governorate, address, recipient, second phone, note), fee and day, consent record (14-day access), commitment tick; first-order rule; native-store limit | L | ORD-1, STO-3 | order, orders, dashboard |
 | ORD-3 | ✅ (2026-10-05) states as the `order_statuses` lookup (+ declined, not picked up), events, timers in `order_jobs.py` — Order states as a lookup (placed … done, problem, cancelled, refused, returned, not picked up), append-only events, timers as jobs (auto-cancel, auto-received, access end), missed-delivery rule (**ASK** the four rules) | M | ORD-2 | order, orders, dashboard |
 | ORD-4 | ✅ (2026-10-05) Buyer actions: cancel before confirmation, "comme sur la photo" yes / no + photo, contest returned / not picked up | S | ORD-3 | orders |
-| ORD-5 | 🟡 (2026-10-05) confirm / decline with a reason code, typed tracking, delivered, returned, not picked up, private note, packing list, bulk confirm done; labels and the photo before shipping later — Store actions: confirm / refuse in time, ship (carrier or typed tracking), private note, photo before shipping (private evidence), packing list, labels, bulk confirm | M | ORD-3 | dashboard, orders |
+| ORD-5 | ✅ (2026-10-07, section 9c) store cancel with a reason, "Refusé par l'acheteur", the parcel photo before shipping, labels without phone or address, tracking correction — (2026-10-05) confirm / decline with a reason code, typed tracking, delivered, returned, not picked up, private note, packing list, bulk confirm done; labels and the photo before shipping later — Store actions: confirm / refuse in time, ship (carrier or typed tracking), private note, photo before shipping (private evidence), packing list, labels, bulk confirm | M | ORD-3 | dashboard, orders |
 | ORD-6 | ✅ (2026-10-05) Buyer contact inside a confirmed order: decrypted for that store, each display logged and shown to the buyer | S | ORD-2 | messages, orders, dashboard |
-| ORD-7 | 🟡 (2026-10-05) lists, groups, counts, expected day, last event, search done; last message + unread with MSG-2 (section 7b) — Order lists (buyer and store): grouped by waiting / on the way / closed, last tracking event, last message + unread, expected day, sums, search | S | ORD-3, MSG-2 | orders, home, dashboard |
+| ORD-7 | ✅ (2026-10-07, section 9c) last message + unread on order lists, the Commandes board — (2026-10-05) lists, groups, counts, expected day, last event, search done; last message + unread with MSG-2 (section 7b) — Order lists (buyer and store): grouped by waiting / on the way / closed, last tracking event, last message + unread, expected day, sums, search | S | ORD-3, MSG-2 | orders, home, dashboard |
 
 ### J · Conversations (MSG) — D: "The Messages page…"
 | Id | What | Size | Needs | Screens |
@@ -354,13 +354,13 @@ the first proposal.
 | MSG-2 | ✅ (2026-10-05) My conversations: filters, search, unread; the rail counter | S | MSG-1 | messages, frame |
 | MSG-3 | ✅ (2026-10-05) Server guards: label words refused, numbers masked, "pay first" flag | S | MSG-1 | messages |
 | MSG-4 | ✅ (2026-10-05) The order's events merged into its conversation | S | MSG-1, ORD-3 | messages |
-| MSG-5 | 🟡 (2026-10-05) translate, report → ticket, closing after 7 days, ready replies done; AI draft in a conversation and the FAQ proposal later — Translate, report → ticket, closing N days after the order (setting 7), ready replies with variables, AI draft, repeated question → FAQ proposal | M | MSG-1, TKT-1 | messages, dashboard |
+| MSG-5 | ✅ (2026-10-07, section 9c) FAQ proposals from questions asked 3 times, translate falls back to the plain Derja reading; AI draft still later — (2026-10-05) translate, report → ticket, closing after 7 days, ready replies done; AI draft in a conversation and the FAQ proposal later — Translate, report → ticket, closing N days after the order (setting 7), ready replies with variables, AI draft, repeated question → FAQ proposal | M | MSG-1, TKT-1 | messages, dashboard |
 | MSG-6 | ✅ (2026-10-05) `reply_hours` in the conversation's store facts; the store page uses it with slice 8 — The store's reply-time fact from conversations | S | MSG-1 | store, verify |
 
 ### K · Reviews and "how it went" (REV)
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
-| REV-1 | Reviews as drawn: stars + "comme annoncé" + text + photos after a finished order, one store answer, useful votes, no deletion (today: 4 criteria via `POST /ratings`) — **ASK** keep the criteria? | M | ORD-3 | store, dashboard, orders |
+| REV-1 | ✅ (2026-10-07, section 9c) reviews as drawn (stars, comme annoncé, text, photos a moderator checks, utile, filters); the older four-criteria ratings stay — Reviews as drawn: stars + "comme annoncé" + text + photos after a finished order, one store answer, useful votes, no deletion (today: 4 criteria via `POST /ratings`) — **ASK** keep the criteria? | M | ORD-3 | store, dashboard, orders |
 | REV-2 | ✅ (2026-10-05) How it went on both sides: hidden until both answered or 7 days, automatic "went well" by job, a problem opens the report flow | S | ORD-3 | orders, store, profile |
 
 ### L · Store page and facts record (SPG) — D: "The store page" (both passes)
@@ -371,7 +371,7 @@ the first proposal.
 | SPG-3 | ✅ (2026-10-05) Public followers count; "notify me of new products" | S | — | store |
 | SPG-4 | ✅ (2026-10-05) "Vous et cette boutique" (my own orders and disputes with it, private) | S | ORD-2 | store |
 | SPG-5 | ✅ (2026-10-05) Product timeline by period; search inside a store | S | CAT-5 | store |
-| SPG-6 | 🟡 (2026-10-05) owner's numbers per post and `GET /me/store/post-targets` done; the composer on the page later (posts are written in Communautés) — Store posts from its page (category communities only), per-post numbers for the owner | S | COM-4 | store |
+| SPG-6 | ✅ (2026-10-07, section 9c) the owner's "Publier depuis votre page" and "Ajouter un produit", products shared in posts as big / mini cards — (2026-10-05) owner's numbers per post and `GET /me/store/post-targets` done; the composer on the page later (posts are written in Communautés) — Store posts from its page (category communities only), per-post numbers for the owner | S | COM-4 | store |
 
 ### M · Account (ACC) — D: "The buyer profile", "Account menu, tickets…, settings", "Settings, second pass"
 | Id | What | Size | Needs | Screens |
@@ -430,7 +430,7 @@ the first proposal.
 | Id | What | Size | Needs | Screens |
 |---|---|---|---|---|
 | NTF-1 | ✅ (2026-10-03) `GET /me/counters` — one call for the rail counters (disputes to answer, orders, store to-dos; unread messages null until MSG) | S | grows with each slice | frame |
-| NTF-2 | Notification kinds for every new event (orders, messages, saved alerts, tickets, follows, product events) | S each | — | frame |
+| NTF-2 | ✅ (2026-10-07, section 9c) every sent kind declared (a test reads every notify_user call) — Notification kinds for every new event (orders, messages, saved alerts, tickets, follows, product events) | S each | — | frame |
 
 ### T · Moderation of the new things (MOD) — screens not drawn (**ASK**: draw first)
 | Id | What | Needs |

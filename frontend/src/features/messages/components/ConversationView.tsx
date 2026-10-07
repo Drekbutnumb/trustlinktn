@@ -321,11 +321,13 @@ function Bubble({ m, mySide, orderRef }: { m: Message; mySide: string; orderRef:
   const format = useFormatter();
   const { openTicket } = useTicketWindow();
   const mine = m.mine;
-  const [tr, setTr] = useState<{ open: boolean; text: string | null } | null>(null);
+  const [tr, setTr] = useState<{ open: boolean; text: string | null; simple: boolean } | null>(
+    null,
+  );
   const flipTranslation = async () => {
     if (tr) return setTr({ ...tr, open: !tr.open });
-    const text = await translate(m.body ?? "", locale).catch(() => null);
-    setTr({ open: true, text });
+    const out = await translate(m.body ?? "", locale).catch(() => null);
+    setTr({ open: true, text: out?.text ?? null, simple: out?.simple ?? false });
   };
   return (
     <div
@@ -362,6 +364,9 @@ function Bubble({ m, mySide, orderRef }: { m: Message; mySide: string; orderRef:
               {t("translation")}
             </span>
             {tr.text ?? t("noTranslation")}
+            {tr.text && tr.simple ? (
+              <span className="ms-1.5 text-[11px] text-faint">({t("simpleReading")})</span>
+            ) : null}
           </span>
         ) : null}
       </div>

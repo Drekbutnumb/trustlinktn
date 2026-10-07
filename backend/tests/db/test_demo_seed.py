@@ -3,6 +3,7 @@
 Runs Seeder.run on the test DB (not main(), which wipes the dev DB).
 """
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -10,6 +11,7 @@ from sqlalchemy import func, select
 
 from app.core.crypto import get_crypto
 from app.demo.bench import BENCH_CONVERSATIONS, BENCH_PRODUCTS, BENCH_USERS
+from app.demo.drawn_gaps import DRAWN_CONVERSATIONS, DRAWN_POSTS
 from app.demo.market import DEMO_PRODUCTS, DEMO_SHARES, DEMO_TALK
 from app.demo.personas import PERSONAS
 from app.demo.seed import (
@@ -73,6 +75,7 @@ async def test_demo_world_matches_the_script(api, signup, session, redis, test_b
     await _store_market(api, signup, session, seeder)
     await _category_bench(api, signup, session, seeder)
     await _reviews_as_drawn(api, staff, seeder)
+    await _drawn_gaps(api, signup, session, seeder)
 
 
 async def _store(api, url: str) -> dict:
@@ -216,14 +219,13 @@ async def _community_feed(api, seeded):
         "tiktok-shops": "Boutiques TikTok",
     }
     assert all(c["icon"] and c["description"] and c["member_count"] > 0 for c in communities)
-    assert sum(c["post_count"] for c in communities) == len(DEMO_POSTS) + len(DEMO_SHARES)
+    posts = len(DEMO_POSTS) + len(DEMO_SHARES) + DRAWN_POSTS  # + step 38
+    assert sum(c["post_count"] for c in communities) == posts
 
     latest, hot = await _feed(api, "latest"), await _feed(api, "hot")
     top = await _feed(api, "top")
     ids = [p["id"] for p in latest]
-    assert len(ids) == len(DEMO_POSTS) + len(DEMO_SHARES) and sorted(ids) == sorted(
-        p["id"] for p in hot
-    )
+    assert len(ids) == posts and sorted(ids) == sorted(p["id"] for p in hot)
     created = [p["created_at"] for p in latest]
     assert created == sorted(created, reverse=True)  # spread over the last days
     newest = str(seeded.posts["ask_tayara"].id)
@@ -541,7 +543,8 @@ async def _market_world(api, signup, session, seeded):
     assert r.json()["product_category_code"] == "fashion"
     feed = (await api.get("/api/v1/feed", params={"community": "fashion", "tab": "latest"})).json()
     shared = [p for p in feed["items"] if p["kind"] == "shared_product"]
-    assert sorted(p["shared_product"]["shape"] for p in shared) == ["big", "mini"]
+    # Amira's big card, the store's own as a mini card, and (step 38) its new dress as a big card
+    assert sorted(p["shared_product"]["shape"] for p in shared) == ["big", "big", "mini"]
     assert {p["author"]["kind"] for p in shared} == {"user", "store"}
     assert all(p["shared_product"]["card"] for p in shared)
     assert len(DEMO_TALK) >= 5 and len(DEMO_SHARES) == 3
@@ -713,7 +716,7 @@ async def _conversations(api, signup, session, seeder):
     assert any(label.startswith("Step 22") for label, _ in seeder.cheat)
     assert (
         await session.scalar(select(func.count()).select_from(Conversation))
-        == len(TALKS) + BENCH_CONVERSATIONS
+        == len(TALKS) + BENCH_CONVERSATIONS + DRAWN_CONVERSATIONS
     )
     base = "/api/v1/me/conversations"
 
@@ -725,8 +728,13 @@ async def _conversations(api, signup, session, seeder):
     # Amira: an order conversation (one unread: the photo of her parcel) and two answered questions
     amira, _ = await signup("22 510 101")
     page = await listing(amira)
-    assert page["counts"] == {"all": 3, "orders": 1, "questions": 2, "unread": 1, "todo": 0}
-    [order_row] = (await listing(amira, filter="orders"))["items"]
+    # + her shipped order's conversation (step 38: "Je ne serai pas là", her own message)
+    assert page["counts"] == {"all": 4, "orders": 2, "questions": 2, "unread": 1, "todo": 0}
+    [order_row] = [
+        r
+        for r in (await listing(amira, filter="orders"))["items"]
+        if r["other"]["name"] == "Chic Store"
+    ]
     assert order_row["other"]["name"] == "Chic Store" and order_row["unread"] == 1
     assert order_row["about"]["order"]["status"] == "confirmed"
     stream = (await api.get(f"{base}/{order_row['id']}", headers=amira)).json()
@@ -1419,3 +1427,112 @@ async def _reviews_as_drawn(api, staff, seeder):
     queue = (await api.get("/api/v1/moderation/review-photos", headers=staff)).json()
     assert [q["rating_id"] for q in queue] == [bad["id"]]
     assert sum(k.startswith("Step 37") for k, _ in seeder.cheat) >= 3
+
+
+async def _drawn_gaps(api, signup, session, seeder):
+    """Step 38 (section 9c, Part G): Chic Store has one FAQ proposal (three buyers asked the same),
+    Amira's "Pour vous" differs from "Récents" (the disputes about stores she follows, ordered from
+    or saved come first), a store's big card and Amira's mini line ("achat vérifié") sit in
+    communities, Chic's board holds an order taken on Facebook and a parcel photo, and Amira's
+    shipped order has "Je ne serai pas là" with its message."""
+    chic, _ = await signup("98 100 200")
+    amira, _ = await signup("22 510 101")
+
+    # G1: the same question asked by three different buyers, answered by the store each time
+    [proposal] = (await api.get("/api/v1/me/store/faq-proposals", headers=chic)).json()
+    assert set(proposal) == {"key", "question", "asks", "product"}  # no asker anywhere
+    assert (
+        proposal["asks"] == 3 and proposal["question"] == "La robe rayée existe en taille grand ?"
+    )
+    assert proposal["product"]["name"] == "Robe lin rayée, manches courtes"
+    answer = "Oui, elle existe en L : il en reste 2. La taille est élastique, elle s'adapte bien."
+    r = await api.post(
+        f"/api/v1/me/store/faq-proposals/{proposal['key']}/accept",
+        json={"answer": answer},
+        headers=chic,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["faq"][-1]["question"] == proposal["question"]  # one line of the FAQ now
+    assert (await api.get("/api/v1/me/store/faq-proposals", headers=chic)).json() == []
+
+    # G2: the same disputes, in her order: the ones about Chic (she follows it and ordered from it)
+    # come before the fast-tracked claim, ColisExpress and BestDeals, which "Récents" lists first
+    async def disputes(headers, **params):
+        r = await api.get(
+            "/api/v1/public/disputes", params={"limit": 50, **params}, headers=headers
+        )
+        assert r.status_code == 200, r.text
+        return [(i["case_number"], i["respondent"]["name"]) for i in r.json()["items"]]
+
+    recent, for_you = await disputes(amira), await disputes(amira, sort="for_you")
+    assert recent != for_you and sorted(recent) == sorted(for_you)
+    chic_disputes = [c for c, name in for_you if name == "Chic Store"]
+    assert len(chic_disputes) == 2
+    for case, name in for_you:
+        if name in ("montres.sousse.demo", "ColisExpress", "bestdeals.tn.demo"):
+            assert for_you.index((case, name)) > max(
+                for_you.index((c, "Chic Store")) for c in chic_disputes
+            )
+    older = (chic_disputes[1], "Chic Store")  # the settled dispute: below those three in "Récents"
+    assert recent.index(older) > recent.index(
+        next(p for p in recent if p[1] == "montres.sousse.demo")
+    )
+    # signed out, "Pour vous" is the newest order
+    assert await disputes(None, sort="for_you") == await disputes(None)
+
+    # G3: Chic's new dress as a big card (as the store), Amira's earphones as a mini line with
+    # "achat vérifié" (her finished order): the mark is on that card only
+    feed = (await api.get("/api/v1/feed", params={"tab": "latest", "limit": 50})).json()["items"]
+    shared = [p for p in feed if p["kind"] == "shared_product"]
+    by_card = {p["shared_product"]["card"]["name"]: p for p in shared}
+    dress = by_card["Robe lin rayée, manches courtes"]
+    assert dress["author"]["kind"] == "store" and dress["shared_product"]["shape"] == "big"
+    assert dress["community"]["slug"] == "fashion"
+    earphones = by_card["Écouteurs sans fil, boîtier de charge"]
+    assert earphones["author"]["kind"] == "user" and earphones["shared_product"]["shape"] == "mini"
+    assert earphones["community"]["slug"] == "ask-before-you-buy"
+    assert [p["id"] for p in shared if p["shared_product"]["verified_purchase"]] == [
+        earphones["id"]
+    ]
+
+    # G4: Chic's board: the Facebook order waits in "à confirmer" (only the last 3 digits of the
+    # number the store typed), Amira's confirmed order has its parcel photo, private to the store
+    board = (await api.get("/api/v1/me/store/orders/board", headers=chic)).json()
+    columns = {c["key"]: c["items"] for c in board["columns"]}
+    [facebook] = [o for o in columns["to_confirm"] if o["channel"]]
+    assert facebook["source"] == "book" and facebook["channel"]["code"] == "facebook"
+    assert facebook["buyer_phone_tail"] == "701" and facebook["buyer"] is None
+    [packed] = [o for o in columns["to_prepare"] if o["parcel_photo"]]
+    detail = (await api.get(f"/api/v1/me/store/orders/{packed['id']}", headers=chic)).json()
+    photo = detail["parcel_photo"]
+    assert photo["evidence_id"] and photo["taken_at"]
+    view = f"/api/v1/evidence/{photo['evidence_id']}/view"
+    assert (await api.get(view, headers=chic)).status_code == 200
+    assert (await api.get(view, headers=amira)).status_code == 404  # never the buyer's
+    mine = await api.get(f"/api/v1/me/orders/{packed['id']}", headers=amira)
+    assert mine.status_code == 200 and photo["evidence_id"] not in mine.text
+    assert all(not (e["note"] or "").startswith("parcel_photo") for e in mine.json()["history"])
+    parcels = (await api.get("/api/v1/me/store/orders/packing", headers=chic)).json()["parcels"]
+    assert [p["parcel_photo"] is not None for p in parcels].count(True) == 1
+
+    # G5: Amira's shipped order: her event, her message to the store, the store told
+    orders = (await api.get("/api/v1/me/orders", params={"limit": 50}, headers=amira)).json()
+    [shipped] = [o for o in orders if o["status"] == "shipped" and o["last_message"]]
+    assert shipped["last_message"]["mine"] is True
+    assert shipped["last_message"]["preview"].startswith("Je ne serai pas là. Je peux recevoir")
+    from app.models.commerce import OrderEvent
+
+    moved = list(
+        await session.scalars(
+            select(OrderEvent.note).where(
+                OrderEvent.order_id == uuid.UUID(shipped["id"]),
+                OrderEvent.note.startswith("another_day"),
+            )
+        )
+    )  # the buyer's own history shows statuses only: the event is read from the table
+    assert len(moved) == 1 and "jusqu'à jeudi" in moved[0] and '"day": "' in moved[0]
+    boissousse, _ = await signup("92 620 120")
+    bell = (await api.get("/api/v1/me/notifications", headers=boissousse)).json()
+    assert any(n["kind"] == "order.another_day" for n in bell)
+    assert sum(k.startswith("Step 38") for k, _ in seeder.cheat) >= 7
+    assert not [m for m in seeder.mismatches if m.startswith(("FAQ", "Pour vous"))]

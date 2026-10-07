@@ -2115,3 +2115,20 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
   Marché's right column (my questions to stores, seen lately, links to saved things), "Suivis" in Mes litiges, the
   store's facts on an order's "La boutique" card, last message + unread on Mes commandes, correcting a tracking number
   (logged in the order's events), the owner's "Ajouter un produit" and "Publier depuis votre page" on the store page.
+- **Reviews as drawn (REV-1, choice taken):** stars, "comme annoncé", a text and up to 3 photos after a received Marché
+  order (30 days), one store answer, "utile" votes (never on tiers, facts or ratings), filters "Avec photo" / "Pas tout
+  à fait comme annoncé" and "Les plus utiles"; a buyer's photo shows only once a moderator checked it. The older
+  four-criteria ratings stay as they are; the rating fact reads both shapes.
+- **"Achat vérifié" is real now:** a product shared in a post carries it when the writer received that product in a
+  finished Marché order (never for a store sharing its own product).
+- **Video evidence:** OpenCV reads its duration, size and 6 private still frames; faces found on them are suggestions a
+  moderator decides (a record only: a video is never public and is published as-is after a moderator looked at it).
+- **Masking proposals from words:** phone numbers, e-mails, handles and address lines read on a screenshot become
+  suggested boxes with a label; nothing is masked without a moderator.
+- **Every notice is declared:** a test reads every `notify_user` call; 15 notices that stayed in the app now also go
+  outside it by their group (`bell_only` keeps one in the bell).
+- **Smaller ones:** a closed store's products stay in baskets as "plus en vente"; the morning summary counts
+  order-book orders and has its own sentence; demo communities have French names; "Traduire" without a key gives the
+  Derja plain reading; a moderator can free a deleted account's number; the owner previews a store in preparation;
+  "Afficher le numéro" (logged); "Retirer tout ce qui n'est plus en vente"; her own files in "Mes données"; the old
+  e-mail is told of a change; a new sign-in alert passes quiet hours; the order's conversation goes with a claim.

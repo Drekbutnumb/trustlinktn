@@ -151,7 +151,8 @@
         "onlyNone": "Une conversation : vous et l'autre partie. Personne d'autre ne la lit.",
         "dispute": "Un litige ouvert depuis une commande emporte sa conversation comme preuve.",
         "report": "Un message signalé est lu par un modérateur. Rien d'autre."
-      }
+      },
+      "simpleReading": "lecture simple, sans IA"
     }
   },
   "ar": {
@@ -306,7 +307,8 @@
         "onlyNone": "المحادثة: أنت والطرف الآخر. لا أحد غيركما يقرؤها.",
         "dispute": "النزاع المفتوح من طلب يأخذ محادثته كدليل.",
         "report": "الرسالة المُبلّغ عنها يقرؤها مشرف. لا شيء آخر."
-      }
+      },
+      "simpleReading": "قراءة بسيطة، دون ذكاء اصطناعي"
     }
   },
   "en": {
@@ -461,7 +463,8 @@
         "onlyNone": "A conversation: you and the other side. Nobody else reads it.",
         "dispute": "A dispute opened from an order takes its conversation as proof.",
         "report": "A reported message is read by a moderator. Nothing else."
-      }
+      },
+      "simpleReading": "simple reading, no AI"
     }
   }
 }

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from app.core.crypto import get_crypto
 from app.models.claims import Claim, ClaimEntry, Evidence, EvidenceKind
@@ -108,9 +108,13 @@ async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
     r = await claim_from(api, talk, out["id"])
     assert r.status_code == 201, r.text
     files = await opening_files(session, r.json()["id"])
-    # her photo, the order record, and the conversation (the closest kind: a record of a chat)
-    assert sorted(f.kind_code for f in files) == ["chat_screenshot", "item_photo", "order_record"]
-    conversation = next(f for f in files if f.kind_code == "chat_screenshot")
+    # her photo, the order record, and the conversation (its own kind, migration 0042)
+    assert sorted(f.kind_code for f in files) == [
+        "conversation_record",
+        "item_photo",
+        "order_record",
+    ]
+    conversation = next(f for f in files if f.kind_code == "conversation_record")
     assert conversation.mime == "application/pdf" and conversation.status == "uploaded"
     assert conversation.uploader_user_id == talk.user_id  # private evidence in her name
     assert conversation.strength_level == 3 and conversation.captured_in_app is True
@@ -149,7 +153,7 @@ async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
     )
     # the claim's own answer lists the three files
     assert {e["kind"] for e in r.json()["entries"][0]["evidence"]} == {
-        "chat_screenshot",
+        "conversation_record",
         "item_photo",
         "order_record",
     }
@@ -161,17 +165,30 @@ async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
     assert theirs.status_code == 404 and code(theirs) == "not_found"
 
 
-async def test_the_conversation_has_its_own_kind_once_the_lookup_has_it(
+async def test_without_its_own_kind_the_conversation_uses_the_closest_one(
     api, session, talk, monkeypatch
 ):
+    """A database whose lookup lacks `conversation_record` (before migration 0042) files the
+    conversation as the closest kind, a record of a chat."""
     monkeypatch.setattr(order_record, "FPDF", _Plain)
-    session.add(EvidenceKind(code="conversation_record", description="An order's conversation"))
+    await session.execute(delete(EvidenceKind).where(EvidenceKind.code == "conversation_record"))
     await session.commit()
-    out, _ = await talking_order(api, session, talk)
-    r = await claim_from(api, talk, out["id"])
-    assert r.status_code == 201, r.text
-    kinds = sorted(f.kind_code for f in await opening_files(session, r.json()["id"]))
-    assert kinds == ["conversation_record", "item_photo", "order_record"]
+    try:
+        out, _ = await talking_order(api, session, talk)
+        r = await claim_from(api, talk, out["id"])
+        assert r.status_code == 201, r.text
+        kinds = sorted(f.kind_code for f in await opening_files(session, r.json()["id"]))
+        assert kinds == ["chat_screenshot", "item_photo", "order_record"]
+    finally:
+        await session.rollback()
+        session.add(
+            EvidenceKind(
+                code="conversation_record",
+                description="The record of an order's conversation (messages with times and "
+                "sides, tracking, steps), made by TrustLinkTN when a claim is filed from the order",
+            )
+        )
+        await session.commit()
 
 
 async def test_an_order_without_messages_gets_no_conversation_pdf(api, session, talk):

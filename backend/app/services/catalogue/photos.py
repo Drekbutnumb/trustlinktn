@@ -31,6 +31,7 @@ from app.services.catalogue.common import (
 )
 from app.services.community.media import CHECK_KEY, MediaFlaggedError, MediaService, check_state
 from app.services.my_store import require_my_verified_store
+from app.services.reviews.in_use import ensure_not_on_a_review
 from app.services.settings import get_setting
 
 
@@ -71,6 +72,7 @@ class ProductPhotoService:
                 "one thing only",
                 code="media_invalid",
             )
+        await ensure_not_on_a_review(self.s, [media.id])
         blocks = [str(k) for k in await get_setting(self.s, "community_media_check_blocks")]
         if check_state((media.facts or {}).get(CHECK_KEY), blocks) == "flag":
             raise MediaFlaggedError([media.id])

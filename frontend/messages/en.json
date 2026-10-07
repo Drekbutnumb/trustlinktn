@@ -4239,7 +4239,8 @@
       "dt": "TND",
       "firstOrder": "One order at a time to start with: this one waits for the first to end.",
       "orderAt": "Order from {store}",
-      "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here."
+      "note": "One store = one order: each store has its button, its courier and its total. You pay nothing here.",
+      "gone": "no longer for sale"
     },
     "saveSearch": "Save this search",
     "searchSaved": "Search saved",
@@ -4710,7 +4711,12 @@
       "title": "Messages with {name}",
       "kept": "kept as proof if a dispute opens",
       "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
-      "write": "Write a message"
+      "write": "Write a message",
+      "me": "You",
+      "them": "The other side",
+      "meShort": "Y",
+      "themShort": "↔",
+      "removed": "message removed by a moderator"
     },
     "back": {
       "unreachable": "unreachable",
@@ -5018,7 +5024,8 @@
       "onlyNone": "A conversation: you and the other side. Nobody else reads it.",
       "dispute": "A dispute opened from an order takes its conversation as proof.",
       "report": "A reported message is read by a moderator. Nothing else."
-    }
+    },
+    "simpleReading": "simple reading, no AI"
   },
   "profile": {
     "title": "Profile",
@@ -5325,7 +5332,17 @@
         "yes": "as described",
         "no": "not as described"
       },
-      "useful": "{n, plural, =0 {Useful} other {Useful · #}}"
+      "useful": "{n, plural, =0 {Useful} other {Useful · #}}",
+      "filters": {
+        "all": "All",
+        "photos": "With a photo",
+        "not_as_described": "Not quite as described"
+      },
+      "sorts": {
+        "newest": "Newest",
+        "useful": "Most useful"
+      },
+      "sortAria": "Sort the reviews"
     },
     "disputes": {
       "none": "No public dispute about this store."
@@ -5984,6 +6001,11 @@
       "k": "Prices to watch",
       "dt": "DT",
       "yours": "your nearest:"
+    },
+    "layoutAria": "Layout",
+    "layout": {
+      "grid": "Grid",
+      "list": "List"
     }
   },
   "dashboard": {
@@ -6192,7 +6214,17 @@
         "yes": "as described",
         "no": "not as described"
       },
-      "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}"
+      "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}",
+      "filters": {
+        "all": "All",
+        "photos": "With a photo",
+        "not_as_described": "Not quite as described"
+      },
+      "sorts": {
+        "newest": "Newest",
+        "useful": "Most useful"
+      },
+      "sortAria": "Sort the reviews"
     },
     "settings": {
       "shop": {

@@ -18,4 +18,6 @@ DEFAULTS: dict[str, Any] = {
     # DSH-9: months of the reputation ribbon, disputes and reviews listed.
     "store_reputation_months": 6,
     "store_reputation_rows_max": 50,
+    # REV-1: reviews per page of the Avis tab (Réputation); at most 50.
+    "store_reputation_reviews_page_size": 10,
 }

@@ -11,7 +11,14 @@ import { disputeHref, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
-import { getReputation, getStoreSettings, replyToReview, type Reputation } from "../api";
+import {
+  getReputation,
+  getStoreSettings,
+  replyToReview,
+  type Reputation,
+  reputationReviews,
+} from "../api";
+import { REVIEW_FILTERS, REVIEW_SORTS } from "../data";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
@@ -303,9 +310,48 @@ function Disputes({ rep }: { rep: Reputation | null }) {
 
 function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }) {
   const t = useTranslations("dashboard.reputation");
-  const rows = rep?.reviews ?? [];
+  const [filter, setFilter] = useState<(typeof REVIEW_FILTERS)[number]>("all");
+  const [sort, setSort] = useState<(typeof REVIEW_SORTS)[number]>("newest");
+  const [page, setPage] = useState<Awaited<ReturnType<typeof reputationReviews>> | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    reputationReviews({ filter, sort }, c.signal).then(setPage, () => setPage(null));
+    return () => c.abort();
+  }, [filter, sort, rep]);
+  const rows = page?.items ?? rep?.reviews ?? [];
   return (
     <section data-testid="reputation-reviews">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {REVIEW_FILTERS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={filter === k}
+            onClick={() => setFilter(k)}
+            className={
+              filter === k
+                ? "h-8 rounded-full border border-text bg-text px-3 text-[12.5px] font-bold text-bg"
+                : "h-8 rounded-full border border-line bg-transparent px-3 text-[12.5px] font-bold text-text"
+            }
+          >
+            {t(`filters.${k}`)}{" "}
+            <span className="font-mono text-[10.5px] opacity-70">{page?.counts[k] ?? ""}</span>
+          </button>
+        ))}
+        <span className="flex-1" />
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as (typeof REVIEW_SORTS)[number])}
+          aria-label={t("sortAria")}
+          className="h-8 rounded-md border border-line bg-input px-2 text-[12.5px] text-text"
+        >
+          {REVIEW_SORTS.map((k) => (
+            <option key={k} value={k}>
+              {t(`sorts.${k}`)}
+            </option>
+          ))}
+        </select>
+      </div>
       {rep && rows.length === 0 ? (
         <p className="m-0 text-[13.5px] text-muted">{t("noReviews")}</p>
       ) : null}

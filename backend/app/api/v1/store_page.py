@@ -30,6 +30,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request
 from app.api.deps import AppSettings, CurrentUser, DbSession, OptionalUser, RedisDep
 from app.api.v1.community_schemas import get_presenter
 from app.api.v1.public_disputes import CURSOR, DisputePageOut
+from app.api.v1.review_schemas import ReviewFilterQ, ReviewSortQ
 from app.api.v1.store_page_schemas import (
     BusinessPhoneShownOut,
     PostTargetsOut,
@@ -217,16 +218,25 @@ async def list_store_reviews(
     slug: str = SLUG,
     cursor: Annotated[str | None, Query(max_length=200, description="next_cursor")] = None,
     limit: Limit = None,
+    filter_: ReviewFilterQ = "all",
+    sort: ReviewSortQ = "newest",
 ) -> ReviewsPageOut:
     """Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt
-    a moderator checked), newest first, with the store's single answer (it can never delete a
-    review). `summary`: "comme sur la photo" and how it went (counts of finished orders whose
-    answers are shown) and the ratings' average, spread and "comme annoncé" answers. Each review
-    shows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,
-    photos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,
-    `viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).
+    a moderator checked), with the store's single answer (it can never delete a review).
+    `filter` narrows the list: `all`, `photos` (a photo a moderator checked) or `not_as_described`
+    (the buyer said "pas comme annoncé"); `sort` is `newest` (default) or `useful` ("Les plus
+    utiles": "utile" votes, then newest). `next_cursor` belongs to the sort it came from.
+    `summary`: "comme sur la photo" and how it went (counts of finished orders whose answers are
+    shown), the ratings' average, spread and "comme annoncé" answers, and `counts`: how many
+    reviews each filter holds, whatever filter is on. Each review shows its author's nickname,
+    its `shape` (a review as drawn: stars, comme annoncé, text, photos; or the older four marks,
+    `criteria`) and the reviewed `product` (the first line of its order, when the Marché still
+    shows it). Photos are the checked ones only; signed in, `viewer_useful` says whether the
+    reader marked a review useful (`PUT /reviews/{id}/useful`). "Utile" only orders the list: it
+    never touches a tier, a fact or a rating.
 
-    Errors: `404 store_not_found`, `422 invalid_cursor`."""
+    Errors: `404 store_not_found`, `422 invalid_cursor`, `invalid_input` (an unknown filter or
+    sort)."""
     store = await find_public_store(session, slug=slug)
     return await reviews_page(
         session,
@@ -235,6 +245,8 @@ async def list_store_reviews(
         limit=limit,
         viewer=viewer,
         presenter=pres,
+        filter_name=filter_,
+        sort=sort,
     )
 
 

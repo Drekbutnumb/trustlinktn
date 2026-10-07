@@ -219,3 +219,17 @@ export function writeReview(
 export function myReview(orderId: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/orders/{order_id}/review", { params: id(orderId), signal }));
 }
+
+/** The order's conversation as drawn inside the order page: its newest messages and events. Only
+ * called when the order already has a message (opening finds it; it never creates an empty one). */
+export async function orderThread(orderId: string, signal?: AbortSignal) {
+  const c = (await openOrderConversation(orderId)) as { id: string };
+  const out = await unwrap(
+    api.GET("/api/v1/me/conversations/{conversation_id}", {
+      params: { path: { conversation_id: c.id } },
+      signal,
+    }),
+  );
+  return { id: c.id, items: out.items };
+}
+export type ThreadItem = Awaited<ReturnType<typeof orderThread>>["items"][number];

@@ -9,6 +9,9 @@ hidden (the marks stay), as in the public ratings list.
 The summary says how it went, as counts of finished orders whose answers are shown (both sides
 answered, or the 7-day timer): `good` = the buyer said "comme sur la photo"; `problem` = she said it
 was not, or that she did not receive it. Never a mark on a person.
+
+The list takes the Avis tab's filter and sort (`app/services/reviews/listing.py`), and the summary
+counts what each filter holds.
 """
 
 import uuid
@@ -27,8 +30,8 @@ from app.api.v1.store_page_schemas import (
 from app.models.commerce import Order, StoreRating
 from app.models.users import User
 from app.services.community.present import Presenter
-from app.services.paging import cut, decode_cursor, older_than
 from app.services.ratings import uses_label_words
+from app.services.reviews import listing
 from app.services.reviews.present import shape_extras
 from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
@@ -63,6 +66,7 @@ async def summary(session: AsyncSession, profile_ids: list[uuid.UUID]) -> Review
             spread=ratings.spread,
             as_described=ratings.as_described,
         ),
+        counts=await listing.counts(session, profile_ids),
     )
 
 
@@ -74,22 +78,23 @@ async def reviews_page(
     limit: int | None,
     viewer: User | None = None,
     presenter: Presenter | None = None,
+    filter_name: str = "all",
+    sort: str = "newest",
 ) -> ReviewsPageOut:
-    """A page of published reviews, newest first (keyset), with the summary. `viewer`: the signed-in
-    reader (her own "utile" votes show). Photos are the checked ones only."""
+    """A page of published reviews (keyset): newest first, or the most useful first, narrowed by a
+    filter (`reviews.listing`), with the summary and the count of each filter. `viewer`: the
+    signed-in reader (her own "utile" votes show). Photos are the checked ones only."""
     size = max(1, min(limit or int(await get_setting(session, "store_page_reviews_page_size")), 50))
-    stmt = (
-        select(StoreRating, User.nickname)
-        .join(User, User.id == StoreRating.rater_user_id)
-        .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
-        .order_by(StoreRating.created_at.desc(), StoreRating.id.desc())
-        .limit(size + 1)
+    rows, next_cursor = await listing.page(
+        session,
+        select(StoreRating, User.nickname).join(User, User.id == StoreRating.rater_user_id),
+        profile_ids,
+        filter_name=filter_name,
+        sort=sort,
+        cursor=cursor,
+        size=size,
     )
-    after = decode_cursor(cursor)
-    if after is not None:
-        stmt = stmt.where(older_than(StoreRating.created_at, StoreRating.id, after))
-    rows = (await session.execute(stmt)).all()
-    page, next_cursor = cut([r[0] for r in rows], size)
+    page = [r[0] for r in rows]
     nicknames = {r[0].id: r[1] for r in rows}
     words = [str(w) for w in await get_setting(session, "label_words")]
     shapes = await shape_extras(session, page, viewer, presenter)

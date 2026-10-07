@@ -134,7 +134,17 @@
           "yes": "comme annoncé",
           "no": "pas comme annoncé"
         },
-        "useful": "{n, plural, =0 {Utile} other {Utile · #}}"
+        "useful": "{n, plural, =0 {Utile} other {Utile · #}}",
+        "filters": {
+          "all": "Tous",
+          "photos": "Avec photo",
+          "not_as_described": "Pas tout à fait comme annoncé"
+        },
+        "sorts": {
+          "newest": "Les plus récents",
+          "useful": "Les plus utiles"
+        },
+        "sortAria": "Trier les avis"
       },
       "disputes": {
         "none": "Aucun litige public sur cette boutique."
@@ -363,7 +373,17 @@
           "yes": "كما هو معلَن",
           "no": "ليس كما هو معلَن"
         },
-        "useful": "{n, plural, =0 {مفيد} other {مفيد · #}}"
+        "useful": "{n, plural, =0 {مفيد} other {مفيد · #}}",
+        "filters": {
+          "all": "الكل",
+          "photos": "مع صورة",
+          "not_as_described": "ليس تمامًا كما هو معلَن"
+        },
+        "sorts": {
+          "newest": "الأحدث",
+          "useful": "الأكثر فائدة"
+        },
+        "sortAria": "ترتيب التقييمات"
       },
       "disputes": {
         "none": "لا نزاع علني حول هذا المتجر."
@@ -592,7 +612,17 @@
           "yes": "as described",
           "no": "not as described"
         },
-        "useful": "{n, plural, =0 {Useful} other {Useful · #}}"
+        "useful": "{n, plural, =0 {Useful} other {Useful · #}}",
+        "filters": {
+          "all": "All",
+          "photos": "With a photo",
+          "not_as_described": "Not quite as described"
+        },
+        "sorts": {
+          "newest": "Newest",
+          "useful": "Most useful"
+        },
+        "sortAria": "Sort the reviews"
       },
       "disputes": {
         "none": "No public dispute about this store."

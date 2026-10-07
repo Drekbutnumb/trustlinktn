@@ -6,7 +6,8 @@ Exactly what the public sees, kept apart from any number the platform computes f
 - `months`: the last months in orders and disputes, as counts;
 - `disputes`: the public disputes about the store as the public reads them (masked; the section 2
   projection), with the deadline of the store's turn;
-- `reviews`: its published reviews of verified purchases, as buyers wrote them;
+- `reviews`: its published reviews of verified purchases, as buyers wrote them (the Avis tab: a
+  filter and a sort, `reviews_page` for the next pages, the count of each filter);
 - `cards`: its trust cards.
 
 Hard rules: no field is the trust score; the store can neither edit, hide nor curate a dispute or a
@@ -27,6 +28,7 @@ from app.api.v1.store_board_schemas import (
     ReputationOut,
     ReputationPublicOut,
     ReputationReviewOut,
+    ReputationReviewsPageOut,
 )
 from app.core.crypto import get_crypto
 from app.core.tz import TUNIS
@@ -41,6 +43,7 @@ from app.services.public_disputes import (
     listed_sql,
 )
 from app.services.ratings import uses_label_words
+from app.services.reviews import listing
 from app.services.reviews.present import shape_extras
 from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
@@ -57,7 +60,9 @@ class ReputationService:
     async def _int(self, key: str) -> int:
         return int(await get_setting(self.s, key))
 
-    async def reputation(self, user: User) -> ReputationOut:
+    async def reputation(
+        self, user: User, *, reviews_filter: str = "all", reviews_sort: str = "newest"
+    ) -> ReputationOut:
         ref = await require_my_verified_store(self.s, user)
         profile = ref.profile
         ids = await profile_ids_of(self.s, profile)
@@ -69,7 +74,8 @@ class ReputationService:
             public=ReputationPublicOut(tier=record.evidence_state, facts=record),
             months=await self._months(ids, idents),
             disputes=await self._disputes(disputes, profile.id, rows_max),
-            reviews=await self._reviews(ids, rows_max),
+            reviews=(await self._reviews(ids, rows_max, reviews_filter, reviews_sort))[0],
+            review_counts=await listing.counts(self.s, ids),
             cards=await self._cards(user, profile.id),
         )
 
@@ -187,18 +193,45 @@ class ReputationService:
 
     # ---------- the reviews ----------
 
-    async def _reviews(self, profile_ids: list[uuid.UUID], limit: int) -> list[ReputationReviewOut]:
-        """Published reviews of verified purchases, newest first, as buyers wrote them. A text or
-        an answer with a label word stays hidden (the marks stay), as on the public page."""
-        rows = (
-            await self.s.execute(
-                select(StoreRating, Order.reference)
-                .outerjoin(Order, Order.id == StoreRating.order_id)
-                .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
-                .order_by(StoreRating.created_at.desc(), StoreRating.id.desc())
-                .limit(limit)
-            )
-        ).all()
+    async def reviews_page(
+        self,
+        user: User,
+        *,
+        filter_name: str = "all",
+        sort: str = "newest",
+        cursor: str | None = None,
+        limit: int | None = None,
+    ) -> ReputationReviewsPageOut:
+        """The Avis tab: a page of the store's published reviews (filter, sort, cursor) and the
+        count of each filter. The counts ignore the filter that is on."""
+        ref = await require_my_verified_store(self.s, user)
+        ids = await profile_ids_of(self.s, ref.profile)
+        size = max(1, min(limit or await self._int("store_reputation_reviews_page_size"), 50))
+        items, next_cursor = await self._reviews(ids, size, filter_name, sort, cursor)
+        return ReputationReviewsPageOut(
+            counts=await listing.counts(self.s, ids), items=items, next_cursor=next_cursor
+        )
+
+    async def _reviews(
+        self,
+        profile_ids: list[uuid.UUID],
+        limit: int,
+        filter_name: str = "all",
+        sort: str = "newest",
+        cursor: str | None = None,
+    ) -> tuple[list[ReputationReviewOut], str | None]:
+        """Published reviews of verified purchases, in the order asked, as buyers wrote them. A
+        text or an answer with a label word stays hidden (the marks stay), as on the public
+        page."""
+        rows, next_cursor = await listing.page(
+            self.s,
+            select(StoreRating, Order.reference).outerjoin(Order, Order.id == StoreRating.order_id),
+            profile_ids,
+            filter_name=filter_name,
+            sort=sort,
+            cursor=cursor,
+            size=limit,
+        )
         words = [str(w) for w in await get_setting(self.s, "label_words")]
         # the owner never votes: no viewer
         shapes = await shape_extras(self.s, [r for r, _ in rows])
@@ -221,7 +254,7 @@ class ReputationService:
                     reply_hidden=hide_reply,
                 )
             )
-        return out
+        return out, next_cursor
 
     # ---------- the trust cards ----------
 

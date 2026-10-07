@@ -101,7 +101,8 @@ async def create_market_comment(
     Errors: `404 product_not_found`, `comment_not_found` (parent), `422
     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
     `invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,
-    `media_flagged` (+ `media_ids`), `file_not_allowed`; `403 posting_paused`, `403
+    `media_flagged` (+ `media_ids`), `file_not_allowed`; `409 media_in_use` (a picture that is on
+    a review); `403 posting_paused`, `403
     public_questions_off` (a question when the store turned public questions off: write to it
     privately); `429 rate_limited`."""
     comment = await svc.create(

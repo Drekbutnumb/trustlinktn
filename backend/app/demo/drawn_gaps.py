@@ -309,7 +309,7 @@ async def build_drawn_gaps(seeder, stores: dict[str, str]) -> None:
             f"GET /api/v1/posts/{posts[0].id}",
         ),
         (
-            "Step 38: a buyer's mini line with 'achat vérifié' (Amira's earphones, Avant d'acheter)",
+            "Step 38: a buyer's mini line, 'achat vérifié' (Amira's earphones, a help community)",
             f"GET /api/v1/posts/{posts[1].id}",
         ),
         (

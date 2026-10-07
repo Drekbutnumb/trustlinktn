@@ -1722,7 +1722,8 @@ export interface paths {
          * @description Moderator or admin (not a party to the claim). The file's metadata, what was read
          *     in it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur
          *     boxes (suggested and decided), near-identical files elsewhere, and links to the
-         *     original (access audited) and to the published copy.
+         *     original (access audited) and to the published copy. A video: `evidence.video` (duration,
+         *     size) and `keyframes` (the still frames with their time and the faces suggested on them).
          *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
@@ -1801,6 +1802,32 @@ export interface paths {
          *     not_publishable`.
          */
         post: operations["decideRedactionBox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/evidence/{evidence_id}/keyframes/{index}/faces/{face_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm or reject a face on a video frame
+         * @description Moderator or admin (not a party). Decides a face the detector suggested on a still frame
+         *     of a video (`keyframes[].faces[]` of the evidence review): confirmed = a face is there,
+         *     rejected = it is not. A decision records your look: nothing is applied to the video and
+         *     nothing is published by it. Returns the face.
+         *
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no such video, frame
+         *     or face).
+         */
+        post: operations["decideKeyframeFace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2558,7 +2585,8 @@ export interface paths {
          *     store showed or registered it, the photo carries that fact (never a block).
          *
          *     Errors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),
-         *     `422 too_many_photos`, `409 product_state_invalid` (removed).
+         *     `422 too_many_photos`, `409 product_state_invalid` (removed), `409 media_in_use` (the picture
+         *     is on a review: a review's photo stays on the review).
          */
         post: operations["addMyProductPhoto"];
         delete?: never;
@@ -4077,7 +4105,8 @@ export interface paths {
          *     Errors: `404 product_not_found`, `comment_not_found` (parent), `422
          *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
          *     `invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,
-         *     `media_flagged` (+ `media_ids`), `file_not_allowed`; `403 posting_paused`, `403
+         *     `media_flagged` (+ `media_ids`), `file_not_allowed`; `409 media_in_use` (a picture that is on
+         *     a review); `403 posting_paused`, `403
          *     public_questions_off` (a question when the store turned public questions off: write to it
          *     privately); `429 rate_limited`.
          */
@@ -6789,14 +6818,21 @@ export interface paths {
         /**
          * A store's reviews
          * @description Anyone, no sign-in. Reviews of verified purchases only (an order of the store, or a receipt
-         *     a moderator checked), newest first, with the store's single answer (it can never delete a
-         *     review). `summary`: "comme sur la photo" and how it went (counts of finished orders whose
-         *     answers are shown) and the ratings' average, spread and "comme annoncé" answers. Each review
-         *     shows its author's nickname and its `shape`: a review as drawn (stars, comme annoncé, text,
-         *     photos) or the older four marks (`criteria`). Photos are the checked ones only; signed in,
-         *     `viewer_useful` says whether the reader marked a review useful (`PUT /reviews/{id}/useful`).
+         *     a moderator checked), with the store's single answer (it can never delete a review).
+         *     `filter` narrows the list: `all`, `photos` (a photo a moderator checked) or `not_as_described`
+         *     (the buyer said "pas comme annoncé"); `sort` is `newest` (default) or `useful` ("Les plus
+         *     utiles": "utile" votes, then newest). `next_cursor` belongs to the sort it came from.
+         *     `summary`: "comme sur la photo" and how it went (counts of finished orders whose answers are
+         *     shown), the ratings' average, spread and "comme annoncé" answers, and `counts`: how many
+         *     reviews each filter holds, whatever filter is on. Each review shows its author's nickname,
+         *     its `shape` (a review as drawn: stars, comme annoncé, text, photos; or the older four marks,
+         *     `criteria`) and the reviewed `product` (the first line of its order, when the Marché still
+         *     shows it). Photos are the checked ones only; signed in, `viewer_useful` says whether the
+         *     reader marked a review useful (`PUT /reviews/{id}/useful`). "Utile" only orders the list: it
+         *     never touches a tier, a fact or a rating.
          *
-         *     Errors: `404 store_not_found`, `422 invalid_cursor`.
+         *     Errors: `404 store_not_found`, `422 invalid_cursor`, `invalid_input` (an unknown filter or
+         *     sort).
          */
         get: operations["listStoreReviews"];
         put?: never;
@@ -7303,13 +7339,46 @@ export interface paths {
          *     and the facts record of its public page), `months` (the last 6 months, oldest first: orders
          *     received and how they went, public disputes published, answered, settled), `disputes` (its
          *     public disputes, masked, with the deadline of its turn), `reviews` (its published reviews of
-         *     verified purchases, as buyers wrote them: answered or not) and `cards` (its trust cards). The
-         *     store can answer a dispute in its thread and a review under it, never edit or hide them. No
-         *     field is the trust score.
+         *     verified purchases, as buyers wrote them: answered or not; the first `store_reputation_rows_max`
+         *     rows, in the order of `reviews_sort` and narrowed by `reviews_filter`, see `GET
+         *     /me/store/reputation/reviews` for pages), `review_counts` (how many reviews each filter holds)
+         *     and `cards` (its trust cards). The store can answer a dispute in its thread and a review under
+         *     it, never edit or hide them. No field is the trust score.
          *
-         *     Errors: `404 no_store`, `403 store_not_verified`.
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_input` (an unknown filter or
+         *     sort).
          */
         get: operations["getMyReputation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/reputation/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My store's reviews, filtered and sorted
+         * @description The verified store owner. The Avis tab of "Réputation": the store's published reviews of
+         *     verified purchases as buyers wrote them (answered or not, the store's one answer shows), a page
+         *     at a time. `filter` is `all`, `photos` (a photo a moderator checked) or `not_as_described`;
+         *     `sort` is `newest` or `useful` ("Les plus utiles": "utile" votes, then newest);
+         *     `next_cursor` belongs to the sort it came from. `counts` says how many reviews each filter
+         *     holds, whatever filter is on. Each review names its `product` (the first line of its order,
+         *     when the Marché still shows it). "Utile" only orders the list: it never touches a tier, a
+         *     fact or a rating; the store can answer a review once, never edit or hide it.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`, `invalid_input` (an
+         *     unknown filter or sort).
+         */
+        get: operations["listMyReputationReviews"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8787,7 +8856,8 @@ export interface paths {
          *
          *     Errors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409
          *     community_archived`, `not_a_category_community` (a store's product, a help community),
-         *     `already_shared` (+ `post_id`), `403 store_required`, `not_your_store`, `not_a_party`,
+         *     `already_shared` (+ `post_id`), `media_in_use` (a picture that is on a review),
+         *     `403 store_required`, `not_your_store`, `not_a_party`,
          *     `posting_paused` (+ `until`), `422 phone_number_not_allowed` / `accusation_not_allowed`
          *     (+ `suggest`: `file_claim` | `remove_phone`, `field`, `spans`, `label_words`),
          *     `invalid_kind`, `invalid_title`, `body_too_long`, `price_not_allowed`, `too_many_media`,
@@ -8904,7 +8974,8 @@ export interface paths {
          *     never suggested.
          *
          *     Errors: `404 post_not_found`, `comment_not_found` (parent), `409
-         *     community_archived`, `403 not_your_store`, `posting_paused`, `422
+         *     community_archived`, `media_in_use` (a picture that is on a review), `403 not_your_store`,
+         *     `posting_paused`, `422
          *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,
          *     `spans`, `label_words`), `thread_too_deep`, `invalid_body`, `too_many_media`,
          *     `too_many_files`, `file_not_allowed`, `media_invalid`, `media_flagged` (+ `media_ids`);
@@ -15627,6 +15698,8 @@ export interface components {
             viewable: boolean;
             /** Shared With Other Party */
             shared_with_other_party: boolean;
+            /** @description a video's duration and size once the worker read it (null for any other file, or while it is processing) */
+            video?: components["schemas"]["VideoOut"] | null;
         };
         /**
          * EvidenceReadingOut
@@ -16258,6 +16331,76 @@ export interface components {
             attempts: number;
             /** Last Error */
             last_error: string | null;
+        };
+        /** KeyframeFaceDecisionIn */
+        KeyframeFaceDecisionIn: {
+            /**
+             * Status
+             * @description confirmed: a face is there; rejected: it is not a face (the video itself is not changed either way)
+             * @enum {string}
+             */
+            status: "confirmed" | "rejected";
+        };
+        /**
+         * KeyframeFaceOut
+         * @description A face the detector suggests on one still frame of a video: a proposal, in that frame's
+         *     pixels (`width` x `height` of the frame). Nothing is applied to the video.
+         */
+        KeyframeFaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "suggested" | "confirmed" | "rejected";
+        };
+        /**
+         * KeyframeOut
+         * @description One still frame of a video evidence (private, derived from the original: staff only).
+         */
+        KeyframeOut: {
+            /** Index */
+            index: number;
+            /**
+             * Frame
+             * @description frame number in the video
+             */
+            frame: number;
+            /**
+             * Time Seconds
+             * @description where it is in the video; null if unknown
+             */
+            time_seconds: number | null;
+            /**
+             * Time Label
+             * @description the same as "0:42"
+             */
+            time_label: string | null;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Url
+             * @description the JPEG, a short-lived link (the same access as the original)
+             */
+            url: string;
+            /** Faces */
+            faces: components["schemas"]["KeyframeFaceOut"][];
         };
         /** LabelledRef */
         LabelledRef: {
@@ -20043,6 +20186,8 @@ export interface components {
              * @description when the store answered
              */
             replied_at: string | null;
+            /** @description the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public */
+            product: components["schemas"]["ReviewProductOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -21522,6 +21667,8 @@ export interface components {
              * @description when the store answered
              */
             replied_at: string | null;
+            /** @description the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public */
+            product: components["schemas"]["ReviewProductOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -21977,6 +22124,8 @@ export interface components {
              * @description when the store answered
              */
             replied_at: string | null;
+            /** @description the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public */
+            product: components["schemas"]["ReviewProductOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -23055,9 +23204,11 @@ export interface components {
             disputes: components["schemas"]["ReputationDisputeOut"][];
             /**
              * Reviews
-             * @description newest first
+             * @description the Avis tab's first rows, in the order of `reviews_sort`, narrowed by `reviews_filter`
              */
             reviews: components["schemas"]["ReputationReviewOut"][];
+            /** @description how many reviews each filter holds, whatever filter is on */
+            review_counts: components["schemas"]["ReviewCountsOut"];
             /**
              * Cards
              * @description the store's trust cards, as GET /stores/cards
@@ -23116,6 +23267,8 @@ export interface components {
              * @description when the store answered
              */
             replied_at: string | null;
+            /** @description the reviewed product (the first line of the order) when the Marché still shows it; null for an older rating without an order, or a product no longer public */
+            product: components["schemas"]["ReviewProductOut"] | null;
             /**
              * Rating Id
              * Format: uuid
@@ -23150,6 +23303,21 @@ export interface components {
             reply_text: string | null;
             /** Reply Hidden */
             reply_hidden: boolean;
+        };
+        /**
+         * ReputationReviewsPageOut
+         * @description A page of the store's reviews, as the Avis tab lists them.
+         */
+        ReputationReviewsPageOut: {
+            /** @description how many reviews each filter holds (all, photos, not_as_described), whatever filter is on */
+            counts: components["schemas"]["ReviewCountsOut"];
+            /**
+             * Items
+             * @description in the order asked (`sort`)
+             */
+            items: components["schemas"]["ReputationReviewOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** RequestEvidenceIn */
         RequestEvidenceIn: {
@@ -23255,6 +23423,27 @@ export interface components {
             /** Nickname */
             nickname: string | null;
         };
+        /**
+         * ReviewCountsOut
+         * @description How many published reviews each filter of the Avis tab holds (whatever filter is on).
+         */
+        ReviewCountsOut: {
+            /**
+             * All
+             * @description every published review
+             */
+            all: number;
+            /**
+             * Photos
+             * @description reviews with at least one photo a moderator checked
+             */
+            photos: number;
+            /**
+             * Not As Described
+             * @description reviews where the buyer said "pas comme annoncé"
+             */
+            not_as_described: number;
+        };
         /** ReviewCriteriaOut */
         ReviewCriteriaOut: {
             /** Matches Photos */
@@ -23338,6 +23527,11 @@ export interface components {
              * @description the zones the reporter hid on their own screenshot: the starting point of the masked copy, waiting for your decision (a file with undecided ones is not published)
              */
             reporter_masks: components["schemas"]["ReporterMaskOut"][];
+            /**
+             * Keyframes
+             * @description a video's still frames with their time and the faces suggested on them (empty for any other file; `evidence.video` has the duration and size)
+             */
+            keyframes?: components["schemas"]["KeyframeOut"][];
             /** Similar */
             similar: components["schemas"]["SimilarOut"][];
             /** Published */
@@ -23449,6 +23643,19 @@ export interface components {
              */
             thumb_url: string | null;
         };
+        /**
+         * ReviewProductOut
+         * @description The product a review is about: the first line of its order, by its public name.
+         */
+        ReviewProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** ReviewRatingsOut */
         ReviewRatingsOut: {
             /** Average */
@@ -23480,6 +23687,8 @@ export interface components {
             as_pictured: components["schemas"]["PageAsPicturedOut"];
             how_it_went: components["schemas"]["HowItWentOut"];
             ratings: components["schemas"]["ReviewRatingsOut"];
+            /** @description how many reviews each filter holds (all, photos, not_as_described), whatever filter is on */
+            counts: components["schemas"]["ReviewCountsOut"];
         };
         /** ReviewUsefulOut */
         ReviewUsefulOut: {
@@ -28101,6 +28310,39 @@ export interface components {
             /** Refused Reason */
             refused_reason?: string | null;
         };
+        /**
+         * VideoOut
+         * @description What was read from a video file (OpenCV, in the worker): shown as
+         *     "vidéo · 0:42 · 720x1280". No picture or frame is part of it.
+         */
+        VideoOut: {
+            /**
+             * Duration Seconds
+             * @description frames / fps; null when unknown
+             */
+            duration_seconds: number | null;
+            /**
+             * Duration Label
+             * @description the duration as "0:42" or "1:02:05"
+             */
+            duration_label: string | null;
+            /**
+             * Width
+             * @description pixels, as the video is shown
+             */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** Fps */
+            fps: number | null;
+            /** Frame Count */
+            frame_count: number | null;
+            /**
+             * Unreadable
+             * @description true when the file could not be read: the other fields are null and the video is reviewed by a moderator as before
+             */
+            unreadable: boolean;
+        };
         /** ViewOut */
         ViewOut: {
             /** Url */
@@ -31428,6 +31670,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RedactionOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decideKeyframeFace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_id: string;
+                index: number;
+                face_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyframeFaceDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyframeFaceOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -40729,6 +41017,10 @@ export interface operations {
                 cursor?: string | null;
                 /** @description items per page */
                 limit?: number | null;
+                /** @description all (default), photos (with a photo a moderator checked), or not_as_described ("pas comme annoncé") */
+                filter?: "all" | "photos" | "not_as_described";
+                /** @description newest (default), or useful: most 'utile' votes first, then newest ("Les plus utiles") */
+                sort?: "newest" | "useful";
             };
             header?: never;
             path: {
@@ -41567,7 +41859,12 @@ export interface operations {
     };
     getMyReputation: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description all (default), photos (with a photo a moderator checked), or not_as_described ("pas comme annoncé") */
+                reviews_filter?: "all" | "photos" | "not_as_described";
+                /** @description newest (default), or useful: most 'utile' votes first, then newest ("Les plus utiles") */
+                reviews_sort?: "newest" | "useful";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -41581,6 +41878,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReputationOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listMyReputationReviews: {
+        parameters: {
+            query?: {
+                /** @description all (default), photos (with a photo a moderator checked), or not_as_described ("pas comme annoncé") */
+                filter?: "all" | "photos" | "not_as_described";
+                /** @description newest (default), or useful: most 'utile' votes first, then newest ("Les plus utiles") */
+                sort?: "newest" | "useful";
+                /** @description next_cursor */
+                cursor?: string | null;
+                /** @description reviews per page */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReviewsPageOut"];
                 };
             };
             /** @description Error: see `error.code` */

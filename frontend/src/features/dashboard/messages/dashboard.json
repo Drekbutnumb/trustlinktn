@@ -206,7 +206,17 @@
           "yes": "comme annoncé",
           "no": "pas comme annoncé"
         },
-        "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}"
+        "usefulN": "{n, plural, one {utile pour # personne} other {utile pour # personnes}}",
+        "filters": {
+          "all": "Tous",
+          "photos": "Avec photo",
+          "not_as_described": "Pas tout à fait comme annoncé"
+        },
+        "sorts": {
+          "newest": "Les plus récents",
+          "useful": "Les plus utiles"
+        },
+        "sortAria": "Trier les avis"
       },
       "settings": {
         "shop": {
@@ -665,7 +675,17 @@
           "yes": "كما هو معلَن",
           "no": "ليس كما هو معلَن"
         },
-        "usefulN": "{n, plural, one {مفيد لشخص واحد} other {مفيد لـ # أشخاص}}"
+        "usefulN": "{n, plural, one {مفيد لشخص واحد} other {مفيد لـ # أشخاص}}",
+        "filters": {
+          "all": "الكل",
+          "photos": "مع صورة",
+          "not_as_described": "ليس تمامًا كما هو معلَن"
+        },
+        "sorts": {
+          "newest": "الأحدث",
+          "useful": "الأكثر فائدة"
+        },
+        "sortAria": "ترتيب التقييمات"
       },
       "settings": {
         "shop": {
@@ -1124,7 +1144,17 @@
           "yes": "as described",
           "no": "not as described"
         },
-        "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}"
+        "usefulN": "{n, plural, one {useful to # person} other {useful to # people}}",
+        "filters": {
+          "all": "All",
+          "photos": "With a photo",
+          "not_as_described": "Not quite as described"
+        },
+        "sorts": {
+          "newest": "Newest",
+          "useful": "Most useful"
+        },
+        "sortAria": "Sort the reviews"
       },
       "settings": {
         "shop": {

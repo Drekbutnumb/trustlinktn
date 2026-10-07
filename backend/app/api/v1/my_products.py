@@ -215,7 +215,8 @@ async def add_my_product_photo(
     store showed or registered it, the photo carries that fact (never a block).
 
     Errors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),
-    `422 too_many_photos`, `409 product_state_invalid` (removed)."""
+    `422 too_many_photos`, `409 product_state_invalid` (removed), `409 media_in_use` (the picture
+    is on a review: a review's photo stays on the review)."""
     product = await photos.add(user, product_id, body.media_id)
     out = await svc.view(product)
     await session.commit()

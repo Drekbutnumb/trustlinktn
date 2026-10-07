@@ -36,6 +36,8 @@ import {
   storeCancel,
   myReview,
   writeReview,
+  orderThread,
+  type ThreadItem,
 } from "../api";
 import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
 import { sentenceOf } from "../rules";
@@ -386,6 +388,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <span className="text-[12px] text-muted">{t("talk.kept")}</span>
           </div>
           <p className="m-0 mt-1 text-[13px] text-muted">{t("talk.text")}</p>
+          {o.last_message ? (
+            <OrderTalk
+              orderId={o.id}
+              them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
+            />
+          ) : null}
           <Button
             variant="secondary"
             className="mt-3"
@@ -970,5 +978,61 @@ function ReviewBox({ orderId }: { orderId: string }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The thread inside the order page (drawing orders-desktop, "Messages avec ..."): the newest
+ * messages and the order's steps between them; writing happens on the Messages page. */
+function OrderTalk({ orderId, them }: { orderId: string; them: string }) {
+  const t = useTranslations("orders.talk");
+  const format = useFormatter();
+  const locale = useLocale();
+  const [items, setItems] = useState<ThreadItem[] | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    orderThread(orderId, c.signal).then(
+      (r) => setItems(r.items.slice(-8)),
+      () => setItems([]),
+    );
+    return () => c.abort();
+  }, [orderId]);
+  if (!items?.length) return null;
+  const when = (at: string) =>
+    format.dateTime(new Date(at), {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  return (
+    <ul className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0" data-testid="order-thread">
+      {items.map((it, i) =>
+        it.type === "event" ? (
+          <li key={`e${i}`} className="text-center font-mono text-[11px] text-faint">
+            {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
+            {when(it.at)}
+          </li>
+        ) : (
+          <li key={it.id} className="flex items-start gap-2.5 text-[13.5px]">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel2 font-mono text-[10px] font-bold">
+              {it.mine
+                ? t("meShort")
+                : them.replace(/^@/, "").slice(0, 2).toUpperCase() || t("themShort")}
+            </span>
+            <span className="min-w-0">
+              <span className="font-mono text-[11px] text-muted">
+                <strong className={it.mine ? "font-sans text-text" : "font-sans text-red-text"}>
+                  {it.mine ? t("me") : them || t("them")}
+                </strong>{" "}
+                {when(it.at)}
+              </span>
+              <span className="block [overflow-wrap:anywhere]">
+                {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
+              </span>
+            </span>
+          </li>
+        ),
+      )}
+    </ul>
   );
 }

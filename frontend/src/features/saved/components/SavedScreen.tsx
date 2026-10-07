@@ -69,6 +69,17 @@ function Saved() {
     };
   }, [kind, listId, q, tick]);
   const reload = () => setTick((n) => n + 1);
+  // the page renders after sign-in, in the browser: the remembered layout is read once
+  const [layout, setLayout] = useState<"grid" | "list">(() => {
+    try {
+      return typeof window !== "undefined" &&
+        window.localStorage.getItem("tl_saved_layout") === "list"
+        ? "list"
+        : "grid";
+    } catch {
+      return "grid";
+    }
+  });
   const p = (page ?? {}) as Any;
   const items = list(p.items);
   const counts = obj(p.counts);
@@ -180,6 +191,36 @@ function Saved() {
               <span className="ms-1 font-mono text-[10.5px] text-muted">{num(counts[k])}</span>
             </button>
           ))}
+          <span className="flex-1" />
+          {/* drawn: "Grille" or a list, one per line (remembered on this device only) */}
+          <span
+            role="group"
+            aria-label={t("layoutAria")}
+            className="mb-1.5 inline-flex rounded-md border border-line p-0.5"
+          >
+            {(["grid", "list"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={layout === l}
+                onClick={() => {
+                  setLayout(l);
+                  try {
+                    window.localStorage.setItem("tl_saved_layout", l);
+                  } catch {
+                    /* private window: this visit only */
+                  }
+                }}
+                className={cn(
+                  "h-7 rounded-sm border-0 px-2.5 text-[12px] font-bold",
+                  layout === l ? "bg-panel2 text-text" : "bg-transparent text-muted",
+                )}
+                data-testid={`saved-layout-${l}`}
+              >
+                {t(`layout.${l}`)}
+              </button>
+            ))}
+          </span>
         </div>
 
         <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1">
@@ -251,7 +292,14 @@ function Saved() {
                 {t("empty")}
               </p>
             ) : (
-              <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
+              <ul
+                className={cn(
+                  "m-0 grid list-none gap-3 p-0",
+                  layout === "list"
+                    ? "grid-cols-1"
+                    : "grid-cols-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1",
+                )}
+              >
                 {items.map((it) => (
                   <li key={str(it.key)}>
                     <SavedCard it={it} lists={lists} onChanged={reload} />

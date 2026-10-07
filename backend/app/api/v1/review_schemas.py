@@ -12,13 +12,31 @@ photos never appear in a public list before a moderator checked them.
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
+from fastapi import Query
 from pydantic import BaseModel, Field
 
 from app.api.v1.community_schemas import MediaCheckOut
 
 PhotoState = Literal["waiting", "shown", "hidden"]
+
+# The Avis tab's two controls (the store page and the store's Réputation tab read the same ones).
+ReviewFilter = Literal["all", "photos", "not_as_described"]
+ReviewSort = Literal["newest", "useful"]
+_FILTER_HELP = (
+    "all (default), photos (with a photo a moderator checked), or "
+    'not_as_described ("pas comme annoncé")'
+)
+ReviewFilterQ = Annotated[ReviewFilter, Query(alias="filter", description=_FILTER_HELP)]
+ReviewsFilterQ = Annotated[ReviewFilter, Query(description=_FILTER_HELP)]  # a param named for it
+ReviewSortQ = Annotated[
+    ReviewSort,
+    Query(
+        description="newest (default), or useful: most 'utile' votes first, then newest "
+        '("Les plus utiles")'
+    ),
+]
 
 
 class ReviewStoreRefOut(BaseModel):

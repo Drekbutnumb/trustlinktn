@@ -442,3 +442,16 @@ export const dismissFaq = (key: string) =>
 /** The preparation delays a store can choose (lookup `preparation_delays`, the catalogue reference). */
 export const preparationDelays = async (signal?: AbortSignal) =>
   (await unwrap(api.GET("/api/v1/reference/catalogue", { signal }))).preparation_delays;
+
+/** Réputation › Avis, filtered and sorted (all / with a photo / "pas comme annoncé"; newest / most useful). */
+export const reputationReviews = (
+  query: { filter: "all" | "photos" | "not_as_described"; sort: "newest" | "useful" },
+  signal?: AbortSignal,
+) =>
+  unwrap(
+    api.GET("/api/v1/me/store/reputation/reviews", { params: { query }, signal }),
+  ) as unknown as Promise<{
+    counts: { all: number; photos: number; not_as_described: number };
+    items: Reputation["reviews"];
+    next_cursor: string | null;
+  }>;

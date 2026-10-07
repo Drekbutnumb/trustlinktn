@@ -9,18 +9,22 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.review_schemas import (
     MyReviewOut,
     MyReviewPhotoOut,
     ReviewPhotoOut,
+    ReviewProductOut,
     ReviewShapeOut,
     ReviewStoreRefOut,
 )
-from app.models.commerce import Order, StoreRating, StoreRatingVote
+from app.models.catalogue import Product
+from app.models.commerce import Order, OrderLine, StoreRating, StoreRatingVote
 from app.models.community import Media
 from app.models.users import User
+from app.services.catalogue.visibility import public_clause
 from app.services.community.present import Presenter
 from app.services.market_orders.common import store_lines
 from app.services.reviews.shape import photo_ids, photo_state, shape_of
@@ -46,6 +50,42 @@ async def _links(
     }
 
 
+async def product_refs(
+    session: AsyncSession, ratings: Sequence[StoreRating]
+) -> dict[uuid.UUID, ReviewProductOut]:
+    """For each rating with an order: the first line of the order, by the product's public name.
+    A product the Marché no longer shows (removed, paused, its store closed) has no entry, so a
+    name that is not public never shows here; an older rating without an order has none either.
+    Two queries at most for the whole list."""
+    order_ids = list({r.order_id for r in ratings if r.order_id is not None})
+    if not order_ids:
+        return {}
+    first = dict(
+        (
+            await session.execute(
+                select(OrderLine.order_id, OrderLine.product_id)
+                .where(OrderLine.order_id.in_(order_ids))
+                .ext(distinct_on(OrderLine.order_id))
+                .order_by(OrderLine.order_id, OrderLine.id)
+            )
+        ).all()
+    )
+    named = dict(
+        (
+            await session.execute(
+                select(Product.id, Product.name).where(
+                    Product.id.in_(set(first.values())), public_clause()
+                )
+            )
+        ).all()
+    )
+    return {
+        r.id: ReviewProductOut(id=first[r.order_id], name=named[first[r.order_id]])
+        for r in ratings
+        if r.order_id in first and first[r.order_id] in named
+    }
+
+
 async def shape_extras(
     session: AsyncSession,
     ratings: Sequence[StoreRating],
@@ -53,7 +93,8 @@ async def shape_extras(
     presenter: Presenter | None = None,
 ) -> dict[uuid.UUID, ReviewShapeOut]:
     """For each rating: its shape, as_described, the checked photos, "utile" (the count and whether
-    `viewer` voted) and when the store answered. Two queries at most for the whole list."""
+    `viewer` voted), when the store answered, and the reviewed product. A few queries for the
+    whole list."""
     if not ratings:
         return {}
     if viewer is None and presenter is not None:
@@ -73,6 +114,7 @@ async def shape_extras(
                 )
             )
         )
+    products = await product_refs(session, ratings)
     return {
         r.id: ReviewShapeOut(
             shape=shape_of(r),
@@ -81,6 +123,7 @@ async def shape_extras(
             useful_count=r.useful_count or 0,
             viewer_useful=r.id in voted,
             replied_at=r.replied_at,
+            product=products.get(r.id),
         )
         for r in ratings
     }

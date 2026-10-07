@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app.api.v1.community_schemas import CommunityRefOut, PostCardOut
 from app.api.v1.market_card_schemas import MarketCardOut
 from app.api.v1.my_store_schemas import Labels, ShopHours
-from app.api.v1.review_schemas import ReviewShapeOut
+from app.api.v1.review_schemas import ReviewCountsOut, ReviewShapeOut
 
 # ---------- the page ----------
 
@@ -317,6 +317,10 @@ class ReviewSummaryOut(BaseModel):
     as_pictured: PageAsPicturedOut
     how_it_went: HowItWentOut
     ratings: ReviewRatingsOut
+    counts: ReviewCountsOut = Field(
+        description="how many reviews each filter holds (all, photos, not_as_described), "
+        "whatever filter is on"
+    )
 
 
 class ReviewAuthorOut(BaseModel):

@@ -62,11 +62,15 @@ export function showContact(orderId: string, field: "phone" | "address") {
 }
 
 /** Null when no AI provider is reachable right now (said, not an error). */
-export async function translate(text: string, target: string): Promise<string | null> {
+export async function translate(
+  text: string,
+  target: string,
+): Promise<{ text: string | null; simple: boolean }> {
   const out = await unwrap(
     api.POST("/api/v1/ai/translate", { body: { text, target: target as "fr" | "ar" | "en" } }),
   );
-  return out.translated;
+  // without an AI key, Derja / Arabizi gets the internal normaliser's plain reading
+  return { text: out.translated, simple: out.engine === "internal" };
 }
 
 /** Label words and numbers in a draft (the community's check; hints only, the server decides). */
