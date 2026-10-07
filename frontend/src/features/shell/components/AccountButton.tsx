@@ -16,6 +16,8 @@ export interface AccountInfo {
   /** "@amira" (the public nickname), or the masked phone for an account made before nicknames. */
   nickname: string;
   kind: "buyer" | "storeVerified" | "storeUnverified";
+  /** A moderator or an admin: the menu also shows "Modération". */
+  staff?: boolean;
 }
 
 const LABEL = "max-[900px]:hidden";

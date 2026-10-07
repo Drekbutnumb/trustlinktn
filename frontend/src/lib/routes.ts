@@ -33,6 +33,7 @@ export const ROUTES = {
   orders: "/orders",
   /** Conversations (drawing messages-desktop). */
   messages: "/messages",
+  moderation: "/moderation",
   /** Every notification ("Voir toutes les notifications" under the bell). */
   notifications: "/notifications",
   /** Communities (api map 3.7); also the home's `?feed=communities`. */
@@ -221,4 +222,25 @@ export function productHref(id: string): string {
 /** The ordering page for one store of the basket (drawing order-desktop; opens in a new tab). */
 export function checkoutHref(storeProfileId: string): string {
   return `${ROUTES.checkout}?store=${encodeURIComponent(storeProfileId)}`;
+}
+
+/** A moderator page: a section (`/moderation/claims`) or one item of it (`/moderation/claims/<id>`). */
+export function moderationHref(
+  section:
+    | "claims"
+    | "evidence"
+    | "appeals"
+    | "tickets"
+    | "users"
+    | "community"
+    | "market"
+    | "reviews"
+    | "stores"
+    | "ai"
+    | "system",
+  id?: string,
+): string {
+  return id
+    ? `${ROUTES.moderation}/${section}/${encodeURIComponent(id)}`
+    : `${ROUTES.moderation}/${section}`;
 }

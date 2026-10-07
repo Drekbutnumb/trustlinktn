@@ -50,6 +50,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         ? {
             nickname: me.nickname ? `@${me.nickname}` : (me.display_name ?? me.phone),
             kind: !isStore ? "buyer" : me.verified_store ? "storeVerified" : "storeUnverified",
+            staff: me.role === "moderator" || me.role === "admin",
           }
         : null;
     return {

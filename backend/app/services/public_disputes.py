@@ -56,7 +56,7 @@ from app.services import text_masking as tm
 from app.services import turns
 from app.services.disputes_for_you import GROUPS
 from app.services.disputes_for_you import group_sql as for_you_group_sql
-from app.services.parties import party_role, respondent_user_ids
+from app.services.parties import party_role, party_roles, respondent_user_ids_many
 from app.services.settings import get_setting
 
 STATES = ("unverified", "final_review", "verified")
@@ -559,6 +559,7 @@ class _Context:
     claimants: dict[uuid.UUID, User] = field(default_factory=dict)
     people: dict[uuid.UUID, list[str]] = field(default_factory=dict)  # names to mask, by claim
     outcomes: dict[str, ClaimOutcome] = field(default_factory=dict)
+    answering: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)  # user ids, by claim
 
     def rules_for(self, claim: Claim) -> tm.MaskRules:
         r = self.respondents[claim.id]
@@ -644,11 +645,8 @@ class PublicDisputes:
             await self.s.scalars(select(Claim).where(Claim.id.in_(claim_ids), listed_sql()))
         )
         ctx = await self._context(claims)
-        out: dict[uuid.UUID, DisputeCard] = {}
-        for claim in claims:
-            role = await party_role(self.s, viewer, claim) if viewer is not None else None
-            out[claim.id] = self._card(claim, ctx, None, MINE.get(role or ""))
-        return out
+        roles = await party_roles(self.s, viewer, claims, ctx.answering) if viewer else {}
+        return {c.id: self._card(c, ctx, None, MINE.get(roles.get(c.id) or "")) for c in claims}
 
     async def store_identifiers(self, profile: Profile) -> list[uuid.UUID]:
         """The store's identifier and its earlier names' (a renamed store keeps its disputes)."""
@@ -728,10 +726,7 @@ class PublicDisputes:
         page = rows[:limit]
         claims = [row[0] for row in page]
         ctx = await self._context(claims)
-        roles = {}
-        if viewer is not None:
-            for c in claims:
-                roles[c.id] = await party_role(self.s, viewer, c)
+        roles = await party_roles(self.s, viewer, claims, ctx.answering) if viewer else {}
         items = [
             self._card(row[0], ctx, row[1], MINE.get(roles.get(row[0].id) or "")) for row in page
         ]
@@ -1053,11 +1048,17 @@ class PublicDisputes:
                 select(User).where(User.id.in_({c.claimant_user_id for c in claims}))
             )
         }
+        ctx.answering = await respondent_user_ids_many(self.s, claims)
+        missing = {u for ids in ctx.answering.values() for u in ids} - set(users)
+        if missing:
+            users |= {
+                u.id: u for u in await self.s.scalars(select(User).where(User.id.in_(missing)))
+            }
         for c in claims:
             ctx.claimants[c.id] = users[c.claimant_user_id]
             names = self._names_of(users[c.claimant_user_id])
-            for user_id in await respondent_user_ids(self.s, c):
-                other = await self.s.get(User, user_id)
+            for user_id in ctx.answering[c.id]:
+                other = users.get(user_id)
                 if other is not None:
                     names += self._names_of(other)
             ctx.people[c.id] = names

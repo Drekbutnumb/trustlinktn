@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import { Button, Icon } from "@/components/ui";
@@ -12,8 +12,9 @@ import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
 
 import {
   asPictured,
@@ -41,7 +42,7 @@ import {
   setExpected,
 } from "../api";
 import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
-import { sentenceOf } from "../rules";
+import { dayParts, sentenceOf } from "../rules";
 import { DayStub, RouteLine } from "./parts";
 
 type Order = MyOrder | StoreOrder;
@@ -83,6 +84,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const { me } = useMe();
   const isStore = !!me?.verified_store;
   const format = useFormatter();
+  const tiers = useTranslations("tiers");
+  const [today] = useState(() => new Date());
+  // The store's facts kept by TrustLinkTN: its state beside its name, and the "La boutique" lines.
+  const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
 
   const load = useCallback(
     (signal?: AbortSignal) =>
@@ -141,56 +146,128 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   for (const s of o.steps ?? []) times[s.status] = s.at;
   if (o.buyer_answer === "received") times.received = o.last_event?.at ?? null;
   const lines = o.lines ?? [];
+  const total = formatDinars(o.total, locale);
+  const statusName = (o.status_name as Record<string, string>)[locale] ?? o.status;
+  // The expected day in words (drawing: "arrive demain"); none when it is unknown or past.
+  const dueIn = (() => {
+    const d = dayParts(o.expected_on);
+    if (!d) return null;
+    const base = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+    const n = Math.round((d.date.getTime() - base.getTime()) / 86_400_000);
+    if (n < 0) return null;
+    if (n === 0) return t("one.when.today");
+    if (n === 1) return t("one.when.tomorrow");
+    return t("one.when.on", {
+      day: format.dateTime(d.date, { weekday: "long", day: "numeric", month: "long" }),
+    });
+  })();
+  const heading =
+    !store && sentence === "shipped" && dueIn
+      ? t("one.arrives", { when: dueIn })
+      : t(`${store ? "sentenceStore" : "sentence"}.${sentence}`);
+  // The day on the parcel label: red while it moves, amber when the buyer must answer.
+  const stub =
+    sentence === "delivered"
+      ? { label: t("stub.delivered"), tone: "warn" as const, iso: o.expected_on }
+      : sentence === "shipped"
+        ? { label: t("stub.arrives"), tone: "red" as const, iso: o.expected_on }
+        : sentence === "received"
+          ? {
+              label: t("stub.received"),
+              tone: "faint" as const,
+              iso: times.received ?? o.expected_on,
+            }
+          : { label: t("stub.expected"), tone: "faint" as const, iso: o.expected_on };
+  const dot =
+    o.status === "shipped" || o.status === "confirmed"
+      ? "bg-blue"
+      : o.status === "delivered"
+        ? "bg-amber"
+        : like.received || o.status === "received"
+          ? "bg-mint"
+          : "bg-faint";
+  // The buyer's parcel is on its way: get the amount ready (drawing: "PRÉPAREZ").
+  const prepare = !store && o.status === "shipped" && !o.next_action;
+  const urgent = store
+    ? ["pending_confirmation", "confirmed", "shipped"].includes(o.status) || !!o.next_action
+    : prepare || !!o.next_action || !!o.can_cancel;
+  const tierLabel = facts
+    ? tiers(`${facts.evidence_state as Tier}.label` as "resolved.label")
+    : null;
+  const write = () =>
+    void act(async () => {
+      const c = await openOrderConversation(o.id);
+      router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
+    });
+  const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   // The right column; on screens without it (the frame hides it below 1181px) it ends the page.
   const side = (
-    <div className="flex flex-col gap-4">
-      <section className="rounded-xl border border-line bg-panel p-4">
-        <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-red uppercase">
+    <div className="flex flex-col gap-[18px]">
+      <section
+        className="relative rounded-lg border border-line bg-panel pt-[13px] pe-3.5 pb-3 ps-[17px]"
+        style={{ boxShadow: "inset 3px 0 0 var(--red)" }}
+      >
+        <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-red-text uppercase">
           {t(store ? "one.toCollect" : "toCourier")}
-        </p>
+        </h2>
         <div className="mt-2 flex items-center gap-2">
-          <PriceTag amount={formatDinars(o.total, locale)} unit={t("dt")} />
-          <span className="text-[12px] text-muted">{t("one.atDelivery")}</span>
+          <PriceTag amount={total} unit={t("dt")} />
+          <span className="text-[12.5px] text-muted">{t("one.atDelivery")}</span>
         </div>
-        <dl className="m-0 mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-[13px]">
-          <dt className="text-muted">{t("one.products")}</dt>
-          <dd className="m-0 font-mono">
-            {formatDinars(o.subtotal ?? Number(o.total) - Number(o.fee ?? 0), locale)} {t("dt")}
-          </dd>
-          <dt className="text-muted">{t("one.delivery")}</dt>
-          <dd className="m-0 font-mono">
-            {formatDinars(o.fee ?? 0, locale)} {t("dt")}
-          </dd>
+        <dl className="m-0 mt-0.5 text-[13px]">
+          <div className="mt-2 flex justify-between gap-2.5">
+            <dt className="text-muted">{t(oneProduct ? "one.product" : "one.products")}</dt>
+            <dd className="m-0 font-mono font-semibold">
+              {formatDinars(o.subtotal ?? Number(o.total) - Number(o.fee ?? 0), locale)} {t("dt")}
+            </dd>
+          </div>
+          <div className="mt-2 flex justify-between gap-2.5">
+            <dt className="text-muted">{t("one.delivery")}</dt>
+            <dd className="m-0 font-mono font-semibold">
+              {formatDinars(o.fee ?? 0, locale)} {t("dt")}
+            </dd>
+          </div>
         </dl>
-        <p className="m-0 mt-2 text-[11.5px] text-muted">{t("one.noMoneyHere")}</p>
+        <p className="m-0 mt-2.5 border-t border-line2 pt-[9px] text-[12px] leading-[1.45] text-faint">
+          {t("one.noMoneyHere")}
+        </p>
       </section>
 
       {store ? (
-        <section className="rounded-xl border border-line bg-panel p-4" data-testid="buyer-side">
-          <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-            {t("one.buyerK")}
-          </p>
-          <strong className="block">@{o.buyer?.nickname ?? "—"}</strong>
+        <section className="px-1" data-testid="buyer-side">
+          <Kicker>{t("one.buyerK")}</Kicker>
+          <strong className="mt-2.5 block text-[14px]">@{o.buyer?.nickname ?? "—"}</strong>
           {o.buyer_record ? (
-            <dl className="m-0 mt-2 grid grid-cols-[1fr_auto] gap-y-1 text-[12.5px]">
-              <dt className="text-muted">{t("record.received")}</dt>
-              <dd className="m-0 font-mono">{o.buyer_record.orders_received}</dd>
-              <dt className="text-muted">{t("record.returned")}</dt>
-              <dd className="m-0 font-mono">{o.buyer_record.orders_returned}</dd>
-              <dt className="text-muted">{t("record.notPickedUp")}</dt>
-              <dd className="m-0 font-mono">{o.buyer_record.not_picked_up}</dd>
+            <dl className="m-0 mt-1 text-[13px]">
+              {(
+                [
+                  ["record.received", o.buyer_record.orders_received],
+                  ["record.returned", o.buyer_record.orders_returned],
+                  ["record.notPickedUp", o.buyer_record.not_picked_up],
+                ] as const
+              ).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex justify-between gap-2.5 border-b border-line2 py-[7px]"
+                >
+                  <dt className="text-muted">{t(k)}</dt>
+                  <dd className="m-0 font-bold">{v}</dd>
+                </div>
+              ))}
             </dl>
           ) : (
-            <p className="m-0 mt-1 text-[12px] text-muted">{t("record.afterConfirm")}</p>
+            <p className="m-0 mt-[9px] text-[12.5px] leading-normal text-muted">
+              {t("record.afterConfirm")}
+            </p>
           )}
-          <p className="m-0 mt-3 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-            {t("one.toDeliver")}
-          </p>
+          <div className="mt-[18px]">
+            <Kicker>{t("one.toDeliver")}</Kicker>
+          </div>
           {(["phone", "address"] as const).map((f) => (
-            <div key={f} className="mt-1 flex items-center gap-2 text-[13px]">
-              <Icon name={f === "phone" ? "phone" : "mapPin"} size={13} />
+            <div key={f} className="mt-[9px] flex items-center gap-2.5 text-[13px]">
+              <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
               {shown[f] ? (
-                <span className="font-mono" data-testid={`contact-${f}`}>
+                <span className="font-mono text-[12.5px]" data-testid={`contact-${f}`}>
                   {shown[f]}
                 </span>
               ) : (
@@ -213,41 +290,67 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               )}
             </div>
           ))}
-          <p className="m-0 mt-2 text-[11.5px] text-muted">{t("one.contactNote")}</p>
+          <p className="m-0 mt-[9px] text-[12px] leading-normal text-faint">
+            {t("one.contactNote")}
+          </p>
         </section>
       ) : (
         <>
-          <section className="rounded-xl border border-line bg-panel p-4" data-testid="store-side">
-            <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-              {t("one.storeK")}
-            </p>
-            <strong className="mt-1 flex items-center gap-1.5 text-[14px]">
-              <Icon name="storefront" size={14} className="text-muted" />
-              {o.store?.slug ? (
-                <Link
-                  href={storeHref(o.store.slug)}
-                  className="text-text no-underline hover:underline"
-                >
-                  {o.store?.name}
-                </Link>
-              ) : (
-                o.store?.name
-              )}
-            </strong>
-            {o.store?.handle ? (
-              <span className="font-mono text-[11.5px] text-muted">
-                {o.store.platform} · {o.store.handle}
+          <section className="px-1" data-testid="store-side">
+            <Kicker>{t("one.storeK")}</Kicker>
+            <div className="mt-2.5 flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="grid size-[34px] shrink-0 place-items-center rounded-tile bg-avatar font-display text-[11px] font-bold text-avatar-text"
+              >
+                {initials(o.store?.name ?? "")}
               </span>
-            ) : null}
-            {o.store?.slug ? <StoreFactsLines slug={o.store.slug} /> : null}
+              <div className="min-w-0 flex-1">
+                <strong className="block truncate text-[14px]">
+                  {o.store?.slug ? (
+                    <Link
+                      href={storeHref(o.store.slug)}
+                      className="text-text no-underline hover:underline"
+                    >
+                      {o.store?.name}
+                    </Link>
+                  ) : (
+                    o.store?.name
+                  )}
+                </strong>
+                {facts ? (
+                  <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
+                    <span
+                      aria-hidden
+                      className="size-[7px] rounded-full"
+                      style={{ background: `var(${tierLook(facts.evidence_state as Tier).color})` }}
+                    />
+                    {tierLabel}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            {facts ? <StoreFactsLines facts={facts} /> : null}
           </section>
-          <section className="rounded-xl border border-line bg-panel p-4" data-testid="my-data">
-            <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-              {t("one.myDataK")}
+          <section className="px-1" data-testid="my-data">
+            <Kicker>{t("one.myDataK")}</Kicker>
+            {(["phone", "address"] as const).map((f) => (
+              <p key={f} className="m-0 mt-[9px] flex items-center gap-2.5">
+                <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
+                <span className="font-mono text-[12.5px]">
+                  {f === "phone"
+                    ? t("one.yourPhone")
+                    : o.delivery?.city
+                      ? t("one.yourAddressIn", { city: o.delivery.city })
+                      : t("one.yourAddress")}
+                </span>
+              </p>
+            ))}
+            <p className="m-0 mt-[9px] text-[12px] leading-normal text-faint">
+              {t("one.myDataText", { store: o.store?.name ?? "" })}
             </p>
-            <p className="m-0 mt-1 text-[12.5px]">{t("one.myDataText")}</p>
             {(o.contact_views ?? []).length > 0 ? (
-              <ul className="m-0 mt-2 list-none p-0 text-[12px] text-muted">
+              <ul className="m-0 mt-1.5 list-none p-0 text-[12px] text-faint">
                 {(o.contact_views ?? []).map((v, i) => (
                   <li key={i}>
                     {t(`one.viewed.${v.field as "phone"}`)} ·{" "}
@@ -260,19 +363,27 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </>
       )}
 
-      <section className="rounded-xl border border-line bg-panel p-4">
-        <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-          {t("one.problemK")}
-        </p>
-        <p className="m-0 mt-1 text-[12.5px]">
+      <section className="px-1">
+        <Kicker>{t("one.problemK")}</Kicker>
+        <p className="m-0 mt-[9px] text-[12.5px] leading-normal text-muted">
           {t(store ? "one.problemStore" : "one.problemBuyer")}
         </p>
-        <Link
-          href={`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`}
-          className="mt-2 inline-block text-[13px] font-bold text-text"
-        >
-          {t("one.openDispute")} ›
-        </Link>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-bold">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={write}
+            className="h-8 border-0 bg-transparent p-0 font-bold text-text hover:underline"
+          >
+            {t("talk.write")}
+          </button>
+          <Link
+            href={`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`}
+            className="text-text hover:underline"
+          >
+            {t("one.openDispute")} ›
+          </Link>
+        </div>
       </section>
     </div>
   );
@@ -285,29 +396,30 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           type="button"
           onClick={() => router.push(store ? dashboardHref("orders") : ROUTES.orders)}
           aria-label={t("one.back")}
-          className="grid size-9 place-items-center rounded-full border border-line bg-transparent text-text"
+          title={t("one.back")}
+          className="my-1 grid size-10 shrink-0 place-items-center rounded-tile border border-line bg-transparent text-text hover:bg-panel2"
         >
-          <Icon name="arrowLeft" size={16} />
+          <Icon name="arrowLeft" size={17} strokeWidth={2.4} />
         </button>
       }
       titleExtra={
         <span className="flex items-center gap-3">
-          <span className="font-mono text-[12.5px] text-muted">{o.reference}</span>
+          <span className="font-mono text-[13px] text-faint">{o.reference}</span>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-[12px] font-bold"
+            className="inline-flex h-7 items-center gap-[5px] rounded-[7px] border border-line px-2 text-[12.5px] font-bold whitespace-nowrap text-text"
             data-testid="order-status"
           >
-            <span aria-hidden className="size-1.5 rounded-full bg-red" />
-            {(o.status_name as Record<string, string>)[locale] ?? o.status}
+            <span aria-hidden className={cn("size-2 rounded-full", dot)} />
+            {statusName}
           </span>
         </span>
       }
       aside={side}
     >
-      <div className="flex flex-col gap-4" data-testid="order">
-        <article className="rounded-xl border border-line bg-panel p-4">
-          <div className="flex items-start gap-3">
-            <span className="size-20 shrink-0 overflow-hidden rounded-md">
+      <div className="mt-[18px] flex flex-col gap-4" data-testid="order">
+        <article className="relative overflow-hidden rounded-[22px] border border-line bg-panel">
+          <div className="flex items-stretch gap-4 px-5 pt-[18px]">
+            <span className="size-[92px] shrink-0 overflow-hidden rounded-xl">
               <ProductPhoto
                 url={lines[0]?.photo?.thumb_url}
                 seed={o.id}
@@ -315,41 +427,88 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 className="size-full"
               />
             </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="m-0 font-display text-[22px]">
-                {t(`${store ? "sentenceStore" : "sentence"}.${sentence}`)}
+            <div className="min-w-0 flex-1 self-center">
+              <h2 className="m-0 font-display text-[26px] leading-[1.15] font-bold tracking-[-0.02em]">
+                {heading}
               </h2>
-              <p className="m-0 text-[13px] text-muted">
-                {lines.map((l) => `${l.quantity} × ${l.name}`).join(" · ")}
+              <p className="m-0 mt-1.5 text-[14px] text-muted">
+                {lines.map((l, i) => (
+                  <span key={l.id ?? i}>
+                    {i > 0 ? " · " : null}
+                    {l.product_id ? (
+                      <Link
+                        href={productHref(l.product_id)}
+                        className="text-muted underline decoration-line-hi underline-offset-[3px] hover:text-text"
+                      >
+                        {`${l.quantity} × ${l.name}`}
+                      </Link>
+                    ) : (
+                      `${l.quantity} × ${l.name}`
+                    )}
+                  </span>
+                ))}
               </p>
-              <p className="m-0 text-[12.5px] font-bold">
-                {store ? `@${o.buyer?.nickname ?? ""}` : o.store?.name}
+              <p className="m-0 mt-1 flex items-center gap-1.5 text-[13px] text-muted">
+                <strong className="text-text">
+                  {store ? `@${o.buyer?.nickname ?? ""}` : o.store?.name}
+                </strong>
+                {!store && tierLabel ? <span>· {tierLabel}</span> : null}
               </p>
             </div>
-            <DayStub
-              iso={o.expected_on}
-              label={t(`stub.${sentence === "delivered" ? "delivered" : "expected"}`)}
-            />
+            <DayStub iso={stub.iso} label={stub.label} tone={stub.tone} big />
           </div>
-          <div className="mt-4">
-            <RouteLine order={like} times={times} />
+          <div className="mx-5 mt-[22px]">
+            <RouteLine order={like} times={times} big due={o.expected_on} />
           </div>
-          <p className="m-0 mt-3 flex items-center gap-2 border-t border-line2 pt-3 text-[12.5px]">
-            <Icon name="truck" size={14} />
-            {o.tracking_number ? (
-              <span className="font-mono">{o.tracking_number}</span>
-            ) : (
-              <span className="text-muted">{t("one.noTracking")}</span>
-            )}
+          <div className="mt-4 flex items-center gap-2.5 border-t border-line2 py-[11px] ps-5 pe-4">
+            <Icon name="truck" size={17} className="shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">
+              {o.tracking_number ? (
+                <>
+                  <span className="block truncate text-[13.5px] font-bold">{statusName}</span>
+                  <span className="block text-[12px] text-muted">
+                    {o.delivery_company ? `${o.delivery_company} · ` : null}
+                    <span className="font-mono">{t("one.trackNo", { n: o.tracking_number })}</span>
+                    {o.last_event?.at
+                      ? ` · ${format.dateTime(new Date(o.last_event.at), {
+                          weekday: "short",
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`
+                      : null}
+                    {` · ${t("one.trackBy")}`}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="block text-[13.5px] font-bold">{t("one.noTrackingK")}</span>
+                  <span className="block text-[12px] text-muted">{t("one.noTracking")}</span>
+                </>
+              )}
+            </span>
             {store && o.status === "shipped" ? (
               <TrackingFix orderId={o.id} onSaved={() => void load()} />
             ) : null}
-          </p>
+          </div>
         </article>
 
-        <section className="rounded-xl border border-red/50 bg-panel p-4" data-testid="todo">
-          <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-red uppercase">
-            {t("one.toYouK")}
+        <section
+          className={cn(
+            "rounded-xl border bg-panel px-[18px] py-4",
+            urgent ? "border-line-hi" : "border-line",
+          )}
+          style={urgent ? { boxShadow: "inset 3px 0 0 var(--red)" } : undefined}
+          data-testid="todo"
+        >
+          <p
+            className={cn(
+              "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase",
+              urgent ? "text-red-text" : "text-faint",
+            )}
+          >
+            {prepare ? t("one.prepareK") : t("one.toYouK")}
           </p>
           {store ? storeTodo() : buyerTodo()}
           {notice ? (
@@ -377,39 +536,33 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           </section>
         ) : null}
 
-        <section
-          className="rounded-xl border border-line bg-panel p-4"
-          data-testid="order-messages"
-        >
-          <div className="flex items-baseline gap-3">
-            <h2 className="m-0 flex-1 font-display text-[17px] font-bold">
+        <section className="mt-2.5" data-testid="order-messages">
+          <div className="flex items-end justify-between gap-3 border-b border-line2 pb-2.5">
+            <h2 className="m-0 font-display text-[19px] font-bold tracking-[-0.01em]">
               {t("talk.title", {
                 name: store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? ""),
               })}
             </h2>
-            <span className="text-[12px] text-muted">{t("talk.kept")}</span>
+            <span className="text-[12px] text-faint">{t("talk.kept")}</span>
           </div>
-          <p className="m-0 mt-1 text-[13px] text-muted">{t("talk.text")}</p>
           {o.last_message ? (
             <OrderTalk
               orderId={o.id}
+              store={store}
               them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
             />
           ) : null}
-          <Button
-            variant="secondary"
-            className="mt-3"
-            disabled={busy}
-            onClick={() =>
-              void act(async () => {
-                const c = await openOrderConversation(o.id);
-                router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
-              })
-            }
-            data-testid="order-write"
-          >
-            <Icon name="chat" size={14} /> {t("talk.write")}
-          </Button>
+          <div className="mt-3 rounded-strip border border-line bg-panel pt-2.5 pe-2.5 pb-2 ps-3.5">
+            <p className="m-0 min-h-12 text-[14.5px] leading-[1.55] text-faint">
+              {t(store ? "talk.phStore" : "talk.ph")}
+            </p>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="flex-1 text-[11.5px] text-faint">{t("talk.hint")}</span>
+              <Button size="sm" disabled={busy} onClick={write} data-testid="order-write">
+                <Icon name="chat" size={14} /> {t("talk.write")}
+              </Button>
+            </div>
+          </div>
         </section>
         <div className="min-[1181px]:hidden">{side}</div>
       </div>
@@ -420,11 +573,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     if (o.can_cancel)
       return (
         <>
-          <p className="m-0 mt-1 font-bold">{t("todo.cancelTitle")}</p>
-          <p className="m-0 text-[13px] text-muted">{t("todo.cancelText")}</p>
+          <p className={TODO_TITLE}>{t("todo.cancelTitle")}</p>
+          <p className={TODO_TEXT}>{t("todo.cancelText")}</p>
           <Button
             variant="secondary"
-            className="mt-2"
+            className="mt-3.5"
             disabled={busy}
             onClick={() => void act(() => cancelMine(o.id))}
             data-testid="cancel-order"
@@ -436,9 +589,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     if (o.next_action === "answer_received")
       return (
         <>
-          <p className="m-0 mt-1 font-bold">{t("todo.receivedTitle")}</p>
-          <p className="m-0 text-[13px] text-muted">{t("todo.receivedText")}</p>
-          <div className="mt-2 flex gap-2">
+          <p className={TODO_TITLE}>{t("todo.receivedTitle")}</p>
+          <p className={TODO_TEXT}>{t("todo.receivedText")}</p>
+          <div className="mt-3.5 flex gap-2">
             <Button
               disabled={busy}
               onClick={() => void act(() => received(o.id))}
@@ -459,8 +612,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     if (o.next_action === "answer_as_pictured")
       return (
         <>
-          <p className="m-0 mt-1 font-bold">{t("todo.asPicturedTitle")}</p>
-          <div className="mt-2 flex gap-2">
+          <p className={TODO_TITLE}>{t("todo.asPicturedTitle")}</p>
+          <div className="mt-3.5 flex gap-2">
             <Button
               disabled={busy}
               onClick={() => void act(() => asPictured(o.id, true))}
@@ -481,9 +634,18 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     if (o.status === "shipped" || o.status === "confirmed")
       return (
         <>
-          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>
+          {prepare ? (
+            <>
+              <p className={TODO_TITLE}>
+                {t("one.prepareTitle", { total, when: dueIn ?? t("one.when.atDelivery") })}
+              </p>
+              <p className={TODO_TEXT}>{t("one.prepareText")}</p>
+            </>
+          ) : (
+            <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>
+          )}
           {o.another_day ? (
-            <p className="m-0 mt-2 text-[13px] text-muted" data-testid="another-day-pending">
+            <p className="m-0 mt-2.5 text-[13.5px] text-muted" data-testid="another-day-pending">
               {t("another.pending", {
                 day: format.dateTime(new Date(`${o.another_day.day}T12:00:00`), {
                   weekday: "long",
@@ -493,18 +655,20 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               })}
             </p>
           ) : (
-            <AnotherDay orderId={o.id} onSent={() => void load()} />
+            <div className="mt-1.5">
+              <AnotherDay orderId={o.id} onSent={() => void load()} />
+            </div>
           )}
         </>
       );
     if (o.buyer_answer === "received")
       return (
         <>
-          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>
+          <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>
           <ReviewBox orderId={o.id} />
         </>
       );
-    return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.wait.${sentence}`)}</p>;
+    return <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>;
   }
 
   function storeTodo() {
@@ -690,19 +854,48 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   }
 }
 
-/** The order's "La boutique" card (drawing orders-desktop): the store's state and three facts kept by
- * TrustLinkTN (finished orders, reply time, "comme sur la photo"); never a score, never a label. */
-function StoreFactsLines({ slug }: { slug: string }) {
-  const t = useTranslations("orders.one.facts");
-  const tiers = useTranslations("tiers");
-  const [facts, setFacts] = useState<StoreFacts | null>(null);
+/** The title and the text of "what to do now" (drawing orders-desktop: 19px title, 14px text). */
+const TODO_TITLE = "m-0 mt-1.5 font-display text-[19px] font-bold tracking-[-0.01em]";
+const TODO_TEXT = "m-0 mt-1 text-[14px] leading-[1.55] text-muted";
+
+/** A side section's kicker with its fading rule (drawing: `.dp-k` + `.dp-rule`). */
+function Kicker({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        {children}
+      </h2>
+      <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
+    </div>
+  );
+}
+
+/** Two letters for a name's avatar ("Atelier Bois Sousse" → "AB"). */
+function initials(name: string): string {
+  const words = name.replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+  return (words[0] ?? "").slice(0, 2).toUpperCase();
+}
+
+/** The store's facts kept by TrustLinkTN (its public page), once per store; none for `null`. */
+function useStoreFacts(slug: string | null): StoreFacts | null {
+  const [got, setGot] = useState<{ slug: string; facts: StoreFacts } | null>(null);
   useEffect(() => {
+    if (!slug) return;
     const c = new AbortController();
-    getStoreFacts(slug, c.signal).then(setFacts, () => undefined);
+    getStoreFacts(slug, c.signal).then(
+      (facts) => setGot({ slug, facts }),
+      () => undefined,
+    );
     return () => c.abort();
   }, [slug]);
-  if (!facts) return null;
-  const tier = facts.evidence_state as Tier;
+  return slug && got?.slug === slug ? got.facts : null;
+}
+
+/** The order's "La boutique" lines (drawing orders-desktop): three facts kept by TrustLinkTN
+ * (finished orders, reply time, "comme sur la photo"); never a score, never a label. */
+function StoreFactsLines({ facts }: { facts: StoreFacts }) {
+  const t = useTranslations("orders.one.facts");
   const rows: [string, string][] = [
     [t("finished"), String(facts.orders.finished_total)],
     [
@@ -721,24 +914,14 @@ function StoreFactsLines({ slug }: { slug: string }) {
     ],
   ];
   return (
-    <div data-testid="store-facts">
-      <p className="m-0 mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted">
-        <span
-          aria-hidden
-          className="size-[7px] rounded-full"
-          style={{ background: `var(${tierLook(tier).color})` }}
-        />
-        {tiers(`${tier}.label` as "resolved.label")}
-      </p>
-      <dl className="m-0 mt-2 text-[12.5px]">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-3 border-t border-line2 py-1.5">
-            <dt className="text-muted">{k}</dt>
-            <dd className="m-0 font-mono font-bold">{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className="m-0 mt-1 text-[13px]" data-testid="store-facts">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-2.5 border-b border-line2 py-[7px]">
+          <dt className="text-muted">{k}</dt>
+          <dd className="m-0 text-end font-bold">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -1015,7 +1198,7 @@ function ReviewBox({ orderId }: { orderId: string }) {
 
 /** The thread inside the order page (drawing orders-desktop, "Messages avec ..."): the newest
  * messages and the order's steps between them; writing happens on the Messages page. */
-function OrderTalk({ orderId, them }: { orderId: string; them: string }) {
+function OrderTalk({ orderId, them, store }: { orderId: string; them: string; store: boolean }) {
   const t = useTranslations("orders.talk");
   const format = useFormatter();
   const locale = useLocale();
@@ -1029,36 +1212,56 @@ function OrderTalk({ orderId, them }: { orderId: string; them: string }) {
     return () => c.abort();
   }, [orderId]);
   if (!items?.length) return null;
-  const when = (at: string) =>
-    format.dateTime(new Date(at), {
+  // drawing orders-desktop: "30/09 · 10:14" on a message, "mar. 29/09 21:40" on a step
+  const when = (at: string, weekday?: boolean) => {
+    const d = new Date(at);
+    const day = format.dateTime(d, {
+      ...(weekday ? { weekday: "short" as const } : {}),
       day: "2-digit",
       month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
     });
+    const time = format.dateTime(d, { hour: "2-digit", minute: "2-digit" });
+    return weekday ? `${day} ${time}` : `${day} · ${time}`;
+  };
   return (
-    <ul className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0" data-testid="order-thread">
+    <ul className="m-0 mt-1.5 flex list-none flex-col p-0" data-testid="order-thread">
       {items.map((it, i) =>
         it.type === "event" ? (
-          <li key={`e${i}`} className="text-center font-mono text-[11px] text-faint">
+          <li
+            key={`e${i}`}
+            className="flex items-center gap-2.5 pt-2.5 pb-0.5 text-[12px] text-faint"
+          >
+            <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]" />
             {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
-            {when(it.at)}
+            {when(it.at, true)}
+            <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
           </li>
         ) : (
-          <li key={it.id} className="flex items-start gap-2.5 text-[13.5px]">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel2 font-mono text-[10px] font-bold">
-              {it.mine
-                ? t("meShort")
-                : them.replace(/^@/, "").slice(0, 2).toUpperCase() || t("themShort")}
+          <li key={it.id} className="flex gap-[11px] pt-3 pb-1">
+            {/* the store's square avatar, the buyer's round one (drawing orders-desktop) */}
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-[34px] shrink-0 place-items-center font-display font-bold",
+                it.mine === store
+                  ? "rounded-tile bg-avatar text-[11px] text-avatar-text"
+                  : it.mine
+                    ? "rounded-full bg-red text-[12px] text-white"
+                    : "rounded-full border border-line bg-input text-[12px] text-text",
+              )}
+            >
+              {it.mine ? t("meShort") : initials(them) || t("themShort")}
             </span>
-            <span className="min-w-0">
-              <span className="font-mono text-[11px] text-muted">
-                <strong className={it.mine ? "font-sans text-text" : "font-sans text-red-text"}>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-[7px]">
+                <strong
+                  className={cn("text-[13.5px]", it.mine === store ? "text-seller" : "text-buyer")}
+                >
                   {it.mine ? t("me") : them || t("them")}
-                </strong>{" "}
-                {when(it.at)}
+                </strong>
+                <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
               </span>
-              <span className="block [overflow-wrap:anywhere]">
+              <span className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]">
                 {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
               </span>
             </span>

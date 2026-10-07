@@ -6,17 +6,20 @@ import { useEffect, useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
-import { disputeHref } from "@/lib/routes";
+import { disputeHref, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { initialsOf } from "../adapters";
 import {
+  followStore,
   getDeadlines,
   getStoreNews,
+  getSuggestedStores,
   getToursSeen,
   getWeekStats,
   markTourSeen,
   type Deadlines,
+  type StoreCard,
   type StoreNews as News,
   type WeekStats as Week,
 } from "../api";
@@ -41,14 +44,19 @@ export function Agenda() {
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const data = useLoad<Deadlines>(getDeadlines, isSignedIn);
+  // drawing: the week's items until a day is picked; a second click on that day shows the week again
   const [picked, setPicked] = useState<string | null>(null);
   if (!data) return null;
   const day = (iso: string, opts: DateTimeFormatOptions) =>
     format.dateTime(new Date(`${iso}T12:00:00Z`), opts);
-  const current =
-    data.days.find((d) => d.date === picked) ??
-    data.days.find((d) => d.items.length) ??
-    data.days[0];
+  const items = data.days
+    .filter((d) => picked === null || d.date === picked)
+    .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
+  const when = (date: string, deadline: string) =>
+    `${date === data.from ? t("today") : day(date, { weekday: "short" })} ${format.dateTime(
+      new Date(deadline),
+      { hour: "2-digit", minute: "2-digit" },
+    )}`;
 
   return (
     <SideSection
@@ -56,7 +64,7 @@ export function Agenda() {
       id="side-agenda"
       title={t("title")}
       action={
-        <span className="font-mono text-[11.5px] whitespace-nowrap text-faint">
+        <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">
           {t("range", {
             from: day(data.from, { day: "numeric", month: "short" }),
             to: day(data.to, { day: "numeric", month: "short" }),
@@ -64,78 +72,98 @@ export function Agenda() {
         </span>
       }
     >
-      <div className="grid grid-cols-7 gap-1">
-        {data.days.map((d) => (
-          <button
-            key={d.date}
-            type="button"
-            aria-pressed={current?.date === d.date}
-            aria-label={t("dayAria", {
-              date: day(d.date, { weekday: "long", day: "numeric" }),
-              n: d.items.length,
-            })}
-            onClick={() => setPicked(d.date)}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-md border-0 bg-transparent py-1.5 text-text",
-              current?.date === d.date && "bg-panel2",
-            )}
-          >
-            <span className="font-mono text-[10.5px] text-faint uppercase">
-              {day(d.date, { weekday: "narrow" })}
-            </span>
-            <span className="font-display text-[16px] font-bold">
-              {day(d.date, { day: "numeric" })}
-            </span>
-            <span className="flex h-1.5 gap-0.5">
-              {d.items.slice(0, 3).map((it, i) => (
-                <span
-                  key={i}
-                  className={cn("size-1.5 rounded-full", it.mine ? "bg-red" : "bg-muted")}
-                />
-              ))}
-            </span>
-          </button>
-        ))}
-      </div>
-      {current && current.items.length > 0 ? (
-        <ul className="m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">
-          {current.items.map((it, i) => (
-            <li key={i}>
-              <Link
-                href={disputeHref(it.claim_id)}
-                className="flex items-start gap-2 rounded-md px-1.5 py-1.5 text-text no-underline hover:bg-panel2"
+      <div className="mt-2.5 grid grid-cols-7 gap-1">
+        {data.days.map((d, i) => {
+          const on = picked === d.date;
+          return (
+            <button
+              key={d.date}
+              type="button"
+              aria-pressed={on}
+              aria-label={t("dayAria", {
+                date: day(d.date, { weekday: "long", day: "numeric" }),
+                n: d.items.length,
+              })}
+              onClick={() => setPicked(on ? null : d.date)}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-md border border-transparent bg-transparent pt-[7px] pb-1.5 text-text hover:bg-panel2",
+                on && "border-line-hi bg-panel2",
+              )}
+            >
+              <span
+                className={cn(
+                  "font-mono text-[10px] uppercase",
+                  i === 0 ? "font-bold text-red-text" : "font-medium text-faint",
+                )}
               >
-                <span
-                  className={cn(
-                    "mt-1.5 size-1.5 shrink-0 rounded-full",
-                    it.mine ? "bg-red" : "bg-muted",
-                  )}
-                />
-                <span className="min-w-0 flex-1">
-                  <strong className="block text-[13.5px]">
-                    {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no" })}
-                  </strong>
-                  {it.title ? (
-                    <span className="block truncate text-[12.5px] text-muted">« {it.title} »</span>
-                  ) : null}
-                </span>
-                <span className="font-mono text-[11.5px] text-muted">
-                  {format.dateTime(new Date(it.deadline), { hour: "2-digit", minute: "2-digit" })}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2.5 mb-0 text-[12.5px] text-muted">{t("nothing")}</p>
-      )}
-      <div className="mt-2 flex gap-3 text-[11.5px] text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-1.5 rounded-full bg-red" />
+                {day(d.date, { weekday: "narrow" })}
+              </span>
+              <span className="font-display text-[15px] leading-none font-bold">
+                {day(d.date, { day: "numeric" })}
+              </span>
+              <span aria-hidden="true" className="flex h-1.5 gap-[3px]">
+                {d.items.slice(0, 3).map((it, k) => (
+                  <span
+                    key={k}
+                    className={cn("size-1.5 rounded-full", it.mine ? "bg-red" : "bg-line-hi")}
+                  />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2.5 border-t border-line2 pt-2">
+        {items.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {items.map((it, i) => (
+              <li key={i}>
+                <Link
+                  href={disputeHref(it.claim_id)}
+                  className="-mx-1.5 flex min-h-[38px] items-center gap-[9px] rounded-pill px-1.5 py-[3px] text-text no-underline hover:bg-panel2"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-[7px] shrink-0 rounded-full",
+                      it.mine ? "bg-red" : "bg-line-hi",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <strong className="block truncate text-[13px]">
+                      {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no" })}
+                    </strong>
+                    {it.title ? (
+                      <span className="block truncate text-[11.5px] text-muted">
+                        « {it.title} »
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] font-semibold whitespace-nowrap",
+                      it.mine ? "text-warn-text" : "text-faint",
+                    )}
+                  >
+                    {when(it.date, it.deadline)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 pt-2 pb-1.5 text-[12.5px] text-muted">
+            {picked === null ? t("nothingWeek") : t("nothing")}
+          </p>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-3.5 text-[11px] text-faint">
+        <span className="inline-flex items-center gap-[5px]">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-red" />
           {t("mine")}
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-1.5 rounded-full bg-muted" />
+        <span className="inline-flex items-center gap-[5px]">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-line-hi" />
           {t("theirs")}
         </span>
       </div>
@@ -150,47 +178,69 @@ export function WeekStats() {
   const week = useLoad<Week>(getWeekStats);
   if (!week) return null;
   const top = Math.max(1, ...week.days.map((d) => Math.max(d.filed, d.resolved)));
+  const inTime =
+    week.answers_due > 0
+      ? format.number(week.answered_in_time / week.answers_due, { style: "percent" })
+      : "—";
+  const last = week.days.length - 1;
   return (
     <SideSection id="side-week" title={t("title")}>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="mt-2.5 grid grid-cols-3 overflow-hidden rounded-strip border border-line bg-input">
         {(
           [
-            [String(week.filed), t("filed")],
-            [`${week.answered_in_time}/${week.answers_due}`, t("inTime")],
-            [String(week.resolved), t("resolved")],
+            [String(week.filed), t("filed"), false],
+            [inTime, t("inTime"), false],
+            [String(week.resolved), t("resolved"), true],
           ] as const
-        ).map(([v, k]) => (
-          <div key={k} className="flex flex-col">
-            <span className="font-display text-[22px] font-bold">{v}</span>
-            <span className="text-[12px] text-muted">{k}</span>
+        ).map(([v, k, ok]) => (
+          <div key={k} className="border-e border-line2 ps-3 pe-2 pt-[11px] pb-2.5 last:border-e-0">
+            <span
+              className={cn(
+                "block font-display text-[21px] font-bold tracking-[-0.02em]",
+                ok && "text-green",
+              )}
+            >
+              {v}
+            </span>
+            <span className="mt-0.5 block text-[11px] leading-[1.3] text-muted">{k}</span>
           </div>
         ))}
       </div>
-      <div role="img" aria-label={t("barsAria")} className="mt-3 flex h-12 items-end gap-1.5">
-        {week.days.map((d) => (
+      <div role="img" aria-label={t("barsAria")} className="mt-3.5 flex h-[62px] items-end gap-2">
+        {week.days.map((d, i) => (
           <span
             key={d.date}
-            className="flex flex-1 items-end gap-0.5"
+            className="flex h-full flex-1 flex-col items-center justify-end gap-[5px]"
             title={format.dateTime(new Date(`${d.date}T12:00:00Z`), { weekday: "long" })}
           >
+            <span className="flex items-end gap-0.5">
+              <span
+                className="w-[9px] rounded-t-bar bg-line-hi"
+                style={{ height: Math.max(2, Math.round((d.filed / top) * 38)) }}
+              />
+              <span
+                className="w-[9px] rounded-t-bar bg-green"
+                style={{ height: Math.max(2, Math.round((d.resolved / top) * 38)) }}
+              />
+            </span>
             <span
-              className="flex-1 rounded-t-[2px] bg-line-hi"
-              style={{ height: `${(d.filed / top) * 100}%`, minHeight: 2 }}
-            />
-            <span
-              className="flex-1 rounded-t-[2px] bg-green"
-              style={{ height: `${(d.resolved / top) * 100}%`, minHeight: 2 }}
-            />
+              className={cn(
+                "font-mono text-[10.5px] uppercase",
+                i === last ? "font-bold text-text" : "font-medium text-faint",
+              )}
+            >
+              {format.dateTime(new Date(`${d.date}T12:00:00Z`), { weekday: "narrow" })}
+            </span>
           </span>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-3 text-[11.5px] text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-1 rounded-bar bg-line-hi" />
+      <div className="mt-[7px] flex gap-3.5 text-[11.5px] text-faint">
+        <span className="inline-flex items-center gap-[5px]">
+          <span aria-hidden="true" className="size-2 rounded-[2px] bg-line-hi" />
           {t("legendFiled")}
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-1 rounded-bar bg-green" />
+        <span className="inline-flex items-center gap-[5px]">
+          <span aria-hidden="true" className="size-2 rounded-[2px] bg-green" />
           {t("legendResolved")}
         </span>
       </div>
@@ -198,43 +248,116 @@ export function WeekStats() {
   );
 }
 
-/** "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows (HOME-4). */
+/** The dot before what moved at a store (drawing `storeNews`: the dispute's edge colours). */
+const NEWS_DOT: Record<News["items"][number]["kind"], string> = {
+  dispute_new: "var(--amber)",
+  dispute_answered: "var(--blue)",
+  dispute_resolved: "var(--green)",
+  dispute_decided: "var(--blue)",
+};
+
+/**
+ * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows (HOME-4), and under it
+ * verified stores to follow (the opt-in directory; never a ranking, never paid). With nothing
+ * followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory only.
+ */
 export function StoreNews() {
   const t = useTranslations("home.news");
+  const sug = useTranslations("home.side.suggested");
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const news = useLoad<News>(getStoreNews, isSignedIn);
-  if (!news || news.items.length === 0) return null;
+  const stores = useLoad<StoreCard[]>(getSuggestedStores);
+  const [followed, setFollowed] = useState<ReadonlySet<string>>(new Set());
+  const items = news?.items ?? [];
+  const directory = stores ?? [];
+  if (items.length === 0 && directory.length === 0) return null;
+  const chip =
+    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-bold no-underline";
   return (
-    <SideSection id="side-news" title={t("title")}>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {news.items.slice(0, 6).map((n, i) => (
-          <li key={i}>
-            <Link
-              href={disputeHref(n.case_number)}
-              className="flex items-center gap-2.5 rounded-md px-1 py-1.5 text-text no-underline hover:bg-panel2"
-            >
-              <span className={cn(styles.mark, "size-8 rounded-sm text-[11px]")}>
-                {initialsOf(n.store.name)}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 text-[13.5px] font-bold">
-                  {n.store.name}
-                  {n.store.verified ? (
-                    <Icon name="verify" size={12} strokeWidth={2.4} className="text-red-text" />
-                  ) : null}
+    <SideSection id="side-news" title={items.length ? t("title") : sug("title")}>
+      {items.length ? (
+        <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
+          {items.slice(0, 6).map((n, i) => (
+            <li key={i}>
+              <Link
+                href={disputeHref(n.case_number)}
+                className="flex items-center gap-2.5 rounded-tile px-2 py-[7px] text-text no-underline hover:bg-panel2"
+              >
+                <span
+                  className="flex size-[34px] shrink-0 items-center justify-center rounded-md font-display text-[11.5px] font-bold"
+                  style={{ background: "var(--avatar-bg)", color: "var(--avatar-text)" }}
+                >
+                  {initialsOf(n.store.name)}
                 </span>
-                <span className="block truncate text-[12.5px] text-muted">
-                  {t(`kind.${n.kind}`)}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-[5px] text-[13.5px] font-bold">
+                    {n.store.name}
+                    {n.store.verified ? (
+                      <Icon name="verify" size={13} strokeWidth={2.4} className="text-red-text" />
+                    ) : null}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ background: NEWS_DOT[n.kind] }}
+                    />
+                    <span className="truncate">{t(`kind.${n.kind}`)}</span>
+                  </span>
                 </span>
-              </span>
-              <span className="font-mono text-[11px] text-faint">
-                {format.dateTime(new Date(n.at), { day: "2-digit", month: "2-digit" })}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">
+                  {format.dateTime(new Date(n.at), { day: "2-digit", month: "2-digit" })}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {directory.length ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11.5px] text-faint" title={sug("note")}>
+            {items.length ? sug("more") : sug("follow")}
+          </span>
+          {directory.slice(0, 6).map((s) => {
+            const on = followed.has(s.profile_id);
+            return isSignedIn ? (
+              <button
+                key={s.profile_id}
+                type="button"
+                aria-pressed={on}
+                className={cn(
+                  chip,
+                  "cursor-pointer bg-transparent",
+                  on ? "border-line text-muted" : "border-line-hi text-text",
+                )}
+                onClick={async () => {
+                  setFollowed((prev) => {
+                    const copy = new Set(prev);
+                    if (on) copy.delete(s.profile_id);
+                    else copy.add(s.profile_id);
+                    return copy;
+                  });
+                  await followStore(s.profile_id, !on).catch(() => undefined);
+                }}
+              >
+                {s.display_name}
+                <span aria-hidden="true" className="font-mono text-[12px]">
+                  {on ? "✓" : "+"}
+                </span>
+              </button>
+            ) : (
+              <Link
+                key={s.profile_id}
+                href={scanReportHref(s.url)}
+                className={cn(chip, "border-line-hi text-text")}
+              >
+                {s.display_name}
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
     </SideSection>
   );
 }

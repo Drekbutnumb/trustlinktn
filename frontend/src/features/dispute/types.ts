@@ -58,6 +58,8 @@ export interface SystemLine {
   key: string;
   values?: Record<string, string | number>;
   tone: "neutral" | "ok" | "warn" | "moderator";
+  /** The automatic checks that passed (code, proof numbers), on the checks line. */
+  checks?: { code: string; proofs: number[] }[];
 }
 
 /** A settlement proposal: its own block (no text, no proof). */

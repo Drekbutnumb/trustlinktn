@@ -2,7 +2,9 @@
 
 from typing import Any
 
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.system import Setting
@@ -299,8 +301,63 @@ def default_of(key: str) -> Any:
     return DEFAULTS[key]
 
 
+# One request reads dozens of settings (a few hundred call sites, most of them answered by the
+# default because no row exists, which `session.get` never remembers: one query each time). So the
+# rows are read once per session, in one query, and kept in `session.info` until something could
+# have changed them: a flush that wrote one, the end of a transaction (commit, rollback,
+# savepoint), or a statement that writes the table. While a `Setting` is pending in the session
+# (added, edited or deleted, not flushed yet) the cache is bypassed and the old lookup runs, so a
+# value set a line before is read at once.
+_CACHE_KEY = "settings_rows"
+
+
+def drop_settings_cache(session: AsyncSession | Session) -> None:
+    """Forget the rows kept for this session (the next `get_setting` reads the table again)."""
+    session.info.pop(_CACHE_KEY, None)
+
+
+def _setting_pending(session: AsyncSession) -> bool:
+    return any(
+        isinstance(obj, Setting)
+        for pending in (session.new, session.dirty, session.deleted)
+        for obj in pending
+    )
+
+
+@event.listens_for(Session, "after_flush")
+def _flushed(session: Session, flush_context) -> None:
+    if any(
+        isinstance(obj, Setting)
+        for pending in (session.new, session.dirty, session.deleted)
+        for obj in pending
+    ):
+        drop_settings_cache(session)
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _ended(session: Session, transaction) -> None:
+    drop_settings_cache(session)  # a commit, a rollback, a savepoint released or rolled back
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _statement(state) -> None:
+    if state.is_select:
+        return
+    if any(m.class_ is Setting for m in state.all_mappers) or (
+        getattr(state.statement, "table", None) is Setting.__table__  # a core insert / update
+    ):
+        drop_settings_cache(state.session)
+
+
 async def get_setting(session: AsyncSession, key: str) -> Any:
-    row = await session.get(Setting, key)
-    if row is not None:
-        return row.value
+    if _setting_pending(session):
+        row = await session.get(Setting, key)  # flushes first: the pending value is seen
+        return row.value if row is not None else default_of(key)
+    rows = session.info.get(_CACHE_KEY)
+    if rows is None:
+        rows = session.info[_CACHE_KEY] = {
+            k: v for k, v in (await session.execute(select(Setting.key, Setting.value))).all()
+        }
+    if key in rows:
+        return rows[key]
     return default_of(key)

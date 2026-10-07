@@ -130,11 +130,7 @@ export function HomeScreen() {
       </div>
       {view === "disputes" ? (
         <>
-          <div
-            role="tablist"
-            aria-label={t("tabsAria")}
-            className="flex gap-5 border-b border-line2"
-          >
+          <div role="tablist" aria-label={t("tabsAria")} className="mt-3 flex flex-wrap gap-0.5">
             {FEED_TABS.filter((k) => isSignedIn || k !== "for_you").map((k) => (
               <button
                 key={k}

@@ -116,7 +116,7 @@ class ThreadLoader:
         shown = await self.view.message_items(
             messages, my_side="store", other_read_at=conv.buyer_read_at
         )
-        ctx = await self.view.context([conv])
+        ctx = self.builder.contexts.get(conv.id) or await self.view.context([conv])
         order = ctx.orders.get(conv.order_id) if conv.order_id else None
         product = ctx.products.get(conv.product_id) if conv.product_id else None
         if product is None and item.refs.product_id is not None:

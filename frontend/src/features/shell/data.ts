@@ -22,7 +22,8 @@ export type MenuItemId =
   | "messages"
   | "communities"
   | "saved"
-  | "profile";
+  | "profile"
+  | "moderation";
 
 /** Which number of `GET /me/counters` the item's badge shows (none = no badge). */
 export type BadgeSource =
@@ -84,6 +85,12 @@ const ITEMS: Record<MenuItemId, MenuItem> = {
     match: [ROUTES.saved],
   },
   profile: { id: "profile", icon: "user", href: "/profile", match: ["/profile"] },
+  moderation: {
+    id: "moderation",
+    icon: "moderator",
+    href: ROUTES.moderation,
+    match: [ROUTES.moderation],
+  },
 };
 
 const MENUS: Record<FrameAudience, readonly MenuItemId[]> = {
@@ -92,9 +99,10 @@ const MENUS: Record<FrameAudience, readonly MenuItemId[]> = {
   store: ["home", "check", "disputes", "dashboard", "messages", "communities", "saved", "profile"],
 };
 
-/** The left menu of this audience, in the drawing's order. */
-export function menuFor(audience: FrameAudience): MenuItem[] {
-  return MENUS[audience].map((id) => ITEMS[id]);
+/** The left menu of this audience, in the drawing's order; staff also get "Modération". */
+export function menuFor(audience: FrameAudience, staff = false): MenuItem[] {
+  const items = MENUS[audience].map((id) => ITEMS[id]);
+  return staff && audience !== "guest" ? [...items, ITEMS.moderation] : items;
 }
 
 /** The phone's bottom bar (drawing `hm-tabbar`): Accueil, Vérifier, Réclamer, Communautés, Profil. */

@@ -1,15 +1,15 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { CATEGORY_ICONS } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, useDismiss, type IconName } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { follow, storePage, unfollow, type StorePage, showBusinessPhone } from "../api";
@@ -84,6 +84,29 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   const [follows, setFollows] = useState(viewer.follows === true);
   const [notify, setNotify] = useState(viewer.notify_products === true);
   const [copied, setCopied] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  useDismiss(menu, closeMenu, menuRef);
+  // "/" jumps to the search inside the store, as drawn (not while typing elsewhere)
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key !== "/" || /input|textarea|select/i.test(el?.tagName ?? "") || el?.isContentEditable)
+        return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href.split("?")[0] ?? "");
+    setCopied(true);
+    setMenu(false);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
   const tint = str(p.tint_code) || "sable";
   const verification = obj(p.verification);
   const native = verification.kind === "native";
@@ -140,11 +163,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
           </span>
           <button
             type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(window.location.href.split("?")[0] ?? "");
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1800);
-            }}
+            onClick={copyLink}
             className="border-0 bg-transparent p-0 text-[12.5px] font-bold text-muted hover:text-text max-[700px]:hidden"
           >
             {t(copied ? "copied" : "copyLink")}
@@ -174,25 +193,25 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
 
         <section aria-label={name}>
           <div className={styles.cover}>
+            <span aria-hidden className={styles.coverDots} />
             {str(obj(p.cover).url) ? (
               // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL
               <img src={str(obj(p.cover).url)} alt="" className="size-full object-cover" />
             ) : (
-              // no cover yet: the line icons of what it sells, as drawn
-              <span
-                aria-hidden
-                className="absolute inset-0 flex items-center justify-center gap-[12%] text-text opacity-25"
-              >
-                {((p.categories as Any[] | undefined) ?? []).slice(0, 3).map((c) => (
+              // no cover yet: the line drawings of what it puts forward, on the right, as drawn
+              <span aria-hidden className={styles.coverArt}>
+                {coverArt(p).map((icon, i) => (
                   <Icon
-                    key={str(c.code)}
-                    name={CATEGORY_ICONS[str(c.code)] ?? "tag"}
-                    size={96}
-                    strokeWidth={0.9}
+                    key={i}
+                    name={icon}
+                    size={ART[i]!.size}
+                    strokeWidth={1}
+                    style={{ opacity: ART[i]!.opacity, transform: `rotate(${ART[i]!.turn}deg)` }}
                   />
                 ))}
               </span>
             )}
+            <span aria-hidden className={styles.coverShade} />
             {facts.reply_hours != null ? (
               <span className={styles.coverChip}>
                 <i className="size-2 rounded-full bg-green" />
@@ -218,25 +237,35 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                   .toUpperCase()
               )}
             </div>
-            <div className="min-w-0 pt-[64px] max-[820px]:pt-1.5">
+            <div className="min-w-0 pt-[58px] max-[820px]:pt-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="m-0 font-display text-[32px] font-bold tracking-[-0.02em]">
+                <h1 className="m-0 font-display text-[36px] leading-[1.05] font-bold tracking-[-0.025em]">
                   {name}
                 </h1>
                 <span
-                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-bold"
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-full ps-2 pe-2.5 text-[12.5px] font-bold",
+                    native
+                      ? "border-[1.5px] border-dashed border-line-hi"
+                      : "border border-line-hi bg-panel2",
+                  )}
                   data-testid="store-verified"
                 >
-                  <Icon name="shieldCheck" size={13} className="text-red-text" />
+                  <Icon
+                    name={native ? "rings" : "shieldCheck"}
+                    size={14}
+                    strokeWidth={2.4}
+                    className={native ? "text-text" : "text-red-text"}
+                  />
                   {t(native ? "verifiedNative" : "verified")}
                   {!native && accounts.length ? (
-                    <span className="font-mono text-[10.5px] font-normal text-muted">
+                    <span className="font-mono text-[10.5px] font-semibold text-muted">
                       {accounts.map((a) => plat(str(a.platform), "short")).join(" · ")}
                     </span>
                   ) : null}
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[12px] text-muted">
+              <div className="mt-1.5 flex flex-wrap gap-[7px] font-mono text-[12px] text-faint">
                 <span>@{str(p.slug)}</span>
                 {label(obj(shop.governorate).name, locale) ? (
                   <>
@@ -255,13 +284,106 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                   </>
                 ) : null}
               </div>
+            </div>
+            <div
+              className={cn(
+                styles.acts,
+                "flex flex-col items-end gap-3 pt-[60px] max-[820px]:items-start max-[820px]:pt-1.5",
+              )}
+            >
+              <div className="flex gap-[22px]">
+                {(["followers", "products", "posts"] as const).map((k) => (
+                  <div key={k} className="text-end">
+                    <strong className="block font-display text-[22px] font-bold tracking-[-0.01em]">
+                      {format.number(num(counts[k]))}
+                    </strong>
+                    <span className="block text-[12px] text-muted">{t(`counts.${k}`)}</span>
+                  </div>
+                ))}
+              </div>
+              <div ref={menuRef} className="relative flex items-center gap-2">
+                {isOwner ? null : (
+                  <>
+                    <Button
+                      variant={follows ? "outline" : "primary"}
+                      onClick={() => void toggleFollow()}
+                      aria-pressed={follows}
+                      className="h-[42px] rounded-tile px-[22px] font-display text-[15px] font-bold"
+                      data-testid="store-follow"
+                    >
+                      {t(follows ? "following" : "follow")}
+                    </Button>
+                    {viewer.signed_in && follows ? (
+                      <button
+                        type="button"
+                        aria-pressed={notify}
+                        aria-label={t("notify")}
+                        title={t("notify")}
+                        onClick={() => void toggleNotify()}
+                        className={cn(
+                          "grid size-[42px] place-items-center rounded-tile border text-text",
+                          notify ? "border-text bg-panel2" : "border-line-hi bg-transparent",
+                        )}
+                        data-testid="store-notify"
+                      >
+                        <Icon name="bell" size={16} strokeWidth={2.1} />
+                      </button>
+                    ) : null}
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  aria-label={t("share")}
+                  title={t("shareTitle")}
+                  className={ROUND}
+                >
+                  <Icon name={copied ? "check" : "share"} size={16} strokeWidth={2.1} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMenu((m) => !m)}
+                  aria-expanded={menu}
+                  aria-label={t("more")}
+                  className={ROUND}
+                >
+                  <Icon name="more" size={16} strokeWidth={2.6} />
+                </button>
+                {menu ? (
+                  <div className="absolute end-0 top-[46px] z-40 w-[250px] rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg">
+                    {accounts[0] ? (
+                      <Link href={scanReportHref(str(accounts[0].url))} className={MENU_ROW}>
+                        <Icon name="verify" size={15} strokeWidth={2.1} />
+                        {t("menu.check")}
+                      </Link>
+                    ) : null}
+                    <Link href={`${ROUTES.newClaim}?about=store`} className={MENU_ROW}>
+                      <Icon name="claims" size={15} strokeWidth={2.1} />
+                      {t("menu.claim")}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenu(false);
+                        setTab("products");
+                      }}
+                      className={cn(MENU_ROW, "w-full border-0 bg-transparent text-start")}
+                    >
+                      <Icon name="tag" size={15} strokeWidth={2.1} />
+                      {t("menu.products")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            <div className={styles.more}>
               {str(p.tagline) || str(p.description) ? (
-                <p className="m-0 mt-2.5 max-w-[620px] text-[14.5px] leading-relaxed">
+                <p className="m-0 max-w-[680px] text-[15px] leading-[1.55] [overflow-wrap:anywhere] text-muted">
                   {str(p.tagline) || str(p.description)}
                 </p>
               ) : null}
               {((p.hashtags as string[] | undefined) ?? []).length ? (
-                <p className="m-0 mt-2 flex flex-wrap gap-2 font-mono text-[12.5px] font-bold text-(--st-hi)">
+                <p className="m-0 mt-2 flex flex-wrap gap-3 font-mono text-[13px] font-semibold text-(--st-hi)">
                   {(p.hashtags as string[]).map((h) => (
                     <Link
                       key={h}
@@ -273,12 +395,12 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                   ))}
                 </p>
               ) : null}
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {label(obj(p.type).name, locale) ? (
                   <Chip icon="storefront">{label(obj(p.type).name, locale)}</Chip>
                 ) : null}
                 {((p.categories as Any[] | undefined) ?? []).map((c) => (
-                  <Chip key={str(c.code)} icon="tag">
+                  <Chip key={str(c.code)} icon="tag" muted>
                     {label(c.name, locale)}
                   </Chip>
                 ))}
@@ -288,51 +410,14 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                     href={str(a.url)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line px-2.5 text-[12px] font-bold text-text no-underline"
+                    className={cn(CHIP, "text-text no-underline")}
                   >
-                    <Icon name="link" size={12} />
+                    <Icon name="link" size={12} strokeWidth={2.1} />
                     {plat(str(a.platform), "name")} ✓
                   </a>
                 ))}
                 {!str(p.business_phone) && !isOwner ? <NumberChip slug={str(p.slug)} /> : null}
               </div>
-            </div>
-            <div className="flex flex-col items-end gap-3 pt-14 max-[820px]:items-start max-[820px]:pt-1.5">
-              <div className="flex gap-5">
-                {(["followers", "products", "posts"] as const).map((k) => (
-                  <div key={k} className="text-center">
-                    <strong className="block font-display text-[22px]">{num(counts[k])}</strong>
-                    <span className="text-[11.5px] text-muted">{t(`counts.${k}`)}</span>
-                  </div>
-                ))}
-              </div>
-              {isOwner ? null : (
-                <div className="flex items-center gap-2">
-                  <Button
-                    onClick={() => void toggleFollow()}
-                    aria-pressed={follows}
-                    data-testid="store-follow"
-                  >
-                    {t(follows ? "following" : "follow")}
-                  </Button>
-                  {viewer.signed_in ? (
-                    <button
-                      type="button"
-                      aria-pressed={notify}
-                      aria-label={t("notify")}
-                      title={t("notify")}
-                      onClick={() => void toggleNotify()}
-                      className={cn(
-                        "grid size-10 place-items-center rounded-md border bg-transparent",
-                        notify ? "border-text text-text" : "border-line text-muted",
-                      )}
-                      data-testid="store-notify"
-                    >
-                      <Icon name="bell" size={15} />
-                    </button>
-                  ) : null}
-                </div>
-              )}
             </div>
           </div>
         </section>
@@ -366,34 +451,39 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
 
         <FactsRecord facts={facts} />
 
-        <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-bg px-1 pt-2">
-          <div role="tablist" aria-label={t("tabsAria")} className="flex flex-wrap gap-5">
-            {TABS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={cn(
-                  "-mb-px border-0 border-b-2 bg-transparent px-0 pb-2.5 text-[14px] font-bold",
-                  tab === k ? "border-(--st-hi) text-text" : "border-transparent text-muted",
-                )}
-                data-testid={`store-tab-${k}`}
-              >
-                {t(`tabs.${k}`)}
-                {k !== "showcase" && k !== "infos" ? (
-                  <span className="ms-1.5 font-mono text-[10.5px] text-muted">
-                    {num(counts[k === "buyers" ? "reviews" : k])}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+        <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-line bg-bg px-1 pt-2">
+          <div role="tablist" aria-label={t("tabsAria")} className="flex flex-wrap items-end gap-0.5">
+            {TABS.map((k) => {
+              const n = k === "showcase" || k === "infos" ? 0 : num(counts[k === "buyers" ? "reviews" : k]);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === k}
+                  onClick={() => setTab(k)}
+                  className={cn(
+                    "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold hover:text-text",
+                    "after:absolute after:inset-x-2.5 after:-bottom-px after:h-[3px] after:rounded-t-bar",
+                    tab === k ? "text-text after:bg-(--st)" : "text-muted after:bg-transparent",
+                  )}
+                  data-testid={`store-tab-${k}`}
+                >
+                  {t(`tabs.${k}`)}
+                  {n > 0 ? (
+                    <span className="inline-flex h-[18px] items-center rounded-pill bg-panel2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">
+                      {n}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
           <span className="flex-1" />
-          <label className="mb-2 flex h-9 min-w-56 items-center gap-2 rounded-md border border-line bg-panel px-3">
-            <Icon name="search" size={14} className="text-muted" />
+          <label className="mb-[3px] flex h-10 min-w-60 items-center gap-[9px] rounded-tile border border-line bg-input px-3 text-muted focus-within:border-line-hi">
+            <Icon name="search" size={14} strokeWidth={2.1} />
             <input
+              ref={searchRef}
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -401,13 +491,21 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
               }}
               placeholder={t("searchIn", { name })}
               aria-label={t("searchIn", { name })}
-              className="h-full flex-1 border-0 bg-transparent text-[13.5px] text-text outline-none"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-text outline-none"
               data-testid="store-search"
             />
+            {q ? null : (
+              <kbd
+                aria-hidden
+                className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-tag border border-line-hi px-1 font-mono text-[10.5px] text-faint"
+              >
+                /
+              </kbd>
+            )}
           </label>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_336px] gap-6 max-[1180px]:grid-cols-1">
+        <div className="grid grid-cols-[minmax(0,1fr)_296px] gap-[26px] max-[1180px]:grid-cols-1">
           <div className="min-w-0">
             {tab === "showcase" ? (
               <Showcase
@@ -426,10 +524,43 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   );
 }
 
-function Chip({ icon, children }: { icon: "storefront" | "tag"; children: React.ReactNode }) {
+/** The cover's three line drawings (drawing store-desktop `.sp-art`): sizes, strength and turn. */
+const ART = [
+  { size: 150, opacity: 0.55, turn: -8 },
+  { size: 200, opacity: 0.9, turn: 0 },
+  { size: 130, opacity: 0.5, turn: 7 },
+] as const;
+
+/** What the cover shows without a photo: the kinds of its pinned products, else its categories. */
+function coverArt(p: Any): IconName[] {
+  const pinned = ((obj(p.showcase).pinned as Any[] | undefined) ?? []).map((x) =>
+    str(x.category_code),
+  );
+  const cats = ((p.categories as Any[] | undefined) ?? []).map((c) => str(c.code));
+  const codes = (pinned.length ? pinned : cats).filter(Boolean).slice(0, 3);
+  return codes.map((c) => CATEGORY_ICONS[c] ?? "tag");
+}
+
+/** The hero's square buttons (share, more), as drawn: 42 px, 12 px corners. */
+const ROUND =
+  "grid size-[42px] place-items-center rounded-tile border border-line-hi bg-transparent text-text hover:bg-panel2";
+const MENU_ROW =
+  "flex h-[38px] items-center gap-[9px] rounded-pill px-2.5 text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";
+const CHIP =
+  "inline-flex h-7 items-center gap-[5px] rounded-xs border border-line px-2 text-[12.5px] font-bold whitespace-nowrap";
+
+function Chip({
+  icon,
+  muted,
+  children,
+}: {
+  icon: "storefront" | "tag";
+  muted?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line px-2.5 text-[12px] font-bold">
-      <Icon name={icon} size={12} />
+    <span className={cn(CHIP, muted ? "text-muted" : "text-text")}>
+      <Icon name={icon} size={12} strokeWidth={2.1} />
       {children}
     </span>
   );
@@ -444,7 +575,7 @@ function NumberChip({ slug }: { slug: string }) {
   return phone ? (
     <a
       href={`tel:${phone.replace(/\s+/g, "")}`}
-      className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line px-2.5 font-mono text-[12px] font-bold text-text no-underline"
+      className={cn(CHIP, "font-mono text-text no-underline")}
       dir="ltr"
       data-testid="store-business-phone"
     >
@@ -460,7 +591,7 @@ function NumberChip({ slug }: { slug: string }) {
           () => setPhone("none"),
         )
       }
-      className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line bg-transparent px-2.5 text-[12px] font-bold text-text"
+      className={cn(CHIP, "bg-transparent text-text")}
       data-testid="store-show-phone"
     >
       <Icon name="phone" size={12} />

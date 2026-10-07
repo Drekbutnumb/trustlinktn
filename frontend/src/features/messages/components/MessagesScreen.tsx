@@ -91,14 +91,14 @@ function Messages() {
           <span
             className={
               unread
-                ? "rounded-full border border-line px-2.5 py-0.5 text-[12px] font-bold text-red-text"
-                : "rounded-full border border-line px-2.5 py-0.5 text-[12px] font-bold text-green"
+                ? "inline-flex h-[26px] items-center rounded-xs border border-line px-2 text-[11.5px] font-bold text-red-text"
+                : "inline-flex h-[26px] items-center rounded-xs border border-line px-2 text-[11.5px] font-bold text-green"
             }
           >
             {unread ? t("heads.unread", { n: unread }) : t("heads.allRead")}
           </span>
           {isStore && todo ? (
-            <span className="rounded-full border border-line px-2.5 py-0.5 text-[12px] font-bold text-warn-text">
+            <span className="inline-flex h-[26px] items-center rounded-xs border border-line px-2 text-[11.5px] font-bold text-warn-text">
               {t("heads.todo", { n: todo })}
             </span>
           ) : null}

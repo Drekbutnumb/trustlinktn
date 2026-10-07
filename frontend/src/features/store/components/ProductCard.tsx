@@ -27,7 +27,7 @@ export function ProductCard({
   p: Any;
   /** Category names by code (the page's categories: {fr, ar, en}). */
   names?: Record<string, unknown>;
-  size?: "md" | "lg" | "row" | "wide";
+  size?: "md" | "lg" | "row" | "wide" | "post";
   badge?: string | null;
   pinned?: boolean;
   onPin?: () => void;
@@ -45,7 +45,7 @@ export function ProductCard({
         "relative flex overflow-hidden rounded-xl border border-line bg-panel transition-[border-color,transform] duration-normal hover:-translate-y-px hover:border-line-hi motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         size === "row"
           ? "flex-row items-center gap-3 p-2.5"
-          : size === "wide"
+          : size === "wide" || size === "post"
             ? "flex-row"
             : "flex-col",
       )}
@@ -61,6 +61,8 @@ export function ProductCard({
               ? "size-14 shrink-0 rounded-md"
               : size === "wide"
                 ? "aspect-square w-[46%] shrink-0"
+                : size === "post"
+                  ? "aspect-[4/5] w-[104px] shrink-0"
                 : "aspect-square",
         )}
         aria-label={t("openProduct", { name: str(p.name) })}
@@ -89,7 +91,7 @@ export function ProductCard({
       <div
         className={cn(
           "min-w-0",
-          size === "row" ? "flex-1" : size === "wide" ? "flex-1 p-3.5" : "p-3",
+          size === "row" ? "flex-1" : size === "wide" || size === "post" ? "flex-1 p-3.5" : "p-3",
         )}
       >
         <Link href={href} className="block truncate text-[14.5px] font-bold text-text no-underline">

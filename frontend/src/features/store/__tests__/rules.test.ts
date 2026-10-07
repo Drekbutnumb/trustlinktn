@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { blockOrder, monthBars, moveBlock, outOfTen, replyFill, togglePin } from "../rules";
+import {
+  blockOrder,
+  monthBars,
+  moveBlock,
+  outOfTen,
+  replyFill,
+  replySpeed,
+  togglePin,
+} from "../rules";
 
 describe("the store page", () => {
   it("keeps the owner's block order, drops unknown blocks, falls back to the default", () => {
@@ -30,5 +38,13 @@ describe("the store page", () => {
     ).toEqual([0.5, 1]);
     expect(replyFill(0)).toBe(1);
     expect(replyFill(null)).toBe(0);
+  });
+
+  it("names the reply speed under the dial, as drawn", () => {
+    expect(replySpeed(1.85)).toBe("fast");
+    expect(replySpeed(3)).toBe("fast");
+    expect(replySpeed(6)).toBe("day");
+    expect(replySpeed(20)).toBe("slow");
+    expect(replySpeed(null)).toBeNull();
   });
 });

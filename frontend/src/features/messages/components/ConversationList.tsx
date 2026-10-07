@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { ConversationPage, ConversationRow } from "../api";
 import { FILTERS, RAIL, type Filter } from "../data";
 import { initials, otherName, railOf } from "../rules";
+import { partySeed, partyTint } from "./marks";
 import styles from "./Messages.module.css";
 
 /** The kind's colour: an order in blue, a question in amber (text-safe in both themes). */
@@ -56,7 +57,7 @@ export function ConversationList({
             onChange={(e) => onQ(e.target.value)}
             placeholder={t(isStore ? "search.store" : "search.buyer")}
             aria-label={t("searchAria")}
-            className="h-10 w-full rounded-md border border-line bg-input ps-9 pe-3 text-[13.5px] text-text outline-none focus:border-line-hi"
+            className="h-[43px] w-full rounded-tile border border-line-hi bg-input ps-9 pe-3 text-[14px] text-text outline-none focus:border-text"
           />
         </label>
         <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label={t("filtersAria")}>
@@ -70,7 +71,7 @@ export function ConversationList({
                 "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold",
                 filter === f
                   ? "border-text bg-text text-bg"
-                  : "border-line bg-transparent text-text",
+                  : "border-line bg-transparent text-muted hover:border-line-hi hover:text-text",
               )}
             >
               {t(`filters.${f}`)}
@@ -100,6 +101,7 @@ function Row({ c, current, onOpen }: { c: ConversationRow; current: boolean; onO
   const order = c.about.order;
   const product = c.about.product;
   const name = otherName(c.other) ?? t("buyerAnon");
+  const store = c.other.kind === "store";
   const what = order?.lines_summary?.first_name ?? product?.name ?? "";
   const photo = product?.photo?.thumb_url ?? order?.lines_summary?.photo?.thumb_url ?? null;
   const step = order ? railOf(order.status, false) : -1;
@@ -116,12 +118,21 @@ function Row({ c, current, onOpen }: { c: ConversationRow; current: boolean; onO
       data-testid="conversation-row"
     >
       <span className="relative size-[42px]">
-        <span className="block size-full overflow-hidden rounded-tile">
-          <ProductPhoto url={photo} seed={c.id} category={null} className="size-full" />
+        <span className="relative block size-full overflow-hidden rounded-tile">
+          <ProductPhoto
+            url={photo}
+            seed={store ? partySeed(c.other, c.id) : c.id}
+            className="size-full"
+          />
+          {photo ? null : <ThumbIcon order={!!order} />}
         </span>
         <i
           aria-hidden
-          className="bg-avatar-bg absolute -end-[5px] -bottom-[5px] grid size-[22px] place-items-center rounded-full border-2 border-bg font-display text-[9px] font-bold text-avatar-text not-italic"
+          className={cn(
+            store ? styles.logo : "bg-avatar",
+            "absolute -end-[5px] -bottom-[5px] grid size-[22px] place-items-center rounded-full border-2 border-bg font-display text-[9px] font-bold text-avatar-text not-italic",
+          )}
+          style={store ? partyTint(c.other, c.id) : undefined}
         >
           {initials(name)}
         </i>
@@ -176,6 +187,19 @@ function Row({ c, current, onOpen }: { c: ConversationRow; current: boolean; onO
         ) : null}
       </span>
     </button>
+  );
+}
+
+/** A thumb without a photo (drawing `.ms-thumb`): a box for an order, a tag for a question. */
+export function ThumbIcon({ order }: { order: boolean }) {
+  return (
+    <Icon
+      name={order ? "box" : "tag"}
+      size={20}
+      strokeWidth={1.5}
+      aria-hidden
+      className="absolute inset-0 m-auto text-on-photo"
+    />
   );
 }
 

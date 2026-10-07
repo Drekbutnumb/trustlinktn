@@ -37,7 +37,7 @@ const LABEL = "max-[900px]:sr-only";
 export function Rail({ audience, counters, account }: RailProps) {
   const t = useTranslations("shell");
   const pathname = usePathname();
-  const items = menuFor(audience);
+  const items = menuFor(audience, account?.staff === true);
   const isStore = audience === "store";
 
   return (

@@ -1,10 +1,10 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Icon, useDismiss } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
@@ -16,12 +16,14 @@ import { cn } from "@/lib/utils";
 
 import {
   acceptAnswer,
+  followCommunity,
   followPost,
   getComments,
   getCommunity,
   getPost,
   getRelated,
   reactPost,
+  report,
   type Comment,
   type Community,
   type DisputeCard,
@@ -29,7 +31,7 @@ import {
   type PostCard,
   type Sort,
 } from "../api";
-import { peopleOf } from "../rules";
+import { peopleOf, REPORT_REASONS } from "../rules";
 import { CommentItem } from "./CommentItem";
 import { Composer } from "./Composer";
 import { Chip, initials, nameOf, Picture, useAgo } from "./parts";
@@ -127,6 +129,12 @@ export function PostScreen({ id }: { id: string }) {
   if (!post) return <AppPage title={t("title")} narrow />;
 
   const signedIn = me !== null;
+  const join = async (on: boolean) => {
+    if (!community) return;
+    const was = community;
+    setCommunity({ ...was, viewer: { ...was.viewer, following: on } });
+    await followCommunity(post.community.slug, on).catch(() => setCommunity(was));
+  };
   const animateurs = (community?.animateurs ?? []).map((a) => a.nickname.replace(/^@/, ""));
   const isAnimateur = community?.viewer.is_animateur ?? false;
   const pinned = comments.filter((c) => c.pinned && !c.parent_id);
@@ -161,14 +169,34 @@ export function PostScreen({ id }: { id: string }) {
           type="button"
           onClick={() => router.back()}
           aria-label={t("back")}
-          className="grid size-9 place-items-center rounded-full border border-line bg-transparent text-text"
+          title={t("back")}
+          className="grid size-10 shrink-0 place-items-center rounded-tile border border-line bg-transparent text-text hover:bg-panel2"
         >
-          <Icon name="arrowLeft" size={16} />
+          <Icon name="arrowLeft" size={17} />
         </button>
       }
       titleExtra={
-        <span className="text-[13px] text-muted">
-          {t("in")} <strong className="text-text">#{post.community.name}</strong>
+        // As drawn, the community and "Membre" sit at the end of the title row (beside the column's
+        // rule); on a narrow screen the controls take that place and they follow the title.
+        <span className="flex items-center gap-3 min-[1181px]:absolute min-[1181px]:end-0 min-[1181px]:top-[26px] min-[1181px]:h-10">
+          <span className="text-[13.5px] text-muted">
+            {t("in")} <strong className="text-text">#{post.community.name}</strong>
+          </span>
+          {signedIn && community ? (
+            <button
+              type="button"
+              aria-pressed={community.viewer.following}
+              onClick={() => void join(!community.viewer.following)}
+              className={cn(
+                "h-[34px] shrink-0 rounded-full border bg-transparent px-[13px] text-[13px] font-bold hover:bg-panel2",
+                community.viewer.following
+                  ? "border-line text-muted"
+                  : "border-line-hi text-text",
+              )}
+            >
+              {community.viewer.following ? t("member") : t("join")}
+            </button>
+          ) : null}
         </span>
       }
       aside={
@@ -183,17 +211,28 @@ export function PostScreen({ id }: { id: string }) {
       }
     >
       <article
-        className="overflow-hidden rounded-xl border border-line bg-panel"
+        className="relative mt-[18px] overflow-hidden rounded-xl border border-line bg-panel"
         data-testid="post"
         aria-label={post.title || t("title")}
       >
-        <PostHead post={post} now={now} />
-        <div className="px-5 pb-4 max-[640px]:px-3.5">
+        <PostHead post={post} now={now} signedIn={signedIn} />
+        <div className="px-[22px] pb-3 max-[640px]:px-3.5">
           {post.title ? (
-            <h2 className="m-0 mt-1 font-display text-[24px] leading-[1.25]">{post.title}</h2>
+            <h2 className="m-0 mt-5 font-display text-[25px] leading-[1.22] font-bold tracking-[-0.02em]">
+              {post.title}
+            </h2>
           ) : null}
           {post.body ? (
-            <p className="mt-2 mb-0 text-[15.5px] leading-[1.6] whitespace-pre-line">{post.body}</p>
+            <p
+              className={cn(
+                "mb-0 whitespace-pre-line",
+                post.title
+                  ? "mt-2.5 text-[15.5px] leading-[1.6] text-text-soft"
+                  : "mt-5 text-[19px] leading-[1.5] tracking-[-0.005em] text-text",
+              )}
+            >
+              {post.body}
+            </p>
           ) : null}
           {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
           {post.price ? (
@@ -214,14 +253,14 @@ export function PostScreen({ id }: { id: string }) {
               <CommentItem comment={c} ctx={ctx} boxed />
             </div>
           ))}
+          <PostActions
+            post={post}
+            people={peopleOf(post.author.display_name, names)}
+            signedIn={signedIn}
+          />
         </div>
-        <PostActions
-          post={post}
-          people={peopleOf(post.author.display_name, names)}
-          signedIn={signedIn}
-        />
         {me ? (
-          <div className="border-t border-line2 px-5 py-3 max-[640px]:px-3.5">
+          <div className="border-t border-line2 bg-input py-2.5 ps-4 pe-3">
             <Composer
               postId={post.id}
               me={`@${(me.nickname ?? me.display_name ?? "").replace(/^@/, "")}`}
@@ -229,7 +268,7 @@ export function PostScreen({ id }: { id: string }) {
             />
           </div>
         ) : (
-          <p className="m-0 border-t border-line2 px-5 py-3 text-[13.5px] text-muted">
+          <p className="m-0 border-t border-line2 bg-input px-[22px] py-3 text-[13.5px] text-muted">
             <Link href={`${ROUTES.signIn}?next=${encodeURIComponent(postHref(post.id))}`}>
               {t("signInToReply")}
             </Link>
@@ -237,10 +276,15 @@ export function PostScreen({ id }: { id: string }) {
         )}
       </article>
 
-      <section className="mt-6" aria-labelledby="comments-title" data-testid="comments">
-        <div className="mb-3 flex items-center gap-3">
-          <h2 id="comments-title" className="m-0 font-display text-[18px]">
-            {t("comments.title", { n: post.counts.comments })}
+      <section className="mt-[26px]" aria-labelledby="comments-title" data-testid="comments">
+        <div className="flex items-center gap-3 border-b border-line2 pb-2.5">
+          <h2
+            id="comments-title"
+            className="m-0 font-display text-[19px] font-bold tracking-[-0.01em]"
+          >
+            {post.shared_dispute
+              ? t("comments.titleShared", { n: post.counts.comments })
+              : t("comments.title", { n: post.counts.comments })}
           </h2>
           <span className="flex-1" />
           <div role="group" aria-label={t("comments.sortAria")} className="flex gap-1.5">
@@ -251,10 +295,10 @@ export function PostScreen({ id }: { id: string }) {
                 aria-pressed={sort === s}
                 onClick={() => setSort(s)}
                 className={cn(
-                  "h-8 rounded-full border px-3 text-[12.5px] font-bold",
+                  "h-[30px] rounded-full border px-[11px] text-[12.5px] font-bold",
                   sort === s
                     ? "border-text bg-text text-bg"
-                    : "border-line bg-transparent text-text",
+                    : "border-line bg-transparent text-muted hover:text-text",
                 )}
               >
                 {t(`comments.sort.${s}`)}
@@ -263,11 +307,14 @@ export function PostScreen({ id }: { id: string }) {
           </div>
         </div>
         {loaded !== key ? null : rest.length === 0 && pinned.length === 0 ? (
-          <p className="text-muted" data-testid="comments-empty">
+          <p
+            className="mt-3.5 mb-0 rounded-xl border border-dashed border-line-hi px-5 py-[34px] text-center text-[14.5px] text-muted"
+            data-testid="comments-empty"
+          >
             {t("comments.empty")}
           </p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 mt-1 flex list-none flex-col gap-2 p-0">
             {rest.map((c) => (
               <li key={c.id}>
                 <CommentItem comment={c} ctx={ctx} />
@@ -276,10 +323,14 @@ export function PostScreen({ id }: { id: string }) {
           </ul>
         )}
         {cursor ? (
-          <div className="mt-3 flex justify-center">
-            <Button variant="secondary" size="sm" onClick={() => void more()}>
+          <div className="mt-3.5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => void more()}
+              className="h-9 rounded-full border border-line bg-transparent px-3.5 text-[13px] font-bold text-muted hover:text-text"
+            >
               {t("comments.more")}
-            </Button>
+            </button>
           </div>
         ) : null}
       </section>
@@ -287,9 +338,10 @@ export function PostScreen({ id }: { id: string }) {
   );
 }
 
-function PostHead({ post, now }: { post: Post; now: number }) {
+function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: boolean }) {
   const t = useTranslations("post");
   const ago = useAgo();
+  const isStore = post.author.kind === "store";
   const badge = post.shared_dispute
     ? "shared"
     : post.kind === "question"
@@ -300,50 +352,148 @@ function PostHead({ post, now }: { post: Post; now: number }) {
         ? "store"
         : null;
   const role = post.shared_dispute?.poster_role;
+  const kicker = "font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase";
   return (
-    <header className="px-5 pt-3.5 max-[640px]:px-3.5">
-      <div className="flex items-center gap-2 border-b border-line2 pb-3 font-mono text-[11.5px] tracking-[0.08em] text-muted uppercase">
-        <span>
-          {t("kicker")} · #{post.community.name} · {ago(post.created_at, now)}
-        </span>
+    <header>
+      <div className="flex items-center gap-2 border-b border-line2 bg-band-head py-2 ps-[22px] pe-3 max-[640px]:ps-3.5">
+        <span className={cn(kicker, "text-muted")}>{t("kicker")}</span>
+        <span className={cn(kicker, "text-text")}>· #{post.community.name}</span>
+        <span className="font-mono text-[11.5px] text-faint">· {ago(post.created_at, now)}</span>
         <span className="flex-1" />
         {badge ? (
           <span
             className={cn(
-              "inline-flex h-6 items-center gap-1 rounded-xs border px-2 font-sans text-[11.5px] font-bold tracking-normal normal-case",
-              badge === "accepted" ? "border-ok-line text-green" : "border-line text-text",
+              "inline-flex h-6 items-center gap-[5px] rounded-xs border px-2 text-[11.5px] font-bold whitespace-nowrap",
+              badge === "accepted" ? "border-ok-line text-green" : "border-line-hi text-text",
             )}
             data-testid="post-badge"
           >
+            {badge === "shared" || badge === "accepted" ? (
+              <Icon name={badge === "shared" ? "clipboard" : "check"} size={12} />
+            ) : null}
             {t(`badge.${badge}`)}
           </span>
         ) : null}
       </div>
-      <div className="flex items-center gap-3 py-3">
+      <div className="flex items-center gap-3 px-[22px] pt-4 max-[640px]:px-3.5">
         <span
           aria-hidden
           className={cn(
-            "grid size-10 place-items-center rounded-full font-display text-[14px] font-bold",
-            post.author.kind === "store" ? "bg-panel2 text-text" : "bg-red text-white",
+            "grid size-[46px] shrink-0 place-items-center font-display font-bold outline-[1.5px] outline-offset-2 outline-solid",
+            isStore
+              ? "bg-avatar-bg rounded-tile text-[15px] text-avatar-text outline-seller"
+              : post.viewer.is_author
+                ? "rounded-full bg-[linear-gradient(135deg,var(--red),color-mix(in_srgb,var(--red)_53%,black))] text-[17px] text-white outline-buyer"
+                : "rounded-full border border-line bg-input text-[17px] text-text outline-buyer",
           )}
         >
           {initials(post.author.display_name)}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-[14.5px]">{nameOf(post.author)}</strong>
+          <div className="flex flex-wrap items-center gap-[7px]">
+            <strong className={cn("text-[15.5px]", isStore ? "text-seller" : "text-buyer")}>
+              {nameOf(post.author)}
+            </strong>
             {role === "reporter" ? <Chip tone="warn">{t("role.reporter")}</Chip> : null}
             {role === "store" ? <Chip tone="seller">{t("role.store")}</Chip> : null}
             {post.viewer.is_author ? <Chip tone="red">{t("yours")}</Chip> : null}
           </div>
           {post.shared_dispute || post.kind === "question" ? (
-            <p className="m-0 text-[12.5px] text-muted">
+            <p className="m-0 mt-0.5 text-[12.5px] text-muted">
               {post.shared_dispute ? t("sharedLine") : t("asks")}
             </p>
           ) : null}
         </div>
+        <PostMenu post={post} signedIn={signedIn} />
       </div>
     </header>
+  );
+}
+
+/** The "…" of the post: report it (a reason, never free blame) and copy its link. */
+function PostMenu({ post, signedIn }: { post: Post; signedIn: boolean }) {
+  const t = useTranslations("post");
+  const tc = useTranslations("post.comment");
+  const [open, setOpen] = useState<null | "menu" | "report">(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const say = (words: string) => {
+    setNotice(words);
+    window.setTimeout(() => setNotice(null), 4000);
+  };
+  useDismiss(open !== null, close, ref);
+  const item =
+    "flex min-h-[38px] items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text hover:bg-panel2";
+  return (
+    <div ref={ref} className="relative shrink-0 self-start">
+      <button
+        type="button"
+        aria-label={tc("menu")}
+        aria-expanded={open !== null}
+        onClick={() => setOpen(open ? null : "menu")}
+        className="grid size-[34px] place-items-center rounded-pill border-0 bg-transparent text-muted hover:bg-panel2"
+      >
+        <Icon name="more" size={18} />
+      </button>
+      {open ? (
+        <div
+          role="group"
+          className="absolute end-0 top-[38px] z-20 flex w-[236px] flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+        >
+          {open === "menu" ? (
+            <>
+              {signedIn && !post.viewer.is_author ? (
+                <button type="button" className={item} onClick={() => setOpen("report")}>
+                  {tc("report")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={item}
+                onClick={async () => {
+                  await navigator.clipboard.writeText(window.location.href).then(
+                    () => say(t("linkCopied")),
+                    () => undefined,
+                  );
+                  setOpen(null);
+                }}
+              >
+                {t("copyLink")}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="m-0 px-2.5 py-1.5 text-[12.5px] text-muted">{tc("reportWhy")}</p>
+              {REPORT_REASONS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={item}
+                  onClick={async () => {
+                    await report("post", post.id, r).then(
+                      () => say(tc("reported")),
+                      () => say(tc("failed")),
+                    );
+                    setOpen(null);
+                  }}
+                >
+                  {tc(`reasons.${r}`)}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      ) : null}
+      {notice ? (
+        <p
+          role="status"
+          className="absolute end-0 top-[38px] z-10 m-0 w-max max-w-[260px] rounded-sm border border-line bg-pop px-2.5 py-1.5 text-[12.5px] text-muted shadow-lg"
+        >
+          {notice}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -443,35 +593,37 @@ function PostActions({
     }
   };
   const btn =
-    "inline-flex h-8 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-[13px] font-bold text-text-soft hover:bg-panel2 disabled:opacity-60";
+    "inline-flex h-[34px] items-center gap-1.5 rounded-pill border-0 bg-transparent px-2.5 text-[13px] font-bold text-muted hover:bg-panel2 hover:text-text disabled:opacity-60 aria-pressed:bg-panel2 aria-pressed:text-text";
   return (
-    <div className="flex flex-wrap items-center gap-1 border-t border-line2 px-3 py-2">
+    <footer className="mt-3.5 flex flex-wrap items-center gap-1 border-t border-line2 pt-2.5">
       <button
         type="button"
-        className={cn(btn, upvoted && "text-green")}
+        className={btn}
         aria-pressed={upvoted}
         disabled={!signedIn || post.viewer.is_author}
         onClick={() => void toggle("upvote", !upvoted, setUpvoted)}
       >
-        <Icon name="check" size={14} /> {t("useful", { n: upvotes })}
+        <Icon name="check" size={15} /> {t("useful", { n: upvotes })}
       </button>
       <button
         type="button"
-        className={cn(btn, saved && "text-text")}
+        className={btn}
         aria-pressed={saved}
         disabled={!signedIn}
         onClick={() => void toggle("save", !saved, setSaved)}
       >
-        <Icon name="bookmark" size={14} /> {saved ? t("saved") : t("save")}
+        <Icon name="bookmark" size={15} /> {saved ? t("saved") : t("save")}
       </button>
       <button type="button" className={btn} onClick={() => void share()}>
-        <Icon name="share" size={14} /> {copied ? t("copied") : t("share")}
+        <Icon name="share" size={15} /> {copied ? t("copied") : t("share")}
       </button>
       <span className="flex-1" />
-      <span className="px-2 font-mono text-[12px] text-muted">
-        {t("count", { comments: post.counts.comments, people })}
+      <span className="font-mono text-[12px] text-faint">
+        {post.shared_dispute
+          ? t("count", { comments: post.counts.comments, people })
+          : t("countAnswers", { comments: post.counts.comments, people })}
       </span>
-    </div>
+    </footer>
   );
 }
 
@@ -503,16 +655,28 @@ function Aside({
     if (out) setFollowing(out.following);
     else setFollowing(!next);
   };
-  const kicker = "font-mono text-[11px] tracking-[0.12em] text-muted uppercase";
+  const kicker = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+  const rule = (
+    <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
+  );
+  const lines =
+    post.kind === "question"
+      ? GOOD.map((k) => ({ k, ok: k !== "noLabel", b: t(`good.${k}.b`), text: t(`good.${k}.text`) }))
+      : COUNTS.map((k) => ({
+          k,
+          ok: k === "counted",
+          b: t(`counts.${k}.b`),
+          text: t(`counts.${k}.text`),
+        }));
   return (
-    <div className="flex flex-col gap-5" data-testid="post-aside">
-      <section className="rounded-xl border border-line bg-panel p-4">
-        <div className="flex items-center">
-          <span className={cn(kicker, "text-red")}>{t("this")}</span>
+    <div className="flex flex-col gap-4" data-testid="post-aside">
+      <section className="relative overflow-hidden rounded-lg border border-line bg-panel px-3.5 py-[13px]">
+        <div className="flex items-center gap-2.5">
+          <h3 className={cn(kicker, "text-red-text")}>{t("this")}</h3>
           <span className="flex-1" />
-          <span className="font-mono text-[11px] text-muted">{ago(post.created_at, now)}</span>
+          <span className="font-mono text-[10.5px] text-faint">{ago(post.created_at, now)}</span>
         </div>
-        <dl className="mt-3 grid grid-cols-3 gap-0 overflow-hidden rounded-md border border-line">
+        <dl className="m-0 mt-2.5 grid grid-cols-3 overflow-hidden rounded-tile border border-line2 bg-input">
           {(
             [
               ["replies", post.counts.comments],
@@ -520,81 +684,96 @@ function Aside({
               ["useful", post.counts.upvotes],
             ] as const
           ).map(([k, n]) => (
-            <div key={k} className="border-e border-line px-3 py-2 last:border-e-0">
-              <dd className="m-0 font-mono text-[20px] font-bold">
+            <div
+              key={k}
+              className="flex flex-col-reverse border-s border-line2 pt-[9px] pe-1.5 pb-2 ps-[11px] first:border-s-0"
+            >
+              <dt className="mt-px text-[11px] text-muted">{t(`stats.${k}`)}</dt>
+              <dd className="m-0 font-display text-[20px] font-bold tracking-[-0.02em]">
                 {format.number(n, { notation: n >= 1000 ? "compact" : "standard" })}
               </dd>
-              <dt className="text-[11.5px] text-muted">{t(`stats.${k}`)}</dt>
             </div>
           ))}
         </dl>
         {signedIn ? (
-          <Button
-            variant="secondary"
-            className="mt-3 w-full"
+          <button
+            type="button"
             aria-pressed={following}
             onClick={() => void toggle()}
             data-testid="post-follow"
+            className={cn(
+              "mt-2.5 flex h-[38px] w-full items-center justify-center gap-2 rounded-md border bg-transparent text-[13px] font-bold hover:bg-panel2",
+              following ? "border-line text-muted" : "border-line-hi text-text",
+            )}
           >
-            <Icon name="bell" size={14} /> {following ? t("following") : t("follow")}
-          </Button>
+            <Icon name="bell" size={15} /> {following ? t("following") : t("follow")}
+          </button>
         ) : null}
-        <p className="mt-2 mb-0 text-[12px] text-muted">
-          {post.viewer.is_author ? t("yoursNote") : t("followNote")}
+        <p className="mt-2 mb-0 text-[11.5px] leading-[1.45] text-faint">
+          {post.viewer.is_author
+            ? t("yoursNote")
+            : !signedIn
+              ? t("followNote")
+              : following
+                ? t("followingNote")
+                : t("offNote")}
         </p>
       </section>
 
-      {post.kind === "question" ? (
-        <section>
-          <h3 className={cn(kicker, "m-0")}>{t("good.k")}</h3>
-          <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0 text-[13px]">
-            {GOOD.map((k) => (
-              <li key={k} className="flex gap-2">
-                <Icon
-                  name={k === "noLabel" ? "close" : "check"}
-                  size={14}
-                  className={k === "noLabel" ? "mt-0.5 text-muted" : "mt-0.5 text-green"}
-                />
+      <section className="px-1">
+        <div className="flex items-center gap-2.5">
+          <h3 className={kicker}>{post.kind === "question" ? t("good.k") : t("counts.k")}</h3>
+          {rule}
+        </div>
+        <ul className="m-0 list-none p-0">
+          {lines.map(({ k, ok, b, text }) => {
+            return (
+              <li key={k} className="mt-2.5 flex gap-2.5 text-[12.5px] leading-[1.45]">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-px grid size-[18px] shrink-0 place-items-center rounded-full border",
+                    ok ? "border-ok-line text-green" : "border-line-hi text-muted",
+                  )}
+                >
+                  <Icon name={ok ? "check" : "close"} size={11} />
+                </span>
                 <span>
-                  <strong>{t(`good.${k}.b`)}</strong> {t(`good.${k}.text`)}
+                  <strong>{b}</strong>{" "}
+                  <span className="text-muted">{text}</span>
                 </span>
               </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <section>
-          <h3 className={cn(kicker, "m-0")}>{t("counts.k")}</h3>
-          <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0 text-[13px]">
-            {COUNTS.map((k) => (
-              <li key={k} className="flex gap-2">
-                <Icon
-                  name={k === "counted" ? "check" : "close"}
-                  size={14}
-                  className={k === "counted" ? "mt-0.5 text-green" : "mt-0.5 text-muted"}
-                />
-                <span>
-                  <strong>{t(`counts.${k}.b`)}</strong> {t(`counts.${k}.text`)}
-                </span>
-              </li>
-            ))}
-          </ul>
+            );
+          })}
+        </ul>
+        {post.shared_dispute ? (
           <Link
             href={ROUTES.newClaim}
-            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-red text-[13.5px] font-bold text-text no-underline"
+            className="mt-3 flex h-[42px] items-center gap-3.5 rounded-tile border border-red-line ps-[11px] pe-3 text-[13.5px] font-bold text-text no-underline hover:border-red"
           >
-            <Icon name="plus" size={14} className="text-red" /> {t("file")}
+            <span
+              aria-hidden
+              className="grid size-[22px] shrink-0 place-items-center rounded-full border-[1.5px] border-red-text text-red-text"
+            >
+              <Icon name="plus" size={11} />
+            </span>
+            {t("file")}
           </Link>
-        </section>
-      )}
+        ) : null}
+      </section>
 
       {community ? (
-        <section>
-          <h3 className={cn(kicker, "m-0")}>{community.name}</h3>
+        <section className="px-1">
+          <div className="flex items-center gap-2.5">
+            <h3 className={kicker}>#{community.name}</h3>
+            {rule}
+          </div>
           {community.description ? (
-            <p className="mt-2 mb-0 text-[13px] leading-[1.5]">{community.description}</p>
+            <p className="mt-[9px] mb-0 text-[13px] leading-[1.5] text-text-soft">
+              {community.description}
+            </p>
           ) : null}
-          <p className="mt-1 mb-0 text-[12px] text-muted">
+          <p className="mt-1.5 mb-0 text-[12px] text-muted">
             {t("members", {
               n: format.number(community.member_count, {
                 notation: community.member_count >= 1000 ? "compact" : "standard",
@@ -608,16 +787,24 @@ function Aside({
             type="button"
             aria-expanded={rules}
             onClick={() => setRules(!rules)}
-            className="mt-2 flex w-full items-center border-0 bg-transparent p-0 text-start text-[13.5px] font-bold text-text"
+            className="-mx-2 mt-2 flex w-[calc(100%+16px)] items-center gap-2.5 rounded-tile border-0 bg-transparent p-2 text-start text-[13.5px] font-bold text-text hover:bg-panel2"
           >
-            {t("rules.title")}
-            <span className="flex-1" />
-            <Icon name="chevronDown" size={14} className={rules ? "rotate-180" : undefined} />
+            <span className="flex-1">{t("rules.title")}</span>
+            <Icon
+              name="chevronDown"
+              size={15}
+              className={cn("motion-safe:transition-transform", rules && "rotate-180")}
+            />
           </button>
           {rules ? (
-            <ol className="m-0 mt-2 ps-5 text-[13px] leading-[1.5] text-text-soft">
-              {RULES.map((r) => (
-                <li key={r}>{t(`rules.${r}`)}</li>
+            <ol className="m-0 ms-0.5 list-none border-s border-line ps-3">
+              {RULES.map((r, i) => (
+                <li key={r} className="flex gap-2.5 py-[5px] text-[12.5px] leading-[1.45]">
+                  <span className="mt-[3px] font-mono text-[10.5px] font-semibold text-faint">
+                    {i + 1}
+                  </span>
+                  <span className="text-text-soft">{t(`rules.${r}`)}</span>
+                </li>
               ))}
             </ol>
           ) : null}
@@ -625,20 +812,42 @@ function Aside({
       ) : null}
 
       {related.length > 0 ? (
-        <section>
-          <h3 className={cn(kicker, "m-0")}>{t("related")}</h3>
-          <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
+        <section className="px-1">
+          <div className="flex items-center gap-2.5">
+            <h3 className={kicker}>{t("related")}</h3>
+            {rule}
+          </div>
+          <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
             {related.map((r) => (
-              <li key={r.id} className="flex gap-3">
-                <span className="w-6 shrink-0 text-end font-mono text-[14px] font-bold">
-                  {r.counts.comments}
-                </span>
+              <li key={r.id}>
                 <Link
                   href={postHref(r.id)}
-                  className="text-[13.5px] font-bold text-text no-underline hover:underline"
-                  lang={r.language ?? locale}
+                  className="flex items-start gap-2.5 rounded-tile p-2 text-text no-underline hover:bg-panel2"
                 >
-                  {r.title || r.body_preview}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-[30px] shrink-0 place-items-center rounded-pill border border-line2 bg-input font-mono text-[13px] font-semibold",
+                      r.counts.comments ? "text-text" : "text-faint",
+                    )}
+                  >
+                    {r.counts.comments}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="line-clamp-2 text-[13px] leading-[1.35] font-semibold"
+                      lang={r.language ?? locale}
+                    >
+                      {r.title || r.body_preview}
+                    </span>
+                    <span className="mt-0.5 block text-[11.5px] text-muted">
+                      {r.shared_dispute
+                        ? t("relatedMeta.comments", { n: r.counts.comments })
+                        : t("relatedMeta.answers", { n: r.counts.comments })}
+                      {r.has_accepted_answer ? ` · ${t("relatedMeta.accepted")}` : ""}
+                      {r.shared_dispute ? ` · ${t("relatedMeta.shared")}` : ""}
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}

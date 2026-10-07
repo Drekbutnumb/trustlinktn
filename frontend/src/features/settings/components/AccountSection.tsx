@@ -21,6 +21,8 @@ import {
   type Settings,
 } from "../api";
 import { LANGUAGES } from "../data";
+import { Chip, SettingRow, Toggle, ToolButton } from "./parts";
+import styles from "./Settings.module.css";
 
 type Any = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -73,16 +75,20 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
 
   return (
     <div className="divide-y divide-line2" data-testid="account-section">
-      <Row k={t("nickname.k")} sub={t("nickname.sub")}>
-        <span className="font-mono text-[13px] font-bold">@{str(a.nickname)}</span>
-        <Button
-          variant="secondary"
-          size="sm"
+      <SettingRow k={t("nickname.k")} sub={t("nickname.sub")}>
+        <span className="font-mono text-[13px]">@{str(a.nickname)}</span>
+        <button
+          type="button"
+          aria-expanded={open === "nickname"}
           onClick={() => setOpen(open === "nickname" ? null : "nickname")}
+          className="inline-flex h-[30px] items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold text-muted hover:border-line hover:bg-panel2 hover:text-text"
         >
-          {t("change")} ›
-        </Button>
-      </Row>
+          {t("change")}
+          <span aria-hidden className="text-[17px] leading-none">
+            ›
+          </span>
+        </button>
+      </SettingRow>
       {open === "nickname" ? (
         <Editor
           label={t("nickname.new")}
@@ -107,31 +113,41 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
           }}
         />
       ) : null}
-      <Row k={t("fullName.k")} sub={t("fullName.sub")}>
-        <span className="font-mono text-[13px] font-bold">
+      <SettingRow k={t("fullName.k")} sub={t("fullName.sub")}>
+        <span className="font-mono text-[13px]">
           {showName ? str(a.full_name) : masked(str(a.full_name))}
         </span>
-        <Button variant="secondary" size="sm" onClick={() => setShowName((x) => !x)}>
+        <ToolButton pressed={showName} onClick={() => setShowName((x) => !x)}>
           {t(showName ? "hide" : "show")}
-        </Button>
-      </Row>
-      <Row k={t("email.k")} sub={t("email.sub")}>
-        <span className="font-mono text-[13px] font-bold">
-          {str(a.email) ? masked(str(a.email), 1) : "—"}
+        </ToolButton>
+      </SettingRow>
+      <SettingRow k={t("email.k")} sub={t("email.sub")}>
+        <span className="font-mono text-[13px]">
+          {str(a.email) ? maskedEmail(str(a.email)) : "—"}
         </span>
         {a.email && !a.email_verified ? (
-          <span className="rounded-sm border border-warn-text px-1.5 text-[11px] font-bold text-warn-text">
-            {t("email.toConfirm")}
-          </span>
-        ) : null}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setOpen(open === "email" ? null : "email")}
-        >
-          {t(a.email ? "change" : "add")}
-        </Button>
-      </Row>
+          <>
+            <Chip tone="warn">{t("email.toConfirm")}</Chip>
+            {/* the code is in the mail already sent: "Confirmer" opens the box for it */}
+            <ToolButton
+              pressed={emailSent}
+              onClick={() => {
+                setOpen(null);
+                setEmailSent((x) => !x);
+              }}
+            >
+              {t("confirm")}
+            </ToolButton>
+          </>
+        ) : (
+          <ToolButton
+            pressed={open === "email"}
+            onClick={() => setOpen(open === "email" ? null : "email")}
+          >
+            {t(a.email ? "changeIt" : "add")}
+          </ToolButton>
+        )}
+      </SettingRow>
       {open === "email" ? (
         <Editor
           label={t("email.new")}
@@ -153,6 +169,18 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         <Editor
           label={t("email.code")}
           hint={t("email.codeHint")}
+          extra={
+            a.email && !a.email_verified ? (
+              <ToolButton
+                onClick={() => {
+                  setEmailSent(false);
+                  setOpen("email");
+                }}
+              >
+                {t("email.other")}
+              </ToolButton>
+            ) : null
+          }
           onSubmit={async (v) => {
             try {
               await confirmEmail({ code: v.replace(/s/g, "") });
@@ -165,19 +193,16 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
           }}
         />
       ) : null}
-      <Row k={t("phone.k")} sub={t("phone.sub")}>
-        <span className="font-mono text-[13px] font-bold">{phoneMasked(str(a.phone))}</span>
-        <span className="rounded-sm border border-green px-1.5 text-[11px] font-bold text-green">
-          {t("phone.confirmed")}
-        </span>
-        <Button
-          variant="secondary"
-          size="sm"
+      <SettingRow k={t("phone.k")} sub={t("phone.sub")}>
+        <span className="font-mono text-[13px]">{phoneMasked(str(a.phone))}</span>
+        <Chip tone="green">{t("phone.confirmed")}</Chip>
+        <ToolButton
+          pressed={open === "phone"}
           onClick={() => setOpen(open === "phone" ? null : "phone")}
         >
-          {t("change")}
-        </Button>
-      </Row>
+          {t("changeIt")}
+        </ToolButton>
+      </SettingRow>
       {open === "phone" ? (
         <PhoneChange
           onDone={() => {
@@ -187,7 +212,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
           }}
         />
       ) : null}
-      <Row
+      <SettingRow
         k={t("password.k")}
         sub={
           a.password_changed_at
@@ -197,14 +222,13 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
             : t("password.none")
         }
       >
-        <Button
-          variant="secondary"
-          size="sm"
+        <ToolButton
+          pressed={open === "password"}
           onClick={() => setOpen(open === "password" ? null : "password")}
         >
-          {t("change")}
-        </Button>
-      </Row>
+          {t("changeIt")}
+        </ToolButton>
+      </SettingRow>
       {open === "password" ? (
         <PasswordChange
           onDone={() => {
@@ -223,12 +247,12 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         </p>
       ) : null}
 
-      <div className="px-5 py-4">
-        <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+      <div className="pt-4 pb-[18px] ps-[26px] pe-6">
+        <p className="m-0 mb-3 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-text uppercase">
           {t("language")}
         </p>
         <div
-          className="grid grid-cols-3 gap-2.5 max-[640px]:grid-cols-1"
+          className="grid grid-cols-3 gap-3 max-[640px]:grid-cols-1"
           role="radiogroup"
           aria-label={t("language")}
         >
@@ -243,26 +267,26 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
                 void saveSettings({ language: l }).catch(() => undefined);
                 router.replace(pathname, { locale: l });
               }}
-              className={cn(
-                "rounded-lg border p-3 text-start",
-                locale === l
-                  ? "border-text bg-panel2"
-                  : "border-line bg-transparent hover:border-line-hi",
-              )}
+              className={styles.pick}
             >
-              <strong className="block text-[14px]">{t(`languages.${l}.name`)}</strong>
-              <span className="mt-1 block text-[12.5px] text-muted">
+              <span className="block font-display text-[17px] font-bold">
+                {t(`languages.${l}.name`)}
+              </span>
+              <span className="mt-1.5 block text-[13px] leading-normal text-muted">
                 {t(`languages.${l}.sentence`)}
+              </span>
+              <span className="mt-2 block font-mono text-[10.5px] text-faint">
+                {t(`languages.${l}.dir`)}
               </span>
             </button>
           ))}
         </div>
       </div>
-      <div className="px-5 py-4">
-        <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+      <div className="pt-4 pb-[18px] ps-[26px] pe-6">
+        <p className="m-0 mb-3 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-text uppercase">
           {t("look")}
         </p>
-        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t("look")}>
+        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t("look")}>
           {(["dark", "light"] as const).map((m) => (
             <button
               key={m}
@@ -270,36 +294,27 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
               role="radio"
               aria-checked={theme === m}
               onClick={() => setTheme(m)}
-              className={cn(
-                "flex items-center gap-3 rounded-lg border p-3 text-start",
-                theme === m
-                  ? "border-text bg-panel2"
-                  : "border-line bg-transparent hover:border-line-hi",
-              )}
+              className={cn(styles.pick, styles.pickLook)}
             >
-              <span
-                aria-hidden
-                className="h-10 w-16 rounded-sm border border-line-hi"
-                style={{ background: m === "dark" ? "var(--screen)" : "var(--screen-text)" }}
-              />
-              <strong className="text-[13.5px]">{t(`looks.${m}`)}</strong>
+              <LookPreview mode={m} />
+              <span className="mx-1.5 mt-[9px] block text-[14px] font-bold">
+                {t(`looks.${m}`)}
+              </span>
+              <span className="mx-1.5 mt-px block text-[12px] text-muted">
+                {t(`looksSub.${m}`)}
+              </span>
             </button>
           ))}
         </div>
-        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3">
-          <span className="min-w-0 flex-1">
-            <strong className="block text-[13.5px]">{t("motion.k")}</strong>
-            <span className="text-[12.5px] text-muted">{t("motion.sub")}</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={reduced}
-            onChange={(e) => setReducedMotion(e.target.checked)}
-            className="size-5"
-            data-testid="settings-motion"
-          />
-        </label>
       </div>
+      <SettingRow k={t("motion.k")} sub={t("motion.sub")}>
+        <Toggle
+          on={reduced}
+          label={t("motion.k")}
+          onFlip={() => setReducedMotion(!reduced)}
+          testId="settings-motion"
+        />
+      </SettingRow>
     </div>
   );
 }
@@ -309,27 +324,60 @@ function phoneMasked(p: string): string {
   return digits.length >= 3 ? `+216 •• ••• ${digits.slice(-3)}` : "—";
 }
 
-function Row({ k, sub, children }: { k: string; sub?: string; children?: React.ReactNode }) {
+/** The little page drawn in each look's card: where the menu, the titles and the cards sit. */
+const LOOK_PARTS: {
+  s: React.CSSProperties;
+  c: "side" | "strong" | "weak" | "card" | "red" | "none";
+}[] = [
+  {
+    s: {
+      left: "5%",
+      bottom: "10%",
+      width: "12%",
+      height: "13%",
+      border: "1px solid var(--look-weak)",
+    },
+    c: "none",
+  },
+  { s: { left: 0, top: 0, bottom: 0, width: "22%", borderRadius: 0 }, c: "side" },
+  { s: { left: "5%", top: "12%", width: "12%", height: "7%" }, c: "strong" },
+  { s: { left: "5%", top: "28%", width: "10%", height: "5%" }, c: "weak" },
+  { s: { left: "5%", top: "40%", width: "12%", height: "5%" }, c: "weak" },
+  { s: { left: "28%", top: "12%", width: "34%", height: "9%" }, c: "strong" },
+  { s: { left: "28%", top: "30%", width: "66%", height: "26%" }, c: "card" },
+  { s: { left: "28%", top: "62%", width: "66%", height: "26%" }, c: "card" },
+  { s: { left: "32%", top: "37%", width: "30%", height: "5%" }, c: "strong" },
+  { s: { left: "32%", top: "46%", width: "22%", height: "4%" }, c: "weak" },
+  { s: { right: "9%", top: "38%", width: "14%", height: "10%" }, c: "red" },
+];
+
+function LookPreview({ mode }: { mode: "dark" | "light" }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-      <span className="min-w-0 flex-1">
-        <strong className="block text-[14px]">{k}</strong>
-        {sub ? <span className="text-[12.5px] text-muted">{sub}</span> : null}
-      </span>
-      <span className="flex flex-wrap items-center gap-2">{children}</span>
-    </div>
+    <span aria-hidden className={styles.scr} data-mode={mode}>
+      {LOOK_PARTS.map((p, i) => (
+        <i key={i} style={{ ...p.s, background: `var(--look-${p.c})` }} />
+      ))}
+    </span>
   );
+}
+
+/** Her own address, the start hidden, the domain kept ("a••••@exemple.tn"). */
+function maskedEmail(e: string): string {
+  const at = e.indexOf("@");
+  return at > 0 ? `${e.slice(0, 1)}••••${e.slice(at)}` : masked(e, 1);
 }
 
 function Editor({
   label,
   hint,
   type = "text",
+  extra,
   onSubmit,
 }: {
   label: string;
   hint?: string;
   type?: string;
+  extra?: React.ReactNode;
   onSubmit: (v: string) => Promise<void>;
 }) {
   const t = useTranslations("settings.account");
@@ -359,6 +407,7 @@ function Editor({
       <Button type="submit" disabled={busy || !v.trim()}>
         {t("save")}
       </Button>
+      {extra}
     </form>
   );
 }

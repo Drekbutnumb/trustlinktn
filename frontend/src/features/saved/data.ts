@@ -14,6 +14,6 @@ export const KIND_LOOK: Record<Exclude<SavedKind, "all">, { icon: IconName; colo
   product: { icon: "tag", color: "var(--step-amber)" },
   post: { icon: "chat", color: "var(--step-blue)" },
   dispute: { icon: "claims", color: "var(--step-mint)" },
-  search: { icon: "search", color: "var(--muted)" },
-  store: { icon: "storefront", color: "var(--step-review)" },
+  search: { icon: "search", color: "var(--step-review)" },
+  store: { icon: "storefront", color: "var(--red-text)" },
 };

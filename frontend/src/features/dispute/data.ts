@@ -73,6 +73,19 @@ export const EVIDENCE_KINDS: readonly string[] = [
   "promo_screenshot",
 ];
 
+/** Automatic checks with their own words (`dispute.checks.*`); any other code reads "other". */
+export const CHECK_CODES: readonly string[] = [
+  "target_in_evidence",
+  "required_evidence",
+  "evidence_not_reused",
+  "reporter_in_good_standing",
+  "facts_only_wording",
+  "dates_consistent",
+  "amount_in_evidence",
+  "no_edit_signs",
+  "type_confident",
+];
+
 /** Platform codes → their own spelling (brand names, the same in every language). */
 const PLATFORM_NAMES: Record<string, string> = {
   instagram: "Instagram",

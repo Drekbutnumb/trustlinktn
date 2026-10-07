@@ -96,10 +96,22 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
             period=await _active_period(session, user, native.id),
             challenge=await _latest_challenge(session, user, native.id),
         )
-    # 2. the store owned now
-    period = await _active_period(session, user)
-    if period is not None:
-        profile = await session.get_one(Profile, period.profile_id)
+    # 2. the store owned now (the period and its profile in one query)
+    owned = (
+        await session.execute(
+            select(OwnershipPeriod, Profile)
+            .join(Profile, Profile.id == OwnershipPeriod.profile_id)
+            .where(
+                OwnershipPeriod.user_id == user.id,
+                OwnershipPeriod.ended_at.is_(None),
+                OwnershipPeriod.valid_until > datetime.now(UTC),
+            )
+            .order_by(OwnershipPeriod.started_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if owned is not None:
+        period, profile = owned
         return MyStoreRef(
             profile=profile,
             kind="page",

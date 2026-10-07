@@ -33,7 +33,8 @@ import {
   otherName,
 } from "../rules";
 import { ContextColumn } from "./ContextColumn";
-import { kindColor } from "./ConversationList";
+import { kindColor, ThumbIcon } from "./ConversationList";
+import { partySeed, VerifiedTag } from "./marks";
 import styles from "./Messages.module.css";
 
 /** How often an open conversation looks for new messages (paused while the tab is hidden). */
@@ -213,8 +214,13 @@ function Head({ conv, onBack }: { conv: ConversationStream["conversation"]; onBa
         >
           <Icon name="arrowLeft" size={16} />
         </button>
-        <span className="size-[42px] shrink-0 overflow-hidden rounded-tile">
-          <ProductPhoto url={photo} seed={conv.id} category={null} className="size-full" />
+        <span className="relative size-[42px] shrink-0 overflow-hidden rounded-tile">
+          <ProductPhoto
+            url={photo}
+            seed={conv.other.kind === "store" ? partySeed(conv.other, conv.id) : conv.id}
+            className="size-full"
+          />
+          {photo ? null : <ThumbIcon order={!!order} />}
         </span>
         <div className="min-w-0 flex-1">
           <span className="block truncate font-mono text-[11px] font-semibold tracking-[0.08em] text-(--kc) uppercase">
@@ -226,9 +232,7 @@ function Head({ conv, onBack }: { conv: ConversationStream["conversation"]; onBa
           <div className="mt-[3px] flex items-center gap-2 text-[13px] text-muted">
             <span>{t("with", { name: otherName(conv.other) ?? t("buyerAnon") })}</span>
             {conv.other.kind === "store" && verified ? (
-              <span className="inline-flex h-[22px] items-center rounded-full border border-line px-2 text-[11px] font-bold text-text">
-                {t(`tag.${verified === "native" ? "native" : "social"}`)}
-              </span>
+              <VerifiedTag kind={verified} className="h-[22px] text-[11px]" />
             ) : null}
           </div>
         </div>
@@ -597,14 +601,14 @@ function Composer({
           aria-label={t("composer.aria")}
           className={cn(
             styles.textarea,
-            "w-full rounded-tile border border-line bg-input px-3 py-2.5 text-[14px] text-text outline-none focus:border-line-hi",
+            "w-full rounded-tile border border-line-hi bg-input px-3 py-2.5 text-[14px] text-text outline-none focus:border-text",
           )}
           data-testid="composer-input"
         />
         <Button
           onClick={() => void send()}
           disabled={!canSend}
-          className="h-11 rounded-tile px-5"
+          className="h-11 rounded-tile px-5 font-display text-[14.5px] data-[disabled]:bg-panel2 data-[disabled]:text-muted data-[disabled]:opacity-100 data-[disabled]:ring-1 data-[disabled]:ring-line data-[disabled]:ring-inset"
           data-testid="composer-send"
         >
           {t("composer.send")}

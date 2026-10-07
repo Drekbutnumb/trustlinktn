@@ -22,7 +22,7 @@ from app.models.messaging import Conversation
 from app.models.users import User
 from app.services.community.present import member_name
 from app.services.conversations.guards import mask_numbers
-from app.services.conversations.present import Presenter, preview
+from app.services.conversations.present import Context, Presenter, preview
 from app.services.ratings import uses_label_words
 from app.services.reviews.shape import stars_of
 from app.services.settings import get_setting
@@ -55,6 +55,8 @@ class ItemBuilder:
     def __init__(self, session: AsyncSession, view: Presenter):
         self.s = session
         self.view = view
+        # the context each conversation's item was built with (a thread reads it again)
+        self.contexts: dict[uuid.UUID, Context] = {}
 
     async def items(self, rows: Sequence[Row]) -> list[InboxItemOut]:
         """The rows of a page as items, in the page's order (a row whose thread vanished since the
@@ -79,6 +81,7 @@ class ItemBuilder:
             await self.s.scalars(select(Conversation).where(Conversation.id.in_(list(by_id))))
         )
         ctx = await self.view.context(convs)
+        self.contexts.update({c.id: ctx for c in convs})
         last = await self.view._last(list(by_id))
         out: dict[str, InboxItemOut] = {}
         for conv in convs:

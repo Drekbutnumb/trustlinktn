@@ -11,8 +11,9 @@ import uuid
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, true
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.config import get_settings
 from app.models.identity import IdentifierLink, Profile
@@ -95,6 +96,95 @@ async def find_matches(
     return out[:limit]
 
 
+async def find_matches_many(
+    session: AsyncSession,
+    images: list[Image],
+    *,
+    public: bool = False,
+    limit: int = 20,
+    sources: tuple[str, ...] | None = None,
+) -> dict[uuid.UUID, list[Match]]:
+    """`find_matches` for many images at once, by image id: the same matches in the same order for
+    each one, with three queries (the perceptual hash, the CLIP vectors, the matched images) instead
+    of three per image."""
+    out: dict[uuid.UUID, list[Match]] = {image.id: [] for image in images}
+    if not images:
+        return out
+    max_bits = int(await get_setting(session, "image_phash_max_distance"))
+    min_sim = float(
+        await get_setting(
+            session, "image_similarity_public" if public else "image_similarity_staff"
+        )
+    )
+    all_sources = sources is None
+    source_list = list(sources or ())
+    found: dict[uuid.UUID, dict[uuid.UUID, Match]] = {image.id: {} for image in images}
+
+    hashed = [image.id for image in images if image.phash is not None]
+    if hashed:
+        rows = await session.execute(
+            text(
+                "SELECT p.id AS photo_id, m.id, m.d FROM images p CROSS JOIN LATERAL ("
+                "SELECT o.id, bit_count((o.phash # p.phash)::bit(64)) AS d FROM images o "
+                "WHERE o.phash IS NOT NULL AND o.id <> p.id "
+                "AND (:all_sources OR o.source = ANY(:sources)) "
+                "AND bit_count((o.phash # p.phash)::bit(64)) <= :max ORDER BY d LIMIT :lim"
+                ") m WHERE p.id = ANY(:ids)"
+            ),
+            {
+                "ids": hashed,
+                "max": max_bits,
+                "lim": limit,
+                "all_sources": all_sources,
+                "sources": source_list,
+            },
+        )
+        for row in rows:
+            found[row.photo_id][row.id] = Match(None, "same_photo", row.d, None)  # type: ignore[arg-type]
+
+    embedded = [image for image in images if image.embedding is not None]
+    if embedded:
+        photo = aliased(Image)
+        dist = Image.embedding.cosine_distance(photo.embedding)
+        near = (
+            select(Image.id, (1 - dist).label("sim"))
+            .where(Image.id != photo.id, Image.embedding.is_not(None), dist <= 1 - min_sim)
+            .order_by(dist)
+            .limit(limit)
+        )
+        if not all_sources:
+            near = near.where(Image.source.in_(source_list))
+        near = near.lateral("m")
+        rows = await session.execute(
+            select(photo.id.label("photo_id"), near.c.id, near.c.sim)
+            .select_from(photo)
+            .join(near, true())
+            .where(photo.id.in_([image.id for image in embedded]))
+        )
+        for row in rows:
+            seen = found[row.photo_id]
+            if row.id in seen:
+                seen[row.id].similarity = round(float(row.sim), 4)
+            else:
+                seen[row.id] = Match(None, "similar", None, round(float(row.sim), 4))  # type: ignore[arg-type]
+
+    wanted = {image_id for seen in found.values() for image_id in seen}
+    if not wanted:
+        return out
+    loaded = {i.id: i for i in await session.scalars(select(Image).where(Image.id.in_(wanted)))}
+    order = {"identical": 0, "same_photo": 1, "similar": 2}
+    for image in images:
+        matches = []
+        for image_id, m in found[image.id].items():
+            m.image = loaded[image_id]
+            if image.sha256 and m.image.sha256 == image.sha256:
+                m.kind = "identical"
+            matches.append(m)
+        matches.sort(key=lambda m: (order[m.kind], m.distance or 0, -(m.similarity or 0)))
+        out[image.id] = matches[:limit]
+    return out
+
+
 async def cluster_profile_ids(session: AsyncSession, cluster_id: uuid.UUID) -> list[uuid.UUID]:
     return list(
         await session.scalars(
@@ -173,8 +263,9 @@ async def photo_facts(
             "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=EXAMPLE_URL_TTL
         )
 
+    all_matches = await find_matches_many(session, photos, public=True, sources=("original",))
     for photo in photos:
-        matches = await find_matches(session, photo, public=True, sources=("original",))
+        matches = all_matches[photo.id]
         # The store's own registered original: the photo is theirs, whoever copied it.
         if any(m.image.profile_id in own_profiles for m in matches):
             continue

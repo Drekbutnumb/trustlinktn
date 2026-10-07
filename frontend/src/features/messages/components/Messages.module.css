@@ -4,8 +4,9 @@
 .wrap {
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr) 272px;
-  height: calc(100dvh - 180px);
+  height: calc(100dvh - 118px);
   min-height: 620px;
+  margin-top: 6px;
   overflow: hidden;
   border: 1px solid var(--line-hi);
   border-radius: var(--r-xl);
@@ -166,6 +167,11 @@
   min-height: 44px;
   max-height: 132px;
   resize: none;
+}
+
+/* The other side's logo: the tint seeded by its id (the drawing's per-store gradient). */
+.logo {
+  background: linear-gradient(135deg, var(--tl-a), var(--tl-b));
 }
 
 .ctx {

@@ -135,7 +135,7 @@ export function DisputePage(props: DisputePageProps) {
       />
 
       {!folded ? (
-        <div className="mt-3.5">
+        <div className="mt-3">
           <Thread
             view={view}
             asPublic={asPublic}
@@ -184,11 +184,11 @@ export function DisputePage(props: DisputePageProps) {
         <span className="flex-1" />
         <Link
           href={{ pathname: ROUTES.landing, hash: ANCHORS.verify }}
-          className="text-faint no-underline hover:text-text"
+          className="inline-flex h-[30px] items-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text"
         >
           {t("page.how")}
         </Link>
-        <Link href={settingsHref("tickets")} className="text-faint no-underline hover:text-text">
+        <Link href={settingsHref("tickets")} className="inline-flex h-[30px] items-center rounded-sm border border-transparent px-2.5 text-[13px] font-semibold text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text">
           {t("page.report")}
         </Link>
       </div>

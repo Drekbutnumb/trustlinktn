@@ -2,7 +2,7 @@
   "fr": {
     "saved": {
       "title": "Enregistrés",
-      "private": "vous seule les voyez",
+      "private": "vous seul les voyez",
       "searchPh": "Chercher dans vos enregistrés",
       "dt": "DT",
       "since": {
@@ -13,7 +13,7 @@
         "gone": "{n} plus en vente",
         "markSeen": "Tout marquer comme vu",
         "none": "rien de neuf",
-        "removeGone": "Retirer tout ce qui n'est plus en vente"
+        "removeGone": "Retirer ce qui n'est plus en vente"
       },
       "tabsAria": "Ce que vous avez enregistré",
       "kinds": {
@@ -29,7 +29,7 @@
         "post": "Publication",
         "dispute": "Litige",
         "search": "Recherche",
-        "store": "Boutique"
+        "store": "Boutique suivie"
       },
       "lists": {
         "k": "Vos listes",
@@ -42,14 +42,18 @@
       "onlyCount": "Une boutique voit seulement combien de personnes ont enregistré son produit. Jamais qui.",
       "empty": "Rien d'enregistré ici. Le signet sur un produit, une publication ou un litige le garde pour vous.",
       "changes": {
-        "dropped": "↓ {n} DT depuis que vous l'avez enregistré",
+        "dropped": "↓ {n} DT",
         "back": "de retour en stock",
         "soldOut": "plus en vente",
         "newResults": "{n} nouveaux résultats",
         "newProducts": "{n} nouveaux produits",
         "newPosts": "{n} nouvelles publications",
         "newTurns": "{n} nouveaux messages",
-        "state": "l'état du litige a changé"
+        "state": "l'état du litige a changé",
+        "up": "↑ {n} DT",
+        "same": "même prix",
+        "sinceSaved": "depuis que vous avez enregistré",
+        "newComments": "{n} nouveaux commentaires"
       },
       "alertPrice": "prix",
       "note": "note",
@@ -63,7 +67,21 @@
       "layout": {
         "grid": "Grille",
         "list": "Liste"
-      }
+      },
+      "sub": {
+        "post": "{author} · dans {community}",
+        "dispute": "contre {name}",
+        "unverified": "non vérifié",
+        "finalReview": "en revue finale",
+        "verified": "vérifié par un modérateur",
+        "max": "moins de {n} DT",
+        "min": "à partir de {n} DT",
+        "count": "{n, plural, one {# résultat} other {# résultats}}",
+        "storeSocial": "vérifiée",
+        "storeNative": "vérifiée sur TrustLinkTN"
+      },
+      "notePh": "Une note, pour vous seul",
+      "ok": "OK"
     }
   },
   "ar": {
@@ -80,7 +98,7 @@
         "gone": "{n} لم يعد للبيع",
         "markSeen": "تعليم الكل كمُشاهَد",
         "none": "لا جديد",
-        "removeGone": "إزالة كل ما لم يعد معروضًا للبيع"
+        "removeGone": "إزالة ما لم يعد معروضًا للبيع"
       },
       "tabsAria": "ما حفظته",
       "kinds": {
@@ -96,7 +114,7 @@
         "post": "منشور",
         "dispute": "نزاع",
         "search": "بحث",
-        "store": "متجر"
+        "store": "متجر متابَع"
       },
       "lists": {
         "k": "قوائمك",
@@ -109,14 +127,18 @@
       "onlyCount": "يرى المتجر فقط كم شخصًا حفظ منتجه. أبدًا من.",
       "empty": "لا شيء محفوظ هنا. علامة الحفظ على منتج أو منشور أو نزاع تحفظه لك.",
       "changes": {
-        "dropped": "↓ {n} د.ت منذ حفظه",
+        "dropped": "↓ {n} د.ت",
         "back": "عاد إلى المخزون",
         "soldOut": "لم يعد للبيع",
         "newResults": "{n} نتائج جديدة",
         "newProducts": "{n} منتجات جديدة",
         "newPosts": "{n} منشورات جديدة",
         "newTurns": "{n} رسائل جديدة",
-        "state": "تغيّرت حالة النزاع"
+        "state": "تغيّرت حالة النزاع",
+        "up": "↑ {n} د.ت",
+        "same": "نفس السعر",
+        "sinceSaved": "منذ أن حفظته",
+        "newComments": "{n} تعليقات جديدة"
       },
       "alertPrice": "السعر",
       "note": "ملاحظة",
@@ -130,7 +152,21 @@
       "layout": {
         "grid": "شبكة",
         "list": "قائمة"
-      }
+      },
+      "sub": {
+        "post": "{author} · في {community}",
+        "dispute": "ضد {name}",
+        "unverified": "غير مُتحقَّق منه",
+        "finalReview": "في المراجعة النهائية",
+        "verified": "تحقّق منه مشرف",
+        "max": "أقل من {n} د.ت",
+        "min": "ابتداءً من {n} د.ت",
+        "count": "{n} نتيجة",
+        "storeSocial": "موثَّق",
+        "storeNative": "موثَّق على TrustLinkTN"
+      },
+      "notePh": "ملاحظة لك وحدك",
+      "ok": "حسنًا"
     }
   },
   "en": {
@@ -147,7 +183,7 @@
         "gone": "{n} no longer for sale",
         "markSeen": "Mark all as seen",
         "none": "nothing new",
-        "removeGone": "Remove everything no longer for sale"
+        "removeGone": "Remove what is no longer for sale"
       },
       "tabsAria": "What you saved",
       "kinds": {
@@ -163,7 +199,7 @@
         "post": "Post",
         "dispute": "Dispute",
         "search": "Search",
-        "store": "Store"
+        "store": "Followed store"
       },
       "lists": {
         "k": "Your lists",
@@ -176,14 +212,18 @@
       "onlyCount": "A store only sees how many people saved its product. Never who.",
       "empty": "Nothing saved here. The bookmark on a product, a post or a dispute keeps it for you.",
       "changes": {
-        "dropped": "↓ {n} DT since you saved it",
+        "dropped": "↓ {n} DT",
         "back": "back in stock",
         "soldOut": "no longer for sale",
         "newResults": "{n} new results",
         "newProducts": "{n} new products",
         "newPosts": "{n} new posts",
         "newTurns": "{n} new messages",
-        "state": "the dispute's state changed"
+        "state": "the dispute's state changed",
+        "up": "↑ {n} DT",
+        "same": "same price",
+        "sinceSaved": "since you saved it",
+        "newComments": "{n} new comments"
       },
       "alertPrice": "price",
       "note": "note",
@@ -197,7 +237,21 @@
       "layout": {
         "grid": "Grid",
         "list": "List"
-      }
+      },
+      "sub": {
+        "post": "{author} · in {community}",
+        "dispute": "against {name}",
+        "unverified": "not verified",
+        "finalReview": "in final review",
+        "verified": "verified by a moderator",
+        "max": "under {n} DT",
+        "min": "from {n} DT",
+        "count": "{n, plural, one {# result} other {# results}}",
+        "storeSocial": "verified",
+        "storeNative": "verified on TrustLinkTN"
+      },
+      "notePh": "A note, just for you",
+      "ok": "OK"
     }
   }
 }

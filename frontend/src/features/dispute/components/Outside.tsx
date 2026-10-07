@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -88,8 +89,12 @@ export function OutsideReader({
             {level ? t("outside.level", { level }) : null}
           </span>
           {reportHref ? (
-            <Link href={reportHref} className="text-[12.5px] font-semibold text-red-text">
+            <Link
+              href={reportHref}
+              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text rtl:[&_svg]:-scale-x-100"
+            >
               {t("outside.report")}
+              <Icon name="chevronRight" size={13} strokeWidth={2.6} />
             </Link>
           ) : null}
         </div>

@@ -44,6 +44,12 @@ export function replyFill(hours: number | null | undefined): number {
   return Math.max(0.06, Math.min(1, 1 - hours / 48));
 }
 
+/** The word under the reply dial, as drawn: within 3 h "rapide", within 8 h "dans la journée". */
+export function replySpeed(hours: number | null | undefined): "fast" | "day" | "slow" | null {
+  if (hours == null || !Number.isFinite(hours)) return null;
+  return hours <= 3 ? "fast" : hours <= 8 ? "day" : "slow";
+}
+
 /** A name the API gives in three languages ({fr, ar, en}), or already as a string. */
 export function label(v: unknown, locale: string): string {
   if (typeof v === "string") return v;

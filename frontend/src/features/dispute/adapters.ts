@@ -353,6 +353,7 @@ export function fromPublic(
           key: "checksPassed",
           values: { n: thread.checks.length },
           tone: "ok",
+          checks: thread.checks.map((c) => ({ code: c.code, proofs: c.proofs })),
         }
       : null,
     publishedLine(state, thread.published_at),

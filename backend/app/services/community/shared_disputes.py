@@ -34,7 +34,7 @@ from app.models.users import User
 from app.services.auth import ForbiddenError
 from app.services.claims import ConflictError
 from app.services.inbox import notify_user
-from app.services.parties import party_role, party_user_ids, respondent_user_ids
+from app.services.parties import party_role, party_user_ids, respondent_user_ids_many
 from app.services.public_disputes import PublicDisputes, listed_sql
 from app.services.settings import get_setting
 
@@ -140,14 +140,12 @@ async def sides_of(session: AsyncSession, posts: Sequence[Post]) -> dict[uuid.UU
             )
         ).all()
     }
-    respondents: dict[uuid.UUID, list[uuid.UUID]] = {}
+    respondents = await respondent_user_ids_many(session, list(claims.values()))
     out: dict[uuid.UUID, Sides] = {}
     for post in shared:
         claim = claims.get(post.shared_claim_id)
         if claim is None:
             continue
-        if claim.id not in respondents:
-            respondents[claim.id] = await respondent_user_ids(session, claim)
         role = None
         if post.author_user_id == claim.claimant_user_id:
             role = "reporter"

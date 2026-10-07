@@ -49,9 +49,9 @@ export function ProfileSide({
 
   if (storeOrder)
     return (
-      <aside className="flex flex-col gap-4" data-testid="profile-side">
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+      <aside className="flex flex-col gap-3.5" data-testid="profile-side">
+        <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
+          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
             {t("yourOrder")}
           </p>
           <strong className="mt-1.5 block font-mono text-[15px]">{storeOrder.reference}</strong>
@@ -62,8 +62,8 @@ export function ProfileSide({
             {t("seeOrder")}
           </Link>
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
+          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
             {t("problemK")}
           </p>
           <p className="m-0 mt-1.5 text-[13px] text-muted">{t("problemText")}</p>
@@ -80,15 +80,15 @@ export function ProfileSide({
   if (!isMe) return <aside />;
 
   return (
-    <aside className="flex flex-col gap-4" data-testid="profile-side">
-      <section className="rounded-xl border border-line bg-panel p-4">
+    <aside className="flex flex-col gap-3.5" data-testid="profile-side">
+      <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
         <div className="flex items-center gap-2">
-          <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-red-text uppercase">
+          <p className="m-0 flex-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-(--stx) uppercase">
             {t("whoK")}
           </p>
-          <span className="text-[11px] text-muted">{t("whoSub")}</span>
+          <span className="text-[11px] text-faint">{t("whoSub")}</span>
         </div>
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_38px_38px_38px] items-center">
+        <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_38px_38px_38px] items-center gap-x-0.5">
           <span />
           {(["public", "store", "you"] as const).map((h) => (
             <span
@@ -123,12 +123,17 @@ export function ProfileSide({
             ];
           })}
         </div>
-        <p className="m-0 mt-2 text-[11.5px] text-muted">{t("matrixNote")}</p>
+        <p className="m-0 mt-2 text-[11.5px] leading-[1.45] text-faint">{t("matrixNote")}</p>
         {(["show_finished_orders", "show_governorate"] as const).map((k) => (
-          <div key={k} className="mt-3 flex items-start gap-3 border-t border-line2 pt-3">
+          <div
+            key={k}
+            className="mt-2.5 flex items-center gap-2.5 border-t border-dashed border-line-hi pt-2.5"
+          >
             <span className="flex-1">
               <strong className="block text-[13px]">{t(`switches.${k}.k`)}</strong>
-              <span className="text-[12px] text-muted">{t(`switches.${k}.sub`)}</span>
+              <span className="block text-[12px] leading-[1.4] text-muted">
+                {t(`switches.${k}.sub`)}
+              </span>
             </span>
             <button
               type="button"
@@ -138,15 +143,15 @@ export function ProfileSide({
               disabled={busy || !mine}
               onClick={() => void flip(k)}
               className={cn(
-                "relative h-6 w-10 shrink-0 rounded-full border border-line-hi transition-colors duration-normal",
-                sw[k] ? "bg-green" : "bg-panel2",
+                "relative h-[22px] w-[38px] shrink-0 rounded-full border motion-safe:transition-colors motion-safe:duration-normal",
+                sw[k] ? "border-text bg-text" : "border-line-hi bg-input",
               )}
               data-testid={`switch-${k}`}
             >
               <span
                 className={cn(
-                  "absolute top-[2px] size-[18px] rounded-full bg-text transition-[inset-inline-start] duration-normal",
-                  sw[k] ? "start-[18px]" : "start-[2px]",
+                  "absolute top-[2px] size-4 rounded-full motion-safe:transition-[inset-inline-start] motion-safe:duration-normal",
+                  sw[k] ? "start-[18px] bg-bg" : "start-[2px] bg-muted",
                 )}
               />
             </button>
@@ -155,12 +160,15 @@ export function ProfileSide({
       </section>
 
       {eye === "me" ? (
-        <section className="rounded-xl border border-line bg-panel p-4" data-testid="who-looked">
+        <section
+          className="rounded-xl border border-line bg-panel px-[17px] py-[15px]"
+          data-testid="who-looked"
+        >
           <div className="flex items-center gap-2">
-            <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+            <p className="m-0 flex-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
               {t("lookedK")}
             </p>
-            <span className="inline-flex items-center gap-1 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            <span className="inline-flex h-5 items-center gap-[5px] rounded-xs border border-line px-[7px] font-mono text-[9.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-faint">
               <Icon name="padlock" size={10} />
               {t("lookedAll")}
             </span>
@@ -215,8 +223,8 @@ export function ProfileSide({
         </section>
       ) : null}
 
-      <section className="rounded-xl border border-line bg-panel p-4">
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+      <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
+        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
           {t("shortsK")}
         </p>
         {SHORTCUTS.map((s) => (
@@ -231,9 +239,9 @@ export function ProfileSide({
                     ? ROUTES.saved
                     : ROUTES.market
             }
-            className="-mx-2.5 mt-1 grid grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-tile px-2.5 py-2 text-text no-underline hover:bg-panel2"
+            className="-mx-2.5 grid grid-cols-[34px_minmax(0,1fr)] items-center gap-2.5 rounded-tile px-2.5 py-[9px] text-text no-underline hover:bg-panel2"
           >
-            <span className="grid size-[34px] place-items-center rounded-md border border-line">
+            <span className="grid size-[34px] place-items-center rounded-md bg-panel2">
               <Icon name={s.icon} size={15} />
             </span>
             <span className="text-[13.5px] font-bold">{t(`shorts.${s.key}`)}</span>

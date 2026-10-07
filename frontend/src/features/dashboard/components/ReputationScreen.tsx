@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button, Icon, type IconName } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
@@ -115,49 +115,46 @@ function PublicView({ rep }: { rep: Reputation | null }) {
   ];
   return (
     <section className="flex flex-col gap-4" data-testid="reputation-public">
-      <div className="flex flex-wrap items-center gap-6 rounded-xl border border-line bg-panel p-5">
-        <span
-          aria-hidden
-          className="grid size-[92px] shrink-0 place-items-center rounded-full border-2 text-center font-mono text-[9.5px] leading-tight font-bold uppercase"
-          style={
-            code
-              ? {
-                  borderColor: `var(${tierLook(code).color})`,
-                  color: `var(${tierLook(code).color})`,
-                }
-              : undefined
-          }
-        >
-          <span>
-            <Icon name="check" size={16} strokeWidth={3} className="mx-auto mb-1 block" />
-            {code ? tiers(`${code}.label` as "resolved.label") : ""}
+      <div className="rounded-xl border border-line bg-panel px-6 py-[22px]">
+        <div className="flex items-center gap-[26px] max-[640px]:flex-col max-[640px]:items-start">
+          <span
+            aria-hidden
+            className="flex size-[132px] shrink-0 -rotate-6 items-center justify-center rounded-full border-2 border-current text-center shadow-[inset_0_0_0_5px_var(--paper),inset_0_0_0_6px_color-mix(in_srgb,currentColor_55%,transparent)]"
+            style={code ? { color: `var(${tierLook(code).color})` } : undefined}
+          >
+            <span>
+              <Icon name="check" size={26} strokeWidth={2.6} className="mx-auto block" />
+              <span className="mt-1 block max-w-[96px] font-mono text-[9px] leading-[1.35] font-bold tracking-[0.12em] uppercase">
+                {code ? tiers(`${code}.label` as "resolved.label") : ""}
+              </span>
+            </span>
           </span>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-            {t("tierLead")}
-          </p>
-          <p className="m-0 mt-1 font-display text-[26px] font-bold">
-            {code ? tiers(`${code}.label` as "resolved.label") : "—"}
-          </p>
-          <p className="m-0 mt-1 text-[13.5px] text-muted">
-            {t("tierSay", { n: disputes.public, resolved: disputes.resolved, open })}
-          </p>
-          {slug ? (
-            <Link
-              href={storeHref(slug)}
-              className="mt-2 inline-block text-[13px] font-bold text-text"
-            >
-              {t("seePage")} ›
-            </Link>
-          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-(--tint) uppercase">
+              {t("tierLead")}
+            </p>
+            <p className="m-0 mt-[7px] font-display text-[30px] leading-[1.12] font-bold tracking-[-0.025em]">
+              {code ? tiers(`${code}.label` as "resolved.label") : "—"}
+            </p>
+            <p className="m-0 mt-[7px] text-[13.5px] leading-[1.55] text-muted">
+              {t("tierSay", { n: disputes.public, resolved: disputes.resolved, open })}
+            </p>
+            {slug ? (
+              <Link
+                href={storeHref(slug)}
+                className="mt-1.5 inline-flex h-[30px] items-center rounded-sm text-[13px] font-semibold text-muted hover:text-text"
+              >
+                {t("seePage")} ›
+              </Link>
+            ) : null}
+          </div>
         </div>
-        <div className="basis-full">
-          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        <div className="mt-[22px]">
+          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
             {t("months")}
           </p>
-          <ol className="m-0 flex list-none gap-1 p-0">
-            {months.map((m) => {
+          <ol className="m-0 mt-[9px] flex list-none gap-[3px] p-0">
+            {months.map((m, i) => {
               const state =
                 m.disputes_opened > m.disputes_resolved
                   ? "open"
@@ -167,13 +164,18 @@ function PublicView({ rep }: { rep: Reputation | null }) {
               return (
                 <li
                   key={m.month}
-                  className="flex-1"
+                  className="min-w-0 flex-1"
                   data-testid="reputation-month"
                   data-state={state}
                 >
                   <span
                     className={cn(
-                      "block h-2.5 rounded-sm",
+                      "block h-3.5",
+                      i === 0
+                        ? "rounded-s-[7px] rounded-e-[2px]"
+                        : i === months.length - 1
+                          ? "rounded-s-[2px] rounded-e-[7px]"
+                          : "rounded-[2px]",
                       state === "open"
                         ? "bg-warn-text"
                         : state === "clear"
@@ -186,20 +188,20 @@ function PublicView({ rep }: { rep: Reputation | null }) {
                       resolved: m.disputes_resolved,
                     })}
                   />
-                  <span className="mt-1 block font-mono text-[10.5px] text-muted">
+                  <span className="mt-[5px] block font-mono text-[10px] text-faint">
                     {format.dateTime(new Date(`${m.month}-15`), { month: "short" })}
                   </span>
                 </li>
               );
             })}
           </ol>
-          <p className="m-0 mt-2 flex flex-wrap gap-4 text-[12px] text-muted">
+          <p className="m-0 mt-2 flex flex-wrap gap-3.5 text-[11.5px] text-muted">
             {(["quiet", "open", "clear"] as const).map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
                   className={cn(
-                    "size-2.5 rounded-sm",
+                    "h-2 w-3.5 rounded-bar",
                     k === "open" ? "bg-warn-text" : k === "clear" ? "bg-green" : "bg-line-hi",
                   )}
                 />
@@ -211,38 +213,37 @@ function PublicView({ rep }: { rep: Reputation | null }) {
       </div>
       <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
         <section
-          className="rounded-xl border border-line bg-panel p-4"
+          className="rounded-xl border border-line bg-panel px-[18px] py-4"
           data-testid="reputation-facts"
         >
-          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-            {t("factsK")}
-          </p>
-          <ul className="m-0 list-none divide-y divide-line2 p-0">
+          <CardHead>{t("factsK")}</CardHead>
+          <ul className="m-0 list-none p-0">
             {facts.map((x) => (
-              <li key={x.k} className="flex items-center gap-2.5 py-2 text-[13px]">
-                <Icon name={x.icon} size={14} className="text-muted" />
+              <li
+                key={x.k}
+                className="flex items-center gap-2.5 border-b border-line2 py-[9px] text-[13px]"
+              >
+                <Icon name={x.icon} size={14} strokeWidth={2.4} className="text-muted" />
                 <span className="flex-1">{x.k}</span>
                 <strong>{x.v}</strong>
               </li>
             ))}
           </ul>
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-            {t("counts.k")}
-          </p>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0 text-[13px]">
+        <section className="rounded-xl border border-line bg-panel px-[18px] py-4">
+          <CardHead>{t("counts.k")}</CardHead>
+          <ul className="m-0 list-none p-0">
             {(["answer", "resolve", "never"] as const).map((k) => (
-              <li key={k} className="flex gap-2.5">
+              <li key={k} className="flex items-start gap-2.5 border-b border-line2 py-[9px]">
                 <Icon
                   name={k === "never" ? "close" : "check"}
                   size={14}
-                  strokeWidth={3}
+                  strokeWidth={2.6}
                   className={k === "never" ? "mt-0.5 text-muted" : "mt-0.5 text-green"}
                 />
-                <span>
-                  <strong className="block">{t(`counts.${k}.k`)}</strong>
-                  <span className="text-muted">{t(`counts.${k}.sub`)}</span>
+                <span className="flex-1 text-[12.5px] leading-normal text-muted">
+                  <strong className="block text-[13px] text-text">{t(`counts.${k}.k`)}</strong>
+                  {t(`counts.${k}.sub`)}
                 </span>
               </li>
             ))}
@@ -251,6 +252,19 @@ function PublicView({ rep }: { rep: Reputation | null }) {
       </div>
       <p className="m-0 text-[12px] text-muted">{t("never")}</p>
     </section>
+  );
+}
+
+/** A card's head as drawn: the tab's dot, the mono kicker, a rule fading out. */
+function CardHead({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-0.5 flex items-center gap-2.5">
+      <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-(--tint)" />
+      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        {children}
+      </h2>
+      <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
+    </div>
   );
 }
 

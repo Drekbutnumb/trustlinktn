@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import { WHYS } from "../data";
-import { monthBars, outOfTen, replyFill } from "../rules";
+import { monthBars, outOfTen, replyFill, replySpeed } from "../rules";
 import styles from "./Store.module.css";
 
 type Any = Record<string, unknown>;
@@ -16,10 +16,16 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+/** The stars of the drawing (filled), and the strength of each line of the 5…1 spread. */
+const STAR = "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z";
+const SPREAD = ["5", "4", "3", "2", "1"] as const;
+const SPREAD_OPACITY = [1, 0.6, 0.38, 0.24, 0.14];
+
 /**
- * "Fiche de faits" (drawing store-desktop): a record kept by TrustLinkTN, never by the store — the
- * evidence state as a seal, then one small instrument per number (orders by month, "comme sur la
- * photo", reply time, buyers' rating). Never the trust score.
+ * "Fiche de faits" (drawing store-desktop `.sp-rec`): a record kept by TrustLinkTN, never by the
+ * store — a ticket notched on both sides, the evidence state as a turning seal, then one small
+ * instrument per number (orders by month, "comme sur la photo", reply time, buyers' rating).
+ * Never the trust score.
  */
 export function FactsRecord({ facts }: { facts: Any }) {
   const t = useTranslations("store.facts");
@@ -29,12 +35,15 @@ export function FactsRecord({ facts }: { facts: Any }) {
   const orders = obj(facts.orders);
   const pictured = obj(facts.as_pictured);
   const ratings = obj(facts.ratings);
+  const spread = obj(ratings.spread);
   const disputes = obj(facts.disputes);
   const state = str(facts.evidence_state);
   const bars = monthBars((orders.by_month as { month: string; n: number }[] | undefined) ?? []);
   const ten = outOfTen(num(pictured.yes), num(pictured.answered));
   const reply = facts.reply_hours == null ? null : Math.max(1, Math.round(num(facts.reply_hours)));
+  const speed = replySpeed(facts.reply_hours as number | null | undefined);
   const avg = num(ratings.average);
+  const since = str(facts.since);
   return (
     <section
       className={cn(
@@ -44,150 +53,148 @@ export function FactsRecord({ facts }: { facts: Any }) {
       aria-label={t("k")}
       data-testid="store-facts"
     >
-      <div className="flex items-center gap-3 border-b border-dashed border-line-hi px-4 py-2.5">
-        <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.14em] text-(--st-hi) uppercase">
+      <span aria-hidden className={cn(styles.notch, styles.notchStart)} />
+      <span aria-hidden className={cn(styles.notch, styles.notchEnd)} />
+      <div className="flex h-[42px] items-center gap-2.5 border-b-[1.5px] border-dashed border-line-hi bg-input px-[18px]">
+        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-(--st-hi) uppercase">
           {t("k")}
         </p>
-        <span className="font-mono text-[10.5px] text-faint">
+        <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
+        <span className="font-mono text-[11px] text-faint">
           {str(facts.record_number) ? `N° ${str(facts.record_number)} · ` : ""}
           {t("upToDate")}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-0.5 font-mono text-[10px] text-muted">
-          <Icon name="padlock" size={11} />
+        <span className="inline-flex h-5 items-center gap-[5px] rounded-xs border border-line px-[7px] font-mono text-[9.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-faint">
+          <Icon name="padlock" size={11} strokeWidth={2.4} />
           {t("keptBy")}
         </span>
       </div>
-      <div className="grid grid-cols-[1.25fr_1fr_1fr_1fr_1fr] max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-        <Cell k={t("evidence")} className={styles.sealCell}>
-          <div className="flex items-center gap-3">
-            <Seal size={84} text={t("sealText")} />
-            <div className="min-w-0">
-              <strong className="mt-1 block font-display text-[19px] leading-tight">
-                {state && tiers.has(`${state}.label` as never)
-                  ? tiers(`${state}.label` as never)
-                  : t("noEvidence")}
-              </strong>
-              <span className="text-[12px] text-muted">
-                {t("disputesLine", { n: num(disputes.public) })}
-                {num(disputes.public)
-                  ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}`
-                  : ""}
-              </span>
-            </div>
-          </div>
-        </Cell>
-        <Cell k={t("orders")}>
-          <div className="flex items-baseline gap-1.5">
-            <strong className="font-display text-[30px] leading-none">
-              {num(orders.finished_total)}
+      <div className={styles.factsGrid}>
+        <div className={styles.sealCell}>
+          <Seal size={106} text={t("sealText")} className="relative shrink-0" />
+          <div className="relative min-w-0 text-text">
+            <p className={K}>{t("evidence")}</p>
+            <strong className="mt-1.5 block font-display text-[20px] leading-[1.15] font-bold tracking-[-0.01em]">
+              {state && tiers.has(`${state}.label` as never)
+                ? tiers(`${state}.label` as never)
+                : t("noEvidence")}
             </strong>
-            <span className="text-[13px] font-bold">{t("finished")}</span>
+            <p className={cn(SUB, "mt-1.5")}>
+              {t("disputesLine", { n: num(disputes.public) })}
+              {num(disputes.public)
+                ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}`
+                : ""}
+            </p>
           </div>
-          <span className="mt-2 flex h-7 items-end gap-[3px]" aria-hidden>
+        </div>
+        <Cell k={t("orders")}>
+          <Value v={num(orders.finished_total)} small={t("finished")} />
+          <span className={VIZ} aria-hidden>
             {bars.map((b, i) => (
               <i
                 key={b.month}
-                className="w-2.5 rounded-[2px]"
+                className="max-w-4 flex-1 rounded-t-bar rounded-b-[1px]"
                 style={{
                   height: `${Math.max(12, Math.round(b.h * 100))}%`,
-                  background: i === bars.length - 1 ? "var(--st-hi)" : "var(--line-hi)",
+                  background: i === bars.length - 1 ? "var(--st)" : "var(--line-hi)",
                 }}
               />
             ))}
           </span>
-          <span className="mt-1.5 block text-[12px] text-muted">{t("byMonth")}</span>
+          <p className={SUB}>
+            {since
+              ? t("byMonthSince", {
+                  date: format.dateTime(new Date(since), { month: "long", year: "numeric" }),
+                })
+              : t("byMonth")}
+          </p>
         </Cell>
         <Cell k={t("asPictured")}>
-          <div className="flex items-baseline gap-1.5">
-            <strong className="font-display text-[30px] leading-none">{ten ?? "—"}</strong>
-            {ten != null ? <span className="text-[13px] font-bold">{t("outOf10")}</span> : null}
-          </div>
-          <span className="mt-2 flex gap-[3px]" aria-hidden>
+          <Value v={ten ?? "—"} small={ten != null ? t("outOf10") : undefined} />
+          <span className={cn(VIZ, "gap-1")} aria-hidden>
             {Array.from({ length: 10 }, (_, i) => (
               <i
                 key={i}
                 className={cn(
-                  "h-3.5 w-2.5 rounded-[2px] border",
+                  "h-[17px] w-[13px] rounded-bar border-[1.5px]",
                   ten != null && i < ten
-                    ? "border-green bg-[color-mix(in_srgb,var(--green)_35%,transparent)]"
-                    : "border-line-hi",
+                    ? "border-green bg-[color-mix(in_srgb,var(--green)_30%,transparent)]"
+                    : "border-dashed border-line-hi",
                 )}
               />
             ))}
           </span>
-          <span className="mt-1.5 block text-[12px] text-muted">
-            {t("answered", { n: num(pictured.answered) })}
-          </span>
+          <p className={SUB}>{t("answered", { n: num(pictured.answered) })}</p>
         </Cell>
         <Cell k={t("reply")}>
-          <div className="flex items-end gap-2">
-            <svg viewBox="0 0 44 26" width="58" height="34" aria-hidden className="shrink-0">
+          <Value v={reply ? `~${reply} h` : "—"} />
+          <span className={VIZ} aria-hidden>
+            <svg width="74" height="40" viewBox="0 0 84 46" fill="none" strokeLinecap="round">
+              <path d="M8 42A34 34 0 0 1 76 42" stroke="var(--line-hi)" strokeWidth="6" />
               <path
-                d="M4 24a18 18 0 0 1 36 0"
-                fill="none"
-                stroke="var(--line-hi)"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4 24a18 18 0 0 1 36 0"
-                fill="none"
+                d="M8 42A34 34 0 0 1 76 42"
                 stroke="var(--green)"
-                strokeWidth="4"
-                strokeLinecap="round"
-                pathLength={100}
-                strokeDasharray={`${Math.round(replyFill(facts.reply_hours as number | null) * 100)} 100`}
+                strokeWidth="6"
+                strokeDasharray={`${(replyFill(facts.reply_hours as number | null) * 106.8).toFixed(1)} 107`}
               />
             </svg>
-            <strong className="font-display text-[26px] leading-none">
-              {reply ? `~${reply} h` : "—"}
-            </strong>
-          </div>
-          <span className="mt-1.5 block text-[12px] text-muted">
+            {speed ? (
+              <span className="ms-[9px] mb-[3px] font-mono text-[10px] text-faint">
+                {t(`speed.${speed}`)}
+              </span>
+            ) : null}
+          </span>
+          <p className={SUB}>
             {num(facts.delivery_days_median) > 0
               ? t("deliveredIn", { n: Math.round(num(facts.delivery_days_median)) })
               : t("replySub")}
-          </span>
+          </p>
         </Cell>
         <Cell k={t("ratings")}>
-          <div className="flex items-baseline gap-1.5">
-            <strong className="font-display text-[30px] leading-none">
-              {avg ? format.number(avg, { maximumFractionDigits: 1 }) : "—"}
-            </strong>
-            {avg ? <span className="text-[13px] font-bold">{t("outOf5")}</span> : null}
-          </div>
-          <span className="mt-2 flex gap-0.5 text-warn-text" aria-hidden>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Icon
-                key={i}
-                name="star"
-                size={12}
-                className={i <= Math.round(avg) ? "" : "opacity-25"}
-              />
-            ))}
+          <Value
+            v={avg ? format.number(avg, { maximumFractionDigits: 1 }) : "—"}
+            small={avg ? t("outOf5") : undefined}
+          />
+          <span className={cn(VIZ, "flex-col items-stretch justify-end gap-[7px]")} aria-hidden>
+            <span className="relative inline-flex self-start text-line-hi">
+              <Stars />
+              <span
+                className="absolute start-0 top-0 flex overflow-hidden text-text"
+                style={{ width: `${Math.round((avg / 5) * 100)}%` }}
+              >
+                <Stars />
+              </span>
+            </span>
+            <span className="flex h-1.5 gap-0.5 overflow-hidden rounded-bar">
+              {SPREAD.map((k, i) => (
+                <span
+                  key={k}
+                  className="bg-text"
+                  style={{ flex: Math.max(num(spread[k]), 0.6), opacity: SPREAD_OPACITY[i] }}
+                />
+              ))}
+            </span>
           </span>
-          <span className="mt-1.5 block text-[12px] text-muted">
-            {t("reviews", { n: num(ratings.count) })}
-          </span>
+          <p className={SUB}>{t("reviews", { n: num(ratings.count) })}</p>
         </Cell>
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-line2 px-4 py-2.5 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-line2 bg-input px-[18px] py-[9px] text-[12.5px] text-muted">
         <span className="flex-1">{t("cannotEdit")}</span>
         <button
           type="button"
           aria-expanded={why}
           onClick={() => setWhy((w) => !w)}
-          className="border-0 bg-transparent p-0 text-[12.5px] font-bold text-text"
+          className="border-0 bg-transparent p-0 text-[13px] font-bold text-text"
         >
           {t("why")}
         </button>
       </div>
       {why ? (
-        <dl className="m-0 grid gap-2 border-t border-line2 px-4 py-3 text-[12.5px]">
+        <dl className="m-0 grid grid-cols-3 gap-4 border-t border-dashed border-line-hi px-[18px] pt-3.5 pb-4 text-[12.5px] leading-normal max-[820px]:grid-cols-1">
           {WHYS.map((k) => (
             <div key={k}>
-              <dt className="inline font-bold">{t(`whys.${k}.k`)} </dt>
-              <dd className="m-0 inline text-muted">{t(`whys.${k}.v`)}</dd>
+              <dt className="block text-[13px] font-bold text-text">{t(`whys.${k}.k`)}</dt>
+              <dd className="m-0 text-muted">{t(`whys.${k}.v`)}</dd>
             </div>
           ))}
         </dl>
@@ -196,23 +203,41 @@ export function FactsRecord({ facts }: { facts: Any }) {
   );
 }
 
-function Cell({
-  k,
-  children,
-  className,
-}: {
-  k: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
+/** The drawing's small type: `.dp-k` label, `.sp-rviz` instrument row, `.sp-rsub` line. */
+const K = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const VIZ = "mt-[11px] flex h-[34px] items-end gap-[3px]";
+const SUB = "m-0 mt-[9px] text-[12px] leading-[1.4] text-muted";
+
+function Cell({ k, children }: { k: string; children: React.ReactNode }) {
   return (
-    <div
-      className={cn("border-e border-dashed border-line-hi px-4 py-3.5 last:border-e-0", className)}
-    >
-      <p className="m-0 mb-1.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-        {k}
-      </p>
+    <div className="flex min-w-0 flex-col border-s border-dashed border-line-hi px-4 pt-[15px] pb-3.5 hover:bg-input">
+      <p className={K}>{k}</p>
       {children}
     </div>
+  );
+}
+
+function Value({ v, small }: { v: React.ReactNode; small?: string }) {
+  return (
+    <div className="mt-[7px] font-display text-[27px] leading-none font-bold tracking-[-0.02em] whitespace-nowrap">
+      {v}
+      {small ? (
+        <small className="ms-[5px] text-[13px] font-semibold tracking-normal text-muted">
+          {small}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+function Stars() {
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} width="15" height="15" viewBox="0 0 24 24" fill="currentColor" className="shrink-0">
+          <path d={STAR} />
+        </svg>
+      ))}
+    </>
   );
 }

@@ -87,7 +87,7 @@ export function CommunityView({
 
   return (
     <>
-      <div role="tablist" aria-label={t("tabsAria")} className="flex gap-5 border-b border-line2">
+      <div role="tablist" aria-label={t("tabsAria")} className="mt-3 flex flex-wrap gap-0.5">
         {COMMUNITY_TABS.filter((k) => isSignedIn || (k !== "for_you" && k !== "following")).map(
           (k) => (
             <button

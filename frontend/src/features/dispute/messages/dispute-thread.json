@@ -36,16 +36,33 @@
         "translate": "Traduire",
         "translateTitle": "Traduire cette entrée : français, arabe, anglais",
         "report": "Rapport de la boutique",
-        "since": "numéro vérifié · membre depuis {year}"
+        "since": "numéro vérifié · membre depuis {year}",
+        "opened": "ouvert {days, plural, =0 {aujourd'hui} one {il y a # j} other {il y a # j}}",
+        "wait": {
+          "store": "En attente de la boutique",
+          "company": "En attente de la société de livraison",
+          "buyer": "En attente de l'acheteur",
+          "until": "jusqu'au {date}",
+          "text": {
+            "reporter": "Vous serez prévenu dès qu'elle répond.",
+            "public": "Sa réponse sera publique, comme la réclamation.",
+            "store": "Vous serez prévenu dès qu'il réplique. Sans réplique, un modérateur tranche.",
+            "buyerPublic": "Sans réplique, un modérateur tranche."
+          }
+        }
       },
       "system": {
         "filed": "Réclamation déposée.",
         "checksPassed": "{n, plural, one {# vérification automatique des preuves réussie.} other {# vérifications automatiques des preuves réussies.}}",
-        "publishedUnverified": "Publiée : non vérifiée par un modérateur pour l'instant.",
-        "publishedFinal": "Publiée après les vérifications automatiques ; un modérateur fait la revue finale.",
+        "publishedUnverified": "Publié après les vérifications automatiques",
+        "publishedFinal": "Publié après les vérifications automatiques",
         "approved": "Vérifiée par un modérateur.",
         "evidenceRequested": "Le modérateur demande une preuve de plus.",
-        "deadlinePassed": "Délai de réponse passé."
+        "deadlinePassed": "Délai de réponse passé.",
+        "notes": {
+          "publishedUnverified": "Aucun modérateur ne l'a encore vérifié : ce litige ne compte pas encore dans le niveau.",
+          "publishedFinal": "Un modérateur fait la revue finale. D'ici là, ce litige ne compte pas dans le niveau."
+        }
       },
       "mask": {
         "phone": "Numéro masqué",
@@ -86,6 +103,23 @@
         "contradicted": "Réponse avec des preuves contraires",
         "dismissed": "Classée par la modération",
         "other": "Autre issue"
+      },
+      "checks": {
+        "who": "Vérifications automatiques",
+        "tag": "IA + règles",
+        "passed": "{n, plural, one {# sur # réussie} other {# sur # réussies}}",
+        "code": {
+          "target_in_evidence": "Boutique visible dans les preuves",
+          "required_evidence": "Preuves requises présentes",
+          "evidence_not_reused": "Preuves non réutilisées ailleurs",
+          "reporter_in_good_standing": "Compte de l'acheteur en règle",
+          "facts_only_wording": "Faits uniquement dans le texte",
+          "dates_consistent": "Dates cohérentes",
+          "amount_in_evidence": "Montant visible dans les preuves",
+          "no_edit_signs": "Aucune trace de retouche",
+          "type_confident": "Type du litige reconnu",
+          "other": "Vérification réussie"
+        }
       }
     }
   },
@@ -126,16 +160,33 @@
         "translate": "ترجمة",
         "translateTitle": "ترجمة هذا المدخل: الفرنسية، العربية، الإنجليزية",
         "report": "تقرير المتجر",
-        "since": "رقم متحقَّق منه · عضو منذ {year}"
+        "since": "رقم متحقَّق منه · عضو منذ {year}",
+        "opened": "{days, plural, =0 {فُتح اليوم} one {فُتح منذ يوم} two {فُتح منذ يومين} few {فُتح منذ # أيام} many {فُتح منذ # يومًا} other {فُتح منذ # يوم}}",
+        "wait": {
+          "store": "في انتظار المتجر",
+          "company": "في انتظار شركة التوصيل",
+          "buyer": "في انتظار المشتري",
+          "until": "حتى {date}",
+          "text": {
+            "reporter": "سنُعلمك فور ردّه.",
+            "public": "سيكون ردّه علنيًا، مثل الشكوى.",
+            "store": "سنُعلمك فور تعقيبه. بدون تعقيب، يفصل مشرف.",
+            "buyerPublic": "بدون تعقيب، يفصل مشرف."
+          }
+        }
       },
       "system": {
         "filed": "أُودعت الشكوى.",
         "checksPassed": "{n, plural, one {نجح فحص آلي واحد للأدلة.} two {نجح فحصان آليان للأدلة.} few {نجحت # فحوص آلية للأدلة.} many {نجح # فحصًا آليًا للأدلة.} other {نجح # فحص آلي للأدلة.}}",
-        "publishedUnverified": "نُشرت: لم يتحقق منها مشرف بعد.",
-        "publishedFinal": "نُشرت بعد الفحوص الآلية؛ مشرف يُجري المراجعة النهائية.",
+        "publishedUnverified": "نُشر بعد الفحوص الآلية",
+        "publishedFinal": "نُشر بعد الفحوص الآلية",
         "approved": "تحقّق منها مشرف.",
         "evidenceRequested": "يطلب المشرف دليلًا إضافيًا.",
-        "deadlinePassed": "انقضى أجل الرد."
+        "deadlinePassed": "انقضى أجل الرد.",
+        "notes": {
+          "publishedUnverified": "لم يتحقق منه أي مشرف بعد: لا يُحتسب هذا النزاع في المستوى بعد.",
+          "publishedFinal": "مشرف يُجري المراجعة النهائية. إلى ذلك الحين، لا يُحتسب هذا النزاع في المستوى."
+        }
       },
       "mask": {
         "phone": "رقم مُخفى",
@@ -176,6 +227,23 @@
         "contradicted": "رد بأدلة مخالفة",
         "dismissed": "حفظها الإشراف",
         "other": "نتيجة أخرى"
+      },
+      "checks": {
+        "who": "فحوص آلية",
+        "tag": "ذكاء اصطناعي + قواعد",
+        "passed": "{n, plural, other {# من # ناجحة}}",
+        "code": {
+          "target_in_evidence": "المتجر ظاهر في الأدلة",
+          "required_evidence": "الأدلة المطلوبة موجودة",
+          "evidence_not_reused": "أدلة غير مُعاد استعمالها في مكان آخر",
+          "reporter_in_good_standing": "حساب المشتري في وضع سليم",
+          "facts_only_wording": "وقائع فقط في النص",
+          "dates_consistent": "تواريخ متناسقة",
+          "amount_in_evidence": "المبلغ ظاهر في الأدلة",
+          "no_edit_signs": "لا أثر لتعديل الصور",
+          "type_confident": "نوع النزاع معروف",
+          "other": "فحص ناجح"
+        }
       }
     }
   },
@@ -216,16 +284,33 @@
         "translate": "Translate",
         "translateTitle": "Translate this entry: French, Arabic, English",
         "report": "Store report",
-        "since": "verified number · member since {year}"
+        "since": "verified number · member since {year}",
+        "opened": "opened {days, plural, =0 {today} one {# d ago} other {# d ago}}",
+        "wait": {
+          "store": "Waiting for the store",
+          "company": "Waiting for the delivery company",
+          "buyer": "Waiting for the buyer",
+          "until": "until {date}",
+          "text": {
+            "reporter": "You'll be told as soon as it answers.",
+            "public": "Its answer will be public, like the claim.",
+            "store": "You'll be told as soon as they reply. Without a reply, a moderator decides.",
+            "buyerPublic": "Without a reply, a moderator decides."
+          }
+        }
       },
       "system": {
         "filed": "Claim filed.",
         "checksPassed": "{n, plural, one {# automatic evidence check passed.} other {# automatic evidence checks passed.}}",
-        "publishedUnverified": "Published: not verified by a moderator yet.",
-        "publishedFinal": "Published after the automatic checks; a moderator does the final review.",
+        "publishedUnverified": "Published after the automatic checks",
+        "publishedFinal": "Published after the automatic checks",
         "approved": "Verified by a moderator.",
         "evidenceRequested": "The moderator asks for more evidence.",
-        "deadlinePassed": "Answer deadline passed."
+        "deadlinePassed": "Answer deadline passed.",
+        "notes": {
+          "publishedUnverified": "No moderator has verified it yet: this dispute doesn't count in the level yet.",
+          "publishedFinal": "A moderator does the final review. Until then, this dispute doesn't count in the level."
+        }
       },
       "mask": {
         "phone": "Masked number",
@@ -266,6 +351,23 @@
         "contradicted": "Answered with contradicting evidence",
         "dismissed": "Dismissed by moderation",
         "other": "Other outcome"
+      },
+      "checks": {
+        "who": "Automatic checks",
+        "tag": "AI + rules",
+        "passed": "{n, plural, one {# of # passed} other {# of # passed}}",
+        "code": {
+          "target_in_evidence": "Store visible in the proofs",
+          "required_evidence": "Required proofs present",
+          "evidence_not_reused": "Proofs not reused elsewhere",
+          "reporter_in_good_standing": "Buyer's account in good standing",
+          "facts_only_wording": "Facts only in the text",
+          "dates_consistent": "Dates consistent",
+          "amount_in_evidence": "Amount visible in the proofs",
+          "no_edit_signs": "No signs of editing",
+          "type_confident": "Dispute type recognised",
+          "other": "Check passed"
+        }
       }
     }
   }

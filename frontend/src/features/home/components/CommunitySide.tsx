@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui";
 import { useMe } from "@/lib/api";
 
 import { followCommunity, getMyCommunities, getSuggestedCommunities, type Community } from "../api";
@@ -42,16 +41,16 @@ export function CommunitySide({
       {extra?.pulse ??
         (mine.length > 0 ? (
           <SideSection id="side-mine-communities" title={t("mine")}>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
               {mine.map((c) => (
                 <li key={c.slug}>
                   <button
                     type="button"
                     onClick={() => onPick(c.slug)}
-                    className="flex w-full flex-col items-start rounded-md border-0 bg-transparent px-1 py-1.5 text-start text-text hover:bg-panel2"
+                    className="flex w-full flex-col items-start rounded-tile border-0 bg-transparent p-2 text-start text-text hover:bg-panel2"
                   >
-                    <strong className="text-[14px]">#{c.name}</strong>
-                    <span className="text-[12.5px] text-muted">
+                    <strong className="text-[13.5px]">#{c.name}</strong>
+                    <span className="mt-px text-[11.5px] text-muted">
                       {t("facts", { members: c.member_count, posts: c.post_count })}
                     </span>
                   </button>
@@ -61,28 +60,32 @@ export function CommunitySide({
           </SideSection>
         ) : null)}
       {discover.length > 0 ? (
-        <SideSection id="side-discover" title={t("discover")}>
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        // drawing: right under "Vos communautés", a small label and dashed cards
+        <section aria-labelledby="side-discover" className="mt-2.5 px-1">
+          <h2 id="side-discover" className="m-0 text-[11.5px] font-normal text-faint">
+            {t("discover")}
+          </h2>
+          <ul className="m-0 mt-1.5 flex list-none flex-col gap-1.5 p-0">
             {discover.slice(0, 4).map((c) => (
               <li
                 key={c.slug}
-                className="flex items-center gap-3 rounded-md border border-line px-3 py-2.5"
+                className="flex items-center gap-2.5 rounded-tile border border-dashed border-line-hi py-[7px] ps-3 pe-2"
               >
                 <button
                   type="button"
                   onClick={() => onPick(c.slug)}
                   className="flex min-w-0 flex-1 flex-col items-start border-0 bg-transparent p-0 text-start text-text"
                 >
-                  <strong className="truncate text-[14px]">#{c.name}</strong>
-                  <span className="text-[12.5px] text-muted">
+                  <strong className="max-w-full truncate text-[13px]">#{c.name}</strong>
+                  <span className="max-w-full truncate text-[11.5px] text-muted">
                     {t("members", { n: c.member_count })}
                   </span>
                 </button>
                 {isSignedIn ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
+                  <button
+                    type="button"
                     disabled={joined.has(c.slug)}
+                    className="h-[30px] shrink-0 cursor-pointer rounded-full border border-line-hi bg-transparent px-[11px] text-[12.5px] font-bold text-text hover:bg-panel2 disabled:cursor-default disabled:border-line disabled:text-muted"
                     onClick={async () => {
                       setJoined((prev) => new Set(prev).add(c.slug));
                       await followCommunity(c.slug).catch(() =>
@@ -95,12 +98,12 @@ export function CommunitySide({
                     }}
                   >
                     {joined.has(c.slug) ? t("joined") : t("join")}
-                  </Button>
+                  </button>
                 ) : null}
               </li>
             ))}
           </ul>
-        </SideSection>
+        </section>
       ) : null}
       {extra?.propose}
       {extra?.subjects}

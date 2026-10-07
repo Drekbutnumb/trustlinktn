@@ -66,6 +66,8 @@
         "range": "{from} → {to}",
         "dayAria": "{date} : {n, plural, =0 {rien} one {# échéance} other {# échéances}}",
         "nothing": "Rien ce jour-là.",
+        "nothingWeek": "Rien cette semaine.",
+        "today": "auj.",
         "mine": "à vous",
         "theirs": "vous attendez l'autre partie",
         "kind": {
@@ -75,9 +77,9 @@
       },
       "week": {
         "title": "CETTE SEMAINE SUR TRUSTLINKTN",
-        "filed": "déposés",
-        "inTime": "répondus à temps",
-        "resolved": "résolus",
+        "filed": "litiges déposés",
+        "inTime": "de réponses dans le délai",
+        "resolved": "résolus à l'amiable",
         "legendFiled": "déposés",
         "legendResolved": "résolus",
         "barsAria": "Litiges déposés et résolus, jour par jour"
@@ -166,6 +168,8 @@
         "range": "{from} ← {to}",
         "dayAria": "{date}: {n, plural, =0 {لا شيء} one {موعد واحد} two {موعدان} few {# مواعيد} many {# موعدًا} other {# موعد}}",
         "nothing": "لا شيء في ذلك اليوم.",
+        "nothingWeek": "لا شيء هذا الأسبوع.",
+        "today": "اليوم",
         "mine": "دورك",
         "theirs": "تنتظر الطرف الآخر",
         "kind": {
@@ -175,9 +179,9 @@
       },
       "week": {
         "title": "هذا الأسبوع على TrustLinkTN",
-        "filed": "مودَعة",
-        "inTime": "رُدّ عليها في الأجل",
-        "resolved": "محلولة",
+        "filed": "نزاعات مودَعة",
+        "inTime": "من الردود في الأجل",
+        "resolved": "حُلّت بين الطرفين",
         "legendFiled": "مودَعة",
         "legendResolved": "محلولة",
         "barsAria": "النزاعات المودَعة والمحلولة، يومًا بيوم"
@@ -266,6 +270,8 @@
         "range": "{from} → {to}",
         "dayAria": "{date}: {n, plural, =0 {nothing} one {# deadline} other {# deadlines}}",
         "nothing": "Nothing that day.",
+        "nothingWeek": "Nothing this week.",
+        "today": "today",
         "mine": "your turn",
         "theirs": "you wait for the other side",
         "kind": {
@@ -275,9 +281,9 @@
       },
       "week": {
         "title": "THIS WEEK ON TRUSTLINKTN",
-        "filed": "filed",
-        "inTime": "answered in time",
-        "resolved": "resolved",
+        "filed": "disputes filed",
+        "inTime": "of answers in time",
+        "resolved": "settled by both sides",
         "legendFiled": "filed",
         "legendResolved": "resolved",
         "barsAria": "Disputes filed and resolved, day by day"

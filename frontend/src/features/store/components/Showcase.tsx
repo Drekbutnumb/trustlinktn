@@ -74,7 +74,7 @@ export function Showcase({
         ) : b === "new" && fresh.length ? (
           <Block key={b} k={t("new")} action={t("allProducts")} onAction={onAll}>
             <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-2">
-              {fresh.slice(0, 6).map((p) => (
+              {fresh.slice(0, 3).map((p) => (
                 <ProductCard names={names} key={str(p.id)} p={p} badge={t("newBadge")} />
               ))}
             </div>
@@ -82,7 +82,7 @@ export function Showcase({
         ) : b === "most_ordered" && top.length ? (
           <Block key={b} k={t("mostOrdered")}>
             <ol className="m-0 list-none overflow-hidden rounded-xl border border-line bg-panel p-0">
-              {top.slice(0, 5).map((p, i) => (
+              {top.slice(0, 3).map((p, i) => (
                 <li
                   key={str(p.id)}
                   className="flex items-center gap-3 border-t border-line2 px-3 first:border-t-0"
@@ -99,26 +99,38 @@ export function Showcase({
           </Block>
         ) : b === "latest_posts" && posts.length ? (
           <Block key={b} k={t("latestPosts")} action={t("allPosts")} onAction={onPosts}>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {posts.slice(0, 3).map((p) => (
-                <li key={str(p.id)}>
-                  <Link
-                    href={postHref(str(p.id))}
-                    className="block rounded-xl border border-line bg-panel p-4 text-text no-underline hover:border-line-hi"
-                  >
-                    <p className="m-0 text-[12px] text-muted">
-                      {str(p.created_at)
-                        ? format.relativeTime(new Date(str(p.created_at)), now)
-                        : ""}
-                      {str(obj(p.community).name) ? ` · ${str(obj(p.community).name)}` : ""}
-                    </p>
-                    <p className="m-0 mt-1 line-clamp-3 text-[14px] leading-normal">
-                      {str(p.title) || str(p.body)}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {/* the latest one, whole, as drawn: its words and the product it shares */}
+            {posts.slice(0, 1).map((p) => (
+              <article
+                key={str(p.id)}
+                className="rounded-xl border border-line bg-panel px-[18px] py-4 text-text"
+              >
+                <p className="m-0 text-[12px] text-muted">
+                  {str(p.created_at) ? format.relativeTime(new Date(str(p.created_at)), now) : ""}
+                  {str(obj(p.community).name) ? ` · ${str(obj(p.community).name)}` : ""}
+                </p>
+                <Link
+                  href={postHref(str(p.id))}
+                  className="mt-1 block font-display text-[16px] font-bold text-text no-underline hover:underline"
+                >
+                  {str(p.title) || str(p.body_preview)}
+                </Link>
+                {str(p.title) && str(p.body_preview) ? (
+                  <p className="m-0 mt-1.5 line-clamp-3 text-[14.5px] leading-[1.55]">
+                    {str(p.body_preview)}
+                  </p>
+                ) : null}
+                {obj(p.shared_product).available === true && obj(obj(p.shared_product).card).id ? (
+                  <div className="mt-3">
+                    <ProductCard
+                      names={names}
+                      p={obj(obj(p.shared_product).card)}
+                      size="post"
+                    />
+                  </div>
+                ) : null}
+              </article>
+            ))}
           </Block>
         ) : null,
       )}
@@ -139,11 +151,12 @@ function Block({
 }) {
   return (
     <section>
-      <div className="mb-2.5 flex items-center gap-2">
-        <span aria-hidden className="size-1.5 rounded-full bg-(--st-hi)" />
-        <h2 className="m-0 flex-1 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-muted uppercase">
+      <div className="mb-3.5 flex items-center gap-2.5">
+        <span aria-hidden className="size-[7px] shrink-0 rounded-[2px] bg-(--st)" />
+        <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
           {k}
         </h2>
+        <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
         {action ? (
           <button
             type="button"

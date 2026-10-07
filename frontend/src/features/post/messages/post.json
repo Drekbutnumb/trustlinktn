@@ -52,17 +52,19 @@
         "saved": "Enregistré",
         "share": "Partager",
         "copied": "Lien copié",
-        "count": "{comments, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}} · {people, plural, one {# personne} other {# personnes}}"
+        "count": "{comments, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}} · {people, plural, one {# personne} other {# personnes}}",
+        "countAnswers": "{comments, plural, one {# réponse} other {# réponses}} · {people, plural, one {# personne} other {# personnes}}"
       },
       "comments": {
-        "title": "{n, plural, =0 {Commentaires} one {# commentaire} other {# commentaires}}",
+        "title": "{n, plural, one {# réponse} other {# réponses}}",
         "sortAria": "Ordre des commentaires",
         "sort": {
           "best": "Les plus utiles",
           "new": "Les plus récentes"
         },
-        "empty": "Pas encore de réponse. Une question précise, des faits : la première réponse aide les suivantes.",
-        "more": "Voir plus de commentaires"
+        "empty": "Pas encore de réponse. La première est souvent la plus utile.",
+        "more": "Voir plus de commentaires",
+        "titleShared": "{n, plural, one {# commentaire} other {# commentaires}}"
       },
       "comment": {
         "hidden": "Une réponse est masquée en attendant un modérateur. Il décide, avec une raison écrite.",
@@ -102,13 +104,16 @@
         "moreReplies": "{n, plural, one {Voir # réponse de plus} other {Voir # réponses de plus}}"
       },
       "composer": {
-        "placeholder": "Répondre en tant que {me}",
+        "placeholder": "Répondre en tant que {me}…",
         "placeholderReply": "Votre réponse",
         "addPicture": "Ajouter une photo",
         "send": "Répondre",
         "toMask": "Un numéro ou un visage est visible sur une photo : masquez-le, rien de personnel ne sort ici.",
         "mask": "Masquer",
-        "failed": "La réponse n'est pas partie. Réessayez."
+        "failed": "La réponse n'est pas partie. Réessayez.",
+        "placeholderOpen": "Votre réponse : ce que vous avez constaté, et quand.",
+        "as": "Vous répondez en tant que <b>{me}</b>",
+        "cancel": "Annuler"
       },
       "aside": {
         "this": "Cette discussion",
@@ -161,9 +166,21 @@
             "b": "Pas d'étiquette, pas de numéro.",
             "text": "Un problème avec une boutique est une réclamation."
           }
+        },
+        "followingNote": "Vous êtes prévenu des nouvelles réponses.",
+        "offNote": "Vous ne recevez rien pour cette discussion.",
+        "relatedMeta": {
+          "answers": "{n, plural, one {# réponse} other {# réponses}}",
+          "comments": "{n, plural, one {# commentaire} other {# commentaires}}",
+          "accepted": "réponse acceptée",
+          "shared": "litige partagé"
         }
       },
-      "asks": "pose une question"
+      "asks": "pose une question",
+      "member": "Membre",
+      "join": "Rejoindre",
+      "copyLink": "Copier le lien",
+      "linkCopied": "Lien copié."
     }
   },
   "ar": {
@@ -219,17 +236,19 @@
         "saved": "محفوظ",
         "share": "مشاركة",
         "copied": "نُسخ الرابط",
-        "count": "{comments, plural, =0 {لا تعليق} one {تعليق واحد} other {# تعليقات}} · {people, plural, one {شخص واحد} other {# أشخاص}}"
+        "count": "{comments, plural, =0 {لا تعليق} one {تعليق واحد} other {# تعليقات}} · {people, plural, one {شخص واحد} other {# أشخاص}}",
+        "countAnswers": "{comments, plural, zero {لا ردود} one {ردّ واحد} two {ردّان} few {# ردود} many {# ردًّا} other {# ردّ}} · {people, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}"
       },
       "comments": {
-        "title": "{n, plural, =0 {التعليقات} one {تعليق واحد} other {# تعليقات}}",
+        "title": "{n, plural, zero {لا ردود} one {ردّ واحد} two {ردّان} few {# ردود} many {# ردًّا} other {# ردّ}}",
         "sortAria": "ترتيب التعليقات",
         "sort": {
           "best": "الأكثر فائدة",
           "new": "الأحدث"
         },
-        "empty": "لا رد بعد. سؤال دقيق ووقائع: الرد الأول يساعد ما بعده.",
-        "more": "عرض المزيد من التعليقات"
+        "empty": "لا ردود بعد. الردّ الأول غالبًا هو الأكثر فائدة.",
+        "more": "عرض المزيد من التعليقات",
+        "titleShared": "{n, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}"
       },
       "comment": {
         "hidden": "رد مخفي في انتظار مشرف. هو من يقرر، بسبب مكتوب.",
@@ -269,13 +288,16 @@
         "moreReplies": "{n, plural, one {عرض رد آخر} other {عرض # ردود أخرى}}"
       },
       "composer": {
-        "placeholder": "الرد باسم {me}",
+        "placeholder": "الردّ باسم {me}…",
         "placeholderReply": "ردّك",
         "addPicture": "إضافة صورة",
         "send": "رد",
         "toMask": "رقم أو وجه ظاهر في صورة: أخفِه، لا شيء شخصي يخرج من هنا.",
         "mask": "إخفاء",
-        "failed": "لم يُرسل الرد. أعد المحاولة."
+        "failed": "لم يُرسل الرد. أعد المحاولة.",
+        "placeholderOpen": "ردّك: ما لاحظته، ومتى.",
+        "as": "تردّ باسم <b>{me}</b>",
+        "cancel": "إلغاء"
       },
       "aside": {
         "this": "هذا النقاش",
@@ -328,9 +350,21 @@
             "b": "لا أوصاف ولا أرقام.",
             "text": "مشكلة مع متجر هي شكوى."
           }
+        },
+        "followingNote": "تصلك الردود الجديدة.",
+        "offNote": "لا يصلك شيء عن هذا النقاش.",
+        "relatedMeta": {
+          "answers": "{n, plural, zero {لا ردود} one {ردّ واحد} two {ردّان} few {# ردود} many {# ردًّا} other {# ردّ}}",
+          "comments": "{n, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}",
+          "accepted": "ردّ مقبول",
+          "shared": "نزاع مُشارَك"
         }
       },
-      "asks": "يطرح سؤالًا"
+      "asks": "يطرح سؤالًا",
+      "member": "عضو",
+      "join": "انضمّ",
+      "copyLink": "نسخ الرابط",
+      "linkCopied": "تم نسخ الرابط."
     }
   },
   "en": {
@@ -386,17 +420,19 @@
         "saved": "Saved",
         "share": "Share",
         "copied": "Link copied",
-        "count": "{comments, plural, =0 {no comment} one {# comment} other {# comments}} · {people, plural, one {# person} other {# people}}"
+        "count": "{comments, plural, =0 {no comment} one {# comment} other {# comments}} · {people, plural, one {# person} other {# people}}",
+        "countAnswers": "{comments, plural, one {# answer} other {# answers}} · {people, plural, one {# person} other {# people}}"
       },
       "comments": {
-        "title": "{n, plural, =0 {Comments} one {# comment} other {# comments}}",
+        "title": "{n, plural, one {# answer} other {# answers}}",
         "sortAria": "Order of the comments",
         "sort": {
           "best": "Most useful",
           "new": "Newest"
         },
-        "empty": "No answer yet. A precise question, facts: the first answer helps the next ones.",
-        "more": "See more comments"
+        "empty": "No answer yet. The first one is often the most useful.",
+        "more": "See more comments",
+        "titleShared": "{n, plural, one {# comment} other {# comments}}"
       },
       "comment": {
         "hidden": "An answer is hidden until a moderator decides, with a written reason.",
@@ -436,13 +472,16 @@
         "moreReplies": "{n, plural, one {See # more reply} other {See # more replies}}"
       },
       "composer": {
-        "placeholder": "Reply as {me}",
+        "placeholder": "Reply as {me}…",
         "placeholderReply": "Your reply",
         "addPicture": "Add a picture",
         "send": "Reply",
         "toMask": "A number or a face shows on a picture: mask it, nothing personal leaves here.",
         "mask": "Mask",
-        "failed": "The reply didn't go through. Try again."
+        "failed": "The reply didn't go through. Try again.",
+        "placeholderOpen": "Your answer: what you saw, and when.",
+        "as": "You reply as <b>{me}</b>",
+        "cancel": "Cancel"
       },
       "aside": {
         "this": "This discussion",
@@ -495,9 +534,21 @@
             "b": "No labels, no numbers.",
             "text": "A problem with a store is a claim."
           }
+        },
+        "followingNote": "You hear about new answers.",
+        "offNote": "You get nothing for this discussion.",
+        "relatedMeta": {
+          "answers": "{n, plural, one {# answer} other {# answers}}",
+          "comments": "{n, plural, one {# comment} other {# comments}}",
+          "accepted": "accepted answer",
+          "shared": "shared dispute"
         }
       },
-      "asks": "asks a question"
+      "asks": "asks a question",
+      "member": "Member",
+      "join": "Join",
+      "copyLink": "Copy the link",
+      "linkCopied": "Link copied."
     }
   }
 }

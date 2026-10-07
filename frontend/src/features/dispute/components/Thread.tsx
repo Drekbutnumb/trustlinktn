@@ -7,8 +7,17 @@ import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
+import { CHECK_CODES, edgeColor } from "../data";
 import styles from "../dispute.module.css";
-import type { Entry, Proof, Proposal, Segment, SystemLine, ThreadView } from "../types";
+import type {
+  Entry,
+  Proof,
+  Proposal,
+  PublicState,
+  Segment,
+  SystemLine,
+  ThreadView,
+} from "../types";
 
 export interface ThreadProps {
   view: ThreadView;
@@ -38,13 +47,17 @@ export function Thread(props: ThreadProps) {
   const { view, asPublic } = props;
   const t = useTranslations("dispute.thread");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [now] = useState(() => Date.now());
   const hidden = view.state === "private" && view.viewer !== "reporter";
   const target = view.target;
+  const openDays = Math.max(0, Math.floor((now - new Date(view.createdAt).getTime()) / 86_400_000));
+  const tail = blocksTail(view, props.composer);
 
   return (
     <article
       aria-label={target ? `${target.name}` : undefined}
-      className="relative rounded-xl border border-line bg-panel p-5 max-[640px]:p-3.5"
+      className="relative rounded-xl border border-line bg-panel px-[22px] pt-5 pb-4 max-[640px]:p-3.5"
+      style={{ boxShadow: `inset 3px 0 0 ${edgeColor(view, asPublic)}` }}
       data-testid="dispute-thread"
     >
       {target ? (
@@ -86,16 +99,15 @@ export function Thread(props: ThreadProps) {
                 </span>
               ) : null}
             </div>
-            {target.link ? (
-              <div className="mt-0.5 truncate font-mono text-[11.5px] text-faint">
-                {target.link}
-              </div>
-            ) : null}
+            <div className="mt-0.5 truncate font-mono text-[12px] text-faint">
+              {target.link ? `${target.link} · ` : null}
+              {t("opened", { days: openDays })}
+            </div>
           </div>
           {target.reportHref ? (
             <Link
               href={target.reportHref}
-              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-text no-underline hover:underline max-[640px]:hidden rtl:[&_svg]:-scale-x-100"
+              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text max-[640px]:hidden rtl:[&_svg]:-scale-x-100"
             >
               {t("report")}
               <Icon name="chevronRight" size={13} strokeWidth={2.6} />
@@ -108,8 +120,9 @@ export function Thread(props: ThreadProps) {
             aria-label={t("more")}
             className={cn(
               styles.ghost,
-              "flex size-9 shrink-0 items-center justify-center rounded-md border-0",
+              "flex size-9 shrink-0 items-center justify-center rounded-md",
             )}
+            style={{ borderColor: "transparent" }}
           >
             <Icon name="more" size={18} strokeWidth={3} />
           </button>
@@ -161,7 +174,8 @@ export function Thread(props: ThreadProps) {
       {!hidden ? (
         <div className="mt-4">
           {view.blocks.map((block, i) => {
-            const last = i === view.blocks.length - 1 && !props.composer && !props.ending;
+            const last =
+              i === view.blocks.length - 1 && !props.composer && !view.ending && !tail;
             switch (block.type) {
               case "rule":
                 return <RuleLine key={`rule-${i}`} label={block.label} turn={block.turn} />;
@@ -192,6 +206,8 @@ export function Thread(props: ThreadProps) {
                 );
             }
           })}
+          {tail?.rule ? <RuleLine label="turn" turn={1} /> : null}
+          {tail ? <WaitRow view={view} /> : null}
           {props.composer}
           {props.ending}
         </div>
@@ -252,7 +268,7 @@ function Rail({
       {line ? (
         <span
           aria-hidden="true"
-          className="mt-1 w-0.5 flex-1 rounded-bar"
+          className="mt-1.5 min-h-3.5 w-0.5 flex-1 rounded-bar"
           style={{ background: lineColor }}
         />
       ) : null}
@@ -295,34 +311,185 @@ const SYSTEM_TONE: Record<
   neutral: { color: "var(--muted)", icon: "info" },
 };
 
-/** A small system line (checks, a moderator's step, a deadline): smaller than the parties' entries. */
+/** The public state a published line shows as its tag (drawing: "Revue finale"). */
+const SYSTEM_TAG: Partial<Record<string, PublicState>> = {
+  publishedUnverified: "unverified",
+  publishedFinal: "final_review",
+};
+
+/** A compact node's head (drawing `sys`): who in small bold, its tag, its date. */
+function CompactHead({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-7 flex-wrap items-center gap-2">{children}</div>;
+}
+
+function SmallTag({ children }: { children: ReactNode }) {
+  return <span className={cn(styles.chip, "h-[21px] text-[11px]")}>{children}</span>;
+}
+
+/**
+ * A small system line (drawing `sys`: checks, a publication, a moderator's step, a deadline):
+ * smaller than the parties' entries. The automatic checks fold their list behind "n sur n".
+ */
 function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
   const t = useTranslations("dispute.system");
+  const tb = useTranslations("dispute.band");
+  const tc = useTranslations("dispute.checks");
   const format = useFormatter();
+  const [open, setOpen] = useState(false);
   const tone = SYSTEM_TONE[line.tone];
+  const checks = line.checks ?? [];
+  const isChecks = checks.length > 0;
+  const tag = SYSTEM_TAG[line.key];
+  const note = t.has(`notes.${line.key}` as never) ? t(`notes.${line.key}` as never) : null;
   return (
     <div className="flex gap-3">
       <Rail line={!last} lineColor="var(--line)">
         <span
           aria-hidden="true"
           className="flex size-7 items-center justify-center rounded-full border border-line"
-          style={{ color: tone.color }}
+          style={{ color: isChecks ? "var(--muted)" : tone.color }}
         >
-          <Icon name={tone.icon} size={13} strokeWidth={2.6} />
+          <Icon name={isChecks ? "sparkles" : tone.icon} size={14} strokeWidth={2.3} />
         </span>
       </Rail>
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-2 pt-1 pb-4 text-[13px] text-text-soft">
-        <span>{t(line.key as never, line.values as never)}</span>
-        {line.at ? (
-          <span className="font-mono text-[11.5px] text-faint">
-            {format.dateTime(new Date(line.at), {
-              day: "2-digit",
-              month: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
+      <div className={cn("min-w-0 flex-1", last ? "pb-0.5" : "pb-3")}>
+        <CompactHead>
+          <strong className="text-[13px] text-text-soft">
+            {isChecks ? tc("who") : t(line.key as never, line.values as never)}
+          </strong>
+          {isChecks ? (
+            <SmallTag>{tc("tag")}</SmallTag>
+          ) : tag ? (
+            <SmallTag>{tb(`state.${tag}`)}</SmallTag>
+          ) : null}
+          {line.at ? (
+            <span className="font-mono text-[11.5px] text-faint">
+              {format.dateTime(new Date(line.at), {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          ) : null}
+          {isChecks ? (
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              title={t("checksPassed", { n: checks.length })}
+              className={cn(
+                styles.ghost,
+                "inline-flex h-[26px] items-center gap-[5px] rounded-sm ps-[9px] pe-1.5 text-[12px] text-text-soft",
+              )}
+            >
+              <Icon name="check" size={13} strokeWidth={3} className="text-green" />
+              {tc("passed", { n: checks.length })}
+              <Icon
+                name="chevronDown"
+                size={14}
+                strokeWidth={2.6}
+                className={cn("transition-transform duration-normal", open && "rotate-180")}
+              />
+            </button>
+          ) : null}
+        </CompactHead>
+        {isChecks && open ? (
+          <ul className={cn(styles.rise, "m-0 mt-1.5 flex list-none flex-col gap-[5px] p-0")}>
+            {checks.map((c) => (
+              <li
+                key={c.code}
+                className="flex items-start gap-[7px] text-[12.5px] leading-[1.45] text-text-soft"
+              >
+                <Icon
+                  name="check"
+                  size={13}
+                  strokeWidth={3}
+                  className="mt-[3px] shrink-0 text-green"
+                />
+                <span>
+                  {CHECK_CODES.includes(c.code) ? tc(`code.${c.code}` as never) : tc("code.other")}
+                  {c.proofs.length ? (
+                    <span className="font-mono text-[11.5px] text-faint">
+                      {" · "}
+                      {c.proofs.map((n) => `P${n}`).join(", ")}
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : null}
+        {note ? (
+          <p className="m-0 max-w-[760px] text-[13px] leading-[1.5] text-muted">{note}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Whether the thread ends on "waiting for the other side" (drawing `waitNode`), and its TOUR 1. */
+function blocksTail(
+  view: ThreadView,
+  composer: ReactNode,
+): { rule: boolean } | null {
+  const turn = view.turn;
+  if (composer || view.ending || !turn?.awaited || turn.canWrite) return null;
+  if (view.state === "private" || view.status === "unanswered") return null;
+  // The reader's own side is awaited: the composer (or its absence) says it, not a wait line.
+  if (view.viewer === "reporter" && turn.awaited === "buyer") return null;
+  if (view.viewer === "store" && turn.awaited === "seller") return null;
+  if (view.blocks.some((b) => b.type === "proposal" && b.proposal.state === "open")) return null;
+  return { rule: !view.blocks.some((b) => b.type === "rule" && b.label === "turn") };
+}
+
+/** The last line while the other side has the turn (drawing `waitNode`). */
+function WaitRow({ view }: { view: ThreadView }) {
+  const t = useTranslations("dispute.thread.wait");
+  const format = useFormatter();
+  const turn = view.turn;
+  if (!turn?.awaited) return null;
+  const seller = turn.awaited === "seller";
+  const who = !seller
+    ? t("buyer")
+    : view.target?.kind === "company"
+      ? t("company")
+      : t("store");
+  const text = seller
+    ? view.viewer === "reporter"
+      ? t("text.reporter")
+      : t("text.public")
+    : view.viewer === "store"
+      ? t("text.store")
+      : t("text.buyerPublic");
+  return (
+    <div className="flex gap-3">
+      <Rail line={false} lineColor="var(--line)">
+        <span
+          aria-hidden="true"
+          className="flex size-7 items-center justify-center rounded-full border border-line text-muted"
+        >
+          <Icon name="clock" size={14} strokeWidth={2.3} />
+        </span>
+      </Rail>
+      <div className="min-w-0 flex-1 pb-0.5" data-testid="dispute-wait">
+        <CompactHead>
+          <strong className="text-[13px] text-text-soft">{who}</strong>
+          {turn.until ? (
+            <span className="font-mono text-[11.5px] text-faint">
+              {t("until", {
+                date: format.dateTime(new Date(turn.until), {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              })}
+            </span>
+          ) : null}
+        </CompactHead>
+        <p className="m-0 max-w-[760px] text-[13px] leading-[1.5] text-muted">{text}</p>
       </div>
     </div>
   );
@@ -377,8 +544,8 @@ function EntryRow(props: {
           )}
         </span>
       </Rail>
-      <div className="min-w-0 flex-1 pb-6">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className={cn("min-w-0 flex-1", props.last ? "pb-0.5" : "pb-5")}>
+        <div className="flex min-h-9 flex-wrap items-center gap-2">
           <strong className="text-[14.5px]" style={{ color: tone }}>
             {who}
           </strong>
@@ -420,7 +587,12 @@ function EntryRow(props: {
           </h2>
         ) : null}
         {entry.kind === "claim" ? <ClaimFacts view={view} /> : null}
-        <p className="mt-2 mb-0 max-w-[760px] text-[15px] leading-[1.6] whitespace-pre-line text-text">
+        <p
+          className={cn(
+            "mb-0 max-w-[760px] whitespace-pre-line text-text-soft",
+            entry.kind === "claim" ? "mt-3 text-[15px]/[1.6]" : "mt-0 text-[14.5px]/[1.6]",
+          )}
+        >
           <Segments segments={entry.text} />
         </p>
         {entry.proofs.length > 0 ? (
@@ -511,7 +683,7 @@ function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof)
             aria-label={t("aria", { n: proof.number, label: proof.kindLabel })}
             className="w-[150px] shrink-0 overflow-hidden rounded-tile border border-line bg-paper p-0 text-start text-inherit hover:border-line-hi"
           >
-            <div className="relative h-[100px] bg-panel2">
+            <div className="relative h-24 bg-panel2">
               {proof.src ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL, not an optimisable image
                 <img src={proof.src} alt="" className="size-full object-cover" />

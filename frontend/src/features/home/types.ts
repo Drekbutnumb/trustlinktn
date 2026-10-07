@@ -8,7 +8,7 @@ import type { Segment } from "@/lib/masked-text";
 export type HomeView = "disputes" | "communities";
 
 /** The disputes feed's tabs, as the API names them. */
-export type FeedTab = "for_you" | "latest" | "open" | "unanswered" | "resolved";
+export type FeedTab = "for_you" | "latest" | "open" | "resolved";
 
 /** Platform filter: a platform code, the delivery companies, or everything. */
 export type PlatformFilter = "all" | "facebook" | "instagram" | "tiktok" | "tayara" | "delivery";

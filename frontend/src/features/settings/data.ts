@@ -28,6 +28,19 @@ const ICONS: Record<SectionKey, IconName> = {
   help: "info",
 };
 
+/** Each section's colour (its spine, its number and its mark in the list on the left). */
+const COLORS: Record<SectionKey, string> = {
+  account: "var(--step-blue)",
+  shop: "var(--step-amber)",
+  privacy: "var(--step-mint)",
+  notifications: "var(--step-amber)",
+  delivery: "var(--step-amber)",
+  selling: "var(--step-amber)",
+  security: "var(--step-mint)",
+  tickets: "var(--step-blue)",
+  help: "var(--step-review)",
+};
+
 /**
  * The sections, in order (numbered 01, 02… on the left), per audience: a buyer and a store do not
  * have the same settings (a store gets "Boutique" and "Vente et livraison"). URL: `/settings/<key>`.
@@ -36,8 +49,10 @@ const ORDER: Record<Audience, readonly SectionKey[]> = {
   buyer: ["account", "privacy", "notifications", "delivery", "security", "tickets", "help"],
   store: ["account", "shop", "privacy", "notifications", "selling", "security", "tickets", "help"],
 };
-export function sectionsFor(audience: Audience): { key: SectionKey; icon: IconName }[] {
-  return ORDER[audience].map((key) => ({ key, icon: ICONS[key] }));
+export function sectionsFor(
+  audience: Audience,
+): { key: SectionKey; icon: IconName; color: string }[] {
+  return ORDER[audience].map((key) => ({ key, icon: ICONS[key], color: COLORS[key] }));
 }
 /** Every section key (a URL may name any; the page falls back for the other audience). */
 export const ALL_SECTIONS = Object.keys(ICONS) as SectionKey[];

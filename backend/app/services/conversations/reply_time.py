@@ -31,23 +31,27 @@ def waits(rows: list[tuple[uuid.UUID, str, datetime]]) -> list[timedelta]:
     return out
 
 
-async def reply_hours(
-    session: AsyncSession, store_profile_id: uuid.UUID, now: datetime | None = None
-) -> float | None:
-    """The median reply time of the store in hours (two decimals), None under the minimum."""
+async def reply_hours_many(
+    session: AsyncSession, store_profile_ids: list[uuid.UUID], now: datetime | None = None
+) -> dict[uuid.UUID, float | None]:
+    """`reply_hours` of many stores with one query (by profile id): the median reply time in hours
+    (two decimals), None under the minimum."""
+    if not store_profile_ids:
+        return {}
     since = (now or datetime.now(UTC)) - timedelta(
         days=int(await get_setting(session, "reply_time_days"))
     )
     rows = (
         await session.execute(
             select(
+                Conversation.store_profile_id,
                 ConversationMessage.conversation_id,
                 ConversationMessage.side,
                 ConversationMessage.created_at,
             )
             .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
             .where(
-                Conversation.store_profile_id == store_profile_id,
+                Conversation.store_profile_id.in_(store_profile_ids),
                 ConversationMessage.created_at >= since,
                 ConversationMessage.removed_at.is_(None),
             )
@@ -58,7 +62,23 @@ async def reply_hours(
             )
         )
     ).all()
-    samples = waits([(c, s, a) for c, s, a in rows])
-    if len(samples) < int(await get_setting(session, "reply_time_min_samples")):
-        return None
-    return round(median(w.total_seconds() for w in samples) / 3600, 2)
+    by_store: dict[uuid.UUID, list[tuple[uuid.UUID, str, datetime]]] = {}
+    for profile_id, conversation_id, side, at in rows:  # a conversation has one store
+        by_store.setdefault(profile_id, []).append((conversation_id, side, at))
+    minimum = int(await get_setting(session, "reply_time_min_samples"))
+    out: dict[uuid.UUID, float | None] = {}
+    for profile_id in store_profile_ids:
+        samples = waits(by_store.get(profile_id, []))
+        out[profile_id] = (
+            round(median(w.total_seconds() for w in samples) / 3600, 2)
+            if len(samples) >= minimum
+            else None
+        )
+    return out
+
+
+async def reply_hours(
+    session: AsyncSession, store_profile_id: uuid.UUID, now: datetime | None = None
+) -> float | None:
+    """The median reply time of the store in hours (two decimals), None under the minimum."""
+    return (await reply_hours_many(session, [store_profile_id], now))[store_profile_id]

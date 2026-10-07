@@ -7,9 +7,12 @@ import { ROUTES } from "@/lib/routes";
 
 import type { CardStatus, FeedTab, PlatformFilter, PublicState } from "./types";
 
-/** The disputes feed's tabs (drawing: Récents / En cours / Sans réponse / Résolus). */
-/** "Pour vous" first (signed in only: her follows, orders and saves order the feed, never a ranking). */
-export const FEED_TABS: readonly FeedTab[] = ["for_you", "latest", "open", "unanswered", "resolved"];
+/**
+ * The disputes feed's tabs (drawing: Pour vous / Récents / En cours / Résolus; "Sans réponse" is the
+ * reading guide's filter in the right column). "Pour vous" first (signed in only: her follows,
+ * orders and saves order the feed, never a ranking).
+ */
+export const FEED_TABS: readonly FeedTab[] = ["for_you", "latest", "open", "resolved"];
 
 /** The platform filter's chips; `delivery` = disputes against delivery companies. */
 export const PLATFORMS: readonly PlatformFilter[] = [

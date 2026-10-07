@@ -43,6 +43,16 @@ export function getCommunity(slug: string, signal?: AbortSignal): Promise<Commun
   return unwrap(api.GET("/api/v1/communities/{slug}", { params: { path: { slug } }, signal }));
 }
 
+/** "Membre" / "Rejoindre" next to the community's name in the title row. */
+export async function followCommunity(slug: string, on: boolean): Promise<void> {
+  const params = { path: { slug } };
+  await unwrap(
+    on
+      ? api.PUT("/api/v1/communities/{slug}/follow", { params })
+      : api.DELETE("/api/v1/communities/{slug}/follow", { params }),
+  );
+}
+
 /** "Dans la même communauté": its latest posts. */
 export async function getRelated(slug: string, signal?: AbortSignal): Promise<PostCard[]> {
   const page = await unwrap(

@@ -19,7 +19,6 @@ import {
   type MyCommunity,
   type Subject,
 } from "../api";
-import styles from "../home.module.css";
 import { SideSection } from "./LitigesSide";
 
 /** "POUR VOUS ICI": what moved for the reader, a number, what it is, one click to see it (COM-5). */
@@ -37,17 +36,20 @@ export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
   const rows = [
     {
       key: "answers",
+      fresh: true,
       n: data.answers_to_my_posts.count,
       post: data.answers_to_my_posts.posts[0]?.post,
     },
     {
       key: "replies",
+      fresh: true,
       n: data.replies_to_my_comments.count,
       post: data.replies_to_my_comments.posts[0]?.post,
     },
-    { key: "accepted", n: data.accepted.count, post: data.accepted.items[0]?.post },
+    { key: "accepted", fresh: false, n: data.accepted.count, post: data.accepted.items[0]?.post },
     {
       key: "unanswered",
+      fresh: false,
       n: data.new_in_my_communities.unanswered,
       slug: data.new_in_my_communities.communities.find((c) => c.unanswered > 0)?.community.slug,
     },
@@ -56,16 +58,24 @@ export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
   if (shown.length === 0) return null;
   return (
     <SideSection id="side-for-you" title={t("title")}>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
         {shown.map((r) => {
           const inner = (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-red-text font-display text-[16px] font-bold text-red-text">
+              {/* drawing: what answers the reader in red, the rest neutral */}
+              <span
+                className={cn(
+                  "flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border bg-input font-mono text-[16px] font-semibold",
+                  r.fresh ? "border-red/45 text-red-text" : "border-line2 text-text",
+                )}
+              >
                 {r.n}
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block text-[13.5px]">{t(`${r.key}.title`, { n: r.n })}</strong>
-                <span className="block truncate text-[12px] text-muted">
+                <strong className="block text-[13.5px] leading-[1.3]">
+                  {t(`${r.key}.title`, { n: r.n })}
+                </strong>
+                <span className="mt-px block truncate text-[12px] text-muted">
                   {"post" in r && r.post ? `« ${r.post.title} »` : t(`${r.key}.sub`)}
                 </span>
               </span>
@@ -73,12 +83,12 @@ export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
                 name="chevronRight"
                 size={14}
                 strokeWidth={2.4}
-                className="text-muted rtl:-scale-x-100"
+                className="shrink-0 text-faint rtl:-scale-x-100"
               />
             </>
           );
           const cls =
-            "flex w-full items-center gap-3 rounded-md border-0 bg-transparent px-1 py-1 text-start text-text no-underline hover:bg-panel2";
+            "flex w-full items-center gap-3 rounded-tile border-0 bg-transparent p-2 text-start text-text no-underline hover:bg-panel2";
           return (
             <li key={r.key}>
               {"post" in r && r.post ? (
@@ -119,10 +129,10 @@ export function Pulse({ onPick }: { onPick: (slug: string) => void }) {
       id="side-pulse"
       title={t("title")}
       action={
-        <span className="font-mono text-[11px] whitespace-nowrap text-faint">{t("legend")}</span>
+        <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">{t("legend")}</span>
       }
     >
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      <ul className="m-0 -mx-2 mt-1.5 flex list-none flex-col p-0">
         {mine.map((c) => {
           const top = Math.max(1, ...c.pulse.map((d) => d.posts));
           const week = c.pulse.reduce((sum, d) => sum + d.posts, 0);
@@ -131,33 +141,33 @@ export function Pulse({ onPick }: { onPick: (slug: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(c.slug)}
-                className="flex w-full items-center gap-3 rounded-md border-0 bg-transparent px-1 py-1.5 text-start text-text hover:bg-panel2"
+                className="flex w-full items-center gap-3 rounded-tile border-0 bg-transparent p-2 text-start text-text hover:bg-panel2"
               >
                 <span className="min-w-0 flex-1">
-                  <strong className="flex items-center gap-1.5 text-[14px]">
-                    #{c.name}
+                  <strong className="flex items-center gap-1.5 text-[13.5px]">
+                    <span className="truncate">#{c.name}</span>
                     {c.new_since_visit > 0 ? (
-                      <span aria-hidden="true" className="size-1.5 rounded-full bg-red" />
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-red" />
                     ) : null}
                   </strong>
-                  <span className="block text-[12px] text-muted">
+                  <span className="mt-px block truncate text-[11.5px] text-muted">
                     {t("facts", { unanswered: c.unanswered, week })}
                   </span>
                 </span>
-                <span aria-hidden="true" className="flex h-6 items-end gap-[2px]">
+                <span aria-hidden="true" className="flex h-6 shrink-0 items-end gap-[2px]">
                   {c.pulse.map((d, i) => (
                     <span
                       key={d.date}
                       className={cn(
-                        "w-[3px] rounded-t-[1px]",
-                        i === c.pulse.length - 1 ? "bg-red" : "bg-muted",
+                        "w-1 rounded-[1.5px]",
+                        i === c.pulse.length - 1 ? "bg-red" : "bg-line-hi",
                       )}
-                      style={{ height: `${Math.max(12, (d.posts / top) * 100)}%` }}
+                      style={{ height: Math.max(3, Math.round((d.posts / top) * 24)) }}
                     />
                   ))}
                 </span>
                 <span
-                  className="w-6 text-end font-display text-[15px] font-bold"
+                  className="w-[26px] shrink-0 text-end font-mono text-[13.5px] font-semibold"
                   title={t("newTitle")}
                 >
                   {c.new_since_visit}
@@ -203,17 +213,20 @@ export function ProposeCommunity() {
   };
 
   return (
-    <section aria-labelledby="side-propose" className={cn(styles.side, "mt-1")}>
+    <section aria-labelledby="side-propose" className="mt-4 first:mt-0">
       <div className="rounded-lg border border-dashed border-line-hi p-3.5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-red-text text-red-text">
-            <Icon name="plus" size={16} strokeWidth={2.4} />
+        <div className="flex items-center gap-3">
+          <span className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border border-red/45 bg-input text-red-text">
+            <Icon name="plus" size={18} strokeWidth={2.6} />
           </span>
-          <div>
-            <h2 id="side-propose" className="m-0 text-[14.5px] font-bold">
+          <div className="min-w-0 flex-1">
+            <h2
+              id="side-propose"
+              className="m-0 font-display text-[14.5px] font-bold tracking-[-0.01em]"
+            >
               {t("title")}
             </h2>
-            <p className="mt-0.5 mb-0 text-[12.5px] text-muted">{t("text")}</p>
+            <p className="mt-0.5 mb-0 text-[12px] leading-[1.4] text-muted">{t("text")}</p>
           </div>
         </div>
         {state === "sent" ? (
@@ -256,14 +269,13 @@ export function ProposeCommunity() {
             </Button>
           </form>
         ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-3 w-full"
+          <button
+            type="button"
+            className="mt-3 h-9 w-full cursor-pointer rounded-md border border-line-hi bg-transparent text-[13px] font-bold text-text hover:bg-panel2"
             onClick={() => setOpen(true)}
           >
             {t("open")}
-          </Button>
+          </button>
         )}
       </div>
     </section>
@@ -281,9 +293,17 @@ export function Subjects({ community }: { community: string | null }) {
     return () => controller.abort();
   }, [community]);
   if (subjects.length === 0) return null;
+  // drawing: the size says how much people talk about it (relative to the week's top subject)
+  const top = Math.max(1, ...subjects.map((s) => s.posts));
+  const size = (n: number) =>
+    n >= top * 0.75
+      ? "h-[34px] border-line-hi px-[13px] text-[14px] font-bold text-text"
+      : n >= top * 0.5
+        ? "h-[30px] border-line px-2.5 text-[13px] font-semibold text-muted"
+        : "h-[27px] border-line px-2.5 text-[12px] font-semibold text-muted";
   return (
     <SideSection id="side-subjects" title={t("title")}>
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-[11px] flex flex-wrap items-center gap-1.5">
         {subjects.map((s) => (
           // a click shows only that subject's posts (open question 9)
           <Link
@@ -295,18 +315,19 @@ export function Subjects({ community }: { community: string | null }) {
             }
             aria-current={picked === s.key ? "true" : undefined}
             className={cn(
-              styles.chip,
-              "h-8 gap-1.5 text-[12.5px] no-underline",
-              picked === s.key ? "border-text text-text" : "text-text",
+              "inline-flex items-center gap-1.5 rounded-full border no-underline hover:text-text",
+              picked === s.key
+                ? "h-[30px] border-text bg-text px-2.5 text-[13px] font-bold text-bg hover:text-bg"
+                : size(s.posts),
             )}
             data-testid="subject-chip"
           >
             {s.label}
-            <span className="font-mono text-[11px] text-muted">{s.posts}</span>
+            <span className="font-mono text-[10.5px] font-medium opacity-70">{s.posts}</span>
           </Link>
         ))}
       </div>
-      <p className="mt-2 mb-0 text-[12px] text-faint">{t("note")}</p>
+      <p className="mt-2.5 mb-0 text-[11.5px] leading-[1.5] text-faint">{t("note")}</p>
     </SideSection>
   );
 }

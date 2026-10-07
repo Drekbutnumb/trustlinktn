@@ -80,7 +80,7 @@
         "buyer": "Compte acheteur",
         "store": "Compte boutique",
         "score": "{n} sur 4",
-        "missing": "Il manque : {what}",
+        "missing": "il manque : {what}",
         "allDone": "Votre compte est bien protégé.",
         "checks": {
           "phone": {
@@ -103,7 +103,8 @@
             "off": "E-mail à confirmer",
             "short": "e-mail confirmé"
           }
-        }
+        },
+        "since": "Sur TrustLinkTN depuis {date}"
       },
       "account": {
         "change": "Modifier",
@@ -134,7 +135,8 @@
           "code": "Le code reçu par e-mail",
           "codeHint": "Six chiffres, dans le même e-mail que le lien.",
           "confirmed": "Votre adresse est confirmée.",
-          "linkFailed": "Ce lien ne marche plus : demandez un nouvel e-mail."
+          "linkFailed": "Ce lien ne marche plus : demandez un nouvel e-mail.",
+          "other": "Changer d'adresse"
         },
         "phone": {
           "k": "Numéro de téléphone",
@@ -163,15 +165,18 @@
         "languages": {
           "fr": {
             "name": "Français",
-            "sentence": "Vous payez au livreur, jamais avant."
+            "sentence": "Vous payez au livreur, jamais avant.",
+            "dir": "de gauche à droite"
           },
           "ar": {
             "name": "العربية",
-            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك.",
+            "dir": "de droite à gauche"
           },
           "en": {
             "name": "English",
-            "sentence": "You pay the delivery person, never before."
+            "sentence": "You pay the delivery person, never before.",
+            "dir": "left to right"
           }
         },
         "look": "Apparence",
@@ -182,6 +187,12 @@
         "motion": {
           "k": "Réduire les animations",
           "sub": "Moins de mouvement dans les pages."
+        },
+        "changeIt": "Changer",
+        "confirm": "Confirmer",
+        "looksSub": {
+          "dark": "repose les yeux, le soir",
+          "light": "plus lisible en plein jour"
         }
       },
       "privacy": {
@@ -356,6 +367,10 @@
       "help": {
         "intro": "Les questions qu'on pose le plus. L'assistant répond aussi, en bas à droite de chaque page.",
         "howWeVerify": "Comment on vérifie"
+      },
+      "hints": {
+        "todo": "{n} à faire",
+        "tickets": "{n} en cours"
       }
     }
   },
@@ -463,7 +478,8 @@
             "off": "بريد للتأكيد",
             "short": "بريد مؤكَّد"
           }
-        }
+        },
+        "since": "على TrustLinkTN منذ {date}"
       },
       "account": {
         "change": "تعديل",
@@ -494,7 +510,8 @@
           "code": "الرمز المستلم بالبريد",
           "codeHint": "ستة أرقام، في نفس الرسالة مع الرابط.",
           "confirmed": "تأكّد عنوانك.",
-          "linkFailed": "هذا الرابط لم يعد صالحًا: اطلب رسالة جديدة."
+          "linkFailed": "هذا الرابط لم يعد صالحًا: اطلب رسالة جديدة.",
+          "other": "تغيير العنوان"
         },
         "phone": {
           "k": "رقم الهاتف",
@@ -523,15 +540,18 @@
         "languages": {
           "fr": {
             "name": "Français",
-            "sentence": "Vous payez au livreur, jamais avant."
+            "sentence": "Vous payez au livreur, jamais avant.",
+            "dir": "من اليسار إلى اليمين"
           },
           "ar": {
             "name": "العربية",
-            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك.",
+            "dir": "من اليمين إلى اليسار"
           },
           "en": {
             "name": "English",
-            "sentence": "You pay the delivery person, never before."
+            "sentence": "You pay the delivery person, never before.",
+            "dir": "left to right"
           }
         },
         "look": "المظهر",
@@ -542,6 +562,12 @@
         "motion": {
           "k": "تقليل الحركة",
           "sub": "حركة أقل في الصفحات."
+        },
+        "changeIt": "تغيير",
+        "confirm": "تأكيد",
+        "looksSub": {
+          "dark": "يريح العينين في المساء",
+          "light": "أوضح في وضح النهار"
         }
       },
       "privacy": {
@@ -716,6 +742,10 @@
       "help": {
         "intro": "الأسئلة الأكثر تكرارًا. يجيب المساعد أيضًا، أسفل كل صفحة.",
         "howWeVerify": "كيف نتحقّق"
+      },
+      "hints": {
+        "todo": "{n} للإنجاز",
+        "tickets": "{n} قيد المعالجة"
       }
     }
   },
@@ -823,7 +853,8 @@
             "off": "E-mail to confirm",
             "short": "a confirmed e-mail"
           }
-        }
+        },
+        "since": "On TrustLinkTN since {date}"
       },
       "account": {
         "change": "Change",
@@ -854,7 +885,8 @@
           "code": "The code received by e-mail",
           "codeHint": "Six digits, in the same e-mail as the link.",
           "confirmed": "Your address is confirmed.",
-          "linkFailed": "This link no longer works: ask for a new e-mail."
+          "linkFailed": "This link no longer works: ask for a new e-mail.",
+          "other": "Change address"
         },
         "phone": {
           "k": "Phone number",
@@ -883,15 +915,18 @@
         "languages": {
           "fr": {
             "name": "Français",
-            "sentence": "Vous payez au livreur, jamais avant."
+            "sentence": "Vous payez au livreur, jamais avant.",
+            "dir": "left to right"
           },
           "ar": {
             "name": "العربية",
-            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك."
+            "sentence": "تدفع لعون التوصيل، أبدًا قبل ذلك.",
+            "dir": "right to left"
           },
           "en": {
             "name": "English",
-            "sentence": "You pay the delivery person, never before."
+            "sentence": "You pay the delivery person, never before.",
+            "dir": "left to right"
           }
         },
         "look": "Look",
@@ -902,6 +937,12 @@
         "motion": {
           "k": "Reduce animations",
           "sub": "Less movement in the pages."
+        },
+        "changeIt": "Change",
+        "confirm": "Confirm",
+        "looksSub": {
+          "dark": "easier on the eyes at night",
+          "light": "easier to read in daylight"
         }
       },
       "privacy": {
@@ -1076,6 +1117,10 @@
       "help": {
         "intro": "The questions asked most. The assistant answers too, at the bottom of every page.",
         "howWeVerify": "How we verify"
+      },
+      "hints": {
+        "todo": "{n} to do",
+        "tickets": "{n} open"
       }
     }
   }

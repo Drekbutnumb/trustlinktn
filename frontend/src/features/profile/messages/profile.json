@@ -67,14 +67,14 @@
         "reviews": "Pas encore d'avis.",
         "communities": "Pas encore de communauté."
       },
-      "inCommunity": "dans {name}",
+      "inCommunity": "dans <b>{name}</b>",
       "useful": "Utile · {n}",
       "comments": "{n, plural, one {# commentaire} other {# commentaires}}",
       "verifiedPurchase": "Achat vérifié",
       "stars": "{n} sur 5",
       "asPictured": "comme annoncé",
       "notAsPictured": "différent de l'annonce",
-      "storeReply": "La boutique :",
+      "storeReply": "a répondu :",
       "communityPosts": "{n, plural, one {# publication} other {# publications}}",
       "members": "membres",
       "record": {
@@ -86,8 +86,8 @@
         "stateClean": "aucun signalement revu contre ce compte",
         "stateReports": "{n, plural, one {# signalement revu par un modérateur} other {# signalements revus par un modérateur}}",
         "orders": "Commandes",
-        "ordersUnit": "passées",
-        "ordersSub": "{n, plural, one {# terminée} other {# terminées}}",
+        "ordersUnit": "confirmées",
+        "ordersSub": "{n, plural, one {# passée} other {# passées}}",
         "finished": "Terminées",
         "finishedUnit": "bien passées",
         "finishedSub": "{n, plural, =0 {aucun colis retourné} one {# colis retourné ou non retiré} other {# colis retournés ou non retirés}}",
@@ -117,7 +117,12 @@
             "v": "seuls ceux qu'un modérateur a revus comptent. L'acheteur peut toujours répondre avec ses preuves."
           }
         },
-        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
+        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·",
+        "serial": "N° {n} · à jour aujourd'hui",
+        "serialOn": "N° {n} · à jour le {date, date, short}",
+        "stateEmail": "e-mail confirmé",
+        "inProgress": "{n} en cours",
+        "fast": "rapide"
       },
       "side": {
         "whoK": "Qui voit quoi",
@@ -170,7 +175,10 @@
         "problemK": "Un problème avec cette commande ?",
         "problemText": "Un colis refusé, une fausse commande : déposez un signalement avec vos preuves. Un modérateur le revoit.",
         "reportWithProof": "Signaler avec preuve"
-      }
+      },
+      "reviewsIntroK": "achats vérifiés",
+      "reviewsIntro": "Un avis ne s'écrit qu'après une commande terminée. Il ne peut pas être supprimé par la boutique.",
+      "reviewUseful": "{n, plural, one {# personne a trouvé cet avis utile} other {# personnes ont trouvé cet avis utile}}"
     }
   },
   "ar": {
@@ -241,14 +249,14 @@
         "reviews": "لا تقييمات بعد.",
         "communities": "لا مجتمعات بعد."
       },
-      "inCommunity": "في {name}",
+      "inCommunity": "في <b>{name}</b>",
       "useful": "مفيد · {n}",
       "comments": "{n, plural, one {# تعليق} other {# تعليقات}}",
       "verifiedPurchase": "شراء موثَّق",
       "stars": "{n} من 5",
       "asPictured": "مطابق للإعلان",
       "notAsPictured": "مختلف عن الإعلان",
-      "storeReply": "المتجر:",
+      "storeReply": "ردّ:",
       "communityPosts": "{n, plural, one {# منشور} other {# منشورات}}",
       "members": "أعضاء",
       "record": {
@@ -260,8 +268,8 @@
         "stateClean": "لا بلاغ مُراجَع ضد هذا الحساب",
         "stateReports": "{n, plural, one {# بلاغ راجعه مشرف} other {# بلاغات راجعها مشرف}}",
         "orders": "الطلبات",
-        "ordersUnit": "مُرسلة",
-        "ordersSub": "{n, plural, one {# منتهٍ} other {# منتهية}}",
+        "ordersUnit": "مؤكَّدة",
+        "ordersSub": "{n, plural, one {طلب واحد مُرسَل} two {طلبان مُرسَلان} few {# طلبات مُرسَلة} many {# طلبًا مُرسَلًا} other {# طلب مُرسَل}}",
         "finished": "المنتهية",
         "finishedUnit": "جرت جيدًا",
         "finishedSub": "{n, plural, =0 {لا طرد مُرجع} one {# طرد مُرجع أو غير مستلم} other {# طرود مُرجعة أو غير مستلمة}}",
@@ -291,7 +299,12 @@
             "v": "تُحتسب فقط التي راجعها مشرف. يمكن للمشتري دائمًا الرد بأدلّته."
           }
         },
-        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·"
+        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·",
+        "serial": "رقم {n} · محدّثة اليوم",
+        "serialOn": "رقم {n} · محدّثة في {date, date, short}",
+        "stateEmail": "البريد الإلكتروني مؤكَّد",
+        "inProgress": "{n} قيد التنفيذ",
+        "fast": "سريع"
       },
       "side": {
         "whoK": "من يرى ماذا",
@@ -344,7 +357,10 @@
         "problemK": "مشكلة في هذا الطلب؟",
         "problemText": "طرد مرفوض، طلب مزيّف: قدّم بلاغًا مع أدلّتك. يراجعه مشرف.",
         "reportWithProof": "إبلاغ بدليل"
-      }
+      },
+      "reviewsIntroK": "مشتريات مؤكَّدة",
+      "reviewsIntro": "لا يُكتب تقييم إلا بعد طلب مكتمل. ولا يمكن للمتجر حذفه.",
+      "reviewUseful": "{n, plural, one {شخص واحد وجد هذا التقييم مفيدًا} two {شخصان وجدا هذا التقييم مفيدًا} few {# أشخاص وجدوا هذا التقييم مفيدًا} many {# شخصًا وجدوا هذا التقييم مفيدًا} other {# شخص وجدوا هذا التقييم مفيدًا}}"
     }
   },
   "en": {
@@ -415,14 +431,14 @@
         "reviews": "No review yet.",
         "communities": "No community yet."
       },
-      "inCommunity": "in {name}",
+      "inCommunity": "in <b>{name}</b>",
       "useful": "Useful · {n}",
       "comments": "{n, plural, one {# comment} other {# comments}}",
       "verifiedPurchase": "Verified purchase",
       "stars": "{n} out of 5",
       "asPictured": "as advertised",
       "notAsPictured": "different from the ad",
-      "storeReply": "The store:",
+      "storeReply": "replied:",
       "communityPosts": "{n, plural, one {# post} other {# posts}}",
       "members": "members",
       "record": {
@@ -434,8 +450,8 @@
         "stateClean": "no reviewed report against this account",
         "stateReports": "{n, plural, one {# report reviewed by a moderator} other {# reports reviewed by a moderator}}",
         "orders": "Orders",
-        "ordersUnit": "placed",
-        "ordersSub": "{n} finished",
+        "ordersUnit": "confirmed",
+        "ordersSub": "{n} placed",
         "finished": "Finished",
         "finishedUnit": "went well",
         "finishedSub": "{n, plural, =0 {no parcel returned} one {# parcel returned or not picked up} other {# parcels returned or not picked up}}",
@@ -465,7 +481,12 @@
             "v": "only those a moderator reviewed count. The buyer can always answer with proof."
           }
         },
-        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
+        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·",
+        "serial": "No. {n} · updated today",
+        "serialOn": "No. {n} · updated {date, date, short}",
+        "stateEmail": "e-mail confirmed",
+        "inProgress": "{n} in progress",
+        "fast": "fast"
       },
       "side": {
         "whoK": "Who sees what",
@@ -518,7 +539,10 @@
         "problemK": "A problem with this order?",
         "problemText": "A refused parcel, a fake order: file a report with your proof. A moderator reviews it.",
         "reportWithProof": "Report with proof"
-      }
+      },
+      "reviewsIntroK": "verified purchases",
+      "reviewsIntro": "A review can only be written after a finished order. The store cannot delete it.",
+      "reviewUseful": "{n, plural, one {# person found this review useful} other {# people found this review useful}}"
     }
   }
 }

@@ -118,7 +118,7 @@ export function DisputesFeed({
             id="feed-title"
             className="m-0 truncate font-display text-[19px] font-bold tracking-[-0.01em]"
           >
-            {t("title", { tab: t(`tabs.${tab}`) })}
+            {t(`titles.${tab}`)}
           </h2>
           <span className="font-mono text-[12px] whitespace-nowrap text-faint">
             {load.status === "loading" ? t("loading") : t("count", { n: cards.length })}

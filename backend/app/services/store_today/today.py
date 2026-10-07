@@ -56,7 +56,7 @@ from app.services.home import opened_at
 from app.services.my_store import require_my_verified_store
 from app.services.order_flow import CLOSED
 from app.services.outcomes import OPEN_STATUSES
-from app.services.parties import party_role
+from app.services.parties import party_roles
 from app.services.public_disputes import PublicDisputes
 from app.services.ratings import uses_label_words
 from app.services.reviews.shape import criteria_of, shape_of, stars_of
@@ -130,13 +130,19 @@ class TodayService:
         cap = await self._int("store_today_tasks_per_kind")
         rules = await rules_of(self.s, pid)
 
-        confirm, n_confirm = await self._to_confirm(pid, now, cap)
-        ship, n_ship = await self._to_ship(pid, cap)
-        call = await self._call_before(pid, rules.call_before, cap)
+        confirm_orders, n_confirm = await self._to_confirm(pid, cap)
+        ship_orders, n_ship = await self._to_ship(pid, cap)
+        call_orders = await self._call_before(pid, rules.call_before, cap)
+        finished_orders, disputed = await self._finished(pid, cap)
+        # one set of queries for the cards of every order of the queue, not one per kind
+        cards = await self._cards([*confirm_orders, *ship_orders, *call_orders, *finished_orders])
+        confirm = await self._confirm_tasks(confirm_orders, cards)
+        ship = self._ship_tasks(ship_orders, cards)
+        call = self._call_tasks(call_orders, cards)
+        finished = await self._finished_tasks(finished_orders, disputed, cards)
         disputes = await self._disputes(user, ref.profile, now)
         questions, n_questions = await self._questions(pid, cap)
         reviews, n_reviews = await self._reviews(pid, cap)
-        finished = await self._finished(pid, cap)
         stock = await self._low_stock(pid, now, cap)
 
         tasks = [
@@ -226,7 +232,7 @@ class TodayService:
             )
         return out
 
-    async def _to_confirm(self, pid, now: datetime, cap: int) -> tuple[list[TodayTaskOut], int]:
+    async def _to_confirm(self, pid, cap: int) -> tuple[list[Order], int]:
         where = (
             Order.store_profile_id == pid,
             Order.source == "market",
@@ -238,8 +244,12 @@ class TodayService:
                 select(Order).where(*where).order_by(Order.created_at, Order.id).limit(cap)
             )
         )
+        return orders, total or 0
+
+    async def _confirm_tasks(
+        self, orders: list[Order], cards: dict[uuid.UUID, TodayOrderOut]
+    ) -> list[TodayTaskOut]:
         hours = await self._int("order_confirm_hours")
-        cards = await self._cards(orders)
         return [
             TodayTaskOut(
                 key=f"order_to_confirm:{o.id}",
@@ -249,9 +259,9 @@ class TodayService:
                 order=cards[o.id],
             )
             for o in orders
-        ], total or 0
+        ]
 
-    async def _to_ship(self, pid, cap: int) -> tuple[list[TodayTaskOut], int]:
+    async def _to_ship(self, pid, cap: int) -> tuple[list[Order], int]:
         where = (Order.store_profile_id == pid, Order.status == "confirmed")
         total = await self.s.scalar(select(func.count()).select_from(Order).where(*where))
         orders = list(
@@ -262,7 +272,12 @@ class TodayService:
                 .limit(cap)
             )
         )
-        cards = await self._cards(orders)
+        return orders, total or 0
+
+    @staticmethod
+    def _ship_tasks(
+        orders: list[Order], cards: dict[uuid.UUID, TodayOrderOut]
+    ) -> list[TodayTaskOut]:
         return [
             TodayTaskOut(
                 key=f"order_to_ship:{o.id}",
@@ -272,9 +287,9 @@ class TodayService:
                 order=cards[o.id],
             )
             for o in orders
-        ], total or 0
+        ]
 
-    async def _call_before(self, pid, codes: tuple[str, ...], cap: int) -> list[TodayTaskOut]:
+    async def _call_before(self, pid, codes: tuple[str, ...], cap: int) -> list[Order]:
         """The store's rule `call_before`: a confirmed order sent (not picked up) to one of these
         governorates shows a task to call the buyer first (her number is in the order)."""
         if not codes:
@@ -293,7 +308,12 @@ class TodayService:
                 .limit(cap)
             )
         )
-        cards = await self._cards(orders)
+        return orders
+
+    @staticmethod
+    def _call_tasks(
+        orders: list[Order], cards: dict[uuid.UUID, TodayOrderOut]
+    ) -> list[TodayTaskOut]:
         return [
             TodayTaskOut(
                 key=f"call_before:{o.id}",
@@ -305,7 +325,7 @@ class TodayService:
             for o in orders
         ]
 
-    async def _finished(self, pid, cap: int) -> list[TodayTaskOut]:
+    async def _finished(self, pid, cap: int) -> tuple[list[Order], set[uuid.UUID]]:
         """Delivered and received, and the store has not said how it went: it goes automatic
         `order_outcome_days` after the buyer received it (an order with a dispute is left alone)."""
         orders = list(
@@ -323,14 +343,21 @@ class TodayService:
             )
         )
         if not orders:
-            return []
+            return [], set()
         disputed = set(
             await self.s.scalars(
                 select(Claim.order_id).where(Claim.order_id.in_([o.id for o in orders]))
             )
         )
+        return orders, disputed
+
+    async def _finished_tasks(
+        self,
+        orders: list[Order],
+        disputed: set[uuid.UUID],
+        cards: dict[uuid.UUID, TodayOrderOut],
+    ) -> list[TodayTaskOut]:
         days = timedelta(days=await self._int("order_outcome_days"))
-        cards = await self._cards(orders)
         out = []
         for o in orders:
             received = o.buyer_received_at  # never None: the query asks for it
@@ -370,8 +397,9 @@ class TodayService:
         max_rounds = await self._int("thread_max_rounds_per_side")
         turn_days = await self._int("thread_turn_window_days")
         mine = []
+        roles = await party_roles(self.s, user, claims)
         for claim in claims:
-            if await party_role(self.s, user, claim) != "respondent":
+            if roles[claim.id] != "respondent":
                 continue
             thread = turns.compute_turns(claim, entries.get(claim.id, []), max_rounds)
             info = turns.turn_info(claim, "respondent", thread, turn_days=turn_days, now=now)

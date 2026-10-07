@@ -36,7 +36,7 @@ from app.models.catalogue import Product
 from app.models.commerce import Order
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import Category, StoreDetails
-from app.services.conversations.reply_time import reply_hours
+from app.services.conversations.reply_time import reply_hours_many
 from app.services.my_store import MyStoreRef
 from app.services.settings import get_setting
 from app.services.store_page.common import code_name, live_period
@@ -171,8 +171,7 @@ async def numbers_of(
         if total >= max(minimum, 1):
             found[profile_id].as_pictured = yes * 100.0 / total
     # reply time: the store page's own fact (hours, None under its minimum of samples)
-    for profile_id in profile_ids:
-        hours = await reply_hours(session, profile_id)
+    for profile_id, hours in (await reply_hours_many(session, profile_ids)).items():
         if hours is not None:
             found[profile_id].reply_time = hours * 60
     return found

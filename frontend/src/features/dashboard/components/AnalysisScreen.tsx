@@ -1,8 +1,9 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { buttonVariants } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
@@ -28,17 +29,20 @@ export function AnalysisScreen() {
   );
 }
 
+const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const HERO = "font-display font-bold leading-[1.12] tracking-[-0.025em]";
+
 function AnalysisTab() {
   const t = useTranslations("dashboard.analysis");
   const { sub, setSub } = useSub("analysis");
   const [days, setDays] = useState<number>(30);
+  // the drawn switch: the period before shows as a line over each day, only when asked
+  const [compare, setCompare] = useState(false);
   return (
     <DashboardFrame tab="analysis" sub={sub} onSub={setSub}>
-      <div className="flex flex-col gap-4" data-testid="analysis-tab">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[13px] text-muted">{t("ownOnly")}</span>
-          <span className="flex-1" />
-          <div role="group" aria-label={t("periodAria")} className="inline-flex gap-1">
+      <div className="flex flex-col gap-3.5" data-testid="analysis-tab">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={t("periodAria")} className="inline-flex gap-2">
             {PERIODS.map((d) => (
               <button
                 key={d}
@@ -46,16 +50,49 @@ function AnalysisTab() {
                 aria-pressed={d === days}
                 onClick={() => setDays(d)}
                 className={cn(
-                  "h-8 rounded-full border px-3 text-[12.5px] font-bold",
-                  d === days ? "border-line-hi bg-panel text-text" : "border-line text-muted",
+                  "inline-flex h-8 items-center rounded-full border px-3 text-[12.5px] font-bold whitespace-nowrap",
+                  d === days
+                    ? "border-text bg-text text-bg"
+                    : "border-line bg-transparent text-muted hover:text-text",
                 )}
               >
                 {t("days", { n: d })}
               </button>
             ))}
           </div>
+          {sub === "reach" ? null : (
+            <>
+              <span aria-hidden className="mx-1 h-[18px] w-px shrink-0 bg-line" />
+              <span className="text-[12.5px] text-muted">{t("compare")}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={compare}
+                aria-label={t("compareAria")}
+                onClick={() => setCompare((v) => !v)}
+                className={cn(
+                  "relative h-[22px] w-[38px] shrink-0 rounded-full border",
+                  compare ? "border-text bg-text" : "border-line-hi bg-input",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-[2px] size-4 rounded-full transition-[inset-inline-start] duration-normal",
+                    compare ? "start-[18px] bg-bg" : "start-[2px] bg-muted",
+                  )}
+                />
+              </button>
+              <span className="flex-1" />
+              <span className="text-[12.5px] text-faint">{t("ownOnly")}</span>
+            </>
+          )}
         </div>
-        {sub === "reach" ? <Reach days={days} /> : <Answers days={days} />}
+        {sub === "reach" ? (
+          <Reach days={days} />
+        ) : (
+          <Answers days={days} compare={compare} />
+        )}
       </div>
     </DashboardFrame>
   );
@@ -63,7 +100,9 @@ function AnalysisTab() {
 
 const QUESTIONS = ["loss", "sells", "pictured", "carrier"] as const;
 
-function Answers({ days }: { days: number }) {
+type Row = { k: string; v: string; bar: number; note?: string };
+
+function Answers({ days, compare }: { days: number; compare: boolean }) {
   const t = useTranslations("dashboard.analysis");
   const locale = useLocale();
   const format = useFormatter();
@@ -79,13 +118,18 @@ function Answers({ days }: { days: number }) {
   const picAll = pic.yes + pic.no;
   const total = a.per_day.reduce((n, d) => n + d.orders, 0);
   const before = a.per_day.reduce((n, d) => n + d.previous, 0);
-  const most = Math.max(1, ...a.per_day.map((d) => Math.max(d.orders, d.previous)));
+  const most = Math.max(
+    1,
+    ...a.per_day.map((d) => (compare ? Math.max(d.orders, d.previous) : d.orders)),
+  );
   const mostHour = Math.max(1, ...a.hours.map((h) => h.orders));
   const peak = a.hours.reduce((b, h) => (h.orders > b.orders ? h : b), { hour: 0, orders: 0 });
   const sold = a.sells.reduce((n, s) => n + s.orders, 0);
   const seen = a.sells.reduce((n, s) => n + (s.views ?? 0), 0);
-  const avgDays = a.carriers.length
-    ? a.carriers.reduce((n, c) => n + (c.days_median ?? 0), 0) / a.carriers.length
+  const parcels = a.carriers.reduce((n, c) => n + c.parcels, 0);
+  const timed = a.carriers.filter((c) => c.days_median != null);
+  const avgDays = timed.length
+    ? Math.round((timed.reduce((n, c) => n + (c.days_median ?? 0), 0) / timed.length) * 10) / 10
     : null;
   const tiles: Record<(typeof QUESTIONS)[number], { big: string; sub: string }> = {
     loss: { big: `${formatDinars(a.losses.fees_lost, locale)} ${t("dt")}`, sub: t("lossBig") },
@@ -95,42 +139,223 @@ function Answers({ days }: { days: number }) {
       sub: t("picturedBig"),
     },
     carrier: {
-      big: avgDays != null ? t("daysAvg", { n: Math.round(avgDays * 10) / 10 }) : "—",
+      big: avgDays != null ? t("daysAvg", { n: avgDays }) : "—",
       sub: t("carrierBig"),
     },
   };
   const diff = total - before;
+
+  // the loss answer: the governorates where parcels come back, worst first in the bars' scale
+  const govs = a.losses.by_governorate.filter((g) => g.sent > 0);
+  const worstRate = Math.max(0.0001, ...govs.map((g) => g.returned / g.sent));
+  const worst = govs
+    .filter((g) => g.returned > 0 && g.returned / g.sent > 0.25)
+    .sort((x, y) => y.returned / y.sent - x.returned / x.sent)[0];
+  const oneIn = (g: { sent: number; returned: number }) => Math.round(g.sent / g.returned);
+  const mostReason = Math.max(1, ...a.losses.reasons.map((r) => r.n));
+  const ruleOn = (a.losses.call_rule_on ?? []).length > 0;
+  // one dot per parcel sent (at most 120), the ones that came back last, in colour
+  const dotsN = Math.min(120, a.losses.sent);
+
+  const best = [...a.sells].sort((x, y) => y.orders - x.orders)[0];
+  const rate = (s: Analysis["sells"][number]) => (s.views ? s.orders / s.views : 0);
+  const bestRate = Math.max(0.0001, ...a.sells.map(rate));
+  const mostSaves = Math.max(1, ...a.sells.map((s) => s.saves));
+
+  const answer: {
+    big: string;
+    say: string;
+    todo: string;
+    acts: { href: string; label: string; primary: boolean }[];
+    groups: { label: string; rows: Row[] }[];
+    extra?: ReactNode;
+  } =
+    open === "loss"
+      ? {
+          big: t("lossTitle", { returned: a.losses.returned, sent: a.losses.sent }),
+          say: t("lossSay2", { fees: formatDinars(a.losses.fees_lost, locale) }),
+          todo: ruleOn
+            ? t("lossTodoOn")
+            : worst
+              ? t("lossTodo", { gov: nameOf(worst.name, locale), n: oneIn(worst) })
+              : t("lossTodoNone"),
+          acts: [
+            {
+              href: `${dashboardHref("settings")}?sub=rules`,
+              label: ruleOn ? t("ruleOn") : t("ruleOff"),
+              primary: !ruleOn,
+            },
+          ],
+          groups: [
+            {
+              label: t("byGov"),
+              rows: govs.map((g) => ({
+                k: nameOf(g.name, locale),
+                v: t("outOf", { n: g.returned, all: g.sent }),
+                bar: (g.returned / g.sent / worstRate) * 100,
+                note:
+                  g.returned > 0 && g.returned / g.sent > 0.25
+                    ? t("oneIn", { n: oneIn(g) })
+                    : undefined,
+              })),
+            },
+            {
+              label: t("whyK"),
+              rows: a.losses.reasons.map((r) => ({
+                k: t.has(`reasons.${r.code}` as never) ? t(`reasons.${r.code}` as never) : r.code,
+                v: String(r.n),
+                bar: (r.n / mostReason) * 100,
+              })),
+            },
+          ],
+          extra: a.losses.sent ? (
+            <>
+              <div
+                role="img"
+                aria-label={t("lossTitle", { returned: a.losses.returned, sent: a.losses.sent })}
+                className="mt-4 flex flex-wrap gap-[5px]"
+              >
+                {Array.from({ length: dotsN }, (_, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "size-[9px] rounded-full",
+                      i >= dotsN - Math.min(dotsN, a.losses.returned)
+                        ? "bg-warn-text"
+                        : "bg-line-hi",
+                    )}
+                  />
+                ))}
+              </div>
+              <p className="m-0 mt-[7px] text-[12px] text-muted">
+                {t.rich("dotsNote", {
+                  warn: (c) => <span className="font-bold text-warn-text">{c}</span>,
+                })}
+              </p>
+            </>
+          ) : null,
+        }
+      : open === "sells"
+        ? {
+            big: best && best.orders ? t("sellsTitle", { name: best.name }) : t("sellsNone"),
+            say: t("sellsSay"),
+            todo: t("sellsTodo"),
+            acts: [
+              { href: `${dashboardHref("market")}?sub=price`, label: t("seePrices"), primary: true },
+            ],
+            groups: [
+              {
+                label: t("viewsK"),
+                rows: [...a.sells]
+                  .sort((x, y) => rate(y) - rate(x))
+                  .slice(0, 8)
+                  .map((s) => ({
+                    k: s.name,
+                    v: s.under_five
+                      ? t("sellsFew", { orders: s.orders })
+                      : t("sellsLine", { views: s.views ?? 0, orders: s.orders }),
+                    bar: (rate(s) / bestRate) * 100,
+                    note:
+                      (s.views ?? 0) > 300 && rate(s) < 0.02 ? t("manyViews") : undefined,
+                  })),
+              },
+              {
+                label: t("savesK"),
+                rows: a.sells.slice(0, 8).map((s) => ({
+                  k: s.name,
+                  v: t("savesLine", { n: s.saves }),
+                  bar: (s.saves / mostSaves) * 100,
+                })),
+              },
+            ],
+          }
+        : open === "pictured"
+          ? {
+              big: picAll
+                ? t("picturedTitle", { yes: pic.yes, all: picAll })
+                : t("picturedNone"),
+              say: t("picturedNote"),
+              todo: t("picturedTodo"),
+              acts: [
+                { href: dashboardHref("products"), label: t("seeProducts"), primary: true },
+              ],
+              groups: [
+                {
+                  label: t("picturedK"),
+                  rows: pic.products
+                    .filter((p) => p.yes + p.no > 0)
+                    .map((p) => ({
+                      k: p.name,
+                      v: t("outOf", { n: p.yes, all: p.yes + p.no }),
+                      bar: (p.yes / (p.yes + p.no)) * 100,
+                      note: p.no ? t("notPictured", { n: p.no }) : undefined,
+                    })),
+                },
+              ],
+            }
+          : {
+              big: avgDays != null ? t("carrierTitle", { n: avgDays }) : t("carrierNone"),
+              say: t("carrierSay", { n: parcels }),
+              todo: t("carrierTodo"),
+              acts: [
+                {
+                  href: `${dashboardHref("delivery")}?sub=cash`,
+                  label: t("seeCash"),
+                  primary: true,
+                },
+                {
+                  href: `${dashboardHref("delivery")}?sub=carriers`,
+                  label: t("compareCarriers"),
+                  primary: false,
+                },
+              ],
+              groups: a.carriers.map((c) => ({
+                label: t("carrierGroup", { name: c.name }),
+                rows: [
+                  { k: t("parcelsK"), v: String(c.parcels), bar: 100 },
+                  {
+                    k: t("returnedK"),
+                    v: c.parcels ? `${Math.round((c.returned / c.parcels) * 100)} %` : "—",
+                    bar: c.parcels ? (c.returned / c.parcels) * 100 : 0,
+                  },
+                  {
+                    k: t("delayK"),
+                    v: c.days_median != null ? t("daysAvg", { n: c.days_median }) : "—",
+                    bar: c.days_median != null ? Math.min(100, (c.days_median / 5) * 100) : 0,
+                  },
+                ],
+              })),
+            };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <section
-        className="rounded-xl border border-line bg-panel p-4"
+        className="relative rounded-xl border border-line bg-panel px-[18px] py-4"
         data-testid="analysis-per-day"
       >
-        <div className="flex flex-wrap items-end gap-6">
+        <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-0 flex-1">
-            <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-              {t("perDay")}
-            </p>
-            <p className="m-0 mt-1 font-display text-[20px] font-bold">
+            <p className={KICKER}>{t("perDay")}</p>
+            <p className={cn("m-0 mt-1.5 text-[24px]", HERO)}>
               {t("perDaySay", { n: total, days })}{" "}
               {diff > 0 ? t("more", { n: diff }) : diff < 0 ? t("less", { n: -diff }) : t("same")}
             </p>
           </div>
-          {(
-            [
-              ["sent", a.losses.sent],
-              ["returned", a.losses.returned],
-            ] as const
-          ).map(([k, v]) => (
-            <div key={k}>
-              <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-                {t(`kpi.${k}`)}
-              </p>
-              <p className="m-0 font-display text-[22px] font-bold">{v}</p>
-            </div>
-          ))}
+          <div className="flex gap-[22px]">
+            {(
+              [
+                ["sent", a.losses.sent],
+                ["returned", a.losses.returned],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k}>
+                <p className={KICKER}>{t(`kpi.${k}`)}</p>
+                <p className={cn("m-0 mt-1 text-[21px]", HERO)}>{v}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <ol className="m-0 mt-3 flex h-[90px] list-none items-end gap-[3px] p-0">
+        <ol className="m-0 mt-3.5 flex h-[92px] list-none items-end gap-[3px] p-0">
           {a.per_day.map((d, i) => (
             <li
               key={d.day}
@@ -139,43 +364,57 @@ function Answers({ days }: { days: number }) {
             >
               <span
                 className={cn(
-                  "block w-full rounded-t-sm",
-                  i === a.per_day.length - 1 ? "bg-step-blue" : "bg-line-hi",
+                  "block w-full rounded-t-bar",
+                  i === a.per_day.length - 1 ? "bg-(--tint)" : "bg-line-hi",
                 )}
                 style={{ height: `${Math.max(3, (d.orders / most) * 100)}%` }}
               />
-              <span
-                aria-hidden
-                className="absolute inset-x-0 border-t border-dashed border-muted"
-                style={{ bottom: `${(d.previous / most) * 100}%` }}
-              />
+              {compare ? (
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 h-[2px] bg-text opacity-55"
+                  style={{ bottom: `${(d.previous / most) * 100}%` }}
+                />
+              ) : null}
             </li>
           ))}
         </ol>
-        <p className="m-0 mt-1 flex justify-between font-mono text-[10.5px] text-muted">
+        <p className="m-0 mt-[5px] flex justify-between font-mono text-[10px] text-faint">
           <span>{t("ago", { n: days })}</span>
-          <span>{t("previousLine")}</span>
+          {compare ? <span>{t("previousLine")}</span> : null}
           <span>{t("today")}</span>
         </p>
-        <div className="mt-4 grid grid-cols-[180px_minmax(0,1fr)] items-center gap-4 max-[700px]:grid-cols-1">
-          <div>
-            <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-              {t("hoursK")}
-            </p>
+        <div className="mt-3.5 flex items-center gap-3 border-t border-line2 pt-3 max-[700px]:flex-col max-[700px]:items-stretch">
+          <div className="w-[176px] shrink-0 max-[700px]:w-auto">
+            <p className={KICKER}>{t("hoursK")}</p>
             {peak.orders ? (
-              <p className="m-0 mt-1 text-[12.5px] text-muted">
+              <p className="m-0 mt-[3px] text-[12.5px] text-muted">
                 {t("peak", { from: peak.hour, to: (peak.hour + 2) % 24 })}
               </p>
             ) : null}
           </div>
-          <ol className="m-0 flex list-none gap-[3px] p-0" aria-label={t("hoursK")}>
-            {a.hours.map((h) => (
+          <ol
+            className="m-0 grid flex-1 list-none grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px] p-0"
+            aria-label={t("hoursK")}
+          >
+            {a.hours.map((h, i) => (
               <li
                 key={h.hour}
-                className="h-5 flex-1 rounded-sm bg-step-blue"
-                style={{ opacity: 0.12 + (h.orders / mostHour) * 0.88 }}
+                className="flex flex-col items-center gap-[3px]"
                 title={`${h.hour} h · ${h.orders}`}
-              />
+              >
+                <span
+                  className="block h-[22px] w-full rounded-bar"
+                  style={{
+                    background: h.orders
+                      ? `color-mix(in srgb, var(--tint) ${Math.round((h.orders / mostHour) * 100)}%, var(--line2))`
+                      : "var(--line2)",
+                  }}
+                />
+                <span aria-hidden className="h-3 font-mono text-[8.5px] text-faint">
+                  {i % 3 === 0 ? h.hour : ""}
+                </span>
+              </li>
             ))}
           </ol>
         </div>
@@ -184,7 +423,7 @@ function Answers({ days }: { days: number }) {
       <div
         role="tablist"
         aria-label={t("questionsAria")}
-        className="grid grid-cols-4 gap-3 max-[900px]:grid-cols-2"
+        className="mt-4 grid grid-cols-4 gap-2.5 max-[900px]:grid-cols-2"
       >
         {QUESTIONS.map((q, i) => (
           <button
@@ -194,126 +433,88 @@ function Answers({ days }: { days: number }) {
             aria-selected={open === q}
             onClick={() => setOpen(q)}
             className={cn(
-              "flex flex-col items-start gap-1 rounded-xl border bg-panel p-3.5 text-start",
-              open === q ? "border-step-blue" : "border-line hover:border-line-hi",
+              "block min-w-0 rounded-lg border px-3.5 py-3 text-start transition-[border-color,background-color,transform] duration-normal motion-safe:hover:-translate-y-0.5",
+              open === q
+                ? "border-(--tint) bg-panel2 shadow-[inset_0_-3px_0_var(--tint)]"
+                : "border-line bg-panel hover:border-line-hi",
             )}
             data-testid={`question-${q}`}
           >
-            <span className="font-mono text-[10.5px] text-muted">
+            <span className="block font-mono text-[11px] font-bold text-(--tint)">
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="text-[13.5px] font-bold">{t(`q.${q}`)}</span>
-            <span className="mt-1 font-display text-[22px] font-bold">{tiles[q].big}</span>
-            <span className="text-[12px] text-muted">{tiles[q].sub}</span>
+            <span className="mt-1 block text-[13.5px] leading-[1.3] font-bold">{t(`q.${q}`)}</span>
+            <span className={cn("mt-2 block text-[22px]", HERO)}>{tiles[q].big}</span>
+            <span className="block text-[11.5px] text-muted">{tiles[q].sub}</span>
           </button>
         ))}
       </div>
 
       <section
         role="tabpanel"
-        className="rounded-xl border border-line bg-panel p-4"
+        className="mt-3 rounded-xl border border-line bg-panel px-[22px] py-5"
         data-testid={`answer-${open}`}
       >
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-step-blue uppercase">
-          {t("answerK", { n: QUESTIONS.indexOf(open) + 1 })}
-        </p>
-        {open === "loss" ? (
-          <div className="mt-1 grid grid-cols-2 gap-6 max-[900px]:grid-cols-1">
-            <div className="flex flex-col gap-2">
-              <p className="m-0 font-display text-[20px] font-bold">
-                {t("lossTitle", { returned: a.losses.returned, sent: a.losses.sent })}
-              </p>
-              <p className="m-0 text-[13px] text-muted">
-                {t("lossSay2", { fees: formatDinars(a.losses.fees_lost, locale) })}
-              </p>
-              {a.losses.reasons.length ? (
-                <p className="m-0 flex flex-wrap gap-1.5 text-[12px] text-muted">
-                  {a.losses.reasons.map((r) => (
-                    <span key={r.code} className="rounded-full border border-line px-2 py-0.5">
-                      {t.has(`reasons.${r.code}` as never)
-                        ? t(`reasons.${r.code}` as never)
-                        : r.code}{" "}
-                      · {r.n}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
-              <Link
-                href={`${dashboardHref("settings")}?sub=rules`}
-                className="text-[12.5px] font-bold text-text"
-              >
-                {a.losses.call_rule_on.length ? t("ruleOn") : t("ruleOff")} ›
-              </Link>
-            </div>
-            <div>
-              <p className="m-0 mb-2 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-                {t("byGov")}
-              </p>
-              <Bars
-                rows={a.losses.by_governorate.map((g) => ({
-                  k: nameOf(g.name, locale),
-                  v: g.returned,
-                  all: g.sent,
-                  note: t("outOf", { n: g.returned, all: g.sent }),
-                }))}
-              />
-            </div>
-          </div>
-        ) : open === "sells" ? (
-          <div className="mt-2 flex flex-col gap-2">
-            <Bars
-              rows={a.sells.slice(0, 8).map((s) => ({
-                k: s.name,
-                v: s.orders,
-                all: Math.max(s.views ?? 0, 1),
-                note: s.under_five
-                  ? t("sellsFew", { orders: s.orders })
-                  : t("sellsLine", { views: s.views ?? 0, orders: s.orders }),
-              }))}
-            />
-            <Link
-              href={`${dashboardHref("market")}?sub=price`}
-              className="text-[12.5px] font-bold text-text"
-            >
-              {t("seePrices")} ›
-            </Link>
-          </div>
-        ) : open === "pictured" ? (
-          <div className="mt-2 flex flex-col gap-2">
-            <p className="m-0 text-[13px] text-muted">{t("picturedNote")}</p>
-            <ul className="m-0 list-none p-0 text-[13px]">
-              {pic.products
-                .filter((p) => p.no)
-                .map((p) => (
-                  <li
-                    key={p.product_id}
-                    className="flex justify-between gap-2 border-b border-line2 py-1.5"
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-7 max-[900px]:grid-cols-1">
+          <div className="min-w-0">
+            <p className={cn(KICKER, "text-(--tint)")}>
+              {t("answerK", { n: QUESTIONS.indexOf(open) + 1 })}
+            </p>
+            <p className={cn("m-0 mt-[7px] text-[26px]", HERO)}>{answer.big}</p>
+            <p className="m-0 mt-2 text-[13.5px] leading-[1.55] text-muted">{answer.say}</p>
+            {answer.extra}
+            <div className="mt-[18px] rounded-tile border border-line2 bg-input px-3.5 py-3">
+              <p className={KICKER}>{t("todoK")}</p>
+              <p className="m-0 mt-1.5 mb-[9px] text-[13px] leading-normal">{answer.todo}</p>
+              <div className="flex flex-wrap gap-2">
+                {answer.acts.map((x) => (
+                  <Link
+                    key={x.href}
+                    href={x.href}
+                    className={buttonVariants({
+                      variant: x.primary ? "primary" : "secondary",
+                      size: "sm",
+                    })}
                   >
-                    <span>{p.name}</span>
-                    <strong>{t("notPictured", { n: p.no })}</strong>
-                  </li>
+                    {x.label}
+                  </Link>
                 ))}
-            </ul>
+              </div>
+            </div>
           </div>
-        ) : (
-          <ul className="m-0 mt-2 list-none p-0 text-[13px]">
-            {a.carriers.map((c) => (
-              <li
-                key={c.code}
-                className="flex flex-wrap justify-between gap-2 border-b border-line2 py-1.5"
-              >
-                <strong>{c.name}</strong>
-                <span className="text-muted">
-                  {t("carrierLine", {
-                    parcels: c.parcels,
-                    returned: c.returned,
-                    days: c.days_median ?? 0,
-                  })}
-                </span>
-              </li>
+          <div className="min-w-0">
+            {answer.groups.map((g) => (
+              <div key={g.label} className="mb-3.5">
+                <p className={cn(KICKER, "mb-1")}>{g.label}</p>
+                {g.rows.length ? (
+                  <ul className="m-0 list-none p-0">
+                    {g.rows.map((r, i) => (
+                      <li key={`${r.k}-${i}`}>
+                        <div className="grid grid-cols-[150px_minmax(0,1fr)_96px] items-center gap-2.5 py-[7px]">
+                          <span className="truncate text-[13px]">{r.k}</span>
+                          <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-line2">
+                            <span
+                              className="block h-full rounded-full bg-(--tint)"
+                              style={{ width: `${Math.max(3, Math.min(100, r.bar))}%` }}
+                            />
+                          </span>
+                          <span className="text-end font-mono text-[11.5px] text-muted">{r.v}</span>
+                        </div>
+                        {r.note ? (
+                          <p className="m-0 -mt-[3px] mb-[5px] text-[12px] text-warn-text">
+                            {r.note}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="m-0 py-[7px] text-[13px] text-muted">—</p>
+                )}
+              </div>
             ))}
-          </ul>
-        )}
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -462,28 +663,6 @@ function Reach({ days }: { days: number }) {
         </section>
       </div>
     </div>
-  );
-}
-
-function Bars({ rows }: { rows: { k: string; v: number; all: number; note: string }[] }) {
-  if (!rows.length) return null;
-  return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {rows.map((r) => (
-        <li key={r.k} className="text-[12.5px]">
-          <div className="flex justify-between gap-2">
-            <span className="truncate">{r.k}</span>
-            <span className="shrink-0 font-mono text-muted">{r.note}</span>
-          </div>
-          <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-line2">
-            <span
-              className="block h-1.5 rounded-full bg-(--tint)"
-              style={{ width: `${Math.min(100, (r.v / Math.max(1, r.all)) * 100)}%` }}
-            />
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 

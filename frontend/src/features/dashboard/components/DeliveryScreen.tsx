@@ -324,8 +324,8 @@ function Carriers({ board }: { board: Board | null }) {
   );
   const pct = (part: number, all: number) => (all ? Math.round((part / all) * 100) : 0);
   return (
-    <section className="flex flex-col gap-3" data-testid="delivery-carriers">
-      <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 max-[1000px]:grid-cols-2 max-[640px]:grid-cols-1">
+    <section className="flex flex-col" data-testid="delivery-carriers">
+      <ul className="m-0 grid list-none grid-cols-3 gap-3.5 p-0 max-[1000px]:grid-cols-2 max-[640px]:grid-cols-1">
         {sorted.map((c) => {
           const s = c.stats;
           const used = mine.has(c.code);
@@ -353,33 +353,39 @@ function Carriers({ board }: { board: Board | null }) {
               key={c.code}
               className={
                 used
-                  ? "rounded-xl border-2 border-green bg-panel p-4"
-                  : "rounded-xl border border-line bg-panel p-4"
+                  ? "min-w-0 rounded-xl border border-(--tint) bg-panel px-4 pt-4 pb-3.5 shadow-[inset_0_3px_0_var(--tint)]"
+                  : "min-w-0 rounded-xl border border-line bg-panel px-4 pt-4 pb-3.5"
               }
               data-testid="carrier-card"
             >
               <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-md bg-panel2 font-mono text-[11px] font-bold">
+                <span
+                  aria-hidden
+                  className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-avatar font-display text-[15px] font-bold text-avatar-text"
+                >
                   {c.name.slice(0, 2).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block truncate text-[14px]">{c.name}</strong>
-                  <span className="text-[11.5px] text-muted">
+                  <strong className="block truncate text-[15px]">{c.name}</strong>
+                  <span className="block text-[12px] text-muted">
                     {used ? t("used") : t("notUsed")}
                   </span>
                 </span>
               </div>
               {lines.length ? (
-                <dl className="m-0 mt-3 flex flex-col gap-2.5">
+                <dl className="m-0 mt-2.5">
                   {lines.map((l) => (
-                    <div key={l.k}>
-                      <div className="flex justify-between text-[12.5px]">
+                    <div key={l.k} className="border-b border-line2 py-2">
+                      <div className="flex justify-between gap-2 text-[12.5px]">
                         <dt className="text-muted">{l.k}</dt>
-                        <dd className="m-0 font-mono font-bold">{l.v}</dd>
+                        <dd className="m-0 font-bold">{l.v}</dd>
                       </div>
-                      <span aria-hidden className="mt-1 block h-1 rounded-full bg-line2">
+                      <span
+                        aria-hidden
+                        className="mt-[5px] block h-1 overflow-hidden rounded-full bg-line2"
+                      >
                         <span
-                          className="block h-1 rounded-full bg-green"
+                          className="block h-full rounded-full bg-(--tint)"
                           style={{ width: `${l.bar}%` }}
                         />
                       </span>
@@ -393,7 +399,7 @@ function Carriers({ board }: { board: Board | null }) {
           );
         })}
       </ul>
-      <p className="m-0 text-[12px] text-muted">{t("note")}</p>
+      <p className="m-0 mx-0.5 mt-2.5 text-[12.5px] leading-normal text-faint">{t("note")}</p>
     </section>
   );
 }

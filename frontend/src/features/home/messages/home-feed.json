@@ -11,7 +11,12 @@
       "live": "à jour à l'instant",
       "tabsAria": "Trier les litiges",
       "feed": {
-        "title": "Litiges publics · {tab}",
+        "titles": {
+          "for_you": "Litiges publics · pour vous",
+          "latest": "Litiges publics · les plus récents",
+          "open": "Litiges en cours",
+          "resolved": "Litiges résolus"
+        },
         "loading": "chargement…",
         "count": "{n, plural, one {# litige} other {# litiges}}",
         "masked": "masqué",
@@ -29,7 +34,6 @@
           "for_you": "Pour vous",
           "latest": "Récents",
           "open": "En cours",
-          "unanswered": "Sans réponse",
           "resolved": "Résolus"
         },
         "error": "Les litiges n'ont pas pu être chargés.",
@@ -180,7 +184,12 @@
       "live": "محدَّث الآن",
       "tabsAria": "ترتيب النزاعات",
       "feed": {
-        "title": "النزاعات العامة · {tab}",
+        "titles": {
+          "for_you": "النزاعات العامة · لك",
+          "latest": "النزاعات العامة · الأحدث",
+          "open": "النزاعات الجارية",
+          "resolved": "النزاعات المحلولة"
+        },
         "loading": "جارٍ التحميل…",
         "count": "{n, plural, zero {لا نزاع} one {نزاع واحد} two {نزاعان} few {# نزاعات} many {# نزاعًا} other {# نزاع}}",
         "masked": "مُخفى",
@@ -198,7 +207,6 @@
           "for_you": "لك",
           "latest": "الأحدث",
           "open": "جارية",
-          "unanswered": "دون رد",
           "resolved": "محلولة"
         },
         "error": "تعذّر تحميل النزاعات.",
@@ -349,7 +357,12 @@
       "live": "up to date",
       "tabsAria": "Sort the disputes",
       "feed": {
-        "title": "Public disputes · {tab}",
+        "titles": {
+          "for_you": "Public disputes · for you",
+          "latest": "Public disputes · most recent",
+          "open": "Open disputes",
+          "resolved": "Resolved disputes"
+        },
         "loading": "loading…",
         "count": "{n, plural, one {# dispute} other {# disputes}}",
         "masked": "masked",
@@ -367,7 +380,6 @@
           "for_you": "For you",
           "latest": "Recent",
           "open": "Open",
-          "unanswered": "Unanswered",
           "resolved": "Resolved"
         },
         "error": "The disputes could not be loaded.",

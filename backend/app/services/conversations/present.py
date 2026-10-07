@@ -113,21 +113,36 @@ class Presenter:
     async def context(self, convs: Sequence[Conversation]) -> Context:
         product_ids = {c.product_id for c in convs if c.product_id}
         order_ids = {c.order_id for c in convs if c.order_id}
-        products = {
-            p.id: p
-            for p in await self.s.scalars(select(Product).where(Product.id.in_(product_ids)))
-        }
-        orders = {
-            o.id: o for o in await self.s.scalars(select(Order).where(Order.id.in_(order_ids)))
-        }
+        # a question has no order and an order's conversation no product: nothing is asked for an
+        # empty set (a query that finds nothing is still a round trip)
+        products = (
+            {
+                p.id: p
+                for p in await self.s.scalars(select(Product).where(Product.id.in_(product_ids)))
+            }
+            if product_ids
+            else {}
+        )
+        orders = (
+            {o.id: o for o in await self.s.scalars(select(Order).where(Order.id.in_(order_ids)))}
+            if order_ids
+            else {}
+        )
         lines: dict[uuid.UUID, list[OrderLine]] = defaultdict(list)
-        for line in await self.s.scalars(
-            select(OrderLine).where(OrderLine.order_id.in_(order_ids)).order_by(OrderLine.id)
-        ):
-            lines[line.order_id].append(line)
+        if order_ids:
+            for line in await self.s.scalars(
+                select(OrderLine).where(OrderLine.order_id.in_(order_ids)).order_by(OrderLine.id)
+            ):
+                lines[line.order_id].append(line)
         buyers = {c.buyer_user_id for c in convs if c.order_id}
-        nicknames = dict(
-            (await self.s.execute(select(User.id, User.nickname).where(User.id.in_(buyers)))).all()
+        nicknames = (
+            dict(
+                (
+                    await self.s.execute(select(User.id, User.nickname).where(User.id.in_(buyers)))
+                ).all()
+            )
+            if buyers
+            else {}
         )
         photo_of = list(product_ids | {ls[0].product_id for ls in lines.values() if ls})
         return Context(

@@ -9,13 +9,18 @@
           "tiles": {
             "toAnswer": "à vous",
             "open": "en cours",
-            "finished": "terminés",
-            "drafts": "brouillons"
+            "finished": "{n, plural, =0 {terminés} one {terminé} other {terminés}}",
+            "drafts": "{n, plural, =0 {brouillons} one {brouillon} other {brouillons}}"
           }
         },
         "guide": {
           "title": "LIRE UN LITIGE",
           "clear": "Tout afficher",
+          "states": {
+            "unverified": "Non vérifié",
+            "final_review": "Revue finale",
+            "verified": "Vérifié par un modérateur"
+          },
           "edges": {
             "unanswered": "Sans réponse",
             "awaiting": "En attente de réponse",
@@ -25,7 +30,9 @@
           "note": "Un clic filtre le fil. Seul un litige vérifié par un modérateur compte dans le niveau d'une boutique."
         },
         "suggested": {
-          "title": "BOUTIQUES VÉRIFIÉES À SUIVRE",
+          "title": "BOUTIQUES VÉRIFIÉES",
+          "follow": "À suivre",
+          "more": "À suivre aussi",
           "note": "Annuaire des boutiques vérifiées qui l'ont choisi. Rien n'est payé ni classé."
         },
         "footer": {
@@ -35,7 +42,7 @@
         "communities": {
           "mine": "VOS COMMUNAUTÉS",
           "facts": "{members, plural, one {# membre} other {# membres}} · {posts, plural, one {# publication} other {# publications}}",
-          "discover": "À DÉCOUVRIR",
+          "discover": "À découvrir",
           "members": "{n, plural, one {# membre} other {# membres}}",
           "join": "Rejoindre",
           "joined": "Rejointe"
@@ -78,7 +85,7 @@
         },
         "subjects": {
           "title": "SUJETS DE LA SEMAINE",
-          "note": "Ce dont on parle le plus. Jamais une boutique, jamais une personne."
+          "note": "Des sujets, jamais des boutiques ni des personnes : ici, on ne classe personne."
         }
       },
       "why": {
@@ -100,13 +107,18 @@
           "tiles": {
             "toAnswer": "لك",
             "open": "جارية",
-            "finished": "منتهية",
-            "drafts": "مسودات"
+            "finished": "{n, plural, other {منتهية}}",
+            "drafts": "{n, plural, one {مسودة} two {مسودتان} other {مسودات}}"
           }
         },
         "guide": {
           "title": "قراءة نزاع",
           "clear": "عرض الكل",
+          "states": {
+            "unverified": "غير متحقَّق منه",
+            "final_review": "مراجعة نهائية",
+            "verified": "تحقّق منه مشرف"
+          },
           "edges": {
             "unanswered": "دون رد",
             "awaiting": "في انتظار الرد",
@@ -116,7 +128,9 @@
           "note": "النقر يصفّي الخيط. وحده النزاع الذي تحقّق منه مشرف يُحتسب في مستوى المتجر."
         },
         "suggested": {
-          "title": "متاجر متحقَّق منها للمتابعة",
+          "title": "متاجر متحقَّق منها",
+          "follow": "للمتابعة",
+          "more": "للمتابعة أيضًا",
           "note": "دليل المتاجر المتحقَّق منها التي اختارت الظهور. لا شيء مدفوع ولا مُرتَّب."
         },
         "footer": {
@@ -169,7 +183,7 @@
         },
         "subjects": {
           "title": "مواضيع الأسبوع",
-          "note": "أكثر ما يُتحدّث عنه. ليس متجرًا أبدًا، ولا شخصًا."
+          "note": "مواضيع، لا متاجر ولا أشخاص أبدًا: هنا لا نُرتّب أحدًا."
         }
       },
       "why": {
@@ -191,13 +205,18 @@
           "tiles": {
             "toAnswer": "yours",
             "open": "open",
-            "finished": "finished",
-            "drafts": "drafts"
+            "finished": "{n, plural, other {finished}}",
+            "drafts": "{n, plural, one {draft} other {drafts}}"
           }
         },
         "guide": {
           "title": "READING A DISPUTE",
           "clear": "Show all",
+          "states": {
+            "unverified": "Not verified",
+            "final_review": "Final review",
+            "verified": "Verified by a moderator"
+          },
           "edges": {
             "unanswered": "Unanswered",
             "awaiting": "Awaiting an answer",
@@ -207,7 +226,9 @@
           "note": "A click filters the feed. Only a dispute verified by a moderator counts in a store's level."
         },
         "suggested": {
-          "title": "VERIFIED STORES TO FOLLOW",
+          "title": "VERIFIED STORES",
+          "follow": "To follow",
+          "more": "Also to follow",
           "note": "Directory of verified stores that chose to be listed. Nothing is paid or ranked."
         },
         "footer": {
@@ -217,7 +238,7 @@
         "communities": {
           "mine": "YOUR COMMUNITIES",
           "facts": "{members, plural, one {# member} other {# members}} · {posts, plural, one {# post} other {# posts}}",
-          "discover": "TO DISCOVER",
+          "discover": "To discover",
           "members": "{n, plural, one {# member} other {# members}}",
           "join": "Join",
           "joined": "Joined"
@@ -260,7 +281,7 @@
         },
         "subjects": {
           "title": "SUBJECTS OF THE WEEK",
-          "note": "What people talk about most. Never a store, never a person."
+          "note": "Subjects, never stores or people: nobody is ranked here."
         }
       },
       "why": {

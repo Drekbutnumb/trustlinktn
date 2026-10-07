@@ -70,7 +70,9 @@
       "open": "Ouvrir la commande",
       "stub": {
         "delivered": "Livré ?",
-        "expected": "Arrivée prévue"
+        "expected": "Arrivée prévue",
+        "arrives": "Arrive",
+        "received": "Reçu"
       },
       "toCourier": "À donner au livreur",
       "steps": {
@@ -79,7 +81,9 @@
         "confirmed": "Confirmée",
         "shipped": "Remise au livreur",
         "on_the_way": "En route",
-        "home": "Chez vous"
+        "home": "Chez vous",
+        "now": "en cours",
+        "due": "prévu {day}"
       },
       "one": {
         "title": "Commande",
@@ -88,7 +92,7 @@
         "atDelivery": "à la livraison, pas avant",
         "products": "Produits",
         "delivery": "Livraison",
-        "noMoneyHere": "Aucun argent ne passe par TrustLinkTN. Personne ne doit vous demander de payer avant.",
+        "noMoneyHere": "Aucun argent ne passe par TrustLinkTN, et personne ne doit vous demander de payer avant. Si on vous le demande, signalez le message.",
         "buyerK": "L'acheteur",
         "toDeliver": "Pour livrer cette commande",
         "show": {
@@ -97,7 +101,7 @@
         },
         "contactNote": "Donnés par l'acheteur pour cette commande seulement. Chaque consultation est enregistrée et l'accès se ferme 14 jours après la livraison.",
         "myDataK": "Vos données, pour cette commande",
-        "myDataText": "La boutique voit votre numéro et votre adresse pour cette commande seulement, jusqu'à 14 jours après la livraison. Chaque consultation est enregistrée ici.",
+        "myDataText": "{store} les voit pour cette commande seulement, jusqu'à 14 jours après la livraison. Chaque consultation est enregistrée. Personne d'autre ne les voit.",
         "viewed": {
           "phone": "Numéro consulté",
           "address": "Adresse consultée",
@@ -105,9 +109,9 @@
         },
         "problemK": "Un problème ?",
         "problemStore": "Écrivez d'abord à l'acheteur. Un acheteur injoignable ou un colis refusé se signale avec les preuves.",
-        "problemBuyer": "Écrivez d'abord à la boutique. Si ça ne se règle pas, un litige part avec la commande, les messages et le suivi.",
+        "problemBuyer": "Écrivez d'abord à la boutique. Si ça ne se règle pas, un litige part avec la commande, les messages et le suivi déjà joints.",
         "openDispute": "Ouvrir un litige",
-        "noTracking": "Pas encore de suivi : il commence quand la boutique remet le colis au livreur.",
+        "noTracking": "il commence quand la boutique remet le colis au livreur",
         "toYouK": "À vous",
         "failed": "Ça n'a pas marché. Réessayez.",
         "missing": "Cette commande n'existe pas ou n'est pas la vôtre.",
@@ -125,7 +129,24 @@
           "open": "Corriger le numéro",
           "aria": "Nouveau numéro de suivi",
           "save": "Enregistrer"
-        }
+        },
+        "product": "Produit",
+        "yourPhone": "votre numéro",
+        "yourAddress": "votre adresse",
+        "yourAddressIn": "votre adresse à {city}",
+        "noTrackingK": "Pas encore de suivi",
+        "trackNo": "n° {n}",
+        "trackBy": "numéro donné par la boutique",
+        "arrives": "Votre colis arrive {when}.",
+        "when": {
+          "today": "aujourd'hui",
+          "tomorrow": "demain",
+          "on": "le {day}",
+          "atDelivery": "à la livraison"
+        },
+        "prepareK": "Préparez",
+        "prepareTitle": "{total} DT pour le livreur, {when}.",
+        "prepareText": "Le livreur appelle avant de passer. Ouvrez le colis devant lui si vous le pouvez : c'est la preuve la plus simple."
       },
       "record": {
         "received": "Commandes reçues",
@@ -245,13 +266,15 @@
       "talk": {
         "title": "Messages avec {name}",
         "kept": "gardés comme preuve si un litige s'ouvre",
-        "text": "La conversation de cette commande est dans Messages, avec ses étapes. Pas de paiement à l'avance, pas de numéro.",
         "write": "Écrire un message",
         "me": "Vous",
         "them": "L'autre partie",
         "meShort": "V",
         "themShort": "↔",
-        "removed": "message retiré par un modérateur"
+        "removed": "message retiré par un modérateur",
+        "ph": "Un message à la boutique, sur cette commande.",
+        "phStore": "Un message à l'acheteur, sur cette commande.",
+        "hint": "On s'écrit seulement autour de cette commande."
       },
       "back": {
         "unreachable": "injoignable",
@@ -371,7 +394,9 @@
       "open": "فتح الطلبية",
       "stub": {
         "delivered": "وصل؟",
-        "expected": "الوصول المتوقع"
+        "expected": "الوصول المتوقع",
+        "arrives": "يصل",
+        "received": "وصل"
       },
       "toCourier": "يُدفع للموزّع",
       "steps": {
@@ -380,7 +405,9 @@
         "confirmed": "أُكّدت",
         "shipped": "سُلّمت للموزّع",
         "on_the_way": "في الطريق",
-        "home": "عندك"
+        "home": "عندك",
+        "now": "جارٍ",
+        "due": "متوقَّع {day}"
       },
       "one": {
         "title": "طلبية",
@@ -389,7 +416,7 @@
         "atDelivery": "عند الاستلام، لا قبل",
         "products": "المنتجات",
         "delivery": "التوصيل",
-        "noMoneyHere": "لا يمرّ أي مال عبر TrustLinkTN. لا أحد يجب أن يطلب منك الدفع مسبقًا.",
+        "noMoneyHere": "لا يمرّ أي مال عبر TrustLinkTN، ولا أحد يجب أن يطلب منك الدفع مسبقًا. إن طُلب منك ذلك، أبلغ عن الرسالة.",
         "buyerK": "المشتري",
         "toDeliver": "لتوصيل هذه الطلبية",
         "show": {
@@ -398,7 +425,7 @@
         },
         "contactNote": "أعطاها المشتري لهذه الطلبية فقط. كل اطّلاع يُسجَّل ويُغلق الوصول بعد 14 يومًا من التسليم.",
         "myDataK": "معطياتك، لهذه الطلبية",
-        "myDataText": "يرى المتجر رقمك وعنوانك لهذه الطلبية فقط، حتى 14 يومًا بعد التسليم. كل اطّلاع يُسجَّل هنا.",
+        "myDataText": "يراهما {store} لهذه الطلبية فقط، حتى 14 يومًا بعد التسليم. كل اطّلاع يُسجَّل. لا أحد غيره يراهما.",
         "viewed": {
           "phone": "اطُّلع على الرقم",
           "address": "اطُّلع على العنوان",
@@ -406,9 +433,9 @@
         },
         "problemK": "مشكلة؟",
         "problemStore": "اكتب للمشتري أولًا. مشترٍ لا يُجيب أو طرد مرفوض يُبلَّغ عنه بالأدلة.",
-        "problemBuyer": "اكتب للمتجر أولًا. إن لم تُحلّ، يُفتح نزاع مع الطلبية والرسائل والتتبع.",
+        "problemBuyer": "اكتب للمتجر أولًا. إن لم تُحلّ، يُفتح نزاع مع الطلبية والرسائل والتتبع، مرفقة مسبقًا.",
         "openDispute": "فتح نزاع",
-        "noTracking": "لا تتبّع بعد: يبدأ عندما يسلّم المتجر الطرد للموزّع.",
+        "noTracking": "يبدأ عندما يسلّم المتجر الطرد للموزّع",
         "toYouK": "دورك",
         "failed": "لم ينجح ذلك. أعد المحاولة.",
         "missing": "هذه الطلبية غير موجودة أو ليست لك.",
@@ -426,7 +453,24 @@
           "open": "تصحيح الرقم",
           "aria": "رقم تتبّع جديد",
           "save": "حفظ"
-        }
+        },
+        "product": "المنتج",
+        "yourPhone": "رقمك",
+        "yourAddress": "عنوانك",
+        "yourAddressIn": "عنوانك في {city}",
+        "noTrackingK": "لا تتبّع بعد",
+        "trackNo": "رقم {n}",
+        "trackBy": "رقم أعطاه المتجر",
+        "arrives": "يصل طردك {when}.",
+        "when": {
+          "today": "اليوم",
+          "tomorrow": "غدًا",
+          "on": "يوم {day}",
+          "atDelivery": "عند التسليم"
+        },
+        "prepareK": "استعدّ",
+        "prepareTitle": "{total} د.ت للموزّع، {when}.",
+        "prepareText": "يتّصل الموزّع قبل أن يمرّ. افتح الطرد أمامه إن استطعت: هذا أبسط دليل."
       },
       "record": {
         "received": "طلبيات مستلمة",
@@ -546,13 +590,15 @@
       "talk": {
         "title": "الرسائل مع {name}",
         "kept": "محفوظة كدليل إن فُتح نزاع",
-        "text": "محادثة هذا الطلب في الرسائل، مع مراحله. لا دفع مسبق ولا أرقام.",
         "write": "كتابة رسالة",
         "me": "أنت",
         "them": "الطرف الآخر",
         "meShort": "أ",
         "themShort": "↔",
-        "removed": "رسالة أزالها مشرف"
+        "removed": "رسالة أزالها مشرف",
+        "ph": "رسالة إلى المتجر، حول هذه الطلبية.",
+        "phStore": "رسالة إلى المشتري، حول هذه الطلبية.",
+        "hint": "نتراسل فقط حول هذه الطلبية."
       },
       "back": {
         "unreachable": "لا يُجيب",
@@ -672,7 +718,9 @@
       "open": "Open the order",
       "stub": {
         "delivered": "Delivered?",
-        "expected": "Expected"
+        "expected": "Expected",
+        "arrives": "Arrives",
+        "received": "Received"
       },
       "toCourier": "To give the courier",
       "steps": {
@@ -681,7 +729,9 @@
         "confirmed": "Confirmed",
         "shipped": "With the courier",
         "on_the_way": "On the way",
-        "home": "At home"
+        "home": "At home",
+        "now": "under way",
+        "due": "due {day}"
       },
       "one": {
         "title": "Order",
@@ -690,7 +740,7 @@
         "atDelivery": "on delivery, not before",
         "products": "Products",
         "delivery": "Delivery",
-        "noMoneyHere": "No money goes through TrustLinkTN. Nobody should ask you to pay before.",
+        "noMoneyHere": "No money goes through TrustLinkTN, and nobody should ask you to pay before. If someone does, report the message.",
         "buyerK": "The buyer",
         "toDeliver": "To deliver this order",
         "show": {
@@ -699,7 +749,7 @@
         },
         "contactNote": "Given by the buyer for this order only. Each look is recorded and access closes 14 days after delivery.",
         "myDataK": "Your details, for this order",
-        "myDataText": "The store sees your number and address for this order only, until 14 days after delivery. Each look is recorded here.",
+        "myDataText": "{store} sees them for this order only, until 14 days after delivery. Each look is recorded. Nobody else sees them.",
         "viewed": {
           "phone": "Number looked at",
           "address": "Address looked at",
@@ -707,9 +757,9 @@
         },
         "problemK": "A problem?",
         "problemStore": "Write to the buyer first. An unreachable buyer or a refused parcel is reported with proof.",
-        "problemBuyer": "Write to the store first. If it isn't settled, a dispute opens with the order, the messages and the tracking.",
+        "problemBuyer": "Write to the store first. If it isn't settled, a dispute opens with the order, the messages and the tracking already attached.",
         "openDispute": "Open a dispute",
-        "noTracking": "No tracking yet: it starts when the store hands the parcel to the courier.",
+        "noTracking": "it starts when the store hands the parcel to the courier",
         "toYouK": "Your turn",
         "failed": "That didn't work. Try again.",
         "missing": "This order doesn't exist or isn't yours.",
@@ -727,7 +777,24 @@
           "open": "Correct the number",
           "aria": "New tracking number",
           "save": "Save"
-        }
+        },
+        "product": "Product",
+        "yourPhone": "your number",
+        "yourAddress": "your address",
+        "yourAddressIn": "your address in {city}",
+        "noTrackingK": "No tracking yet",
+        "trackNo": "no. {n}",
+        "trackBy": "number given by the store",
+        "arrives": "Your parcel arrives {when}.",
+        "when": {
+          "today": "today",
+          "tomorrow": "tomorrow",
+          "on": "on {day}",
+          "atDelivery": "at delivery"
+        },
+        "prepareK": "Get ready",
+        "prepareTitle": "{total} DT for the courier, {when}.",
+        "prepareText": "The courier calls before coming. Open the parcel in front of them if you can: it is the simplest proof."
       },
       "record": {
         "received": "Orders received",
@@ -847,13 +914,15 @@
       "talk": {
         "title": "Messages with {name}",
         "kept": "kept as proof if a dispute opens",
-        "text": "This order's conversation is in Messages, with its steps. No payment in advance, no number.",
         "write": "Write a message",
         "me": "You",
         "them": "The other side",
         "meShort": "Y",
         "themShort": "↔",
-        "removed": "message removed by a moderator"
+        "removed": "message removed by a moderator",
+        "ph": "A message to the store, about this order.",
+        "phStore": "A message to the buyer, about this order.",
+        "hint": "Messages here are only about this order."
       },
       "back": {
         "unreachable": "unreachable",

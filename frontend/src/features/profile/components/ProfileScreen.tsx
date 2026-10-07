@@ -230,7 +230,7 @@ function Profile({
       titleExtra={narrow ? null : bar}
     >
       <div
-        className="flex flex-col gap-5"
+        className={cn(styles.page, "flex flex-col gap-5")}
         style={
           { "--st": `var(--tint-${tint}-deep)`, "--st-hi": `var(--tint-${tint})` } as CSSProperties
         }
@@ -345,17 +345,20 @@ function Profile({
           <PublicStrip p={p} />
         )}
 
-        <div className="grid grid-cols-[minmax(0,1fr)_336px] gap-6 max-[1180px]:grid-cols-1">
-          <ProfileTabs nickname={p.nickname} counts={counts} />
-          <ProfileSide
-            eye={eye}
-            isMe={isMe}
-            mine={mine}
-            onSaved={onSaved}
-            views={views}
-            storeOrder={record_ && !isMe ? storeOrder : null}
-          />
-        </div>
+        <ProfileTabs
+          nickname={p.nickname}
+          counts={counts}
+          side={
+            <ProfileSide
+              eye={eye}
+              isMe={isMe}
+              mine={mine}
+              onSaved={onSaved}
+              views={views}
+              storeOrder={record_ && !isMe ? storeOrder : null}
+            />
+          }
+        />
       </div>
     </AppPage>
   );

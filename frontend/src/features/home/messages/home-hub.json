@@ -24,9 +24,9 @@
         "sample": {
           "store": "une boutique",
           "number": "un numéro",
-          "words": "une question"
+          "words": "un produit"
         },
-        "sampleWords": "robe lin taille",
+        "sampleWords": "robe lin",
         "results": {
           "k": "RÉSULTATS",
           "title": "« {q} » · {n, plural, =0 {aucun résultat} one {# résultat} other {# résultats}}",
@@ -65,9 +65,9 @@
         "sample": {
           "store": "متجر",
           "number": "رقم",
-          "words": "سؤال"
+          "words": "منتج"
         },
-        "sampleWords": "فستان كتان مقاس",
+        "sampleWords": "فستان كتان",
         "results": {
           "k": "النتائج",
           "title": "«{q}» · {n, plural, =0 {لا نتيجة} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
@@ -106,9 +106,9 @@
         "sample": {
           "store": "a store",
           "number": "a number",
-          "words": "a question"
+          "words": "a product"
         },
-        "sampleWords": "linen dress size",
+        "sampleWords": "linen dress",
         "results": {
           "k": "RESULTS",
           "title": "“{q}” · {n, plural, =0 {no result} one {# result} other {# results}}",

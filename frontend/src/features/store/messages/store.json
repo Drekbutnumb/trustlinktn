@@ -86,7 +86,13 @@
           }
         },
         "disputesAnswered": "{n} avec une réponse",
-        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
+        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·",
+        "byMonthSince": "depuis {date}, mois par mois",
+        "speed": {
+          "fast": "rapide",
+          "day": "dans la journée",
+          "slow": "lent"
+        }
       },
       "showcase": {
         "pinned": "À la une",
@@ -235,6 +241,14 @@
         "k": "Aperçu.",
         "text": "Votre boutique n'est pas encore ouverte : personne d'autre ne voit cette page.",
         "go": "Mise en route"
+      },
+      "share": "Partager",
+      "shareTitle": "Copier le lien de la boutique",
+      "more": "Plus",
+      "menu": {
+        "check": "Vérifier cette boutique",
+        "claim": "Signaler avec preuve",
+        "products": "Tous ses produits"
       }
     }
   },
@@ -325,7 +339,13 @@
           }
         },
         "disputesAnswered": "{n} بردّ",
-        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·"
+        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·",
+        "byMonthSince": "منذ {date}، شهرًا بشهر",
+        "speed": {
+          "fast": "سريع",
+          "day": "خلال اليوم",
+          "slow": "بطيء"
+        }
       },
       "showcase": {
         "pinned": "في الواجهة",
@@ -474,6 +494,14 @@
         "k": "معاينة.",
         "text": "متجرك لم يُفتح بعد: لا أحد غيرك يرى هذه الصفحة.",
         "go": "الانطلاق"
+      },
+      "share": "مشاركة",
+      "shareTitle": "نسخ رابط المتجر",
+      "more": "المزيد",
+      "menu": {
+        "check": "التحقّق من هذا المتجر",
+        "claim": "الإبلاغ مع دليل",
+        "products": "كلّ منتجاته"
       }
     }
   },
@@ -564,7 +592,13 @@
           }
         },
         "disputesAnswered": "{n} answered",
-        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
+        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·",
+        "byMonthSince": "since {date}, month by month",
+        "speed": {
+          "fast": "fast",
+          "day": "within the day",
+          "slow": "slow"
+        }
       },
       "showcase": {
         "pinned": "Featured",
@@ -713,6 +747,14 @@
         "k": "Preview.",
         "text": "Your store is not open yet: nobody else sees this page.",
         "go": "Getting started"
+      },
+      "share": "Share",
+      "shareTitle": "Copy the store's link",
+      "more": "More",
+      "menu": {
+        "check": "Check this store",
+        "claim": "Report with evidence",
+        "products": "All its products"
       }
     }
   }

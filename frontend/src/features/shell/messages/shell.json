@@ -15,7 +15,8 @@
         "messages": "Messages",
         "communities": "Communautés",
         "saved": "Enregistrés",
-        "profile": "Profil"
+        "profile": "Profil",
+        "moderation": "Modération"
       },
       "badges": {
         "disputes_to_answer": "{count, plural, one {# réponse attendue} other {# réponses attendues}}",
@@ -367,6 +368,83 @@
             }
           }
         }
+      },
+      "moderation": {
+        "title": "Modération",
+        "sectionsAria": "Parties de la modération",
+        "denied": "Ces pages sont pour les modérateurs.",
+        "home": "Retour à l'accueil",
+        "sections": {
+          "overview": "Vue d'ensemble",
+          "claims": "Réclamations",
+          "evidence": "Preuves à masquer",
+          "tickets": "Tickets",
+          "market": "Marché",
+          "reviews": "Photos d'avis",
+          "stores": "Boutiques",
+          "appeals": "Recours",
+          "users": "Comptes",
+          "community": "Communautés",
+          "ai": "IA",
+          "system": "Système"
+        },
+        "jobs": {
+          "overview": {
+            "title": "Vue d'ensemble.",
+            "text": "Ce qui attend une décision, le plus ancien d'abord."
+          },
+          "claims": {
+            "title": "Réclamations.",
+            "text": "Lire les faits et les preuves, approuver, demander une preuve, classer, trancher avec une raison écrite."
+          },
+          "evidence": {
+            "title": "Preuves à masquer.",
+            "text": "Confirmer chaque zone proposée, en dessiner d'autres, publier la copie masquée : l'original reste privé."
+          },
+          "tickets": {
+            "title": "Tickets.",
+            "text": "Les messages des membres sur la plateforme et les communautés : répondre, prendre en charge, clore."
+          },
+          "market": {
+            "title": "Marché.",
+            "text": "Produits et commentaires signalés, produits des catégories sensibles à vérifier."
+          },
+          "reviews": {
+            "title": "Photos d'avis.",
+            "text": "Montrer une photo d'acheteur une fois le masquage vérifié, ou la cacher avec une raison."
+          },
+          "stores": {
+            "title": "Boutiques.",
+            "text": "Les preuves de propriété à vérifier : le code sur la page, la capture."
+          },
+          "appeals": {
+            "title": "Recours.",
+            "text": "Une décision contestée : relire, maintenir ou changer, avec une raison écrite."
+          },
+          "users": {
+            "title": "Comptes.",
+            "text": "Un compte par son numéro : ses faits, ses sanctions, son rôle, ses sessions."
+          },
+          "community": {
+            "title": "Communautés.",
+            "text": "Publications et commentaires signalés, propositions de communautés, animateurs."
+          },
+          "ai": {
+            "title": "IA.",
+            "text": "Ce que l'IA a proposé et sur quelles preuves, ses modèles, ses alertes : elle informe, le modérateur décide."
+          },
+          "system": {
+            "title": "Système.",
+            "text": "Les réglages et les listes modifiables, les transporteurs, les tâches de fond, le journal."
+          }
+        },
+        "subsAria": "Parties de cette section",
+        "search": {
+          "label": "Ouvrir un compte par son numéro",
+          "placeholder": "Numéro de téléphone d'un compte",
+          "open": "Ouvrir",
+          "none": "Aucun compte"
+        }
       }
     }
   },
@@ -386,7 +464,8 @@
         "messages": "الرسائل",
         "communities": "المجتمعات",
         "saved": "المحفوظات",
-        "profile": "الملف الشخصي"
+        "profile": "الملف الشخصي",
+        "moderation": "الإشراف"
       },
       "badges": {
         "disputes_to_answer": "{count, plural, one {ردّ واحد منتظر} two {ردّان منتظران} few {# ردود منتظرة} many {# ردًّا منتظرًا} other {# ردّ منتظر}}",
@@ -738,6 +817,83 @@
             }
           }
         }
+      },
+      "moderation": {
+        "title": "الإشراف",
+        "sectionsAria": "أقسام الإشراف",
+        "denied": "هذه الصفحات للمشرفين.",
+        "home": "العودة إلى الرئيسية",
+        "sections": {
+          "overview": "نظرة عامة",
+          "claims": "الشكاوى",
+          "evidence": "أدلة للإخفاء",
+          "tickets": "التذاكر",
+          "market": "السوق",
+          "reviews": "صور التقييمات",
+          "stores": "المتاجر",
+          "appeals": "الطعون",
+          "users": "الحسابات",
+          "community": "المجتمعات",
+          "ai": "الذكاء الاصطناعي",
+          "system": "النظام"
+        },
+        "jobs": {
+          "overview": {
+            "title": "نظرة عامة.",
+            "text": "ما ينتظر قرارًا، الأقدم أولًا."
+          },
+          "claims": {
+            "title": "الشكاوى.",
+            "text": "قراءة الوقائع والأدلة، القبول، طلب دليل، التصنيف، الحسم بسبب مكتوب."
+          },
+          "evidence": {
+            "title": "أدلة للإخفاء.",
+            "text": "تأكيد كل منطقة مقترحة، رسم غيرها، نشر النسخة المخفاة: يبقى الأصل خاصًا."
+          },
+          "tickets": {
+            "title": "التذاكر.",
+            "text": "رسائل الأعضاء عن المنصة والمجتمعات: الردّ، التكفّل، الإغلاق."
+          },
+          "market": {
+            "title": "السوق.",
+            "text": "منتجات وتعليقات مُبلَّغ عنها، ومنتجات فئات حسّاسة للتحقّق."
+          },
+          "reviews": {
+            "title": "صور التقييمات.",
+            "text": "إظهار صورة مشترٍ بعد التحقّق من الإخفاء، أو إخفاؤها بسبب."
+          },
+          "stores": {
+            "title": "المتاجر.",
+            "text": "إثباتات الملكية للتحقّق: الرمز في الصفحة، اللقطة."
+          },
+          "appeals": {
+            "title": "الطعون.",
+            "text": "قرار مطعون فيه: إعادة القراءة، الإبقاء أو التغيير، بسبب مكتوب."
+          },
+          "users": {
+            "title": "الحسابات.",
+            "text": "حساب برقمه: وقائعه، عقوباته، دوره، جلساته."
+          },
+          "community": {
+            "title": "المجتمعات.",
+            "text": "منشورات وتعليقات مُبلَّغ عنها، مقترحات مجتمعات، المنشّطون."
+          },
+          "ai": {
+            "title": "الذكاء الاصطناعي.",
+            "text": "ما اقترحه الذكاء الاصطناعي وعلى أي أدلة، نماذجه، تنبيهاته: يُعلِم، والمشرف يقرّر."
+          },
+          "system": {
+            "title": "النظام.",
+            "text": "الإعدادات والقوائم القابلة للتعديل، شركات التوصيل، المهام الخلفية، السجل."
+          }
+        },
+        "subsAria": "أجزاء هذا القسم",
+        "search": {
+          "label": "فتح حساب برقمه",
+          "placeholder": "رقم هاتف الحساب",
+          "open": "فتح",
+          "none": "لا يوجد حساب"
+        }
       }
     }
   },
@@ -757,7 +913,8 @@
         "messages": "Messages",
         "communities": "Communities",
         "saved": "Saved",
-        "profile": "Profile"
+        "profile": "Profile",
+        "moderation": "Moderation"
       },
       "badges": {
         "disputes_to_answer": "{count, plural, one {# reply expected} other {# replies expected}}",
@@ -1108,6 +1265,83 @@
               "text": "The store, automatic rules, alerts and your quick replies."
             }
           }
+        }
+      },
+      "moderation": {
+        "title": "Moderation",
+        "sectionsAria": "Parts of moderation",
+        "denied": "These pages are for moderators.",
+        "home": "Back home",
+        "sections": {
+          "overview": "Overview",
+          "claims": "Claims",
+          "evidence": "Evidence to mask",
+          "tickets": "Tickets",
+          "market": "Marché",
+          "reviews": "Review photos",
+          "stores": "Stores",
+          "appeals": "Appeals",
+          "users": "Accounts",
+          "community": "Communities",
+          "ai": "AI",
+          "system": "System"
+        },
+        "jobs": {
+          "overview": {
+            "title": "Overview.",
+            "text": "What waits for a decision, oldest first."
+          },
+          "claims": {
+            "title": "Claims.",
+            "text": "Read the facts and the evidence, approve, ask for evidence, classify, decide with a written reason."
+          },
+          "evidence": {
+            "title": "Evidence to mask.",
+            "text": "Confirm each proposed zone, draw others, publish the masked copy: the original stays private."
+          },
+          "tickets": {
+            "title": "Tickets.",
+            "text": "Members' messages about the platform and the communities: answer, take, close."
+          },
+          "market": {
+            "title": "Marché.",
+            "text": "Reported products and comments, products of sensitive categories to check."
+          },
+          "reviews": {
+            "title": "Review photos.",
+            "text": "Show a buyer's photo once its masking is checked, or hide it with a reason."
+          },
+          "stores": {
+            "title": "Stores.",
+            "text": "Ownership proofs to check: the code on the page, the screenshot."
+          },
+          "appeals": {
+            "title": "Appeals.",
+            "text": "A contested decision: read again, keep or change, with a written reason."
+          },
+          "users": {
+            "title": "Accounts.",
+            "text": "An account by its number: its facts, sanctions, role, sessions."
+          },
+          "community": {
+            "title": "Communities.",
+            "text": "Reported posts and comments, community proposals, animateurs."
+          },
+          "ai": {
+            "title": "AI.",
+            "text": "What the AI proposed and on which evidence, its models, its alerts: it informs, the moderator decides."
+          },
+          "system": {
+            "title": "System.",
+            "text": "Editable settings and lists, carriers, background jobs, the log."
+          }
+        },
+        "subsAria": "Parts of this section",
+        "search": {
+          "label": "Open an account by its number",
+          "placeholder": "An account's phone number",
+          "open": "Open",
+          "none": "No account"
         }
       }
     }

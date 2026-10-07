@@ -13,10 +13,16 @@ import { cn } from "@/lib/utils";
 import { showContact, type ConversationStream } from "../api";
 import { RAIL, RULES } from "../data";
 import { initials, otherName, railOf, stepState } from "../rules";
+import { kindColor } from "./ConversationList";
 import { nodeStyle } from "./ConversationView";
+import { partyTint, VerifiedTag } from "./marks";
 import styles from "./Messages.module.css";
 
 type Conv = ConversationStream["conversation"];
+
+/** A section's mono key (drawing `.dp-k`) and a context card (drawing `.sp-box`). */
+const LABEL = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const CARD = "relative rounded-xl border border-line bg-bg px-[17px] py-[15px]";
 
 /** Which order state stands for each step of the rail (the dates of the slip). */
 const STEP_STATUS: Record<(typeof RAIL)[number], string> = {
@@ -50,9 +56,7 @@ export function ContextColumn({
       ) : null}
       {conversation ? <Party conv={conversation} /> : null}
       <section className="px-1 pt-0.5 pb-1.5">
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-          {t("rules.k")}
-        </p>
+        <p className={LABEL}>{t("rules.k")}</p>
         {RULES.map((r) => (
           <div
             key={r.key}
@@ -120,17 +124,16 @@ function OrderSlip({ conv }: { conv: Conv }) {
   return (
     <section
       className="relative rounded-xl border border-line-hi bg-bg px-4 pt-[15px] pb-4"
+      style={kindColor("order")}
       data-testid="conversation-order"
     >
       <div className="flex items-center gap-2">
-        <p className="m-0 flex-1 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-          {t("ctx.order")}
-        </p>
+        <p className={cn(LABEL, "flex-1")}>{t("ctx.order")}</p>
         {step >= 0 ? (
           <span
             className={cn(
               styles.stamp,
-              "rounded-sm border-2 border-(--kc) px-2 py-0.5 font-mono text-[10.5px] font-bold tracking-[0.1em] text-(--kc) uppercase",
+              "rounded-sm border-2 border-(--kc) px-2.5 pt-1.5 pb-[5px] font-mono text-[10.5px] leading-[1.25] font-bold tracking-[0.1em] text-(--kc) uppercase",
             )}
           >
             {t(`rail.${RAIL[step]}`)}
@@ -152,9 +155,7 @@ function OrderSlip({ conv }: { conv: Conv }) {
       {store && !conv.closed ? (
         <>
           <div className={styles.perf} aria-hidden />
-          <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-            {t("ctx.contactK")}
-          </p>
+          <p className={LABEL}>{t("ctx.contactK")}</p>
           <Kv k={t("ctx.phone")} v={contact?.phone || "+216 •• ••• •••"} mono />
           <Kv k={t("ctx.address")} v={contact?.address || "••••••"} />
           <div className="mt-2 flex items-center gap-2">
@@ -189,12 +190,7 @@ function OrderSlip({ conv }: { conv: Conv }) {
             </span>
             <span className="font-mono text-[11px] text-faint">
               {when
-                ? format.dateTime(new Date(when), {
-                    day: "2-digit",
-                    month: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
+                ? `${format.dateTime(new Date(when), { day: "2-digit", month: "2-digit" })} · ${format.dateTime(new Date(when), { hour: "2-digit", minute: "2-digit" })}`
                 : "—"}
             </span>
           </div>
@@ -203,13 +199,13 @@ function OrderSlip({ conv }: { conv: Conv }) {
       <div className="mt-3 grid gap-2">
         <Link
           href={store ? `${orderHref(o.id)}?as=store` : orderHref(o.id)}
-          className="inline-flex h-9 items-center justify-center rounded-sm border border-line text-[13px] font-bold text-text no-underline"
+          className="inline-flex h-9 items-center justify-center rounded-pill border border-line text-[12px] font-bold text-text no-underline hover:border-line-hi"
         >
           {t(store && o.status === "pending_confirmation" ? "ctx.confirmOrder" : "ctx.seeOrder")}
         </Link>
         <Link
           href={`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`}
-          className="inline-flex h-9 items-center justify-center rounded-sm border border-line text-[13px] font-bold text-muted no-underline"
+          className="inline-flex h-9 items-center justify-center rounded-pill border border-line text-[12px] font-bold text-muted no-underline hover:border-line-hi hover:text-text"
         >
           {t("composer.openDispute")}
         </Link>
@@ -224,10 +220,12 @@ function ProductCard({ conv }: { conv: Conv }) {
   const p = conv.product!;
   const store = conv.side === "store";
   return (
-    <section className="rounded-lg border border-line bg-bg p-4" data-testid="conversation-product">
-      <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-        {t("ctx.product")}
-      </p>
+    <section
+      className={CARD}
+      style={kindColor(conv.kind)}
+      data-testid="conversation-product"
+    >
+      <p className={LABEL}>{t("ctx.product")}</p>
       <div className="mt-2.5 grid grid-cols-[68px_minmax(0,1fr)] items-center gap-3">
         <span className="h-[68px] overflow-hidden rounded-strip">
           <ProductPhoto
@@ -289,12 +287,17 @@ function Party({ conv }: { conv: Conv }) {
     const f = conv.store_facts;
     const kind = conv.other.verification_kind;
     return (
-      <section className="rounded-lg border border-line bg-bg p-4" data-testid="conversation-party">
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-          {t("ctx.store")}
-        </p>
+      <section className={CARD} data-testid="conversation-party">
+        <p className={LABEL}>{t("ctx.store")}</p>
         <div className="mt-2.5 flex items-center gap-[11px]">
-          <span className="bg-avatar-bg grid size-[42px] shrink-0 place-items-center rounded-tile font-display text-[14px] font-bold text-avatar-text">
+          <span
+            className={cn(
+              styles.logo,
+              "grid size-[42px] shrink-0 place-items-center rounded-tile font-display text-[14px] font-bold text-avatar-text",
+            )}
+            style={partyTint(conv.other)}
+            aria-hidden
+          >
             {initials(name)}
           </span>
           <span className="min-w-0">
@@ -302,19 +305,7 @@ function Party({ conv }: { conv: Conv }) {
             <span className="block text-[12px] text-muted">{t("ctx.onMarket")}</span>
           </span>
         </div>
-        {conv.other.slug ? (
-          <Link
-            href={storeHref(conv.other.slug)}
-            className="mt-2 inline-block text-[12.5px] font-bold text-text"
-          >
-            {t("ctx.seePage")} ›
-          </Link>
-        ) : null}
-        {kind ? (
-          <span className="mt-[9px] inline-flex h-6 items-center rounded-full border border-line px-2 text-[11.5px] font-bold">
-            {t(`tag.${kind === "native" ? "native" : "social"}`)}
-          </span>
-        ) : null}
+        {kind ? <VerifiedTag kind={kind} className="mt-[9px] h-6 text-[11.5px]" /> : null}
         <div className="mt-[9px]">
           <Kv
             k={t("ctx.replies")}
@@ -326,6 +317,17 @@ function Party({ conv }: { conv: Conv }) {
           />
           <Kv k={t("ctx.finished")} v={String(f?.orders_finished ?? 0)} />
         </div>
+        {conv.other.slug ? (
+          <Link
+            href={storeHref(conv.other.slug)}
+            className="-ms-2.5 mt-2 inline-flex h-[30px] items-center gap-1 rounded-sm border border-transparent ps-2.5 pe-1.5 text-[13px] font-semibold text-muted no-underline hover:border-line hover:bg-panel2 hover:text-text"
+          >
+            {t("ctx.seePage")}
+            <span aria-hidden className="text-[17px] leading-none">
+              ›
+            </span>
+          </Link>
+        ) : null}
       </section>
     );
   }
@@ -335,10 +337,8 @@ function Party({ conv }: { conv: Conv }) {
     not_picked_up?: number;
   } | null;
   return (
-    <section className="rounded-lg border border-line bg-bg p-4" data-testid="conversation-party">
-      <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-        {t("ctx.buyer")}
-      </p>
+    <section className={CARD} data-testid="conversation-party">
+      <p className={LABEL}>{t("ctx.buyer")}</p>
       <div className="mt-2.5 flex items-center gap-[11px]">
         <span className="grid size-[42px] shrink-0 place-items-center rounded-full border border-line-hi bg-panel2 font-display text-[15px] font-bold">
           {initials(name)}

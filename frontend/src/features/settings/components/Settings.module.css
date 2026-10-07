@@ -15,17 +15,149 @@
     var(--panel);
 }
 
+/* the code line under the card, like the bottom of an identity card */
+.mrz {
+  margin: 36px 0 0;
+  padding: 9px 22px;
+  overflow: hidden;
+  border-top: 1.5px dashed var(--line-hi);
+  background: var(--input);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  white-space: nowrap;
+}
+
+/* one section in the list on the left: its colour marks the open one */
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding-inline: 10px 12px;
+  border-radius: var(--r-tile);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+.navItem:hover {
+  color: var(--text);
+}
+.navItem[aria-current="page"] {
+  color: var(--text);
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 1px var(--line-hi),
+    inset 4px 0 0 var(--sc);
+}
+.navItem[aria-current="page"] .navNum {
+  color: var(--sc);
+}
+.navNum {
+  width: 18px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .panel {
   --spine: var(--step-blue);
   overflow: hidden;
-  border: 1px solid var(--line-hi);
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--panel);
-  box-shadow: inset 3px 0 0 var(--spine);
+  box-shadow: inset 4px 0 0 var(--spine);
+}
+
+.num {
+  color: color-mix(in srgb, var(--spine) 62%, transparent);
+  font-family: var(--font-mono);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ico {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-tile);
+  background: color-mix(in srgb, var(--spine) 16%, transparent);
+  color: var(--spine);
+}
+
+/* a language or a look to pick */
+.pick {
+  display: block;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+.pick:hover {
+  border-color: var(--line-hi);
+}
+.pick[aria-checked="true"] {
+  border-color: var(--text);
+  background: var(--panel2);
+  box-shadow: inset 0 -3px 0 var(--spine);
+}
+
+.pickLook {
+  padding: 8px 8px 10px;
+}
+
+/* a look's little page: the same in both themes (it shows the other one too) */
+.scr {
+  position: relative;
+  display: block;
+  height: 112px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--screen-muted) 28%, transparent);
+  border-radius: var(--r-md);
+  background: var(--look-bg);
+}
+.scr i {
+  position: absolute;
+  border-radius: var(--r-bar);
+}
+.scr[data-mode="dark"] {
+  --look-bg: var(--screen);
+  --look-side: color-mix(in srgb, var(--screen-panel) 45%, var(--screen));
+  --look-strong: var(--screen-text);
+  --look-weak: color-mix(in srgb, var(--screen-muted) 45%, var(--screen));
+  --look-card: color-mix(in srgb, var(--screen-panel) 80%, var(--screen));
+  --look-red: var(--red);
+  --look-none: transparent;
+}
+.scr[data-mode="light"] {
+  --look-bg: color-mix(in srgb, var(--screen-text) 45%, var(--on-red));
+  --look-side: var(--screen-text);
+  --look-strong: var(--screen-panel);
+  --look-weak: color-mix(in srgb, var(--screen-muted) 65%, var(--on-red));
+  --look-card: var(--on-red);
+  --look-red: var(--red);
+  --look-none: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
+  .panel,
+  .navItem,
+  .pick {
     transition: none;
   }
 }

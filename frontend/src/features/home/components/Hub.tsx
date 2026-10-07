@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { LogoMark } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { DEMO_NUMBERS, DEMO_STORES } from "@/lib/demo";
@@ -31,6 +32,21 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
   const t = useTranslations("home.hub");
   const router = useRouter();
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // the drawn "/" key: it puts the cursor in the box from anywhere on the page
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if (event.key !== "/" || typing || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<
     | { kind: "store"; link: string; brief: StoreBrief | null }
@@ -75,59 +91,76 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
     <section aria-label={t("aria")} className="mt-5">
       <form
         onSubmit={run}
-        className="flex items-center gap-2 rounded-xl border border-line-hi bg-input p-2 ps-4 focus-within:border-text"
+        className="rounded-xl border border-line bg-panel p-2 focus-within:border-line-hi"
       >
-        <label htmlFor={id} className="sr-only">
-          {t("label")}
-        </label>
-        <input
-          id={id}
-          type="text"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setAnswer(null);
-          }}
-          placeholder={t("placeholder")}
-          autoComplete="off"
-          className="h-11 min-w-0 flex-1 border-0 bg-transparent font-mono text-[15px] text-text outline-none placeholder:text-faint"
-        />
-        <span
-          role="img"
-          aria-label={kind ? t(`kind.${kind}`) : t("kind.none")}
-          className="flex gap-1 text-faint max-[640px]:hidden"
-        >
-          {(["store", "number", "words"] as const).map((k) => (
-            <Icon
-              key={k}
-              name={k === "store" ? "storefront" : k === "number" ? "phone" : "search"}
-              size={15}
-              strokeWidth={2.2}
-              className={cn(kind === k && "text-text")}
-            />
-          ))}
-        </span>
-        <button
-          type="button"
-          className={cn(styles.flat, "border border-line")}
-          onClick={async () => {
-            const text = await navigator.clipboard?.readText().catch(() => "");
-            if (text) {
-              setQuery(text.trim());
+        <div className="flex h-14 items-center gap-2 rounded-tile border border-line2 bg-input ps-3.5 pe-1.5">
+          <LogoMark size={26} className="shrink-0 max-[640px]:hidden" />
+          <label htmlFor={id} className="sr-only">
+            {t("label")}
+          </label>
+          <input
+            ref={input}
+            id={id}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
               setAnswer(null);
-            }
-          }}
-        >
-          <Icon name="clipboard" size={14} strokeWidth={2.2} />
-          {t("paste")}
-        </button>
-        <button
-          type="submit"
-          aria-disabled={!query.trim() || busy}
-          className="h-11 rounded-md border-0 bg-panel2 px-5 font-display text-[15px] font-bold text-text aria-disabled:opacity-60"
-        >
-          {kind === "words" ? t("search") : t("check")}
-        </button>
+            }}
+            placeholder={t("placeholder")}
+            autoComplete="off"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent font-mono text-[15.5px] text-text outline-none placeholder:text-faint"
+          />
+          <span
+            role="img"
+            aria-label={kind ? t(`kind.${kind}`) : t("kind.none")}
+            className="flex shrink-0 gap-[3px] rounded-md border border-line2 p-[3px] max-[640px]:hidden"
+          >
+            {(["store", "number", "words"] as const).map((k) => (
+              <span
+                key={k}
+                className={cn(
+                  "flex size-[26px] items-center justify-center rounded-[7px] text-faint",
+                  kind === k && "bg-panel2 text-text shadow-[inset_0_0_0_1px_var(--line-hi)]",
+                  kind && kind !== k && "opacity-55",
+                )}
+              >
+                <Icon
+                  name={k === "store" ? "storefront" : k === "number" ? "phone" : "search"}
+                  size={14}
+                  strokeWidth={2.2}
+                />
+              </span>
+            ))}
+          </span>
+          <button
+            type="button"
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-transparent px-2.5 text-[12.5px] font-bold text-text hover:bg-panel2"
+            onClick={async () => {
+              const text = await navigator.clipboard?.readText().catch(() => "");
+              if (text) {
+                setQuery(text.trim());
+                setAnswer(null);
+              }
+            }}
+          >
+            <Icon name="clipboard" size={14} strokeWidth={2.2} />
+            {t("paste")}
+          </button>
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 shrink-0 items-center rounded-tag border border-line px-1.5 font-mono text-[11px] text-faint max-[640px]:hidden"
+          >
+            /
+          </span>
+          <button
+            type="submit"
+            aria-disabled={!query.trim() || busy}
+            className="inline-flex h-11 shrink-0 items-center rounded-[11px] border-0 bg-red px-5 font-display text-[15px] font-bold text-on-red aria-disabled:bg-panel2 aria-disabled:text-muted aria-disabled:shadow-[inset_0_0_0_1px_var(--line)]"
+          >
+            {kind === "words" ? t("search") : t("check")}
+          </button>
+        </div>
       </form>
 
       {answer?.kind === "store" ? (
@@ -173,8 +206,8 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
         <Results q={answer.q} results={answer.results} onClose={() => setAnswer(null)} />
       ) : null}
 
-      <p className="mt-2.5 mb-0 text-[13px] leading-[1.5] text-muted">{t("help")}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+      <p className="mt-2 mb-0 px-1.5 text-[12.5px] leading-[1.5] text-faint">{t("help")}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1.5 text-[12.5px] text-faint">
         {t("try")}
         {(
           [
@@ -186,7 +219,7 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
           <button
             key={k}
             type="button"
-            className={cn(styles.chip, "h-7 cursor-pointer bg-transparent text-text")}
+            className="inline-flex h-[26px] cursor-pointer items-center rounded-[7px] border border-line bg-transparent px-[9px] text-[12px] font-semibold text-muted hover:text-text"
             onClick={() => {
               setQuery(value);
               setAnswer(null);

@@ -3,7 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { PriceTag, ProductPhoto } from "@/components/brand";
+import { ProductPhoto } from "@/components/brand";
 import { Button, Icon, type IconName } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
@@ -32,6 +32,15 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
+/** The drawing's small label (".dp-k"): mono, spaced capitals. */
+const KICKER = "font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase";
+/** The drawing's ghost chip (".hm-chip"), 22 px in a card's foot. */
+const CHIP =
+  "inline-flex h-[22px] items-center gap-1 rounded-xs border border-line bg-transparent px-2 text-[11px] font-bold whitespace-nowrap text-muted";
+/** The drawing's tool button (".sp-tool"). */
+const TOOL =
+  "inline-flex h-[30px] items-center gap-1.5 rounded-pill border bg-transparent px-[9px] text-[12px] font-bold whitespace-nowrap";
+
 /**
  * "Enregistrés" (docs/design/saved-desktop.dc.html; build map SAV-1…4): what she saved, of every
  * kind, with what changed since ("depuis votre dernière visite"), her lists and notes, the price and
@@ -54,13 +63,20 @@ function Saved() {
   const [listId, setListId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState<SavedPage | null>(null);
+  // the unfiltered page, kept for the lists' little photo stacks
+  const [everything, setEverything] = useState<Any[]>([]);
   const [tick, setTick] = useState(0);
   const [newList, setNewList] = useState<string | null>(null);
 
   useEffect(() => {
     const c = new AbortController();
+    const whole = kind === "all" && !listId && !q;
     const timer = window.setTimeout(
-      () => savedItems({ kind, list: listId, q }, c.signal).then(setPage, () => undefined),
+      () =>
+        savedItems({ kind, list: listId, q }, c.signal).then((r) => {
+          setPage(r);
+          if (whole) setEverything(list((r as Any).items));
+        }, () => undefined),
       q ? 250 : 0,
     );
     return () => {
@@ -92,54 +108,67 @@ function Saved() {
       num(obj(i.changes).new_results) +
         num(obj(i.changes).new_products) +
         num(obj(i.changes).new_posts) +
+        num(obj(i.changes).new_comments) +
         num(obj(i.changes).new_turns) >
       0,
   ).length;
   const gone = items.filter((i) => obj(i.changes).sold_out === true).length;
+  // the photos shown on a list's row: its first three saved products
+  const swatchesOf = (id: string | null) =>
+    everything
+      .filter((i) => i.type === "product" && (id === null || str(i.list_id) === id))
+      .slice(0, 3)
+      .map((i) => {
+        const it = obj(i.item);
+        const ph = obj(list(it.photos)[0] ?? it.photo);
+        return { seed: str(it.id), url: str(ph.thumb_url) || str(ph.url) || null };
+      });
 
   return (
     <AppPage
       title={t("title")}
       titleExtra={
         <span className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted">
+          <span className="inline-flex h-5 items-center gap-[5px] rounded-xs border border-line px-[7px] font-mono text-[9.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-faint">
             <Icon name="padlock" size={11} />
             {t("private")}
           </span>
-          <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-line bg-panel px-3 max-[700px]:hidden">
-            <Icon name="search" size={14} className="text-muted" />
+          <label className="flex h-10 w-[280px] items-center gap-[9px] rounded-tile border border-line bg-input px-3 text-muted focus-within:border-line-hi max-[700px]:hidden">
+            <Icon name="search" size={14} />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("searchPh")}
               aria-label={t("searchPh")}
-              className="h-full flex-1 border-0 bg-transparent text-[13px] text-text outline-none"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-text outline-none"
             />
           </label>
         </span>
       }
     >
-      <div className="flex flex-col gap-4" data-testid="saved">
+      <div className="flex flex-col" data-testid="saved">
         <section
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-line-hi bg-panel px-4 py-3"
+          className="relative flex flex-wrap items-center gap-2 overflow-hidden rounded-lg border border-line-hi bg-panel px-4 py-3"
           data-testid="since-last-visit"
         >
-          <p className="m-0 font-mono text-[10.5px] font-bold tracking-[0.12em] uppercase">
-            {t("since.k")}
-          </p>
+          <span
+            aria-hidden
+            className="absolute inset-y-0 start-0 w-1 bg-[repeating-linear-gradient(180deg,var(--step-review)_0_9px,transparent_9px_14px)]"
+          />
+          <p className={cn(KICKER, "m-0 me-1 font-bold text-text")}>{t("since.k")}</p>
           {[
             { k: "drops", n: drops, dot: "bg-green" },
             { k: "back", n: back, dot: "bg-green" },
-            { k: "fresh", n: fresh, dot: "bg-(--step-blue)" },
-            { k: "gone", n: gone, dot: "bg-line-hi" },
+            { k: "fresh", n: fresh, dot: "bg-blue" },
+            { k: "gone", n: gone, dot: "bg-faint" },
           ]
             .filter((c) => c.n > 0)
             .map((c) => (
               <span
                 key={c.k}
-                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-bold"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-bold whitespace-nowrap text-muted"
               >
-                <i className={cn("size-1.5 rounded-full", c.dot)} />
+                <i className={cn("size-[7px] rounded-full", c.dot)} />
                 {t(`since.${c.k}` as "since.drops", { n: c.n })}
               </span>
             ))}
@@ -148,61 +177,73 @@ function Saved() {
           )}
           <span className="flex-1" />
           {gone ? (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => void removeGone().then(reload, () => undefined)}
+              className={cn(TOOL, "h-8 border-line text-muted hover:border-line-hi hover:text-text")}
               data-testid="remove-gone"
             >
               {t("since.removeGone")}
-            </Button>
+            </button>
           ) : null}
           {changed.length ? (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => void markSeen().then(reload)}
+              className={cn(TOOL, "h-8 border-line text-muted hover:border-line-hi hover:text-text")}
               data-testid="mark-seen"
             >
               {t("since.markSeen")}
-            </Button>
+            </button>
           ) : null}
         </section>
 
-        <div
-          role="tablist"
-          aria-label={t("tabsAria")}
-          className="flex flex-wrap gap-5 border-b border-line"
-        >
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={kind === k}
-              onClick={() => setKind(k)}
-              className={cn(
-                "-mb-px border-0 border-b-2 bg-transparent px-0 pb-2.5 text-[14px] font-bold",
-                kind === k ? "border-red text-text" : "border-transparent text-muted",
-              )}
-              data-testid={`saved-tab-${k}`}
-            >
-              {t(`kinds.${k}`)}{" "}
-              <span className="ms-1 font-mono text-[10.5px] text-muted">{num(counts[k])}</span>
-            </button>
-          ))}
+        <div className="mt-3.5 flex items-end gap-0.5 border-b border-line pt-2">
+          <div
+            role="tablist"
+            aria-label={t("tabsAria")}
+            className="flex min-w-0 flex-wrap items-end gap-0.5"
+          >
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                onClick={() => setKind(k)}
+                className={cn(
+                  "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold whitespace-nowrap hover:text-text",
+                  kind === k ? "text-text" : "text-muted",
+                )}
+                data-testid={`saved-tab-${k}`}
+              >
+                {t(`kinds.${k}`)}
+                <span className="inline-flex h-[18px] items-center rounded-pill bg-panel2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">
+                  {num(counts[k])}
+                </span>
+                {kind === k ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-2.5 -bottom-px h-[3px] rounded-t-bar bg-step-review"
+                  />
+                ) : null}
+              </button>
+            ))}
+          </div>
           <span className="flex-1" />
-          {/* drawn: "Grille" or a list, one per line (remembered on this device only) */}
+          {/* drawn: "Grille" or one per line (remembered on this device only) */}
           <span
             role="group"
             aria-label={t("layoutAria")}
-            className="mb-1.5 inline-flex rounded-md border border-line p-0.5"
+            className="mb-[7px] inline-flex gap-0.5 rounded-tile border border-line bg-input p-[3px]"
           >
             {(["grid", "list"] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 aria-pressed={layout === l}
+                aria-label={t(`layout.${l}`)}
+                title={t(`layout.${l}`)}
                 onClick={() => {
                   setLayout(l);
                   try {
@@ -212,53 +253,87 @@ function Saved() {
                   }
                 }}
                 className={cn(
-                  "h-7 rounded-sm border-0 px-2.5 text-[12px] font-bold",
-                  layout === l ? "bg-panel2 text-text" : "bg-transparent text-muted",
+                  "inline-flex h-[30px] items-center gap-1.5 rounded-pill border-0 px-[11px] text-[12.5px] font-bold",
+                  layout === l
+                    ? "bg-paper text-text ring-1 ring-line ring-inset"
+                    : "bg-transparent text-muted hover:text-text",
                 )}
                 data-testid={`saved-layout-${l}`}
               >
-                {t(`layout.${l}`)}
+                {l === "grid" ? (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+                  </svg>
+                ) : (
+                  <Icon name="list" size={14} />
+                )}
+                {layout === l ? t(`layout.${l}`) : null}
               </button>
             ))}
           </span>
         </div>
 
-        <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1">
+        <div className="mt-[18px] grid grid-cols-[214px_minmax(0,1fr)] items-start gap-6 max-[900px]:grid-cols-1">
           <aside className="flex flex-col gap-1" aria-label={t("lists.k")}>
-            <p className="m-0 mb-1 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-              {t("lists.k")}
-            </p>
+            <p className={cn(KICKER, "m-0 mx-2.5 mb-1.5 text-faint")}>{t("lists.k")}</p>
             {[
               { id: null as string | null, name: t("lists.all"), count: num(counts.all) },
               ...lists.map((l) => ({ id: str(l.id), name: str(l.name), count: num(l.count) })),
-            ].map((l) => (
-              <button
-                key={l.id ?? "all"}
-                type="button"
-                aria-pressed={listId === l.id}
-                onClick={() => setListId(l.id)}
-                className={cn(
-                  "flex h-10 items-center gap-2 rounded-tile border px-2.5 text-start text-[13.5px] font-bold",
-                  listId === l.id
-                    ? "border-line-hi bg-panel text-text"
-                    : "border-transparent bg-transparent text-muted",
-                )}
-              >
-                <span className="flex-1 truncate">{l.name}</span>
-                <span className="font-mono text-[11px]">{l.count}</span>
-              </button>
-            ))}
+            ].map((l) => {
+              const sw = swatchesOf(l.id);
+              return (
+                <button
+                  key={l.id ?? "all"}
+                  type="button"
+                  aria-pressed={listId === l.id}
+                  onClick={() => setListId(l.id)}
+                  className={cn(
+                    "grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-strip border-0 bg-transparent px-2.5 py-2 text-start text-[14px] hover:text-text",
+                    listId === l.id
+                      ? "font-bold text-text ring-1 ring-line-hi ring-inset"
+                      : "font-semibold text-muted",
+                  )}
+                >
+                  <span aria-hidden className="relative h-8 w-11">
+                    {sw.length ? (
+                      sw.map((s, i) => (
+                        <span
+                          key={s.seed}
+                          className="absolute top-0 h-8 w-6 overflow-hidden rounded-xs ring-2 ring-bg"
+                          style={{ insetInlineStart: i * 10, zIndex: 3 - i }}
+                        >
+                          <ProductPhoto url={s.url} seed={s.seed} className="size-full" />
+                        </span>
+                      ))
+                    ) : (
+                      <i className="absolute start-0 top-0 h-8 w-6 rounded-xs bg-panel2 ring-2 ring-bg" />
+                    )}
+                  </span>
+                  <span className="truncate">{l.name}</span>
+                  <span className="font-mono text-[11px] font-normal text-faint">{l.count}</span>
+                </button>
+              );
+            })}
             {newList === null ? (
               <button
                 type="button"
                 onClick={() => setNewList("")}
-                className="mt-1 border-0 bg-transparent p-0 text-start text-[12.5px] font-bold text-text"
+                className="mt-1 ms-0.5 inline-flex h-[30px] w-fit items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13px] font-semibold text-muted hover:bg-panel2 hover:text-text"
               >
                 + {t("lists.new")}
               </button>
             ) : (
               <form
-                className="mt-1 flex gap-1.5"
+                className="mx-1.5 mt-1 flex gap-1.5"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!newList.trim()) return;
@@ -279,7 +354,7 @@ function Saved() {
                 </Button>
               </form>
             )}
-            <p className="m-0 mt-3 border-t border-line pt-3 text-[11.5px] leading-normal text-muted">
+            <p className="m-0 mx-2 mt-3 border-t border-dashed border-line-hi pt-3 text-[12px] leading-normal text-faint">
               {t("onlyCount")}
             </p>
           </aside>
@@ -294,7 +369,7 @@ function Saved() {
             ) : (
               <ul
                 className={cn(
-                  "m-0 grid list-none gap-3 p-0",
+                  "m-0 grid list-none items-start gap-3.5 p-0",
                   layout === "list"
                     ? "grid-cols-1"
                     : "grid-cols-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1",
@@ -334,6 +409,8 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
     color: "var(--muted)",
   };
   const [note, setNote] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const query = obj(item.query);
   const href =
     type === "product"
       ? `${ROUTES.market}?p=${id}`
@@ -344,37 +421,117 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
           : type === "store" && str(item.slug)
             ? storeHref(str(item.slug))
             : type === "search"
-              ? `${ROUTES.market}?q=${encodeURIComponent(str(obj(item.query).q))}`
+              ? `${ROUTES.market}?q=${encodeURIComponent(str(query.q))}`
               : "#";
   const title =
     str(item.name) ||
     str(item.title) ||
     str(obj(item.title).text) ||
-    str(obj(item.query).q) ||
+    str(query.q) ||
     str(item.case_number);
-  // the line under the title: the product's store, or a dispute's number and the store it concerns
-  const sub =
-    type === "dispute"
-      ? [str(item.case_number), str(obj(item.respondent).name)].filter(Boolean).join(" · ")
-      : str(obj(item.store).name);
+  // the line under the title, as drawn: the product's store and sizes, a post's author and
+  // community, the store a dispute concerns and its public state, a search's filters
+  const state = str(item.public_state);
+  const sub = (
+    type === "product"
+      ? [
+          str(obj(item.store).name),
+          list(item.sizes)
+            .filter((s) => s.in_stock !== false)
+            .map((s) => str(s.code).toUpperCase())
+            .join(", "),
+        ]
+      : type === "post"
+        ? [
+            t("sub.post", {
+              author:
+                str(obj(item.author).display_name) || str(obj(item.author).name) || "",
+              community: str(obj(item.community).name),
+            }),
+          ]
+        : type === "dispute"
+          ? [
+              str(obj(item.respondent).name)
+                ? t("sub.dispute", { name: str(obj(item.respondent).name) })
+                : str(item.case_number),
+              state === "verified"
+                ? t("sub.verified")
+                : state === "final_review"
+                  ? t("sub.finalReview")
+                  : state === "unverified"
+                    ? t("sub.unverified")
+                    : "",
+            ]
+          : type === "search"
+            ? [
+                query.price_min != null
+                  ? t("sub.min", { n: formatDinars(query.price_min as string, locale) })
+                  : "",
+                query.price_max != null
+                  ? t("sub.max", { n: formatDinars(query.price_max as string, locale) })
+                  : "",
+                item.last_count != null ? t("sub.count", { n: num(item.last_count) }) : "",
+              ]
+            : type === "store"
+              ? [
+                  str(item.verification_kind) === "native"
+                    ? t("sub.storeNative")
+                    : str(item.verification_kind)
+                      ? t("sub.storeSocial")
+                      : "",
+                ]
+              : []
+  )
+    .filter(Boolean)
+    .join(" · ");
   const photo = obj(list(item.photos)[0] ?? item.photo);
   const price = item.promo_price ?? item.price;
-  const dropped = num(ch.dropped_by);
+  // her price when she saved it against today's: two bars, the change, as drawn
+  const atSave = num(ch.price_at_save);
+  const nowPrice = num(ch.price_now);
+  const hasBars = type === "product" && atSave > 0 && nowPrice > 0 && !ch.sold_out;
+  const delta = nowPrice - atSave;
+  const top = Math.max(atSave, nowPrice, 1);
+  const myList = lists.find((l) => str(l.id) === str(it.list_id));
+  const news: { tone: "green" | "blue" | "muted"; text: string }[] = [
+    ch.back_in_stock ? { tone: "green" as const, text: t("changes.back") } : null,
+    ch.sold_out ? { tone: "muted" as const, text: t("changes.soldOut") } : null,
+    num(ch.new_results)
+      ? { tone: "blue" as const, text: t("changes.newResults", { n: num(ch.new_results) }) }
+      : null,
+    num(ch.new_products)
+      ? { tone: "blue" as const, text: t("changes.newProducts", { n: num(ch.new_products) }) }
+      : null,
+    num(ch.new_posts)
+      ? { tone: "blue" as const, text: t("changes.newPosts", { n: num(ch.new_posts) }) }
+      : null,
+    num(ch.new_comments)
+      ? { tone: "blue" as const, text: t("changes.newComments", { n: num(ch.new_comments) }) }
+      : null,
+    num(ch.new_turns)
+      ? { tone: "blue" as const, text: t("changes.newTurns", { n: num(ch.new_turns) }) }
+      : null,
+    str(obj(ch.state_changed).to) ? { tone: "blue" as const, text: t("changes.state") } : null,
+  ].filter((n) => n !== null);
   return (
     <article
       className={cn(
-        "relative flex h-full flex-col overflow-hidden rounded-xl border bg-panel",
+        "group relative flex flex-col overflow-hidden rounded-xl border bg-panel hover:border-line-hi motion-safe:transition-colors",
         it.unseen ? "border-line-hi" : "border-line",
       )}
       data-testid="saved-card"
     >
-      <span
-        aria-hidden
-        className="absolute end-3 top-0 z-10 h-6 w-4 [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]"
+      {/* the ribbon is the bookmark: a click takes it out of her saved things */}
+      <button
+        type="button"
+        aria-label={t("remove")}
+        title={t("remove")}
+        onClick={() => void unsave(type, id).then(onChanged)}
+        className="absolute end-3.5 -top-px z-10 h-9 w-[26px] border-0 p-0 [clip-path:polygon(0_0,100%_0,100%_100%,50%_74%,0_100%)] hover:h-7 motion-safe:transition-[height]"
         style={{ background: look.color }}
       />
       {type === "product" ? (
-        <Link href={href} className="relative block aspect-[4/3] overflow-hidden">
+        <Link href={href} className="relative block aspect-[16/11] overflow-hidden">
           <ProductPhoto
             url={str(photo.thumb_url) || str(photo.url) || null}
             seed={id}
@@ -382,67 +539,112 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
             className="size-full"
           />
           {price != null ? (
-            <PriceTag
-              amount={formatDinars(price as number, locale)}
-              unit={t("dt")}
-              size="sm"
-              className="absolute start-0 bottom-3"
-            />
+            <span className="absolute start-0 bottom-3 inline-flex h-[34px] items-center gap-1 bg-paper ps-3 pe-[22px] font-mono font-bold text-text [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] rtl:[clip-path:polygon(12px_0,100%_0,100%_100%,12px_100%,0_50%)]">
+              <span className="text-[17px]">{formatDinars(price as number, locale)}</span>
+              <span className="text-[11px]">{t("dt")}</span>
+            </span>
           ) : null}
         </Link>
       ) : null}
-      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+      <div className="flex flex-col gap-[5px] px-3.5 pt-[13px] pb-3">
         <span
-          className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.12em] uppercase"
+          className={cn(KICKER, "inline-flex items-center gap-[7px] pe-[30px]")}
           style={{ color: look.color }}
         >
-          <Icon name={look.icon} size={11} />
+          <Icon name={look.icon} size={12} />
           {t(`kindOne.${type}` as never)}
         </span>
-        <Link href={href} className="line-clamp-2 text-[14.5px] font-bold text-text no-underline">
-          {title}
-        </Link>
-        {sub ? <span className="text-[12px] text-muted">{sub}</span> : null}
-        <div className="flex flex-wrap gap-1.5">
-          {dropped > 0 ? (
-            <Fact tone="green">{t("changes.dropped", { n: formatDinars(dropped, locale) })}</Fact>
-          ) : null}
-          {ch.back_in_stock ? <Fact tone="green">{t("changes.back")}</Fact> : null}
-          {ch.sold_out ? <Fact tone="muted">{t("changes.soldOut")}</Fact> : null}
-          {num(ch.new_results) ? (
-            <Fact tone="blue">{t("changes.newResults", { n: num(ch.new_results) })}</Fact>
-          ) : null}
-          {num(ch.new_products) ? (
-            <Fact tone="blue">{t("changes.newProducts", { n: num(ch.new_products) })}</Fact>
-          ) : null}
-          {num(ch.new_posts) ? (
-            <Fact tone="blue">{t("changes.newPosts", { n: num(ch.new_posts) })}</Fact>
-          ) : null}
-          {num(ch.new_turns) ? (
-            <Fact tone="blue">{t("changes.newTurns", { n: num(ch.new_turns) })}</Fact>
-          ) : null}
-          {str(obj(ch.state_changed).to) ? <Fact tone="blue">{t("changes.state")}</Fact> : null}
-        </div>
-        {type === "product" ? (
-          <button
-            type="button"
-            aria-pressed={obj(it).alert_price === true}
-            onClick={() =>
-              void updateSaved("product", id, { alert_price: !(it.alert_price === true) }).then(
-                onChanged,
-              )
-            }
-            className={cn(
-              "inline-flex h-7 w-fit items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-bold",
-              it.alert_price ? "border-text text-text" : "border-line text-muted",
-            )}
-            data-testid="alert-price"
+        {type === "search" ? (
+          <Link
+            href={href}
+            className="flex items-center gap-[9px] rounded-tile bg-input px-3 py-[11px] font-mono text-[13px] font-semibold text-text no-underline"
           >
-            <Icon name="bell" size={11} /> {t("alertPrice")}
-          </button>
+            <Icon name="search" size={14} />
+            <span className="truncate">{title}</span>
+          </Link>
+        ) : (
+          <Link
+            href={href}
+            className="line-clamp-2 font-display text-[16px] leading-tight font-bold tracking-[-0.01em] text-text no-underline"
+          >
+            {title}
+          </Link>
+        )}
+        {sub ? <span className="text-[12.5px] leading-[1.45] text-muted">{sub}</span> : null}
+        {hasBars ? (
+          <div className="mt-[3px] flex items-center gap-2.5">
+            <span aria-hidden className="flex h-[22px] items-end gap-[3px]">
+              {[atSave, nowPrice].map((v, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "w-[7px] rounded-xs",
+                    i === 0
+                      ? "bg-line-hi"
+                      : delta < 0
+                        ? "bg-green"
+                        : delta > 0
+                          ? "bg-warn-text"
+                          : "bg-text",
+                  )}
+                  style={{ height: `${Math.max(22, Math.round((v / top) * 100))}%` }}
+                />
+              ))}
+            </span>
+            <span
+              className={cn(
+                CHIP,
+                "h-6 text-[11.5px]",
+                delta < 0 ? "text-green" : delta > 0 ? "text-warn-text" : "text-muted",
+              )}
+            >
+              {delta < 0
+                ? t("changes.dropped", { n: formatDinars(-delta, locale) })
+                : delta > 0
+                  ? t("changes.up", { n: formatDinars(delta, locale) })
+                  : t("changes.same")}
+            </span>
+            <span className="truncate text-[11.5px] text-faint">{t("changes.sinceSaved")}</span>
+          </div>
+        ) : null}
+        {news.map((n) => (
+          <span
+            key={n.text}
+            className={cn(
+              CHIP,
+              "mt-0.5 h-6 w-fit max-w-full text-[11.5px] whitespace-normal",
+              n.tone === "green" ? "text-green" : n.tone === "blue" ? "text-blue" : "text-muted",
+            )}
+          >
+            <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
+            {n.text}
+          </span>
+        ))}
+        {type === "product" && !ch.sold_out ? (
+          <div className="mt-[3px] flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={it.alert_price === true}
+              onClick={() =>
+                void updateSaved("product", id, { alert_price: !(it.alert_price === true) }).then(
+                  onChanged,
+                )
+              }
+              className={cn(
+                TOOL,
+                it.alert_price
+                  ? "border-step-review border-b-2 text-text"
+                  : "border-line text-muted hover:border-line-hi hover:text-text",
+              )}
+              data-testid="alert-price"
+            >
+              <Icon name="bell" size={11} /> {t("alertPrice")}
+            </button>
+          </div>
         ) : null}
         {note !== null ? (
           <form
+            className="mt-[3px] flex gap-1.5"
             onSubmit={async (e) => {
               e.preventDefault();
               await updateSaved(type, id, { note: note.trim() || null }).catch(() => undefined);
@@ -455,72 +657,80 @@ function SavedCard({ it, lists, onChanged }: { it: Any; lists: Any[]; onChanged:
               value={note}
               maxLength={200}
               onChange={(e) => setNote(e.target.value)}
+              placeholder={t("notePh")}
               aria-label={t("note")}
-              className="h-8 w-full rounded-md border border-line bg-input px-2 text-[12.5px] text-text outline-none"
+              className="h-8 min-w-0 flex-1 rounded-md border border-line bg-input px-2 text-[13px] text-text outline-none"
             />
+            <button type="submit" className={cn(TOOL, "border-line text-muted")}>
+              {t("ok")}
+            </button>
           </form>
         ) : str(it.note) ? (
-          <p className="m-0 rounded-md border border-line px-2 py-1 text-[12px] text-muted">
-            ✎ {str(it.note)}
-          </p>
-        ) : null}
-        <span className="flex-1" />
-        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          <select
-            value={str(it.list_id)}
-            onChange={(e) =>
-              void updateSaved(type, id, { list_id: e.target.value || null }).then(onChanged)
-            }
-            aria-label={t("lists.move")}
-            className="h-7 max-w-28 rounded-full border border-line bg-transparent px-2 text-[11.5px] font-bold text-text"
-          >
-            <option value="">{t("lists.none")}</option>
-            {lists.map((l) => (
-              <option key={str(l.id)} value={str(l.id)}>
-                {str(l.name)}
-              </option>
-            ))}
-          </select>
           <button
             type="button"
             onClick={() => setNote(str(it.note))}
-            className="h-7 rounded-full border border-line bg-transparent px-2.5 text-[11.5px] font-bold text-text"
+            className="mt-[3px] flex w-full items-center gap-[7px] rounded-md border border-dashed border-line-hi bg-transparent px-[9px] py-[7px] text-start text-[12.5px] leading-[1.4] text-muted hover:border-text hover:text-text"
           >
-            + {t("note")}
+            <Icon name="pencil" size={12} />
+            <span className="min-w-0 flex-1">{str(it.note)}</span>
           </button>
-          <span className="flex-1" />
-          <span className="font-mono text-[10.5px] text-faint">
-            {str(it.saved_at) ? format.relativeTime(new Date(str(it.saved_at)), now) : ""}
+        ) : null}
+        <div className="mt-1.5 flex items-center gap-2 border-t border-dashed border-line-hi pt-[9px]">
+          <span className="flex min-w-0 flex-1 flex-wrap gap-[5px]">
+            {myList ? <span className={CHIP}>{str(myList.name)}</span> : null}
+            <button
+              type="button"
+              aria-expanded={picking}
+              title={t("lists.move")}
+              onClick={() => setPicking((v) => !v)}
+              className={cn(CHIP, "text-text hover:border-line-hi hover:bg-panel2")}
+            >
+              {t("lists.none")}
+            </button>
+            {note === null && !str(it.note) && type !== "store" ? (
+              <button
+                type="button"
+                onClick={() => setNote("")}
+                className={cn(CHIP, "text-text hover:border-line-hi hover:bg-panel2")}
+              >
+                + {t("note")}
+              </button>
+            ) : null}
           </span>
-          <button
-            type="button"
-            aria-label={t("remove")}
-            title={t("remove")}
-            onClick={() => void unsave(type, id).then(onChanged)}
-            className="grid size-7 place-items-center rounded-full border border-line bg-transparent text-muted"
-          >
-            <Icon name="close" size={11} />
-          </button>
+          <span className="font-mono text-[10.5px] whitespace-nowrap text-faint">
+            {str(it.saved_at)
+              ? format.relativeTime(new Date(str(it.saved_at)), { now, style: "short" })
+              : ""}
+          </span>
         </div>
+        {picking && lists.length ? (
+          <div className="flex flex-wrap gap-[5px]" aria-label={t("lists.move")} role="group">
+            {lists.map((l) => {
+              const on = str(l.id) === str(it.list_id);
+              return (
+                <button
+                  key={str(l.id)}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setPicking(false);
+                    void updateSaved(type, id, { list_id: on ? null : str(l.id) }).then(onChanged);
+                  }}
+                  className={cn(
+                    "inline-flex h-7 items-center rounded-full border px-2.5 text-[12px] font-bold whitespace-nowrap",
+                    on
+                      ? "border-text bg-text text-bg"
+                      : "border-line bg-transparent text-muted hover:border-line-hi hover:text-text",
+                  )}
+                >
+                  {str(l.name)}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </article>
-  );
-}
-
-function Fact({ tone, children }: { tone: "green" | "blue" | "muted"; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex min-h-6 items-center rounded-sm border px-1.5 py-0.5 text-[11px] font-bold",
-        tone === "green"
-          ? "border-green text-green"
-          : tone === "blue"
-            ? "border-(--step-blue) text-(--step-blue)"
-            : "border-line text-muted",
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
