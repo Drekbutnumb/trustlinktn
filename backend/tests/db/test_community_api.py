@@ -16,6 +16,7 @@ from app.models.identity import Profile
 from app.models.system import Setting
 from app.models.users import User
 from app.services.community.ranking import hot_score
+from app.services.settings import drop_settings_cache
 
 API = "/api/v1"
 # Every route says who may call it first (the typed client shows it as the doc).
@@ -138,6 +139,7 @@ def count_queries(engine):
 async def queries_for(api, session, engine, url: str, headers, **params) -> tuple[int, dict]:
     """SQL statements one request runs, from a cold session (nothing cached)."""
     session.expunge_all()
+    drop_settings_cache(session)  # a request has its own session in production
     with count_queries(engine) as statements:
         r = await api.get(url, params=params, headers=headers)
     assert r.status_code == 200, r.text

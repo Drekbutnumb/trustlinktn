@@ -14,6 +14,7 @@ from app.models.community import Comment, Community, CommunityFollow, Post
 from app.models.images import Notification
 from app.models.system import Setting
 from app.models.users import User
+from app.services.settings import drop_settings_cache
 from tests.signup_flow import nickname_for
 
 API = "/api/v1"
@@ -294,6 +295,7 @@ async def test_my_communities_carry_the_news_and_the_pulse(api, session, signup,
     # The same number of queries whatever the number of communities I follow.
     async def queries() -> int:
         session.expunge_all()
+        drop_settings_cache(session)  # a request has its own session in production
         with count_queries(engine) as statements:
             r = await api.get(f"{API}/me/communities", headers=w.v)
         assert r.status_code == 200

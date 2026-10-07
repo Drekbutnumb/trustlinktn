@@ -32,6 +32,7 @@ from app.services.ai import (
     teacher,
     training,
 )
+from tests.db.test_ai_core import set_setting
 from tests.db.test_ai_watcher import community, post_row, users
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 from tests.db.test_moderation import staff
@@ -402,6 +403,9 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
 ):
     buyer, _ = await signup(BUYER)
     pin_checks(monkeypatch)
+    # the router of the classification only: the reasoning brief (its own teacher call) is
+    # tested in test_ai_brief.py
+    await set_setting(session, "ai_claim_brief_external", False)
     gemini.reply = lambda s, u: classified("claim_type", "paid_not_received")
 
     # 1. The external AI never read this claim's evidence: the checks decide (+ the
