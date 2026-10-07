@@ -761,6 +761,12 @@ from the drawing). Both are type errors until done. `module` ties the item to a 
 `messages/*.json` under `<name>.*`; API calls in `api.ts` through `@/lib/api`; lists in `data.ts`; tests
 in `__tests__/`; compose it in a page. Run `pnpm check`.
 
+### The moderator pages (slice 10)
+- One feature folder per area: `src/features/mod-overview`, `mod-claims`, `mod-evidence`, `mod-appeals`, `mod-tickets`, `mod-users`, `mod-community`, `mod-market`, `mod-reviews`, `mod-stores`, `mod-ai`, `mod-system`; routes under `src/app/[locale]/(app)/moderation/`; one e2e spec per area (`e2e/moderation-*.spec.ts`, desktop only for now).
+- Every page sits in `ModerationFrame` (`src/features/shell/moderation`): staff gate, phone search, the sections in four colour groups (`MOD_SECTIONS`: adding a section = one entry + its words `shell.moderation.sections/jobs`), counts from `GET /admin/stats` (`refreshModCounts()` after a decision), optional parts (`subs`, kept in `?part=`).
+- Links between them: `moderationHref(section, id)` (`src/lib/routes.ts`); short ids: `shortId()` (`src/lib/ids.ts`, the random tail of a UUIDv7).
+- Lists, filters, decisions, ready reasons, keys and thresholds are data arrays in each folder's `data.ts`.
+
 ## 10. Add a page
 
 1. Create `src/app/[locale]/<route>/page.tsx` with an **English route name** (`/sign-in`, `/how-we-verify`,

@@ -361,10 +361,8 @@ export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value.trim());
 }
 
-/** The first characters of an id, as shown in lists (the full id is copied). */
-export function shortId(id: string): string {
-  return id.slice(0, 8);
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /**
  * The evidence ids an AI output cites (keys holding "evidence" or "cites", at any depth): the

@@ -169,7 +169,7 @@ describe("small facts", () => {
 
   it("shortens ids, measures hours, checks links and uuids", () => {
     // UUIDv7 made together share their head: the tail tells them apart
-    expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("…1ab5e01e");
+    expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("1ab5e01e");
     expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e02f")).not.toBe(
       shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e"),
     );

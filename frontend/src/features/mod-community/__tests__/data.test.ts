@@ -175,7 +175,7 @@ describe("the list", () => {
   });
 
   it("short ids and the local search", () => {
-    expect(shortId(ID)).toBe("01a1146f");
+    expect(shortId(ID)).toBe("2687adf8"); // the random tail, not the time head
     expect(matches("mode", "Mode", null)).toBe(true);
     expect(matches("  ", "x")).toBe(true);
     expect(matches("zz", "Mode", undefined)).toBe(false);

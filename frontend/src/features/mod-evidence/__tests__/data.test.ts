@@ -184,7 +184,7 @@ describe("files and parts", () => {
   });
 
   it("shortens an id", () => {
-    expect(shortId("0dccddf7-65b6-450f-867b-abb7367e0a68")).toBe("0dccddf7");
+    expect(shortId("0dccddf7-65b6-450f-867b-abb7367e0a68")).toBe("367e0a68");
   });
 });
 

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Button, Chip, Icon, KeyValue, KeyValueList, Mono } from "@/components/ui";
 import { Link } from "@/i18n";
+import { shortId } from "@/lib/ids";
 import { moderationHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -225,7 +226,7 @@ export function PhotoCase({
                       href={moderationHref("users", p.rater_user_id)}
                       className="font-mono text-[12px] font-bold text-text"
                     >
-                      {p.rater_user_id.slice(0, 8)}…
+                      {shortId(p.rater_user_id)}
                     </Link>
                   }
                 />

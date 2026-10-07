@@ -2141,3 +2141,22 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
 - **The set-up's editors open in place** after opening: "L'enseigne et le magasin" in Paramètres › Boutique, the zones
   and fees in Livraison › Zones (open questions 55, 65). Paramètres also gets "Réduire les animations", one switch per
   channel for every notice, and a store's "code SMS pour les actions sensibles" row.
+
+## Build slice 10 — the moderator pages (2026-10-07)
+- **Built without a drawing**, at the user's request ("make it meet all the other pages"): the moderator pages take the
+  look of "Ma boutique" (the same frame: a search bar, tabs in four colour groups with counts, the job line with the
+  section's parts). To compare with a moderator drawing when one exists.
+- **One frame, twelve sections** (`ModerationFrame` in `src/features/shell`): Décider (Vue d'ensemble, Réclamations,
+  Preuves à masquer, Recours), Membres (Tickets, Comptes, Communautés), Commerce (Marché, Avis, Boutiques), Plateforme
+  (IA, Système). "Modération" shows in the left menu for staff only; the account card names the staff role.
+- **Every staff route of the API is reachable from a page** (one feature folder per area, `src/features/mod-*`), with
+  split views (the list and the opened case), keys (J / K, Enter, one key per main decision), filters with counts,
+  required written reasons, confirmations before what cannot be undone, links between the pages.
+- **The system section is where the platform is edited without code**: settings rows with the input of their type and
+  "back to default", the lookup lists, carriers and their representatives, jobs, the audit log, tools.
+- **The trust score number** shows on staff pages only (tiers to confirm, the target of a claim), never elsewhere.
+- **Desktop first**: the phone version of the moderator pages comes later (the user: "no phone version now"); the
+  moderator e2e specs skip the phone project.
+- **One short form for ids** on staff pages (`src/lib/ids.ts`): the random tail of a UUIDv7, not its time head.
+- **Demo:** every moderator queue has items (`app/demo/moderation.py`, scenes M1-M15 in the demo script); a demo
+  persona `admin` (role admin) signs in like the others; claim evidence shows the fictional carrier ColisExpress.

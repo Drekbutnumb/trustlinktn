@@ -15,7 +15,7 @@ import { useTicketWindow } from "../tickets/TicketWindow";
 export interface AccountInfo {
   /** "@amira" (the public nickname), or the masked phone for an account made before nicknames. */
   nickname: string;
-  kind: "buyer" | "storeVerified" | "storeUnverified";
+  kind: "buyer" | "storeVerified" | "storeUnverified" | "staffModerator" | "staffAdmin";
   /** A moderator or an admin: the menu also shows "Modération". */
   staff?: boolean;
 }

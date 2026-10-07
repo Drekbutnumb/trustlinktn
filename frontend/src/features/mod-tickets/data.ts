@@ -175,13 +175,8 @@ export function staffFrom<P extends { user_id: string; nickname: string }>(
   return [...seen.values()].sort((a, b) => a.nickname.localeCompare(b.nickname));
 }
 
-/** The first block of a uuid, for display (the copy button gives the whole id). */
-export function shortId(id: string): string {
-  // The ids are UUIDv7: the head is the creation time (the same for rows made together), so the
-  // random tail is what tells two ids apart.
-  const hex = id.replace(/-/g, "");
-  return hex.length > 8 ? `…${hex.slice(-8)}` : id;
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /** Notes the API writes itself (fixed markers, not a moderator's words), worded by this page. */
 export const SYSTEM_NOTES: Readonly<Record<string, "firstAnswer">> = {

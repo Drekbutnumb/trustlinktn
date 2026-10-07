@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Mono } from "@/components/ui";
+import { shortId } from "@/lib/ids";
 import { cn } from "@/lib/utils";
 
 import type { AiPredictionLog } from "../../api";
@@ -77,7 +78,7 @@ export function PredictionRow({
                 ? targets(p.target_type as "claim")
                 : p.target_type}
               {p.target_id ? (
-                <Mono className="ms-1 text-faint">{p.target_id.slice(0, 8)}</Mono>
+                <Mono className="ms-1 text-faint">{shortId(p.target_id)}</Mono>
               ) : null}
             </span>
           ) : null}

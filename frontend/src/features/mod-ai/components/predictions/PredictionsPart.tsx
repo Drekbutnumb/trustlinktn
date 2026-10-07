@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { LoadMore, Skeleton, toast, useCursorPagination } from "@/components/ui";
+import { shortId } from "@/lib/ids";
 
 import { listPredictions, type AiOverview } from "../../api";
 import {
@@ -231,7 +232,7 @@ export function PredictionsPart({
             }}
             testId="ai-target-clear"
           >
-            {t("targetChip", { id: filters.target_id.slice(0, 8) })} ×
+            {t("targetChip", { id: shortId(filters.target_id) })} ×
           </FilterChip>
         ) : null}
       </div>

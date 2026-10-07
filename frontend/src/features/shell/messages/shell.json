@@ -44,7 +44,9 @@
         "storeUnverified": "Boutique à vérifier",
         "settings": "Paramètres",
         "moderator": "Contacter un modérateur",
-        "signOut": "Se déconnecter"
+        "signOut": "Se déconnecter",
+        "staffModerator": "Compte modérateur",
+        "staffAdmin": "Compte administrateur"
       },
       "tabs": {
         "label": "Navigation",
@@ -380,7 +382,7 @@
           "evidence": "Preuves à masquer",
           "tickets": "Tickets",
           "market": "Marché",
-          "reviews": "Photos d'avis",
+          "reviews": "Avis",
           "stores": "Boutiques",
           "appeals": "Recours",
           "users": "Comptes",
@@ -410,8 +412,8 @@
             "text": "Produits et commentaires signalés, produits des catégories sensibles à vérifier."
           },
           "reviews": {
-            "title": "Photos d'avis.",
-            "text": "Montrer une photo d'acheteur une fois le masquage vérifié, ou la cacher avec une raison."
+            "title": "Avis.",
+            "text": "Photos d'acheteurs à montrer une fois le masquage vérifié ou à cacher avec une raison, avis signalés à décider."
           },
           "stores": {
             "title": "Boutiques.",
@@ -493,7 +495,9 @@
         "storeUnverified": "متجر بانتظار التحقّق",
         "settings": "الإعدادات",
         "moderator": "التواصل مع مشرف",
-        "signOut": "تسجيل الخروج"
+        "signOut": "تسجيل الخروج",
+        "staffModerator": "حساب مشرف",
+        "staffAdmin": "حساب مدير"
       },
       "tabs": {
         "label": "التنقّل",
@@ -829,7 +833,7 @@
           "evidence": "أدلة للإخفاء",
           "tickets": "التذاكر",
           "market": "السوق",
-          "reviews": "صور التقييمات",
+          "reviews": "التقييمات",
           "stores": "المتاجر",
           "appeals": "الطعون",
           "users": "الحسابات",
@@ -859,8 +863,8 @@
             "text": "منتجات وتعليقات مُبلَّغ عنها، ومنتجات فئات حسّاسة للتحقّق."
           },
           "reviews": {
-            "title": "صور التقييمات.",
-            "text": "إظهار صورة مشترٍ بعد التحقّق من الإخفاء، أو إخفاؤها بسبب."
+            "title": "التقييمات.",
+            "text": "صور المشترين تُظهَر بعد التحقّق من الإخفاء أو تُخفى بسبب، وتقييمات مُبلَّغ عنها للحسم."
           },
           "stores": {
             "title": "المتاجر.",
@@ -942,7 +946,9 @@
         "storeUnverified": "Store to verify",
         "settings": "Settings",
         "moderator": "Contact a moderator",
-        "signOut": "Sign out"
+        "signOut": "Sign out",
+        "staffModerator": "Moderator account",
+        "staffAdmin": "Admin account"
       },
       "tabs": {
         "label": "Navigation",
@@ -1278,7 +1284,7 @@
           "evidence": "Evidence to mask",
           "tickets": "Tickets",
           "market": "Marché",
-          "reviews": "Review photos",
+          "reviews": "Reviews",
           "stores": "Stores",
           "appeals": "Appeals",
           "users": "Accounts",
@@ -1308,8 +1314,8 @@
             "text": "Reported products and comments, products of sensitive categories to check."
           },
           "reviews": {
-            "title": "Review photos.",
-            "text": "Show a buyer's photo once its masking is checked, or hide it with a reason."
+            "title": "Reviews.",
+            "text": "Buyers' photos to show once their masking is checked or to hide with a reason, reported reviews to decide."
           },
           "stores": {
             "title": "Stores.",

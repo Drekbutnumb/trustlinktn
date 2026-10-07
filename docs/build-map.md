@@ -435,12 +435,12 @@ the first proposal.
 ### T · Moderation of the new things (MOD) — screens not drawn (**ASK**: draw first)
 | Id | What | Needs |
 |---|---|---|
-| MOD-1 | Masking check of public dispute files (🟡 exists: `GET /moderation/evidence/to-review`, `POST /moderation/evidence/{evidence_id}/redactions`, `POST /moderation/evidence/{evidence_id}/publish`) | PUB-4 |
-| MOD-2 | Ticket queue | TKT-1 |
-| MOD-3 | Product moderation (reports, sensitive categories, copied photos) | CAT-10 |
-| MOD-4 | Community proposals and animateurs | COM-1, COM-2 |
-| MOD-5 | Reported messages | MSG-5 |
-| MOD-6 | Native store name conflicts and ownership disputes (🟡 exists: `GET /moderation/ownership`) | STO-2 |
+| MOD-1 | ✅ (2026-10-07, slice 10: `/moderation`) Masking check of public dispute files (🟡 exists: `GET /moderation/evidence/to-review`, `POST /moderation/evidence/{evidence_id}/redactions`, `POST /moderation/evidence/{evidence_id}/publish`) | PUB-4 |
+| MOD-2 | ✅ (2026-10-07, slice 10: `/moderation`) Ticket queue | TKT-1 |
+| MOD-3 | ✅ (2026-10-07, slice 10: `/moderation`) Product moderation (reports, sensitive categories, copied photos) | CAT-10 |
+| MOD-4 | ✅ (2026-10-07, slice 10: `/moderation`) Community proposals and animateurs | COM-1, COM-2 |
+| MOD-5 | ✅ (2026-10-07, slice 10: `/moderation`) Reported messages | MSG-5 |
+| MOD-6 | ✅ (2026-10-07, slice 10: `/moderation`) Native store name conflicts and ownership disputes (🟡 exists: `GET /moderation/ownership`) | STO-2 |
 
 ### Older open items (not ids; see `docs/HANDOFF.md` 3d)
 - Refresh grace window: a reload during the start-up `POST /auth/refresh` loses the rotated cookie (the `fixme` in `e2e/landing.spec.ts`).

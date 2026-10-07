@@ -377,10 +377,8 @@ export function keyLabel(key: string): string {
 
 /* ---- small facts ---- */
 
-/** The first block of a UUID, as the rows show it (the full id is copied). */
-export function shortId(id: string): string {
-  return id.slice(0, 8);
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /**
  * The metadata the API reads from an image (backend services/imaging.py `extract_metadata`), with

@@ -221,13 +221,8 @@ export function moveCursor(
   return ids[Math.min(ids.length - 1, Math.max(0, at + step))]!;
 }
 
-/**
- * Ids are uuids v7: their first characters are the creation time (the same for everything made
- * the same minute), so the lists show the last 8 (random); the whole id is behind the copy button.
- */
-export function shortId(id: string): string {
-  return id.slice(-8);
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /* ---------------------------------------------------------------- the decisions */
 

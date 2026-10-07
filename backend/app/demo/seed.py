@@ -1412,7 +1412,7 @@ class Seeder:
         proof = await self.evidence(
             u["mode_owner"],
             "tracking_screenshot",
-            art.tracking_screenshot("Aramex", "AR99812", "Livré - taille L"),
+            art.tracking_screenshot("ColisExpress", "CX99812", "Livré - taille L"),
         )
         await ThreadService(self.s, self.redis, self.crypto).add_entry(
             u["mode_owner"],
@@ -1566,7 +1566,7 @@ class Seeder:
                     ("chat_screenshot", art.chat_screenshot("Client", chat, time=time)),
                     (
                         "delivery_slip",
-                        art.tracking_screenshot("Aramex", tracking, "Refusé par le client"),
+                        art.tracking_screenshot("ColisExpress", tracking, "Refusé par le client"),
                     ),
                 ],
                 amount="75.000",
@@ -1838,7 +1838,7 @@ class Seeder:
         proof = await self.evidence(
             u["mode_owner"],
             "tracking_screenshot",
-            art.tracking_screenshot("Aramex", "AR99977", "Livré - colis contrôlé"),
+            art.tracking_screenshot("ColisExpress", "CX99977", "Livré - colis contrôlé"),
         )
         await ThreadService(self.s, self.redis, self.crypto).add_entry(
             u["mode_owner"],

@@ -21,6 +21,7 @@ class Persona:
 PERSONAS: list[Persona] = [
     Persona("moderator", "20 400 100", "moderator", "moderator", "Moderator 1"),
     Persona("moderator2", "20 400 200", "moderator", "moderator", "Moderator 2 (appeals)"),
+    Persona("admin", "20 400 300", "admin", "moderator", "Admin (settings, roles, AI models)"),
     Persona("chic_owner", "98 100 200", "user", "store", "Chic store (honest, Instagram)"),
     Persona("mode_owner", "97 300 400", "user", "store", "Mode Sfax (Facebook)"),
     Persona("newshop_owner", "95 222 333", "user", "store", "New shop (waiting verification)"),
@@ -59,6 +60,7 @@ DEMO_EMAIL_DOMAIN = "demo.trustlink.test"
 NICKNAMES: dict[str, str] = {
     "moderator": "sana.team",
     "moderator2": "hedi.team",
+    "admin": "nour.team",
     "newshop_owner": "new.shop",
     "buyer_problem": "rami.b",
     "colisexpress_rep": "colisexpress.rep",

@@ -196,6 +196,18 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   fees in Ma boutique › Livraison › Zones (same fields and saving as `/setup`).
 - Still open: 68 (no buyer line on the board), the moderator screens (draw first).
 
+## Slice 10 — the moderator pages (2026-10-07; choices taken, change any of them)
+- No moderator drawing: built in the look of "Ma boutique" (frame, colour groups, density). A drawing can still come.
+- Desktop first; the phone version later.
+- Left for the backend (the pages show what the API gives): several texts come in English from the API (AI check
+  details, a model version's note, the brief's timeline and plain reading, claim type / outcome / evidence kind
+  descriptions): a code + values would let the pages word them in fr / ar / en. The prediction log masks a date as a
+  phone number ("[phone]"). A comment its author deleted has the same status as one a moderator removed. The ticket
+  audit stores the note "first answer" in English. A review photo has no "waiting since" date (the page shows when the
+  review was written). There is no list of staff members to give a ticket to.
+- Demo data still missing for a few paths: a deleted account (to free its number), a ticket about a reported message
+  of a conversation, a screenshot with an AI "name" box.
+
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
    ("Words written during the build, not in the drawings") for sections 1, 2 and 3: please read them once.

@@ -236,10 +236,8 @@ export function groupByRating<T extends { rating_id: string }>(
   return out;
 }
 
-/** "01a1146f…" — the head of an id, for display next to its copy button. */
-export function shortId(id: string, n = 8): string {
-  return id.length > n ? `${id.slice(0, n)}…` : id;
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /* ---------- decisions ---------- */
 

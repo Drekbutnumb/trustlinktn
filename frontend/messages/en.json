@@ -1370,7 +1370,9 @@
       "storeUnverified": "Store to verify",
       "settings": "Settings",
       "moderator": "Contact a moderator",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "staffModerator": "Moderator account",
+      "staffAdmin": "Admin account"
     },
     "tabs": {
       "label": "Navigation",
@@ -1706,7 +1708,7 @@
         "evidence": "Evidence to mask",
         "tickets": "Tickets",
         "market": "Marché",
-        "reviews": "Review photos",
+        "reviews": "Reviews",
         "stores": "Stores",
         "appeals": "Appeals",
         "users": "Accounts",
@@ -1736,8 +1738,8 @@
           "text": "Reported products and comments, products of sensitive categories to check."
         },
         "reviews": {
-          "title": "Review photos.",
-          "text": "Show a buyer's photo once its masking is checked, or hide it with a reason."
+          "title": "Reviews.",
+          "text": "Buyers' photos to show once their masking is checked or to hide with a reason, reported reviews to decide."
         },
         "stores": {
           "title": "Stores.",

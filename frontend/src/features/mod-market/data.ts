@@ -212,10 +212,8 @@ export function caseKey(target: string, id: string): string {
   return `${target}:${id}`;
 }
 
-/** The first block of a UUID, enough to tell two cases apart on screen. */
-export function shortId(id: string): string {
-  return id.split("-")[0] ?? id;
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 function fold(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

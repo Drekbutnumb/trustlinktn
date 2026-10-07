@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Avatar, Chip, Icon } from "@/components/ui";
 import { Link } from "@/i18n";
+import { shortId } from "@/lib/ids";
 import { postHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -217,7 +218,7 @@ function Media({ media }: { media: ModItem["content"]["media"] }) {
                 </a>
               ) : null}
               <span className="font-mono text-[10px] text-faint" title={m.id}>
-                {m.id.slice(0, 8)} · {m.width && m.height ? `${m.width}×${m.height}` : m.mime}
+                {shortId(m.id)} · {m.width && m.height ? `${m.width}×${m.height}` : m.mime}
               </span>
             </div>
           </li>

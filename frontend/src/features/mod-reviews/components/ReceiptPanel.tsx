@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Chip, Icon, KeyValue, KeyValueList, Mono, Spinner } from "@/components/ui";
 import { Link } from "@/i18n";
+import { shortId } from "@/lib/ids";
 import { moderationHref } from "@/lib/routes";
 
 import type { EvidenceReview } from "../api";
@@ -122,7 +123,7 @@ function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void 
                 className="font-mono text-[12px] font-bold text-text"
                 data-testid="receipt-evidence-link"
               >
-                {ev.id.slice(0, 8)}… ›
+                {shortId(ev.id)} ›
               </Link>
             }
           />
@@ -175,7 +176,7 @@ function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void 
                   className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line bg-panel2 px-2 text-[12px] font-bold text-text no-underline hover:border-line-hi"
                 >
                   <Icon name="image" size={12} className="text-muted" />
-                  <Mono>{s.evidence_id.slice(0, 8)}</Mono>
+                  <Mono>{shortId(s.evidence_id)}</Mono>
                   <span className="font-normal text-muted">
                     {t("receipt.distance", { d: s.distance })}
                   </span>

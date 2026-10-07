@@ -238,7 +238,7 @@ describe("counts", () => {
     expect(sumOf(null)).toBe(0);
   });
   it("shortens an id to eight characters", () => {
-    expect(shortId("01a1146f-cb85-78ab-ad4b-77882a28597a")).toBe("01a1146f");
+    expect(shortId("01a1146f-cb85-78ab-ad4b-77882a28597a")).toBe("2a28597a");
   });
   it("names a platform, and leaves an unknown one to the page", () => {
     expect(platformName("tiktok")).toBe("TikTok");

@@ -165,6 +165,16 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-10-07 — slice 10 (the moderator pages) done.** No drawing: built in the look of "Ma boutique" at the user's
+request. `/moderation` with twelve sections in `src/features/mod-*` (overview, claims, evidence, appeals, tickets,
+accounts, communities, Marché, reviews, stores, AI, system), every staff route of the API reachable; the frame
+`ModerationFrame`; demo data in every queue (`app/demo/moderation.py`) and an `admin` persona. Also the night's
+backend: fewer SQL statements per route (settings read once per session, batched parties / reply times / photo
+matches; budget test), indexes (migration 0043), the AI reasoning brief with its rules fallback, name boxes on OCR
+words. Built by helper agents (11 builders, then 11 finishers, one area each), shared parts by the lead. Choices and
+what the backend still owes: `docs/open-questions.md` "Slice 10". **Next:** the phone versions, the backend notes of
+slice 10.
+
 **2026-10-07 — section 9c (what the drawings show and the build had left out) done, waiting for the user's
 checkpoint.** Contract: `docs/contracts/section-9c-drawn-gaps.md`. Schema by the lead (migrations 0041: product delivery
 terms, view totals, parcel photo, order channels; 0042: reviews as drawn + the evidence kind `conversation_record`),

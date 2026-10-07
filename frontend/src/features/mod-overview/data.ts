@@ -723,7 +723,5 @@ export const LAST_24H = [
   { key: "comments_24h", icon: "chat" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 
-/** Short form of an id (its first 8 characters), as the pages show it. */
-export function shortId(id: string): string {
-  return id.replace(/-/g, "").slice(0, 8);
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";

@@ -1370,7 +1370,9 @@
       "storeUnverified": "Boutique à vérifier",
       "settings": "Paramètres",
       "moderator": "Contacter un modérateur",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "staffModerator": "Compte modérateur",
+      "staffAdmin": "Compte administrateur"
     },
     "tabs": {
       "label": "Navigation",
@@ -1706,7 +1708,7 @@
         "evidence": "Preuves à masquer",
         "tickets": "Tickets",
         "market": "Marché",
-        "reviews": "Photos d'avis",
+        "reviews": "Avis",
         "stores": "Boutiques",
         "appeals": "Recours",
         "users": "Comptes",
@@ -1736,8 +1738,8 @@
           "text": "Produits et commentaires signalés, produits des catégories sensibles à vérifier."
         },
         "reviews": {
-          "title": "Photos d'avis.",
-          "text": "Montrer une photo d'acheteur une fois le masquage vérifié, ou la cacher avec une raison."
+          "title": "Avis.",
+          "text": "Photos d'acheteurs à montrer une fois le masquage vérifié ou à cacher avec une raison, avis signalés à décider."
         },
         "stores": {
           "title": "Boutiques.",

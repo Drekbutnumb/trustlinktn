@@ -375,10 +375,8 @@ export const AGE_CLASS: Record<AgeLevel, string> = {
   red: "text-red-text",
 };
 
-/** An id as shown in a list: its first 8 characters (the whole id is copied). */
-export function shortId(id: string): string {
-  return id.replace(/-/g, "").slice(0, 8);
-}
+/** The short form of an id (one rule for every staff page). */
+export { shortId } from "@/lib/ids";
 
 /** The search inside the loaded list (the API has no text filter here). */
 export function matches(query: string, ...fields: (string | null | undefined)[]): boolean {

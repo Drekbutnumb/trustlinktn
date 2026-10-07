@@ -228,7 +228,7 @@ describe("shortcuts", () => {
 
 describe("display helpers", () => {
   it("shortens ids and writes a store as one line", () => {
-    expect(shortId("01a1146f-c863-75f1")).toBe("01a1146f…");
+    expect(shortId("01a1146f-c863-75f1")).toBe("c86375f1");
     expect(shortId("abc")).toBe("abc");
     expect(storeLine(rating().store)).toBe("@chic.store.demo");
     expect(storeLine({ handle: null, url: "https://www.example.tn/shop/" })).toBe(

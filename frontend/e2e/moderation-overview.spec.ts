@@ -7,14 +7,9 @@
  * nothing: nothing is changed here, so the tests can run again and beside other specs. Words are
  * the app's French messages.
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
-  API_ORIGIN,
   demo,
   expect,
   expectNoLabels,
@@ -57,92 +52,9 @@ const STAFF_TILES = (Object.keys(TILES) as TileId[]).filter(
   (id) => id !== "claims_evidence_requested",
 );
 
-/** The administrator of the demo seed (`--admin-phone`): no persona, signed in by SMS code. */
-const ADMIN_PHONE = "+21620000999";
-
-async function newestCode(request: APIRequestContext, phone: string): Promise<string | null> {
-  const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
-  const items = (await res.json()) as { to: string; text: string; channel: string }[];
-  const sms = items.find((m) => m.channel === "sms" && m.to === phone);
-  return sms?.text.match(/\b(\d{6})\b/)?.[1] ?? null;
-}
-
-/**
- * The administrator's web session of the last run (its cookies, in the machine's temp folder):
- * SMS codes are few per number (3 per 10 minutes, shared with other specs), so a run reuses the
- * session of the one before while it is still valid.
- */
-const ADMIN_SESSION = join(tmpdir(), "trustlinktn-e2e-admin-session.json");
-
-function roleOf(accessToken: string): string | null {
-  try {
-    const payload = accessToken.split(".")[1] ?? "";
-    return (
-      (JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { role?: string }).role ??
-      null
-    );
-  } catch {
-    return null;
-  }
-}
-
-async function reuseAdminSession(page: Page): Promise<boolean> {
-  let cookies: Parameters<ReturnType<Page["context"]>["addCookies"]>[0];
-  try {
-    cookies = JSON.parse(readFileSync(ADMIN_SESSION, "utf8")) as typeof cookies;
-  } catch {
-    return false;
-  }
-  await page.context().addCookies(cookies);
-  const res = await page.context().request.post("/api/v1/auth/refresh", {
-    headers: { "X-Client-Type": "web" },
-  });
-  const token = res.ok() ? ((await res.json()) as { access_token: string }).access_token : "";
-  if (roleOf(token) === "admin") return true;
-  await page.context().clearCookies();
-  return false;
-}
-
-/** Keeps the administrator's session for the next run (the page rotated its refresh cookie). */
-async function keepAdminSession(page: Page): Promise<void> {
-  writeFileSync(ADMIN_SESSION, JSON.stringify(await page.context().cookies()));
-}
-
-/**
- * Signs the page in as the seed's administrator: the last run's session when it is still valid,
- * else a real SMS code read from the dev inbox. Other specs may ask a code for the same number at
- * the same time: only the newest code is valid, so a refused code is read again. Skips when the
- * number is rate-limited or has no account.
- */
-async function signInAsAdmin(page: Page, request: APIRequestContext): Promise<void> {
-  const hint = () =>
-    page.addInitScript(() => {
-      if (window.sessionStorage.getItem("e2e-session-marker") === "1") return;
-      window.sessionStorage.setItem("e2e-session-marker", "1");
-      window.localStorage.setItem("tl_session_hint", "1");
-    });
-  if (await reuseAdminSession(page)) {
-    await hint();
-    return;
-  }
-  const sent = await request.post(`${API_ORIGIN}/api/v1/auth/otp/request`, {
-    data: { phone: ADMIN_PHONE },
-  });
-  test.skip(sent.status() === 429, "the admin number's SMS codes are rate-limited right now");
-  expect(sent.status(), await sent.text()).toBe(202);
-  let status = 0;
-  for (let i = 0; i < 3 && status !== 200; i += 1) {
-    const code = await newestCode(request, ADMIN_PHONE);
-    expect(code, "an SMS code for the admin number").toBeTruthy();
-    const res = await page.context().request.post("/api/v1/auth/otp/verify", {
-      data: { phone: ADMIN_PHONE, code },
-      headers: { "X-Client-Type": "web" },
-    });
-    status = res.status();
-    test.skip(status === 404, "the seed has no administrator (seed with --admin-phone)");
-  }
-  expect(status, "signed in as the administrator").toBe(200);
-  await hint();
+/** The administrator persona of the demo seed (dev login-as "admin"). */
+async function signInAsAdmin(page: Page): Promise<void> {
+  await signInAs(page, "admin");
 }
 
 /** The number a tile shows ("12", or "200+" for a full page). */
@@ -339,7 +251,7 @@ test("Chiffres for an administrator: the platform's numbers and the chart by day
   request,
 }) => {
   await requireDevTools(request);
-  await signInAsAdmin(page, request);
+  await signInAsAdmin(page);
   const statsAnswer = page.waitForResponse(
     (r) => r.url().includes("/api/v1/admin/stats") && !r.url().includes("timeseries"),
   );
@@ -387,7 +299,6 @@ test("Chiffres for an administrator: the platform's numbers and the chart by day
   await expect(totals).not.toContainText("Unknown");
   await expect(totals).not.toContainText("_");
   await expectNoLabels(page);
-  await keepAdminSession(page);
 });
 
 test("a queue that fails says so alone; the others still load", async ({ page, request }) => {

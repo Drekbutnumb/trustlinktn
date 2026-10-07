@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { Chip, Icon, KeyValue, KeyValueList, Skeleton } from "@/components/ui";
 import { Link } from "@/i18n";
+import { shortId } from "@/lib/ids";
 import { moderationHref, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -119,7 +120,7 @@ export function AiBlock({ item }: { item: ModItem }) {
                   <li key={j} className="flex flex-wrap items-center gap-1.5">
                     {m.mediaId ? (
                       <span className="font-mono text-[11px] text-text" title={m.mediaId}>
-                        {t("photo", { id: m.mediaId.slice(0, 8) })}
+                        {t("photo", { id: shortId(m.mediaId) })}
                       </span>
                     ) : null}
                     <span>

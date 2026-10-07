@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Button, Chip, Icon, KeyValue, KeyValueList } from "@/components/ui";
 import { Link } from "@/i18n";
+import { shortId } from "@/lib/ids";
 import { moderationHref, scanReportHref } from "@/lib/routes";
 
 import type { RatingToCheck } from "../api";
@@ -190,7 +191,7 @@ export function RatingCase({
                     href={moderationHref("users", r.rater_user_id)}
                     className="font-mono text-[12px] font-bold text-text"
                   >
-                    {r.rater_user_id.slice(0, 8)}…
+                    {shortId(r.rater_user_id)}
                   </Link>
                 }
               />

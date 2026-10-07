@@ -257,7 +257,9 @@ export function GlossaryPart({
             </PickHint>
           ) : (
             <TermForm
-              key={current?.term ?? id ?? NEW}
+              // a word opened by its link loads after the form: a new key when it arrives, so the form
+              // starts from the word (not from the empty new-word state); a new word keeps one key
+              key={current ? `term:${current.term}` : id && id !== NEW ? `id:${id}` : NEW}
               term={current}
               categories={categoryChips(g?.by_category ?? {})}
               presetCategory={category}

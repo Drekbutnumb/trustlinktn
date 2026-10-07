@@ -191,7 +191,7 @@ describe("the queue", () => {
 describe("helpers", () => {
   it("case keys and short ids", () => {
     expect(caseKey("pcomment", "01a1-22")).toBe("pcomment:01a1-22");
-    expect(shortId("01a1146f-adc1-7c28-80a5-71241f0abbf2")).toBe("01a1146f");
+    expect(shortId("01a1146f-adc1-7c28-80a5-71241f0abbf2")).toBe("1f0abbf2");
   });
   it("filters ignore accents and case", () => {
     expect(matches("creme", ["Crème visage"])).toBe(true);

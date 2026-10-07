@@ -49,7 +49,16 @@ export function AppFrame({ children }: { children: ReactNode }) {
       isSignedIn && me
         ? {
             nickname: me.nickname ? `@${me.nickname}` : (me.display_name ?? me.phone),
-            kind: !isStore ? "buyer" : me.verified_store ? "storeVerified" : "storeUnverified",
+            kind:
+              me.role === "admin"
+                ? "staffAdmin"
+                : me.role === "moderator"
+                  ? "staffModerator"
+                  : !isStore
+                    ? "buyer"
+                    : me.verified_store
+                      ? "storeVerified"
+                      : "storeUnverified",
             staff: me.role === "moderator" || me.role === "admin",
           }
         : null;

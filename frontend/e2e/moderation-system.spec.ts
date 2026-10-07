@@ -16,20 +16,9 @@
  * an interrupted run is put back first. Sign-in codes are limited (3 per 10 min per number): when
  * the code is refused for that reason, the admin tests are skipped with the reason.
  */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-
-import type {
-  APIRequestContext,
-  Browser,
-  BrowserContext,
-  BrowserContextOptions,
-  Page,
-} from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import {
-  API_ORIGIN,
   demo,
   expect,
   expectNoLabels,
@@ -40,8 +29,6 @@ import {
 
 const PHONE_SKIP = "moderator pages: desktop first, phone version later";
 
-/** The demo seed's administrator (`uv run python -m app.demo.seed --admin-phone`). */
-const ADMIN_DIGITS = "20000999";
 /** The one setting the tests change (and put back). */
 const SETTING = "ai_assistant_history_turns";
 const SESSION_HINT_KEY = "tl_session_hint";
@@ -95,58 +82,6 @@ test("a moderator reads the lists and the carriers, one line on the admin parts"
 
 /* ---- as the administrator (one sign-in, one page for every test) ---- */
 
-/** The newest SMS code sent to `digits` after `since` (dev inbox). */
-async function codeSentAfter(
-  request: APIRequestContext,
-  digits: string,
-  since: number,
-): Promise<string> {
-  for (let i = 0; i < 40; i += 1) {
-    let items: { to: string; text: string; channel: string; at: string }[] = [];
-    try {
-      items = (await (
-        await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`)
-      ).json()) as typeof items;
-    } catch {
-      // a dropped connection on a busy machine: try again
-    }
-    const sms = items.find(
-      (m) =>
-        m.channel === "sms" && m.to.endsWith(digits) && new Date(m.at).getTime() >= since - 5_000,
-    );
-    const code = sms?.text.match(/\b(\d{6})\b/)?.[1];
-    if (code) return code;
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`no new SMS code for +216${digits} in the dev inbox`);
-}
-
-/** Where the administrator's session is kept between runs (a code is needed only the first time). */
-const ADMIN_STATE = path.join(os.tmpdir(), "trustlink-e2e-admin-state.json");
-
-/** A context with the session kept by the last run, when there is one. */
-async function adminContext(browser: Browser, options: BrowserContextOptions) {
-  if (fs.existsSync(ADMIN_STATE)) {
-    try {
-      return await browser.newContext({ ...options, storageState: ADMIN_STATE });
-    } catch {
-      // an unreadable file: start without it
-    }
-  }
-  return browser.newContext(options);
-}
-
-/** Is the context signed in as an administrator (refreshes its session cookie)? */
-async function isAdmin(request: APIRequestContext): Promise<boolean> {
-  const res = await request.post("/api/v1/auth/refresh", { headers: { "X-Client-Type": "web" } });
-  if (!res.ok()) return false;
-  const { access_token } = (await res.json()) as { access_token: string };
-  const me = await request.get("/api/v1/me", {
-    headers: { Authorization: `Bearer ${access_token}` },
-  });
-  return me.ok() && ((await me.json()) as { role?: string }).role === "admin";
-}
-
 test.describe.serial("as the administrator", () => {
   let context: BrowserContext;
   let page: Page;
@@ -159,38 +94,20 @@ test.describe.serial("as the administrator", () => {
       locale: testInfo.project.use.locale,
       viewport: testInfo.project.use.viewport,
     };
-    context = await adminContext(browser, options);
-    if (!(await isAdmin(context.request))) {
-      const request = context.request;
-      const since = Date.now();
-      const asked = await request.post("/api/v1/auth/otp/request", {
-        data: { phone: ADMIN_DIGITS },
-        headers: { "X-Client-Type": "web" },
-      });
-      test.skip(
-        asked.status() === 429,
-        "the administrator's sign-in codes are used up for now (3 per 10 min): run again later",
-      );
-      expect(asked.status(), await asked.text()).toBe(202);
-      const verified = await request.post("/api/v1/auth/otp/verify", {
-        data: { phone: ADMIN_DIGITS, code: await codeSentAfter(request, ADMIN_DIGITS, since) },
-        headers: { "X-Client-Type": "web" },
-      });
-      expect(verified.status(), await verified.text()).toBe(200);
-      test.skip(
-        !(await isAdmin(request)),
-        `+216${ADMIN_DIGITS} is not an administrator (seed --admin-phone)`,
-      );
-    }
+    context = await browser.newContext(options);
+    // the administrator persona of the demo seed (dev login-as "admin")
+    const signed = await context.request.post("/api/v1/dev/login-as", {
+      data: { key: "admin" },
+      headers: { "X-Client-Type": "web" },
+    });
+    expect(signed.status(), await signed.text()).toBe(200);
     await context.addInitScript((key) => window.localStorage.setItem(key, "1"), SESSION_HINT_KEY);
     page = await context.newPage();
   });
 
   test.afterAll(async () => {
     if (!context) return;
-    // keep the session (its refresh cookie rotates) for the next run, then close
     await page?.close();
-    await context.storageState({ path: ADMIN_STATE }).catch(() => undefined);
     await context.close();
   });
 
