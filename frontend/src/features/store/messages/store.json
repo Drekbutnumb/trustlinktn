@@ -202,8 +202,7 @@
         "number": {
           "k": "Numéro professionnel",
           "sub": "Le numéro de la boutique, confirmé par SMS.",
-          "show": "Afficher le numéro",
-          "logged": "Le numéro professionnel de la boutique. Chaque affichage est enregistré."
+          "show": "Afficher le numéro"
         }
       },
       "display": {
@@ -442,8 +441,7 @@
         "number": {
           "k": "الرقم المهني",
           "sub": "رقم المتجر، مؤكد عبر SMS.",
-          "show": "إظهار الرقم",
-          "logged": "الرقم المهني للمتجر. كل عرض مُسجَّل."
+          "show": "إظهار الرقم"
         }
       },
       "display": {
@@ -682,8 +680,7 @@
         "number": {
           "k": "Business number",
           "sub": "The store's number, confirmed by SMS.",
-          "show": "Show the number",
-          "logged": "The store's business number. Each display is logged."
+          "show": "Show the number"
         }
       },
       "display": {

@@ -5448,8 +5448,7 @@
       "number": {
         "k": "Business number",
         "sub": "The store's number, confirmed by SMS.",
-        "show": "Show the number",
-        "logged": "The store's business number. Each display is logged."
+        "show": "Show the number"
       }
     },
     "display": {

@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { follow, storePage, unfollow, type StorePage } from "../api";
+import { follow, storePage, unfollow, type StorePage, showBusinessPhone } from "../api";
 import { TABS, type Tab } from "../data";
 import { label } from "../rules";
 import { DisplayPanel } from "./DisplayPanel";
@@ -294,6 +294,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                     {plat(str(a.platform), "name")} ✓
                   </a>
                 ))}
+                {!str(p.business_phone) && !isOwner ? <NumberChip slug={str(p.slug)} /> : null}
               </div>
             </div>
             <div className="flex flex-col items-end gap-3 pt-14 max-[820px]:items-start max-[820px]:pt-1.5">
@@ -431,5 +432,39 @@ function Chip({ icon, children }: { icon: "storefront" | "tag"; children: React.
       <Icon name={icon} size={12} />
       {children}
     </span>
+  );
+}
+
+/** "Afficher le numéro" among the chips (drawing store-desktop): the store's business number on a
+ * click, logged and rate-limited; never a person's number. Nothing shows when it has none. */
+function NumberChip({ slug }: { slug: string }) {
+  const t = useTranslations("store.side.number");
+  const [phone, setPhone] = useState<string | null | "none">(null);
+  if (phone === "none") return null;
+  return phone ? (
+    <a
+      href={`tel:${phone.replace(/\s+/g, "")}`}
+      className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line px-2.5 font-mono text-[12px] font-bold text-text no-underline"
+      dir="ltr"
+      data-testid="store-business-phone"
+    >
+      <Icon name="phone" size={12} />
+      {phone}
+    </a>
+  ) : (
+    <button
+      type="button"
+      onClick={() =>
+        void showBusinessPhone(slug).then(
+          (out) => setPhone(out.phone),
+          () => setPhone("none"),
+        )
+      }
+      className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line bg-transparent px-2.5 text-[12px] font-bold text-text"
+      data-testid="store-show-phone"
+    >
+      <Icon name="phone" size={12} />
+      {t("show")}
+    </button>
   );
 }

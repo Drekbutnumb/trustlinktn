@@ -5448,8 +5448,7 @@
       "number": {
         "k": "Numéro professionnel",
         "sub": "Le numéro de la boutique, confirmé par SMS.",
-        "show": "Afficher le numéro",
-        "logged": "Le numéro professionnel de la boutique. Chaque affichage est enregistré."
+        "show": "Afficher le numéro"
       }
     },
     "display": {
