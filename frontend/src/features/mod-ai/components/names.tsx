@@ -4,16 +4,24 @@ import { useTranslations } from "next-intl";
 
 import { Mono } from "@/components/ui";
 
-import { alertKindLook, MODEL_NAMES, TASKS, TERM_CATEGORIES } from "../data";
+import {
+  alertKindLook,
+  answerSummary,
+  labelWordsGroup,
+  MODEL_NAMES,
+  TASKS,
+  TERM_CATEGORIES,
+} from "../data";
 
 /** A task in words when it has some (TASKS), else its code. */
 export function TaskName({ task, withCode }: { task: string; withCode?: boolean }) {
   const t = useTranslations("modAi.tasks");
   const known = (TASKS as readonly string[]).includes(task);
   if (!known) return <Mono className="text-[12.5px]">{task}</Mono>;
+  const key = task as (typeof TASKS)[number];
   return (
     <>
-      {t(task as "claim_type")}
+      {t(key)}
       {withCode ? <Mono className="ms-1.5 text-[11px] font-normal text-faint">{task}</Mono> : null}
     </>
   );
@@ -37,9 +45,28 @@ export function useModelText() {
       : (apiText ?? "");
 }
 
+/** The one-line summary of an answer without a class (the brief, the name masks), else null. */
+export function useAnswerSummary() {
+  const t = useTranslations("modAi.predictions.summary");
+  return (task: string, output: Record<string, unknown>): string | null => {
+    const s = answerSummary(task, output);
+    if (!s) return null;
+    return s.key === "brief" ? t("brief", s.values) : t("masks", s.values);
+  };
+}
+
+/** A class in words (MODEL_LABELS: the models' classes, the codes other tasks answer), else null. */
+export function useLabelWords() {
+  const t = useTranslations("modAi.labels");
+  return (model: string, label: string): string | null => {
+    const group = labelWordsGroup(model, label);
+    return group ? t(`${group}.${label}` as never) : null;
+  };
+}
+
 /**
- * A model's class: a claim type in the app's words (claimTypes), else the code. The code always
- * stays visible in mono (it is what the model answered).
+ * A model's class in words when it has some, else the code. The code always stays visible in mono
+ * (it is what the model answered).
  */
 export function LabelName({
   model,
@@ -50,9 +77,7 @@ export function LabelName({
   label: string;
   className?: string;
 }) {
-  const types = useTranslations("claimTypes");
-  const words =
-    model.startsWith("claim_type") && types.has(label as "other") ? types(label as "other") : null;
+  const words = useLabelWords()(model, label);
   return (
     <span className={className}>
       {words ? <span className="me-1.5">{words}</span> : null}
@@ -71,10 +96,10 @@ export function useKindTitle() {
 /** A glossary category in words (TERM_CATEGORIES), else its code. */
 export function useCategoryName() {
   const t = useTranslations("modAi.glossary.categories");
-  return (code: string | null | undefined) =>
-    !code
-      ? t("none")
-      : (TERM_CATEGORIES as readonly string[]).includes(code)
-        ? t(code as "payment")
-        : code;
+  return (code: string | null | undefined) => {
+    if (!code) return t("none");
+    if (!(TERM_CATEGORIES as readonly string[]).includes(code)) return code;
+    const key = code as (typeof TERM_CATEGORIES)[number];
+    return t(key);
+  };
 }

@@ -21,7 +21,7 @@
       },
       "errors": {
         "generic": "La demande n'a pas abouti.",
-        "already_dispatched": "Cette tâche est déjà partie vers le worker.",
+        "already_dispatched": "Cette tâche est déjà partie vers le service de fond.",
         "invalid_setting": "Cette valeur n'a pas la forme attendue par ce réglage.",
         "invalid_required_evidence": "Un groupe de preuves est vide ou contient un type inconnu.",
         "invalid_carrier": "Ce transporteur n'existe pas.",
@@ -67,7 +67,7 @@
           "ai": "IA",
           "other": "Autres"
         },
-        "search": "Chercher une clé (ex. min photos)",
+        "search": "Chercher une clé",
         "changedOnly": "Changés",
         "empty": "Aucun réglage ne correspond.",
         "emptyText": "Essayez un autre mot ou retirez un filtre.",
@@ -198,6 +198,17 @@
         "save": "Enregistrer",
         "undo": "Annuler les changements",
         "facts": { "category": "catégorie", "set_by": "posée par", "applies_to": "pour" },
+        "categories": {
+          "resolved": "résolue",
+          "contested": "contestée",
+          "dismissed": "écartée",
+          "unanswered": "sans réponse"
+        },
+        "setBy": {
+          "both_parties": "les deux parties",
+          "moderator": "un modérateur",
+          "system": "le système"
+        },
         "outcomeHint": "Un fait, jamais « gagné » ou « perdu » (ex. « Résolu : remboursé »).",
         "strikeOn": "le déclarant reçoit un avertissement quand une réclamation finit ainsi.",
         "strikeOff": "aucun avertissement.",
@@ -264,7 +275,7 @@
         "status": { "failing": "En échec", "waiting": "En attente", "sent": "Envoyée" },
         "created": "créée",
         "createdAt": "Créée",
-        "dispatchedAt": "Envoyée au worker",
+        "dispatchedAt": "Envoyée au traitement",
         "notYet": "pas encore",
         "attempts": "Essais",
         "lastError": "Dernière erreur",
@@ -272,8 +283,8 @@
         "payload": "Contenu",
         "historyK": "Relances dans le journal",
         "retry": "Relancer",
-        "retryHint": "La tâche repart vers la file ; le worker la reprend.",
-        "sentHint": "Déjà envoyée au worker : rien à relancer.",
+        "retryHint": "La tâche repart vers la file ; le service de fond la reprend.",
+        "sentHint": "Déjà envoyée au service de fond : rien à relancer.",
         "retried": "Tâche {type} relancée",
         "states": {
           "failing": "En échec",
@@ -295,6 +306,7 @@
         "pick": "Choisissez une tâche : son erreur, son contenu, la relancer."
       },
       "audit": {
+        "accountOf": "{role, select, admin {Administrateur} moderator {Modérateur} other {Compte}} {id}",
         "none": "Rien dans le journal.",
         "system": "la plateforme",
         "one": "Ligne du journal",
@@ -430,7 +442,7 @@
           "ai": "الذكاء الاصطناعي",
           "other": "أخرى"
         },
-        "search": "ابحث عن مفتاح (مثلاً min photos)",
+        "search": "ابحث عن مفتاح",
         "changedOnly": "المعدَّلة",
         "empty": "لا يوجد إعداد مطابق.",
         "emptyText": "جرّب كلمة أخرى أو أزل مرشّحًا.",
@@ -561,6 +573,13 @@
         "save": "حفظ",
         "undo": "إلغاء التغييرات",
         "facts": { "category": "الفئة", "set_by": "يحددها", "applies_to": "تخص" },
+        "categories": {
+          "resolved": "محلولة",
+          "contested": "متنازع عليها",
+          "dismissed": "مرفوضة",
+          "unanswered": "بلا ردّ"
+        },
+        "setBy": { "both_parties": "الطرفان", "moderator": "مشرف", "system": "النظام" },
         "outcomeHint": "واقعة، وليست «ربحًا» أو «خسارة» أبدًا (مثلاً «حُلّت: استرداد المبلغ»).",
         "strikeOn": "يتلقى المُبلِّغ إنذارًا حين تنتهي مطالبة بهذه النتيجة.",
         "strikeOff": "لا إنذار.",
@@ -627,7 +646,7 @@
         "status": { "failing": "فاشلة", "waiting": "في الانتظار", "sent": "مُرسلة" },
         "created": "أُنشئت",
         "createdAt": "أُنشئت",
-        "dispatchedAt": "أُرسلت إلى العامل",
+        "dispatchedAt": "أُرسلت للمعالجة",
         "notYet": "ليس بعد",
         "attempts": "المحاولات",
         "lastError": "آخر خطأ",
@@ -658,6 +677,7 @@
         "pick": "اختر مهمة: خطؤها ومحتواها وإعادة تشغيلها."
       },
       "audit": {
+        "accountOf": "{role, select, admin {مسؤول} moderator {مشرف} other {حساب}} {id}",
         "none": "لا شيء في السجل.",
         "system": "المنصة",
         "one": "سطر من السجل",
@@ -793,7 +813,7 @@
           "ai": "AI",
           "other": "Other"
         },
-        "search": "Search a key (e.g. min photos)",
+        "search": "Search a key",
         "changedOnly": "Changed",
         "empty": "No setting matches.",
         "emptyText": "Try another word or remove a filter.",
@@ -924,6 +944,17 @@
         "save": "Save",
         "undo": "Undo changes",
         "facts": { "category": "category", "set_by": "set by", "applies_to": "for" },
+        "categories": {
+          "resolved": "resolved",
+          "contested": "contested",
+          "dismissed": "dismissed",
+          "unanswered": "unanswered"
+        },
+        "setBy": {
+          "both_parties": "both parties",
+          "moderator": "a moderator",
+          "system": "the system"
+        },
         "outcomeHint": "A fact, never “won” or “lost” (e.g. “Resolved: refunded”).",
         "strikeOn": "the claimant gets a strike when a claim ends this way.",
         "strikeOff": "no strike.",
@@ -990,7 +1021,7 @@
         "status": { "failing": "Failing", "waiting": "Waiting", "sent": "Sent" },
         "created": "created",
         "createdAt": "Created",
-        "dispatchedAt": "Sent to the worker",
+        "dispatchedAt": "Sent for processing",
         "notYet": "not yet",
         "attempts": "Attempts",
         "lastError": "Last error",
@@ -1021,6 +1052,7 @@
         "pick": "Pick a job: its error, its payload, retry it."
       },
       "audit": {
+        "accountOf": "{role, select, admin {Administrator} moderator {Moderator} other {Account}} {id}",
         "none": "Nothing in the log.",
         "system": "the platform",
         "one": "Log line",

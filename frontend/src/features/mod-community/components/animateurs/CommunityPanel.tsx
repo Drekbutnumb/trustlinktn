@@ -152,7 +152,7 @@ export function CommunityPanel({
           </Chip>
           <span className="font-mono text-[12px] text-muted">{c.slug}</span>
           <span className="flex-1" />
-          <CopyId id={c.id} />
+          <CopyId id={c.id} labelled />
         </div>
         {c.description ? (
           <p className="m-0 mt-1.5 max-w-[70ch] text-[13.5px] leading-normal text-muted">

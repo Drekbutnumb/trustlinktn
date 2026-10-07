@@ -156,6 +156,17 @@ export const SOURCE_LOOK: Record<Source, { color: string }> = {
   rules: { color: "var(--step-amber)" },
 };
 
+/** The AI routes' own error codes (`modAi.common.apiCodes.<code>`); others say "failed". */
+export const AI_ERROR_CODES = [
+  "not_enough_data",
+  "model_not_found",
+  "model_version_not_found",
+  "invalid_label",
+  "invalid_text",
+  "invalid_term",
+  "already_resolved",
+] as const;
+
 /** Tasks with their own words (`modAi.tasks.<code>`); any other task shows its code. */
 export const TASKS = [
   "claim_type",
@@ -186,6 +197,123 @@ export const TASKS = [
   "fast_track",
   "outcome",
   "sanction",
+] as const;
+
+/**
+ * Classes with their own words (`modAi.labels.<group>.<code>`): the internal models' classes and
+ * the codes other tasks answer with. Any other class shows its code only.
+ */
+export const MODEL_LABELS = {
+  claim_type: [
+    "cod_not_remitted",
+    "delivery_bad_behavior",
+    "delivery_delay",
+    "different_product",
+    "extra_fees_demanded",
+    "fake_delivery_attempt",
+    "fake_listing",
+    "no_communication",
+    "paid_not_received",
+    "parcel_damaged",
+    "parcel_lost",
+    "parcel_tampered",
+    "preorder_not_delivered",
+    "refused_on_delivery",
+    "return_lost",
+    "return_manipulation",
+    "wrong_variant",
+  ],
+  accusation: ["accusation", "insult", "neutral"],
+  help_intent: [
+    "account",
+    "ai_role",
+    "appeal",
+    "buying_tips",
+    "check_phone",
+    "check_store",
+    "claim_process",
+    "communities",
+    "delete_claim",
+    "delivery",
+    "evidence",
+    "file_claim",
+    "greeting",
+    "my_status",
+    "order_book",
+    "original_photos",
+    "outcomes",
+    "privacy",
+    "ratings",
+    "reply_claim",
+    "report_buyer",
+    "resolve_agreement",
+    "thanks",
+    "tiers",
+    "trust_card",
+    "under_final_review",
+    "verify_store",
+  ],
+  label_hint: ["label_words", "none"],
+  community_photo: ["photo_seen_elsewhere"],
+} as const;
+export type LabelGroup = keyof typeof MODEL_LABELS;
+
+/** Whose words a task's or a model's class uses (`claim_type_prefill` → the claim types). */
+export function labelGroupOf(task: string): LabelGroup | null {
+  if (task.startsWith("claim_type")) return "claim_type";
+  if (task.startsWith("accusation")) return "accusation";
+  if (task === "help_intent") return "help_intent";
+  if (task === "label_hint") return "label_hint";
+  if (task === "community_photo") return "community_photo";
+  return null;
+}
+
+/** The group whose words name this class, or null when the class has none (its code shows). */
+export function labelWordsGroup(task: string, label: string): LabelGroup | null {
+  const group = labelGroupOf(task);
+  return group && (MODEL_LABELS[group] as readonly string[]).includes(label) ? group : null;
+}
+
+/**
+ * A one-line summary of an answer that has no class: the moderator brief (differences, missing,
+ * questions) and the name masks (areas over files). Null for anything else.
+ */
+export function answerSummary(
+  task: string,
+  output: Record<string, unknown> | null | undefined,
+):
+  | { key: "brief"; values: { d: number; m: number; q: number } }
+  | { key: "masks"; values: { boxes: number; files: number } }
+  | null {
+  if (!output) return null;
+  const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  if (task === "claim_brief" && ("missing" in output || "questions" in output))
+    return {
+      key: "brief",
+      values: {
+        d: count(output.differences),
+        m: count(output.missing),
+        q: count(output.questions),
+      },
+    };
+  if (task === "name_masks" && "boxes" in output)
+    return { key: "masks", values: { boxes: num(output.boxes), files: num(output.files) } };
+  return null;
+}
+
+/** Facts of an output with their own words (`modAi.predictions.facts.<key>`). */
+export const FACT_KEYS = [
+  "missing",
+  "questions",
+  "differences",
+  "boxes",
+  "files",
+  "per_file",
+  "matches",
+  "code",
+  "model",
+  "evidence_pending",
 ] as const;
 
 /** The internal models (`modAi.models.<name>`); a model the API adds later shows its own title. */

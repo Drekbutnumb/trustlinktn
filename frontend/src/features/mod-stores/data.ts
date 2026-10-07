@@ -123,6 +123,9 @@ export const RESULT_TONE: Record<string, "green" | "warn" | "neutral"> = {
 
 export const METHODS = ["screenshot", "bio_code", "email"] as const;
 
+/** `target.type` of a staff case: what a score is about (words: `tiers.targetTypes.*`). */
+export const TARGET_TYPES = ["profile", "store", "phone", "carrier", "delivery_agent"] as const;
+
 /** Error codes this page has its own words for (`errors.<code>`); the app's `errors.codes` first. */
 export const ERROR_CODES = [
   "challenge_closed",

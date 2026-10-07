@@ -7244,7 +7244,6 @@
         "text": "Les captures envoyées par les boutiques arrivent ici, la plus ancienne d'abord."
       },
       "noMatch": "Aucune vérification ne correspond.",
-      "pick": "Choisissez une vérification dans la liste.",
       "gone": "Cette vérification n'est plus dans la file : elle a été décidée ou a expiré.",
       "row": {
         "expires": "expire {when}",
@@ -7326,12 +7325,10 @@
         "text": "Quand une cible atteint « Corroborés », elle attend ici la confirmation d'un modérateur. Le public voit le niveau précédent jusque-là."
       },
       "noMatch": "Aucun niveau ne correspond.",
-      "pick": "Choisissez un niveau dans la liste.",
       "gone": "Ce niveau n'attend plus de confirmation.",
       "internal": "Score interne : jamais affiché au public",
       "row": {
-        "group": "groupe",
-        "computed": "calculé"
+        "group": "groupe"
       },
       "case": {
         "title": "Niveau à confirmer",
@@ -7386,6 +7383,13 @@
         "go": "Voir le score",
         "invalid": "Un identifiant de réclamation (UUID).",
         "clear": "Fermer le résultat"
+      },
+      "targetTypes": {
+        "profile": "Page de boutique",
+        "store": "Boutique",
+        "phone": "Numéro de téléphone",
+        "carrier": "Société de livraison",
+        "delivery_agent": "Livreur"
       }
     },
     "snapshots": {
@@ -7449,7 +7453,8 @@
       "copied": "Identifiant copié",
       "copyFailed": "La copie n'a pas marché.",
       "retry": "Réessayer",
-      "shortcuts": "Raccourcis clavier"
+      "shortcuts": "Raccourcis clavier",
+      "idLabel": "Identifiant"
     },
     "errors": {
       "failed": "L'action n'a pas abouti. Réessayez.",
@@ -7699,13 +7704,15 @@
           "registered_original_of": "original enregistré de",
           "seen_earlier_on": "déjà vue sur"
         },
-        "note": "Une information citée par ses preuves, jamais une décision : c'est vous qui décidez."
+        "note": "Une information citée par ses preuves, jamais une décision : c'est vous qui décidez.",
+        "model": "modèle {model}"
       },
       "reports": {
         "title": "Signalements",
         "count": "{n, plural, one {# signalement} other {# signalements}}",
         "decided": "décidé le {at}",
-        "private": "Qui a signalé n'est jamais montré, ici non plus."
+        "private": "Qui a signalé n'est jamais montré, ici non plus.",
+        "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées."
       },
       "author": {
         "title": "Auteur",
@@ -8049,7 +8056,7 @@
       "stars": "{n} / 5",
       "attempts": "{n, plural, =0 {Aucune vérification automatique} one {# vérification automatique} other {# vérifications automatiques}}",
       "appealOn": "Sur {target, select, claim {une réclamation} sanction {une sanction} content {un contenu} rating {un avis} other {{target}}}",
-      "score": "Score interne {score} · côté {side, select, buyer {acheteur} seller {boutique} other {{side}}}"
+      "score": "Score interne {score, number} · côté {side, select, buyer {acheteur} seller {boutique} other {{side}}}"
     },
     "links": {
       "claim": "Réclamation",
@@ -8148,9 +8155,9 @@
     "stats": {
       "k": "La plateforme",
       "users": "Comptes",
-      "newUsers": "Nouveaux (7 j)",
-      "claimsNew": "Réclamations (7 j)",
-      "lookups": "Vérifications (24 h)",
+      "newUsers": "Nouveaux (7 j)",
+      "claimsNew": "Réclamations (7 j)",
+      "lookups": "Vérifications (24 h)",
       "sanctions": "Sanctions actives",
       "suspended": "Comptes suspendus",
       "usersSub": "+{n} en 7 jours",
@@ -8202,6 +8209,23 @@
       "byDirection": "Par sens",
       "closed": "Résultats",
       "unclassified": "Type à préciser"
+    },
+    "platformUnknown": "Non précisée",
+    "lookupKinds": {
+      "store": "Boutiques",
+      "phone": "Numéros"
+    },
+    "deliveryTypes": {
+      "cod_not_remitted": "Paiement à la livraison non reversé",
+      "delivery_bad_behavior": "Comportement du livreur",
+      "delivery_delay": "Livraison très en retard",
+      "extra_fees_demanded": "Frais en plus demandés",
+      "fake_delivery_attempt": "Tentative de livraison non faite",
+      "no_communication": "Aucune réponse du transporteur",
+      "parcel_damaged": "Colis abîmé",
+      "parcel_lost": "Colis perdu",
+      "parcel_tampered": "Colis ouvert ou contenu changé",
+      "return_lost": "Retour jamais rendu"
     }
   },
   "modTickets": {
@@ -8259,7 +8283,8 @@
       "proofs": "{n, plural, one {# preuve} other {# preuves}}",
       "assigned": "pris par @{nickname}",
       "nobody": "personne dessus",
-      "answered": "répondu"
+      "answered": "répondu",
+      "assignedMe": "pris par vous"
     },
     "case": {
       "aria": "Ticket {number}",
@@ -8441,7 +8466,20 @@
         "status": "Statut",
         "reason": "Raison",
         "target": "Vise",
-        "open": "Ouvrir le signalement"
+        "open": "Ouvrir le signalement",
+        "statuses": {
+          "open": "Ouvert",
+          "actioned": "Traité",
+          "dismissed": "Classé"
+        },
+        "reasons": {
+          "accusation": "Accuse quelqu'un",
+          "offensive": "Propos offensants",
+          "personal_info": "Informations personnelles",
+          "scam_ad": "Offre à vérifier",
+          "spam": "Publicité ou spam",
+          "other": "Autre"
+        }
       },
       "timing": {
         "k": "Délais",
@@ -8518,6 +8556,9 @@
       "reason_required": "Écrivez une raison (au moins 3 caractères).",
       "body_invalid": "Le texte est vide ou trop long.",
       "generic": "Ça n'a pas marché. Réessayez."
+    },
+    "systemNotes": {
+      "firstAnswer": "première réponse envoyée à l'auteur"
     }
   },
   "modUsers": {
@@ -8935,7 +8976,8 @@
       "copyFailed": "La copie n'a pas marché",
       "copyId": "Copier l'identifiant {id}",
       "close": "Fermer",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "ref": "réf."
     },
     "parts": {
       "mask": "Masquage",
@@ -9220,6 +9262,18 @@
         "confirmTitle": "Traiter ce fichier à nouveau ?",
         "confirmText": "Le serveur relit le fichier : ses métadonnées, son empreinte et les zones proposées sont recalculées.",
         "done": "Traitement relancé"
+      },
+      "metaKeys": {
+        "format": "Format de l'image",
+        "width": "Largeur (px)",
+        "height": "Hauteur (px)",
+        "hasGps": "Position GPS dans le fichier",
+        "make": "Appareil : marque",
+        "model": "Appareil : modèle",
+        "software": "Logiciel",
+        "dateTime": "Date du fichier",
+        "dateTaken": "Date de prise de vue",
+        "dateDigitized": "Date de numérisation"
       }
     },
     "publish": {
@@ -9465,7 +9519,7 @@
       "none": "sans photo",
       "thumbsAria": "Photos du produit",
       "n": "Photo {n}",
-      "original": "original enregistré de {platform} :",
+      "original": "photo d'origine enregistrée par une boutique {platform} :",
       "seenOn": "déjà vue sur {platform} le {date} :",
       "seenOnUndated": "déjà vue sur {platform} :",
       "checkFlag": "un numéro ou un visage reste visible (relevé automatique)."
@@ -9830,7 +9884,8 @@
       "target": "Cible et auteur",
       "ai": "Vérifications automatiques",
       "score": "Score interne",
-      "notes": "Notes internes"
+      "notes": "Notes internes",
+      "brief": "Synthèse des faits"
     },
     "story": {
       "moreEvidence": "Preuve demandée",
@@ -9911,7 +9966,6 @@
       "version": "Version",
       "notes": "Notes du calcul (texte de l'API)",
       "weight": "poids {n}",
-      "detailTitle": "Détail écrit par l'API",
       "cites": "Preuves citées :",
       "summary": "{passed} passées · {failed} non passées · {open} sans résultat"
     },
@@ -10306,6 +10360,122 @@
         "seller": "côté boutique",
         "buyer": "côté acheteur",
         "delivery": "côté livraison"
+      },
+      "sanctions": {
+        "filing_suspended": "Dépôt de réclamations suspendu",
+        "lookups_suspended": "Recherches suspendues",
+        "account_suspended": "Compte suspendu"
+      }
+    },
+    "brief": {
+      "notice": "Des faits à vérifier, chacun avec les fichiers ou les entrées d'où il vient. Jamais une décision : vous décidez.",
+      "outdated": "Les parties écrites par l'IA externe datent d'avant une nouvelle réponse ou un nouveau fichier : relancez les vérifications pour les mettre à jour.",
+      "generated": "Établi",
+      "aiSummary": "Résumé de l'IA externe",
+      "byAi": "IA",
+      "byAiTitle": "Écrit par l'IA externe, vérifié contre les fichiers cités",
+      "sides": {
+        "claimant": "Ce que dit l'auteur",
+        "respondent": "Ce que dit l'autre partie"
+      },
+      "noAnswer": "L'autre partie n'a pas encore écrit.",
+      "head": {
+        "files": "Ce que montre chaque fichier",
+        "differences": "Différences",
+        "missing": "Ce qui manque",
+        "questions": "Questions possibles"
+      },
+      "shows": "Montre",
+      "doesNotShow": "Ne montre pas",
+      "notes": "À noter",
+      "noDifferences": "Aucune différence relevée entre la réclamation, les parties et les fichiers.",
+      "noMissing": "Rien ne manque d'après les règles.",
+      "questionsHint": "Neutres : à poser seulement si elles aident.",
+      "to": {
+        "claimant": "À l'auteur",
+        "respondent": "À l'autre partie"
+      },
+      "verification": "Vérification de l'IA : {kept, plural, one {# élément gardé} other {# éléments gardés}}, {dropped, plural, =0 {aucun retiré} one {# retiré} other {# retirés}}",
+      "fileCite": "Fichier {n}",
+      "entryCite": "Entrée {n}",
+      "status": {
+        "read": "Texte lu",
+        "no_text": "Aucun texte lu",
+        "pending": "En traitement",
+        "failed": "Non traité",
+        "not_read": "Non lu automatiquement"
+      },
+      "claimFacts": {
+        "incident": "incident le {incident_date}",
+        "amount": "montant {amount}",
+        "platform": "plateforme {platform}",
+        "carrier": "société de livraison {carrier}",
+        "order": "liée à une commande"
+      },
+      "say": {
+        "title": "Titre : « {title} »",
+        "type": "Type : {type} (choisi par : {by})",
+        "type_unknown": "Type : pas encore choisi",
+        "claim_facts": "Faits donnés : {parts}",
+        "storyline": "Une chronologie de {events, plural, one {# événement daté} other {# événements datés}}",
+        "entry": "{date} : {entry_type}, {files, plural, =0 {sans fichier} one {avec # fichier} other {avec # fichiers}}",
+        "text_amounts": "Montants écrits dans ce texte : {amounts}",
+        "text_dates": "Dates écrites dans ce texte : {dates}"
+      },
+      "file": {
+        "text_read": "Texte lu (langue : {language})",
+        "target_seen": "La cible signalée y apparaît",
+        "target_not_seen": "La cible signalée n'y a pas été lue",
+        "amounts": "Montants lus : {amounts}",
+        "claim_amount_seen": "L'un d'eux est le montant de la réclamation ({amount})",
+        "claim_amount_not_seen": "Aucun n'est le montant de la réclamation ({amount})",
+        "no_amount_read": "Aucun montant lu",
+        "dates": "Dates lues : {dates} (la plus proche à {nearest_days, plural, one {# jour} other {# jours}} de l'incident)",
+        "no_date_read": "Aucune date lue",
+        "handles": "Comptes : {handles}",
+        "links": "Liens : {links}",
+        "phones": "{count, plural, one {# numéro de téléphone} other {# numéros de téléphone}} (non affichés ici)",
+        "no_text": "Aucun texte n'a pu y être lu : regardez le fichier",
+        "no_text_expected": "Pas de texte (une photo) : regardez-la",
+        "pending": "Encore en traitement",
+        "failed": "Traitement impossible : ouvrez le fichier vous-même",
+        "not_read": "{media, select, video {Une vidéo} pdf {Un PDF} other {Ce fichier}} n'est pas lu automatiquement : regardez-le",
+        "duplicate_upload": "Le même fichier a aussi été envoyé par un autre compte",
+        "reused": "Déjà utilisé dans la réclamation d'un autre déclarant",
+        "edit_sign": "Un signe de retouche a été relevé"
+      },
+      "list": {
+        "amount_differs": "La réclamation donne {amount} ; les montants lus dans les fichiers sont {read}",
+        "dates_far": "Les dates lues dans les fichiers sont à {nearest_days} jours ou plus de la date de l'incident ({incident_date})",
+        "target_not_found": "La cible signalée n'a pas été trouvée dans le texte lu des fichiers",
+        "respondent_amount": "Les fichiers de l'autre partie montrent {amounts} ; la réclamation donne {amount}",
+        "checks_not_run": "Les vérifications automatiques n'ont pas encore tourné",
+        "type_unknown": "Le type n'est pas choisi : les fichiers qu'il demande ne peuvent pas être vérifiés",
+        "required_kind": "Un fichier d'un de ces genres : {kinds}",
+        "no_amount": "La réclamation ne donne aucun montant",
+        "processing": "{files} : encore en traitement",
+        "no_text": "{files} : aucun texte n'a pu être lu",
+        "failed": "{files} : traitement impossible",
+        "not_read": "{files} : une vidéo ou un PDF, non lu automatiquement",
+        "target_file": "Un fichier où la cible signalée est visible",
+        "no_answer": "Pas encore de réponse de l'autre partie (délai : {deadline})",
+        "no_answer_open": "Pas encore de réponse de l'autre partie",
+        "ask_target": "Pouvez-vous ajouter une capture où la cible signalée (son nom ou son numéro) est visible ?",
+        "ask_kind": "Pouvez-vous ajouter : {kinds} ?",
+        "ask_amount_source": "Quel fichier montre le montant de {amount} ? Les montants lus sont {read}.",
+        "ask_amount": "Combien a été payé, et comment (à la livraison, D17, virement…) ?",
+        "ask_date": "Quand la commande a-t-elle eu lieu ? Les dates lues dans les fichiers sont à {nearest_days} jours ou plus du {incident_date}.",
+        "ask_file_origin": "Le fichier {file} a aussi été utilisé par un autre compte : d'où vient-il ?",
+        "ask_original": "Pouvez-vous envoyer le fichier {file} tel que votre téléphone l'a enregistré (l'original) ?",
+        "ask_clearer": "Pouvez-vous ajouter une capture plus nette du fichier {file} ? Aucun texte n'a pu y être lu.",
+        "ask_rewording": "Pouvez-vous décrire ce qui s'est passé avec des faits seulement, sans mots qui qualifient l'autre partie ?",
+        "ask_agreed_amount": "Quel montant a été convenu pour cette commande ? Vos fichiers montrent {amounts} ; la réclamation donne {amount}."
+      },
+      "languages": {
+        "ar": "arabe",
+        "derja": "derja",
+        "fr": "français",
+        "en": "anglais"
       }
     }
   },
@@ -10330,7 +10500,7 @@
     },
     "errors": {
       "generic": "La demande n'a pas abouti.",
-      "already_dispatched": "Cette tâche est déjà partie vers le worker.",
+      "already_dispatched": "Cette tâche est déjà partie vers le service de fond.",
       "invalid_setting": "Cette valeur n'a pas la forme attendue par ce réglage.",
       "invalid_required_evidence": "Un groupe de preuves est vide ou contient un type inconnu.",
       "invalid_carrier": "Ce transporteur n'existe pas.",
@@ -10376,7 +10546,7 @@
         "ai": "IA",
         "other": "Autres"
       },
-      "search": "Chercher une clé (ex. min photos)",
+      "search": "Chercher une clé",
       "changedOnly": "Changés",
       "empty": "Aucun réglage ne correspond.",
       "emptyText": "Essayez un autre mot ou retirez un filtre.",
@@ -10537,7 +10707,18 @@
       "daysShort": "{n} j",
       "weightShort": "poids {n}",
       "strikeShort": "avertissement",
-      "readOnly": "Lecture seule : les administrateurs changent ces listes."
+      "readOnly": "Lecture seule : les administrateurs changent ces listes.",
+      "categories": {
+        "resolved": "résolue",
+        "contested": "contestée",
+        "dismissed": "écartée",
+        "unanswered": "sans réponse"
+      },
+      "setBy": {
+        "both_parties": "les deux parties",
+        "moderator": "un modérateur",
+        "system": "le système"
+      }
     },
     "carriers": {
       "factsK": "Ce que tout le monde voit",
@@ -10597,7 +10778,7 @@
       },
       "created": "créée",
       "createdAt": "Créée",
-      "dispatchedAt": "Envoyée au worker",
+      "dispatchedAt": "Envoyée au traitement",
       "notYet": "pas encore",
       "attempts": "Essais",
       "lastError": "Dernière erreur",
@@ -10605,8 +10786,8 @@
       "payload": "Contenu",
       "historyK": "Relances dans le journal",
       "retry": "Relancer",
-      "retryHint": "La tâche repart vers la file ; le worker la reprend.",
-      "sentHint": "Déjà envoyée au worker : rien à relancer.",
+      "retryHint": "La tâche repart vers la file ; le service de fond la reprend.",
+      "sentHint": "Déjà envoyée au service de fond : rien à relancer.",
       "retried": "Tâche {type} relancée",
       "states": {
         "failing": "En échec",
@@ -10659,7 +10840,8 @@
       "end": "Début du journal atteint.",
       "moreError": "La suite n'a pas pu être lue.",
       "retry": "Réessayer",
-      "pick": "Choisissez une ligne : qui, quoi, sur quoi, quand, le détail."
+      "pick": "Choisissez une ligne : qui, quoi, sur quoi, quand, le détail.",
+      "accountOf": "{role, select, admin {Administrateur} moderator {Modérateur} other {Compte}} {id}"
     },
     "tools": {
       "whatsapp": {
@@ -11092,7 +11274,23 @@
       "raw": "La réponse brute (JSON, telle que l'API la donne)",
       "try": "Essayer ce texte dans le modèle",
       "checksShort": "{n} sur {all} vérifications réussies",
-      "citesShort": "{n, plural, one {# preuve citée} other {# preuves citées}}"
+      "citesShort": "{n, plural, one {# preuve citée} other {# preuves citées}}",
+      "summary": {
+        "brief": "{d, plural, =0 {Aucun écart} one {# écart} other {# écarts}} · {m, plural, =0 {rien ne manque} one {# manque} other {# manques}} · {q, plural, =0 {aucune question} one {# question} other {# questions}}",
+        "masks": "{boxes, plural, =0 {Aucune zone à masquer} one {# zone à masquer} other {# zones à masquer}} sur {files, plural, one {# fichier} other {# fichiers}}"
+      },
+      "facts": {
+        "missing": "Ce qui manque",
+        "questions": "Questions à poser",
+        "differences": "Écarts relevés",
+        "boxes": "Zones à masquer",
+        "files": "Fichiers lus",
+        "per_file": "Par fichier",
+        "matches": "Correspondances",
+        "code": "Code",
+        "model": "Modèle",
+        "evidence_pending": "Preuves pas encore lues"
+      }
     },
     "watcher": {
       "ran": "Veille lancée : {raised} levées, {updated} mises à jour, {resolved} closes d'elles-mêmes.",
@@ -11119,8 +11317,8 @@
       "resolved": "Alerte traitée : {kind}",
       "resolvedText": "La note est gardée dans son historique.",
       "waitingShort": "{n} en attente",
-      "jobsShort": "{n} tâches de fond",
-      "accountsShort": "{n} comptes",
+      "jobsShort": "{n, plural, one {# tâche de fond} other {# tâches de fond}}",
+      "accountsShort": "{n, plural, one {# compte} other {# comptes}}",
       "severity": {
         "attention": "Attention",
         "info": "Info"
@@ -11398,11 +11596,75 @@
         "evidence_summary": "Résumé des preuves",
         "fast_track": "Voie rapide",
         "outcome": "Issue d'un dossier",
-        "sanction": "Sanction"
+        "sanction": "Sanction",
+        "claim_brief": "Dossier préparé pour le modérateur",
+        "name_masks": "Noms à masquer"
       },
       "noCalls": "Aucun appel",
       "trustedYes": "Oui, pour l'instant",
       "trustedNo": "Non"
+    },
+    "labels": {
+      "claim_type": {
+        "cod_not_remitted": "Paiement à la livraison non reversé",
+        "delivery_bad_behavior": "Comportement brutal ou menaçant",
+        "delivery_delay": "Livraison très en retard",
+        "different_product": "Produit différent",
+        "extra_fees_demanded": "Frais en plus demandés par le livreur",
+        "fake_delivery_attempt": "Marqué refusé ou injoignable sans appel ni passage",
+        "fake_listing": "Photos prises ailleurs",
+        "no_communication": "Le service ne répond jamais",
+        "paid_not_received": "Payé, rien reçu",
+        "parcel_damaged": "Colis abîmé pendant le transport",
+        "parcel_lost": "Colis perdu par la société de livraison",
+        "parcel_tampered": "Colis ouvert ou article échangé",
+        "preorder_not_delivered": "Précommande jamais livrée",
+        "refused_on_delivery": "Colis refusé ou acheteur injoignable",
+        "return_lost": "Retour jamais rendu à la boutique",
+        "return_manipulation": "Retour d'un article différent ou vide",
+        "wrong_variant": "Mauvaise taille, couleur ou modèle"
+      },
+      "accusation": {
+        "accusation": "Étiquette ou accusation au lieu de faits",
+        "insult": "Insulte",
+        "neutral": "Faits, questions, produits"
+      },
+      "help_intent": {
+        "account": "Compte, connexion, code SMS",
+        "ai_role": "Ce que fait l'IA",
+        "appeal": "Faire appel d'une décision",
+        "buying_tips": "Conseils pour acheter",
+        "check_phone": "Vérifier un numéro",
+        "check_store": "Vérifier une boutique",
+        "claim_process": "Après le dépôt, les états",
+        "communities": "Communautés",
+        "delete_claim": "Supprimer ou retirer une réclamation",
+        "delivery": "Signaler une livraison",
+        "evidence": "Les preuves à ajouter",
+        "file_claim": "Déposer une réclamation",
+        "greeting": "Bonjour, que peux-tu faire",
+        "my_status": "Mes réclamations et mes délais",
+        "order_book": "Carnet de commandes des boutiques",
+        "original_photos": "Photos originales",
+        "outcomes": "Comment un dossier se termine",
+        "privacy": "Qui voit mes données",
+        "ratings": "Noter une boutique",
+        "reply_claim": "Répondre à une réclamation",
+        "report_buyer": "Signaler ou vérifier un acheteur",
+        "resolve_agreement": "Régler à l'amiable",
+        "thanks": "Merci, au revoir",
+        "tiers": "Le sens des résultats",
+        "trust_card": "Carte de confiance",
+        "under_final_review": "Revue finale",
+        "verify_store": "Vérifier ma boutique"
+      },
+      "label_hint": {
+        "label_words": "Mots d'étiquette repérés",
+        "none": "Aucun mot d'étiquette"
+      },
+      "community_photo": {
+        "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+      }
     }
   },
   "modAppeals": {
@@ -11467,7 +11729,6 @@
       "reason": "Raison écrite",
       "noReason": "Aucune raison écrite.",
       "claim": {
-        "title": "Réclamation",
         "outcome": "Issue",
         "status": "État",
         "direction": "Sens",
@@ -11487,8 +11748,7 @@
         "starts": "Depuis",
         "ends": "Jusqu'au",
         "lifted": "Levée le",
-        "noEnd": "Sans date de fin",
-        "account": "Le compte sanctionné"
+        "noEnd": "Sans date de fin"
       }
     },
     "roles": {

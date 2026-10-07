@@ -32,10 +32,14 @@ export const AGE_CLASS: Record<AgeLevel, string> = {
   late: "text-red-text",
 };
 
-/** "01a1146f-861a-…" -> "01a1146f": enough to tell two cases apart, the copy button gives the rest. */
+/**
+ * "01a1146f-…-4c2e9b7d5a10" -> "7d5a10…": the END of the id. The API's ids are time-ordered
+ * (UUIDv7): ids made the same day share their start, only the end tells two cases apart. The copy
+ * button gives the whole id.
+ */
 export function shortId(id: string | null | undefined, size = 8): string {
   if (!id) return "";
-  return id.replace(/-/g, "").slice(0, size);
+  return id.replace(/-/g, "").slice(-size);
 }
 
 /**

@@ -157,7 +157,7 @@ export function Stage({
                   className="pointer-events-none absolute rounded-bar border-2 border-dashed"
                   style={{ ...place(m), borderColor: REPORTER_COLOR }}
                 >
-                  <span className="absolute bottom-full left-0 mb-0.5 rounded-xs bg-pop px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-text">
+                  <span className="absolute right-0 bottom-full mb-0.5 rounded-xs bg-pop px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-text">
                     {t("masks.tag")}
                   </span>
                 </span>

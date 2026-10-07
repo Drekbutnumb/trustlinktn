@@ -8,7 +8,7 @@ import { useReference } from "@/lib/api";
 import { listOf, LISTS } from "../../data";
 import { ErrorLine, FilterChip, ListSkeleton } from "../common";
 import { useQueryState } from "../hooks";
-import { useAppLabel } from "./parts";
+import { useAppLabel, useOutcomeFact } from "./parts";
 
 /**
  * Listes for a moderator: the active rows the platform uses today, read from the public reference
@@ -20,6 +20,7 @@ export function ReadOnlyLists() {
   const list = listOf(q.get("list"));
   const ref = useReference();
   const typeLabel = useAppLabel("claimTypes");
+  const factWords = useOutcomeFact();
   const kindLabel = useAppLabel("evidenceKinds");
   const outcomeLabel = useAppLabel("outcomes");
   const data = ref.data;
@@ -55,8 +56,14 @@ export function ReadOnlyLists() {
               ? data.claim_types.map((c) => (
                   <li key={c.code} className="flex flex-col gap-1 px-4 py-3">
                     <span className="flex flex-wrap items-center gap-2">
-                      <strong className="text-[13.5px]">{typeLabel(c.code) ?? c.code}</strong>
-                      <Mono className="text-[11px] text-faint">{c.code}</Mono>
+                      {typeLabel(c.code) ? (
+                        <>
+                          <strong className="text-[13.5px]">{typeLabel(c.code)}</strong>
+                          <Mono className="text-[11px] text-faint">{c.code}</Mono>
+                        </>
+                      ) : (
+                        <Mono className="text-[13px] font-bold text-text">{c.code}</Mono>
+                      )}
                       <span className="flex-1" />
                       <Chip variant="neutral">
                         {t(`directions.${c.direction}` as "directions.either")}
@@ -90,7 +97,8 @@ export function ReadOnlyLists() {
                         <span className="text-[12.5px] text-muted">{o.description}</span>
                       </span>
                       <Mono className="text-[11px] text-faint">
-                        {o.code} · {o.category} · {o.set_by} · {o.applies_to}
+                        {factWords("category", o.category)} · {factWords("set_by", o.set_by)} ·{" "}
+                        {factWords("applies_to", o.applies_to)}
                       </Mono>
                     </li>
                   ))

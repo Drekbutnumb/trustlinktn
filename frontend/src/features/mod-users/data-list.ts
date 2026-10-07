@@ -169,9 +169,10 @@ export function isUuid(text: string): boolean {
   return UUID.test(text.trim());
 }
 
-/** The first block of an id, enough to tell two apart on screen (the copy button gives it whole). */
+/** The last block of an id, enough to tell two apart on screen (ids are UUIDv7: their first block is
+ * the time, the same for accounts made the same minute; the copy button gives it whole). */
 export function shortId(id: string): string {
-  return id.slice(0, 8);
+  return id.slice(-8);
 }
 
 /** Two letters for the avatar (the nickname's first letters, or the id's). */

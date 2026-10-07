@@ -77,9 +77,13 @@ export function OwnershipCase({
         href={item.store.url}
         target="_blank"
         rel="noreferrer noopener"
-        className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted no-underline hover:text-text"
+        className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted no-underline hover:text-text"
+        data-testid="ownership-open-store"
       >
-        <Icon name="link" size={13} />
+        <span className="inline-flex items-center gap-1.5 font-bold text-text">
+          <Icon name="link" size={13} />
+          {t("ownership.case.openStore")}
+        </span>
         <Mono className="text-[12px] [overflow-wrap:anywhere]">{item.store.url}</Mono>
       </a>
     </>

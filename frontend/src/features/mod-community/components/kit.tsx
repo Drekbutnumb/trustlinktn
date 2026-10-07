@@ -76,11 +76,21 @@ export function FilterChips<T extends string>({
   );
 }
 
-/** An id: short in mono, the whole id copied by the button. */
-export function CopyId({ id, className }: { id: string; className?: string }) {
+/** An id: short in mono, the whole id copied by the button. `labelled` says "Identifiant" before
+ * it (a header; inside a facts list the row already names it). */
+export function CopyId({
+  id,
+  className,
+  labelled = false,
+}: {
+  id: string;
+  className?: string;
+  labelled?: boolean;
+}) {
   const t = useTranslations("modCommunity.kit");
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
+      {labelled ? <span className="text-[11.5px] text-faint">{t("idLabel")}</span> : null}
       <Mono className="text-[11px] text-muted" title={id}>
         {shortId(id)}
       </Mono>

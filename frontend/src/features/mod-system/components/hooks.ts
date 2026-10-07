@@ -1,13 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { usePathname, useRouter } from "@/i18n";
 import { ApiError, toApiError } from "@/lib/api";
 
 import { getAdminUser } from "../api";
-import { isTypingTarget } from "../data";
+import { isTypingTarget, shortId } from "../data";
 
 export type LoadStatus = "loading" | "ready" | "error";
 
@@ -137,13 +138,14 @@ export function useNow(): number {
 }
 
 // The names of the people in the log, asked once per account for the whole page.
-const names = new Map<string, Promise<string | null>>();
+type Who = { name: string | null; role: string };
+const names = new Map<string, Promise<Who | null>>();
 
-function nameOf(id: string): Promise<string | null> {
+function nameOf(id: string): Promise<Who | null> {
   let p = names.get(id);
   if (!p) {
     p = getAdminUser(id).then(
-      (u) => u.display_name ?? null,
+      (u) => ({ name: u.display_name ?? null, role: u.role }),
       () => null,
     );
     names.set(id, p);
@@ -151,23 +153,32 @@ function nameOf(id: string): Promise<string | null> {
   return p;
 }
 
-/** The display names of some accounts (staff mostly), id -> name; missing while they load. */
+/**
+ * The names of some accounts (staff mostly), id -> name; an account without a public name reads
+ * as its role and the start of its id ("Administrateur 01a116f3"). Missing while they load.
+ */
 export function useAccountNames(
   ids: readonly (string | null | undefined)[],
 ): Record<string, string> {
-  const [found, setFound] = useState<Record<string, string>>({});
+  const t = useTranslations("modSystem.audit");
+  const [found, setFound] = useState<Record<string, Who>>({});
   const wanted = [...new Set(ids.filter((x): x is string => !!x))].sort().join(",");
   useEffect(() => {
     if (!wanted) return;
     let live = true;
     for (const id of wanted.split(",")) {
-      void nameOf(id).then((n) => {
-        if (live && n) setFound((f) => (f[id] === n ? f : { ...f, [id]: n }));
+      void nameOf(id).then((who) => {
+        if (live && who) setFound((f) => (f[id] === who ? f : { ...f, [id]: who }));
       });
     }
     return () => {
       live = false;
     };
   }, [wanted]);
-  return found;
+  return Object.fromEntries(
+    Object.entries(found).map(([id, who]) => [
+      id,
+      who.name ?? t("accountOf", { role: who.role, id: shortId(id) }),
+    ]),
+  );
 }

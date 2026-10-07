@@ -22,6 +22,7 @@ export function TicketRow({
   current,
   cursor,
   now,
+  meId,
   onOpen,
 }: {
   row: Row;
@@ -31,6 +32,8 @@ export function TicketRow({
   current: boolean;
   cursor: boolean;
   now: number;
+  /** The signed-in moderator: a ticket they took says "pris par vous". */
+  meId: string | null;
   onOpen: () => void;
 }) {
   const t = useTranslations("modTickets.row");
@@ -60,8 +63,8 @@ export function TicketRow({
           current ? "inset-y-0" : "inset-y-3 opacity-70",
         )}
       />
-      <span className="flex items-center gap-2">
-        <Mono className="text-[13px] font-bold">{row.number}</Mono>
+      <span className="flex min-w-0 items-center gap-2">
+        <Mono className="shrink-0 text-[13px] font-bold whitespace-nowrap">{row.number}</Mono>
         <StatusChip name={nameIn(row.status_name, locale)} open={open} />
         {row.overdue ? (
           <span className="font-mono text-[9.5px] font-bold tracking-[0.08em] text-red-text uppercase">
@@ -102,13 +105,15 @@ export function TicketRow({
         ) : null}
         <span className="flex-1" />
         <span className={cn("truncate", row.assigned_to ? "text-muted" : undefined)}>
-          {row.assigned_to
-            ? t("assigned", { nickname: row.assigned_to.nickname })
-            : open
-              ? t("nobody")
-              : row.first_answer_at
-                ? t("answered")
-                : null}
+          {row.assigned_to && row.assigned_to.user_id === meId
+            ? t("assignedMe")
+            : row.assigned_to
+              ? t("assigned", { nickname: row.assigned_to.nickname })
+              : open
+                ? t("nobody")
+                : row.first_answer_at
+                  ? t("answered")
+                  : null}
         </span>
       </span>
     </button>

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
-import { Button, Chip, EmptyState, Icon, Skeleton } from "@/components/ui";
+import { Button, Chip, EmptyState, Icon, Mono, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { QueueItem } from "../api";
@@ -60,10 +60,15 @@ export function QueueList({
 }) {
   const t = useTranslations("modEvidence.queue");
   const listRef = useRef<HTMLUListElement>(null);
+  // the cursor's row stays in view inside the list (never scrolls the page itself)
   useEffect(() => {
-    listRef.current
-      ?.querySelector('[data-cursor="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>('[data-cursor="true"]');
+    if (!list || !row) return;
+    const box = list.getBoundingClientRect();
+    const at = row.getBoundingClientRect();
+    if (at.top < box.top) list.scrollTop -= box.top - at.top;
+    else if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
   }, [cursor]);
   const oldest = items?.[0]?.evidence.uploaded_at ?? null;
   const full = items !== null && items.length >= limit && limit < QUEUE_LIMITS.at(-1)!;
@@ -225,7 +230,7 @@ function Row({
         data-cursor={cursor ? "true" : undefined}
         onClick={onOpen}
         className={cn(
-          "relative grid w-full grid-cols-[36px_minmax(0,1fr)_auto] gap-x-3 border-0 border-b border-line2 px-3.5 py-3 text-start text-text",
+          "relative grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-x-3 border-0 border-b border-line2 px-3.5 py-3 text-start text-text",
           current ? "bg-panel2" : "bg-transparent hover:bg-panel2/60",
         )}
         data-testid="evidence-row"
@@ -240,38 +245,34 @@ function Row({
             )}
           />
         ) : null}
-        <span className="grid size-9 place-items-center rounded-tile border border-line bg-panel2 text-muted">
+        <span className="row-span-3 grid size-9 place-items-center rounded-tile border border-line bg-panel2 text-muted">
           <Icon name={FAMILY_ICON[family]} size={16} />
         </span>
-        <span className="min-w-0">
-          <strong className="block truncate text-[13.5px]">{kind}</strong>
-          <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-            {t(`roles.${item.entry_role}` as "roles.claimant")} ·{" "}
-            {t(`entryTypes.${item.entry_type}` as "entryTypes.opening")}
-          </span>
-          <span className="mt-1.5 flex flex-wrap gap-1">
-            {item.suggested_boxes > 0 ? (
-              <Chip variant="warn">{t("queue.toDecide", { n: item.suggested_boxes })}</Chip>
-            ) : null}
-            {ev.processing_status !== "done" ? (
-              <Chip variant={PROCESSING_CHIP[ev.processing_status] ?? "neutral"}>
-                {t(`processing.${ev.processing_status}` as "processing.pending")}
-              </Chip>
-            ) : null}
-            {ev.reused_elsewhere ? <Chip variant="accent">{t("queue.reused")}</Chip> : null}
-            {ev.video?.duration_label ? (
-              <Chip variant="neutral">{ev.video.duration_label}</Chip>
-            ) : null}
-            <Chip variant="neutral">
-              {t(`claimStatus.${item.claim_status}` as "claimStatus.submitted")}
-            </Chip>
-          </span>
+        <strong className="min-w-0 truncate text-[13.5px] leading-snug">{kind}</strong>
+        <Since at={ev.uploaded_at} aged />
+        <span className="col-span-2 mt-0.5 block min-w-0 truncate text-[12px] text-muted">
+          {t(`roles.${item.entry_role}` as "roles.claimant")} ·{" "}
+          {t(`entryTypes.${item.entry_type}` as "entryTypes.opening")}
         </span>
-        <span className="flex flex-col items-end gap-1">
-          <Since at={ev.uploaded_at} aged />
-          <span dir="ltr" className="font-mono text-[10.5px] text-faint">
-            {shortId(ev.id)}
-          </span>
+        <span className="mt-1.5 flex min-w-0 flex-wrap gap-1">
+          {item.suggested_boxes > 0 ? (
+            <Chip variant="warn">{t("queue.toDecide", { n: item.suggested_boxes })}</Chip>
+          ) : null}
+          {ev.processing_status !== "done" ? (
+            <Chip variant={PROCESSING_CHIP[ev.processing_status] ?? "neutral"}>
+              {t(`processing.${ev.processing_status}` as "processing.pending")}
+            </Chip>
+          ) : null}
+          {ev.reused_elsewhere ? <Chip variant="accent">{t("queue.reused")}</Chip> : null}
+          {ev.video?.duration_label ? (
+            <Chip variant="neutral">{ev.video.duration_label}</Chip>
+          ) : null}
+          <Chip variant="neutral">
+            {t(`claimStatus.${item.claim_status}` as "claimStatus.submitted")}
+          </Chip>
+        </span>
+        <span className="mt-1.5 self-end text-[10.5px] whitespace-nowrap text-faint">
+          {t("common.ref")} <Mono>{shortId(ev.id)}</Mono>
         </span>
       </button>
     </li>

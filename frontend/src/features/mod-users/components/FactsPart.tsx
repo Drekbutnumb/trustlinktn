@@ -10,6 +10,7 @@ import { moderationHref } from "@/lib/routes";
 import {
   claimRows,
   isKnownClaimStatus,
+  shortId,
   storeLapsed,
   storeLinks,
   type Account,
@@ -99,7 +100,7 @@ export function FactsPart({
                   className="flex items-center gap-2 rounded-md border border-line bg-panel2 px-3 py-2 text-[13px] font-bold text-text no-underline hover:border-line-hi"
                 >
                   <Icon name="scale" size={14} className="text-(--tint)" />
-                  {t("appealOf", { id: sanctionId.slice(0, 8) })}
+                  {t("appealOf", { id: shortId(sanctionId) })}
                   <span className="flex-1" />
                   <Icon name="chevronRight" size={14} className="rtl:rotate-180" />
                 </Link>

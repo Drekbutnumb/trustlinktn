@@ -60,7 +60,7 @@ export function ProductPreview({
       }
     >
       {!loaded ? (
-        <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]" aria-hidden>
+        <div className="grid gap-4 @md:grid-cols-[200px_minmax(0,1fr)]" aria-hidden>
           <Skeleton className="aspect-square rounded-tile" />
           <div className="flex flex-col gap-2.5">
             <Skeleton className="h-9 w-2/3" />
@@ -90,7 +90,7 @@ function Body({ product }: { product: MarketProduct }) {
   const history = product.price_history;
   const price = formatDinars(product.promo_price ?? product.price, locale);
   return (
-    <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid gap-4 @md:grid-cols-[200px_minmax(0,1fr)]">
       <PhotoGallery photos={product.photos} seed={product.id} category={product.category_code} />
       <div className="flex min-w-0 flex-col gap-3">
         <StoreCard

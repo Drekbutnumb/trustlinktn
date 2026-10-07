@@ -113,7 +113,8 @@ export const DECISIONS: readonly DecisionDef[] = [
     id: "takeDown",
     key: "x",
     icon: "close",
-    variant: "primary",
+    // beside "Approuver" the bar keeps one red button; the window's confirm stays red (irreversible)
+    variant: "secondary",
     reason: "required",
     minReason: 3,
     maxReason: 1000,

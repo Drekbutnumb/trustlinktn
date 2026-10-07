@@ -34,7 +34,10 @@ export function CaseHead({
   const ev = review.evidence;
   const family = familyOf(ev.mime);
   return (
-    <header className="flex flex-col gap-2.5 border-b border-line2 px-4 py-3.5" data-testid="evidence-head">
+    <header
+      className="flex flex-col gap-2.5 border-b border-line2 px-4 py-3.5"
+      data-testid="evidence-head"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -65,10 +68,24 @@ export function CaseHead({
         </span>
       </div>
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
-        <span dir="ltr" className="font-mono text-[11.5px]">
-          {ev.mime} · {size(ev.size_bytes)}
-          {review.width && review.height ? ` · ${review.width}×${review.height}` : ""}
-          {ev.video?.duration_label ? ` · ${ev.video.duration_label}` : ""}
+        <span className="inline-flex flex-wrap items-center gap-x-2 font-mono text-[11.5px]">
+          <bdi dir="ltr">{ev.mime}</bdi>
+          <span aria-hidden>·</span>
+          <span>{size(ev.size_bytes)}</span>
+          {review.width && review.height ? (
+            <>
+              <span aria-hidden>·</span>
+              <bdi dir="ltr">
+                {review.width}×{review.height}
+              </bdi>
+            </>
+          ) : null}
+          {ev.video?.duration_label ? (
+            <>
+              <span aria-hidden>·</span>
+              <bdi dir="ltr">{ev.video.duration_label}</bdi>
+            </>
+          ) : null}
         </span>
         <span aria-hidden>·</span>
         <span className="inline-flex items-center gap-1">

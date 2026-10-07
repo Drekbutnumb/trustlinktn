@@ -10,10 +10,13 @@ import {
   CLAIM_STATUSES,
   DAY_RANGES,
   type DayRange,
+  DELIVERY_TYPES,
   DIRECTIONS,
   known,
   LAST_24H,
+  LOOKUP_KINDS,
   OUTCOME_CATEGORIES,
+  platformName,
   ROLES,
   sectionHref,
   sortedCounts,
@@ -164,7 +167,7 @@ function Platform({ s }: { s: Stats }) {
           title={t("stats.lookups24")}
           rows={sortedCounts(s.lookups_24h).map(([c, n]) => ({
             key: c,
-            label: c.replace(/_/g, " "),
+            label: known(LOOKUP_KINDS, c) ? t(`lookupKinds.${c}`) : c.replace(/_/g, " "),
             n,
           }))}
           color="var(--step-blue)"
@@ -237,7 +240,9 @@ function Totals({ ts }: { ts: Timeseries }) {
                 ? t("totals.unclassified")
                 : types.has(c as never)
                   ? types(c as never)
-                  : c,
+                  : known(DELIVERY_TYPES, c)
+                    ? t(`deliveryTypes.${c}`)
+                    : c.replace(/_/g, " "),
             n,
           }))}
           empty={t("stats.none")}
@@ -247,7 +252,7 @@ function Totals({ ts }: { ts: Timeseries }) {
           title={t("totals.byPlatform")}
           rows={sortedCounts(ts.totals.by_platform).map(([c, n]) => ({
             key: c,
-            label: c.charAt(0).toUpperCase() + c.slice(1),
+            label: platformName(c) ?? t("platformUnknown"),
             n,
           }))}
           color="var(--step-blue)"

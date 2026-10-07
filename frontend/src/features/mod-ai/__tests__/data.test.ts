@@ -4,7 +4,12 @@ import fr from "../../../../messages/fr.json";
 import {
   activeParam,
   actionOfKey,
+  AI_ERROR_CODES,
   AI_PARTS,
+  answerSummary,
+  FACT_KEYS,
+  labelWordsGroup,
+  MODEL_LABELS,
   ALERT_KINDS,
   alertCounts,
   alertLinks,
@@ -273,6 +278,45 @@ describe("glossary and router", () => {
     expect(engineShares({ local: 0, teacher: 0, rules: 0 }).every((x) => x.share === 0)).toBe(
       true,
     );
+  });
+});
+
+describe("words of classes, answers and facts", () => {
+  it("names every class of the models and the codes other tasks answer", () => {
+    const labels = fr.modAi.labels as Record<string, Record<string, string>>;
+    for (const [group, codes] of Object.entries(MODEL_LABELS))
+      for (const c of codes) expect(labels[group]?.[c], `${group}.${c}`).toBeTruthy();
+    for (const k of FACT_KEYS) expect(fr.modAi.predictions.facts[k]).toBeTruthy();
+    for (const c of AI_ERROR_CODES) expect(fr.modAi.common.apiCodes[c]).toBeTruthy();
+  });
+
+  it("finds whose words a class uses, and none for an unknown class", () => {
+    expect(labelWordsGroup("claim_type_prefill", "wrong_variant")).toBe("claim_type");
+    expect(labelWordsGroup("accusation_flag", "insult")).toBe("accusation");
+    expect(labelWordsGroup("label_hint", "none")).toBe("label_hint");
+    expect(labelWordsGroup("community_photo", "photo_seen_elsewhere")).toBe("community_photo");
+    expect(labelWordsGroup("claim_type", "new_type_later")).toBeNull();
+    expect(labelWordsGroup("translate", "none")).toBeNull();
+  });
+
+  it("sums up the brief and the name masks, nothing else", () => {
+    expect(
+      answerSummary("claim_brief", {
+        missing: ["no_answer"],
+        questions: ["a", "b"],
+        differences: ["amount_differs"],
+      }),
+    ).toEqual({ key: "brief", values: { d: 1, m: 1, q: 2 } });
+    expect(answerSummary("name_masks", { boxes: 3, files: 2, per_file: {} })).toEqual({
+      key: "masks",
+      values: { boxes: 3, files: 2 },
+    });
+    expect(answerSummary("name_masks", { boxes: "x" })).toEqual({
+      key: "masks",
+      values: { boxes: 0, files: 0 },
+    });
+    expect(answerSummary("claim_checks", { checks: [] })).toBeNull();
+    expect(answerSummary("claim_brief", null)).toBeNull();
   });
 });
 

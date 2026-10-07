@@ -55,15 +55,13 @@ export function SnapshotCard({
       data-testid="snapshot-card"
     >
       <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+          {t("snapshot.title")}
+        </span>
         <Led on={tone === "green"} />
         <Chip variant={tone === "green" ? "green" : tone === "warn" ? "warn" : "neutral"} size="md">
           {result ? t(`results.${result}`) : snap.result}
         </Chip>
-        <span className="text-[13px] text-text">
-          {snap.store
-            ? `${words.platform(snap.store.platform)} · @${snap.store.handle ?? snap.store.url}`
-            : t("snapshot.unknownStore")}
-        </span>
         <span className="flex-1" />
         <CopyId id={snap.id} copyLabel={t("copy")} copiedLabel={t("copied")} />
       </div>
@@ -82,6 +80,14 @@ export function SnapshotCard({
         </p>
       ) : null}
       <KeyValueList density="compact">
+        <KeyValue
+          label={t("snapshot.store")}
+          value={
+            snap.store
+              ? `${words.platform(snap.store.platform)} · @${snap.store.handle ?? snap.store.url}`
+              : t("snapshot.unknownStore")
+          }
+        />
         <KeyValue label={t("snapshot.taken")} value={<FullDate at={snap.taken_at} />} />
         <KeyValue
           label={t("snapshot.finalUrl")}
@@ -136,12 +142,23 @@ function Screenshot({ snap, at, onReload }: { snap: Snapshot; at: number; onRelo
   const t = useTranslations("modStores");
   const now = useNow(1000);
   const [broken, setBroken] = useState<string | null>(null);
+  const label = (
+    <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+      {t("snapshot.screenshot")}
+    </span>
+  );
   if (!snap.has_screenshot || !snap.screenshot_url)
-    return <p className="m-0 text-[13px] text-muted">{t("snapshot.noScreenshot")}</p>;
+    return (
+      <div className="flex flex-col gap-1">
+        {label}
+        <p className="m-0 text-[13px] text-muted">{t("snapshot.noScreenshot")}</p>
+      </div>
+    );
   const left = secondsLeft(at, snap.expires_in ?? 300, now);
   const expired = left === 0 || broken === snap.screenshot_url;
   return (
     <figure className="m-0 flex flex-col gap-2">
+      {label}
       <div className="overflow-clip rounded-tile border border-line bg-input">
         {expired ? (
           <p className="m-0 px-3 py-8 text-center text-[13px] text-muted">

@@ -130,7 +130,11 @@ describe("the queue", () => {
   });
 
   it("shortens ids and counts the seconds of a link", () => {
-    expect(shortId("01a1146f-861a-7d43")).toBe("01a1146f");
+    // time-ordered ids share their start: the end tells them apart
+    expect(shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a10")).toBe("9b7d5a10");
+    expect(shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a11")).not.toBe(
+      shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a10"),
+    );
     expect(shortId(null)).toBe("");
     expect(secondsLeft(NOW, 300, NOW + 100_000)).toBe(200);
     expect(secondsLeft(NOW, 300, NOW + 999_000)).toBe(0);

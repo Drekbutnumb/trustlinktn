@@ -12,7 +12,8 @@
         "copied": "Identifiant copié",
         "copyFailed": "La copie n'a pas marché.",
         "retry": "Réessayer",
-        "shortcuts": "Raccourcis clavier"
+        "shortcuts": "Raccourcis clavier",
+        "idLabel": "Identifiant"
       },
       "errors": {
         "failed": "L'action n'a pas abouti. Réessayez.",
@@ -262,13 +263,15 @@
             "registered_original_of": "original enregistré de",
             "seen_earlier_on": "déjà vue sur"
           },
-          "note": "Une information citée par ses preuves, jamais une décision : c'est vous qui décidez."
+          "note": "Une information citée par ses preuves, jamais une décision : c'est vous qui décidez.",
+          "model": "modèle {model}"
         },
         "reports": {
           "title": "Signalements",
           "count": "{n, plural, one {# signalement} other {# signalements}}",
           "decided": "décidé le {at}",
-          "private": "Qui a signalé n'est jamais montré, ici non plus."
+          "private": "Qui a signalé n'est jamais montré, ici non plus.",
+          "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées."
         },
         "author": {
           "title": "Auteur",
@@ -485,7 +488,8 @@
         "copied": "Id copied",
         "copyFailed": "Copying did not work.",
         "retry": "Try again",
-        "shortcuts": "Keyboard shortcuts"
+        "shortcuts": "Keyboard shortcuts",
+        "idLabel": "ID"
       },
       "errors": {
         "failed": "That did not go through. Try again.",
@@ -735,13 +739,15 @@
             "registered_original_of": "registered original of",
             "seen_earlier_on": "seen earlier on"
           },
-          "note": "Information that cites its evidence, never a decision: you decide."
+          "note": "Information that cites its evidence, never a decision: you decide.",
+          "model": "model {model}"
         },
         "reports": {
           "title": "Reports",
           "count": "{n, plural, one {# report} other {# reports}}",
           "decided": "decided {at}",
-          "private": "Who reported is never shown, here either."
+          "private": "Who reported is never shown, here either.",
+          "aiNote": "What the AI noticed is detailed above, with the photos it cites."
         },
         "author": {
           "title": "Author",
@@ -958,7 +964,8 @@
         "copied": "تم نسخ المعرّف",
         "copyFailed": "لم ينجح النسخ.",
         "retry": "إعادة المحاولة",
-        "shortcuts": "اختصارات لوحة المفاتيح"
+        "shortcuts": "اختصارات لوحة المفاتيح",
+        "idLabel": "المعرّف"
       },
       "errors": {
         "failed": "لم يكتمل الإجراء. أعد المحاولة.",
@@ -1208,13 +1215,15 @@
             "registered_original_of": "أصل مسجّل لـ",
             "seen_earlier_on": "شوهدت قبل ذلك على"
           },
-          "note": "معلومة تستند إلى أدلّتها، وليست قرارًا أبدًا: أنت من يقرّر."
+          "note": "معلومة تستند إلى أدلّتها، وليست قرارًا أبدًا: أنت من يقرّر.",
+          "model": "النموذج {model}"
         },
         "reports": {
           "title": "البلاغات",
           "count": "{n, plural, one {بلاغ واحد} other {# بلاغات}}",
           "decided": "بُتّ فيه في {at}",
-          "private": "هويّة المُبلِّغ لا تظهر أبدًا، هنا أيضًا."
+          "private": "هويّة المُبلِّغ لا تظهر أبدًا، هنا أيضًا.",
+          "aiNote": "ما رصده الذكاء الاصطناعي مفصّل أعلاه، مع الصور المذكورة."
         },
         "author": {
           "title": "صاحب المحتوى",

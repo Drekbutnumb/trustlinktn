@@ -10,7 +10,7 @@ import { saveOutcome, type Outcome } from "../../api";
 import { changedFields, LIMITS, OUTCOME_FACTS } from "../../data";
 import { ErrorLine, Switch } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
-import { ActiveChip, DescriptionField, Field, useAppLabel } from "./parts";
+import { ActiveChip, DescriptionField, Field, useAppLabel, useOutcomeFact } from "./parts";
 import { NumberField } from "../settings/fields";
 
 interface OutcomeDraft {
@@ -47,6 +47,7 @@ export function OutcomeEditor({
 }) {
   const t = useTranslations("modSystem.lists");
   const label = useAppLabel("outcomes")(outcome.code);
+  const factWords = useOutcomeFact();
   const before = toDraft(outcome);
   const [d, setD] = useState<OutcomeDraft>(() => before);
   const [round, setRound] = useState(0);
@@ -103,7 +104,7 @@ export function OutcomeEditor({
           <Mono className="text-[12px] text-text">{outcome.code}</Mono>
           {OUTCOME_FACTS.map((f) => (
             <Chip key={f} variant="neutral">
-              {t(`facts.${f}`)} · {outcome[f]}
+              {t(`facts.${f}`)} · {factWords(f, outcome[f])}
             </Chip>
           ))}
         </p>

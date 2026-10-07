@@ -24,6 +24,23 @@ export function isAdmin(role: string | null | undefined): boolean {
   return role === "admin";
 }
 
+/**
+ * API error codes this section words itself (messages/mod-system.json `errors`) when the app has
+ * no words for them in `errors.codes`. Adding one = one item + its words.
+ */
+export const SECTION_ERRORS = [
+  "already_dispatched",
+  "invalid_setting",
+  "invalid_required_evidence",
+  "invalid_carrier",
+  "not_configured",
+] as const;
+export type SectionError = (typeof SECTION_ERRORS)[number];
+
+export function sectionError(code: string): SectionError | null {
+  return (SECTION_ERRORS as readonly string[]).includes(code) ? (code as SectionError) : null;
+}
+
 /* ---- tools ---- */
 
 /** The WhatsApp test: Meta's ready-made template and the languages offered. */
@@ -88,7 +105,10 @@ export function nextAfter(ids: readonly string[], current: string): string | nul
   return ids[i + 1] ?? ids[i - 1] ?? null;
 }
 
-/** The first 8 characters of an id, shown in mono (the copy button copies the whole id). */
+/**
+ * The first 8 characters of a generated id, shown in mono (the copy button copies the whole id).
+ * A readable code (a setting's key, a carrier's code) is shown whole.
+ */
 export function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) : id;
+  return id.length > 8 && /^[0-9a-f-]+$/i.test(id) ? id.slice(0, 8) : id;
 }

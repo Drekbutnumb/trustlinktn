@@ -41,20 +41,44 @@ export const DECIMAL_KEYS: readonly string[] = [
   "score_saturation",
 ];
 
-function numberKind(v: number, key: string): "int" | "float" {
-  return Number.isInteger(v) && !DECIMAL_KEYS.includes(key) ? "int" : "float";
+/** Units that count whole things: a cell of a grid or a table named in one takes whole numbers. */
+const COUNT_UNITS: readonly string[] = [
+  "perDay",
+  "perHour",
+  "perMinute",
+  "perWeek",
+  "days",
+  "hours",
+  "minutes",
+  "seconds",
+  "months",
+  "hourOfDay",
+  "chars",
+  "px",
+];
+
+/**
+ * Whole numbers only? A setting whose default is whole: yes, unless it is in DECIMAL_KEYS. A cell
+ * of a grid or a table (`cell` = its name): only when the name reads in a counted unit (per_day,
+ * days...), since JSON has no int / float difference and the API sends a weight 1.0 back as 1.
+ */
+function numberKind(v: number, key: string, cell?: string): "int" | "float" {
+  if (!Number.isInteger(v) || DECIMAL_KEYS.includes(key)) return "float";
+  if (cell === undefined) return "int";
+  return COUNT_UNITS.includes(unitOf(`_${cell}`) ?? "") ? "int" : "float";
 }
 
-/** The kind of one value of a grid or a table (`key` = the setting's key). */
-export function scalarKind(v: unknown, key = ""): "bool" | "int" | "float" | "text" {
+/** The kind of one value of a grid or a table (`key` = the setting's key, `cell` = its name). */
+export function scalarKind(v: unknown, key = "", cell?: string): "bool" | "int" | "float" | "text" {
   if (typeof v === "boolean") return "bool";
-  if (typeof v === "number") return numberKind(v, key);
+  if (typeof v === "number") return numberKind(v, key, cell);
   return "text";
 }
 
-export function valueKind(defaultValue: unknown, key = ""): ValueKind {
+/** How a value is edited (`cell` = the name of a grid's or a table's cell, for its numbers). */
+export function valueKind(defaultValue: unknown, key = "", cell?: string): ValueKind {
   if (typeof defaultValue === "boolean") return "bool";
-  if (typeof defaultValue === "number") return numberKind(defaultValue, key);
+  if (typeof defaultValue === "number") return numberKind(defaultValue, key, cell);
   if (typeof defaultValue === "string") return "text";
   if (Array.isArray(defaultValue)) {
     if (defaultValue.every((v) => typeof v === "string")) return "words";
@@ -303,11 +327,21 @@ export function compactValue(v: unknown, max = 60): string {
  * Is an edited value ready to send: numbers finite (whole where the default is whole), texts not
  * blank where the default has text, every cell of a grid or a table filled. The API checks again.
  */
-export function validDraft(defaultValue: unknown, value: unknown, key = ""): boolean {
+export function validDraft(
+  defaultValue: unknown,
+  value: unknown,
+  key = "",
+  cell?: string,
+): boolean {
   if (value === undefined) return false;
-  if (typeof value === "number" && typeof defaultValue === "number" && value < 0 && defaultValue >= 0)
+  if (
+    typeof value === "number" &&
+    typeof defaultValue === "number" &&
+    value < 0 &&
+    defaultValue >= 0
+  )
     return false;
-  switch (valueKind(defaultValue, key)) {
+  switch (valueKind(defaultValue, key, cell)) {
     case "bool":
       return typeof value === "boolean";
     case "int":
@@ -335,7 +369,7 @@ export function validDraft(defaultValue: unknown, value: unknown, key = ""): boo
       const d = defaultValue as Record<string, unknown>;
       const sample = Object.values(d)[0];
       return Object.entries(value).every(
-        ([k, v]) => k.trim() !== "" && validDraft(k in d ? d[k] : sample, v, key),
+        ([k, v]) => k.trim() !== "" && validDraft(k in d ? d[k] : sample, v, key, k),
       );
     }
     case "table": {

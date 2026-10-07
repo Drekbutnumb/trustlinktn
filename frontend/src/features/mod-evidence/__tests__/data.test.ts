@@ -173,7 +173,9 @@ describe("files and parts", () => {
   });
 
   it("flattens the metadata into rows", () => {
-    expect(flattenMeta({ width: 640, exif: { Software: "Snapseed 2.21" }, tags: ["a", "b"] })).toEqual([
+    expect(
+      flattenMeta({ width: 640, exif: { Software: "Snapseed 2.21" }, tags: ["a", "b"] }),
+    ).toEqual([
       ["width", "640"],
       ["exif.Software", "Snapseed 2.21"],
       ["tags", "a, b"],
@@ -191,6 +193,9 @@ describe("the zones", () => {
     expect(boxTag({ kind: "other", label: "email" })).toBe("email");
     expect(boxTag({ kind: "face", label: null })).toBe("face");
     expect(boxTag({ kind: "unknown", label: null })).toBe("other");
+    // a person's name proposed from the words (source "ai") and one a moderator drew
+    expect(boxTag({ kind: "name", label: "name" })).toBe("name");
+    expect(boxTag({ kind: "name", label: null })).toBe("name");
   });
 
   it("goes to the next zone to decide in reading order, around the end", () => {

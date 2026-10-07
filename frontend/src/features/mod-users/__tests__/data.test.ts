@@ -305,7 +305,7 @@ describe("list, keys and ids", () => {
     expect(isUuid(ID)).toBe(true);
     expect(isUuid(` ${ID} `)).toBe(true);
     expect(isUuid("01a1146f")).toBe(false);
-    expect(shortId(ID)).toBe("01a1146f");
+    expect(shortId(ID)).toBe("d09b5266");
     expect(initialsOf("chic.shop", ID)).toBe("CS");
     expect(initialsOf("@amira", ID)).toBe("AM");
     expect(initialsOf(null, ID)).toBe("01");

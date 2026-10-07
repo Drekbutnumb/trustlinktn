@@ -149,7 +149,11 @@ export function AdminOnlyLine({ className }: { className?: string }) {
 /** A key hint next to a button label. */
 export function KeyHint({ k }: { k: string }) {
   return (
-    <Kbd className="ms-1 px-1 py-0 text-[10px] uppercase max-sm:hidden" aria-hidden>
+    // in the button's own colour: the faint grey of a Kbd disappears on a red primary button
+    <Kbd
+      className="ms-1 border-current/40 px-1 py-0 text-[10px] text-current uppercase opacity-80 max-sm:hidden"
+      aria-hidden
+    >
       {k}
     </Kbd>
   );

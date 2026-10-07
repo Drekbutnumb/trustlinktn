@@ -340,7 +340,9 @@ export function ReportsPart({
             {t("back")}
           </button>
         ) : null}
-        {!current ? (
+        {!current && wide && list.status !== "ready" && list.items.length === 0 && !error ? (
+          <CaseSkeleton />
+        ) : !current ? (
           list.status === "ready" && rows.length === 0 ? (
             <EmptyState
               size="md"

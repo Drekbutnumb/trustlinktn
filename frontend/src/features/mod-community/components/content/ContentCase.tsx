@@ -99,7 +99,7 @@ export function ContentCase({
       <CheckBlock check={check} />
       <AiBlock item={item} />
       <ReportsBlock item={item} />
-      <div className="grid grid-cols-2 gap-5 max-[1100px]:grid-cols-1">
+      <div className="grid grid-cols-2 gap-5 max-[1500px]:grid-cols-1">
         <AuthorBlock item={item} />
         <HistoryBlock item={item} />
       </div>
@@ -135,7 +135,7 @@ function CaseHead({ item }: { item: ModItem }) {
         </Chip>
       ) : null}
       <span className="flex-1" />
-      <CopyId id={item.target_id} />
+      <CopyId id={item.target_id} labelled />
     </div>
   );
 }

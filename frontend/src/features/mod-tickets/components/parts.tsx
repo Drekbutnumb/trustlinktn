@@ -9,7 +9,15 @@ import { ApiError } from "@/lib/api";
 import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { keyLabel, OWN_ERROR_CODES, shortId, TONE_VAR, type ShortcutId, type Tone } from "../data";
+import {
+  keyLabel,
+  OWN_ERROR_CODES,
+  shortId,
+  SYSTEM_NOTES,
+  TONE_VAR,
+  type ShortcutId,
+  type Tone,
+} from "../data";
 
 /** A section's small mono key (as on the Messages page and "Ma boutique"). */
 export const LABEL =
@@ -41,6 +49,18 @@ export function useErrorText(): (e: unknown) => string {
       return t("errors.generic");
     },
     [t, errors],
+  );
+}
+
+/** A status step's note in words: the API's own markers worded, a moderator's note as written. */
+export function useNoteText(): (note: string) => string {
+  const t = useTranslations("modTickets.systemNotes");
+  return useCallback(
+    (note: string) => {
+      const key = SYSTEM_NOTES[note.trim().toLowerCase()];
+      return key ? t(key) : note;
+    },
+    [t],
   );
 }
 
@@ -114,10 +134,11 @@ export function Age({ at, tone, now }: { at: string; tone: Tone; now: number }) 
   return (
     <time
       dateTime={at}
-      className="font-mono text-[11px] font-semibold whitespace-nowrap"
+      className="shrink-0 font-mono text-[11px] font-semibold whitespace-nowrap"
       style={{ color: TONE_VAR[tone] }}
+      title={format.relativeTime(new Date(at), now)}
     >
-      {format.relativeTime(new Date(at), now)}
+      {format.relativeTime(new Date(at), { now, style: "short" })}
     </time>
   );
 }

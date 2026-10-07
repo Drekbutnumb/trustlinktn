@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Chip, Icon, Mono } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-import { CLAIM_CHECKS, checksOf, restOf, type Score } from "../../data";
+import { CLAIM_CHECKS, checksOf, FACT_KEYS, restOf, type Score } from "../../data";
 import { Meter } from "../bits";
 import { LabelName } from "../names";
 
@@ -144,6 +144,7 @@ export function TypeSuggestion({ value }: { value: unknown }) {
 
 /** Every other fact of the output, as the API gives it. */
 export function RestFacts({ output }: { output: Record<string, unknown> }) {
+  const facts = useTranslations("modAi.predictions.facts");
   const rest = restOf(output);
   if (!rest.length) return null;
   return (
@@ -153,8 +154,11 @@ export function RestFacts({ output }: { output: Record<string, unknown> }) {
           key={k}
           className="grid grid-cols-[160px_minmax(0,1fr)] gap-3 py-2 max-[600px]:grid-cols-1"
         >
-          <dt>
-            <Mono className="text-[11.5px] text-muted">{k}</Mono>
+          <dt className="flex flex-col">
+            {(FACT_KEYS as readonly string[]).includes(k) ? (
+              <span className="text-[12.5px] font-bold">{facts(k as never)}</span>
+            ) : null}
+            <Mono className="text-[11px] text-muted">{k}</Mono>
           </dt>
           <dd className="m-0 min-w-0">
             <Value value={v} />

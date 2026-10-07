@@ -68,7 +68,7 @@ export function QueueRow({
             {type ?? t("list.unclassified")}
           </span>
           <span className="flex-1" />
-          <span className={cn("inline-flex items-center gap-1", AGE_TONE[level])}>
+          <span className={cn("inline-flex shrink-0 items-center gap-1", AGE_TONE[level])}>
             <Icon name="clock" size={11} />
             <When at={since} className={AGE_TONE[level]} />
           </span>

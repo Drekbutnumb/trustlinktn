@@ -19,6 +19,7 @@ import {
   oldestWaiting,
   parsePart,
   PARTS,
+  platformName,
   QUEUES,
   type QueueSummary,
   sectionHref,
@@ -28,6 +29,7 @@ import {
   sortedCounts,
   stepIndex,
   sumOf,
+  targetText,
   totalWaiting,
   valueY,
   type WaitingItem,
@@ -70,8 +72,14 @@ describe("links", () => {
     expect(DETAIL_ROUTE.claims).toBe("route");
     expect(itemHref("claims", "abc")).toBe("/moderation/claims/abc");
     expect(itemHref("evidence", "e1")).toBe("/moderation/evidence/e1");
-    expect(itemHref("tickets", "t1")).toBe("/moderation/tickets?id=t1");
+    expect(itemHref("tickets", "t1")).toBe("/moderation/tickets/t1");
     expect(itemHref("stores", "o1", "ownership")).toBe("/moderation/stores?part=ownership&id=o1");
+    expect(itemHref("market", "p1", "reports", { t: "product" })).toBe(
+      "/moderation/market?part=reports&id=p1&t=product",
+    );
+    expect(itemHref("stores", "c1:seller", "tiers")).toBe(
+      "/moderation/stores?part=tiers&id=c1%3Aseller",
+    );
   });
 });
 
@@ -110,13 +118,23 @@ describe("ages", () => {
 
 describe("summaries", () => {
   it("keeps the oldest items first, cut to five", () => {
-    const head = headOf([item("a", 1), item("b", 9), item("c", 3), item("d", 2), item("e", 7), item("f", 5)]);
+    const head = headOf([
+      item("a", 1),
+      item("b", 9),
+      item("c", 3),
+      item("d", 2),
+      item("e", 7),
+      item("f", 5),
+    ]);
     expect(head.map((i) => i.id)).toEqual(["b", "e", "f", "c", "d"]);
   });
   it("drops the zero facts", () => {
-    expect(factsOf([{ key: "overdue", n: 0 }, { key: "received", n: 2 }])).toEqual([
-      { key: "received", n: 2 },
-    ]);
+    expect(
+      factsOf([
+        { key: "overdue", n: 0 },
+        { key: "received", n: 2 },
+      ]),
+    ).toEqual([{ key: "received", n: 2 }]);
   });
   it("says 'at least' when a page was full", () => {
     expect(countText(200, true)).toBe("200+");
@@ -128,10 +146,12 @@ describe("summaries", () => {
       { id: "b", waitsOn: "member" as const },
       { id: "c", waitsOn: "staff" as const },
     ];
-    expect(totalWaiting({ a: summary(2), b: summary(5), c: summary(1, [], true) }, queues)).toEqual({
-      n: 3,
-      more: true,
-    });
+    expect(totalWaiting({ a: summary(2), b: summary(5), c: summary(1, [], true) }, queues)).toEqual(
+      {
+        n: 3,
+        more: true,
+      },
+    );
   });
   it("finds the item that waits longest on staff", () => {
     const queues = [
@@ -196,7 +216,12 @@ describe("chart geometry", () => {
   });
   it("writes a path and the axis numbers", () => {
     expect(linePath([])).toBe("");
-    expect(linePath([[0, 1], [2.25, 3]])).toBe("M0 1 L2.3 3");
+    expect(
+      linePath([
+        [0, 1],
+        [2.25, 3],
+      ]),
+    ).toBe("M0 1 L2.3 3");
     expect(axisTicks(10)).toEqual([0, 5, 10]);
     expect(axisTicks(25)).toEqual([0, 25]);
   });
@@ -214,6 +239,18 @@ describe("counts", () => {
   });
   it("shortens an id to eight characters", () => {
     expect(shortId("01a1146f-cb85-78ab-ad4b-77882a28597a")).toBe("01a1146f");
+  });
+  it("names a platform, and leaves an unknown one to the page", () => {
+    expect(platformName("tiktok")).toBe("TikTok");
+    expect(platformName("facebook")).toBe("Facebook");
+    expect(platformName("whatsapp")).toBe("Whatsapp");
+    expect(platformName("unknown")).toBeNull();
+    expect(platformName(null)).toBeNull();
+  });
+  it("writes a watcher target in the app's form", () => {
+    expect(targetText("facebook: @electro.bizerte.demo")).toBe("Facebook · @electro.bizerte.demo");
+    expect(targetText("+216 •• ••• 107")).toBe("+216 •• ••• 107");
+    expect(targetText("https://shop.tn")).toBe("https://shop.tn");
   });
 });
 

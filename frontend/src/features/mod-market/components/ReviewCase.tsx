@@ -27,7 +27,7 @@ export function ReviewCase({ item, bar }: { item: ReviewItem; bar: ReactNode }) 
   const price = item.price ? formatDinars(item.price, locale) : null;
   return (
     <article
-      className="flex min-w-0 flex-col gap-4"
+      className="@container flex min-w-0 flex-col gap-4"
       style={{ "--kc": KIND_COLOR.review } as CSSProperties}
       data-testid="review-case"
       aria-labelledby="review-title"
@@ -95,7 +95,7 @@ export function ReviewCase({ item, bar }: { item: ReviewItem; bar: ReactNode }) 
       ) : null}
 
       <Section title={t("review.sheet")} testId="review-sheet">
-        <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="grid gap-4 @md:grid-cols-[200px_minmax(0,1fr)]">
           <PhotoGallery photos={item.photos} seed={item.id} category={item.category_code} />
           <div className="flex min-w-0 flex-col gap-3">
             <dl className="m-0 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[12.5px]">
@@ -142,7 +142,7 @@ export function ReviewCase({ item, bar }: { item: ReviewItem; bar: ReactNode }) 
         </div>
       </Section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         <Section title={t("review.store")} testId="review-store">
           <ReviewStore store={item.store} />
         </Section>

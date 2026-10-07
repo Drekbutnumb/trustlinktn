@@ -8,7 +8,13 @@ import { Chip, EmptyState, Icon, Spinner, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
 import { cn } from "@/lib/utils";
 
-import { decideFace, type FaceDecision, type Keyframe, type KeyframeFace, type Review } from "../api";
+import {
+  decideFace,
+  type FaceDecision,
+  type Keyframe,
+  type KeyframeFace,
+  type Review,
+} from "../api";
 import { BOX_COLOR, toFrac } from "../data";
 import { useErrorText } from "../hooks";
 import { Eyebrow } from "./bits";
@@ -118,11 +124,22 @@ function Frame({
     }
   };
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-2" data-testid="video-frame">
-      <div className="relative overflow-hidden rounded-md bg-mask" dir="ltr" style={{ aspectRatio: `${frame.width} / ${frame.height}` }}>
+    <li
+      className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-2"
+      data-testid="video-frame"
+    >
+      <div
+        className="relative overflow-hidden rounded-md bg-mask"
+        dir="ltr"
+        style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
+      >
         {/* A short-lived link to a still of the original (staff only). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={frame.url} alt={t("frameAlt", { time: frame.time_label ?? frame.frame })} className="absolute inset-0 size-full" />
+        <img
+          src={frame.url}
+          alt={t("frameAlt", { time: frame.time_label ?? frame.frame })}
+          className="absolute inset-0 size-full"
+        />
         {frame.faces.map((f) => {
           const r = toFrac(f, frame.width, frame.height);
           return (
@@ -153,7 +170,11 @@ function Frame({
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {frame.faces.map((f, i) => (
-            <li key={f.id} className="flex items-center gap-1.5 text-[12px]" data-testid="video-face">
+            <li
+              key={f.id}
+              className="flex items-center gap-1.5 text-[12px]"
+              data-testid="video-face"
+            >
               <span aria-hidden className="size-2 rounded-full" style={{ background: FACE }} />
               <span className="min-w-0 flex-1 truncate">
                 {t("face", { n: i + 1 })}
@@ -166,10 +187,18 @@ function Frame({
                 <Spinner className="size-4" />
               ) : (
                 <>
-                  <FaceButton label={t("isFace")} on={f.status === "confirmed"} onClick={() => void decide(f, "confirmed")}>
+                  <FaceButton
+                    label={t("isFace")}
+                    on={f.status === "confirmed"}
+                    onClick={() => void decide(f, "confirmed")}
+                  >
                     <Check size={12} aria-hidden />
                   </FaceButton>
-                  <FaceButton label={t("notFace")} on={f.status === "rejected"} onClick={() => void decide(f, "rejected")}>
+                  <FaceButton
+                    label={t("notFace")}
+                    on={f.status === "rejected"}
+                    onClick={() => void decide(f, "rejected")}
+                  >
                     <X size={12} aria-hidden />
                   </FaceButton>
                 </>
@@ -202,7 +231,9 @@ function FaceButton({
       title={label}
       className={cn(
         "inline-grid size-6 place-items-center rounded-sm border",
-        on ? "border-line-hi bg-panel2 text-text" : "border-line bg-transparent text-muted hover:text-text",
+        on
+          ? "border-line-hi bg-panel2 text-text"
+          : "border-line bg-transparent text-muted hover:text-text",
       )}
     >
       {children}

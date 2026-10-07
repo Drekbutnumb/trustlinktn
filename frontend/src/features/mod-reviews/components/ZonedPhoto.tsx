@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,16 @@ export function ZonedPhoto({
   testId?: string;
 }) {
   const t = useTranslations("modReviews");
-  const maxH = size === "lg" ? "max-h-[78dvh]" : size === "sm" ? "max-h-[260px]" : "max-h-[46dvh]";
-  if (!src)
+  // the storage link is short-lived: a picture that does not load says so (the src is per case)
+  const [failed, setFailed] = useState<string | null>(null);
+  const maxH = size === "lg" ? "max-h-[78dvh]" : size === "sm" ? "max-h-[260px]" : "max-h-[38dvh]";
+  if (!src || failed === src)
     return (
-      <div className="grid min-h-[200px] place-items-center rounded-tile border border-dashed border-line-hi bg-panel2 text-[13px] text-muted">
+      <div
+        className="grid min-h-[200px] place-items-center rounded-tile border border-dashed border-line-hi bg-panel2 text-[13px] text-muted"
+        data-testid={testId}
+        data-missing="true"
+      >
         <span className="inline-flex items-center gap-2">
           <Icon name="image" size={16} /> {t("photo.noLink")}
         </span>
@@ -47,6 +54,7 @@ export function ZonedPhoto({
         alt={t("photo.alt")}
         className={cn("block h-auto w-auto max-w-full rounded-md", maxH)}
         draggable={false}
+        onError={() => setFailed(src)}
       />
       {ZONE_KINDS.map((k) =>
         (check?.[k.id] ?? []).map((b, i) => (

@@ -37,9 +37,9 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   const t = useTranslations("modEvidence.common");
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
-      <Mono className="text-[11.5px] text-muted" title={id}>
-        {shortId(id)}
-      </Mono>
+      <span className="text-[11.5px] whitespace-nowrap text-muted" title={id}>
+        {t("ref")} <Mono>{shortId(id)}</Mono>
+      </span>
       <button
         type="button"
         onClick={(e) => {

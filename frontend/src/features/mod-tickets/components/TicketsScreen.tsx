@@ -208,6 +208,7 @@ export function TicketsScreen({ ticketId = null }: { ticketId?: string | null })
             cursorId={cursorId}
             onOpen={open}
             isOpen={isOpen}
+            meId={me?.id ?? null}
           />
           {openId ? (
             <TicketCase

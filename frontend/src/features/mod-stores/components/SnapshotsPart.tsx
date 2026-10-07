@@ -132,9 +132,15 @@ function TakeForm({ onTaken }: { onTaken: (h: HeldSnapshot) => void }) {
             inputMode="url"
             placeholder={t("snapshots.take.placeholder")}
             className="h-10 rounded-md border border-line-hi bg-input px-3 font-mono text-[12.5px] text-text outline-none placeholder:text-muted focus:border-text"
+            aria-invalid={link.length > 0 && !ok}
             data-testid="snapshot-take-input"
           />
         </label>
+        {link.trim().length > 0 && !ok ? (
+          <span className="text-[11.5px] text-warn-text" data-testid="snapshot-take-invalid">
+            {t("snapshots.take.invalid")}
+          </span>
+        ) : null}
         <div className="flex items-center gap-2.5">
           <Button
             type="submit"

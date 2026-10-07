@@ -15,6 +15,21 @@ export function useAppLabel(ns: "claimTypes" | "evidenceKinds" | "outcomes") {
   return (code: string): string | null => (t.has(code as never) ? t(code as never) : null);
 }
 
+const OUTCOME_FACT_WORDS = {
+  category: "categories",
+  set_by: "setBy",
+  applies_to: "directions",
+} as const;
+
+/** The words of an outcome's category, who sets it and the claims it is for (the code if new). */
+export function useOutcomeFact() {
+  const t = useTranslations("modSystem.lists");
+  return (fact: keyof typeof OUTCOME_FACT_WORDS, code: string): string => {
+    const key = `${OUTCOME_FACT_WORDS[fact]}.${code}`;
+    return t.has(key as never) ? t(key as never) : code;
+  };
+}
+
 /** A labelled field of an editor (mono uppercase label, the input, a hint under it). */
 export function Field({
   label,

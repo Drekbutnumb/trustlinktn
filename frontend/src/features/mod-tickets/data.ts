@@ -177,8 +177,16 @@ export function staffFrom<P extends { user_id: string; nickname: string }>(
 
 /** The first block of a uuid, for display (the copy button gives the whole id). */
 export function shortId(id: string): string {
-  return id.split("-")[0] ?? id;
+  // The ids are UUIDv7: the head is the creation time (the same for rows made together), so the
+  // random tail is what tells two ids apart.
+  const hex = id.replace(/-/g, "");
+  return hex.length > 8 ? `…${hex.slice(-8)}` : id;
 }
+
+/** Notes the API writes itself (fixed markers, not a moderator's words), worded by this page. */
+export const SYSTEM_NOTES: Readonly<Record<string, "firstAnswer">> = {
+  "first answer": "firstAnswer",
+};
 
 /** Hours from `from` to `to` (one decimal), null when one is missing. */
 export function hoursBetween(from: string | null, to: string | null): number | null {
@@ -301,6 +309,28 @@ export type FactSection = (typeof FACT_SECTIONS)[number];
 
 /** Account states staff may see on a person (others show as their code). */
 export const PERSON_STATUSES = ["active", "suspended", "banned", "deleted"] as const;
+
+/** A community report's states (the content_reports check constraint); others show as their code. */
+export const REPORT_STATUSES = ["open", "actioned", "dismissed"] as const;
+
+/** The reasons of `GET /content-reports/reasons` this page words (others show as their code). */
+export const REPORT_REASONS = [
+  "accusation",
+  "offensive",
+  "personal_info",
+  "scam_ad",
+  "spam",
+  "other",
+] as const;
+
+/** A code worded when this page knows it, else the code itself (a new reason row still shows). */
+export function wordOr<T extends string>(
+  code: string,
+  known: readonly T[],
+  word: (k: T) => string,
+): string {
+  return (known as readonly string[]).includes(code) ? word(code as T) : code;
+}
 
 /** The kinds of a reported conversation. */
 export const CONVERSATION_KINDS = ["order", "question"] as const;

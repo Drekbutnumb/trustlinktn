@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 
 import { getCase, listQueue, type ClaimCase, type QueueItem, type QueueStage } from "./api";
-import { QUEUE_LIMIT, STAGES } from "./data";
+import { isCaseErrorCode, QUEUE_LIMIT, STAGES } from "./data";
 
 /** The clock of the ages: a new "now" every minute (never set during render). */
 export function useNow(intervalMs = 60_000): number {
@@ -29,7 +29,7 @@ export function useErrorText(): (e: unknown) => string {
     (e: unknown) => {
       if (!(e instanceof ApiError)) return t("generic");
       if (e.code === "forbidden") return t("forbidden");
-      if (t.has(e.code as never)) return t(e.code as never);
+      if (isCaseErrorCode(e.code)) return t(e.code);
       if (codes.has(e.code as never)) return codes(e.code as never);
       if (e.status === 0) return t("network");
       return t("generic");

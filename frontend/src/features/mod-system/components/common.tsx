@@ -9,7 +9,7 @@ import { ApiError, toApiError } from "@/lib/api";
 import { moderationHref, postHref, productHref, disputeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { shortId, type LinkTarget } from "../data";
+import { sectionError, shortId, type LinkTarget } from "../data";
 
 /** The small mono uppercase label of every card (as in "Ma boutique"). */
 export function Label({ children, className }: { children: ReactNode; className?: string }) {
@@ -115,8 +115,8 @@ export function useErrorText() {
   return (e: unknown): string => {
     const err = toApiError(e);
     if (codes.has(err.code as never)) return codes(err.code as never);
-    if (t.has(err.code as never)) return t(err.code as never);
-    return t("generic");
+    const own = sectionError(err.code);
+    return own ? t(own) : t("generic");
   };
 }
 

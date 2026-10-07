@@ -59,7 +59,9 @@ export function TargetPart({ c }: { c: ClaimCase }) {
               <p className="m-0 mt-0.5 truncate text-[14.5px] font-bold" title={c.target.display}>
                 {r?.name ?? c.target.display}
               </p>
-              <Mono className="block truncate text-[11.5px] text-muted">{c.target.display}</Mono>
+              {r?.name && r.name !== c.target.display ? (
+                <Mono className="block truncate text-[11.5px] text-muted">{c.target.display}</Mono>
+              ) : null}
               {k.carrier_code ? (
                 <p className="m-0 mt-0.5 text-[12.5px] text-muted">
                   {t("carrier", { name: labels.carrier(k.carrier_code) ?? k.carrier_code })}
@@ -173,7 +175,7 @@ export function TargetPart({ c }: { c: ClaimCase }) {
                 {c.reporter.active_sanctions.length ? (
                   c.reporter.active_sanctions.map((s) => (
                     <Chip key={s} variant="warn">
-                      <Mono>{s}</Mono>
+                      <Code list="sanctions" code={s} />
                     </Chip>
                   ))
                 ) : (

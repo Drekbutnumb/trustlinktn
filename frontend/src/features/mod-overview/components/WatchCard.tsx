@@ -7,7 +7,15 @@ import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { alertItem, type Briefing, type WatcherAlert } from "../api";
-import { briefingFacts, itemHref, known, QUEUES, sectionHref, WATCHER_KINDS } from "../data";
+import {
+  briefingFacts,
+  itemHref,
+  known,
+  QUEUES,
+  sectionHref,
+  shortId,
+  WATCHER_KINDS,
+} from "../data";
 import type { Slot } from "../hooks";
 import { AgeChip, CopyId, ErrorLine, LineText, SectionHead } from "./parts";
 
@@ -107,8 +115,7 @@ export function WatchCard({
                       href={itemHref("ai", id, "watcher")}
                       className="inline-flex items-center gap-1 rounded-xs border border-line-hi bg-panel2 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-text no-underline hover:border-faint"
                     >
-                      {a ? kindNames(a.kind, t) : t("watch.alert")} · #
-                      {id.replace(/-/g, "").slice(0, 8)}
+                      {a ? kindNames(a.kind, t) : t("watch.alert")} · #{shortId(id)}
                     </Link>
                   );
                 })}

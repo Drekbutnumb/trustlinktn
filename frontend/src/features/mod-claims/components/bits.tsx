@@ -188,6 +188,48 @@ export function useLabels() {
   };
 }
 
+/**
+ * What an automatic fact cites, as small links to its place on this page: a file (P<n>, the
+ * numbering of the evidence tiles) or an entry (E<n>, the thread's order). The full id is in the
+ * title.
+ */
+export function Cites({
+  cites,
+  files,
+  entries,
+  label,
+}: {
+  cites: readonly { kind: "entry" | "evidence"; id: string }[];
+  /** Evidence ids in the order of the tiles (data.ts `evidenceOrder`). */
+  files: readonly string[];
+  /** Entry ids in the thread's order. */
+  entries: readonly string[];
+  label?: string;
+}) {
+  const t = useTranslations("modClaims.brief");
+  if (!cites.length) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 align-middle text-[11px] text-muted">
+      {label ? <span>{label}</span> : null}
+      {cites.map(({ kind, id }) => {
+        const n = (kind === "evidence" ? files : entries).indexOf(id) + 1;
+        const short = n > 0 ? `${kind === "evidence" ? "P" : "E"}${n}` : shortId(id);
+        return (
+          <a
+            key={`${kind}:${id}`}
+            href={kind === "evidence" ? `#ev-${id}` : `#entry-${id}`}
+            title={`${kind === "evidence" ? t("fileCite", { n: short }) : t("entryCite", { n: short })} · ${id}`}
+            className="rounded-xs border border-line px-1.5 py-px font-mono text-[10.5px] font-bold text-text no-underline hover:bg-panel2"
+            data-testid="mod-claim-cite"
+          >
+            {short}
+          </a>
+        );
+      })}
+    </span>
+  );
+}
+
 /** One line of an error, with a retry when given. */
 export function ErrorLine({
   text,

@@ -9,7 +9,7 @@ import { refreshModCounts } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 
 import { reprocessEvidence, type Review } from "../api";
-import { flattenMeta, PROCESSING_CHIP } from "../data";
+import { flattenMeta, META_KEYS, PROCESSING_CHIP } from "../data";
 import { useErrorText } from "../hooks";
 import { CopyId, Eyebrow, Refused, useSize } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -39,12 +39,18 @@ export function FilePanel({
   const meta = flattenMeta(review.metadata);
   const size = useSize();
   return (
-    <div className="grid grid-cols-2 items-start gap-5 max-[1100px]:grid-cols-1" data-testid="evidence-file">
+    <div
+      className="grid grid-cols-2 items-start gap-5 max-[1100px]:grid-cols-1"
+      data-testid="evidence-file"
+    >
       <section className="flex flex-col gap-2">
         <Eyebrow>{t("facts")}</Eyebrow>
         <KeyValueList density="compact">
           <KeyValue label={t("id")} value={<CopyId id={ev.id} />} />
-          <KeyValue label={t("kind")} value={kinds.has(ev.kind as "other") ? kinds(ev.kind as "other") : ev.kind} />
+          <KeyValue
+            label={t("kind")}
+            value={kinds.has(ev.kind as "other") ? kinds(ev.kind as "other") : ev.kind}
+          />
           <KeyValue label={t("mime")} value={ev.mime} mono />
           <KeyValue label={t("size")} value={size(ev.size_bytes)} mono />
           <KeyValue
@@ -54,7 +60,14 @@ export function FilePanel({
           />
           <KeyValue
             label={t("uploaded")}
-            value={ev.uploaded_at ? format.dateTime(new Date(ev.uploaded_at), { dateStyle: "medium", timeStyle: "short" }) : null}
+            value={
+              ev.uploaded_at
+                ? format.dateTime(new Date(ev.uploaded_at), {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : null
+            }
             mono
           />
           <KeyValue
@@ -71,12 +84,19 @@ export function FilePanel({
           <KeyValue label={t("published")} value={review.published ? t("yes") : t("no")} />
           <KeyValue
             label={t("role")}
-            value={review.entry_role ? words(`roles.${review.entry_role}` as "roles.claimant") : null}
+            value={
+              review.entry_role ? words(`roles.${review.entry_role}` as "roles.claimant") : null
+            }
           />
         </KeyValueList>
         <div className="mt-1 flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
-            <a href={review.preview_url} target="_blank" rel="noopener noreferrer" data-testid="open-original">
+            <a
+              href={review.preview_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="open-original"
+            >
               <ExternalLink size={13} aria-hidden />
               {t("original")}
             </a>
@@ -97,9 +117,23 @@ export function FilePanel({
           <Eyebrow>{t("meta", { n: meta.length })}</Eyebrow>
           {meta.length ? (
             <KeyValueList density="compact">
-              {meta.map(([k, v]) => (
-                <KeyValue key={k} label={<span dir="ltr">{k}</span>} value={v} mono />
-              ))}
+              {meta.map(([k, v]) => {
+                const known = META_KEYS[k];
+                return (
+                  <KeyValue
+                    key={k}
+                    label={
+                      known ? (
+                        t(`metaKeys.${known}` as "metaKeys.width")
+                      ) : (
+                        <span dir="ltr">{k}</span>
+                      )
+                    }
+                    value={v === "true" ? t("yes") : v === "false" ? t("no") : v}
+                    mono
+                  />
+                );
+              })}
             </KeyValueList>
           ) : (
             <p className="m-0 text-[13px] text-muted">{t("noMeta")}</p>
@@ -110,7 +144,12 @@ export function FilePanel({
           {isAdmin && !refused ? (
             <>
               <p className="m-0 text-[12.5px] leading-normal text-muted">{t("reprocess.text")}</p>
-              <Button size="sm" variant="secondary" className="self-start" onClick={() => setAsk(true)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="self-start"
+                onClick={() => setAsk(true)}
+              >
                 <RefreshCw size={13} aria-hidden />
                 {t("reprocess.action")}
               </Button>

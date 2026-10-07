@@ -30,7 +30,7 @@ export function DecisionBar({
         : null;
   return (
     <div
-      className="sticky bottom-0 z-10 -mx-px flex flex-wrap items-center gap-2 rounded-xl border border-line-hi bg-panel px-4 py-3 shadow-lg max-[640px]:bottom-16"
+      className="sticky bottom-0 z-10 -mx-px flex flex-wrap items-center gap-2 rounded-xl border border-line-hi bg-panel px-4 py-3 shadow-lg tl-glass max-[640px]:bottom-16"
       role="toolbar"
       aria-label={t("bar.aria")}
       data-testid="decision-bar"

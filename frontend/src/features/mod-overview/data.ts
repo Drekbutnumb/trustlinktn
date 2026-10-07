@@ -42,7 +42,7 @@ export const DETAIL_ROUTE: Record<SectionId, "route" | "query"> = {
   evidence: "route",
   users: "route",
   appeals: "query",
-  tickets: "query",
+  tickets: "route",
   community: "query",
   market: "query",
   reviews: "query",
@@ -57,12 +57,22 @@ export function sectionHref(section: SectionId, part?: string | null): string {
   return part ? `${base}?part=${encodeURIComponent(part)}` : base;
 }
 
-/** One item of a section (its route, or its list with the item open). */
-export function itemHref(section: SectionId, id: string, part?: string | null): string {
+/**
+ * One item of a section (its route, or its list with the item open). `id` is the key the section
+ * opens by (some sections key an item by kind and id, "post:<id>"); `extra` adds what the section
+ * also needs to find it (the market's `t`).
+ */
+export function itemHref(
+  section: SectionId,
+  id: string,
+  part?: string | null,
+  extra?: Record<string, string>,
+): string {
   if (DETAIL_ROUTE[section] === "route") return moderationHref(section, id);
   const q = new URLSearchParams();
   if (part) q.set("part", part);
   q.set("id", id);
+  for (const [k, v] of Object.entries(extra ?? {})) q.set(k, v);
   return `${moderationHref(section)}?${q.toString()}`;
 }
 
@@ -249,7 +259,7 @@ export const QUEUES = [
   {
     id: "scores",
     section: "stores",
-    part: "scores",
+    part: "tiers",
     group: "blue",
     icon: "shieldCheck",
     warnH: 48,
@@ -525,6 +535,53 @@ export const WATCHER_KINDS = [
   "content_backlog",
 ] as const;
 
+/**
+ * A watcher alert's target as the API writes it ("facebook: @shop") in the app's form
+ * ("Facebook · @shop"); any other text stays as it is.
+ */
+export function targetText(target: string): string {
+  const m = /^([a-z][a-z0-9_]*): (.+)$/i.exec(target.trim());
+  const platform = m?.[1];
+  const rest = m?.[2];
+  if (!platform || !rest) return target;
+  return `${platform.charAt(0).toUpperCase()}${platform.slice(1)} · ${rest}`;
+}
+
+/** Brand names of the platforms: names, the same in every language (others: first letter up). */
+const PLATFORM_NAMES: Record<string, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  tayara: "Tayara",
+  trustlinktn: "TrustLinkTN",
+};
+
+/** A platform's name; null when none was given ("unknown"): the page writes its own word. */
+export function platformName(code: string | null | undefined): string | null {
+  if (!code || code === "unknown") return null;
+  return PLATFORM_NAMES[code] ?? code.charAt(0).toUpperCase() + code.slice(1);
+}
+
+/** What a lookup checked (`GET /admin/stats` lookups_24h; message keys `lookupKinds.<code>`). */
+export const LOOKUP_KINDS = ["store", "phone"] as const;
+
+/**
+ * Claim types against delivery companies, named here (message keys `deliveryTypes.<code>`); the
+ * other types use the app's `claimTypes` names. A new type without a name shows its code.
+ */
+export const DELIVERY_TYPES = [
+  "cod_not_remitted",
+  "delivery_bad_behavior",
+  "delivery_delay",
+  "extra_fees_demanded",
+  "fake_delivery_attempt",
+  "no_communication",
+  "parcel_damaged",
+  "parcel_lost",
+  "parcel_tampered",
+  "return_lost",
+] as const;
+
 /** The watcher alerts about the background work (shown with the system's numbers). */
 export const SYSTEM_ALERT_KINDS: readonly string[] = ["outbox_failing", "outbox_stuck"];
 
@@ -570,11 +627,12 @@ export interface ChartBox {
   padTop: number;
 }
 
+/** Close to the chart's width on a desktop screen, so its 10-unit texts read at about 11 px. */
 export const CHART_BOX: ChartBox = {
-  width: 640,
-  height: 200,
-  padStart: 30,
-  padBottom: 22,
+  width: 860,
+  height: 240,
+  padStart: 34,
+  padBottom: 24,
   padTop: 10,
 };
 

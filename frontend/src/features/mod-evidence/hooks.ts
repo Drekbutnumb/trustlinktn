@@ -54,6 +54,10 @@ export function useKeys(
   }, [enabled]);
 }
 
+type OwnError = (typeof OWN_ERRORS)[number];
+const isOwnError = (code: string): code is OwnError =>
+  (OWN_ERRORS as readonly string[]).includes(code);
+
 /** The words of an API error: this page's own for its codes, else the app's, else a generic line. */
 export function useErrorText() {
   const t = useTranslations("modEvidence.errors");
@@ -61,7 +65,8 @@ export function useErrorText() {
   return useCallback(
     (error: unknown): string => {
       const code = error instanceof ApiError ? error.code : "network_error";
-      if ((OWN_ERRORS as readonly string[]).includes(code)) return t(code as "not_found");
+      // each code of OWN_ERRORS has its words under modEvidence.errors (read by the code)
+      if (isOwnError(code)) return t(code);
       if (codes.has(code as "forbidden")) return codes(code as "forbidden");
       return t("generic");
     },

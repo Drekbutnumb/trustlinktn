@@ -109,7 +109,7 @@ export function AssignDialog({
           ) : null}
         </DialogBody>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} data-testid="assign-cancel">
             {t("cancel")}
           </Button>
           <Button

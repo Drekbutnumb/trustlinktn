@@ -129,8 +129,12 @@ export function ageLevel(iso: string | null | undefined, now: number): AgeLevel 
 
 /** The kinds a moderator can draw (`BoxIn.kind`), in the picker's order. */
 export const BOX_KINDS = ["face", "phone", "name", "address", "rib", "plate", "other"] as const;
-/** What the words of a screenshot proposed (`RedactionOut.label`, source `ocr`). */
-export const BOX_LABELS = ["phone", "email", "handle", "address"] as const;
+/**
+ * What the words of a screenshot proposed (`RedactionOut.label`): source `ocr` for numbers,
+ * e-mails, handles and addresses; a person's `name` comes with source `ai` (the parties' names
+ * found in the words, backend services/ai/name_masks.py).
+ */
+export const BOX_LABELS = ["phone", "email", "handle", "address", "name"] as const;
 export type BoxTag = (typeof BOX_KINDS)[number] | (typeof BOX_LABELS)[number];
 
 /** The colour of each kind on the image (strokes and dots; the words sit on a neutral chip). */
@@ -377,6 +381,23 @@ export function keyLabel(key: string): string {
 export function shortId(id: string): string {
   return id.slice(0, 8);
 }
+
+/**
+ * The metadata the API reads from an image (backend services/imaging.py `extract_metadata`), with
+ * the id of their words (`file.metaKeys.<id>`); a key not listed is shown as the API spells it.
+ */
+export const META_KEYS: Record<string, string> = {
+  format: "format",
+  width: "width",
+  height: "height",
+  has_gps: "hasGps",
+  "exif.Make": "make",
+  "exif.Model": "model",
+  "exif.Software": "software",
+  "exif.DateTime": "dateTime",
+  "exif.DateTimeOriginal": "dateTaken",
+  "exif.DateTimeDigitized": "dateDigitized",
+};
 
 /** Metadata as flat rows: `exif.Software` -> "Snapseed 2.21". */
 export function flattenMeta(meta: Record<string, unknown> | null | undefined, prefix = "") {

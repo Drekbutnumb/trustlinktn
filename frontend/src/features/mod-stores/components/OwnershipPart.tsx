@@ -252,6 +252,8 @@ function Row({
             <Chip variant={check === "code_found" ? "green" : "neutral"}>
               {t(`checks.${check}`)}
             </Chip>
+          ) : i.snapshot_id ? (
+            <Chip>{t("ownership.row.checked")}</Chip>
           ) : null}
           <span
             className={expiring ? "text-[11px] font-bold text-warn-text" : "text-[11px] text-faint"}

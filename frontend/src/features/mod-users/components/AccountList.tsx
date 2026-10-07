@@ -218,7 +218,13 @@ export function AccountList({
                       row.from === "appeals" ? TONE_TEXT[ageTone(row.at, now)] : "text-faint",
                     )}
                   >
-                    {format.relativeTime(new Date(row.from === "recent" ? row.r.at : row.at), now)}
+                    {/* an account opened after this list was drawn reads "now", not "in 1 s" */}
+                    {format.relativeTime(
+                      new Date(
+                        Math.min(row.from === "recent" ? row.r.at : Date.parse(row.at), now),
+                      ),
+                      now,
+                    )}
                   </span>
                 </Link>
               </li>

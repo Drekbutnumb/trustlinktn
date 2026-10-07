@@ -94,23 +94,36 @@ export function SimilarPanel({ review, onOpen }: { review: Review; onOpen: (id: 
           </div>
         ) : (
           <>
-            <nav aria-label={t("trailAria")} className="flex flex-wrap items-center gap-1 text-[12.5px]">
+            <nav
+              aria-label={t("trailAria")}
+              className="flex flex-wrap items-center gap-1 text-[12.5px]"
+            >
               {trail.map((lv, i) => (
                 <span key={`${lv.key}-${i}`} className="inline-flex items-center gap-1">
-                  {i > 0 ? <Icon name="chevronRight" size={12} className="text-faint rtl:-scale-x-100" /> : null}
+                  {i > 0 ? (
+                    <Icon name="chevronRight" size={12} className="text-faint rtl:-scale-x-100" />
+                  ) : null}
                   <button
                     type="button"
                     disabled={i === trail.length - 1}
                     onClick={() => setTrail((tr) => tr.slice(0, i + 1))}
                     className="border-0 bg-transparent p-0 font-bold text-text disabled:text-muted"
                   >
-                    {i === 0 ? t("thisFile") : <span dir="ltr" className="font-mono">{shortId(lv.key)}</span>}
+                    {i === 0 ? (
+                      t("thisFile")
+                    ) : (
+                      <span dir="ltr" className="font-mono">
+                        {shortId(lv.key)}
+                      </span>
+                    )}
                   </button>
                 </span>
               ))}
             </nav>
             {top?.error ? <Refused text={errorText(top.error)} /> : null}
-            {top?.view ? <Level view={top.view} asked={asked} onDrill={drill} onOpen={onOpen} /> : null}
+            {top?.view ? (
+              <Level view={top.view} asked={asked} onDrill={drill} onOpen={onOpen} />
+            ) : null}
           </>
         )}
       </section>

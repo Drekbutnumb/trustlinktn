@@ -82,7 +82,10 @@ export function CaseView({
 
   if (loading || (!review && !error))
     return (
-      <article className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4" data-testid="evidence-case-loading">
+      <article
+        className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4"
+        data-testid="evidence-case-loading"
+      >
         <Skeleton className="h-7 w-1/2" />
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-[420px] w-full rounded-xl" />
@@ -92,8 +95,16 @@ export function CaseView({
   if (!review) {
     const code = error instanceof ApiError ? error.code : null;
     return (
-      <article className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4" data-testid="evidence-case-error">
-        <Button size="sm" variant="ghost" className="self-start min-[901px]:hidden" onClick={onBack}>
+      <article
+        className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4"
+        data-testid="evidence-case-error"
+      >
+        <Button
+          size="sm"
+          variant="ghost"
+          className="self-start min-[901px]:hidden"
+          onClick={onBack}
+        >
           <Icon name="arrowLeft" size={13} className="rtl:-scale-x-100" />
           {t("head.back")}
         </Button>

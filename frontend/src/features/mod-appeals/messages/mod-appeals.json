@@ -81,8 +81,7 @@
           "starts": "Depuis",
           "ends": "Jusqu'au",
           "lifted": "Levée le",
-          "noEnd": "Sans date de fin",
-          "account": "Le compte sanctionné"
+          "noEnd": "Sans date de fin"
         }
       },
       "roles": {
@@ -302,8 +301,7 @@
           "starts": "منذ",
           "ends": "إلى غاية",
           "lifted": "رُفعت في",
-          "noEnd": "دون تاريخ نهاية",
-          "account": "الحساب المعاقَب"
+          "noEnd": "دون تاريخ نهاية"
         }
       },
       "roles": {
@@ -523,8 +521,7 @@
           "starts": "Since",
           "ends": "Until",
           "lifted": "Lifted on",
-          "noEnd": "No end date",
-          "account": "The sanctioned account"
+          "noEnd": "No end date"
         }
       },
       "roles": {

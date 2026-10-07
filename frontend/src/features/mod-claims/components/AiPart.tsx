@@ -2,12 +2,12 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Button, Chip, Icon, Kbd, Mono, Tooltip } from "@/components/ui";
+import { Button, Chip, Icon, Kbd, Mono } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 import type { AiCheck, ClaimCase } from "../api";
 import { evidenceOrder } from "../data";
-import { Code, DateText, Label, Panel, Section, useLabels } from "./bits";
+import { Cites, Code, DateText, Label, Panel, Section, useLabels } from "./bits";
 
 /** A check's state: passed, not passed, could not run (null). */
 function CheckMark({ passed }: { passed: boolean | null }) {
@@ -99,7 +99,7 @@ export function AiPart({
             </dl>
             <ul className="m-0 mt-3 flex list-none flex-col p-0" data-testid="mod-claim-ai-checks">
               {ai.checks.map((check) => (
-                <CheckRow key={check.code} check={check} order={order} />
+                <CheckRow key={check.code} check={check} files={order} />
               ))}
             </ul>
             {ai.type_suggestion ? (
@@ -190,18 +190,23 @@ export function AiPart({
                 </dd>
               </div>
             </dl>
-            {ai.reasons.length || ai.route?.reason ? (
-              <details className="mt-3 text-[12px]">
-                <summary className="cursor-pointer font-bold text-muted">{t("ai.notes")}</summary>
-                <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
-                  {[...ai.reasons, ...(ai.route?.reason ? [ai.route.reason] : [])].map((r, i) => (
-                    <li key={i}>
-                      <Mono className="text-[11px] text-muted">{r}</Mono>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
+            <details className="mt-3 text-[12px]" data-testid="mod-claim-ai-notes">
+              <summary className="cursor-pointer font-bold text-muted">{t("ai.notes")}</summary>
+              <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
+                {ai.checks.map((check) => (
+                  <li key={check.code}>
+                    <Mono className="text-[11px] text-muted">
+                      {check.code}: {check.detail}
+                    </Mono>
+                  </li>
+                ))}
+                {[...ai.reasons, ...(ai.route?.reason ? [ai.route.reason] : [])].map((r, i) => (
+                  <li key={i}>
+                    <Mono className="text-[11px] text-muted">{r}</Mono>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </>
         )}
       </Panel>
@@ -209,13 +214,14 @@ export function AiPart({
   );
 }
 
-/** One check: its state, what it looks at, its weight, the detail the API wrote, the evidence it cites. */
-function CheckRow({ check, order }: { check: AiCheck; order: string[] }) {
+/** One check: its state, what it looks at, its weight, the evidence it cites (P1, P2...). */
+function CheckRow({ check, files }: { check: AiCheck; files: string[] }) {
   const t = useTranslations("modClaims.ai");
   return (
     <li
       className="flex gap-2.5 border-b border-line2 py-2 last:border-b-0"
       data-testid="mod-claim-ai-check"
+      data-code={check.code}
     >
       <CheckMark passed={check.passed} />
       <div className="min-w-0 flex-1">
@@ -225,25 +231,14 @@ function CheckRow({ check, order }: { check: AiCheck; order: string[] }) {
           </strong>
           <Mono className="text-[10.5px] text-faint">{t("weight", { n: check.weight })}</Mono>
         </p>
-        <Tooltip content={t("detailTitle")}>
-          <Mono className="mt-0.5 block text-[11px] leading-snug text-muted">{check.detail}</Mono>
-        </Tooltip>
         {check.evidence_ids.length ? (
-          <p className="m-0 mt-1 flex flex-wrap items-center gap-1 text-[11px] text-muted">
-            {t("cites")}
-            {check.evidence_ids.map((id) => {
-              const n = order.indexOf(id) + 1;
-              return (
-                <a
-                  key={id}
-                  href={`#ev-${id}`}
-                  title={id}
-                  className="rounded-xs border border-line px-1.5 py-px font-mono text-[10.5px] font-bold text-text no-underline hover:bg-panel2"
-                >
-                  {n > 0 ? `P${n}` : id.slice(0, 8)}
-                </a>
-              );
-            })}
+          <p className="m-0 mt-1">
+            <Cites
+              label={t("cites")}
+              cites={check.evidence_ids.map((id) => ({ kind: "evidence" as const, id }))}
+              files={files}
+              entries={[]}
+            />
           </p>
         ) : null}
       </div>

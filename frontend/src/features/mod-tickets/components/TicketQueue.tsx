@@ -29,6 +29,7 @@ export function TicketQueue({
   cursorId,
   onOpen,
   isOpen,
+  meId,
 }: {
   className?: string;
   list: CursorPagination<Row>;
@@ -46,6 +47,7 @@ export function TicketQueue({
   cursorId: string | null;
   onOpen: (id: string) => void;
   isOpen: (r: Row) => boolean;
+  meId: string | null;
 }) {
   const t = useTranslations("modTickets.list");
   const tk = useTranslations("modTickets.keys");
@@ -110,7 +112,7 @@ export function TicketQueue({
                 aria-pressed={status === c.code}
                 onClick={() => onStatus(c.code)}
                 className={cn(
-                  "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold",
+                  "inline-flex h-[28px] items-center gap-1 rounded-full border px-2.5 text-[12px] font-bold whitespace-nowrap",
                   status === c.code
                     ? "border-text bg-text text-bg"
                     : "border-line bg-transparent text-muted hover:border-line-hi hover:text-text",
@@ -213,6 +215,7 @@ export function TicketQueue({
                   current={r.id === openId}
                   cursor={r.id === cursorId}
                   now={now}
+                  meId={meId}
                   onOpen={() => onOpen(r.id)}
                 />
               </li>

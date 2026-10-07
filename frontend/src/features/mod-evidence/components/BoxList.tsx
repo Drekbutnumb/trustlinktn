@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Chip, Spinner } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ export function BoxList({
   busy: string | null;
 }) {
   const t = useTranslations("modEvidence");
+  const format = useFormatter();
   const waiting = boxes.filter((b) => b.status === "suggested").length;
   return (
     <section aria-labelledby="ev-boxes" className="flex flex-col gap-2" data-testid="box-list">
@@ -49,7 +50,7 @@ export function BoxList({
               <li
                 key={b.id}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md border px-2 py-1.5",
+                  "flex flex-col gap-1 rounded-md border px-2 py-1.5",
                   on ? "border-line-hi bg-panel2" : "border-transparent hover:bg-panel2/60",
                 )}
                 data-testid="box-row"
@@ -59,51 +60,55 @@ export function BoxList({
                   type="button"
                   onClick={() => onSelect(b.id)}
                   aria-pressed={on}
-                  className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-start text-text"
+                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-start text-text"
                 >
                   <span
                     aria-hidden
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ background: BOX_COLOR[tag] }}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-bold">
-                      {t(`boxKinds.${tag}` as "boxKinds.other")}
-                    </span>
-                    <span className="block truncate font-mono text-[10px] text-faint" dir="ltr">
-                      {t(`sources.${b.source}` as "sources.ocr")}
-                      {b.confidence != null ? ` · ${Math.round(b.confidence * 100)}%` : ""} ·{" "}
-                      {b.w}×{b.h}
-                    </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-bold">
+                    {t(`boxKinds.${tag}` as "boxKinds.other")}
                   </span>
                   <Chip variant={STATUS_CHIP[b.status as keyof typeof STATUS_CHIP] ?? "neutral"}>
                     {t(`boxStatus.${b.status}` as "boxStatus.suggested")}
                   </Chip>
                 </button>
-                {busy === b.id ? (
-                  <Spinner className="size-4" />
-                ) : (
-                  <span className="flex shrink-0 gap-1">
-                    <Decide
-                      label={t("boxes.confirm")}
-                      on={b.status === "confirmed"}
-                      onClick={() => onDecide(b, "confirmed")}
-                      hint={on ? <KeyHint action="confirm" /> : null}
-                      testId="box-confirm"
-                    >
-                      <Check size={13} aria-hidden />
-                    </Decide>
-                    <Decide
-                      label={t("boxes.reject")}
-                      on={b.status === "rejected"}
-                      onClick={() => onDecide(b, "rejected")}
-                      hint={on ? <KeyHint action="reject" /> : null}
-                      testId="box-reject"
-                    >
-                      <X size={13} aria-hidden />
-                    </Decide>
+                <span className="flex min-w-0 items-center gap-1.5 ps-[18px]">
+                  <span
+                    className="min-w-0 flex-1 truncate text-[11.5px] text-faint"
+                    title={`${b.w}×${b.h} px`}
+                  >
+                    {t(`sources.${b.source}` as "sources.ocr")}
+                    {b.confidence != null
+                      ? ` · ${format.number(b.confidence, { style: "percent" })}`
+                      : ""}
                   </span>
-                )}
+                  {busy === b.id ? (
+                    <Spinner className="size-4" />
+                  ) : (
+                    <span className="flex shrink-0 gap-1">
+                      <Decide
+                        label={t("boxes.confirm")}
+                        on={b.status === "confirmed"}
+                        onClick={() => onDecide(b, "confirmed")}
+                        hint={on ? <KeyHint action="confirm" /> : null}
+                        testId="box-confirm"
+                      >
+                        <Check size={13} aria-hidden />
+                      </Decide>
+                      <Decide
+                        label={t("boxes.reject")}
+                        on={b.status === "rejected"}
+                        onClick={() => onDecide(b, "rejected")}
+                        hint={on ? <KeyHint action="reject" /> : null}
+                        testId="box-reject"
+                      >
+                        <X size={13} aria-hidden />
+                      </Decide>
+                    </span>
+                  )}
+                </span>
               </li>
             );
           })}

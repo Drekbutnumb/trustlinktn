@@ -7,7 +7,7 @@ import { Link } from "@/i18n";
 import { disputeHref, moderationHref } from "@/lib/routes";
 
 import type { ClaimCase, QueueItem } from "../api";
-import { CASE_PARTS, CASE_PART_ICON, isKnown } from "../data";
+import { casePartsOf, CASE_PART_ICON, isKnown } from "../data";
 import { Code, CopyId, DateText, Highlight, Label, Panel, useLabels, When } from "./bits";
 
 /** The public state's chip (it describes the evidence: Non vérifié, Revue finale, Vérifié). */
@@ -76,7 +76,10 @@ export function CaseHeader({
     },
   ];
   return (
-    <Panel className="relative overflow-hidden p-5 max-sm:p-4" data-testid="mod-claim-header">
+    <Panel
+      className="@container relative overflow-hidden p-5 max-sm:p-4"
+      data-testid="mod-claim-header"
+    >
       <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-(--tint)" />
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -131,11 +134,11 @@ export function CaseHeader({
         <Highlight text={k.title} words={c.label_words_found} />
       </h2>
 
-      <dl className="m-0 mt-4 grid grid-cols-4 overflow-hidden rounded-lg border border-line2 bg-input max-[900px]:grid-cols-2">
+      <dl className="m-0 mt-4 grid grid-cols-4 overflow-hidden rounded-lg border border-line2 bg-input @max-2xl:grid-cols-2">
         {facts.map((f) => (
           <div
             key={f.id}
-            className="border-e border-b border-line2 px-3.5 py-2.5 max-[900px]:[&:nth-child(2n)]:border-e-0 [&:nth-child(4n)]:border-e-0"
+            className="border-e border-b border-line2 px-3.5 py-2.5 @max-2xl:[&:nth-child(2n)]:border-e-0 [&:nth-child(4n)]:border-e-0"
           >
             <dt>
               <Label>{t(`case.facts.${f.id}` as "case.facts.amount")}</Label>
@@ -173,7 +176,7 @@ export function CaseHeader({
         </Link>
         <span className="flex-1" />
         <nav aria-label={t("case.partsAria")} className="flex flex-wrap gap-1">
-          {CASE_PARTS.map((p) => (
+          {casePartsOf(c).map((p) => (
             <a
               key={p}
               href={`#case-${p}`}

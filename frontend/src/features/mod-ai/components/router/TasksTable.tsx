@@ -75,7 +75,7 @@ export function TasksTable({ tasks }: { tasks: AiRouterTask[] }) {
                         ))}
                     </span>
                     <span className="font-mono text-[11px] text-muted">
-                      {shares.map((s) => `${t(`enginesShort.${s.id}`)} ${s.n}`).join(" · ")}
+                      {shares.map((s) => [t(`enginesShort.${s.id}`), s.n].join(" ")).join(" · ")}
                     </span>
                   </span>
                 ) : (

@@ -125,8 +125,8 @@ export function SettingsPart() {
               ) : null}
               {groups.map((g) => (
                 <section key={g.group} aria-label={g.group}>
-                  <p className="sticky top-0 z-[1] m-0 flex items-center gap-2 border-b border-line2 bg-panel px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                    {g.group}
+                  <p className="sticky top-0 z-[1] m-0 flex items-center gap-2 border-b border-line2 bg-panel px-3.5 py-1.5 font-mono text-[11px] text-faint">
+                    {`${g.group}_`}
                     <span className="text-muted">{g.items.length}</span>
                   </p>
                   {g.items.map((s) => (
@@ -201,13 +201,13 @@ function SettingRow({
 
 const KIND_ICON = {
   bool: "check",
-  int: "hour",
-  float: "hour",
+  int: "sliders",
+  float: "sliders",
   text: "pencil",
   words: "list",
   numbers: "list",
-  map: "sliders",
-  table: "sliders",
+  map: "grid",
+  table: "grid",
   json: "clipboard",
 } as const;
 

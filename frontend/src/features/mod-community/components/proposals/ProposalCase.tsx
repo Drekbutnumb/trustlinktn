@@ -61,7 +61,7 @@ export function ProposalCase({
             {t(`status.${p.status}`)}
           </Chip>
           <span className="flex-1" />
-          <CopyId id={p.id} />
+          <CopyId id={p.id} labelled />
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export function ProposalCase({
         </div>
       </article>
 
-      <div className="grid grid-cols-2 gap-5 max-[1100px]:grid-cols-1">
+      <div className="grid grid-cols-2 gap-5 max-[1500px]:grid-cols-1">
         <section className="flex flex-col gap-2.5">
           <SectionLabel>{t("facts")}</SectionLabel>
           <div className="rounded-lg border border-line bg-panel px-3.5 py-2.5">

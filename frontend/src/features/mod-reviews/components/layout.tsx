@@ -29,7 +29,7 @@ export function Split({
     <div
       className={cn(
         "grid overflow-hidden rounded-xl border border-line-hi bg-panel shadow-lg",
-        "h-[calc(100dvh-150px)] min-h-[600px] grid-cols-[minmax(0,392px)_minmax(0,1fr)]",
+        "h-[calc(100dvh-380px)] min-h-[520px] grid-cols-[minmax(0,392px)_minmax(0,1fr)]",
         "max-[960px]:h-auto max-[960px]:min-h-0 max-[960px]:grid-cols-1",
       )}
       data-has-selection={hasSelection ? "true" : "false"}

@@ -35,7 +35,7 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
   const open = item.reports.some((r) => r.status === "open");
   return (
     <article
-      className="flex min-w-0 flex-col gap-4"
+      className="@container flex min-w-0 flex-col gap-4"
       style={{ "--kc": KIND_COLOR[item.target_type] } as CSSProperties}
       data-testid="report-case"
       aria-labelledby="case-title"
@@ -67,7 +67,7 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
             </Chip>
           ))}
         </div>
-        <dl className="m-0 mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[12.5px] sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <dl className="m-0 mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[12.5px] @xl:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
           <dt className="text-muted">{t("case.first")}</dt>
           <dd className="m-0 flex flex-wrap items-center gap-2">
             <When at={item.first_reported_at} />
@@ -141,7 +141,7 @@ export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }
 
       {comment ? null : <ThreadContext productId={item.product_id} />}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <ReportsBlock item={item} />
         <AuthorBlock item={item} />
       </div>

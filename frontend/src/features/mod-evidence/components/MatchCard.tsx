@@ -72,7 +72,9 @@ export function MatchCard({
             <Chip variant={KIND_CHIP[match.kind as keyof typeof KIND_CHIP] ?? "neutral"}>
               {t(`kinds.${match.kind}` as "kinds.similar")}
             </Chip>
-            {closeness ? <span className="font-mono text-[11px] text-muted">{closeness}</span> : null}
+            {closeness ? (
+              <span className="font-mono text-[11px] text-muted">{closeness}</span>
+            ) : null}
           </div>
           <p className="m-0 mt-1 text-[13px] font-bold">
             {t(`sources.${match.source}` as "sources.evidence")}
@@ -96,7 +98,13 @@ export function MatchCard({
             {t("openFile", { id: shortId(match.evidence_id) })}
           </Button>
         ) : null}
-        <Button size="sm" variant="secondary" loading={busy} onClick={onDrill} data-testid="similar-drill">
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={busy}
+          onClick={onDrill}
+          data-testid="similar-drill"
+        >
           <Layers size={13} aria-hidden />
           {t("drill")}
         </Button>
@@ -108,7 +116,13 @@ export function MatchCard({
           </Button>
         ) : null}
         {canWebSearch(match) ? (
-          <Button size="sm" variant="ghost" loading={searching} onClick={() => void search()} data-testid="similar-web">
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={searching}
+            onClick={() => void search()}
+            data-testid="similar-web"
+          >
             <Globe size={13} aria-hidden />
             {t("web")}
           </Button>
@@ -124,14 +138,22 @@ function WebResults({ results }: { results: WebResult[] }) {
   const t = useTranslations("modEvidence.similar");
   if (!results.length) return <p className="m-0 text-[12.5px] text-muted">{t("webNone")}</p>;
   return (
-    <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-line2 p-0 pt-2" data-testid="web-results">
+    <ul
+      className="m-0 flex list-none flex-col gap-1.5 border-t border-line2 p-0 pt-2"
+      data-testid="web-results"
+    >
       {results.map((r, i) => (
         <li key={`${r.link ?? i}`} className="flex items-center gap-2">
           <span className="relative size-9 shrink-0 overflow-hidden rounded-sm border border-line bg-panel2">
             {r.thumbnail ? (
               // A thumbnail the web search returned (another site's image).
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={r.thumbnail} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />
+              <img
+                src={r.thumbnail}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 size-full object-cover"
+              />
             ) : null}
           </span>
           <span className="min-w-0 flex-1">
@@ -142,7 +164,9 @@ function WebResults({ results }: { results: WebResult[] }) {
             ) : (
               <span className="block truncate text-[12.5px] font-semibold">{r.title ?? "—"}</span>
             )}
-            {r.source ? <span className="block truncate text-[11.5px] text-muted">{r.source}</span> : null}
+            {r.source ? (
+              <span className="block truncate text-[11.5px] text-muted">{r.source}</span>
+            ) : null}
           </span>
         </li>
       ))}

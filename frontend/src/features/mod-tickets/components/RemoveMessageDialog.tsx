@@ -71,7 +71,7 @@ export function RemoveMessageDialog({
           ) : null}
         </DialogBody>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} data-testid="remove-cancel">
             {t("cancel")}
           </Button>
           <Button

@@ -16,7 +16,11 @@ import {
   test,
 } from "./fixtures";
 
-test.beforeEach(({ backend }) => {
+test.beforeEach(({ backend }, testInfo) => {
+  test.skip(
+    testInfo.project.name === "phone",
+    "moderator pages: desktop first, phone version later",
+  );
   requireBackend(backend);
 });
 
@@ -44,10 +48,28 @@ test("review photos: the queue, the opened photo, the hide confirmation", async 
   await page.keyboard.press("h");
   const dialog = page.getByTestId("decision-dialog");
   await expect(dialog).toHaveAttribute("data-decision", "hide");
+  await expect(page.getByTestId("decision-facts")).toBeVisible();
+  await expect(page.getByTestId("decision-confirm")).toBeDisabled();
+  // two letters are not a reason: still blocked
+  await page.getByTestId("decision-reason").fill("ab");
   await expect(page.getByTestId("decision-confirm")).toBeDisabled();
   await page.getByTestId("ready-reason").first().click();
   await expect(page.getByTestId("decision-reason")).not.toHaveValue("");
   await expect(page.getByTestId("decision-confirm")).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // "Afficher": the reason is optional, the box asks for a careful look when zones were found
+  await page.getByTestId("decide-show").click();
+  await expect(dialog).toHaveAttribute("data-decision", "show");
+  const care = page.getByTestId("decision-care");
+  if (await care.count()) {
+    await expect(page.getByTestId("decision-confirm")).toBeDisabled();
+    await care.check();
+  }
+  await expect(page.getByTestId("decision-confirm")).toBeEnabled();
+  await page.getByTestId("decision-reason").fill("ab");
+  await expect(page.getByTestId("decision-confirm")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
@@ -115,6 +137,21 @@ test("ratings with a receipt: the receipt opened as staff, the publish confirmat
   await expect(page.getByTestId("decision-confirm")).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("decision-dialog")).toBeHidden();
+
+  // X: reject, a written reason first
+  await page.keyboard.press("x");
+  await expect(page.getByTestId("decision-dialog")).toHaveAttribute("data-decision", "reject");
+  await expect(page.getByTestId("decision-confirm")).toBeDisabled();
+  await page.getByTestId("decision-reason").fill("Le reçu ne montre pas cette boutique.");
+  await expect(page.getByTestId("decision-confirm")).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("decision-dialog")).toBeHidden();
+
+  // the opened rating has its own link
+  await expect(page).toHaveURL(/part=ratings&id=/);
+  await page.goto(page.url());
+  await expect(page.getByTestId("rating-review")).toBeVisible();
+  await expectNoLabels(page);
 });
 
 test("the keys are listed in one place", async ({ page, request }) => {

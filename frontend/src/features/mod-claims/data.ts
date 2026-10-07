@@ -221,9 +221,12 @@ export function moveCursor(
   return ids[Math.min(ids.length - 1, Math.max(0, at + step))]!;
 }
 
-/** Ids are uuids: the first 8 characters in the lists, the whole id behind the copy button. */
+/**
+ * Ids are uuids v7: their first characters are the creation time (the same for everything made
+ * the same minute), so the lists show the last 8 (random); the whole id is behind the copy button.
+ */
 export function shortId(id: string): string {
-  return id.slice(0, 8);
+  return id.slice(-8);
 }
 
 /* ---------------------------------------------------------------- the decisions */
@@ -429,11 +432,17 @@ export function outcomeAllowed(o: OutcomeRef, c: ClaimSummary): boolean {
 /* ---------------------------------------------------------------- the case */
 
 /** The parts of a case, in reading order (each is a section with its anchor). */
-export const CASE_PARTS = ["story", "entries", "target", "ai", "score", "notes"] as const;
+export const CASE_PARTS = ["story", "brief", "entries", "target", "ai", "score", "notes"] as const;
 export type CasePart = (typeof CASE_PARTS)[number];
+
+/** The parts the header links to: the brief only when the API gave one (null: AI module off). */
+export function casePartsOf(c: Pick<ClaimCase, "ai_brief">): CasePart[] {
+  return CASE_PARTS.filter((p) => p !== "brief" || !!c.ai_brief);
+}
 
 export const CASE_PART_ICON: Record<CasePart, IconName> = {
   story: "clipboard",
+  brief: "eye",
   entries: "list",
   target: "storefront",
   ai: "sparkles",
@@ -461,6 +470,185 @@ export function canHide(e: ClaimCase["entries"][number]): boolean {
 /** Every evidence id of the case, in the thread's order (to number them P1, P2...). */
 export function evidenceOrder(c: ClaimCase): string[] {
   return splitEntries(c).thread.flatMap((e) => e.evidence.map((ev) => ev.id));
+}
+
+/* ---------------------------------------------------------------- the reasoning brief */
+
+/**
+ * The item codes of the reasoning brief (`CaseOut.ai_brief`, backend services/ai/brief.py) the
+ * page words itself, by where they appear: what a side says (`say`), what one file shows or does
+ * not show (`file`), the differences, what is missing and the questions (`list`). The same code
+ * can mean two things in two places (`no_text` on one file, or the list of files without text),
+ * hence the groups. An item written by the external AI (`by: "ai"`), or a code the page does not
+ * know yet, is shown with the API's own text.
+ */
+export const BRIEF_CODES = {
+  say: [
+    "title",
+    "type",
+    "type_unknown",
+    "claim_facts",
+    "storyline",
+    "entry",
+    "text_amounts",
+    "text_dates",
+  ],
+  file: [
+    "text_read",
+    "target_seen",
+    "target_not_seen",
+    "amounts",
+    "claim_amount_seen",
+    "claim_amount_not_seen",
+    "no_amount_read",
+    "dates",
+    "no_date_read",
+    "handles",
+    "links",
+    "phones",
+    "no_text",
+    "no_text_expected",
+    "pending",
+    "failed",
+    "not_read",
+    "duplicate_upload",
+    "reused",
+    "edit_sign",
+  ],
+  list: [
+    "amount_differs",
+    "dates_far",
+    "target_not_found",
+    "respondent_amount",
+    "checks_not_run",
+    "type_unknown",
+    "required_kind",
+    "no_amount",
+    "processing",
+    "no_text",
+    "failed",
+    "not_read",
+    "target_file",
+    "no_answer",
+    "no_answer_open",
+    "ask_target",
+    "ask_kind",
+    "ask_amount_source",
+    "ask_amount",
+    "ask_date",
+    "ask_file_origin",
+    "ask_original",
+    "ask_clearer",
+    "ask_rewording",
+    "ask_agreed_amount",
+  ],
+} as const;
+
+export type BriefGroup = keyof typeof BRIEF_CODES;
+
+/** The parts of the claim's facts (`say.claim_facts`), in the order they are written. */
+export const CLAIM_FACT_PARTS = ["incident", "amount", "platform", "carrier", "order"] as const;
+
+/** The languages the brief says a text was read in (backend ai/helpers.py detect_language). */
+export const BRIEF_LANGUAGES = ["ar", "derja", "fr", "en"] as const;
+
+/** The status of one file in the brief (anything else is shown as the code). */
+export const BRIEF_FILE_STATUSES = ["read", "no_text", "pending", "failed", "not_read"] as const;
+
+/**
+ * The message key of a brief item, or null when the API's own text must be shown (written by the
+ * external AI, or a code this page does not know). "No answer yet" without a deadline has its own
+ * words.
+ */
+export function briefKey(
+  group: BriefGroup,
+  item: { code: string | null; by: string; params?: Record<string, unknown> },
+): string | null {
+  if (item.by === "ai" || !item.code) return null;
+  const code =
+    group === "list" && item.code === "no_answer" && !item.params?.deadline
+      ? "no_answer_open"
+      : item.code;
+  return (BRIEF_CODES[group] as readonly string[]).includes(code) ? code : null;
+}
+
+/** "entry:<id>" / "evidence:<id>", the brief's citations. */
+export function parseCite(cite: string): { kind: "entry" | "evidence"; id: string } | null {
+  const at = cite.indexOf(":");
+  const kind = cite.slice(0, at);
+  const id = cite.slice(at + 1);
+  if ((kind === "entry" || kind === "evidence") && id) return { kind, id };
+  return null;
+}
+
+/** How the page words the values of a brief item (dates, lists, codes of the reference). */
+export interface BriefWords {
+  date: (iso: string) => string;
+  list: (items: string[]) => string;
+  kind: (code: string) => string;
+  entryType: (code: string) => string;
+  by: (code: string) => string;
+  type: (code: string) => string;
+  platform: (code: string) => string;
+  language: (code: string) => string;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+
+/**
+ * The values of a brief item for its message: dates written out, lists joined, files as P<n>,
+ * codes in words; numbers stay numbers (plurals). Booleans are not words (the claim's facts read
+ * `order` themselves).
+ */
+export function briefValues(
+  params: Record<string, unknown> | undefined,
+  w: BriefWords,
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params ?? {})) {
+    if (v == null || typeof v === "boolean") continue;
+    if (Array.isArray(v)) {
+      const xs = v.map(String);
+      if (k === "kinds") out[k] = xs.map(w.kind).join(" / ");
+      else if (k === "files") out[k] = w.list(xs.map((n) => `P${n}`));
+      else out[k] = w.list(xs.map((x) => (ISO_DAY.test(x) ? w.date(x) : x)));
+    } else if (typeof v === "number") {
+      out[k] = k === "file" ? `P${v}` : v;
+    } else {
+      const s = String(v);
+      if (k === "entry_type") out[k] = w.entryType(s);
+      else if (k === "by") out[k] = w.by(s);
+      else if (k === "type") out[k] = w.type(s);
+      else if (k === "platform") out[k] = w.platform(s);
+      else if (k === "language") out[k] = w.language(s);
+      else out[k] = ISO_DAY.test(s) ? w.date(s) : s;
+    }
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------- the API's errors */
+
+/**
+ * The error codes of the claim routes this page has its own words for (`modClaims.errors.<code>`),
+ * before the app's shared `errors.codes`.
+ */
+export const CASE_ERROR_CODES = [
+  "confirm_target",
+  "not_answered",
+  "invalid_outcome",
+  "not_in_final_review",
+  "reason_required",
+  "ai_disabled",
+  "cannot_hide_opening",
+  "not_publishable",
+  "invalid_type",
+  "invalid_direction",
+  "nothing_to_confirm",
+] as const;
+
+export function isCaseErrorCode(code: string): code is (typeof CASE_ERROR_CODES)[number] {
+  return (CASE_ERROR_CODES as readonly string[]).includes(code);
 }
 
 /** Codes the words know (the rest is shown as the API's code, in mono). */
@@ -509,6 +697,7 @@ export const KNOWN = {
   ],
   engines: ["teacher", "rules"],
   sides: ["seller", "buyer", "delivery"],
+  sanctions: ["filing_suspended", "lookups_suspended", "account_suspended"],
 } as const;
 
 export type KnownList = keyof typeof KNOWN;

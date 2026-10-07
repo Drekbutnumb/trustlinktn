@@ -29,14 +29,18 @@ export function ValueField({
   onChange,
   unit,
   label,
+  settingKey = "",
 }: {
   def: unknown;
   value: unknown;
   onChange: (v: unknown) => void;
   unit: UnitId | null;
   label: string;
+  /** The setting's key: some whole-number defaults take decimals (DECIMAL_KEYS). */
+  settingKey?: string;
 }) {
-  switch (valueKind(def)) {
+  const kind = valueKind(def, settingKey);
+  switch (kind) {
     case "bool":
       return <BoolField value={value === true} onChange={onChange} label={label} />;
     case "int":
@@ -44,7 +48,7 @@ export function ValueField({
       return (
         <NumberField
           value={typeof value === "number" ? value : null}
-          integer={valueKind(def) === "int"}
+          integer={kind === "int"}
           onChange={onChange}
           unit={unit}
           label={label}
@@ -72,6 +76,7 @@ export function ValueField({
     case "map":
       return (
         <MapField
+          settingKey={settingKey}
           def={def as Record<string, unknown>}
           value={isPlainObject(value) ? value : {}}
           onChange={onChange}
@@ -80,6 +85,7 @@ export function ValueField({
     case "table":
       return (
         <TableField
+          settingKey={settingKey}
           def={def as Record<string, Record<string, unknown>>}
           value={isPlainObject(value) ? (value as Record<string, Record<string, unknown>>) : {}}
           onChange={onChange}
@@ -311,13 +317,17 @@ function ScalarField({
   value,
   onChange,
   label,
+  settingKey,
+  cell,
 }: {
   sample: unknown;
+  settingKey: string;
+  cell: string;
   value: unknown;
   onChange: (v: unknown) => void;
   label: string;
 }) {
-  const kind = scalarKind(sample);
+  const kind = scalarKind(sample, settingKey, cell);
   if (kind === "bool") return <Switch checked={value === true} onChange={onChange} label={label} />;
   if (kind === "int" || kind === "float")
     return (
@@ -343,7 +353,9 @@ function MapField({
   def,
   value,
   onChange,
+  settingKey,
 }: {
+  settingKey: string;
   def: Record<string, unknown>;
   value: Record<string, unknown>;
   onChange: (v: Record<string, unknown>) => void;
@@ -366,6 +378,8 @@ function MapField({
               value={value[k]}
               onChange={(v) => onChange({ ...value, [k]: v })}
               label={k}
+              settingKey={settingKey}
+              cell={k}
             />
           </dd>
         </div>
@@ -379,7 +393,9 @@ function TableField({
   def,
   value,
   onChange,
+  settingKey,
 }: {
+  settingKey: string;
   def: Record<string, Record<string, unknown>>;
   value: Record<string, Record<string, unknown>>;
   onChange: (v: Record<string, Record<string, unknown>>) => void;
@@ -416,6 +432,8 @@ function TableField({
                     value={value[r]?.[c]}
                     onChange={(v) => onChange({ ...value, [r]: { ...value[r], [c]: v } })}
                     label={`${r} · ${c}`}
+                    settingKey={settingKey}
+                    cell={c}
                   />
                 </td>
               ))}

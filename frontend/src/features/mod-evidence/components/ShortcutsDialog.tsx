@@ -40,7 +40,10 @@ export function ShortcutsDialog({
               </h3>
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {SHORTCUTS.filter((s) => s.scope === scope).map((s) => (
-                  <li key={s.action} className="flex items-center justify-between gap-3 text-[13px]">
+                  <li
+                    key={s.action}
+                    className="flex items-center justify-between gap-3 text-[13px]"
+                  >
                     <span>{t(`keys.actions.${s.action}`)}</span>
                     <Kbd>{keyLabel(s.key)}</Kbd>
                   </li>

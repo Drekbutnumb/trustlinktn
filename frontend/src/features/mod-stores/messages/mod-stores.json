@@ -118,7 +118,6 @@
           "text": "Les captures envoyées par les boutiques arrivent ici, la plus ancienne d'abord."
         },
         "noMatch": "Aucune vérification ne correspond.",
-        "pick": "Choisissez une vérification dans la liste.",
         "gone": "Cette vérification n'est plus dans la file : elle a été décidée ou a expiré.",
         "row": {
           "expires": "expire {when}",
@@ -200,12 +199,10 @@
           "text": "Quand une cible atteint « Corroborés », elle attend ici la confirmation d'un modérateur. Le public voit le niveau précédent jusque-là."
         },
         "noMatch": "Aucun niveau ne correspond.",
-        "pick": "Choisissez un niveau dans la liste.",
         "gone": "Ce niveau n'attend plus de confirmation.",
         "internal": "Score interne : jamais affiché au public",
         "row": {
-          "group": "groupe",
-          "computed": "calculé"
+          "group": "groupe"
         },
         "case": {
           "title": "Niveau à confirmer",
@@ -260,6 +257,13 @@
           "go": "Voir le score",
           "invalid": "Un identifiant de réclamation (UUID).",
           "clear": "Fermer le résultat"
+        },
+        "targetTypes": {
+          "profile": "Page de boutique",
+          "store": "Boutique",
+          "phone": "Numéro de téléphone",
+          "carrier": "Société de livraison",
+          "delivery_agent": "Livreur"
         }
       },
       "snapshots": {
@@ -429,7 +433,6 @@
           "text": "تصل هنا لقطات الشاشة التي ترسلها المتاجر، الأقدم أوّلًا."
         },
         "noMatch": "لا يوجد طلب مطابق.",
-        "pick": "اختر طلب تحقّق من القائمة.",
         "gone": "هذا الطلب لم يعد في القائمة: تمّ البتّ فيه أو انتهت صلاحيته.",
         "row": {
           "expires": "ينتهي {when}",
@@ -511,12 +514,10 @@
           "text": "حين يبلغ هدفٌ مستوى «مؤكَّدة»، ينتظر هنا تأكيد مشرف. يرى العموم المستوى السابق إلى ذلك الحين."
         },
         "noMatch": "لا يوجد مستوى مطابق.",
-        "pick": "اختر مستوى من القائمة.",
         "gone": "هذا المستوى لم يعد ينتظر تأكيدًا.",
         "internal": "نقاط داخلية: لا تُعرض أبدًا للعموم",
         "row": {
-          "group": "مجموعة",
-          "computed": "حُسب"
+          "group": "مجموعة"
         },
         "case": {
           "title": "مستوى للتأكيد",
@@ -571,6 +572,13 @@
           "go": "عرض النقاط",
           "invalid": "معرّف شكوى (UUID).",
           "clear": "إغلاق النتيجة"
+        },
+        "targetTypes": {
+          "profile": "صفحة متجر",
+          "store": "متجر",
+          "phone": "رقم هاتف",
+          "carrier": "شركة توصيل",
+          "delivery_agent": "عون توصيل"
         }
       },
       "snapshots": {
@@ -740,7 +748,6 @@
           "text": "Screenshots sent by stores arrive here, oldest first."
         },
         "noMatch": "No verification matches.",
-        "pick": "Pick a verification in the list.",
         "gone": "This verification is no longer in the queue: it was decided or it expired.",
         "row": {
           "expires": "expires {when}",
@@ -822,12 +829,10 @@
           "text": "When a target reaches \"Corroborated\", it waits here for a moderator's confirmation. The public sees the tier below until then."
         },
         "noMatch": "No tier matches.",
-        "pick": "Pick a tier in the list.",
         "gone": "This tier no longer waits for a confirmation.",
         "internal": "Internal score: never shown to the public",
         "row": {
-          "group": "group",
-          "computed": "computed"
+          "group": "group"
         },
         "case": {
           "title": "Tier to confirm",
@@ -882,6 +887,13 @@
           "go": "See the score",
           "invalid": "A claim id (UUID).",
           "clear": "Close the result"
+        },
+        "targetTypes": {
+          "profile": "Store page",
+          "store": "Store",
+          "phone": "Phone number",
+          "carrier": "Delivery company",
+          "delivery_agent": "Delivery agent"
         }
       },
       "snapshots": {

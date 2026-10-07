@@ -18,8 +18,10 @@ import {
   canConfirm,
   CONFIRM_KEY,
   isSide,
+  known,
   PARAMS,
   SHORTCUTS,
+  TARGET_TYPES,
   tierRules,
 } from "../data";
 import { useLoad } from "../kit/hooks";
@@ -59,7 +61,11 @@ export function TierCase({
         <span className="flex-1" />
         <CopyId id={score.cluster_id} copyLabel={t("copy")} copiedLabel={t("copied")} />
       </div>
-      <TargetName claimId={b.claims[0]?.claim_id ?? null} clusterId={score.cluster_id} />
+      <TargetName
+        claimId={b.claims[0]?.claim_id ?? null}
+        clusterId={score.cluster_id}
+        sub={side ? t(`sidesSub.${side}`) : null}
+      />
       <p className="m-0 inline-flex w-fit items-center gap-1.5 rounded-sm border border-line px-2 py-1 text-[11.5px] font-semibold text-muted">
         <Icon name="lock" size={12} />
         {t("tiers.internal")}
@@ -228,33 +234,66 @@ function Claims({ score }: { score: Score }) {
 }
 
 /** Who the score is about, read from one of its claims (the staff case gives the target). */
-function TargetName({ claimId, clusterId }: { claimId: string | null; clusterId: string }) {
+function TargetName({
+  claimId,
+  clusterId,
+  sub,
+}: {
+  claimId: string | null;
+  clusterId: string;
+  /** Which claims the score counts ("réclamations d'acheteurs"...). */
+  sub: string | null;
+}) {
   const t = useTranslations("modStores");
   const found = useLoad(claimId, (signal) => staffCase(claimId!, signal));
   const c = found.data;
   if (claimId && found.loading) return <Skeleton className="h-8 w-56" />;
+  const type = c ? known(TARGET_TYPES, c.target.type) : null;
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h2
-        className="m-0 font-display text-[24px] font-bold tracking-[-0.02em] [overflow-wrap:anywhere]"
-        data-testid="tier-target"
-      >
-        {c ? c.target.display : <Mono className="text-[20px]">{shortId(clusterId, 12)}</Mono>}
-      </h2>
-      {c ? (
-        <span className="text-[12.5px] text-muted">{c.target.type}</span>
-      ) : (
-        <span className="text-[12.5px] text-muted">{t("tiers.case.targetUnknown")}</span>
-      )}
-      {c?.claim.case_number ? (
-        <Link
-          href={disputeHref(c.claim.case_number)}
-          className="inline-flex items-center gap-1 text-[12.5px] font-bold text-text"
+    <div className="flex flex-col gap-1">
+      <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+        {t("tiers.case.target")}
+      </span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2
+          className="m-0 font-display text-[24px] font-bold tracking-[-0.02em] [overflow-wrap:anywhere]"
+          data-testid="tier-target"
         >
-          {t("tiers.case.publicDispute")} <Mono>{c.claim.case_number}</Mono>
-          <Icon name="arrowRight" size={12} className="rtl:-scale-x-100" />
-        </Link>
-      ) : null}
+          {c ? c.target.display : <Mono className="text-[20px]">{shortId(clusterId, 12)}</Mono>}
+        </h2>
+        {c ? (
+          <span className="text-[12.5px] text-muted">
+            {type ? t(`tiers.targetTypes.${type}`) : c.target.type}
+            {sub ? ` · ${sub}` : null}
+          </span>
+        ) : (
+          <span className="text-[12.5px] text-muted">
+            {t("tiers.case.targetUnknown")}
+            {sub ? ` · ${sub}` : null}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {claimId ? (
+          <Link
+            href={moderationHref("claims", claimId)}
+            className="inline-flex items-center gap-1 text-[12.5px] font-bold text-text"
+            data-testid="tier-open-claim"
+          >
+            {t("tiers.case.openClaim")}
+            <Icon name="arrowRight" size={12} className="rtl:-scale-x-100" />
+          </Link>
+        ) : null}
+        {c?.claim.case_number ? (
+          <Link
+            href={disputeHref(c.claim.case_number)}
+            className="inline-flex items-center gap-1 text-[12.5px] font-bold text-text"
+          >
+            {t("tiers.case.publicDispute")} <Mono>{c.claim.case_number}</Mono>
+            <Icon name="arrowRight" size={12} className="rtl:-scale-x-100" />
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }

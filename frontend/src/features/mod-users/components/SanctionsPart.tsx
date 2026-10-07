@@ -41,16 +41,18 @@ export function SanctionsPart({
   appealIds,
   onNew,
   onLift,
+  now,
 }: {
   account: Account;
   viewer: { id: string; role: string };
   appealIds: Record<string, string>;
   onNew: (() => void) | null;
   onLift: (s: Sanction) => void;
+  /** The moment the states are read at (the account view moves it on after every decision). */
+  now: number;
 }) {
   const t = useTranslations("modUsers.sanctions");
   const [filter, setFilter] = useState<SanctionFilter>("all");
-  const [now] = useState(() => Date.now());
   const counts = sanctionCounts(account.sanctions, now);
   const shown = filterSanctions(account.sanctions, filter, now);
   return (

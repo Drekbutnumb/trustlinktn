@@ -12,7 +12,7 @@ import { activateVersion, listVersions, type AiModel, type AiVersion } from "../
 import { f1Delta, METRICS, WEAK_F1 } from "../../data";
 import { CopyId, DateTime, ErrorLine, Meter, useErrorText, When } from "../bits";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { LabelName } from "../names";
+import { LabelName, useLabelWords } from "../names";
 import { Block } from "../predictions/OutputView";
 import { useLoad } from "../useLoad";
 
@@ -32,6 +32,7 @@ export function ModelVersions({
   onChanged: () => void;
 }) {
   const t = useTranslations("modAi.models.versions");
+  const labelWords = useLabelWords();
   const errorText = useErrorText();
   const versions = useLoad(`versions:${model.name}`, (s) => listVersions(model.name, s), version);
   const rows = [...(versions.data ?? [])].sort((a, b) => b.version - a.version);
@@ -86,7 +87,10 @@ export function ModelVersions({
           {model.labels.map((l) => (
             <li key={l.code} className="flex flex-col text-[13px]">
               <LabelName model={model.name} label={l.code} className="font-bold" />
-              <span className="text-[12px] text-muted">{l.description}</span>
+              {/* the API's description (English) only for a class the app has no words for */}
+              {labelWords(model.name, l.code) ? null : (
+                <span className="text-[12px] text-muted">{l.description}</span>
+              )}
             </li>
           ))}
         </ul>

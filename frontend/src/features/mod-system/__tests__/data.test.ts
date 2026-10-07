@@ -297,5 +297,6 @@ describe("log and keyboard", () => {
   it("shortens an id to 8 characters", () => {
     expect(shortId("0123456789abcdef")).toBe("01234567");
     expect(shortId("abc")).toBe("abc");
+    expect(shortId("ai_assistant_history_turns")).toBe("ai_assistant_history_turns");
   });
 });

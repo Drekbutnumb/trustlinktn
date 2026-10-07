@@ -69,10 +69,13 @@ export const decideReporterMasks = (id: string, decision: MasksDecision) =>
 /** `POST /moderation/evidence/{id}/keyframes/{index}/faces/{face_id}/decision` (a video frame). */
 export const decideFace = (id: string, index: number, faceId: string, status: FaceDecision) =>
   unwrap(
-    api.POST("/api/v1/moderation/evidence/{evidence_id}/keyframes/{index}/faces/{face_id}/decision", {
-      params: { path: { evidence_id: id, index, face_id: faceId } },
-      body: { status },
-    }),
+    api.POST(
+      "/api/v1/moderation/evidence/{evidence_id}/keyframes/{index}/faces/{face_id}/decision",
+      {
+        params: { path: { evidence_id: id, index, face_id: faceId } },
+        body: { status },
+      },
+    ),
   );
 
 /** `POST /moderation/evidence/{id}/publish`: renders the masked copy; the other party sees it. */

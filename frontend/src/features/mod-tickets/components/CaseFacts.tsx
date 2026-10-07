@@ -13,8 +13,11 @@ import {
   FACT_SECTIONS,
   nameIn,
   PERSON_STATUSES,
+  REPORT_REASONS,
+  REPORT_STATUSES,
   safeHttp,
   targetLook,
+  wordOr,
   type FactSection,
 } from "../data";
 import { HistoryFacts, IdFacts, RelatedFacts, TimingFacts } from "./FactsMore";
@@ -215,10 +218,14 @@ function ReportFacts({ ticket }: FactsProps) {
       <p className={LABEL}>{t("k")}</p>
       <div className="mt-2">
         <Fact k={t("status")}>
-          <Mono className="text-[12px]">{r.status}</Mono>
+          <span data-testid="facts-report-status">
+            {wordOr(r.status, REPORT_STATUSES, (k) => t(`statuses.${k}`))}
+          </span>
         </Fact>
         <Fact k={t("reason")}>
-          <Mono className="text-[12px]">{r.reason_code}</Mono>
+          <span data-testid="facts-report-reason">
+            {wordOr(r.reason_code, REPORT_REASONS, (k) => t(`reasons.${k}`))}
+          </span>
         </Fact>
         <Fact k={t("target")}>{look ? tt(look.type) : r.target_type}</Fact>
       </div>

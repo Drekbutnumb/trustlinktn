@@ -12,6 +12,7 @@ import { decisionByKey, isShortcutTarget, type DecisionId } from "../data";
 import { useCase, useErrorText } from "../hooks";
 import { AiPart } from "./AiPart";
 import { ErrorLine, Panel } from "./bits";
+import { BriefPart } from "./BriefPart";
 import { CaseHeader } from "./CaseHeader";
 import { DecisionBar } from "./DecisionBar";
 import { DecisionDialog, type DialogKind, type DialogRequest } from "./DecisionDialog";
@@ -116,6 +117,7 @@ export function CaseView({ id }: { id: string }) {
       <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-6">
           <StoryPart c={c} />
+          <BriefPart c={c} />
           <EntriesPart c={c} onHide={(entry) => setDialog({ kind: "hide", entry })} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">

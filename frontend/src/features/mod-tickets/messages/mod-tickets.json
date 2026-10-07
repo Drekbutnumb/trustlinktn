@@ -55,7 +55,8 @@
         "proofs": "{n, plural, one {# preuve} other {# preuves}}",
         "assigned": "pris par @{nickname}",
         "nobody": "personne dessus",
-        "answered": "répondu"
+        "answered": "répondu",
+        "assignedMe": "pris par vous"
       },
       "case": {
         "aria": "Ticket {number}",
@@ -237,7 +238,20 @@
           "status": "Statut",
           "reason": "Raison",
           "target": "Vise",
-          "open": "Ouvrir le signalement"
+          "open": "Ouvrir le signalement",
+          "statuses": {
+            "open": "Ouvert",
+            "actioned": "Traité",
+            "dismissed": "Classé"
+          },
+          "reasons": {
+            "accusation": "Accuse quelqu'un",
+            "offensive": "Propos offensants",
+            "personal_info": "Informations personnelles",
+            "scam_ad": "Offre à vérifier",
+            "spam": "Publicité ou spam",
+            "other": "Autre"
+          }
         },
         "timing": {
           "k": "Délais",
@@ -314,6 +328,9 @@
         "reason_required": "Écrivez une raison (au moins 3 caractères).",
         "body_invalid": "Le texte est vide ou trop long.",
         "generic": "Ça n'a pas marché. Réessayez."
+      },
+      "systemNotes": {
+        "firstAnswer": "première réponse envoyée à l'auteur"
       }
     }
   },
@@ -373,7 +390,8 @@
         "proofs": "{n, plural, zero {لا إثباتات} one {إثبات واحد} two {إثباتان} few {# إثباتات} many {# إثباتًا} other {# إثبات}}",
         "assigned": "عند ‎@{nickname}",
         "nobody": "بلا مسؤول",
-        "answered": "تمّ الردّ"
+        "answered": "تمّ الردّ",
+        "assignedMe": "عندك"
       },
       "case": {
         "aria": "التذكرة {number}",
@@ -555,7 +573,20 @@
           "status": "الحالة",
           "reason": "السبب",
           "target": "يخصّ",
-          "open": "فتح البلاغ"
+          "open": "فتح البلاغ",
+          "statuses": {
+            "open": "مفتوح",
+            "actioned": "عولج",
+            "dismissed": "حُفظ"
+          },
+          "reasons": {
+            "accusation": "يتّهم شخصًا",
+            "offensive": "كلام مسيء",
+            "personal_info": "معلومات شخصية",
+            "scam_ad": "عرض يحتاج تحقّقًا",
+            "spam": "إشهار أو رسائل مزعجة",
+            "other": "أخرى"
+          }
         },
         "timing": {
           "k": "الآجال",
@@ -632,6 +663,9 @@
         "reason_required": "اكتب سببًا (3 أحرف على الأقل).",
         "body_invalid": "النصّ فارغ أو طويل جدًّا.",
         "generic": "لم ينجح ذلك. أعد المحاولة."
+      },
+      "systemNotes": {
+        "firstAnswer": "أُرسل أوّل ردّ إلى صاحب التذكرة"
       }
     }
   },
@@ -691,7 +725,8 @@
         "proofs": "{n, plural, one {# proof} other {# proofs}}",
         "assigned": "taken by @{nickname}",
         "nobody": "nobody on it",
-        "answered": "answered"
+        "answered": "answered",
+        "assignedMe": "taken by you"
       },
       "case": {
         "aria": "Ticket {number}",
@@ -873,7 +908,20 @@
           "status": "Status",
           "reason": "Reason",
           "target": "About",
-          "open": "Open the report"
+          "open": "Open the report",
+          "statuses": {
+            "open": "Open",
+            "actioned": "Acted on",
+            "dismissed": "Dismissed"
+          },
+          "reasons": {
+            "accusation": "Accuses someone",
+            "offensive": "Offensive words",
+            "personal_info": "Personal information",
+            "scam_ad": "Offer to check",
+            "spam": "Advertising or spam",
+            "other": "Other"
+          }
         },
         "timing": {
           "k": "Times",
@@ -950,6 +998,9 @@
         "reason_required": "Write a reason (at least 3 characters).",
         "body_invalid": "The text is empty or too long.",
         "generic": "That did not work. Try again."
+      },
+      "systemNotes": {
+        "firstAnswer": "first answer sent to the author"
       }
     }
   }

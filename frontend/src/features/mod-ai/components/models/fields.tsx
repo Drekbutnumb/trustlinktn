@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { AiModel } from "../../api";
+import { useLabelWords } from "../names";
 
 /** A labelled native select in the app's input look. */
 export function SelectField({
@@ -34,7 +35,7 @@ export function SelectField({
   );
 }
 
-/** The model's classes (code — what it means, as the API describes it). */
+/** The model's classes in words (code), else code — the API's description. */
 export function LabelSelect({
   model,
   value,
@@ -45,17 +46,18 @@ export function LabelSelect({
   onChange: (value: string) => void;
 }) {
   const t = useTranslations("modAi.models.examples");
-  const types = useTranslations("claimTypes");
+  const labelWords = useLabelWords();
   return (
     <SelectField label={t("label")} value={value} onChange={onChange} testId="ai-label-select">
       <option value="">{t("pickLabel")}</option>
-      {model.labels.map((l) => (
-        <option key={l.code} value={l.code}>
-          {model.name === "claim_type" && types.has(l.code as "other")
-            ? `${types(l.code as "other")} (${l.code})`
-            : `${l.code} — ${l.description}`}
-        </option>
-      ))}
+      {model.labels.map((l) => {
+        const words = labelWords(model.name, l.code);
+        return (
+          <option key={l.code} value={l.code}>
+            {words ? `${words} (${l.code})` : `${l.code} — ${l.description}`}
+          </option>
+        );
+      })}
     </SelectField>
   );
 }

@@ -117,7 +117,7 @@ export function PhotoQueue({
         )}
       </div>
       <SessionLog entries={log} now={queue.at} />
-      <KeysStrip part="photos" actions={["next", "prev", "open", "show", "hide", "help"]} />
+      <KeysStrip part="photos" actions={["next", "prev", "open", "help"]} />
     </>
   );
 }

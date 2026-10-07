@@ -14,8 +14,10 @@ import {
   itemHref,
   type MyStage,
   MY_STAGES,
+  platformName,
   type QueueId,
   type QueueSummary,
+  targetText,
   type WaitingItem,
 } from "./data";
 
@@ -65,8 +67,10 @@ function claimSince(q: QueueItem, stage: MyStage): string {
   return q.claim.created_at;
 }
 
-function cap(s: string | null | undefined): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+/** "Instagram · @shop" (the platform left out when none was given), else the link. */
+function storeTitle(store: { platform: string; handle: string | null; url: string }): string {
+  if (!store.handle) return store.url;
+  return [platformName(store.platform), `@${store.handle}`].filter(Boolean).join(" · ");
 }
 
 export function claimItem(q: QueueItem, stage: MyStage): WaitingItem {
@@ -76,7 +80,7 @@ export function claimItem(q: QueueItem, stage: MyStage): WaitingItem {
     id: c.id,
     at: claimSince(q, stage),
     title: c.title,
-    sub: [cap(c.platform), amount].filter(Boolean).join(" · ") || null,
+    sub: [platformName(c.platform), amount].filter(Boolean).join(" · ") || null,
     ref: c.case_number ?? null,
     href: moderationHref("claims", c.id),
     links: c.visibility === "public" ? [{ key: "publicDispute", href: disputeHref(c.id) }] : [],
@@ -184,7 +188,8 @@ async function communityQueue(signal: AbortSignal): Promise<QueueSummary> {
         at: m.first_reported_at ?? m.content.created_at,
         title: m.content.title || m.content.body.slice(0, 120),
         sub: m.community.name,
-        href: itemHref("community", m.target_id),
+        // the community page opens a case by its kind and id ("post:<id>", "comment:<id>")
+        href: itemHref("community", `${m.target_type}:${m.target_id}`),
         links: [
           { key: "post", href: postHref(m.post_id) },
           ...(m.author
@@ -218,7 +223,7 @@ async function marketReportsQueue(signal: AbortSignal): Promise<QueueSummary> {
         at: m.first_reported_at ?? "",
         title: m.target_type === "product" ? m.product_name : (m.body ?? m.product_name),
         sub: m.store_name,
-        href: itemHref("market", m.target_id, "reports"),
+        href: itemHref("market", m.target_id, "reports", { t: m.target_type }),
         links: [
           { key: "product", href: productHref(m.product_id) },
           ...(m.author
@@ -272,7 +277,8 @@ async function reviewPhotosQueue(signal: AbortSignal): Promise<QueueSummary> {
         title: p.store.name,
         sub: p.stars != null ? { msg: "stars", values: { n: p.stars } } : null,
         ref: p.order_reference,
-        href: itemHref("reviews", p.media_id, "photos"),
+        // the photos queue opens a photo by its rating and media ("<rating>.<media>")
+        href: itemHref("reviews", `${p.rating_id}.${p.media_id}`, "photos"),
         links: [
           ...(p.store.slug ? [{ key: "storePage" as const, href: storeHref(p.store.slug) }] : []),
           { key: "account" as const, href: moderationHref("users", p.rater_user_id) },
@@ -294,7 +300,7 @@ async function ratingsQueue(signal: AbortSignal): Promise<QueueSummary> {
       items.map((r) => ({
         id: r.id,
         at: r.created_at,
-        title: r.store.handle ? `${cap(r.store.platform)} · @${r.store.handle}` : r.store.url,
+        title: storeTitle(r.store),
         sub: { msg: "stars", values: { n: r.stars } },
         ref: r.order_reference,
         href: itemHref("reviews", r.id, "ratings"),
@@ -320,7 +326,7 @@ async function ownershipQueue(signal: AbortSignal): Promise<QueueSummary> {
       items.map((o) => ({
         id: o.id,
         at: o.requested_at,
-        title: o.store.handle ? `${cap(o.store.platform)} · @${o.store.handle}` : o.store.url,
+        title: storeTitle(o.store),
         sub: { msg: "attempts", values: { n: o.attempts } },
         ref: o.code,
         href: itemHref("stores", o.id, "ownership"),
@@ -387,7 +393,8 @@ async function scoresQueue(signal: AbortSignal): Promise<QueueSummary> {
         titleKind: "tier",
         sub: { msg: "score", values: { score: Math.round(s.score * 10) / 10, side: s.side } },
         ref: s.score_version,
-        href: itemHref("stores", s.cluster_id, "scores"),
+        // the tiers queue opens a target by its cluster and side
+        href: itemHref("stores", `${s.cluster_id}:${s.side}`, "tiers"),
       })),
     ),
     facts: [],
@@ -417,7 +424,7 @@ export function alertItem(a: WatcherAlert): WaitingItem {
     at: a.created_at,
     title: a.kind,
     titleKind: "watcher",
-    sub: target,
+    sub: target ? targetText(target) : null,
     href: itemHref("ai", a.id, "watcher"),
     links:
       a.subject_type === "user" && a.subject_id

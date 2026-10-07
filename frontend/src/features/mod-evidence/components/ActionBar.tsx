@@ -48,10 +48,10 @@ export function ActionBar({
   const faces = waitingOf(review).faces;
   return (
     <div
-      className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line2 bg-panel px-4 py-3"
+      className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line2 bg-panel px-4 py-3 tl-glass"
       data-testid="evidence-bar"
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <div className="flex min-w-[240px] flex-1 flex-wrap items-center gap-1.5">
         {review.published ? (
           <Chip variant="green" dot>
             {t("isPublished")}
@@ -73,26 +73,39 @@ export function ActionBar({
         )}
         {faces ? <Chip variant="neutral">{t("faces", { n: faces })}</Chip> : null}
       </div>
-      {claimFiles > 1 ? (
-        <Button size="sm" variant="ghost" onClick={() => onAskClaim(true)} data-testid="publish-claim">
-          {t("claimAll", { n: claimFiles })}
-        </Button>
-      ) : null}
-      <Button size="sm" variant="outline" disabled={!nextId} onClick={onNext} data-testid="evidence-next">
-        {t("next")}
-      </Button>
-      {!review.published ? (
+      <span className="ms-auto flex flex-wrap items-center justify-end gap-2">
+        {claimFiles > 1 ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onAskClaim(true)}
+            data-testid="publish-claim"
+          >
+            {t("claimAll", { n: claimFiles })}
+          </Button>
+        ) : null}
         <Button
           size="sm"
-          disabled={blockers.length > 0}
-          title={blockers.length ? t("blocked") : undefined}
-          onClick={() => onAsk(true)}
-          data-testid="evidence-publish"
+          variant="outline"
+          disabled={!nextId}
+          onClick={onNext}
+          data-testid="evidence-next"
         >
-          {image ? t("action") : t("actionAsIs")}
-          <KeyHint action="publish" className="border-current text-current" />
+          {t("next")}
         </Button>
-      ) : null}
+        {!review.published ? (
+          <Button
+            size="sm"
+            disabled={blockers.length > 0}
+            title={blockers.length ? t("blocked") : undefined}
+            onClick={() => onAsk(true)}
+            data-testid="evidence-publish"
+          >
+            {image ? t("action") : t("actionAsIs")}
+            <KeyHint action="publish" className="border-current text-current" />
+          </Button>
+        ) : null}
+      </span>
       <ConfirmDialog
         open={ask}
         onOpenChange={onAsk}

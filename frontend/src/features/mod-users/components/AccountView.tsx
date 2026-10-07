@@ -71,7 +71,8 @@ export function AccountView({
   const [open, setOpen] = useState<Open>(null);
   const [revealed, setRevealed] = useState<{ id: string; phone: string } | null>(null);
   const [round, setRound] = useState(0);
-  const [now] = useState(() => Date.now());
+  // moved on after every decision, so a sanction given a moment ago reads as active
+  const [now, setNow] = useState(() => Date.now());
   const phone = revealed?.id === id ? revealed.phone : null;
 
   useEffect(() => {
@@ -87,6 +88,7 @@ export function AccountView({
     reload();
     refreshModCounts();
     onDecided();
+    setNow(Date.now());
     setRound((n) => n + 1);
   };
 
@@ -190,6 +192,7 @@ export function AccountView({
           appealIds={appealIds}
           onNew={run.sanction ?? null}
           onLift={(s) => setOpen({ kind: "lift", sanction: s })}
+          now={now}
         />
       ) : null}
       {part === "access" ? (

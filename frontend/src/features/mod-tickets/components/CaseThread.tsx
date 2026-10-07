@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import type { HistoryStep, StatusRef, ThreadMessage, Ticket } from "../api";
 import { nameIn } from "../data";
-import { PersonLink, When } from "./parts";
+import { PersonLink, useNoteText, When } from "./parts";
 import { ProofList } from "./ProofList";
 import styles from "./tickets.module.css";
 
@@ -144,6 +144,7 @@ function Step({
 }) {
   const t = useTranslations("modTickets.case");
   const locale = useLocale();
+  const noteText = useNoteText();
   const ref = statuses.find((s) => s.code === h.status);
   return (
     <div className={cn(styles.sys, "my-1")} data-testid="ticket-step">
@@ -163,7 +164,9 @@ function Step({
         {" · "}
         <When at={h.at} />
         {h.note ? (
-          <span className="block text-faint italic">{t("stepNote", { note: h.note })}</span>
+          <span className="block text-faint italic">
+            {t("stepNote", { note: noteText(h.note) })}
+          </span>
         ) : null}
       </span>
     </div>

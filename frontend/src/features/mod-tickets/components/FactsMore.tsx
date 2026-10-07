@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { TicketRow } from "../api";
 import { hoursBetween, nameIn, RELATED_MAX } from "../data";
 import type { FactsProps } from "./CaseFacts";
-import { CARD, Fact, IdLine, LABEL, PersonLink, useNow, When } from "./parts";
+import { CARD, Fact, IdLine, LABEL, PersonLink, useNoteText, useNow, When } from "./parts";
 
 /** Sent, due, first answer (and after how long), last message, handled, who has it. */
 export function TimingFacts({ ticket }: FactsProps) {
@@ -73,6 +73,7 @@ export function TimingFacts({ ticket }: FactsProps) {
 export function HistoryFacts({ ticket, statuses }: FactsProps) {
   const t = useTranslations("modTickets.facts.history");
   const locale = useLocale();
+  const noteText = useNoteText();
   return (
     <section className={CARD} data-testid="facts-history">
       <p className={LABEL}>{t("k")}</p>
@@ -110,7 +111,7 @@ export function HistoryFacts({ ticket, statuses }: FactsProps) {
                   </span>
                   {h.note ? (
                     <span className="mt-0.5 block [overflow-wrap:anywhere] text-faint italic">
-                      {t("note", { note: h.note })}
+                      {t("note", { note: noteText(h.note) })}
                     </span>
                   ) : null}
                 </span>

@@ -17,7 +17,7 @@ import {
   type Source,
 } from "../../data";
 import { CopyId, Meter, When } from "../bits";
-import { LabelName, TaskName } from "../names";
+import { LabelName, TaskName, useAnswerSummary } from "../names";
 import { ActionBar } from "../SplitView";
 import { Block, ChecksList, RestFacts, ScoreBars, TypeSuggestion, Words } from "./OutputView";
 
@@ -51,6 +51,7 @@ export function PredictionDetail({
       : p.target_type
     : null;
   const code = typeof output.code === "string" ? output.code : null;
+  const summary = useAnswerSummary()(p.task, output);
 
   return (
     <article className="flex min-h-full flex-1 flex-col" data-testid="ai-prediction">
@@ -90,7 +91,11 @@ export function PredictionDetail({
             {p.label ? (
               <LabelName model={p.task} label={p.label} className="text-[17px] font-bold" />
             ) : code ? (
-              <Mono className="text-[15px] font-bold">{code}</Mono>
+              <LabelName model={p.task} label={code} className="text-[17px] font-bold" />
+            ) : summary ? (
+              <span className="text-[15px] font-bold" data-testid="ai-answer-summary">
+                {summary}
+              </span>
             ) : (
               <span className="text-[14px] text-muted">{t("noLabel")}</span>
             )}

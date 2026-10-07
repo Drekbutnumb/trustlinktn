@@ -64,8 +64,9 @@ function EntryCard({
   const hidden = e.status !== "visible";
   return (
     <li
+      id={`entry-${e.id}`}
       className={cn(
-        "rounded-xl border border-line bg-panel px-4 py-3.5",
+        "scroll-mt-24 rounded-xl border border-line bg-panel px-4 py-3.5",
         hidden && "border-dashed opacity-80",
       )}
       style={{ boxShadow: `inset 3px 0 0 ${ROLE_TONE[e.role] ?? "var(--line-hi)"}` }}

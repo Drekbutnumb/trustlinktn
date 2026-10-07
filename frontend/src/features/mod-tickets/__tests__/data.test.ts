@@ -168,7 +168,12 @@ describe("small facts", () => {
   });
 
   it("shortens ids, measures hours, checks links and uuids", () => {
-    expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("01a1146f");
+    // UUIDv7 made together share their head: the tail tells them apart
+    expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("…1ab5e01e");
+    expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e02f")).not.toBe(
+      shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e"),
+    );
+    expect(shortId("short")).toBe("short");
     expect(hoursBetween(iso(5), iso(2))).toBe(3);
     expect(hoursBetween(null, iso(2))).toBeNull();
     expect(safeHttp("https://facebook.com/x")).toBe("https://facebook.com/x");

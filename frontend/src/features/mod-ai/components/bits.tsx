@@ -7,7 +7,7 @@ import { Icon, Kbd, Mono, toast, Tooltip } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-import { isForbidden, SHORTCUTS, shortId, type AiPart } from "../data";
+import { AI_ERROR_CODES, isForbidden, SHORTCUTS, shortId, type AiPart } from "../data";
 
 /** The small section title of the app (dot, mono uppercase words, a hairline to the end). */
 export function Kicker({
@@ -183,14 +183,17 @@ export function KeysLegend({ part }: { part: AiPart }) {
 /** The words of an error: one line for a refusal (403), the app's words for a known code. */
 export function useErrorText() {
   const t = useTranslations("modAi.common");
+  const own = useTranslations("modAi.common.apiCodes");
   const codes = useTranslations("errors.codes");
   return (e: unknown): string => {
     if (isForbidden(e)) return t("adminOnly");
     if (e instanceof ApiError) {
       if (codes.has(e.code as never)) return codes(e.code as never);
       if (e.isNetworkError) return t("network");
-      const own = `apiCodes.${e.code}`;
-      if (t.has(own as "apiCodes.not_enough_data")) return t(own as "apiCodes.not_enough_data");
+      if ((AI_ERROR_CODES as readonly string[]).includes(e.code)) {
+        const key = e.code as (typeof AI_ERROR_CODES)[number];
+        return own(key);
+      }
     }
     return t("failed");
   };

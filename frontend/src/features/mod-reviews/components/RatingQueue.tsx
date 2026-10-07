@@ -86,7 +86,7 @@ export function RatingQueue({
         )}
       </div>
       <SessionLog entries={log} now={queue.at} />
-      <KeysStrip part="ratings" actions={["next", "prev", "open", "publish", "reject", "help"]} />
+      <KeysStrip part="ratings" actions={["next", "prev", "open", "help"]} />
     </>
   );
 }

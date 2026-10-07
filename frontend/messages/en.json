@@ -7244,7 +7244,6 @@
         "text": "Screenshots sent by stores arrive here, oldest first."
       },
       "noMatch": "No verification matches.",
-      "pick": "Pick a verification in the list.",
       "gone": "This verification is no longer in the queue: it was decided or it expired.",
       "row": {
         "expires": "expires {when}",
@@ -7326,12 +7325,10 @@
         "text": "When a target reaches \"Corroborated\", it waits here for a moderator's confirmation. The public sees the tier below until then."
       },
       "noMatch": "No tier matches.",
-      "pick": "Pick a tier in the list.",
       "gone": "This tier no longer waits for a confirmation.",
       "internal": "Internal score: never shown to the public",
       "row": {
-        "group": "group",
-        "computed": "computed"
+        "group": "group"
       },
       "case": {
         "title": "Tier to confirm",
@@ -7386,6 +7383,13 @@
         "go": "See the score",
         "invalid": "A claim id (UUID).",
         "clear": "Close the result"
+      },
+      "targetTypes": {
+        "profile": "Store page",
+        "store": "Store",
+        "phone": "Phone number",
+        "carrier": "Delivery company",
+        "delivery_agent": "Delivery agent"
       }
     },
     "snapshots": {
@@ -7449,7 +7453,8 @@
       "copied": "Id copied",
       "copyFailed": "Copying did not work.",
       "retry": "Try again",
-      "shortcuts": "Keyboard shortcuts"
+      "shortcuts": "Keyboard shortcuts",
+      "idLabel": "ID"
     },
     "errors": {
       "failed": "That did not go through. Try again.",
@@ -7699,13 +7704,15 @@
           "registered_original_of": "registered original of",
           "seen_earlier_on": "seen earlier on"
         },
-        "note": "Information that cites its evidence, never a decision: you decide."
+        "note": "Information that cites its evidence, never a decision: you decide.",
+        "model": "model {model}"
       },
       "reports": {
         "title": "Reports",
         "count": "{n, plural, one {# report} other {# reports}}",
         "decided": "decided {at}",
-        "private": "Who reported is never shown, here either."
+        "private": "Who reported is never shown, here either.",
+        "aiNote": "What the AI noticed is detailed above, with the photos it cites."
       },
       "author": {
         "title": "Author",
@@ -8049,7 +8056,7 @@
       "stars": "{n} / 5",
       "attempts": "{n, plural, =0 {No automatic check} one {# automatic check} other {# automatic checks}}",
       "appealOn": "On {target, select, claim {a claim} sanction {a sanction} content {a piece of content} rating {a rating} other {{target}}}",
-      "score": "Internal score {score} · {side, select, buyer {buyer side} seller {store side} other {{side}}}"
+      "score": "Internal score {score, number} · {side, select, buyer {buyer side} seller {store side} other {{side}}}"
     },
     "links": {
       "claim": "Claim",
@@ -8148,9 +8155,9 @@
     "stats": {
       "k": "The platform",
       "users": "Accounts",
-      "newUsers": "New (7 d)",
-      "claimsNew": "Claims (7 d)",
-      "lookups": "Lookups (24 h)",
+      "newUsers": "New (7 d)",
+      "claimsNew": "Claims (7 d)",
+      "lookups": "Lookups (24 h)",
       "sanctions": "Active sanctions",
       "suspended": "Suspended accounts",
       "usersSub": "+{n} in 7 days",
@@ -8202,6 +8209,23 @@
       "byDirection": "By direction",
       "closed": "Outcomes",
       "unclassified": "Type to set"
+    },
+    "platformUnknown": "Not given",
+    "lookupKinds": {
+      "store": "Stores",
+      "phone": "Phone numbers"
+    },
+    "deliveryTypes": {
+      "cod_not_remitted": "Cash on delivery not paid back",
+      "delivery_bad_behavior": "Delivery agent's behaviour",
+      "delivery_delay": "Very late delivery",
+      "extra_fees_demanded": "Extra fees asked",
+      "fake_delivery_attempt": "Delivery attempt not made",
+      "no_communication": "No answer from the carrier",
+      "parcel_damaged": "Parcel damaged",
+      "parcel_lost": "Parcel lost",
+      "parcel_tampered": "Parcel opened or item swapped",
+      "return_lost": "Return never given back"
     }
   },
   "modTickets": {
@@ -8259,7 +8283,8 @@
       "proofs": "{n, plural, one {# proof} other {# proofs}}",
       "assigned": "taken by @{nickname}",
       "nobody": "nobody on it",
-      "answered": "answered"
+      "answered": "answered",
+      "assignedMe": "taken by you"
     },
     "case": {
       "aria": "Ticket {number}",
@@ -8441,7 +8466,20 @@
         "status": "Status",
         "reason": "Reason",
         "target": "About",
-        "open": "Open the report"
+        "open": "Open the report",
+        "statuses": {
+          "open": "Open",
+          "actioned": "Acted on",
+          "dismissed": "Dismissed"
+        },
+        "reasons": {
+          "accusation": "Accuses someone",
+          "offensive": "Offensive words",
+          "personal_info": "Personal information",
+          "scam_ad": "Offer to check",
+          "spam": "Advertising or spam",
+          "other": "Other"
+        }
       },
       "timing": {
         "k": "Times",
@@ -8518,6 +8556,9 @@
       "reason_required": "Write a reason (at least 3 characters).",
       "body_invalid": "The text is empty or too long.",
       "generic": "That did not work. Try again."
+    },
+    "systemNotes": {
+      "firstAnswer": "first answer sent to the author"
     }
   },
   "modUsers": {
@@ -8935,7 +8976,8 @@
       "copyFailed": "Copying did not work",
       "copyId": "Copy the id {id}",
       "close": "Close",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "ref": "ref."
     },
     "parts": {
       "mask": "Masking",
@@ -9220,6 +9262,18 @@
         "confirmTitle": "Process this file again?",
         "confirmText": "The server reads the file again: its metadata, its fingerprint and the proposed zones are computed again.",
         "done": "Processing started again"
+      },
+      "metaKeys": {
+        "format": "Image format",
+        "width": "Width (px)",
+        "height": "Height (px)",
+        "hasGps": "GPS position in the file",
+        "make": "Device make",
+        "model": "Device model",
+        "software": "Software",
+        "dateTime": "File date",
+        "dateTaken": "Date taken",
+        "dateDigitized": "Date digitised"
       }
     },
     "publish": {
@@ -9465,7 +9519,7 @@
       "none": "no photo",
       "thumbsAria": "Product photos",
       "n": "Photo {n}",
-      "original": "registered original of {platform}:",
+      "original": "original photo registered by a {platform} store:",
       "seenOn": "already seen on {platform} on {date}:",
       "seenOnUndated": "already seen on {platform}:",
       "checkFlag": "a number or a face is still visible (automatic check)."
@@ -9830,7 +9884,8 @@
       "target": "Target and claimant",
       "ai": "Automatic checks",
       "score": "Internal score",
-      "notes": "Internal notes"
+      "notes": "Internal notes",
+      "brief": "Facts brief"
     },
     "story": {
       "moreEvidence": "Evidence requested",
@@ -9911,7 +9966,6 @@
       "version": "Version",
       "notes": "Computation notes (API text)",
       "weight": "weight {n}",
-      "detailTitle": "Detail written by the API",
       "cites": "Evidence cited:",
       "summary": "{passed} passed · {failed} not passed · {open} no result"
     },
@@ -10306,6 +10360,122 @@
         "seller": "store side",
         "buyer": "buyer side",
         "delivery": "delivery side"
+      },
+      "sanctions": {
+        "filing_suspended": "Filing claims suspended",
+        "lookups_suspended": "Lookups suspended",
+        "account_suspended": "Account suspended"
+      }
+    },
+    "brief": {
+      "notice": "Facts to check, each with the files or entries it comes from. Never a decision: you decide.",
+      "outdated": "The parts written by the external AI predate a newer answer or file: run the checks again to update them.",
+      "generated": "Built",
+      "aiSummary": "External AI summary",
+      "byAi": "AI",
+      "byAiTitle": "Written by the external AI, checked against the files it cites",
+      "sides": {
+        "claimant": "What the claimant says",
+        "respondent": "What the other side says"
+      },
+      "noAnswer": "The other side has not written yet.",
+      "head": {
+        "files": "What each file shows",
+        "differences": "Differences",
+        "missing": "What is missing",
+        "questions": "Questions you may ask"
+      },
+      "shows": "Shows",
+      "doesNotShow": "Does not show",
+      "notes": "To note",
+      "noDifferences": "No difference found between the claim, the sides and the files.",
+      "noMissing": "Nothing is missing according to the rules.",
+      "questionsHint": "Neutral: ask them only if they help.",
+      "to": {
+        "claimant": "To the claimant",
+        "respondent": "To the other side"
+      },
+      "verification": "AI check: {kept, plural, one {# item kept} other {# items kept}}, {dropped, plural, =0 {none dropped} one {# dropped} other {# dropped}}",
+      "fileCite": "File {n}",
+      "entryCite": "Entry {n}",
+      "status": {
+        "read": "Text read",
+        "no_text": "No text read",
+        "pending": "Processing",
+        "failed": "Not processed",
+        "not_read": "Not read automatically"
+      },
+      "claimFacts": {
+        "incident": "incident on {incident_date}",
+        "amount": "amount {amount}",
+        "platform": "platform {platform}",
+        "carrier": "delivery company {carrier}",
+        "order": "linked to an order"
+      },
+      "say": {
+        "title": "Title: “{title}”",
+        "type": "Type: {type} (chosen by: {by})",
+        "type_unknown": "Type: not chosen yet",
+        "claim_facts": "Facts given: {parts}",
+        "storyline": "A storyline of {events, plural, one {# dated event} other {# dated events}}",
+        "entry": "{date}: {entry_type}, {files, plural, =0 {without a file} one {with # file} other {with # files}}",
+        "text_amounts": "Amounts written in this text: {amounts}",
+        "text_dates": "Dates written in this text: {dates}"
+      },
+      "file": {
+        "text_read": "Text read (language: {language})",
+        "target_seen": "The reported party appears in it",
+        "target_not_seen": "The reported party was not read in it",
+        "amounts": "Amounts read: {amounts}",
+        "claim_amount_seen": "One of them is the claim's amount ({amount})",
+        "claim_amount_not_seen": "None of them is the claim's amount ({amount})",
+        "no_amount_read": "No amount read",
+        "dates": "Dates read: {dates} (the nearest is {nearest_days, plural, one {# day} other {# days}} from the incident)",
+        "no_date_read": "No date read",
+        "handles": "Accounts: {handles}",
+        "links": "Links: {links}",
+        "phones": "{count, plural, one {# phone number} other {# phone numbers}} (not shown here)",
+        "no_text": "No text could be read from it: look at the file",
+        "no_text_expected": "No text in it (a photo): look at it",
+        "pending": "Still being processed",
+        "failed": "It could not be processed: open the file yourself",
+        "not_read": "{media, select, video {A video} pdf {A PDF} other {This file}} is not read automatically: look at it",
+        "duplicate_upload": "The same file was also uploaded by another account",
+        "reused": "Already used in another reporter's claim",
+        "edit_sign": "An edit sign was found"
+      },
+      "list": {
+        "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
+        "dates_far": "The dates read in the files are {nearest_days} days or more from the incident date ({incident_date})",
+        "target_not_found": "The reported party was not found in the text read from the files",
+        "respondent_amount": "The other side's files show {amounts}; the claim gives {amount}",
+        "checks_not_run": "The automatic checks have not run yet",
+        "type_unknown": "The type is not chosen: the files it needs cannot be checked",
+        "required_kind": "A file of one of these kinds: {kinds}",
+        "no_amount": "The claim gives no amount",
+        "processing": "{files}: still being processed",
+        "no_text": "{files}: no text could be read",
+        "failed": "{files}: could not be processed",
+        "not_read": "{files}: a video or a PDF, not read automatically",
+        "target_file": "A file where the reported party is visible",
+        "no_answer": "No answer from the other side yet (deadline: {deadline})",
+        "no_answer_open": "No answer from the other side yet",
+        "ask_target": "Can you add a screenshot where the reported party (its name or number) is visible?",
+        "ask_kind": "Can you add: {kinds}?",
+        "ask_amount_source": "Which file shows the amount of {amount}? The amounts read are {read}.",
+        "ask_amount": "How much was paid, and how (on delivery, D17, transfer…)?",
+        "ask_date": "When did the order take place? The dates read in the files are {nearest_days} days or more from {incident_date}.",
+        "ask_file_origin": "File {file} was also used by another account: where does it come from?",
+        "ask_original": "Can you send file {file} as your phone saved it (the original)?",
+        "ask_clearer": "Can you add a clearer screenshot of file {file}? No text could be read in it.",
+        "ask_rewording": "Can you describe what happened in facts only, without words that label the other side?",
+        "ask_agreed_amount": "Which amount was agreed for this order? Your files show {amounts}; the claim gives {amount}."
+      },
+      "languages": {
+        "ar": "Arabic",
+        "derja": "Derja",
+        "fr": "French",
+        "en": "English"
       }
     }
   },
@@ -10376,7 +10546,7 @@
         "ai": "AI",
         "other": "Other"
       },
-      "search": "Search a key (e.g. min photos)",
+      "search": "Search a key",
       "changedOnly": "Changed",
       "empty": "No setting matches.",
       "emptyText": "Try another word or remove a filter.",
@@ -10537,7 +10707,18 @@
       "daysShort": "{n} d",
       "weightShort": "weight {n}",
       "strikeShort": "strike",
-      "readOnly": "Read only: administrators change these lists."
+      "readOnly": "Read only: administrators change these lists.",
+      "categories": {
+        "resolved": "resolved",
+        "contested": "contested",
+        "dismissed": "dismissed",
+        "unanswered": "unanswered"
+      },
+      "setBy": {
+        "both_parties": "both parties",
+        "moderator": "a moderator",
+        "system": "the system"
+      }
     },
     "carriers": {
       "factsK": "What everyone sees",
@@ -10597,7 +10778,7 @@
       },
       "created": "created",
       "createdAt": "Created",
-      "dispatchedAt": "Sent to the worker",
+      "dispatchedAt": "Sent for processing",
       "notYet": "not yet",
       "attempts": "Attempts",
       "lastError": "Last error",
@@ -10659,7 +10840,8 @@
       "end": "Start of the log reached.",
       "moreError": "The rest could not be read.",
       "retry": "Retry",
-      "pick": "Pick a line: who, what, on what, when, the detail."
+      "pick": "Pick a line: who, what, on what, when, the detail.",
+      "accountOf": "{role, select, admin {Administrator} moderator {Moderator} other {Account}} {id}"
     },
     "tools": {
       "whatsapp": {
@@ -11092,7 +11274,23 @@
       "raw": "The raw answer (JSON, as the API gives it)",
       "try": "Try this text in the model",
       "checksShort": "{n} of {all} checks passed",
-      "citesShort": "{n, plural, one {# cited evidence} other {# cited evidence}}"
+      "citesShort": "{n, plural, one {# cited evidence} other {# cited evidence}}",
+      "summary": {
+        "brief": "{d, plural, =0 {No differences} one {# difference} other {# differences}} · {m, plural, =0 {nothing missing} one {# missing} other {# missing}} · {q, plural, =0 {no questions} one {# question} other {# questions}}",
+        "masks": "{boxes, plural, =0 {No area to mask} one {# area to mask} other {# areas to mask}} in {files, plural, one {# file} other {# files}}"
+      },
+      "facts": {
+        "missing": "What is missing",
+        "questions": "Questions to ask",
+        "differences": "Differences found",
+        "boxes": "Areas to mask",
+        "files": "Files read",
+        "per_file": "Per file",
+        "matches": "Matches",
+        "code": "Code",
+        "model": "Model",
+        "evidence_pending": "Evidence not read yet"
+      }
     },
     "watcher": {
       "ran": "Watcher run: {raised} raised, {updated} updated, {resolved} cleared by themselves.",
@@ -11119,8 +11317,8 @@
       "resolved": "Alert handled: {kind}",
       "resolvedText": "The note stays in its history.",
       "waitingShort": "{n} waiting",
-      "jobsShort": "{n} background jobs",
-      "accountsShort": "{n} accounts",
+      "jobsShort": "{n, plural, one {# background job} other {# background jobs}}",
+      "accountsShort": "{n, plural, one {# account} other {# accounts}}",
       "severity": {
         "attention": "Attention",
         "info": "Info"
@@ -11398,11 +11596,75 @@
         "evidence_summary": "Evidence summary",
         "fast_track": "Fast track",
         "outcome": "Case outcome",
-        "sanction": "Sanction"
+        "sanction": "Sanction",
+        "claim_brief": "Case brief for the moderator",
+        "name_masks": "Names to mask"
       },
       "noCalls": "No call",
       "trustedYes": "Yes, for now",
       "trustedNo": "No"
+    },
+    "labels": {
+      "claim_type": {
+        "cod_not_remitted": "Cash on delivery not paid back",
+        "delivery_bad_behavior": "Rude or threatening behaviour",
+        "delivery_delay": "Very late delivery",
+        "different_product": "Different product",
+        "extra_fees_demanded": "Extra fees asked by the delivery agent",
+        "fake_delivery_attempt": "Marked refused or unreachable without a call or visit",
+        "fake_listing": "Photos taken elsewhere",
+        "no_communication": "Support never answers",
+        "paid_not_received": "Paid, nothing received",
+        "parcel_damaged": "Parcel damaged in transit",
+        "parcel_lost": "Parcel lost by the delivery company",
+        "parcel_tampered": "Parcel opened or item swapped",
+        "preorder_not_delivered": "Pre-order never delivered",
+        "refused_on_delivery": "Parcel refused or buyer unreachable",
+        "return_lost": "Return never given back to the store",
+        "return_manipulation": "Different or empty item returned",
+        "wrong_variant": "Wrong size, colour or model"
+      },
+      "accusation": {
+        "accusation": "Label or accusation instead of facts",
+        "insult": "Insult",
+        "neutral": "Facts, questions, products"
+      },
+      "help_intent": {
+        "account": "Account, sign-in, SMS code",
+        "ai_role": "What the AI does",
+        "appeal": "Appeal a decision",
+        "buying_tips": "Tips to buy",
+        "check_phone": "Check a number",
+        "check_store": "Check a store",
+        "claim_process": "After filing, the states",
+        "communities": "Communities",
+        "delete_claim": "Delete or withdraw a claim",
+        "delivery": "Report a delivery",
+        "evidence": "Evidence to add",
+        "file_claim": "File a claim",
+        "greeting": "Hello, what can you do",
+        "my_status": "My claims and deadlines",
+        "order_book": "Stores' order book",
+        "original_photos": "Original photos",
+        "outcomes": "How a case ends",
+        "privacy": "Who sees my data",
+        "ratings": "Rate a store",
+        "reply_claim": "Reply to a claim",
+        "report_buyer": "Report or check a buyer",
+        "resolve_agreement": "Settle by agreement",
+        "thanks": "Thanks, bye",
+        "tiers": "What the results mean",
+        "trust_card": "Trust card",
+        "under_final_review": "Final review",
+        "verify_store": "Verify my store"
+      },
+      "label_hint": {
+        "label_words": "Label words found",
+        "none": "No label words"
+      },
+      "community_photo": {
+        "photo_seen_elsewhere": "Photo already seen on another store"
+      }
     }
   },
   "modAppeals": {
@@ -11467,7 +11729,6 @@
       "reason": "Written reason",
       "noReason": "No written reason.",
       "claim": {
-        "title": "Claim",
         "outcome": "Outcome",
         "status": "Status",
         "direction": "Direction",
@@ -11487,8 +11748,7 @@
         "starts": "Since",
         "ends": "Until",
         "lifted": "Lifted on",
-        "noEnd": "No end date",
-        "account": "The sanctioned account"
+        "noEnd": "No end date"
       }
     },
     "roles": {

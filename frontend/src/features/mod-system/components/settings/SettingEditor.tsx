@@ -8,15 +8,7 @@ import { refreshModCounts } from "@/features/shell";
 import { cn } from "@/lib/utils";
 
 import { resetSetting, setSetting, type Setting } from "../../api";
-import {
-  areaOf,
-  compactValue,
-  groupOf,
-  sameValue,
-  unitOf,
-  validDraft,
-  valueKind,
-} from "../../data";
+import { areaOf, compactValue, sameValue, unitOf, validDraft, valueKind } from "../../data";
 import { Ago, ErrorLine, Label } from "../common";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useKeys } from "../hooks";
@@ -104,7 +96,7 @@ export function SettingEditor({
       }}
     >
       <DetailHead
-        label={`${t(`areas.${areaOf(setting.key)}`)} · ${groupOf(setting.key)}`}
+        label={t(`areas.${areaOf(setting.key)}`)}
         title={<Mono className="text-[18px]">{setting.key}</Mono>}
         aside={
           setting.overridden ? (
@@ -142,6 +134,7 @@ export function SettingEditor({
             onChange={setDraft}
             unit={unit}
             label={setting.key}
+            settingKey={setting.key}
           />
           <p className="m-0 text-[12px] text-muted">{t("takesEffect")}</p>
         </section>

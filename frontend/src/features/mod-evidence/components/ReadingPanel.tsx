@@ -44,13 +44,16 @@ export function ReadingPanel({ review }: { review: Review }) {
     })),
   };
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-5 max-[1100px]:grid-cols-1" data-testid="evidence-reading">
+    <div
+      className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-5 max-[1100px]:grid-cols-1"
+      data-testid="evidence-reading"
+    >
       <div className="flex min-w-0 flex-col gap-3">
         <Eyebrow>{t("text")}</Eyebrow>
         {r.text ? (
           <pre
             dir="auto"
-            className="m-0 max-h-[55vh] overflow-auto rounded-lg border border-line bg-input p-3 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap text-text [overflow-wrap:anywhere]"
+            className="m-0 max-h-[55vh] overflow-auto rounded-lg border border-line bg-input p-3 font-mono text-[12.5px] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap text-text"
             data-testid="reading-text"
           >
             {r.text}

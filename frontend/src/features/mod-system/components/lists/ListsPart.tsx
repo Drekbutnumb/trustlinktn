@@ -32,7 +32,7 @@ import { KBD_ON_RED, ListRow, PickHint, SearchField, ShortcutBar, SplitView } fr
 import { ClaimTypeEditor } from "./ClaimTypeEditor";
 import { EvidenceKindEditor } from "./EvidenceKindEditor";
 import { OutcomeEditor } from "./OutcomeEditor";
-import { ActiveChip, useAppLabel } from "./parts";
+import { ActiveChip, useAppLabel, useOutcomeFact } from "./parts";
 
 type Row = { code: string; description: string; active: boolean };
 const STATUS = ["all", "active", "inactive"] as const;
@@ -244,29 +244,42 @@ export function ListsPart() {
                   <EmptyState size="sm" title={t("empty")} as="p" />
                 </div>
               ) : null}
-              {shown.map((r) => (
-                <ListRow
-                  key={r.code}
-                  active={r.code === openId}
-                  cursor={r.code === cursor}
-                  onClick={() => open(r.code)}
-                  dimmed={!r.active}
-                  testId="list-row"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <strong className="truncate text-[13px]">{labelOf(r.code) ?? r.code}</strong>
-                      <span className="flex-1" />
-                      {r.active ? null : <ActiveChip active={false} />}
+              {shown.map((r) => {
+                const label = labelOf(r.code);
+                return (
+                  <ListRow
+                    key={r.code}
+                    active={r.code === openId}
+                    cursor={r.code === cursor}
+                    onClick={() => open(r.code)}
+                    dimmed={!r.active}
+                    testId="list-row"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        {label ? (
+                          <strong className="truncate text-[13px]">{label}</strong>
+                        ) : (
+                          <Mono className="truncate text-[12.5px] font-bold text-text">
+                            {r.code}
+                          </Mono>
+                        )}
+                        <span className="flex-1" />
+                        {r.active ? null : <ActiveChip active={false} />}
+                      </span>
+                      {label ? (
+                        <Mono className="mt-px block truncate text-[11px] text-faint">
+                          {r.code}
+                        </Mono>
+                      ) : null}
+                      <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">
+                        {r.description}
+                      </span>
+                      <RowFacts list={list} row={r} usage={usage} />
                     </span>
-                    <Mono className="mt-px block truncate text-[11px] text-faint">{r.code}</Mono>
-                    <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">
-                      {r.description}
-                    </span>
-                    <RowFacts list={list} row={r} usage={usage} />
-                  </span>
-                </ListRow>
-              ))}
+                  </ListRow>
+                );
+              })}
             </div>
             <ShortcutBar part="lists" />
           </>
@@ -288,6 +301,7 @@ function RowFacts({
   usage: Record<string, string[]>;
 }) {
   const t = useTranslations("modSystem.lists");
+  const factWords = useOutcomeFact();
   if (list === "claim_types") {
     const r = row as ClaimType;
     return (
@@ -301,7 +315,8 @@ function RowFacts({
     const r = row as Outcome;
     return (
       <span className="mt-1 block font-mono text-[10.5px] text-faint">
-        {r.category} · {r.set_by} · {t("weightShort", { n: r.score_weight })}
+        {factWords("category", r.category)} · {factWords("set_by", r.set_by)} ·{" "}
+        {t("weightShort", { n: r.score_weight })}
         {r.claimant_strike ? ` · ${t("strikeShort")}` : ""}
       </span>
     );

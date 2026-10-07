@@ -9,9 +9,10 @@ import { asTier, isTier } from "@/lib/api";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
-import { claimScore, confirmTier, type Score } from "../api";
+import { claimScore, confirmTier, staffCase, type Score } from "../api";
 import {
   AGE,
+  breakdownOf,
   canConfirm,
   CONFIRM_KEY,
   isSide,
@@ -134,12 +135,12 @@ export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5">
-                <strong className="truncate text-[13.5px]">{sideWord(s.side)}</strong>
+                <RowTarget score={s} fallback={sideWord(s.side)} />
                 <span className="flex-1" />
                 <AgeTag at={s.computed_at} now={now} thresholds={AGE.tiers} />
               </span>
               <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-                {t("tiers.row.group")} <Mono>{shortId(s.cluster_id)}</Mono>
+                {sideWord(s.side)} · {t("tiers.row.group")} <Mono>{shortId(s.cluster_id)}</Mono>
               </span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1">
                 <TierChip code={s.tier} label={tierWord(s.tier)} />
@@ -211,6 +212,17 @@ export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
         />
       ) : null}
     </>
+  );
+}
+
+/** The name of the target in a row, read from its heaviest claim (the side until it is read). */
+function RowTarget({ score, fallback }: { score: Score; fallback: string }) {
+  const claimId = breakdownOf(score).claims[0]?.claim_id ?? null;
+  const found = useLoad(claimId, (signal) => staffCase(claimId!, signal));
+  return (
+    <strong className="truncate text-[13.5px]" data-testid="tier-row-target">
+      {found.data?.target.display ?? fallback}
+    </strong>
   );
 }
 

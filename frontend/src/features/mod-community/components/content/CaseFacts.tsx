@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Chip, Icon, KeyValue, KeyValueList, Skeleton } from "@/components/ui";
 import { Link } from "@/i18n";
@@ -88,7 +88,15 @@ function CheckResult({ check }: { check: TextCheck }) {
 export function AiBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.ai");
   const words = useCodeWords();
+  const format = useFormatter();
   const flags = aiFlags(item.content.ai_facts);
+  /** A day the API sends as an ISO date: shown like every other date of the page. */
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime())
+      ? iso
+      : format.dateTime(d, { day: "2-digit", month: "2-digit", year: "numeric" });
+  };
   if (!flags.length) return null;
   return (
     <section className="flex flex-col gap-2.5" data-testid="modc-ai">
@@ -100,7 +108,9 @@ export function AiBlock({ item }: { item: ModItem }) {
               <Icon name="sparkles" size={13} className="text-step-blue" />
               <strong>{words.aiFlag(f.code)}</strong>
               {f.model ? (
-                <span className="font-mono text-[10.5px] text-faint">{f.model}</span>
+                <span className="font-mono text-[10.5px] text-faint">
+                  {t("model", { model: f.model })}
+                </span>
               ) : null}
             </p>
             {f.matches.length ? (
@@ -128,7 +138,7 @@ export function AiBlock({ item }: { item: ModItem }) {
                       </a>
                     ) : null}
                     {m.firstSeen ? (
-                      <span className="font-mono text-[11px]">· {m.firstSeen}</span>
+                      <span className="font-mono text-[11px]">· {day(m.firstSeen)}</span>
                     ) : null}
                   </li>
                 ))}
@@ -148,6 +158,8 @@ export function ReportsBlock({ item }: { item: ModItem }) {
   const words = useCodeWords();
   const when = useWhen();
   const most = Math.max(1, ...item.reasons.map((r) => r.count));
+  // An AI report's note is the tool's own line (English): its facts are shown above, in words.
+  const aiShown = aiFlags(item.content.ai_facts).length > 0;
   return (
     <section className="flex flex-col gap-2.5" data-testid="modc-reports">
       <SectionLabel
@@ -201,7 +213,11 @@ export function ReportsBlock({ item }: { item: ModItem }) {
               </Chip>
               <span className="font-mono text-[10.5px] text-faint">{when(r.created_at)}</span>
             </span>
-            {r.note ? <q className="[overflow-wrap:anywhere] text-text-soft">{r.note}</q> : null}
+            {r.source === "ai" && aiShown ? (
+              <span className="text-muted">{t("aiNote")}</span>
+            ) : r.note ? (
+              <q className="[overflow-wrap:anywhere] text-text-soft">{r.note}</q>
+            ) : null}
             {r.decided_at ? (
               <span className="text-muted">
                 {t("decided", { at: when(r.decided_at) })}

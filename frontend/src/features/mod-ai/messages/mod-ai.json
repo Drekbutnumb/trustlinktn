@@ -398,7 +398,23 @@
         "raw": "La réponse brute (JSON, telle que l'API la donne)",
         "try": "Essayer ce texte dans le modèle",
         "checksShort": "{n} sur {all} vérifications réussies",
-        "citesShort": "{n, plural, one {# preuve citée} other {# preuves citées}}"
+        "citesShort": "{n, plural, one {# preuve citée} other {# preuves citées}}",
+        "summary": {
+          "brief": "{d, plural, =0 {Aucun écart} one {# écart} other {# écarts}} · {m, plural, =0 {rien ne manque} one {# manque} other {# manques}} · {q, plural, =0 {aucune question} one {# question} other {# questions}}",
+          "masks": "{boxes, plural, =0 {Aucune zone à masquer} one {# zone à masquer} other {# zones à masquer}} sur {files, plural, one {# fichier} other {# fichiers}}"
+        },
+        "facts": {
+          "missing": "Ce qui manque",
+          "questions": "Questions à poser",
+          "differences": "Écarts relevés",
+          "boxes": "Zones à masquer",
+          "files": "Fichiers lus",
+          "per_file": "Par fichier",
+          "matches": "Correspondances",
+          "code": "Code",
+          "model": "Modèle",
+          "evidence_pending": "Preuves pas encore lues"
+        }
       },
       "watcher": {
         "ran": "Veille lancée : {raised} levées, {updated} mises à jour, {resolved} closes d'elles-mêmes.",
@@ -425,8 +441,8 @@
         "resolved": "Alerte traitée : {kind}",
         "resolvedText": "La note est gardée dans son historique.",
         "waitingShort": "{n} en attente",
-        "jobsShort": "{n} tâches de fond",
-        "accountsShort": "{n} comptes",
+        "jobsShort": "{n, plural, one {# tâche de fond} other {# tâches de fond}}",
+        "accountsShort": "{n, plural, one {# compte} other {# comptes}}",
         "severity": {
           "attention": "Attention",
           "info": "Info"
@@ -704,11 +720,75 @@
           "evidence_summary": "Résumé des preuves",
           "fast_track": "Voie rapide",
           "outcome": "Issue d'un dossier",
-          "sanction": "Sanction"
+          "sanction": "Sanction",
+          "claim_brief": "Dossier préparé pour le modérateur",
+          "name_masks": "Noms à masquer"
         },
         "noCalls": "Aucun appel",
         "trustedYes": "Oui, pour l'instant",
         "trustedNo": "Non"
+      },
+      "labels": {
+        "claim_type": {
+          "cod_not_remitted": "Paiement à la livraison non reversé",
+          "delivery_bad_behavior": "Comportement brutal ou menaçant",
+          "delivery_delay": "Livraison très en retard",
+          "different_product": "Produit différent",
+          "extra_fees_demanded": "Frais en plus demandés par le livreur",
+          "fake_delivery_attempt": "Marqué refusé ou injoignable sans appel ni passage",
+          "fake_listing": "Photos prises ailleurs",
+          "no_communication": "Le service ne répond jamais",
+          "paid_not_received": "Payé, rien reçu",
+          "parcel_damaged": "Colis abîmé pendant le transport",
+          "parcel_lost": "Colis perdu par la société de livraison",
+          "parcel_tampered": "Colis ouvert ou article échangé",
+          "preorder_not_delivered": "Précommande jamais livrée",
+          "refused_on_delivery": "Colis refusé ou acheteur injoignable",
+          "return_lost": "Retour jamais rendu à la boutique",
+          "return_manipulation": "Retour d'un article différent ou vide",
+          "wrong_variant": "Mauvaise taille, couleur ou modèle"
+        },
+        "accusation": {
+          "accusation": "Étiquette ou accusation au lieu de faits",
+          "insult": "Insulte",
+          "neutral": "Faits, questions, produits"
+        },
+        "help_intent": {
+          "account": "Compte, connexion, code SMS",
+          "ai_role": "Ce que fait l'IA",
+          "appeal": "Faire appel d'une décision",
+          "buying_tips": "Conseils pour acheter",
+          "check_phone": "Vérifier un numéro",
+          "check_store": "Vérifier une boutique",
+          "claim_process": "Après le dépôt, les états",
+          "communities": "Communautés",
+          "delete_claim": "Supprimer ou retirer une réclamation",
+          "delivery": "Signaler une livraison",
+          "evidence": "Les preuves à ajouter",
+          "file_claim": "Déposer une réclamation",
+          "greeting": "Bonjour, que peux-tu faire",
+          "my_status": "Mes réclamations et mes délais",
+          "order_book": "Carnet de commandes des boutiques",
+          "original_photos": "Photos originales",
+          "outcomes": "Comment un dossier se termine",
+          "privacy": "Qui voit mes données",
+          "ratings": "Noter une boutique",
+          "reply_claim": "Répondre à une réclamation",
+          "report_buyer": "Signaler ou vérifier un acheteur",
+          "resolve_agreement": "Régler à l'amiable",
+          "thanks": "Merci, au revoir",
+          "tiers": "Le sens des résultats",
+          "trust_card": "Carte de confiance",
+          "under_final_review": "Revue finale",
+          "verify_store": "Vérifier ma boutique"
+        },
+        "label_hint": {
+          "label_words": "Mots d'étiquette repérés",
+          "none": "Aucun mot d'étiquette"
+        },
+        "community_photo": {
+          "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+        }
       }
     }
   },
@@ -1111,7 +1191,23 @@
         "raw": "الإجابة الخام (JSON كما تعطيها الواجهة البرمجية)",
         "try": "تجربة هذا النصّ في النموذج",
         "checksShort": "{n} من {all} فحوص ناجحة",
-        "citesShort": "{n, plural, one {دليل واحد مستشهَد به} other {# أدلة مستشهَد بها}}"
+        "citesShort": "{n, plural, one {دليل واحد مستشهَد به} other {# أدلة مستشهَد بها}}",
+        "summary": {
+          "brief": "{d, plural, =0 {لا اختلافات} one {اختلاف واحد} other {# اختلافات}} · {m, plural, =0 {لا نقص} one {نقص واحد} other {# نواقص}} · {q, plural, =0 {لا أسئلة} one {سؤال واحد} other {# أسئلة}}",
+          "masks": "{boxes, plural, =0 {لا مناطق للإخفاء} one {منطقة واحدة للإخفاء} other {# مناطق للإخفاء}} في {files, plural, one {ملف واحد} other {# ملفات}}"
+        },
+        "facts": {
+          "missing": "ما ينقص",
+          "questions": "أسئلة تُطرح",
+          "differences": "اختلافات مرصودة",
+          "boxes": "مناطق للإخفاء",
+          "files": "ملفات مقروءة",
+          "per_file": "حسب الملف",
+          "matches": "تطابقات",
+          "code": "الرمز",
+          "model": "النموذج",
+          "evidence_pending": "أدلة لم تُقرأ بعد"
+        }
       },
       "watcher": {
         "ran": "شُغِّلت المراقبة: {raised} أُثيرت، {updated} حُدِّثت، {resolved} أُغلقت تلقائيًا.",
@@ -1138,8 +1234,8 @@
         "resolved": "عولج التنبيه: {kind}",
         "resolvedText": "تبقى الملاحظة في سجلّه.",
         "waitingShort": "{n} في الانتظار",
-        "jobsShort": "{n} مهامّ خلفية",
-        "accountsShort": "{n} حسابات",
+        "jobsShort": "{n, plural, one {مهمّة خلفية واحدة} other {# مهامّ خلفية}}",
+        "accountsShort": "{n, plural, one {حساب واحد} other {# حسابات}}",
         "severity": {
           "attention": "انتباه",
           "info": "معلومة"
@@ -1417,11 +1513,75 @@
           "evidence_summary": "ملخّص الأدلة",
           "fast_track": "المسار السريع",
           "outcome": "نتيجة الملف",
-          "sanction": "العقوبة"
+          "sanction": "العقوبة",
+          "claim_brief": "ملف مُعَدّ للمشرف",
+          "name_masks": "أسماء للإخفاء"
         },
         "noCalls": "لا اتصال",
         "trustedYes": "نعم، حاليًا",
         "trustedNo": "لا"
+      },
+      "labels": {
+        "claim_type": {
+          "cod_not_remitted": "مبلغ الدفع عند الاستلام لم يُرجَع",
+          "delivery_bad_behavior": "سلوك فظّ أو مهدِّد",
+          "delivery_delay": "تأخّر كبير في التوصيل",
+          "different_product": "منتج مختلف",
+          "extra_fees_demanded": "مصاريف إضافية طلبها عون التوصيل",
+          "fake_delivery_attempt": "سُجّل مرفوضًا أو لا يُجيب دون اتصال أو مرور",
+          "fake_listing": "صور مأخوذة من مكان آخر",
+          "no_communication": "خدمة الحرفاء لا تُجيب أبدًا",
+          "paid_not_received": "دُفع ولم يُستلم شيء",
+          "parcel_damaged": "طرد متضرّر أثناء النقل",
+          "parcel_lost": "طرد ضاع لدى شركة التوصيل",
+          "parcel_tampered": "طرد مفتوح أو منتج مُبدَّل",
+          "preorder_not_delivered": "طلب مسبق لم يُسلَّم",
+          "refused_on_delivery": "طرد مرفوض أو مشترٍ لا يُجيب",
+          "return_lost": "إرجاع لم يُسلَّم للمتجر",
+          "return_manipulation": "إرجاع منتج مختلف أو فارغ",
+          "wrong_variant": "مقاس أو لون أو طراز خاطئ"
+        },
+        "accusation": {
+          "accusation": "تسمية أو اتّهام بدل الوقائع",
+          "insult": "شتيمة",
+          "neutral": "وقائع، أسئلة، منتجات"
+        },
+        "help_intent": {
+          "account": "الحساب، الدخول، رمز SMS",
+          "ai_role": "ما يفعله الذكاء الاصطناعي",
+          "appeal": "الطعن في قرار",
+          "buying_tips": "نصائح للشراء",
+          "check_phone": "التحقّق من رقم",
+          "check_store": "التحقّق من متجر",
+          "claim_process": "بعد التقديم، الحالات",
+          "communities": "المجتمعات",
+          "delete_claim": "حذف شكوى أو سحبها",
+          "delivery": "الإبلاغ عن توصيل",
+          "evidence": "الأدلة التي تُضاف",
+          "file_claim": "تقديم شكوى",
+          "greeting": "تحية، ماذا يمكنك أن تفعل",
+          "my_status": "شكاواي ومواعيدي",
+          "order_book": "دفتر طلبات المتاجر",
+          "original_photos": "الصور الأصلية",
+          "outcomes": "كيف ينتهي الملف",
+          "privacy": "من يرى بياناتي",
+          "ratings": "تقييم متجر",
+          "reply_claim": "الردّ على شكوى",
+          "report_buyer": "الإبلاغ عن مشترٍ أو التحقّق منه",
+          "resolve_agreement": "التسوية بالتراضي",
+          "thanks": "شكرًا، إلى اللقاء",
+          "tiers": "معنى النتائج",
+          "trust_card": "بطاقة الثقة",
+          "under_final_review": "المراجعة النهائية",
+          "verify_store": "توثيق متجري"
+        },
+        "label_hint": {
+          "label_words": "رُصدت كلمات تسمية",
+          "none": "لا كلمات تسمية"
+        },
+        "community_photo": {
+          "photo_seen_elsewhere": "صورة شوهدت في متجر آخر"
+        }
       }
     }
   },
@@ -1824,7 +1984,23 @@
         "raw": "The raw answer (JSON, as the API gives it)",
         "try": "Try this text in the model",
         "checksShort": "{n} of {all} checks passed",
-        "citesShort": "{n, plural, one {# cited evidence} other {# cited evidence}}"
+        "citesShort": "{n, plural, one {# cited evidence} other {# cited evidence}}",
+        "summary": {
+          "brief": "{d, plural, =0 {No differences} one {# difference} other {# differences}} · {m, plural, =0 {nothing missing} one {# missing} other {# missing}} · {q, plural, =0 {no questions} one {# question} other {# questions}}",
+          "masks": "{boxes, plural, =0 {No area to mask} one {# area to mask} other {# areas to mask}} in {files, plural, one {# file} other {# files}}"
+        },
+        "facts": {
+          "missing": "What is missing",
+          "questions": "Questions to ask",
+          "differences": "Differences found",
+          "boxes": "Areas to mask",
+          "files": "Files read",
+          "per_file": "Per file",
+          "matches": "Matches",
+          "code": "Code",
+          "model": "Model",
+          "evidence_pending": "Evidence not read yet"
+        }
       },
       "watcher": {
         "ran": "Watcher run: {raised} raised, {updated} updated, {resolved} cleared by themselves.",
@@ -1851,8 +2027,8 @@
         "resolved": "Alert handled: {kind}",
         "resolvedText": "The note stays in its history.",
         "waitingShort": "{n} waiting",
-        "jobsShort": "{n} background jobs",
-        "accountsShort": "{n} accounts",
+        "jobsShort": "{n, plural, one {# background job} other {# background jobs}}",
+        "accountsShort": "{n, plural, one {# account} other {# accounts}}",
         "severity": {
           "attention": "Attention",
           "info": "Info"
@@ -2130,11 +2306,75 @@
           "evidence_summary": "Evidence summary",
           "fast_track": "Fast track",
           "outcome": "Case outcome",
-          "sanction": "Sanction"
+          "sanction": "Sanction",
+          "claim_brief": "Case brief for the moderator",
+          "name_masks": "Names to mask"
         },
         "noCalls": "No call",
         "trustedYes": "Yes, for now",
         "trustedNo": "No"
+      },
+      "labels": {
+        "claim_type": {
+          "cod_not_remitted": "Cash on delivery not paid back",
+          "delivery_bad_behavior": "Rude or threatening behaviour",
+          "delivery_delay": "Very late delivery",
+          "different_product": "Different product",
+          "extra_fees_demanded": "Extra fees asked by the delivery agent",
+          "fake_delivery_attempt": "Marked refused or unreachable without a call or visit",
+          "fake_listing": "Photos taken elsewhere",
+          "no_communication": "Support never answers",
+          "paid_not_received": "Paid, nothing received",
+          "parcel_damaged": "Parcel damaged in transit",
+          "parcel_lost": "Parcel lost by the delivery company",
+          "parcel_tampered": "Parcel opened or item swapped",
+          "preorder_not_delivered": "Pre-order never delivered",
+          "refused_on_delivery": "Parcel refused or buyer unreachable",
+          "return_lost": "Return never given back to the store",
+          "return_manipulation": "Different or empty item returned",
+          "wrong_variant": "Wrong size, colour or model"
+        },
+        "accusation": {
+          "accusation": "Label or accusation instead of facts",
+          "insult": "Insult",
+          "neutral": "Facts, questions, products"
+        },
+        "help_intent": {
+          "account": "Account, sign-in, SMS code",
+          "ai_role": "What the AI does",
+          "appeal": "Appeal a decision",
+          "buying_tips": "Tips to buy",
+          "check_phone": "Check a number",
+          "check_store": "Check a store",
+          "claim_process": "After filing, the states",
+          "communities": "Communities",
+          "delete_claim": "Delete or withdraw a claim",
+          "delivery": "Report a delivery",
+          "evidence": "Evidence to add",
+          "file_claim": "File a claim",
+          "greeting": "Hello, what can you do",
+          "my_status": "My claims and deadlines",
+          "order_book": "Stores' order book",
+          "original_photos": "Original photos",
+          "outcomes": "How a case ends",
+          "privacy": "Who sees my data",
+          "ratings": "Rate a store",
+          "reply_claim": "Reply to a claim",
+          "report_buyer": "Report or check a buyer",
+          "resolve_agreement": "Settle by agreement",
+          "thanks": "Thanks, bye",
+          "tiers": "What the results mean",
+          "trust_card": "Trust card",
+          "under_final_review": "Final review",
+          "verify_store": "Verify my store"
+        },
+        "label_hint": {
+          "label_words": "Label words found",
+          "none": "No label words"
+        },
+        "community_photo": {
+          "photo_seen_elsewhere": "Photo already seen on another store"
+        }
       }
     }
   }

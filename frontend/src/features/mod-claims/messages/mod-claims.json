@@ -27,7 +27,10 @@
       },
       "list": {
         "whoseAria": "Quelles réclamations",
-        "whose": { "all": "Toutes", "mine": "Les miennes" },
+        "whose": {
+          "all": "Toutes",
+          "mine": "Les miennes"
+        },
         "refresh": "Actualiser",
         "aria": "File des réclamations",
         "searchPh": "Titre, numéro, identifiant, type…",
@@ -146,6 +149,7 @@
       },
       "parts": {
         "story": "Le récit",
+        "brief": "Synthèse des faits",
         "entries": "Entrées et preuves",
         "target": "Cible et auteur",
         "ai": "Vérifications automatiques",
@@ -175,7 +179,10 @@
         "openAria": "Ouvrir la preuve P{n} pour la masquer",
         "notViewable": "non consultable",
         "reused": "déjà utilisée",
-        "size": { "kb": "{n} Ko", "mb": "{n} Mo" },
+        "size": {
+          "kb": "{n} Ko",
+          "mb": "{n} Mo"
+        },
         "strength": "force {n}/3",
         "shared": "vue par l'autre partie",
         "rejected": "refusée",
@@ -211,7 +218,11 @@
         "run": "Relancer",
         "rule": "L'IA informe : chaque vérification décrit un fait et cite les preuves lues. Elle ne décide pas ; vous décidez.",
         "none": "Pas encore de vérification automatique pour cette réclamation.",
-        "counts": { "passed": "Passées", "failed": "Non passées", "open": "Sans résultat" },
+        "counts": {
+          "passed": "Passées",
+          "failed": "Non passées",
+          "open": "Sans résultat"
+        },
         "typeSuggestion": "Type proposé par le modèle",
         "useType": "Classer avec ce type",
         "sameType": "Déjà ce type",
@@ -224,7 +235,6 @@
         "version": "Version",
         "notes": "Notes du calcul (texte de l'API)",
         "weight": "poids {n}",
-        "detailTitle": "Détail écrit par l'API",
         "cites": "Preuves citées :",
         "summary": "{passed} passées · {failed} non passées · {open} sans résultat"
       },
@@ -301,7 +311,10 @@
           "label": "Enregistrer une issue",
           "hint": "Issue contestée ou non retenue, avec une raison écrite qui cite les preuves."
         },
-        "classify": { "label": "Classer", "hint": "Choisir le type de la réclamation." },
+        "classify": {
+          "label": "Classer",
+          "hint": "Choisir le type de la réclamation."
+        },
         "publish": {
           "label": "Publier les copies masquées",
           "hint": "Publie d'un coup chaque fichier revu de la réclamation."
@@ -310,7 +323,10 @@
           "label": "Relancer les vérifications",
           "hint": "Les vérifications automatiques des preuves : des faits, jamais un verdict."
         },
-        "note": { "label": "Note interne", "hint": "Une note privée, vue par l'équipe seulement." }
+        "note": {
+          "label": "Note interne",
+          "hint": "Une note privée, vue par l'équipe seulement."
+        }
       },
       "dialogs": {
         "changes": "Ce qui change :",
@@ -362,7 +378,10 @@
           "effect": "la réclamation est close avec cette issue et les deux parties sont prévenues.",
           "confirm": "Enregistrer l'issue",
           "pick": "L'issue",
-          "category": { "contested": "Contestée", "dismissed": "Non retenue" },
+          "category": {
+            "contested": "Contestée",
+            "dismissed": "Non retenue"
+          },
           "needsAnswers": "il faut d'abord la réponse de l'autre partie"
         },
         "classify": {
@@ -602,11 +621,130 @@
           "waiting_final_review": "En attente de revue finale",
           "left_for_moderator": "Laissée au modérateur"
         },
-        "engines": { "teacher": "IA externe consultée", "rules": "Règles seules, sans IA externe" },
+        "engines": {
+          "teacher": "IA externe consultée",
+          "rules": "Règles seules, sans IA externe"
+        },
         "sides": {
           "seller": "côté boutique",
           "buyer": "côté acheteur",
           "delivery": "côté livraison"
+        },
+        "sanctions": {
+          "filing_suspended": "Dépôt de réclamations suspendu",
+          "lookups_suspended": "Recherches suspendues",
+          "account_suspended": "Compte suspendu"
+        }
+      },
+      "brief": {
+        "notice": "Des faits à vérifier, chacun avec les fichiers ou les entrées d'où il vient. Jamais une décision : vous décidez.",
+        "outdated": "Les parties écrites par l'IA externe datent d'avant une nouvelle réponse ou un nouveau fichier : relancez les vérifications pour les mettre à jour.",
+        "generated": "Établi",
+        "aiSummary": "Résumé de l'IA externe",
+        "byAi": "IA",
+        "byAiTitle": "Écrit par l'IA externe, vérifié contre les fichiers cités",
+        "sides": {
+          "claimant": "Ce que dit l'auteur",
+          "respondent": "Ce que dit l'autre partie"
+        },
+        "noAnswer": "L'autre partie n'a pas encore écrit.",
+        "head": {
+          "files": "Ce que montre chaque fichier",
+          "differences": "Différences",
+          "missing": "Ce qui manque",
+          "questions": "Questions possibles"
+        },
+        "shows": "Montre",
+        "doesNotShow": "Ne montre pas",
+        "notes": "À noter",
+        "noDifferences": "Aucune différence relevée entre la réclamation, les parties et les fichiers.",
+        "noMissing": "Rien ne manque d'après les règles.",
+        "questionsHint": "Neutres : à poser seulement si elles aident.",
+        "to": {
+          "claimant": "À l'auteur",
+          "respondent": "À l'autre partie"
+        },
+        "verification": "Vérification de l'IA : {kept, plural, one {# élément gardé} other {# éléments gardés}}, {dropped, plural, =0 {aucun retiré} one {# retiré} other {# retirés}}",
+        "fileCite": "Fichier {n}",
+        "entryCite": "Entrée {n}",
+        "status": {
+          "read": "Texte lu",
+          "no_text": "Aucun texte lu",
+          "pending": "En traitement",
+          "failed": "Non traité",
+          "not_read": "Non lu automatiquement"
+        },
+        "claimFacts": {
+          "incident": "incident le {incident_date}",
+          "amount": "montant {amount}",
+          "platform": "plateforme {platform}",
+          "carrier": "société de livraison {carrier}",
+          "order": "liée à une commande"
+        },
+        "say": {
+          "title": "Titre : « {title} »",
+          "type": "Type : {type} (choisi par : {by})",
+          "type_unknown": "Type : pas encore choisi",
+          "claim_facts": "Faits donnés : {parts}",
+          "storyline": "Une chronologie de {events, plural, one {# événement daté} other {# événements datés}}",
+          "entry": "{date} : {entry_type}, {files, plural, =0 {sans fichier} one {avec # fichier} other {avec # fichiers}}",
+          "text_amounts": "Montants écrits dans ce texte : {amounts}",
+          "text_dates": "Dates écrites dans ce texte : {dates}"
+        },
+        "file": {
+          "text_read": "Texte lu (langue : {language})",
+          "target_seen": "La cible signalée y apparaît",
+          "target_not_seen": "La cible signalée n'y a pas été lue",
+          "amounts": "Montants lus : {amounts}",
+          "claim_amount_seen": "L'un d'eux est le montant de la réclamation ({amount})",
+          "claim_amount_not_seen": "Aucun n'est le montant de la réclamation ({amount})",
+          "no_amount_read": "Aucun montant lu",
+          "dates": "Dates lues : {dates} (la plus proche à {nearest_days, plural, one {# jour} other {# jours}} de l'incident)",
+          "no_date_read": "Aucune date lue",
+          "handles": "Comptes : {handles}",
+          "links": "Liens : {links}",
+          "phones": "{count, plural, one {# numéro de téléphone} other {# numéros de téléphone}} (non affichés ici)",
+          "no_text": "Aucun texte n'a pu y être lu : regardez le fichier",
+          "no_text_expected": "Pas de texte (une photo) : regardez-la",
+          "pending": "Encore en traitement",
+          "failed": "Traitement impossible : ouvrez le fichier vous-même",
+          "not_read": "{media, select, video {Une vidéo} pdf {Un PDF} other {Ce fichier}} n'est pas lu automatiquement : regardez-le",
+          "duplicate_upload": "Le même fichier a aussi été envoyé par un autre compte",
+          "reused": "Déjà utilisé dans la réclamation d'un autre déclarant",
+          "edit_sign": "Un signe de retouche a été relevé"
+        },
+        "list": {
+          "amount_differs": "La réclamation donne {amount} ; les montants lus dans les fichiers sont {read}",
+          "dates_far": "Les dates lues dans les fichiers sont à {nearest_days} jours ou plus de la date de l'incident ({incident_date})",
+          "target_not_found": "La cible signalée n'a pas été trouvée dans le texte lu des fichiers",
+          "respondent_amount": "Les fichiers de l'autre partie montrent {amounts} ; la réclamation donne {amount}",
+          "checks_not_run": "Les vérifications automatiques n'ont pas encore tourné",
+          "type_unknown": "Le type n'est pas choisi : les fichiers qu'il demande ne peuvent pas être vérifiés",
+          "required_kind": "Un fichier d'un de ces genres : {kinds}",
+          "no_amount": "La réclamation ne donne aucun montant",
+          "processing": "{files} : encore en traitement",
+          "no_text": "{files} : aucun texte n'a pu être lu",
+          "failed": "{files} : traitement impossible",
+          "not_read": "{files} : une vidéo ou un PDF, non lu automatiquement",
+          "target_file": "Un fichier où la cible signalée est visible",
+          "no_answer": "Pas encore de réponse de l'autre partie (délai : {deadline})",
+          "no_answer_open": "Pas encore de réponse de l'autre partie",
+          "ask_target": "Pouvez-vous ajouter une capture où la cible signalée (son nom ou son numéro) est visible ?",
+          "ask_kind": "Pouvez-vous ajouter : {kinds} ?",
+          "ask_amount_source": "Quel fichier montre le montant de {amount} ? Les montants lus sont {read}.",
+          "ask_amount": "Combien a été payé, et comment (à la livraison, D17, virement…) ?",
+          "ask_date": "Quand la commande a-t-elle eu lieu ? Les dates lues dans les fichiers sont à {nearest_days} jours ou plus du {incident_date}.",
+          "ask_file_origin": "Le fichier {file} a aussi été utilisé par un autre compte : d'où vient-il ?",
+          "ask_original": "Pouvez-vous envoyer le fichier {file} tel que votre téléphone l'a enregistré (l'original) ?",
+          "ask_clearer": "Pouvez-vous ajouter une capture plus nette du fichier {file} ? Aucun texte n'a pu y être lu.",
+          "ask_rewording": "Pouvez-vous décrire ce qui s'est passé avec des faits seulement, sans mots qui qualifient l'autre partie ?",
+          "ask_agreed_amount": "Quel montant a été convenu pour cette commande ? Vos fichiers montrent {amounts} ; la réclamation donne {amount}."
+        },
+        "languages": {
+          "ar": "arabe",
+          "derja": "derja",
+          "fr": "français",
+          "en": "anglais"
         }
       }
     }
@@ -639,7 +777,10 @@
       },
       "list": {
         "whoseAria": "Which claims",
-        "whose": { "all": "All", "mine": "Mine" },
+        "whose": {
+          "all": "All",
+          "mine": "Mine"
+        },
         "refresh": "Refresh",
         "aria": "Claim queue",
         "searchPh": "Title, number, id, type…",
@@ -758,6 +899,7 @@
       },
       "parts": {
         "story": "The story",
+        "brief": "Facts brief",
         "entries": "Entries and evidence",
         "target": "Target and claimant",
         "ai": "Automatic checks",
@@ -787,7 +929,10 @@
         "openAria": "Open evidence P{n} to mask it",
         "notViewable": "cannot be viewed",
         "reused": "used before",
-        "size": { "kb": "{n} KB", "mb": "{n} MB" },
+        "size": {
+          "kb": "{n} KB",
+          "mb": "{n} MB"
+        },
         "strength": "strength {n}/3",
         "shared": "seen by the other side",
         "rejected": "rejected",
@@ -823,7 +968,11 @@
         "run": "Run again",
         "rule": "The AI informs: each check states a fact and cites the evidence it read. It does not decide; you do.",
         "none": "No automatic check for this claim yet.",
-        "counts": { "passed": "Passed", "failed": "Not passed", "open": "No result" },
+        "counts": {
+          "passed": "Passed",
+          "failed": "Not passed",
+          "open": "No result"
+        },
         "typeSuggestion": "Type suggested by the model",
         "useType": "Classify with this type",
         "sameType": "Already this type",
@@ -836,7 +985,6 @@
         "version": "Version",
         "notes": "Computation notes (API text)",
         "weight": "weight {n}",
-        "detailTitle": "Detail written by the API",
         "cites": "Evidence cited:",
         "summary": "{passed} passed · {failed} not passed · {open} no result"
       },
@@ -913,7 +1061,10 @@
           "label": "Record an outcome",
           "hint": "Contested or dismissed outcome, with a written reason citing the evidence."
         },
-        "classify": { "label": "Classify", "hint": "Choose the claim's type." },
+        "classify": {
+          "label": "Classify",
+          "hint": "Choose the claim's type."
+        },
         "publish": {
           "label": "Publish masked copies",
           "hint": "Publishes every reviewed file of the claim at once."
@@ -922,7 +1073,10 @@
           "label": "Run checks again",
           "hint": "The automatic evidence checks: facts, never a verdict."
         },
-        "note": { "label": "Internal note", "hint": "A private note, seen by staff only." }
+        "note": {
+          "label": "Internal note",
+          "hint": "A private note, seen by staff only."
+        }
       },
       "dialogs": {
         "changes": "What changes:",
@@ -974,7 +1128,10 @@
           "effect": "the claim is closed with this outcome and both sides are told.",
           "confirm": "Record the outcome",
           "pick": "The outcome",
-          "category": { "contested": "Contested", "dismissed": "Dismissed" },
+          "category": {
+            "contested": "Contested",
+            "dismissed": "Dismissed"
+          },
           "needsAnswers": "needs the other side's answer first"
         },
         "classify": {
@@ -1214,8 +1371,131 @@
           "waiting_final_review": "Waiting for final review",
           "left_for_moderator": "Left to the moderator"
         },
-        "engines": { "teacher": "External AI consulted", "rules": "Rules only, no external AI" },
-        "sides": { "seller": "store side", "buyer": "buyer side", "delivery": "delivery side" }
+        "engines": {
+          "teacher": "External AI consulted",
+          "rules": "Rules only, no external AI"
+        },
+        "sides": {
+          "seller": "store side",
+          "buyer": "buyer side",
+          "delivery": "delivery side"
+        },
+        "sanctions": {
+          "filing_suspended": "Filing claims suspended",
+          "lookups_suspended": "Lookups suspended",
+          "account_suspended": "Account suspended"
+        }
+      },
+      "brief": {
+        "notice": "Facts to check, each with the files or entries it comes from. Never a decision: you decide.",
+        "outdated": "The parts written by the external AI predate a newer answer or file: run the checks again to update them.",
+        "generated": "Built",
+        "aiSummary": "External AI summary",
+        "byAi": "AI",
+        "byAiTitle": "Written by the external AI, checked against the files it cites",
+        "sides": {
+          "claimant": "What the claimant says",
+          "respondent": "What the other side says"
+        },
+        "noAnswer": "The other side has not written yet.",
+        "head": {
+          "files": "What each file shows",
+          "differences": "Differences",
+          "missing": "What is missing",
+          "questions": "Questions you may ask"
+        },
+        "shows": "Shows",
+        "doesNotShow": "Does not show",
+        "notes": "To note",
+        "noDifferences": "No difference found between the claim, the sides and the files.",
+        "noMissing": "Nothing is missing according to the rules.",
+        "questionsHint": "Neutral: ask them only if they help.",
+        "to": {
+          "claimant": "To the claimant",
+          "respondent": "To the other side"
+        },
+        "verification": "AI check: {kept, plural, one {# item kept} other {# items kept}}, {dropped, plural, =0 {none dropped} one {# dropped} other {# dropped}}",
+        "fileCite": "File {n}",
+        "entryCite": "Entry {n}",
+        "status": {
+          "read": "Text read",
+          "no_text": "No text read",
+          "pending": "Processing",
+          "failed": "Not processed",
+          "not_read": "Not read automatically"
+        },
+        "claimFacts": {
+          "incident": "incident on {incident_date}",
+          "amount": "amount {amount}",
+          "platform": "platform {platform}",
+          "carrier": "delivery company {carrier}",
+          "order": "linked to an order"
+        },
+        "say": {
+          "title": "Title: “{title}”",
+          "type": "Type: {type} (chosen by: {by})",
+          "type_unknown": "Type: not chosen yet",
+          "claim_facts": "Facts given: {parts}",
+          "storyline": "A storyline of {events, plural, one {# dated event} other {# dated events}}",
+          "entry": "{date}: {entry_type}, {files, plural, =0 {without a file} one {with # file} other {with # files}}",
+          "text_amounts": "Amounts written in this text: {amounts}",
+          "text_dates": "Dates written in this text: {dates}"
+        },
+        "file": {
+          "text_read": "Text read (language: {language})",
+          "target_seen": "The reported party appears in it",
+          "target_not_seen": "The reported party was not read in it",
+          "amounts": "Amounts read: {amounts}",
+          "claim_amount_seen": "One of them is the claim's amount ({amount})",
+          "claim_amount_not_seen": "None of them is the claim's amount ({amount})",
+          "no_amount_read": "No amount read",
+          "dates": "Dates read: {dates} (the nearest is {nearest_days, plural, one {# day} other {# days}} from the incident)",
+          "no_date_read": "No date read",
+          "handles": "Accounts: {handles}",
+          "links": "Links: {links}",
+          "phones": "{count, plural, one {# phone number} other {# phone numbers}} (not shown here)",
+          "no_text": "No text could be read from it: look at the file",
+          "no_text_expected": "No text in it (a photo): look at it",
+          "pending": "Still being processed",
+          "failed": "It could not be processed: open the file yourself",
+          "not_read": "{media, select, video {A video} pdf {A PDF} other {This file}} is not read automatically: look at it",
+          "duplicate_upload": "The same file was also uploaded by another account",
+          "reused": "Already used in another reporter's claim",
+          "edit_sign": "An edit sign was found"
+        },
+        "list": {
+          "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
+          "dates_far": "The dates read in the files are {nearest_days} days or more from the incident date ({incident_date})",
+          "target_not_found": "The reported party was not found in the text read from the files",
+          "respondent_amount": "The other side's files show {amounts}; the claim gives {amount}",
+          "checks_not_run": "The automatic checks have not run yet",
+          "type_unknown": "The type is not chosen: the files it needs cannot be checked",
+          "required_kind": "A file of one of these kinds: {kinds}",
+          "no_amount": "The claim gives no amount",
+          "processing": "{files}: still being processed",
+          "no_text": "{files}: no text could be read",
+          "failed": "{files}: could not be processed",
+          "not_read": "{files}: a video or a PDF, not read automatically",
+          "target_file": "A file where the reported party is visible",
+          "no_answer": "No answer from the other side yet (deadline: {deadline})",
+          "no_answer_open": "No answer from the other side yet",
+          "ask_target": "Can you add a screenshot where the reported party (its name or number) is visible?",
+          "ask_kind": "Can you add: {kinds}?",
+          "ask_amount_source": "Which file shows the amount of {amount}? The amounts read are {read}.",
+          "ask_amount": "How much was paid, and how (on delivery, D17, transfer…)?",
+          "ask_date": "When did the order take place? The dates read in the files are {nearest_days} days or more from {incident_date}.",
+          "ask_file_origin": "File {file} was also used by another account: where does it come from?",
+          "ask_original": "Can you send file {file} as your phone saved it (the original)?",
+          "ask_clearer": "Can you add a clearer screenshot of file {file}? No text could be read in it.",
+          "ask_rewording": "Can you describe what happened in facts only, without words that label the other side?",
+          "ask_agreed_amount": "Which amount was agreed for this order? Your files show {amounts}; the claim gives {amount}."
+        },
+        "languages": {
+          "ar": "Arabic",
+          "derja": "Derja",
+          "fr": "French",
+          "en": "English"
+        }
       }
     }
   },
@@ -1247,7 +1527,10 @@
       },
       "list": {
         "whoseAria": "أي شكاوى",
-        "whose": { "all": "الكل", "mine": "شكاواي" },
+        "whose": {
+          "all": "الكل",
+          "mine": "شكاواي"
+        },
         "refresh": "تحديث",
         "aria": "قائمة الشكاوى",
         "searchPh": "العنوان، الرقم، المعرّف، النوع…",
@@ -1366,6 +1649,7 @@
       },
       "parts": {
         "story": "الرواية",
+        "brief": "ملخّص الوقائع",
         "entries": "المداخلات والأدلة",
         "target": "الجهة وصاحب الشكوى",
         "ai": "الفحوص الآلية",
@@ -1395,7 +1679,10 @@
         "openAria": "فتح الدليل P{n} لإخفاء أجزائه",
         "notViewable": "غير قابل للعرض",
         "reused": "مستعمل سابقاً",
-        "size": { "kb": "{n} ك.ب", "mb": "{n} م.ب" },
+        "size": {
+          "kb": "{n} ك.ب",
+          "mb": "{n} م.ب"
+        },
         "strength": "القوة {n}/3",
         "shared": "يراه الطرف الآخر",
         "rejected": "مرفوض",
@@ -1431,7 +1718,11 @@
         "run": "إعادة التشغيل",
         "rule": "الذكاء الاصطناعي يُعلِم فقط: كل فحص يصف واقعة ويذكر الأدلة التي قرأها. لا يقرّر؛ أنت من يقرّر.",
         "none": "لا يوجد فحص آلي لهذه الشكوى بعد.",
-        "counts": { "passed": "ناجحة", "failed": "لم تنجح", "open": "بلا نتيجة" },
+        "counts": {
+          "passed": "ناجحة",
+          "failed": "لم تنجح",
+          "open": "بلا نتيجة"
+        },
         "typeSuggestion": "النوع الذي اقترحه النموذج",
         "useType": "التصنيف بهذا النوع",
         "sameType": "هذا هو النوع الحالي",
@@ -1444,7 +1735,6 @@
         "version": "الإصدار",
         "notes": "ملاحظات الحساب (نص الواجهة البرمجية)",
         "weight": "الوزن {n}",
-        "detailTitle": "تفصيل كتبته الواجهة البرمجية",
         "cites": "الأدلة المذكورة:",
         "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}"
       },
@@ -1521,7 +1811,10 @@
           "label": "تسجيل نتيجة",
           "hint": "نتيجة متنازع عليها أو غير مقبولة، مع سبب مكتوب يذكر الأدلة."
         },
-        "classify": { "label": "تصنيف", "hint": "اختيار نوع الشكوى." },
+        "classify": {
+          "label": "تصنيف",
+          "hint": "اختيار نوع الشكوى."
+        },
         "publish": {
           "label": "نشر النسخ المموّهة",
           "hint": "ينشر دفعة واحدة كل ملف تمت مراجعته في الشكوى."
@@ -1530,7 +1823,10 @@
           "label": "إعادة الفحوص",
           "hint": "الفحوص الآلية للأدلة: وقائع، وليست حكماً أبداً."
         },
-        "note": { "label": "ملاحظة داخلية", "hint": "ملاحظة خاصة يراها الفريق فقط." }
+        "note": {
+          "label": "ملاحظة داخلية",
+          "hint": "ملاحظة خاصة يراها الفريق فقط."
+        }
       },
       "dialogs": {
         "changes": "ما الذي يتغيّر:",
@@ -1582,7 +1878,10 @@
           "effect": "تُغلق الشكوى بهذه النتيجة ويُبلَّغ الطرفان.",
           "confirm": "تسجيل النتيجة",
           "pick": "النتيجة",
-          "category": { "contested": "متنازع عليها", "dismissed": "غير مقبولة" },
+          "category": {
+            "contested": "متنازع عليها",
+            "dismissed": "غير مقبولة"
+          },
           "needsAnswers": "تتطلب أولاً ردّ الطرف الآخر"
         },
         "classify": {
@@ -1781,7 +2080,12 @@
           "resolution_request": "طلب تسوية",
           "moderator_note": "ملاحظة داخلية"
         },
-        "slots": { "opening": "افتتاح", "reply": "رد", "ajout": "إضافة", "review": "مراجعة" },
+        "slots": {
+          "opening": "افتتاح",
+          "reply": "رد",
+          "ajout": "إضافة",
+          "review": "مراجعة"
+        },
         "classifiedBy": {
           "user": "صاحب الشكوى",
           "ai": "الذكاء الاصطناعي (اقتراح)",
@@ -1821,7 +2125,127 @@
           "teacher": "استُشير ذكاء اصطناعي خارجي",
           "rules": "قواعد فقط، بلا ذكاء اصطناعي خارجي"
         },
-        "sides": { "seller": "جانب المتجر", "buyer": "جانب المشتري", "delivery": "جانب التوصيل" }
+        "sides": {
+          "seller": "جانب المتجر",
+          "buyer": "جانب المشتري",
+          "delivery": "جانب التوصيل"
+        },
+        "sanctions": {
+          "filing_suspended": "إيداع الشكاوى معلّق",
+          "lookups_suspended": "البحث معلّق",
+          "account_suspended": "الحساب معلّق"
+        }
+      },
+      "brief": {
+        "notice": "وقائع للتحقق منها، كلّ واحدة مع الملفات أو المداخلات التي جاءت منها. ليست قرارًا أبدًا: القرار لك.",
+        "outdated": "الأجزاء التي كتبها الذكاء الاصطناعي الخارجي أقدم من ردّ أو ملف جديد: أعد تشغيل التحقّقات لتحديثها.",
+        "generated": "أُعدّ",
+        "aiSummary": "ملخّص الذكاء الاصطناعي الخارجي",
+        "byAi": "ذكاء اصطناعي",
+        "byAiTitle": "كتبه الذكاء الاصطناعي الخارجي، وتمّ التحقّق منه مقابل الملفات المذكورة",
+        "sides": {
+          "claimant": "ما يقوله صاحب الشكوى",
+          "respondent": "ما يقوله الطرف الآخر"
+        },
+        "noAnswer": "لم يكتب الطرف الآخر بعد.",
+        "head": {
+          "files": "ما يُظهره كلّ ملف",
+          "differences": "اختلافات",
+          "missing": "ما ينقص",
+          "questions": "أسئلة ممكنة"
+        },
+        "shows": "يُظهر",
+        "doesNotShow": "لا يُظهر",
+        "notes": "للملاحظة",
+        "noDifferences": "لا اختلاف بين الشكوى والطرفين والملفات.",
+        "noMissing": "لا شيء ينقص حسب القواعد.",
+        "questionsHint": "محايدة: اطرحها فقط إن كانت تفيد.",
+        "to": {
+          "claimant": "إلى صاحب الشكوى",
+          "respondent": "إلى الطرف الآخر"
+        },
+        "verification": "تحقّق الذكاء الاصطناعي: {kept, plural, one {عنصر واحد محفوظ} other {# عناصر محفوظة}}، {dropped, plural, =0 {لا شيء محذوف} one {عنصر واحد محذوف} other {# عناصر محذوفة}}",
+        "fileCite": "الملف {n}",
+        "entryCite": "المداخلة {n}",
+        "status": {
+          "read": "نصّ مقروء",
+          "no_text": "لا نصّ مقروء",
+          "pending": "قيد المعالجة",
+          "failed": "لم يُعالَج",
+          "not_read": "لا يُقرأ آليًا"
+        },
+        "claimFacts": {
+          "incident": "الحادثة في {incident_date}",
+          "amount": "المبلغ {amount}",
+          "platform": "المنصّة {platform}",
+          "carrier": "شركة التوصيل {carrier}",
+          "order": "مرتبطة بطلبية"
+        },
+        "say": {
+          "title": "العنوان: «{title}»",
+          "type": "النوع: {type} (اختاره: {by})",
+          "type_unknown": "النوع: لم يُختر بعد",
+          "claim_facts": "الوقائع المذكورة: {parts}",
+          "storyline": "تسلسل زمني من {events, plural, one {حدث واحد مؤرَّخ} other {# أحداث مؤرَّخة}}",
+          "entry": "{date}: {entry_type}، {files, plural, =0 {بلا ملف} one {مع ملف واحد} other {مع # ملفات}}",
+          "text_amounts": "مبالغ مكتوبة في هذا النصّ: {amounts}",
+          "text_dates": "تواريخ مكتوبة في هذا النصّ: {dates}"
+        },
+        "file": {
+          "text_read": "نصّ مقروء (اللغة: {language})",
+          "target_seen": "الطرف المُبلَّغ عنه يظهر فيه",
+          "target_not_seen": "لم يُقرأ فيه الطرف المُبلَّغ عنه",
+          "amounts": "مبالغ مقروءة: {amounts}",
+          "claim_amount_seen": "أحدها هو مبلغ الشكوى ({amount})",
+          "claim_amount_not_seen": "لا أحد منها هو مبلغ الشكوى ({amount})",
+          "no_amount_read": "لم يُقرأ أيّ مبلغ",
+          "dates": "تواريخ مقروءة: {dates} (أقربها على بُعد {nearest_days, plural, one {يوم واحد} other {# أيام}} من الحادثة)",
+          "no_date_read": "لم يُقرأ أيّ تاريخ",
+          "handles": "حسابات: {handles}",
+          "links": "روابط: {links}",
+          "phones": "{count, plural, one {رقم هاتف واحد} other {# أرقام هاتف}} (غير معروضة هنا)",
+          "no_text": "تعذّرت قراءة أيّ نصّ فيه: انظر إلى الملف",
+          "no_text_expected": "لا نصّ فيه (صورة): انظر إليها",
+          "pending": "لا يزال قيد المعالجة",
+          "failed": "تعذّرت معالجته: افتح الملف بنفسك",
+          "not_read": "{media, select, video {الفيديو} pdf {ملف PDF} other {هذا الملف}} لا يُقرأ آليًا: انظر إليه",
+          "duplicate_upload": "رفع حساب آخر الملف نفسه أيضًا",
+          "reused": "استُعمل من قبل في شكوى مُبلِّغ آخر",
+          "edit_sign": "وُجدت علامة تعديل"
+        },
+        "list": {
+          "amount_differs": "تذكر الشكوى {amount}؛ والمبالغ المقروءة في الملفات هي {read}",
+          "dates_far": "التواريخ المقروءة في الملفات تبعد {nearest_days} يومًا أو أكثر عن تاريخ الحادثة ({incident_date})",
+          "target_not_found": "لم يُعثر على الطرف المُبلَّغ عنه في النصّ المقروء من الملفات",
+          "respondent_amount": "ملفات الطرف الآخر تُظهر {amounts}؛ والشكوى تذكر {amount}",
+          "checks_not_run": "لم تُشغَّل التحقّقات الآلية بعد",
+          "type_unknown": "النوع غير مختار: لا يمكن التحقّق من الملفات التي يتطلّبها",
+          "required_kind": "ملف من أحد هذه الأصناف: {kinds}",
+          "no_amount": "لا تذكر الشكوى أيّ مبلغ",
+          "processing": "{files}: لا تزال قيد المعالجة",
+          "no_text": "{files}: تعذّرت قراءة أيّ نصّ",
+          "failed": "{files}: تعذّرت المعالجة",
+          "not_read": "{files}: فيديو أو PDF، لا يُقرأ آليًا",
+          "target_file": "ملف يظهر فيه الطرف المُبلَّغ عنه",
+          "no_answer": "لا ردّ من الطرف الآخر بعد (الأجل: {deadline})",
+          "no_answer_open": "لا ردّ من الطرف الآخر بعد",
+          "ask_target": "هل يمكنك إضافة لقطة شاشة يظهر فيها الطرف المُبلَّغ عنه (اسمه أو رقمه)؟",
+          "ask_kind": "هل يمكنك إضافة: {kinds}؟",
+          "ask_amount_source": "أيّ ملف يُظهر مبلغ {amount}؟ المبالغ المقروءة هي {read}.",
+          "ask_amount": "كم دُفع، وكيف (عند التسليم، D17، تحويل…)؟",
+          "ask_date": "متى تمّت الطلبية؟ التواريخ المقروءة في الملفات تبعد {nearest_days} يومًا أو أكثر عن {incident_date}.",
+          "ask_file_origin": "استعمل حساب آخر الملف {file} أيضًا: من أين أتى؟",
+          "ask_original": "هل يمكنك إرسال الملف {file} كما حفظه هاتفك (الأصلي)؟",
+          "ask_clearer": "هل يمكنك إضافة لقطة أوضح للملف {file}؟ تعذّرت قراءة أيّ نصّ فيه.",
+          "ask_rewording": "هل يمكنك وصف ما حدث بالوقائع فقط، بلا كلمات تصف الطرف الآخر؟",
+          "ask_agreed_amount": "ما المبلغ المتّفق عليه لهذه الطلبية؟ ملفاتك تُظهر {amounts}؛ والشكوى تذكر {amount}."
+        },
+        "languages": {
+          "ar": "العربية",
+          "derja": "الدارجة",
+          "fr": "الفرنسية",
+          "en": "الإنجليزية"
+        }
       }
     }
   }

@@ -5,6 +5,7 @@
         "copied": "Identifiant copié",
         "copyFailed": "La copie n'a pas marché",
         "copyId": "Copier l'identifiant {id}",
+        "ref": "réf.",
         "close": "Fermer",
         "cancel": "Annuler"
       },
@@ -283,6 +284,18 @@
         "logged": "Chaque ouverture de l'original est journalisée.",
         "meta": "{n, plural, =0 {Métadonnées} other {Métadonnées · #}}",
         "noMeta": "Aucune métadonnée.",
+        "metaKeys": {
+          "format": "Format de l'image",
+          "width": "Largeur (px)",
+          "height": "Hauteur (px)",
+          "hasGps": "Position GPS dans le fichier",
+          "make": "Appareil : marque",
+          "model": "Appareil : modèle",
+          "software": "Logiciel",
+          "dateTime": "Date du fichier",
+          "dateTaken": "Date de prise de vue",
+          "dateDigitized": "Date de numérisation"
+        },
         "reprocess": {
           "title": "Traiter à nouveau",
           "text": "Relance la lecture des métadonnées, l'empreinte et les zones proposées (après un échec, par exemple).",
@@ -371,6 +384,7 @@
         "copied": "Id copied",
         "copyFailed": "Copying did not work",
         "copyId": "Copy the id {id}",
+        "ref": "ref.",
         "close": "Close",
         "cancel": "Cancel"
       },
@@ -649,6 +663,18 @@
         "logged": "Each opening of the original is logged.",
         "meta": "{n, plural, =0 {Metadata} other {Metadata · #}}",
         "noMeta": "No metadata.",
+        "metaKeys": {
+          "format": "Image format",
+          "width": "Width (px)",
+          "height": "Height (px)",
+          "hasGps": "GPS position in the file",
+          "make": "Device make",
+          "model": "Device model",
+          "software": "Software",
+          "dateTime": "File date",
+          "dateTaken": "Date taken",
+          "dateDigitized": "Date digitised"
+        },
         "reprocess": {
           "title": "Process again",
           "text": "Runs the metadata, the fingerprint and the proposed zones again (after a failure, for example).",
@@ -737,6 +763,7 @@
         "copied": "تم نسخ المعرّف",
         "copyFailed": "تعذّر النسخ",
         "copyId": "نسخ المعرّف {id}",
+        "ref": "مرجع",
         "close": "إغلاق",
         "cancel": "إلغاء"
       },
@@ -1015,6 +1042,18 @@
         "logged": "كل فتح للأصل يُسجَّل.",
         "meta": "{n, plural, =0 {البيانات الوصفية} other {البيانات الوصفية · #}}",
         "noMeta": "لا توجد بيانات وصفية.",
+        "metaKeys": {
+          "format": "صيغة الصورة",
+          "width": "العرض (بكسل)",
+          "height": "الارتفاع (بكسل)",
+          "hasGps": "موقع GPS في الملف",
+          "make": "الجهاز: الصانع",
+          "model": "الجهاز: الطراز",
+          "software": "البرنامج",
+          "dateTime": "تاريخ الملف",
+          "dateTaken": "تاريخ الالتقاط",
+          "dateDigitized": "تاريخ الرقمنة"
+        },
         "reprocess": {
           "title": "إعادة المعالجة",
           "text": "يعيد قراءة البيانات الوصفية والبصمة والمناطق المقترحة (بعد فشل مثلًا).",

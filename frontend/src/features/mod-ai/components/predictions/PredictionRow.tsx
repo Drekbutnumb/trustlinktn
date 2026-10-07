@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { AiPredictionLog } from "../../api";
 import { checksOf, evidenceIdsOf, SOURCE_LOOK, TARGET_TYPES, type Source } from "../../data";
 import { Meter, When } from "../bits";
-import { LabelName, TaskName } from "../names";
+import { LabelName, TaskName, useAnswerSummary } from "../names";
 
 /** One answer in the list: task, what it proposed, how sure, its target, when. */
 export function PredictionRow({
@@ -28,6 +28,7 @@ export function PredictionRow({
   const checks = checksOf(output.checks).filter((c) => c.passed !== null);
   const cited = evidenceIdsOf(output).length;
   const code = typeof output.code === "string" ? output.code : null;
+  const summary = useAnswerSummary()(p.task, output);
   return (
     <li id={`ai-pred-${p.id}`}>
       <button
@@ -61,7 +62,9 @@ export function PredictionRow({
           ) : checks.length ? (
             t("checksShort", { n: checks.filter((c) => c.passed).length, all: checks.length })
           ) : code ? (
-            <Mono className="text-[12.5px]">{code}</Mono>
+            <LabelName model={p.task} label={code} />
+          ) : summary ? (
+            <span className="font-semibold">{summary}</span>
           ) : (
             <span className="font-normal text-muted">{t("noLabel")}</span>
           )}

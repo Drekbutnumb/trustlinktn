@@ -158,7 +158,7 @@
         "none": "sans photo",
         "thumbsAria": "Photos du produit",
         "n": "Photo {n}",
-        "original": "original enregistré de {platform} :",
+        "original": "photo d'origine enregistrée par une boutique {platform} :",
         "seenOn": "déjà vue sur {platform} le {date} :",
         "seenOnUndated": "déjà vue sur {platform} :",
         "checkFlag": "un numéro ou un visage reste visible (relevé automatique)."
@@ -524,7 +524,7 @@
         "none": "بلا صورة",
         "thumbsAria": "صور المنتج",
         "n": "الصورة {n}",
-        "original": "أصل مسجَّل لدى {platform}:",
+        "original": "صورة أصلية سجّلها متجر على {platform}:",
         "seenOn": "شوهدت من قبل على {platform} في {date}:",
         "seenOnUndated": "شوهدت من قبل على {platform}:",
         "checkFlag": "رقم أو وجه ما زال ظاهرًا (فحص آلي)."
@@ -890,7 +890,7 @@
         "none": "no photo",
         "thumbsAria": "Product photos",
         "n": "Photo {n}",
-        "original": "registered original of {platform}:",
+        "original": "original photo registered by a {platform} store:",
         "seenOn": "already seen on {platform} on {date}:",
         "seenOnUndated": "already seen on {platform}:",
         "checkFlag": "a number or a face is still visible (automatic check)."

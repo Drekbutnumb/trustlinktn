@@ -88,7 +88,10 @@ export function MaskTool({
     try {
       const saved = await decideBox(box.id, status);
       const next = review.redactions.map((b) => (b.id === saved.id ? saved : b));
-      update((r) => ({ ...r, redactions: r.redactions.map((b) => (b.id === saved.id ? saved : b)) }));
+      update((r) => ({
+        ...r,
+        redactions: r.redactions.map((b) => (b.id === saved.id ? saved : b)),
+      }));
       setSelected(nextUndecided(next, saved.id) ?? saved.id);
       toast.success(
         t(status === "confirmed" ? "toasts.confirmed" : "toasts.rejected", {
@@ -156,7 +159,9 @@ export function MaskTool({
     nextBox: () => {
       const ids = boxes.map((b) => b.id);
       setSelected(
-        nextUndecided(boxes, selected) ?? ids[(ids.indexOf(selected ?? "") + 1) % ids.length] ?? null,
+        nextUndecided(boxes, selected) ??
+          ids[(ids.indexOf(selected ?? "") + 1) % ids.length] ??
+          null,
       );
     },
     draw: () => setDrawMode((v) => !v),
@@ -276,7 +281,8 @@ export function MaskTool({
               onClick={() => void add()}
               data-testid="draft-add"
             >
-              {t("tool.add")} <Kbd className="border-current px-1 py-0 text-[10px] text-current">↵</Kbd>
+              {t("tool.add")}{" "}
+              <Kbd className="border-current px-1 py-0 text-[10px] text-current">↵</Kbd>
             </Button>
             <Button size="sm" variant="ghost" onClick={cancelDraft}>
               {t("tool.cancel")} <KeyHint action="cancel" />
@@ -297,7 +303,11 @@ export function MaskTool({
           <StageBroken onReload={onReload} />
         ) : (
           <Stage
-            src={view === "published" && review.published_url ? review.published_url : review.preview_url}
+            src={
+              view === "published" && review.published_url
+                ? review.published_url
+                : review.preview_url
+            }
             alt={t(view === "published" ? "tool.altPublished" : "tool.alt")}
             width={width}
             height={height}

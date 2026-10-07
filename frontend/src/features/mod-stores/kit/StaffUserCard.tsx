@@ -48,7 +48,7 @@ export function StaffUserCard({
   const filed = u ? Object.values(u.claims_filed).reduce((a, b) => a + b, 0) : 0;
   return (
     <section
-      className="flex flex-col gap-3 rounded-tile border border-line bg-panel2 p-3.5"
+      className="@container flex flex-col gap-3 rounded-tile border border-line bg-panel2 p-3.5"
       data-testid={testId}
     >
       <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">{title}</p>
@@ -76,7 +76,7 @@ export function StaffUserCard({
         <CopyId id={userId} copyLabel={words("copy")} copiedLabel={words("copied")} />
       </div>
       {u ? (
-        <dl className="m-0 grid grid-cols-3 gap-px overflow-clip rounded-md border border-line2 bg-line2 text-center max-[480px]:grid-cols-2">
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-clip rounded-md border border-line2 bg-line2 text-center @[330px]:grid-cols-3 @[620px]:grid-cols-6">
           {(
             [
               ["filed", filed],
@@ -88,7 +88,7 @@ export function StaffUserCard({
             ] as const
           ).map(([k, v]) => (
             <div key={k} className="bg-panel px-2 py-1.5">
-              <dt className="font-mono text-[9.5px] leading-tight tracking-[0.06em] [overflow-wrap:anywhere] text-faint uppercase">
+              <dt className="font-mono text-[9.5px] leading-tight tracking-[0.04em] hyphens-auto text-faint uppercase">
                 {words(k)}
               </dt>
               <dd className="m-0 font-display text-[16px] font-bold">{v}</dd>
