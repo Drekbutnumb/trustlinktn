@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Seal } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -84,15 +85,24 @@ export function RecordCard({
       </div>
       <div className="relative z-[2] grid grid-cols-[1.25fr_1fr_1fr_1fr_1fr] max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         <Cell k={t("state")} className={styles.sealCell}>
-          <span className={cn(styles.seal, !ok && styles.sealOff)} aria-hidden>
-            <Icon name={ok ? "check" : "alert"} size={26} strokeWidth={2.6} />
-          </span>
-          <strong className="mt-1 block font-display text-[19px] leading-tight">
-            {t(ok ? "stateOk" : "stateLimited")}
-          </strong>
-          <span className="text-[12px] text-muted">
-            {t(reviewed ? "stateReports" : "stateClean", { n: reviewed })}
-          </span>
+          <div className="flex items-center gap-3">
+            {ok ? (
+              // the round seal of the drawing: kept by TrustLinkTN, facts and not a mark
+              <Seal size={84} text={t("sealText")} />
+            ) : (
+              <span className={cn(styles.seal, styles.sealOff)} aria-hidden>
+                <Icon name="alert" size={26} strokeWidth={2.6} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <strong className="mt-1 block font-display text-[19px] leading-tight">
+                {t(ok ? "stateOk" : "stateLimited")}
+              </strong>
+              <span className="text-[12px] text-muted">
+                {t(reviewed ? "stateReports" : "stateClean", { n: reviewed })}
+              </span>
+            </div>
+          </div>
         </Cell>
         <Cell k={t("orders")}>
           <Big n={placed} unit={t("ordersUnit")} />

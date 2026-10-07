@@ -5190,7 +5190,8 @@
           "k": "Les signalements",
           "v": "seuls ceux qu'un modérateur a revus comptent. L'acheteur peut toujours répondre avec ses preuves."
         }
-      }
+      },
+      "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
     },
     "side": {
       "whoK": "Qui voit quoi",
@@ -5330,7 +5331,8 @@
           "v": "vient des litiges revus par un modérateur. Jamais des notes, ni des réactions."
         }
       },
-      "disputesAnswered": "{n} avec une réponse"
+      "disputesAnswered": "{n} avec une réponse",
+      "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
     },
     "showcase": {
       "pinned": "À la une",

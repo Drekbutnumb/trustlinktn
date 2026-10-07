@@ -5190,7 +5190,8 @@
           "k": "Reports",
           "v": "only those a moderator reviewed count. The buyer can always answer with proof."
         }
-      }
+      },
+      "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
     },
     "side": {
       "whoK": "Who sees what",
@@ -5330,7 +5331,8 @@
           "v": "comes from disputes a moderator reviewed. Never from ratings or reactions."
         }
       },
-      "disputesAnswered": "{n} answered"
+      "disputesAnswered": "{n} answered",
+      "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
     },
     "showcase": {
       "pinned": "Featured",

@@ -37,3 +37,6 @@ export { PriceTag } from "./PriceTag";
 export type { PriceTagProps } from "./PriceTag";
 
 export { SharedProduct } from "./SharedProduct";
+
+export { Seal } from "./Seal";
+export type { SealProps } from "./Seal";

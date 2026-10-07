@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { Seal } from "@/components/brand";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -58,20 +59,22 @@ export function FactsRecord({ facts }: { facts: Any }) {
       </div>
       <div className="grid grid-cols-[1.25fr_1fr_1fr_1fr_1fr] max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         <Cell k={t("evidence")} className={styles.sealCell}>
-          <span className={styles.seal} aria-hidden>
-            <Icon name="check" size={26} strokeWidth={2.6} />
-          </span>
-          <strong className="mt-1 block font-display text-[19px] leading-tight">
-            {state && tiers.has(`${state}.label` as never)
-              ? tiers(`${state}.label` as never)
-              : t("noEvidence")}
-          </strong>
-          <span className="text-[12px] text-muted">
-            {t("disputesLine", { n: num(disputes.public) })}
-            {num(disputes.public)
-              ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}`
-              : ""}
-          </span>
+          <div className="flex items-center gap-3">
+            <Seal size={84} text={t("sealText")} />
+            <div className="min-w-0">
+              <strong className="mt-1 block font-display text-[19px] leading-tight">
+                {state && tiers.has(`${state}.label` as never)
+                  ? tiers(`${state}.label` as never)
+                  : t("noEvidence")}
+              </strong>
+              <span className="text-[12px] text-muted">
+                {t("disputesLine", { n: num(disputes.public) })}
+                {num(disputes.public)
+                  ? `, ${t("disputesAnswered", { n: num(disputes.answered) })}`
+                  : ""}
+              </span>
+            </div>
+          </div>
         </Cell>
         <Cell k={t("orders")}>
           <div className="flex items-baseline gap-1.5">

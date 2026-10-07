@@ -116,7 +116,8 @@
             "k": "Les signalements",
             "v": "seuls ceux qu'un modérateur a revus comptent. L'acheteur peut toujours répondre avec ses preuves."
           }
-        }
+        },
+        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
       },
       "side": {
         "whoK": "Qui voit quoi",
@@ -289,7 +290,8 @@
             "k": "البلاغات",
             "v": "تُحتسب فقط التي راجعها مشرف. يمكن للمشتري دائمًا الرد بأدلّته."
           }
-        }
+        },
+        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·"
       },
       "side": {
         "whoK": "من يرى ماذا",
@@ -462,7 +464,8 @@
             "k": "Reports",
             "v": "only those a moderator reviewed count. The buyer can always answer with proof."
           }
-        }
+        },
+        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
       },
       "side": {
         "whoK": "Who sees what",

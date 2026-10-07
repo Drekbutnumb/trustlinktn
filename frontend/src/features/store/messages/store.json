@@ -85,7 +85,8 @@
             "v": "vient des litiges revus par un modérateur. Jamais des notes, ni des réactions."
           }
         },
-        "disputesAnswered": "{n} avec une réponse"
+        "disputesAnswered": "{n} avec une réponse",
+        "sealText": "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·"
       },
       "showcase": {
         "pinned": "À la une",
@@ -324,7 +325,8 @@
             "v": "تأتي من النزاعات التي راجعها مشرف. أبدًا من التقييمات ولا التفاعلات."
           }
         },
-        "disputesAnswered": "{n} بردّ"
+        "disputesAnswered": "{n} بردّ",
+        "sealText": "تحفظه TRUSTLINKTN · وقائع، لا تقييم ·"
       },
       "showcase": {
         "pinned": "في الواجهة",
@@ -563,7 +565,8 @@
             "v": "comes from disputes a moderator reviewed. Never from ratings or reactions."
           }
         },
-        "disputesAnswered": "{n} answered"
+        "disputesAnswered": "{n} answered",
+        "sealText": "KEPT BY TRUSTLINKTN · FACTS, NOT A SCORE ·"
       },
       "showcase": {
         "pinned": "Featured",
