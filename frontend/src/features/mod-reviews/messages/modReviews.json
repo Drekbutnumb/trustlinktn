@@ -1,0 +1,899 @@
+{
+  "fr": {
+    "modReviews": {
+      "parts": {
+        "photos": "Photos d'avis",
+        "photosMore": "Photos d'avis · les {n} plus anciennes",
+        "ratings": "Avis avec reçu"
+      },
+      "refresh": "Actualiser",
+      "retry": "Réessayer",
+      "close": "Fermer",
+      "cancel": "Annuler",
+      "back": "Retour à la liste",
+      "filtersAria": "Filtrer la liste",
+      "noMatchText": "Changez le filtre ou la recherche : elle ne lit que la liste chargée.",
+      "noStars": "sans étoiles",
+      "starsOf": "{n, plural, one {# étoile sur 5} other {# étoiles sur 5}}",
+      "copied": "{what} copié",
+      "copyFailed": "La copie n'a pas marché.",
+      "copyId": "Copier : {what}",
+      "caps": {
+        "enter": "Entrée",
+        "esc": "Échap"
+      },
+      "errors": {
+        "generic": "La demande n'a pas abouti. Réessayez.",
+        "staffOnly": "Réservé aux modérateurs et aux administrateurs.",
+        "already_decided": "Un autre modérateur a déjà décidé : la liste est rechargée.",
+        "review_photo_not_found": "Cette photo n'attend plus de décision : la liste est rechargée.",
+        "reason_required": "Écrivez la raison (3 caractères au moins).",
+        "conflict_of_interest": "Vous ne pouvez pas décider sur votre propre avis.",
+        "forbidden": "Réservé aux modérateurs et aux administrateurs.",
+        "not_found": "Plus rien à décider ici : la liste est rechargée."
+      },
+      "facts": {
+        "waitingPhotos": "photos en attente",
+        "waitingRatings": "avis en attente",
+        "oldest": "la plus ancienne",
+        "late": "au-delà de 7 jours",
+        "care": "avec zones trouvées",
+        "low": "1 ou 2 étoiles",
+        "decidedHere": "décidées ici",
+        "store": "Boutique",
+        "order": "Commande",
+        "buyer": "Compte de l'acheteur",
+        "ratingId": "Avis",
+        "mediaId": "Photo",
+        "written": "Écrit le",
+        "proof": "Preuve d'achat",
+        "evidence": "Fichier du reçu"
+      },
+      "photos": {
+        "search": "Boutique, commande, mot de l'avis",
+        "filters": {
+          "all": "Toutes",
+          "care": "Zones trouvées",
+          "phones": "Numéros",
+          "faces": "Visages",
+          "clean": "Rien trouvé",
+          "unchecked": "Non vérifiées par l'outil"
+        },
+        "noMatch": "Aucune photo pour ce filtre",
+        "empty": "Aucune photo n'attend",
+        "emptyText": "Chaque photo d'avis a été montrée ou cachée par un modérateur.",
+        "tileAria": "Photo d'avis, {store}",
+        "nothingOpen": "Aucune photo n'attend de décision."
+      },
+      "ratings": {
+        "search": "Compte de la boutique, commande, mot de l'avis",
+        "filters": {
+          "all": "Tous",
+          "low": "1 ou 2 étoiles",
+          "withText": "Avec un texte",
+          "criteria": "Quatre notes",
+          "review": "Étoiles"
+        },
+        "noMatch": "Aucun avis pour ce filtre",
+        "empty": "Aucun avis n'attend",
+        "emptyText": "Chaque avis prouvé par un reçu a été publié ou refusé.",
+        "nothingOpen": "Aucun avis n'attend de décision."
+      },
+      "photo": {
+        "kicker": "Photo d'un avis · en attente",
+        "kickerOf": "Photo {i} sur {n} d'un avis · en attente",
+        "alt": "Photo envoyée par l'acheteur avec son avis",
+        "noLink": "Le lien de la photo n'est pas disponible.",
+        "large": "Grand format",
+        "newTab": "Ouvrir dans un onglet",
+        "zonesFound": "{n, plural, one {# zone proposée par la vérification automatique} other {# zones proposées par la vérification automatique}}",
+        "noZones": "La vérification automatique n'a proposé aucune zone.",
+        "showZones": "Montrer les zones",
+        "hideZones": "Cacher les zones",
+        "sameStore": "{n, plural, one {# autre photo de cette boutique attend} other {# autres photos de cette boutique attendent}}",
+        "careZones": "{n, plural, one {La vérification automatique a trouvé # zone à masquer : regardez-la avant de montrer la photo.} other {La vérification automatique a trouvé # zones à masquer : regardez-les avant de montrer la photo.}}",
+        "careFlag": "La vérification automatique a signalé quelque chose de lisible : regardez la photo avant de la montrer.",
+        "review": "L'avis",
+        "noText": "Pas de texte.",
+        "siblings": "{n, plural, one {L'autre photo de cet avis} other {Les # autres photos de cet avis}}",
+        "openSibling": "Ouvrir cette photo",
+        "facts": "Repères",
+        "checklist": "Avant de montrer",
+        "checklistNote": "Une photo montrée est publique sur la page de la boutique.",
+        "final": "Décision définitive, enregistrée dans le journal."
+      },
+      "check": {
+        "ok": "Rien trouvé à masquer",
+        "flag": "À regarder",
+        "masked": "Masquée",
+        "not_checked": "Non vérifiée par l'outil"
+      },
+      "zones": {
+        "phones": "{n, plural, one {# numéro} other {# numéros}}",
+        "faces": "{n, plural, one {# visage} other {# visages}}"
+      },
+      "checklist": {
+        "names": "Aucun nom lisible",
+        "phones": "Aucun numéro de téléphone lisible",
+        "addresses": "Aucune adresse lisible",
+        "faces": "Aucun visage reconnaissable"
+      },
+      "links": {
+        "storePage": "Page de la boutique",
+        "buyerAccount": "Compte de l'acheteur",
+        "storeElsewhere": "Sa page",
+        "check": "Vérifier la boutique",
+        "evidence": "Ouvrir dans Preuves"
+      },
+      "gone": {
+        "title": "Plus en attente",
+        "text": "Une décision a déjà été prise, ou le lien ne correspond à rien dans la liste.",
+        "first": "Ouvrir la première de la liste"
+      },
+      "rating": {
+        "kicker": "Avis prouvé par un reçu · en attente",
+        "pending": "en attente",
+        "review": "L'avis",
+        "asDescribedYes": "comme annoncé : oui",
+        "asDescribedNo": "comme annoncé : non",
+        "storeReply": "Réponse de la boutique",
+        "receipt": "Le reçu",
+        "receiptOf": "Reçu · {store}",
+        "final": "Décision définitive, enregistrée dans le journal ; l'acheteur est prévenu."
+      },
+      "receipt": {
+        "none": "Cet avis n'a pas de fichier de reçu.",
+        "closed": "Le reçu est un original privé : l'ouvrir est enregistré dans le journal.",
+        "open": "Ouvrir le reçu",
+        "loading": "Ouverture du reçu…",
+        "kind": "Type",
+        "uploaded": "Envoyé le",
+        "file": "Fichier",
+        "kb": "{n} Ko",
+        "reused": "Déjà vu ailleurs",
+        "reusedYes": "oui",
+        "reusedNo": "non",
+        "evidence": "Fichier",
+        "read": "Lu dans le reçu",
+        "text": "Texte lu",
+        "similar": "{n, plural, =0 {Aucun fichier presque identique} one {# fichier presque identique ailleurs} other {# fichiers presque identiques ailleurs}}",
+        "distance": "écart {d}",
+        "noSimilar": "Rien de presque identique dans les autres fichiers.",
+        "similarNote": "Plus l'écart est petit, plus les images se ressemblent."
+      },
+      "receiptKinds": {
+        "purchase_receipt": "Reçu d'achat",
+        "delivery_slip": "Bon de livraison",
+        "parcel_label": "Étiquette du colis",
+        "payment_receipt": "Reçu de paiement"
+      },
+      "reading": {
+        "amounts": "Montants",
+        "dates": "Dates",
+        "phones": "Numéros",
+        "handles": "Comptes",
+        "links": "Liens"
+      },
+      "criteria": {
+        "matches_photos": "Conforme aux photos",
+        "delivery_time": "Délai de livraison",
+        "communication": "Communication",
+        "packaging": "Emballage"
+      },
+      "shapes": {
+        "review": "étoiles",
+        "criteria": "quatre notes"
+      },
+      "proofTypes": {
+        "receipt_photo": "Photo d'un reçu",
+        "order": "Commande sur TrustLinkTN"
+      },
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "web": "Site"
+      },
+      "decide": {
+        "final": "La décision est définitive et enregistrée dans le journal.",
+        "show": {
+          "button": "Montrer",
+          "title": "Montrer cette photo ?",
+          "lead": "Le masquage est vérifié : la photo rejoint l'avis.",
+          "confirm": "Montrer la photo",
+          "fact1": "La photo devient publique avec l'avis, sur la page de la boutique.",
+          "fact2": "Elle ne repasse pas par la modération.",
+          "care": "J'ai regardé chaque zone trouvée : rien de privé n'est lisible."
+        },
+        "hide": {
+          "button": "Cacher",
+          "title": "Cacher cette photo ?",
+          "lead": "Elle ne sera jamais montrée. La raison est obligatoire.",
+          "confirm": "Cacher la photo",
+          "fact1": "La photo n'est jamais montrée ; l'avis et son texte restent.",
+          "fact2": "L'acheteur est prévenu que sa photo est cachée."
+        },
+        "publish": {
+          "button": "Publier",
+          "title": "Publier cet avis ?",
+          "lead": "Le reçu prouve l'achat : l'avis compte pour la boutique.",
+          "confirm": "Publier l'avis",
+          "fact1": "L'avis apparaît sur la page de la boutique.",
+          "fact2": "L'acheteur et la boutique sont prévenus.",
+          "care": "Je publie sans avoir ouvert le reçu."
+        },
+        "reject": {
+          "button": "Refuser",
+          "title": "Refuser cet avis ?",
+          "lead": "Le reçu ne prouve pas l'achat. La raison est obligatoire.",
+          "confirm": "Refuser l'avis",
+          "fact1": "L'avis n'apparaît pas et ne compte pas pour la boutique.",
+          "fact2": "L'acheteur est prévenu."
+        }
+      },
+      "reason": {
+        "required": "Raison écrite · obligatoire",
+        "optional": "Note pour le journal · facultative",
+        "readyAria": "Raisons prêtes",
+        "label": "Raison",
+        "placeholder": "Choisissez une raison prête puis modifiez-la, ou écrivez la vôtre.",
+        "hint": "Des faits seulement. Ctrl + Entrée pour confirmer."
+      },
+      "reasons": {
+        "show": {
+          "maskOk": "Masquage vérifié : rien de privé n'est lisible.",
+          "nothingPrivate": "La photo montre seulement le produit reçu."
+        },
+        "hide": {
+          "phone": "Un numéro de téléphone est lisible sur la photo.",
+          "face": "Un visage est reconnaissable sur la photo.",
+          "address": "Une adresse est lisible sur la photo.",
+          "name": "Un nom est lisible sur la photo.",
+          "notOrder": "La photo ne montre pas le produit de la commande.",
+          "badMask": "Le masquage proposé ne couvre pas tout ce qui est privé."
+        },
+        "publish": {
+          "receiptMatches": "Le reçu correspond à cette boutique et montre un achat.",
+          "amountMatches": "Le montant et la date du reçu sont lisibles.",
+          "storeMatches": "Le nom de la boutique figure sur le reçu."
+        },
+        "reject": {
+          "unreadable": "Le reçu est illisible.",
+          "otherStore": "Le reçu ne concerne pas cette boutique.",
+          "nearCopy": "Le reçu est presque identique à un fichier déjà envoyé.",
+          "noPurchase": "Le document ne montre pas d'achat.",
+          "noDate": "Le reçu ne porte ni date ni montant lisible."
+        }
+      },
+      "keys": {
+        "button": "Raccourcis",
+        "title": "Raccourcis clavier",
+        "lead": "Ils marchent quand le curseur n'est pas dans un champ.",
+        "next": "Suivant dans la liste",
+        "prev": "Précédent dans la liste",
+        "open": "Ouvrir",
+        "back": "Revenir à la liste",
+        "zones": "Montrer / cacher les zones",
+        "large": "Grand format",
+        "receipt": "Ouvrir le reçu",
+        "help": "Cette aide",
+        "show": "Montrer la photo",
+        "hide": "Cacher la photo",
+        "publish": "Publier l'avis",
+        "reject": "Refuser l'avis"
+      },
+      "log": {
+        "title": "Décidé ici",
+        "show": "montrée",
+        "hide": "cachée",
+        "publish": "publié",
+        "reject": "refusé"
+      },
+      "toast": {
+        "shown": "Photo montrée : publique à partir de maintenant",
+        "hidden": "Photo cachée : l'acheteur est prévenu",
+        "published": "Avis publié sur la page de la boutique",
+        "rejected": "Avis refusé : l'acheteur est prévenu"
+      }
+    }
+  },
+  "ar": {
+    "modReviews": {
+      "parts": {
+        "photos": "صور التقييمات",
+        "photosMore": "صور التقييمات · أقدم {n}",
+        "ratings": "تقييمات بإيصال"
+      },
+      "refresh": "تحديث",
+      "retry": "إعادة المحاولة",
+      "close": "إغلاق",
+      "cancel": "إلغاء",
+      "back": "العودة إلى القائمة",
+      "filtersAria": "تصفية القائمة",
+      "noMatchText": "غيّر التصفية أو البحث: البحث يقرأ القائمة المحمّلة فقط.",
+      "noStars": "بلا نجوم",
+      "starsOf": "{n, plural, zero {لا نجوم من 5} one {نجمة واحدة من 5} two {نجمتان من 5} few {# نجوم من 5} many {# نجمة من 5} other {# نجمة من 5}}",
+      "copied": "تم نسخ {what}",
+      "copyFailed": "لم ينجح النسخ.",
+      "copyId": "نسخ: {what}",
+      "caps": {
+        "enter": "إدخال",
+        "esc": "خروج"
+      },
+      "errors": {
+        "generic": "لم يكتمل الطلب. أعد المحاولة.",
+        "staffOnly": "مخصّص للمشرفين والمديرين.",
+        "already_decided": "اتخذ مشرف آخر القرار من قبل: يُعاد تحميل القائمة.",
+        "review_photo_not_found": "هذه الصورة لم تعد تنتظر قرارًا: يُعاد تحميل القائمة.",
+        "reason_required": "اكتب السبب (3 أحرف على الأقل).",
+        "conflict_of_interest": "لا يمكنك اتخاذ قرار بشأن تقييمك أنت.",
+        "forbidden": "مخصّص للمشرفين والمديرين.",
+        "not_found": "لم يعد هناك ما يُقرَّر هنا: يُعاد تحميل القائمة."
+      },
+      "facts": {
+        "waitingPhotos": "صور في الانتظار",
+        "waitingRatings": "تقييمات في الانتظار",
+        "oldest": "الأقدم",
+        "late": "أكثر من 7 أيام",
+        "care": "فيها مناطق مقترحة",
+        "low": "نجمة أو نجمتان",
+        "decidedHere": "قرارات من هنا",
+        "store": "المتجر",
+        "order": "الطلب",
+        "buyer": "حساب المشتري",
+        "ratingId": "التقييم",
+        "mediaId": "الصورة",
+        "written": "كُتب في",
+        "proof": "إثبات الشراء",
+        "evidence": "ملف الإيصال"
+      },
+      "photos": {
+        "search": "متجر، طلب، كلمة من التقييم",
+        "filters": {
+          "all": "الكل",
+          "care": "مناطق مقترحة",
+          "phones": "أرقام",
+          "faces": "وجوه",
+          "clean": "لا شيء",
+          "unchecked": "لم تفحصها الأداة"
+        },
+        "noMatch": "لا صور لهذه التصفية",
+        "empty": "لا صور في الانتظار",
+        "emptyText": "كل صور التقييمات أظهرها مشرف أو أخفاها.",
+        "tileAria": "صورة تقييم، {store}",
+        "nothingOpen": "لا صورة تنتظر قرارًا."
+      },
+      "ratings": {
+        "search": "حساب المتجر، طلب، كلمة من التقييم",
+        "filters": {
+          "all": "الكل",
+          "low": "نجمة أو نجمتان",
+          "withText": "مع نص",
+          "criteria": "أربع علامات",
+          "review": "نجوم"
+        },
+        "noMatch": "لا تقييمات لهذه التصفية",
+        "empty": "لا تقييمات في الانتظار",
+        "emptyText": "كل تقييم مُثبت بإيصال نُشر أو رُفض.",
+        "nothingOpen": "لا تقييم ينتظر قرارًا."
+      },
+      "photo": {
+        "kicker": "صورة تقييم · في الانتظار",
+        "kickerOf": "الصورة {i} من {n} لتقييم · في الانتظار",
+        "alt": "صورة أرسلها المشتري مع تقييمه",
+        "noLink": "رابط الصورة غير متاح.",
+        "large": "حجم كبير",
+        "newTab": "فتح في علامة تبويب",
+        "zonesFound": "{n, plural, zero {لا مناطق مقترحة} one {منطقة واحدة اقترحها الفحص الآلي} two {منطقتان اقترحهما الفحص الآلي} few {# مناطق اقترحها الفحص الآلي} many {# منطقة اقترحها الفحص الآلي} other {# منطقة اقترحها الفحص الآلي}}",
+        "noZones": "لم يقترح الفحص الآلي أي منطقة.",
+        "showZones": "إظهار المناطق",
+        "hideZones": "إخفاء المناطق",
+        "sameStore": "{n, plural, zero {لا صور أخرى لهذا المتجر} one {صورة أخرى لهذا المتجر في الانتظار} two {صورتان أخريان لهذا المتجر في الانتظار} few {# صور أخرى لهذا المتجر في الانتظار} many {# صورة أخرى لهذا المتجر في الانتظار} other {# صورة أخرى لهذا المتجر في الانتظار}}",
+        "careZones": "{n, plural, zero {لم يجد الفحص الآلي ما يُخفى.} one {وجد الفحص الآلي منطقة واحدة للإخفاء: انظر إليها قبل إظهار الصورة.} two {وجد الفحص الآلي منطقتين للإخفاء: انظر إليهما قبل إظهار الصورة.} few {وجد الفحص الآلي # مناطق للإخفاء: انظر إليها قبل إظهار الصورة.} many {وجد الفحص الآلي # منطقة للإخفاء: انظر إليها قبل إظهار الصورة.} other {وجد الفحص الآلي # منطقة للإخفاء: انظر إليها قبل إظهار الصورة.}}",
+        "careFlag": "نبّه الفحص الآلي إلى شيء مقروء: انظر إلى الصورة قبل إظهارها.",
+        "review": "التقييم",
+        "noText": "بلا نص.",
+        "siblings": "{n, plural, zero {لا صور أخرى} one {الصورة الأخرى لهذا التقييم} two {الصورتان الأخريان لهذا التقييم} few {الصور الـ# الأخرى لهذا التقييم} many {الصور الـ# الأخرى لهذا التقييم} other {الصور الـ# الأخرى لهذا التقييم}}",
+        "openSibling": "فتح هذه الصورة",
+        "facts": "معالم",
+        "checklist": "قبل الإظهار",
+        "checklistNote": "الصورة التي تُظهَر تصبح عامة في صفحة المتجر.",
+        "final": "قرار نهائي، مسجَّل في السجل."
+      },
+      "check": {
+        "ok": "لا شيء للإخفاء",
+        "flag": "للتدقيق",
+        "masked": "مُخفاة",
+        "not_checked": "لم تفحصها الأداة"
+      },
+      "zones": {
+        "phones": "{n, plural, zero {لا أرقام} one {رقم واحد} two {رقمان} few {# أرقام} many {# رقمًا} other {# رقم}}",
+        "faces": "{n, plural, zero {لا وجوه} one {وجه واحد} two {وجهان} few {# وجوه} many {# وجهًا} other {# وجه}}"
+      },
+      "checklist": {
+        "names": "لا اسم مقروء",
+        "phones": "لا رقم هاتف مقروء",
+        "addresses": "لا عنوان مقروء",
+        "faces": "لا وجه يمكن التعرف عليه"
+      },
+      "links": {
+        "storePage": "صفحة المتجر",
+        "buyerAccount": "حساب المشتري",
+        "storeElsewhere": "صفحته",
+        "check": "التحقق من المتجر",
+        "evidence": "فتح في الأدلة"
+      },
+      "gone": {
+        "title": "لم يعد في الانتظار",
+        "text": "اتُّخذ قرار من قبل، أو الرابط لا يطابق شيئًا في القائمة.",
+        "first": "فتح الأول في القائمة"
+      },
+      "rating": {
+        "kicker": "تقييم مُثبت بإيصال · في الانتظار",
+        "pending": "في الانتظار",
+        "review": "التقييم",
+        "asDescribedYes": "كما هو معلن: نعم",
+        "asDescribedNo": "كما هو معلن: لا",
+        "storeReply": "ردّ المتجر",
+        "receipt": "الإيصال",
+        "receiptOf": "إيصال · {store}",
+        "final": "قرار نهائي، مسجَّل في السجل؛ ويُبلَّغ المشتري."
+      },
+      "receipt": {
+        "none": "ليس لهذا التقييم ملف إيصال.",
+        "closed": "الإيصال أصل خاص: فتحه يُسجَّل في السجل.",
+        "open": "فتح الإيصال",
+        "loading": "جارٍ فتح الإيصال…",
+        "kind": "النوع",
+        "uploaded": "أُرسل في",
+        "file": "الملف",
+        "kb": "{n} ك.ب",
+        "reused": "شوهد في مكان آخر",
+        "reusedYes": "نعم",
+        "reusedNo": "لا",
+        "evidence": "الملف",
+        "read": "ما قُرئ في الإيصال",
+        "text": "النص المقروء",
+        "similar": "{n, plural, =0 {لا ملف شبه مطابق} zero {لا ملف شبه مطابق} one {ملف واحد شبه مطابق في مكان آخر} two {ملفان شبه مطابقين في مكان آخر} few {# ملفات شبه مطابقة في مكان آخر} many {# ملفًا شبه مطابق في مكان آخر} other {# ملف شبه مطابق في مكان آخر}}",
+        "distance": "فارق {d}",
+        "noSimilar": "لا شيء شبه مطابق في الملفات الأخرى.",
+        "similarNote": "كلما صغُر الفارق، تشابهت الصور أكثر."
+      },
+      "receiptKinds": {
+        "purchase_receipt": "إيصال شراء",
+        "delivery_slip": "وصل تسليم",
+        "parcel_label": "ملصق الطرد",
+        "payment_receipt": "إيصال دفع"
+      },
+      "reading": {
+        "amounts": "المبالغ",
+        "dates": "التواريخ",
+        "phones": "الأرقام",
+        "handles": "الحسابات",
+        "links": "الروابط"
+      },
+      "criteria": {
+        "matches_photos": "مطابق للصور",
+        "delivery_time": "مدة التوصيل",
+        "communication": "التواصل",
+        "packaging": "التغليف"
+      },
+      "shapes": {
+        "review": "نجوم",
+        "criteria": "أربع علامات"
+      },
+      "proofTypes": {
+        "receipt_photo": "صورة إيصال",
+        "order": "طلب على TrustLinkTN"
+      },
+      "platforms": {
+        "facebook": "فيسبوك",
+        "instagram": "إنستغرام",
+        "tiktok": "تيك توك",
+        "tayara": "تيارة",
+        "web": "موقع"
+      },
+      "decide": {
+        "final": "القرار نهائي ومسجَّل في السجل.",
+        "show": {
+          "button": "إظهار",
+          "title": "إظهار هذه الصورة؟",
+          "lead": "تم التحقق من الإخفاء: تنضم الصورة إلى التقييم.",
+          "confirm": "إظهار الصورة",
+          "fact1": "تصبح الصورة عامة مع التقييم في صفحة المتجر.",
+          "fact2": "لا تمرّ مرة أخرى على الإشراف.",
+          "care": "نظرت إلى كل منطقة مقترحة: لا شيء خاص مقروء."
+        },
+        "hide": {
+          "button": "إخفاء",
+          "title": "إخفاء هذه الصورة؟",
+          "lead": "لن تُعرض أبدًا. السبب إلزامي.",
+          "confirm": "إخفاء الصورة",
+          "fact1": "لا تُعرض الصورة أبدًا؛ ويبقى التقييم ونصه.",
+          "fact2": "يُبلَّغ المشتري بأن صورته أُخفيت."
+        },
+        "publish": {
+          "button": "نشر",
+          "title": "نشر هذا التقييم؟",
+          "lead": "الإيصال يُثبت الشراء: يُحتسب التقييم للمتجر.",
+          "confirm": "نشر التقييم",
+          "fact1": "يظهر التقييم في صفحة المتجر.",
+          "fact2": "يُبلَّغ المشتري والمتجر.",
+          "care": "أنشر دون أن أفتح الإيصال."
+        },
+        "reject": {
+          "button": "رفض",
+          "title": "رفض هذا التقييم؟",
+          "lead": "الإيصال لا يُثبت الشراء. السبب إلزامي.",
+          "confirm": "رفض التقييم",
+          "fact1": "لا يظهر التقييم ولا يُحتسب للمتجر.",
+          "fact2": "يُبلَّغ المشتري."
+        }
+      },
+      "reason": {
+        "required": "سبب مكتوب · إلزامي",
+        "optional": "ملاحظة للسجل · اختيارية",
+        "readyAria": "أسباب جاهزة",
+        "label": "السبب",
+        "placeholder": "اختر سببًا جاهزًا ثم عدّله، أو اكتب سببك.",
+        "hint": "الوقائع فقط. Ctrl + إدخال للتأكيد."
+      },
+      "reasons": {
+        "show": {
+          "maskOk": "تم التحقق من الإخفاء: لا شيء خاص مقروء.",
+          "nothingPrivate": "الصورة تُظهر المنتج المستلَم فقط."
+        },
+        "hide": {
+          "phone": "رقم هاتف مقروء في الصورة.",
+          "face": "وجه يمكن التعرف عليه في الصورة.",
+          "address": "عنوان مقروء في الصورة.",
+          "name": "اسم مقروء في الصورة.",
+          "notOrder": "الصورة لا تُظهر منتج الطلب.",
+          "badMask": "الإخفاء المقترح لا يغطي كل ما هو خاص."
+        },
+        "publish": {
+          "receiptMatches": "الإيصال يخص هذا المتجر ويُظهر عملية شراء.",
+          "amountMatches": "مبلغ الإيصال وتاريخه مقروءان.",
+          "storeMatches": "اسم المتجر مكتوب على الإيصال."
+        },
+        "reject": {
+          "unreadable": "الإيصال غير مقروء.",
+          "otherStore": "الإيصال لا يخص هذا المتجر.",
+          "nearCopy": "الإيصال شبه مطابق لملف أُرسل من قبل.",
+          "noPurchase": "المستند لا يُظهر عملية شراء.",
+          "noDate": "لا تاريخ ولا مبلغ مقروء على الإيصال."
+        }
+      },
+      "keys": {
+        "button": "الاختصارات",
+        "title": "اختصارات لوحة المفاتيح",
+        "lead": "تعمل حين لا يكون المؤشر داخل حقل.",
+        "next": "التالي في القائمة",
+        "prev": "السابق في القائمة",
+        "open": "فتح",
+        "back": "العودة إلى القائمة",
+        "zones": "إظهار / إخفاء المناطق",
+        "large": "حجم كبير",
+        "receipt": "فتح الإيصال",
+        "help": "هذه المساعدة",
+        "show": "إظهار الصورة",
+        "hide": "إخفاء الصورة",
+        "publish": "نشر التقييم",
+        "reject": "رفض التقييم"
+      },
+      "log": {
+        "title": "قرارات من هنا",
+        "show": "أُظهرت",
+        "hide": "أُخفيت",
+        "publish": "نُشر",
+        "reject": "رُفض"
+      },
+      "toast": {
+        "shown": "أُظهرت الصورة: أصبحت عامة من الآن",
+        "hidden": "أُخفيت الصورة: أُبلغ المشتري",
+        "published": "نُشر التقييم في صفحة المتجر",
+        "rejected": "رُفض التقييم: أُبلغ المشتري"
+      }
+    }
+  },
+  "en": {
+    "modReviews": {
+      "parts": {
+        "photos": "Review photos",
+        "photosMore": "Review photos · the {n} oldest",
+        "ratings": "Reviews with a receipt"
+      },
+      "refresh": "Refresh",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "back": "Back to the list",
+      "filtersAria": "Filter the list",
+      "noMatchText": "Change the filter or the search: it only reads the loaded list.",
+      "noStars": "no stars",
+      "starsOf": "{n, plural, one {# star out of 5} other {# stars out of 5}}",
+      "copied": "{what} copied",
+      "copyFailed": "Copying did not work.",
+      "copyId": "Copy: {what}",
+      "caps": {
+        "enter": "Enter",
+        "esc": "Esc"
+      },
+      "errors": {
+        "generic": "The request did not go through. Try again.",
+        "staffOnly": "For moderators and administrators only.",
+        "already_decided": "Another moderator already decided: the list reloads.",
+        "review_photo_not_found": "This photo no longer waits for a decision: the list reloads.",
+        "reason_required": "Write the reason (at least 3 characters).",
+        "conflict_of_interest": "You cannot decide on your own review.",
+        "forbidden": "For moderators and administrators only.",
+        "not_found": "Nothing left to decide here: the list reloads."
+      },
+      "facts": {
+        "waitingPhotos": "photos waiting",
+        "waitingRatings": "reviews waiting",
+        "oldest": "oldest",
+        "late": "over 7 days",
+        "care": "with zones found",
+        "low": "1 or 2 stars",
+        "decidedHere": "decided here",
+        "store": "Store",
+        "order": "Order",
+        "buyer": "Buyer's account",
+        "ratingId": "Review",
+        "mediaId": "Photo",
+        "written": "Written on",
+        "proof": "Proof of purchase",
+        "evidence": "Receipt file"
+      },
+      "photos": {
+        "search": "Store, order, a word of the review",
+        "filters": {
+          "all": "All",
+          "care": "Zones found",
+          "phones": "Numbers",
+          "faces": "Faces",
+          "clean": "Nothing found",
+          "unchecked": "Not checked by the tool"
+        },
+        "noMatch": "No photo for this filter",
+        "empty": "No photo is waiting",
+        "emptyText": "Every review photo was shown or hidden by a moderator.",
+        "tileAria": "Review photo, {store}",
+        "nothingOpen": "No photo waits for a decision."
+      },
+      "ratings": {
+        "search": "Store account, order, a word of the review",
+        "filters": {
+          "all": "All",
+          "low": "1 or 2 stars",
+          "withText": "With a text",
+          "criteria": "Four marks",
+          "review": "Stars"
+        },
+        "noMatch": "No review for this filter",
+        "empty": "No review is waiting",
+        "emptyText": "Every review proved by a receipt was published or rejected.",
+        "nothingOpen": "No review waits for a decision."
+      },
+      "photo": {
+        "kicker": "Review photo · waiting",
+        "kickerOf": "Photo {i} of {n} of a review · waiting",
+        "alt": "Photo the buyer sent with the review",
+        "noLink": "The photo's link is not available.",
+        "large": "Large view",
+        "newTab": "Open in a tab",
+        "zonesFound": "{n, plural, one {# zone proposed by the automatic check} other {# zones proposed by the automatic check}}",
+        "noZones": "The automatic check proposed no zone.",
+        "showZones": "Show the zones",
+        "hideZones": "Hide the zones",
+        "sameStore": "{n, plural, one {# other photo of this store is waiting} other {# other photos of this store are waiting}}",
+        "careZones": "{n, plural, one {The automatic check found # zone to mask: look at it before showing the photo.} other {The automatic check found # zones to mask: look at them before showing the photo.}}",
+        "careFlag": "The automatic check flagged something readable: look at the photo before showing it.",
+        "review": "The review",
+        "noText": "No text.",
+        "siblings": "{n, plural, one {The other photo of this review} other {The # other photos of this review}}",
+        "openSibling": "Open this photo",
+        "facts": "Reference",
+        "checklist": "Before showing",
+        "checklistNote": "A shown photo is public on the store's page.",
+        "final": "Final decision, recorded in the log."
+      },
+      "check": {
+        "ok": "Nothing found to mask",
+        "flag": "To look at",
+        "masked": "Masked",
+        "not_checked": "Not checked by the tool"
+      },
+      "zones": {
+        "phones": "{n, plural, one {# number} other {# numbers}}",
+        "faces": "{n, plural, one {# face} other {# faces}}"
+      },
+      "checklist": {
+        "names": "No readable name",
+        "phones": "No readable phone number",
+        "addresses": "No readable address",
+        "faces": "No recognisable face"
+      },
+      "links": {
+        "storePage": "Store page",
+        "buyerAccount": "Buyer's account",
+        "storeElsewhere": "Its page",
+        "check": "Check the store",
+        "evidence": "Open in Evidence"
+      },
+      "gone": {
+        "title": "No longer waiting",
+        "text": "A decision was already taken, or the link matches nothing in the list.",
+        "first": "Open the first of the list"
+      },
+      "rating": {
+        "kicker": "Review proved by a receipt · waiting",
+        "pending": "waiting",
+        "review": "The review",
+        "asDescribedYes": "as described: yes",
+        "asDescribedNo": "as described: no",
+        "storeReply": "Store's reply",
+        "receipt": "The receipt",
+        "receiptOf": "Receipt · {store}",
+        "final": "Final decision, recorded in the log; the buyer is told."
+      },
+      "receipt": {
+        "none": "This review has no receipt file.",
+        "closed": "The receipt is a private original: opening it is recorded in the log.",
+        "open": "Open the receipt",
+        "loading": "Opening the receipt…",
+        "kind": "Kind",
+        "uploaded": "Sent on",
+        "file": "File",
+        "kb": "{n} KB",
+        "reused": "Seen elsewhere",
+        "reusedYes": "yes",
+        "reusedNo": "no",
+        "evidence": "File",
+        "read": "Read in the receipt",
+        "text": "Text read",
+        "similar": "{n, plural, =0 {No near-identical file} one {# near-identical file elsewhere} other {# near-identical files elsewhere}}",
+        "distance": "gap {d}",
+        "noSimilar": "Nothing near-identical in the other files.",
+        "similarNote": "The smaller the gap, the closer the pictures."
+      },
+      "receiptKinds": {
+        "purchase_receipt": "Purchase receipt",
+        "delivery_slip": "Delivery slip",
+        "parcel_label": "Parcel label",
+        "payment_receipt": "Payment receipt"
+      },
+      "reading": {
+        "amounts": "Amounts",
+        "dates": "Dates",
+        "phones": "Numbers",
+        "handles": "Accounts",
+        "links": "Links"
+      },
+      "criteria": {
+        "matches_photos": "Matches the photos",
+        "delivery_time": "Delivery time",
+        "communication": "Communication",
+        "packaging": "Packaging"
+      },
+      "shapes": {
+        "review": "stars",
+        "criteria": "four marks"
+      },
+      "proofTypes": {
+        "receipt_photo": "Photo of a receipt",
+        "order": "Order on TrustLinkTN"
+      },
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "web": "Website"
+      },
+      "decide": {
+        "final": "The decision is final and recorded in the log.",
+        "show": {
+          "button": "Show",
+          "title": "Show this photo?",
+          "lead": "The masking is checked: the photo joins the review.",
+          "confirm": "Show the photo",
+          "fact1": "The photo becomes public with the review, on the store's page.",
+          "fact2": "It does not go through moderation again.",
+          "care": "I looked at every zone found: nothing private is readable."
+        },
+        "hide": {
+          "button": "Hide",
+          "title": "Hide this photo?",
+          "lead": "It will never show. The reason is required.",
+          "confirm": "Hide the photo",
+          "fact1": "The photo never shows; the review and its text stay.",
+          "fact2": "The buyer is told the photo is hidden."
+        },
+        "publish": {
+          "button": "Publish",
+          "title": "Publish this review?",
+          "lead": "The receipt proves the purchase: the review counts for the store.",
+          "confirm": "Publish the review",
+          "fact1": "The review appears on the store's page.",
+          "fact2": "The buyer and the store are told.",
+          "care": "I publish without having opened the receipt."
+        },
+        "reject": {
+          "button": "Reject",
+          "title": "Reject this review?",
+          "lead": "The receipt does not prove the purchase. The reason is required.",
+          "confirm": "Reject the review",
+          "fact1": "The review does not appear and does not count for the store.",
+          "fact2": "The buyer is told."
+        }
+      },
+      "reason": {
+        "required": "Written reason · required",
+        "optional": "Note for the log · optional",
+        "readyAria": "Ready reasons",
+        "label": "Reason",
+        "placeholder": "Pick a ready reason and edit it, or write your own.",
+        "hint": "Facts only. Ctrl + Enter to confirm."
+      },
+      "reasons": {
+        "show": {
+          "maskOk": "Masking checked: nothing private is readable.",
+          "nothingPrivate": "The photo only shows the product received."
+        },
+        "hide": {
+          "phone": "A phone number is readable on the photo.",
+          "face": "A face is recognisable on the photo.",
+          "address": "An address is readable on the photo.",
+          "name": "A name is readable on the photo.",
+          "notOrder": "The photo does not show the product of the order.",
+          "badMask": "The proposed masking does not cover everything private."
+        },
+        "publish": {
+          "receiptMatches": "The receipt is from this store and shows a purchase.",
+          "amountMatches": "The receipt's amount and date are readable.",
+          "storeMatches": "The store's name is on the receipt."
+        },
+        "reject": {
+          "unreadable": "The receipt is unreadable.",
+          "otherStore": "The receipt is not from this store.",
+          "nearCopy": "The receipt is near-identical to a file already sent.",
+          "noPurchase": "The document does not show a purchase.",
+          "noDate": "The receipt has no readable date or amount."
+        }
+      },
+      "keys": {
+        "button": "Shortcuts",
+        "title": "Keyboard shortcuts",
+        "lead": "They work when the cursor is not in a field.",
+        "next": "Next in the list",
+        "prev": "Previous in the list",
+        "open": "Open",
+        "back": "Back to the list",
+        "zones": "Show / hide the zones",
+        "large": "Large view",
+        "receipt": "Open the receipt",
+        "help": "This help",
+        "show": "Show the photo",
+        "hide": "Hide the photo",
+        "publish": "Publish the review",
+        "reject": "Reject the review"
+      },
+      "log": {
+        "title": "Decided here",
+        "show": "shown",
+        "hide": "hidden",
+        "publish": "published",
+        "reject": "rejected"
+      },
+      "toast": {
+        "shown": "Photo shown: public from now on",
+        "hidden": "Photo hidden: the buyer is told",
+        "published": "Review published on the store's page",
+        "rejected": "Review rejected: the buyer is told"
+      }
+    }
+  }
+}

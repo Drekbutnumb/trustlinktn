@@ -49,7 +49,7 @@ PROBES = [
     Probe("GET /me/store/market/bench", "/me/store/market/bench", CHIC, budget=22),
     Probe("GET /me/store/today", "/me/store/today", CHIC, budget=44),
     Probe("GET /me/store/today/glance", "/me/store/today/glance", CHIC, budget=55),
-    Probe("GET /me/store/reputation", "/me/store/reputation", CHIC, budget=62),
+    Probe("GET /me/store/reputation", "/me/store/reputation", CHIC, budget=52),
     Probe(
         "GET /public/disputes?sort=for_you",
         "/public/disputes",
@@ -66,10 +66,10 @@ PROBES = [
         budget=45,
     ),
     Probe("GET /feed?tab=for_you", "/feed", AMIRA, {"tab": "for_you", "limit": 20}, budget=45),
-    Probe("GET /public/stores/{slug} (signed out)", "/public/stores/chic-store", None, budget=85),
-    Probe("GET /public/stores/{slug} (buyer)", "/public/stores/chic-store", AMIRA, budget=100),
+    Probe("GET /public/stores/{slug} (signed out)", "/public/stores/chic-store", None, budget=55),
+    Probe("GET /public/stores/{slug} (buyer)", "/public/stores/chic-store", AMIRA, budget=68),
     Probe(
-        "GET /public/stores/{slug}/reviews", "/public/stores/chic-store/reviews", None, budget=20
+        "GET /public/stores/{slug}/reviews", "/public/stores/chic-store/reviews", None, budget=18
     ),
     Probe("GET /me/orders", "/me/orders", AMIRA, {"limit": 50}, budget=20),
     Probe("GET /market/products", "/market/products", None, {"limit": 20}, budget=22),

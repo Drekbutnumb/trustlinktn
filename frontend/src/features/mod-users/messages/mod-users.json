@@ -1,0 +1,1235 @@
+{
+  "fr": {
+    "modUsers": {
+      "adminOnly": "Réservé aux administrateurs.",
+      "parts": {
+        "facts": "Faits",
+        "sanctions": "Sanctions",
+        "access": "Accès",
+        "history": "Journal"
+      },
+      "copy": {
+        "copy": "Copier l'identifiant complet",
+        "copied": "Copié"
+      },
+      "roles": {
+        "user": "Membre",
+        "moderator": "Modérateur",
+        "admin": "Administrateur"
+      },
+      "statuses": {
+        "active": "Actif",
+        "suspended": "Suspendu",
+        "deleted": "Supprimé"
+      },
+      "errors": {
+        "adminOnly": "Réservé aux administrateurs.",
+        "network": "Connexion impossible. Réessayez.",
+        "generic": "L'action n'a pas abouti. Réessayez.",
+        "self_sanction": "Vous ne pouvez pas agir sur votre propre compte.",
+        "already_lifted": "Cette sanction a déjà été levée.",
+        "account_not_deleted": "Seul le numéro d'un compte supprimé peut être libéré.",
+        "phone_already_free": "Ce numéro est déjà libre.",
+        "reason_required": "Écrivez la raison (5 caractères au moins).",
+        "last_admin": "Il doit toujours rester au moins un administrateur.",
+        "invalid_role": "Rôle non reconnu."
+      },
+      "reasons": {
+        "ready": "Raisons prêtes",
+        "tooShort": "{n} caractères au moins",
+        "sanction": {
+          "unsupported_claims": {
+            "short": "Réclamations sans preuve",
+            "text": "Plusieurs réclamations déposées sans preuve qui montre les faits décrits."
+          },
+          "edited_evidence": {
+            "short": "Preuves modifiées",
+            "text": "Des fichiers envoyés comme preuves ont été modifiés : les fichiers d'origine ne correspondent pas."
+          },
+          "lookup_burst": {
+            "short": "Vérifications en série",
+            "text": "Un très grand nombre de vérifications de numéros en peu de temps."
+          },
+          "repeat_messages": {
+            "short": "Messages répétés",
+            "text": "Des messages envoyés à répétition à un même membre après sa demande d'arrêter."
+          }
+        },
+        "lift": {
+          "appeal_reviewed": {
+            "short": "Recours examiné",
+            "text": "Le recours a été examiné : la sanction est levée."
+          },
+          "set_by_mistake": {
+            "short": "Posée par erreur",
+            "text": "La sanction a été posée par erreur."
+          },
+          "new_facts": {
+            "short": "Nouveaux éléments",
+            "text": "De nouveaux éléments expliquent les faits qui ont mené à la sanction."
+          },
+          "ended_early": {
+            "short": "Fin anticipée",
+            "text": "Fin anticipée : les faits ne se sont pas reproduits."
+          }
+        },
+        "freePhone": {
+          "number_reassigned": {
+            "short": "Numéro réattribué",
+            "text": "L'opérateur a donné ce numéro à une autre personne (justificatif reçu dans un ticket)."
+          },
+          "owner_returns": {
+            "short": "Le titulaire revient",
+            "text": "La personne qui a supprimé son compte veut en ouvrir un nouveau avec le même numéro."
+          },
+          "ticket_checked": {
+            "short": "Demande vérifiée",
+            "text": "Demande reçue par un ticket et vérifiée par un modérateur."
+          }
+        },
+        "reveal": {
+          "ticket_identity": {
+            "short": "Vérifier un ticket",
+            "text": "Vérifier qu'un ticket vient bien du titulaire du numéro."
+          },
+          "authority_request": {
+            "short": "Demande d'une autorité",
+            "text": "Réponse à une demande écrite d'une autorité."
+          },
+          "number_check": {
+            "short": "Contrôle du numéro",
+            "text": "Comparer le numéro avec celui d'une preuve ou d'une commande."
+          }
+        }
+      },
+      "dialog": {
+        "irreversible": "Irréversible.",
+        "cancel": "Annuler"
+      },
+      "sanction": {
+        "title": "Sanctionner {name}",
+        "text": "Le membre est prévenu et peut faire un recours. La raison lui est montrée.",
+        "confirm": "Sanctionner",
+        "kind": "Ce qui est suspendu",
+        "adminKind": "admin",
+        "duration": "Durée",
+        "untilLifted": "Jusqu'à levée",
+        "days": "{n, plural, one {# jour} other {# jours}}",
+        "custom": "Autre",
+        "endsNever": "Elle dure jusqu'à ce qu'un modérateur la lève.",
+        "endsIn": "Elle se termine seule dans {n, plural, one {# jour} other {# jours}}.",
+        "reason": "Raison (montrée au membre)",
+        "reasonHint": "Des faits, jamais d'étiquette.",
+        "signsOut": "Toutes ses sessions seront fermées.",
+        "kinds": {
+          "filing_suspended": {
+            "title": "Dépôt de réclamations suspendu",
+            "effect": "Ne peut plus déposer de réclamation ; peut toujours répondre à celles qui le visent."
+          },
+          "lookups_suspended": {
+            "title": "Vérifications suspendues",
+            "effect": "Ne peut plus vérifier de numéro ni de boutique."
+          },
+          "account_suspended": {
+            "title": "Compte suspendu",
+            "effect": "Ne peut plus se connecter ; ses sessions sont fermées."
+          }
+        }
+      },
+      "lift": {
+        "title": "Lever la sanction",
+        "text": "La raison est gardée avec la sanction.",
+        "confirm": "Lever",
+        "since": "Depuis le {at}",
+        "reason": "Raison de la levée"
+      },
+      "freePhone": {
+        "title": "Libérer le numéro",
+        "text": "Ce compte est supprimé : son numéro est refusé à l'inscription.",
+        "confirm": "Libérer le numéro",
+        "fact1": "Le numéro pourra ouvrir un nouveau compte.",
+        "fact2": "L'ancien compte reste supprimé.",
+        "fact3": "Ce qui a été signalé sur ce numéro reste avec le numéro.",
+        "reason": "Raison (gardée dans le journal)",
+        "reasonHint": "Citez le ticket ou le justificatif."
+      },
+      "role": {
+        "title": "Changer le rôle",
+        "text": "Le nouveau rôle s'applique dès sa prochaine connexion.",
+        "confirm": "Changer le rôle",
+        "current": "actuel",
+        "signsOut": "Toutes ses sessions seront fermées.",
+        "what": {
+          "user": "Utilise le site : réclamations, vérifications, commandes.",
+          "moderator": "Traite les files de modération.",
+          "admin": "Tout, y compris les réglages et les rôles."
+        }
+      },
+      "reveal": {
+        "title": "Afficher le numéro complet",
+        "text": "Le numéro s'affiche sur cette page jusqu'à ce que vous la quittiez. L'affichage est enregistré dans le journal (qui, quand).",
+        "confirm": "Afficher",
+        "masked": "Numéro masqué :",
+        "reason": "Pourquoi l'afficher ?",
+        "reasonHint": "La raison reste ici : l'API garde qui et quand. Notez-la dans le ticket concerné."
+      },
+      "signOut": {
+        "title": "Déconnecter {name} partout",
+        "text": "Toutes ses sessions sont fermées : chaque appareil devra se reconnecter.",
+        "confirm": "Déconnecter partout"
+      },
+      "header": {
+        "noName": "Compte sans pseudo",
+        "you": "Vous",
+        "inactive": "Inactif",
+        "id": "ID",
+        "phone": "Numéro",
+        "revealed": "affiché",
+        "hide": "Masquer",
+        "masked": "masqué",
+        "language": "Langue",
+        "profile": "Profil public",
+        "languages": {
+          "fr": "Français",
+          "ar": "العربية",
+          "en": "English"
+        }
+      },
+      "facts": {
+        "filed": "Réclamations déposées",
+        "filedSub": "{n, plural, =0 {aucune en cours} one {# en cours} other {# en cours}}",
+        "against": "Visant son numéro",
+        "againstSub": "Réclamations privées sur son numéro",
+        "strikes": "Avertissements",
+        "strikesSub": "Preuves modifiées ou fausses constatées",
+        "credibility": "Crédibilité",
+        "credibilitySub": "Interne : comment ses réclamations ont tenu (0 à 1)",
+        "created": "Inscription",
+        "lastActive": "Dernière activité",
+        "never": "Jamais",
+        "neverSub": "Aucune activité enregistrée"
+      },
+      "factsPart": {
+        "claims": "Ses réclamations, par état",
+        "noClaims": "Aucune réclamation déposée.",
+        "status": {
+          "submitted": "Déposée",
+          "awaiting_response": "En attente de réponse",
+          "disputed": "Contestée",
+          "resolved_by_agreement": "Résolue à l'amiable",
+          "unanswered": "Sans réponse",
+          "closed_by_moderation": "Close par la modération",
+          "removed_by_moderation": "Retirée par la modération"
+        },
+        "against": "{n, plural, =0 {Aucune réclamation ne vise son numéro.} one {# réclamation vise son numéro (privée : visible seulement par la recherche).} other {# réclamations visent son numéro (privées : visibles seulement par la recherche).}}",
+        "stores": "Ses boutiques",
+        "noStores": "Aucune boutique.",
+        "appeals": "Recours en attente sur ses sanctions",
+        "noAppeals": "Aucun recours en attente.",
+        "appealOf": "Recours sur la sanction {id}",
+        "appealsNote": "Les recours que vous pouvez décider (jamais sur vos propres décisions).",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
+        "verified": "Vérifiée",
+        "noExpiry": "Sans date de fin",
+        "lapsed": "Vérification expirée le {at}",
+        "validUntil": "Vérifiée jusqu'au {at}",
+        "storePage": "Page de la boutique",
+        "check": "Vérifier ce lien",
+        "external": "Page d'origine"
+      },
+      "sanctions": {
+        "title": "Historique des sanctions",
+        "filtersAria": "Filtrer les sanctions",
+        "filters": {
+          "all": "Toutes",
+          "active": "En cours",
+          "ended": "Terminées"
+        },
+        "new": "Nouvelle sanction",
+        "noneHere": "Aucune sanction dans ce filtre.",
+        "none": "Aucune sanction.",
+        "noneText": "Ce compte n'a jamais été sanctionné.",
+        "states": {
+          "active": "En cours",
+          "scheduled": "Prévue",
+          "ended": "Terminée",
+          "lifted": "Levée"
+        },
+        "sources": {
+          "staff": "Par l'équipe",
+          "strikes": "Automatique : avertissements"
+        },
+        "from": "Début",
+        "to": "Fin",
+        "untilLifted": "jusqu'à levée",
+        "liftedAt": "Levée le",
+        "liftReason": "Raison de la levée :",
+        "appealWaiting": "Recours en attente",
+        "lift": "Lever"
+      },
+      "access": {
+        "title": "Accès au compte",
+        "role": {
+          "title": "Rôle",
+          "text": "Changer le rôle ferme toutes ses sessions.",
+          "button": "Changer"
+        },
+        "phone": {
+          "title": "Numéro",
+          "text": "Masqué. L'affichage complet est enregistré dans le journal.",
+          "button": "Afficher"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "text": "Fermer toutes ses sessions sur tous ses appareils.",
+          "button": "Déconnecter partout"
+        },
+        "freePhone": {
+          "title": "Numéro d'un compte supprimé",
+          "text": "Le numéro est refusé à l'inscription tant qu'il n'est pas libéré.",
+          "button": "Libérer",
+          "notDeleted": "Seulement pour un compte supprimé."
+        }
+      },
+      "history": {
+        "title": "Journal du compte",
+        "text": "Ce que l'équipe a fait sur ce compte, du plus récent au plus ancien.",
+        "empty": "Rien dans le journal pour ce compte.",
+        "more": "Plus ancien",
+        "actions": {
+          "impose": "Sanction : {kind}",
+          "lift": "Sanction levée : {kind}",
+          "expired": "Fin automatique : {kind}",
+          "reveal": "Numéro affiché",
+          "role": "Rôle changé",
+          "signOut": "Déconnecté partout",
+          "freePhone": "Numéro libéré"
+        },
+        "by": "par",
+        "automatic": "automatique",
+        "days": "{n, plural, one {# jour} other {# jours}}",
+        "sessions": "{n, plural, =0 {aucune session} one {# session fermée} other {# sessions fermées}}"
+      },
+      "bar": {
+        "aria": "Décisions sur ce compte",
+        "sanction": "Sanctionner",
+        "lift": "Lever une sanction",
+        "freePhone": "Libérer le numéro",
+        "role": "Rôle",
+        "reveal": "Afficher le numéro",
+        "signOut": "Déconnecter partout"
+      },
+      "account": {
+        "adminOnlyKey": "Ce raccourci est réservé aux administrateurs.",
+        "copied": "Identifiant copié.",
+        "notFound": "Aucun compte avec cet identifiant",
+        "notFoundText": "Vérifiez l'identifiant, ou cherchez le compte autrement.",
+        "backToSearch": "Retour à la recherche",
+        "retry": "Réessayer",
+        "back": "Comptes",
+        "done": {
+          "sanction": "Sanction donnée : {kind}. Le membre est prévenu.",
+          "lift": "Sanction levée : {kind}.",
+          "freePhone": "Numéro libéré : il peut ouvrir un nouveau compte.",
+          "role": "Rôle changé. Ses sessions sont fermées.",
+          "reveal": "Numéro affiché. C'est enregistré dans le journal.",
+          "signOut": "{n, plural, =0 {Aucune session ouverte.} one {# session fermée.} other {# sessions fermées.}}"
+        }
+      },
+      "list": {
+        "aria": "Comptes",
+        "search": "Chercher dans la liste",
+        "filtersAria": "Listes de comptes",
+        "filters": {
+          "recent": "Récents",
+          "appeals": "Recours"
+        },
+        "noMatch": "Aucun compte ne correspond.",
+        "noRecent": "Les comptes que vous ouvrez s'ajoutent ici.",
+        "appealsFailed": "Les recours n'ont pas pu être chargés.",
+        "noAppeals": "Aucun recours de sanction en attente.",
+        "appellant": "Membre en recours",
+        "noName": "Compte sans pseudo",
+        "appealKind": {
+          "filing_suspended": "Recours : dépôt suspendu",
+          "lookups_suspended": "Recours : vérifications suspendues",
+          "account_suspended": "Recours : compte suspendu"
+        },
+        "move": "déplacer",
+        "open": "ouvrir",
+        "forget": "Effacer la liste",
+        "recentNote": "Gardés dans ce navigateur seulement.",
+        "appealsNote": "Les plus anciens d'abord ; la couleur change après {warn} h puis {red} h."
+      },
+      "search": {
+        "title": "Trouver un compte",
+        "text": "Par son numéro de téléphone ou son identifiant.",
+        "fromTitle": "D'où viennent les comptes",
+        "from": {
+          "claims": {
+            "title": "Réclamations",
+            "text": "Le déclarant d'un dossier, depuis le dossier."
+          },
+          "appeals": {
+            "title": "Recours",
+            "text": "La personne qui conteste une décision."
+          },
+          "tickets": {
+            "title": "Tickets",
+            "text": "Le membre qui écrit, ou celui qui est signalé."
+          },
+          "community": {
+            "title": "Communautés",
+            "text": "L'auteur d'une publication ou d'un commentaire signalé."
+          }
+        },
+        "phoneLabel": "Numéro de téléphone du compte",
+        "phonePlaceholder": "+216 20 123 456",
+        "find": "Chercher",
+        "phoneNote": "Le numéro part dans le corps de la requête, jamais dans l'adresse de la page.",
+        "none": "Aucun compte avec ce numéro.",
+        "idLabel": "Identifiant du compte",
+        "idPlaceholder": "01a1146f-31c2-…",
+        "open": "Ouvrir",
+        "badId": "Ce n'est pas un identifiant de compte."
+      },
+      "shortcuts": {
+        "title": "Raccourcis",
+        "next": "compte suivant",
+        "prev": "compte précédent",
+        "open": "ouvrir le compte choisi",
+        "search": "chercher dans la liste",
+        "sanction": "nouvelle sanction",
+        "lift": "lever une sanction",
+        "freePhone": "libérer le numéro",
+        "copy": "copier l'identifiant",
+        "role": "changer le rôle",
+        "reveal": "afficher le numéro",
+        "signOut": "déconnecter partout",
+        "help": "voir les raccourcis"
+      }
+    }
+  },
+  "ar": {
+    "modUsers": {
+      "adminOnly": "مخصّص لمديري المنصّة.",
+      "parts": {
+        "facts": "الوقائع",
+        "sanctions": "العقوبات",
+        "access": "الوصول",
+        "history": "السجلّ"
+      },
+      "copy": {
+        "copy": "نسخ المعرّف كاملاً",
+        "copied": "تمّ النسخ"
+      },
+      "roles": {
+        "user": "عضو",
+        "moderator": "مشرف",
+        "admin": "مدير"
+      },
+      "statuses": {
+        "active": "نشط",
+        "suspended": "معلّق",
+        "deleted": "محذوف"
+      },
+      "errors": {
+        "adminOnly": "مخصّص لمديري المنصّة.",
+        "network": "تعذّر الاتصال. أعد المحاولة.",
+        "generic": "لم يكتمل الإجراء. أعد المحاولة.",
+        "self_sanction": "لا يمكنك اتخاذ إجراء على حسابك الخاص.",
+        "already_lifted": "رُفعت هذه العقوبة من قبل.",
+        "account_not_deleted": "لا يمكن تحرير إلا رقم حساب محذوف.",
+        "phone_already_free": "هذا الرقم محرَّر من قبل.",
+        "reason_required": "اكتب السبب (5 أحرف على الأقل).",
+        "last_admin": "يجب أن يبقى مدير واحد على الأقل.",
+        "invalid_role": "دور غير معروف."
+      },
+      "reasons": {
+        "ready": "أسباب جاهزة",
+        "tooShort": "{n} أحرف على الأقل",
+        "sanction": {
+          "unsupported_claims": {
+            "short": "شكاوى بلا إثبات",
+            "text": "عدّة شكاوى قُدّمت دون إثبات يُظهر الوقائع الموصوفة."
+          },
+          "edited_evidence": {
+            "short": "إثباتات معدّلة",
+            "text": "ملفات أُرسلت كإثباتات تمّ تعديلها: الملفات الأصلية لا تطابقها."
+          },
+          "lookup_burst": {
+            "short": "عمليات تحقّق متتالية",
+            "text": "عدد كبير جداً من عمليات التحقّق من الأرقام في وقت قصير."
+          },
+          "repeat_messages": {
+            "short": "رسائل متكرّرة",
+            "text": "رسائل أُرسلت مراراً إلى العضو نفسه بعد أن طلب التوقّف."
+          }
+        },
+        "lift": {
+          "appeal_reviewed": {
+            "short": "تمّت دراسة الطعن",
+            "text": "تمّت دراسة الطعن: رُفعت العقوبة."
+          },
+          "set_by_mistake": {
+            "short": "فُرضت خطأً",
+            "text": "فُرضت العقوبة عن طريق الخطأ."
+          },
+          "new_facts": {
+            "short": "عناصر جديدة",
+            "text": "عناصر جديدة تفسّر الوقائع التي أدّت إلى العقوبة."
+          },
+          "ended_early": {
+            "short": "إنهاء مبكّر",
+            "text": "إنهاء مبكّر: لم تتكرّر الوقائع."
+          }
+        },
+        "freePhone": {
+          "number_reassigned": {
+            "short": "رقم أُعيد تخصيصه",
+            "text": "منح المشغّل هذا الرقم لشخص آخر (وصل الإثبات في تذكرة)."
+          },
+          "owner_returns": {
+            "short": "عودة صاحب الرقم",
+            "text": "الشخص الذي حذف حسابه يريد فتح حساب جديد بالرقم نفسه."
+          },
+          "ticket_checked": {
+            "short": "طلب تمّ التحقّق منه",
+            "text": "طلب وصل في تذكرة وتحقّق منه مشرف."
+          }
+        },
+        "reveal": {
+          "ticket_identity": {
+            "short": "التحقّق من تذكرة",
+            "text": "التأكّد من أنّ التذكرة صادرة فعلاً عن صاحب الرقم."
+          },
+          "authority_request": {
+            "short": "طلب من جهة رسمية",
+            "text": "ردّ على طلب كتابي من جهة رسمية."
+          },
+          "number_check": {
+            "short": "مطابقة الرقم",
+            "text": "مقارنة الرقم برقم وارد في إثبات أو في طلبية."
+          }
+        }
+      },
+      "dialog": {
+        "irreversible": "لا يمكن التراجع عنه.",
+        "cancel": "إلغاء"
+      },
+      "sanction": {
+        "title": "معاقبة {name}",
+        "text": "يُعلَم العضو ويمكنه تقديم طعن. يُعرض عليه السبب.",
+        "confirm": "معاقبة",
+        "kind": "ما الذي يُعلَّق",
+        "adminKind": "مدير",
+        "duration": "المدّة",
+        "untilLifted": "حتى الرفع",
+        "days": "{n, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يوماً} other {# يوم}}",
+        "custom": "أخرى",
+        "endsNever": "تبقى حتى يرفعها مشرف.",
+        "endsIn": "تنتهي تلقائياً بعد {n, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}.",
+        "reason": "السبب (يُعرض على العضو)",
+        "reasonHint": "وقائع فقط، دون أيّ وصف للشخص.",
+        "signsOut": "ستُغلق كلّ جلساته.",
+        "kinds": {
+          "filing_suspended": {
+            "title": "تقديم الشكاوى معلّق",
+            "effect": "لا يمكنه تقديم شكوى، ويبقى بإمكانه الردّ على الشكاوى التي تخصّه."
+          },
+          "lookups_suspended": {
+            "title": "عمليات التحقّق معلّقة",
+            "effect": "لا يمكنه التحقّق من رقم أو من متجر."
+          },
+          "account_suspended": {
+            "title": "الحساب معلّق",
+            "effect": "لا يمكنه تسجيل الدخول، وتُغلق جلساته."
+          }
+        }
+      },
+      "lift": {
+        "title": "رفع العقوبة",
+        "text": "يُحفظ السبب مع العقوبة.",
+        "confirm": "رفع",
+        "since": "منذ {at}",
+        "reason": "سبب الرفع"
+      },
+      "freePhone": {
+        "title": "تحرير الرقم",
+        "text": "هذا الحساب محذوف: رقمه مرفوض عند التسجيل.",
+        "confirm": "تحرير الرقم",
+        "fact1": "سيمكن لهذا الرقم فتح حساب جديد.",
+        "fact2": "يبقى الحساب القديم محذوفاً.",
+        "fact3": "ما أُبلغ عنه بشأن هذا الرقم يبقى مرتبطاً بالرقم.",
+        "reason": "السبب (يُحفظ في السجلّ)",
+        "reasonHint": "اذكر التذكرة أو الإثبات."
+      },
+      "role": {
+        "title": "تغيير الدور",
+        "text": "يُطبَّق الدور الجديد عند تسجيل دخوله التالي.",
+        "confirm": "تغيير الدور",
+        "current": "الحالي",
+        "signsOut": "ستُغلق كلّ جلساته.",
+        "what": {
+          "user": "يستعمل الموقع: شكاوى، عمليات تحقّق، طلبيات.",
+          "moderator": "يعالج قوائم الإشراف.",
+          "admin": "كلّ شيء، بما في ذلك الإعدادات والأدوار."
+        }
+      },
+      "reveal": {
+        "title": "عرض الرقم كاملاً",
+        "text": "يظهر الرقم في هذه الصفحة إلى أن تغادرها. يُسجَّل العرض في السجلّ (من ومتى).",
+        "confirm": "عرض",
+        "masked": "الرقم المخفي:",
+        "reason": "لماذا تعرضه؟",
+        "reasonHint": "يبقى السبب هنا: الواجهة البرمجية تحفظ من ومتى. دوّنه في التذكرة المعنية."
+      },
+      "signOut": {
+        "title": "تسجيل خروج {name} من كلّ مكان",
+        "text": "تُغلق كلّ جلساته: سيحتاج كلّ جهاز إلى تسجيل الدخول من جديد.",
+        "confirm": "تسجيل الخروج من كلّ مكان"
+      },
+      "header": {
+        "noName": "حساب بلا اسم مستعار",
+        "you": "أنت",
+        "inactive": "غير نشط",
+        "id": "المعرّف",
+        "phone": "الرقم",
+        "revealed": "معروض",
+        "hide": "إخفاء",
+        "masked": "مخفي",
+        "language": "اللغة",
+        "profile": "الملف العام",
+        "languages": {
+          "fr": "Français",
+          "ar": "العربية",
+          "en": "English"
+        }
+      },
+      "facts": {
+        "filed": "الشكاوى المقدّمة",
+        "filedSub": "{n, plural, =0 {لا شيء جارٍ} other {# جارية}}",
+        "against": "تخصّ رقمه",
+        "againstSub": "شكاوى خاصة تخصّ رقمه",
+        "strikes": "الإنذارات",
+        "strikesSub": "إثباتات معدّلة أو مزيّفة تمّ رصدها",
+        "credibility": "المصداقية",
+        "credibilitySub": "داخلي: مدى صمود شكاواه (من 0 إلى 1)",
+        "created": "التسجيل",
+        "lastActive": "آخر نشاط",
+        "never": "أبداً",
+        "neverSub": "لا نشاط مسجّل"
+      },
+      "factsPart": {
+        "claims": "شكاواه حسب الحالة",
+        "noClaims": "لم يقدّم أيّ شكوى.",
+        "status": {
+          "submitted": "مقدّمة",
+          "awaiting_response": "في انتظار الردّ",
+          "disputed": "معترَض عليها",
+          "resolved_by_agreement": "حُلّت بالتراضي",
+          "unanswered": "دون ردّ",
+          "closed_by_moderation": "أغلقها الإشراف",
+          "removed_by_moderation": "سحبها الإشراف"
+        },
+        "against": "{n, plural, =0 {لا توجد شكوى تخصّ رقمه.} one {شكوى واحدة تخصّ رقمه (خاصة: لا تظهر إلا عند البحث).} other {# شكاوى تخصّ رقمه (خاصة: لا تظهر إلا عند البحث).}}",
+        "stores": "متاجره",
+        "noStores": "لا متجر.",
+        "appeals": "طعون معلّقة على عقوباته",
+        "noAppeals": "لا طعن معلّق.",
+        "appealOf": "طعن على العقوبة {id}",
+        "appealsNote": "الطعون التي يمكنك البتّ فيها (أبداً في قراراتك الخاصة).",
+        "verifiedHere": "تمّ التحقّق منه على TrustLinkTN",
+        "verified": "تمّ التحقّق منه",
+        "noExpiry": "دون تاريخ انتهاء",
+        "lapsed": "انتهى التحقّق في {at}",
+        "validUntil": "تمّ التحقّق منه حتى {at}",
+        "storePage": "صفحة المتجر",
+        "check": "التحقّق من هذا الرابط",
+        "external": "الصفحة الأصلية"
+      },
+      "sanctions": {
+        "title": "سجلّ العقوبات",
+        "filtersAria": "تصفية العقوبات",
+        "filters": {
+          "all": "الكلّ",
+          "active": "جارية",
+          "ended": "منتهية"
+        },
+        "new": "عقوبة جديدة",
+        "noneHere": "لا عقوبة ضمن هذا التصنيف.",
+        "none": "لا عقوبات.",
+        "noneText": "لم يُعاقَب هذا الحساب قطّ.",
+        "states": {
+          "active": "جارية",
+          "scheduled": "مبرمجة",
+          "ended": "منتهية",
+          "lifted": "مرفوعة"
+        },
+        "sources": {
+          "staff": "من الفريق",
+          "strikes": "تلقائية: إنذارات"
+        },
+        "from": "البداية",
+        "to": "النهاية",
+        "untilLifted": "حتى الرفع",
+        "liftedAt": "رُفعت في",
+        "liftReason": "سبب الرفع:",
+        "appealWaiting": "طعن معلّق",
+        "lift": "رفع"
+      },
+      "access": {
+        "title": "الوصول إلى الحساب",
+        "role": {
+          "title": "الدور",
+          "text": "تغيير الدور يغلق كلّ جلساته.",
+          "button": "تغيير"
+        },
+        "phone": {
+          "title": "الرقم",
+          "text": "مخفي. يُسجَّل العرض الكامل في السجلّ.",
+          "button": "عرض"
+        },
+        "sessions": {
+          "title": "الجلسات",
+          "text": "إغلاق كلّ جلساته على كلّ أجهزته.",
+          "button": "تسجيل الخروج من كلّ مكان"
+        },
+        "freePhone": {
+          "title": "رقم حساب محذوف",
+          "text": "الرقم مرفوض عند التسجيل ما لم يُحرَّر.",
+          "button": "تحرير",
+          "notDeleted": "لحساب محذوف فقط."
+        }
+      },
+      "history": {
+        "title": "سجلّ الحساب",
+        "text": "ما قام به الفريق على هذا الحساب، من الأحدث إلى الأقدم.",
+        "empty": "لا شيء في السجلّ لهذا الحساب.",
+        "more": "الأقدم",
+        "actions": {
+          "impose": "عقوبة: {kind}",
+          "lift": "رُفعت العقوبة: {kind}",
+          "expired": "انتهاء تلقائي: {kind}",
+          "reveal": "عُرض الرقم",
+          "role": "تغيّر الدور",
+          "signOut": "سُجّل الخروج من كلّ مكان",
+          "freePhone": "حُرّر الرقم"
+        },
+        "by": "بواسطة",
+        "automatic": "تلقائياً",
+        "days": "{n, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يوماً} other {# يوم}}",
+        "sessions": "{n, plural, =0 {لا جلسة} one {أُغلقت جلسة واحدة} other {أُغلقت # جلسات}}"
+      },
+      "bar": {
+        "aria": "القرارات بشأن هذا الحساب",
+        "sanction": "معاقبة",
+        "lift": "رفع عقوبة",
+        "freePhone": "تحرير الرقم",
+        "role": "الدور",
+        "reveal": "عرض الرقم",
+        "signOut": "تسجيل الخروج من كلّ مكان"
+      },
+      "account": {
+        "adminOnlyKey": "هذا الاختصار مخصّص لمديري المنصّة.",
+        "copied": "تمّ نسخ المعرّف.",
+        "notFound": "لا حساب بهذا المعرّف",
+        "notFoundText": "تحقّق من المعرّف، أو ابحث عن الحساب بطريقة أخرى.",
+        "backToSearch": "العودة إلى البحث",
+        "retry": "إعادة المحاولة",
+        "back": "الحسابات",
+        "done": {
+          "sanction": "فُرضت العقوبة: {kind}. تمّ إعلام العضو.",
+          "lift": "رُفعت العقوبة: {kind}.",
+          "freePhone": "حُرّر الرقم: يمكنه فتح حساب جديد.",
+          "role": "تغيّر الدور. أُغلقت جلساته.",
+          "reveal": "عُرض الرقم. تمّ تسجيل ذلك في السجلّ.",
+          "signOut": "{n, plural, =0 {لا جلسة مفتوحة.} one {أُغلقت جلسة واحدة.} other {أُغلقت # جلسات.}}"
+        }
+      },
+      "list": {
+        "aria": "الحسابات",
+        "search": "البحث في القائمة",
+        "filtersAria": "قوائم الحسابات",
+        "filters": {
+          "recent": "الأخيرة",
+          "appeals": "الطعون"
+        },
+        "noMatch": "لا حساب مطابق.",
+        "noRecent": "تُضاف هنا الحسابات التي تفتحها.",
+        "appealsFailed": "تعذّر تحميل الطعون.",
+        "noAppeals": "لا طعن على عقوبة في الانتظار.",
+        "appellant": "عضو قدّم طعناً",
+        "noName": "حساب بلا اسم مستعار",
+        "appealKind": {
+          "filing_suspended": "طعن: تقديم الشكاوى معلّق",
+          "lookups_suspended": "طعن: عمليات التحقّق معلّقة",
+          "account_suspended": "طعن: الحساب معلّق"
+        },
+        "move": "تنقّل",
+        "open": "فتح",
+        "forget": "مسح القائمة",
+        "recentNote": "محفوظة في هذا المتصفّح فقط.",
+        "appealsNote": "الأقدم أولاً؛ يتغيّر اللون بعد {warn} ساعة ثم بعد {red} ساعة."
+      },
+      "search": {
+        "title": "إيجاد حساب",
+        "text": "برقم هاتفه أو بمعرّفه.",
+        "fromTitle": "من أين تأتي الحسابات",
+        "from": {
+          "claims": {
+            "title": "الشكاوى",
+            "text": "مقدّم الملف، من داخل الملف."
+          },
+          "appeals": {
+            "title": "الطعون",
+            "text": "الشخص الذي يعترض على قرار."
+          },
+          "tickets": {
+            "title": "التذاكر",
+            "text": "العضو الذي يكتب، أو الذي أُبلغ عنه."
+          },
+          "community": {
+            "title": "المجتمعات",
+            "text": "صاحب منشور أو تعليق تمّ الإبلاغ عنه."
+          }
+        },
+        "phoneLabel": "رقم هاتف الحساب",
+        "phonePlaceholder": "+216 20 123 456",
+        "find": "بحث",
+        "phoneNote": "يُرسل الرقم داخل الطلب، ولا يظهر أبداً في عنوان الصفحة.",
+        "none": "لا حساب بهذا الرقم.",
+        "idLabel": "معرّف الحساب",
+        "idPlaceholder": "01a1146f-31c2-…",
+        "open": "فتح",
+        "badId": "هذا ليس معرّف حساب."
+      },
+      "shortcuts": {
+        "title": "الاختصارات",
+        "next": "الحساب التالي",
+        "prev": "الحساب السابق",
+        "open": "فتح الحساب المختار",
+        "search": "البحث في القائمة",
+        "sanction": "عقوبة جديدة",
+        "lift": "رفع عقوبة",
+        "freePhone": "تحرير الرقم",
+        "copy": "نسخ المعرّف",
+        "role": "تغيير الدور",
+        "reveal": "عرض الرقم",
+        "signOut": "تسجيل الخروج من كلّ مكان",
+        "help": "عرض الاختصارات"
+      }
+    }
+  },
+  "en": {
+    "modUsers": {
+      "adminOnly": "Admins only.",
+      "parts": {
+        "facts": "Facts",
+        "sanctions": "Sanctions",
+        "access": "Access",
+        "history": "History"
+      },
+      "copy": {
+        "copy": "Copy the full id",
+        "copied": "Copied"
+      },
+      "roles": {
+        "user": "Member",
+        "moderator": "Moderator",
+        "admin": "Admin"
+      },
+      "statuses": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "deleted": "Deleted"
+      },
+      "errors": {
+        "adminOnly": "Admins only.",
+        "network": "No connection. Try again.",
+        "generic": "That did not go through. Try again.",
+        "self_sanction": "You can't act on your own account.",
+        "already_lifted": "This sanction was already lifted.",
+        "account_not_deleted": "Only a deleted account's number can be freed.",
+        "phone_already_free": "This number is already free.",
+        "reason_required": "Write the reason (at least 5 characters).",
+        "last_admin": "There must always be at least one admin.",
+        "invalid_role": "Unknown role."
+      },
+      "reasons": {
+        "ready": "Ready reasons",
+        "tooShort": "At least {n} characters",
+        "sanction": {
+          "unsupported_claims": {
+            "short": "Claims without evidence",
+            "text": "Several claims filed without evidence showing the facts described."
+          },
+          "edited_evidence": {
+            "short": "Edited evidence",
+            "text": "Files sent as evidence were edited: the original files do not match."
+          },
+          "lookup_burst": {
+            "short": "Lookups in bulk",
+            "text": "A very large number of number lookups in a short time."
+          },
+          "repeat_messages": {
+            "short": "Repeated messages",
+            "text": "Messages sent again and again to the same member after they asked to stop."
+          }
+        },
+        "lift": {
+          "appeal_reviewed": {
+            "short": "Appeal reviewed",
+            "text": "The appeal was reviewed: the sanction is lifted."
+          },
+          "set_by_mistake": {
+            "short": "Set by mistake",
+            "text": "The sanction was set by mistake."
+          },
+          "new_facts": {
+            "short": "New information",
+            "text": "New information explains the facts that led to the sanction."
+          },
+          "ended_early": {
+            "short": "Ended early",
+            "text": "Ended early: the facts did not happen again."
+          }
+        },
+        "freePhone": {
+          "number_reassigned": {
+            "short": "Number reassigned",
+            "text": "The carrier gave this number to someone else (proof received in a ticket)."
+          },
+          "owner_returns": {
+            "short": "Holder returns",
+            "text": "The person who deleted their account wants to open a new one with the same number."
+          },
+          "ticket_checked": {
+            "short": "Request checked",
+            "text": "Request received in a ticket and checked by a moderator."
+          }
+        },
+        "reveal": {
+          "ticket_identity": {
+            "short": "Check a ticket",
+            "text": "Check that a ticket really comes from the number's holder."
+          },
+          "authority_request": {
+            "short": "Authority request",
+            "text": "Answer to a written request from an authority."
+          },
+          "number_check": {
+            "short": "Number check",
+            "text": "Compare the number with the one in a piece of evidence or an order."
+          }
+        }
+      },
+      "dialog": {
+        "irreversible": "Cannot be undone.",
+        "cancel": "Cancel"
+      },
+      "sanction": {
+        "title": "Sanction {name}",
+        "text": "The member is told and can appeal. The reason is shown to them.",
+        "confirm": "Sanction",
+        "kind": "What is suspended",
+        "adminKind": "admin",
+        "duration": "Duration",
+        "untilLifted": "Until lifted",
+        "days": "{n, plural, one {# day} other {# days}}",
+        "custom": "Other",
+        "endsNever": "It lasts until a moderator lifts it.",
+        "endsIn": "It ends by itself in {n, plural, one {# day} other {# days}}.",
+        "reason": "Reason (shown to the member)",
+        "reasonHint": "Facts only, never a label.",
+        "signsOut": "All their sessions will be closed.",
+        "kinds": {
+          "filing_suspended": {
+            "title": "Filing claims suspended",
+            "effect": "Can no longer file a claim; can still answer the claims about them."
+          },
+          "lookups_suspended": {
+            "title": "Lookups suspended",
+            "effect": "Can no longer check a number or a store."
+          },
+          "account_suspended": {
+            "title": "Account suspended",
+            "effect": "Can no longer sign in; their sessions are closed."
+          }
+        }
+      },
+      "lift": {
+        "title": "Lift the sanction",
+        "text": "The reason is kept with the sanction.",
+        "confirm": "Lift",
+        "since": "Since {at}",
+        "reason": "Reason for lifting"
+      },
+      "freePhone": {
+        "title": "Free the number",
+        "text": "This account is deleted: its number is refused at sign-up.",
+        "confirm": "Free the number",
+        "fact1": "The number can open a new account.",
+        "fact2": "The old account stays deleted.",
+        "fact3": "What was reported about this number stays with the number.",
+        "reason": "Reason (kept in the log)",
+        "reasonHint": "Name the ticket or the proof."
+      },
+      "role": {
+        "title": "Change the role",
+        "text": "The new role applies from their next sign-in.",
+        "confirm": "Change the role",
+        "current": "current",
+        "signsOut": "All their sessions will be closed.",
+        "what": {
+          "user": "Uses the site: claims, lookups, orders.",
+          "moderator": "Works the moderation queues.",
+          "admin": "Everything, settings and roles included."
+        }
+      },
+      "reveal": {
+        "title": "Show the full number",
+        "text": "The number shows on this page until you leave it. The display is written in the log (who, when).",
+        "confirm": "Show",
+        "masked": "Masked number:",
+        "reason": "Why show it?",
+        "reasonHint": "The reason stays here: the API keeps who and when. Note it in the related ticket."
+      },
+      "signOut": {
+        "title": "Sign {name} out everywhere",
+        "text": "All their sessions are closed: each device will have to sign in again.",
+        "confirm": "Sign out everywhere"
+      },
+      "header": {
+        "noName": "Account without a nickname",
+        "you": "You",
+        "inactive": "Inactive",
+        "id": "ID",
+        "phone": "Number",
+        "revealed": "shown",
+        "hide": "Hide",
+        "masked": "masked",
+        "language": "Language",
+        "profile": "Public profile",
+        "languages": {
+          "fr": "Français",
+          "ar": "العربية",
+          "en": "English"
+        }
+      },
+      "facts": {
+        "filed": "Claims filed",
+        "filedSub": "{n, plural, =0 {none open} other {# open}}",
+        "against": "About their number",
+        "againstSub": "Private claims about their number",
+        "strikes": "Strikes",
+        "strikesSub": "Edited or fake evidence found",
+        "credibility": "Credibility",
+        "credibilitySub": "Internal: how their claims held up (0 to 1)",
+        "created": "Joined",
+        "lastActive": "Last active",
+        "never": "Never",
+        "neverSub": "No activity recorded"
+      },
+      "factsPart": {
+        "claims": "Their claims, by status",
+        "noClaims": "No claim filed.",
+        "status": {
+          "submitted": "Filed",
+          "awaiting_response": "Awaiting a reply",
+          "disputed": "Disputed",
+          "resolved_by_agreement": "Resolved by agreement",
+          "unanswered": "Unanswered",
+          "closed_by_moderation": "Closed by moderation",
+          "removed_by_moderation": "Removed by moderation"
+        },
+        "against": "{n, plural, =0 {No claim is about their number.} one {# claim is about their number (private: lookup only).} other {# claims are about their number (private: lookup only).}}",
+        "stores": "Their stores",
+        "noStores": "No store.",
+        "appeals": "Appeals waiting on their sanctions",
+        "noAppeals": "No appeal waiting.",
+        "appealOf": "Appeal on sanction {id}",
+        "appealsNote": "The appeals you can decide (never on your own decisions).",
+        "verifiedHere": "Verified on TrustLinkTN",
+        "verified": "Verified",
+        "noExpiry": "No end date",
+        "lapsed": "Verification lapsed on {at}",
+        "validUntil": "Verified until {at}",
+        "storePage": "Store page",
+        "check": "Check this link",
+        "external": "Original page"
+      },
+      "sanctions": {
+        "title": "Sanction history",
+        "filtersAria": "Filter sanctions",
+        "filters": {
+          "all": "All",
+          "active": "Ongoing",
+          "ended": "Ended"
+        },
+        "new": "New sanction",
+        "noneHere": "No sanction in this filter.",
+        "none": "No sanctions.",
+        "noneText": "This account was never sanctioned.",
+        "states": {
+          "active": "Ongoing",
+          "scheduled": "Scheduled",
+          "ended": "Ended",
+          "lifted": "Lifted"
+        },
+        "sources": {
+          "staff": "By staff",
+          "strikes": "Automatic: strikes"
+        },
+        "from": "Start",
+        "to": "End",
+        "untilLifted": "until lifted",
+        "liftedAt": "Lifted on",
+        "liftReason": "Reason for lifting:",
+        "appealWaiting": "Appeal waiting",
+        "lift": "Lift"
+      },
+      "access": {
+        "title": "Account access",
+        "role": {
+          "title": "Role",
+          "text": "Changing the role closes all their sessions.",
+          "button": "Change"
+        },
+        "phone": {
+          "title": "Number",
+          "text": "Masked. Showing it in full is written in the log.",
+          "button": "Show"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "text": "Close all their sessions on all their devices.",
+          "button": "Sign out everywhere"
+        },
+        "freePhone": {
+          "title": "Number of a deleted account",
+          "text": "The number is refused at sign-up until it is freed.",
+          "button": "Free",
+          "notDeleted": "Only for a deleted account."
+        }
+      },
+      "history": {
+        "title": "Account log",
+        "text": "What staff did on this account, newest first.",
+        "empty": "Nothing in the log for this account.",
+        "more": "Older",
+        "actions": {
+          "impose": "Sanction: {kind}",
+          "lift": "Sanction lifted: {kind}",
+          "expired": "Ended automatically: {kind}",
+          "reveal": "Number shown",
+          "role": "Role changed",
+          "signOut": "Signed out everywhere",
+          "freePhone": "Number freed"
+        },
+        "by": "by",
+        "automatic": "automatic",
+        "days": "{n, plural, one {# day} other {# days}}",
+        "sessions": "{n, plural, =0 {no session} one {# session closed} other {# sessions closed}}"
+      },
+      "bar": {
+        "aria": "Decisions on this account",
+        "sanction": "Sanction",
+        "lift": "Lift a sanction",
+        "freePhone": "Free the number",
+        "role": "Role",
+        "reveal": "Show the number",
+        "signOut": "Sign out everywhere"
+      },
+      "account": {
+        "adminOnlyKey": "This shortcut is for admins only.",
+        "copied": "Id copied.",
+        "notFound": "No account with this id",
+        "notFoundText": "Check the id, or find the account another way.",
+        "backToSearch": "Back to search",
+        "retry": "Try again",
+        "back": "Accounts",
+        "done": {
+          "sanction": "Sanction given: {kind}. The member is told.",
+          "lift": "Sanction lifted: {kind}.",
+          "freePhone": "Number freed: it can open a new account.",
+          "role": "Role changed. Their sessions are closed.",
+          "reveal": "Number shown. This is written in the log.",
+          "signOut": "{n, plural, =0 {No open session.} one {# session closed.} other {# sessions closed.}}"
+        }
+      },
+      "list": {
+        "aria": "Accounts",
+        "search": "Search the list",
+        "filtersAria": "Account lists",
+        "filters": {
+          "recent": "Recent",
+          "appeals": "Appeals"
+        },
+        "noMatch": "No account matches.",
+        "noRecent": "Accounts you open are added here.",
+        "appealsFailed": "Appeals could not be loaded.",
+        "noAppeals": "No sanction appeal waiting.",
+        "appellant": "Member with an appeal",
+        "noName": "Account without a nickname",
+        "appealKind": {
+          "filing_suspended": "Appeal: filing suspended",
+          "lookups_suspended": "Appeal: lookups suspended",
+          "account_suspended": "Appeal: account suspended"
+        },
+        "move": "move",
+        "open": "open",
+        "forget": "Clear the list",
+        "recentNote": "Kept in this browser only.",
+        "appealsNote": "Oldest first; the colour changes after {warn} h, then {red} h."
+      },
+      "search": {
+        "title": "Find an account",
+        "text": "By phone number or by account id.",
+        "fromTitle": "Where accounts come from",
+        "from": {
+          "claims": {
+            "title": "Claims",
+            "text": "The reporter of a case, from the case."
+          },
+          "appeals": {
+            "title": "Appeals",
+            "text": "The person contesting a decision."
+          },
+          "tickets": {
+            "title": "Tickets",
+            "text": "The member who writes, or the one reported."
+          },
+          "community": {
+            "title": "Communities",
+            "text": "The author of a reported post or comment."
+          }
+        },
+        "phoneLabel": "The account's phone number",
+        "phonePlaceholder": "+216 20 123 456",
+        "find": "Search",
+        "phoneNote": "The number goes in the request body, never in the page address.",
+        "none": "No account with this number.",
+        "idLabel": "Account id",
+        "idPlaceholder": "01a1146f-31c2-…",
+        "open": "Open",
+        "badId": "This is not an account id."
+      },
+      "shortcuts": {
+        "title": "Shortcuts",
+        "next": "next account",
+        "prev": "previous account",
+        "open": "open the chosen account",
+        "search": "search the list",
+        "sanction": "new sanction",
+        "lift": "lift a sanction",
+        "freePhone": "free the number",
+        "copy": "copy the id",
+        "role": "change the role",
+        "reveal": "show the number",
+        "signOut": "sign out everywhere",
+        "help": "show the shortcuts"
+      }
+    }
+  }
+}

@@ -48,7 +48,7 @@ from app.services.reviews.present import shape_extras
 from app.services.reviews.shape import criteria_of, stars_of
 from app.services.settings import get_setting
 from app.services.store_page.common import profile_ids_of, tunis_month
-from app.services.store_page.facts import facts, finished_sql, month_keys
+from app.services.store_page.facts import facts, finished_sql, month_keys, store_keys
 from app.services.turns import compute_turns, entries_of, turn_info
 
 
@@ -65,14 +65,14 @@ class ReputationService:
     ) -> ReputationOut:
         ref = await require_my_verified_store(self.s, user)
         profile = ref.profile
-        ids = await profile_ids_of(self.s, profile)
-        record = await facts(self.s, profile.id, redis=self.redis)
+        keys = await store_keys(self.s, profile)  # read once, handed to every part
+        ids = keys.profile_ids
+        record = await facts(self.s, profile.id, redis=self.redis, keys=keys)
         rows_max = await self._int("store_reputation_rows_max")
         disputes = PublicDisputes(self.s, get_crypto())
-        idents = await disputes.store_identifiers(profile)
         return ReputationOut(
             public=ReputationPublicOut(tier=record.evidence_state, facts=record),
-            months=await self._months(ids, idents),
+            months=await self._months(ids, keys.identifiers),
             disputes=await self._disputes(disputes, profile.id, rows_max),
             reviews=(await self._reviews(ids, rows_max, reviews_filter, reviews_sort))[0],
             review_counts=await listing.counts(self.s, ids),

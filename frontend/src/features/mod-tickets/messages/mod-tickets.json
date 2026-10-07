@@ -1,0 +1,956 @@
+{
+  "fr": {
+    "modTickets": {
+      "views": {
+        "queue": "Toute la file",
+        "mine": "Pris par moi",
+        "nobody": "Personne dessus"
+      },
+      "overdueChip": "{n, plural, one {# réponse en retard} other {# réponses en retard}}",
+      "refresh": "Actualiser",
+      "keysAria": "Raccourcis clavier",
+      "keys": {
+        "next": "suivant",
+        "prev": "précédent",
+        "open": "ouvrir",
+        "search": "filtrer",
+        "reply": "répondre",
+        "take": "prendre / rendre",
+        "assign": "confier",
+        "status": "statut",
+        "handled": "marquer traité",
+        "close": "fermer"
+      },
+      "list": {
+        "aria": "File des tickets",
+        "search": "Filtrer : T-2038, @membre, boutique…",
+        "searchAria": "Filtrer les tickets chargés",
+        "searchNote": "{n} sur {total} tickets chargés",
+        "statusAria": "Filtrer par statut",
+        "subjectAria": "Filtrer par sujet",
+        "open": "Ouverts",
+        "all": "Tous",
+        "allSubjects": "Tous les sujets",
+        "error": "La file n'a pas pu être chargée.",
+        "retry": "Réessayer",
+        "noMatch": "Aucun ticket chargé ne correspond.",
+        "empty": "Aucun ticket ici.",
+        "emptyText": "La file ne montre rien pour ces filtres.",
+        "loadMore": "Charger la suite",
+        "loading": "Chargement…",
+        "end": "Fin de la file",
+        "loadError": "La suite n'a pas pu être chargée.",
+        "keysAria": "Raccourcis de la file"
+      },
+      "pick": {
+        "title": "Choisissez un ticket",
+        "text": "J et K pour parcourir la file, Entrée pour ouvrir. Chaque ouverture est inscrite au journal : rien ne s'ouvre tout seul.",
+        "oldest": "Ouvrir le plus ancien en attente : {number}",
+        "none": "Rien n'attend dans cette vue."
+      },
+      "row": {
+        "overdue": "en retard",
+        "by": "par @{nickname}",
+        "messages": "{n, plural, one {# message} other {# messages}}",
+        "proofs": "{n, plural, one {# preuve} other {# preuves}}",
+        "assigned": "pris par @{nickname}",
+        "nobody": "personne dessus",
+        "answered": "répondu"
+      },
+      "case": {
+        "aria": "Ticket {number}",
+        "copied": "Copié",
+        "copyFailed": "La copie n'a pas marché.",
+        "copyNumber": "Copier le numéro",
+        "back": "Retour à la file",
+        "overdue": "Réponse en retard",
+        "dueIn": "Réponse attendue {when}",
+        "facts": "Faits",
+        "factsTitle": "Faits du ticket {number}",
+        "closeFacts": "Fermer les faits",
+        "sent": "envoyé {when}",
+        "assignedMe": "Pris par vous",
+        "assignedOtherK": "Pris par",
+        "assignedNone": "Personne ne l'a pris",
+        "noProof": "Aucune preuve jointe.",
+        "staff": "Équipe TrustLinkTN",
+        "stepK": "Statut :",
+        "stepBy": "par",
+        "stepSent": "à l'envoi",
+        "stepSystem": "automatique",
+        "stepNote": "note interne : « {note} »",
+        "loadError": "Ce ticket n'a pas pu être ouvert.",
+        "retry": "Réessayer"
+      },
+      "actions": {
+        "aria": "Décisions sur ce ticket",
+        "take": "Prendre",
+        "takeOver": "Reprendre",
+        "release": "Rendre",
+        "assign": "Confier…",
+        "status": "Changer le statut",
+        "handled": "Marquer traité"
+      },
+      "proofs": {
+        "k": "{n, plural, one {Preuve jointe} other {# preuves jointes}}",
+        "open": "Ouvrir l'original : {name}",
+        "original": "Original ↗",
+        "page": "Fiche",
+        "note": "Originaux privés : liens valables jusqu'à {time}. Chaque ouverture est inscrite au journal.",
+        "expired": "Les liens des originaux ont expiré.",
+        "renew": "Nouveaux liens"
+      },
+      "conversation": {
+        "k": "La conversation visée",
+        "kinds": {
+          "order": "Commande {ref}",
+          "question": "Question sur {product}"
+        },
+        "store": "Boutique",
+        "buyer": "Acheteur",
+        "empty": "Aucun message.",
+        "flagged": "message visé",
+        "removed": "retiré par un modérateur",
+        "masked": "masqué",
+        "payFirst": "demande un paiement avant la livraison",
+        "photo": "Voir la photo",
+        "remove": "Retirer",
+        "note": "Lue seulement à travers ce ticket ; la lecture est inscrite au journal."
+      },
+      "removeDialog": {
+        "title": "Retirer ce message",
+        "text": "Les deux côtés liront « retiré par un modérateur ». Le texte reste lisible pour l'équipe ; la raison va au journal.",
+        "reasons": "Raisons prêtes",
+        "reason": "Raison écrite (obligatoire)",
+        "reasonPh": "Ce que contient le message, en faits",
+        "min": "Au moins {n} caractères.",
+        "cancel": "Annuler",
+        "confirm": "Retirer le message"
+      },
+      "removeReasons": {
+        "personalInfo": "Le message donne un numéro de téléphone ou des données personnelles.",
+        "insult": "Le message contient des insultes.",
+        "labelWords": "Le message colle une étiquette à une personne au lieu de décrire des faits.",
+        "spam": "Message répété, sans rapport avec la commande."
+      },
+      "statusDialog": {
+        "title": "Changer le statut de {number}",
+        "text": "L'auteur est prévenu du nouveau statut. La note reste dans l'historique de l'équipe : il ne la lit pas.",
+        "withAnswer": "Envoyée d'abord à l'auteur",
+        "to": "Nouveau statut",
+        "current": "statut actuel",
+        "stays": "reste ouvert",
+        "closes": "clôt le ticket",
+        "notes": "Notes prêtes",
+        "note": "Note écrite (obligatoire)",
+        "notePh": "Ce qui a été fait, en faits",
+        "noteMin": "Au moins {n} caractères.",
+        "same": "C'est déjà le statut du ticket : rien ne changerait.",
+        "summary": "{from} → {to}.",
+        "told": "@{nickname} reçoit une notification.",
+        "cancel": "Annuler",
+        "confirm": "Confirmer le statut",
+        "confirmWithAnswer": "Envoyer et confirmer"
+      },
+      "statusNotes": {
+        "answered": "Réponse envoyée à l'auteur.",
+        "contentRemoved": "Contenu retiré, son auteur prévenu.",
+        "noBreach": "Contenu lu : aucun numéro, aucune donnée personnelle, aucune insulte. Laissé en ligne.",
+        "toDispute": "Problème de commande : l'auteur est orienté vers un litige.",
+        "accountDone": "Demande sur le compte traitée.",
+        "duplicate": "Même demande qu'un autre ticket du même membre.",
+        "reopened": "Rouvert : un fait nouveau est arrivé."
+      },
+      "assignDialog": {
+        "title": "Confier {number}",
+        "text": "À un autre modérateur ou administrateur actif. Il le voit dans « Pris par moi ».",
+        "known": "Membres de l'équipe vus dans la file",
+        "knownNote": "Ceux qui ont déjà pris ou fait avancer un ticket.",
+        "noneKnown": "Personne d'autre n'apparaît encore dans la file.",
+        "byId": "Ou l'identifiant de son compte",
+        "byIdPh": "00000000-0000-0000-0000-000000000000",
+        "cancel": "Annuler",
+        "confirm": "Confier"
+      },
+      "composer": {
+        "readyAria": "Insérer une réponse prête",
+        "handledHint": "Ticket traité : répondre ne change pas son statut.",
+        "placeholder": "Votre réponse à @{nickname} : elle lui est envoyée et notifiée.",
+        "aria": "Répondre au ticket",
+        "send": "Envoyer à @{nickname}",
+        "sendClose": "Envoyer et marquer traité",
+        "hint": "pour envoyer"
+      },
+      "ready": {
+        "received": {
+          "label": "Bien reçu",
+          "text": "Bonjour @{nickname}, nous avons bien reçu votre ticket {number}. Nous le lisons et vous répondons ici sous 48 heures."
+        },
+        "looking": {
+          "label": "Nous regardons",
+          "text": "Merci @{nickname}. Nous lisons les éléments du ticket {number} et ce qu'il vise. Notre réponse arrivera ici."
+        },
+        "needProof": {
+          "label": "Demander une capture",
+          "text": "Pour avancer sur le ticket {number}, il nous faut une capture d'écran qui montre ce que vous décrivez. Envoyez un nouveau ticket avec la capture en rappelant ce numéro."
+        },
+        "contentRemoved": {
+          "label": "Contenu retiré",
+          "text": "Le contenu visé par le ticket {number} a été retiré et son auteur a été prévenu. Merci de l'avoir signalé."
+        },
+        "noBreach": {
+          "label": "Rien à retirer",
+          "text": "Nous avons lu le contenu visé par le ticket {number} : il ne contient ni numéro, ni donnée personnelle, ni insulte. Il reste en ligne."
+        },
+        "orderDispute": {
+          "label": "C'est une commande",
+          "text": "Ce que vous décrivez concerne une commande : ouvrez un litige depuis la commande, avec vos preuves. La boutique pourra y répondre et un modérateur lira les deux côtés."
+        },
+        "accountDone": {
+          "label": "Compte : fait",
+          "text": "C'est fait pour votre compte, @{nickname}. Si quelque chose ne va pas, répondez ici sous le ticket {number}."
+        }
+      },
+      "facts": {
+        "aria": "Faits du ticket",
+        "author": {
+          "k": "Auteur",
+          "since": "membre depuis {date}",
+          "account": "Compte (modération)",
+          "profile": "Profil public"
+        },
+        "about": {
+          "k": "Ce qu'il vise",
+          "subject": "Sujet",
+          "reason": "Raison",
+          "target": "Cible",
+          "none": "rien de précis",
+          "gone": "n'existe plus",
+          "open": "Ouvrir la cible",
+          "staffPage": "Fiche de modération",
+          "openPasted": "Ouvrir le lien collé",
+          "pasted": "Lien collé :",
+          "copyPasted": "Copier le lien"
+        },
+        "report": {
+          "k": "Signalement de communauté",
+          "status": "Statut",
+          "reason": "Raison",
+          "target": "Vise",
+          "open": "Ouvrir le signalement"
+        },
+        "timing": {
+          "k": "Délais",
+          "created": "Envoyé",
+          "due": "Réponse attendue",
+          "overdue": "en retard",
+          "firstAnswer": "Première réponse",
+          "firstAfter": "après {h} h",
+          "none": "—",
+          "lastMessage": "Dernier message",
+          "handled": "Traité",
+          "assignee": "Responsable",
+          "nobody": "personne",
+          "counts": "Messages · preuves",
+          "countsValue": "{m} · {p}"
+        },
+        "history": {
+          "k": "Historique des statuts",
+          "empty": "Aucun changement.",
+          "note": "note interne : « {note} »"
+        },
+        "related": {
+          "k": "Autour, dans la file chargée",
+          "none": "Aucun autre ticket chargé ne s'y rapporte.",
+          "byAuthor": "Du même auteur, @{nickname}",
+          "sameTarget": "Sur la même cible : {label}"
+        },
+        "ids": {
+          "k": "Identifiants",
+          "ticket": "Ticket",
+          "copyTicket": "Copier l'identifiant du ticket",
+          "author": "Auteur",
+          "copyAuthor": "Copier l'identifiant de l'auteur",
+          "target": "Cible",
+          "copyTarget": "Copier l'identifiant de la cible",
+          "conversation": "Conversation",
+          "copyConversation": "Copier l'identifiant de la conversation"
+        }
+      },
+      "targetTypes": {
+        "store": "Boutique",
+        "user": "Compte",
+        "product": "Produit",
+        "post": "Publication",
+        "comment": "Commentaire",
+        "pcomment": "Commentaire de produit",
+        "message": "Message d'une conversation",
+        "review": "Avis",
+        "delivery_company": "Société de livraison"
+      },
+      "personStatuses": {
+        "active": "actif",
+        "suspended": "suspendu",
+        "banned": "exclu",
+        "deleted": "supprimé"
+      },
+      "toast": {
+        "next": "Ticket suivant ouvert : {number}",
+        "taken": "{number} : pris par vous",
+        "released": "{number} : plus personne ne l'a",
+        "assigned": "{number} : confié à @{nickname}",
+        "answered": "{number} : réponse envoyée à @{nickname}",
+        "answeredMoved": "{number} : réponse envoyée, statut « {status} »",
+        "status": "{number} : {from} → {to}",
+        "statusSame": "{number} est déjà « {status} » : rien n'a changé, personne n'est prévenu.",
+        "withAnswer": "La réponse a été envoyée à @{nickname}.",
+        "removed": "{number} : message retiré",
+        "removedDetail": "Les deux côtés lisent « retiré par un modérateur »."
+      },
+      "errors": {
+        "invalid_status": "Ce statut n'existe plus. Rechargez la page.",
+        "invalid_assignee": "Ce compte n'est pas un modérateur ou un administrateur actif.",
+        "already_removed": "Ce message est déjà retiré.",
+        "reason_required": "Écrivez une raison (au moins 3 caractères).",
+        "body_invalid": "Le texte est vide ou trop long.",
+        "generic": "Ça n'a pas marché. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "modTickets": {
+      "views": {
+        "queue": "كل القائمة",
+        "mine": "عندي",
+        "nobody": "بلا مسؤول"
+      },
+      "overdueChip": "{n, plural, zero {لا ردّ متأخّر} one {ردّ واحد متأخّر} two {ردّان متأخّران} few {# ردود متأخّرة} many {# ردًّا متأخّرًا} other {# ردّ متأخّر}}",
+      "refresh": "تحديث",
+      "keysAria": "اختصارات لوحة المفاتيح",
+      "keys": {
+        "next": "التالي",
+        "prev": "السابق",
+        "open": "فتح",
+        "search": "تصفية",
+        "reply": "ردّ",
+        "take": "أخذ / إرجاع",
+        "assign": "إسناد",
+        "status": "الحالة",
+        "handled": "تمّت المعالجة",
+        "close": "إغلاق"
+      },
+      "list": {
+        "aria": "قائمة التذاكر",
+        "search": "تصفية: T-2038، ‎@عضو، متجر…",
+        "searchAria": "تصفية التذاكر المحمّلة",
+        "searchNote": "{n} من {total} تذكرة محمّلة",
+        "statusAria": "التصفية حسب الحالة",
+        "subjectAria": "التصفية حسب الموضوع",
+        "open": "مفتوحة",
+        "all": "الكلّ",
+        "allSubjects": "كل المواضيع",
+        "error": "تعذّر تحميل القائمة.",
+        "retry": "إعادة المحاولة",
+        "noMatch": "لا تذكرة محمّلة تطابق البحث.",
+        "empty": "لا توجد تذاكر هنا.",
+        "emptyText": "لا شيء في القائمة بهذه المرشّحات.",
+        "loadMore": "تحميل المزيد",
+        "loading": "جارٍ التحميل…",
+        "end": "نهاية القائمة",
+        "loadError": "تعذّر تحميل البقية.",
+        "keysAria": "اختصارات القائمة"
+      },
+      "pick": {
+        "title": "اختر تذكرة",
+        "text": "J و K للتنقّل في القائمة، Enter للفتح. كل فتح يُسجَّل في السجلّ: لا شيء يُفتح وحده.",
+        "oldest": "فتح أقدم تذكرة تنتظر: {number}",
+        "none": "لا شيء ينتظر في هذا العرض."
+      },
+      "row": {
+        "overdue": "متأخّرة",
+        "by": "من ‎@{nickname}",
+        "messages": "{n, plural, zero {لا رسائل} one {رسالة واحدة} two {رسالتان} few {# رسائل} many {# رسالة} other {# رسالة}}",
+        "proofs": "{n, plural, zero {لا إثباتات} one {إثبات واحد} two {إثباتان} few {# إثباتات} many {# إثباتًا} other {# إثبات}}",
+        "assigned": "عند ‎@{nickname}",
+        "nobody": "بلا مسؤول",
+        "answered": "تمّ الردّ"
+      },
+      "case": {
+        "aria": "التذكرة {number}",
+        "copied": "تمّ النسخ",
+        "copyFailed": "تعذّر النسخ.",
+        "copyNumber": "نسخ الرقم",
+        "back": "العودة إلى القائمة",
+        "overdue": "الردّ متأخّر",
+        "dueIn": "الردّ منتظر {when}",
+        "facts": "الوقائع",
+        "factsTitle": "وقائع التذكرة {number}",
+        "closeFacts": "إغلاق الوقائع",
+        "sent": "أُرسلت {when}",
+        "assignedMe": "عندك",
+        "assignedOtherK": "عند",
+        "assignedNone": "لم يأخذها أحد",
+        "noProof": "لا إثبات مرفق.",
+        "staff": "فريق TrustLinkTN",
+        "stepK": "الحالة:",
+        "stepBy": "بواسطة",
+        "stepSent": "عند الإرسال",
+        "stepSystem": "آليًّا",
+        "stepNote": "ملاحظة داخلية: «{note}»",
+        "loadError": "تعذّر فتح هذه التذكرة.",
+        "retry": "إعادة المحاولة"
+      },
+      "actions": {
+        "aria": "قرارات بشأن هذه التذكرة",
+        "take": "أخذ",
+        "takeOver": "أخذها منه",
+        "release": "إرجاع",
+        "assign": "إسناد…",
+        "status": "تغيير الحالة",
+        "handled": "تمّت المعالجة"
+      },
+      "proofs": {
+        "k": "{n, plural, one {إثبات مرفق} two {إثباتان مرفقان} few {# إثباتات مرفقة} many {# إثباتًا مرفقًا} other {# إثبات مرفق}}",
+        "open": "فتح الأصل: {name}",
+        "original": "الأصل ↗",
+        "page": "البطاقة",
+        "note": "أصول خاصّة: الروابط صالحة حتى {time}. كل فتح يُسجَّل في السجلّ.",
+        "expired": "انتهت صلاحية روابط الأصول.",
+        "renew": "روابط جديدة"
+      },
+      "conversation": {
+        "k": "المحادثة المعنيّة",
+        "kinds": {
+          "order": "الطلبية {ref}",
+          "question": "سؤال حول {product}"
+        },
+        "store": "المتجر",
+        "buyer": "المشتري",
+        "empty": "لا رسائل.",
+        "flagged": "الرسالة المعنيّة",
+        "removed": "حذفها مشرف",
+        "masked": "مُخفاة",
+        "payFirst": "تطلب الدفع قبل التوصيل",
+        "photo": "عرض الصورة",
+        "remove": "حذف",
+        "note": "تُقرأ فقط عبر هذه التذكرة، والقراءة تُسجَّل في السجلّ."
+      },
+      "removeDialog": {
+        "title": "حذف هذه الرسالة",
+        "text": "سيقرأ الطرفان «حذفها مشرف». يبقى النصّ مقروءًا للفريق، والسبب يذهب إلى السجلّ.",
+        "reasons": "أسباب جاهزة",
+        "reason": "سبب مكتوب (إلزامي)",
+        "reasonPh": "ما تحتويه الرسالة، وقائع فقط",
+        "min": "{n} أحرف على الأقل.",
+        "cancel": "إلغاء",
+        "confirm": "حذف الرسالة"
+      },
+      "removeReasons": {
+        "personalInfo": "الرسالة تذكر رقم هاتف أو بيانات شخصية.",
+        "insult": "الرسالة تحتوي على شتائم.",
+        "labelWords": "الرسالة تلصق وصفًا بشخص بدل وصف الوقائع.",
+        "spam": "رسالة مكرّرة لا علاقة لها بالطلبية."
+      },
+      "statusDialog": {
+        "title": "تغيير حالة {number}",
+        "text": "يُبلَّغ صاحب التذكرة بالحالة الجديدة. الملاحظة تبقى في سجلّ الفريق ولا يقرؤها.",
+        "withAnswer": "تُرسل أولًا إلى صاحب التذكرة",
+        "to": "الحالة الجديدة",
+        "current": "الحالة الحالية",
+        "stays": "تبقى مفتوحة",
+        "closes": "تُغلق التذكرة",
+        "notes": "ملاحظات جاهزة",
+        "note": "ملاحظة مكتوبة (إلزامية)",
+        "notePh": "ما تمّ فعله، وقائع فقط",
+        "noteMin": "{n} أحرف على الأقل.",
+        "same": "هذه حالة التذكرة الحالية: لن يتغيّر شيء.",
+        "summary": "{from} ← {to}.",
+        "told": "يصل إشعار إلى ‎@{nickname}.",
+        "cancel": "إلغاء",
+        "confirm": "تأكيد الحالة",
+        "confirmWithAnswer": "إرسال وتأكيد"
+      },
+      "statusNotes": {
+        "answered": "أُرسل الردّ إلى صاحب التذكرة.",
+        "contentRemoved": "حُذف المحتوى وأُبلغ صاحبه.",
+        "noBreach": "قُرئ المحتوى: لا رقم ولا بيانات شخصية ولا شتائم. بقي منشورًا.",
+        "toDispute": "مشكلة طلبية: وُجّه صاحب التذكرة إلى فتح نزاع.",
+        "accountDone": "عولج الطلب الخاصّ بالحساب.",
+        "duplicate": "الطلب نفسه في تذكرة أخرى للعضو نفسه.",
+        "reopened": "أُعيد فتحها: وصلت واقعة جديدة."
+      },
+      "assignDialog": {
+        "title": "إسناد {number}",
+        "text": "إلى مشرف أو مدير آخر نشط. يجدها في «عندي».",
+        "known": "أعضاء الفريق الظاهرون في القائمة",
+        "knownNote": "من أخذوا تذكرة أو حرّكوا حالتها من قبل.",
+        "noneKnown": "لا يظهر أحد آخر في القائمة بعد.",
+        "byId": "أو معرّف حسابه",
+        "byIdPh": "00000000-0000-0000-0000-000000000000",
+        "cancel": "إلغاء",
+        "confirm": "إسناد"
+      },
+      "composer": {
+        "readyAria": "إدراج ردّ جاهز",
+        "handledHint": "تذكرة معالجة: الردّ لا يغيّر حالتها.",
+        "placeholder": "ردّك على ‎@{nickname}: يُرسل إليه مع إشعار.",
+        "aria": "الردّ على التذكرة",
+        "send": "إرسال إلى ‎@{nickname}",
+        "sendClose": "إرسال ووضع «تمّت المعالجة»",
+        "hint": "للإرسال"
+      },
+      "ready": {
+        "received": {
+          "label": "تمّ الاستلام",
+          "text": "مرحبًا ‎@{nickname}، استلمنا تذكرتك {number}. نقرؤها ونردّ عليك هنا خلال 48 ساعة."
+        },
+        "looking": {
+          "label": "نحن نطّلع",
+          "text": "شكرًا ‎@{nickname}. نطّلع على عناصر التذكرة {number} وعلى ما تخصّه. سيصلك ردّنا هنا."
+        },
+        "needProof": {
+          "label": "طلب لقطة شاشة",
+          "text": "لنتقدّم في التذكرة {number} نحتاج إلى لقطة شاشة تُظهر ما تصفه. أرسل تذكرة جديدة مع اللقطة واذكر هذا الرقم."
+        },
+        "contentRemoved": {
+          "label": "حُذف المحتوى",
+          "text": "حُذف المحتوى المعنيّ بالتذكرة {number} وأُبلغ صاحبه. شكرًا على الإبلاغ."
+        },
+        "noBreach": {
+          "label": "لا شيء للحذف",
+          "text": "قرأنا المحتوى المعنيّ بالتذكرة {number}: لا يحتوي على رقم ولا بيانات شخصية ولا شتائم، ويبقى منشورًا."
+        },
+        "orderDispute": {
+          "label": "هذه طلبية",
+          "text": "ما تصفه يخصّ طلبية: افتح نزاعًا من صفحة الطلبية مع إثباتاتك. يمكن للمتجر أن يردّ، وسيقرأ مشرف الطرفين."
+        },
+        "accountDone": {
+          "label": "الحساب: تمّ",
+          "text": "تمّ الأمر بالنسبة إلى حسابك يا ‎@{nickname}. إن لم يكن شيء على ما يرام، ردّ هنا تحت التذكرة {number}."
+        }
+      },
+      "facts": {
+        "aria": "وقائع التذكرة",
+        "author": {
+          "k": "صاحب التذكرة",
+          "since": "عضو منذ {date}",
+          "account": "الحساب (الإشراف)",
+          "profile": "الملف العامّ"
+        },
+        "about": {
+          "k": "ما تخصّه",
+          "subject": "الموضوع",
+          "reason": "السبب",
+          "target": "المعنيّ",
+          "none": "لا شيء محدّد",
+          "gone": "لم يعد موجودًا",
+          "open": "فتح المعنيّ",
+          "staffPage": "بطاقة الإشراف",
+          "openPasted": "فتح الرابط الملصق",
+          "pasted": "رابط ملصق:",
+          "copyPasted": "نسخ الرابط"
+        },
+        "report": {
+          "k": "بلاغ في المجتمع",
+          "status": "الحالة",
+          "reason": "السبب",
+          "target": "يخصّ",
+          "open": "فتح البلاغ"
+        },
+        "timing": {
+          "k": "الآجال",
+          "created": "أُرسلت",
+          "due": "الردّ منتظر",
+          "overdue": "متأخّر",
+          "firstAnswer": "أوّل ردّ",
+          "firstAfter": "بعد {h} س",
+          "none": "—",
+          "lastMessage": "آخر رسالة",
+          "handled": "عولجت",
+          "assignee": "المسؤول",
+          "nobody": "لا أحد",
+          "counts": "رسائل · إثباتات",
+          "countsValue": "{m} · {p}"
+        },
+        "history": {
+          "k": "سجلّ الحالات",
+          "empty": "لا تغيير.",
+          "note": "ملاحظة داخلية: «{note}»"
+        },
+        "related": {
+          "k": "حولها، في القائمة المحمّلة",
+          "none": "لا تذكرة محمّلة أخرى تخصّها.",
+          "byAuthor": "من الكاتب نفسه، ‎@{nickname}",
+          "sameTarget": "حول المعنيّ نفسه: {label}"
+        },
+        "ids": {
+          "k": "المعرّفات",
+          "ticket": "التذكرة",
+          "copyTicket": "نسخ معرّف التذكرة",
+          "author": "صاحبها",
+          "copyAuthor": "نسخ معرّف صاحبها",
+          "target": "المعنيّ",
+          "copyTarget": "نسخ معرّف المعنيّ",
+          "conversation": "المحادثة",
+          "copyConversation": "نسخ معرّف المحادثة"
+        }
+      },
+      "targetTypes": {
+        "store": "متجر",
+        "user": "حساب",
+        "product": "منتج",
+        "post": "منشور",
+        "comment": "تعليق",
+        "pcomment": "تعليق على منتج",
+        "message": "رسالة في محادثة",
+        "review": "تقييم",
+        "delivery_company": "شركة توصيل"
+      },
+      "personStatuses": {
+        "active": "نشط",
+        "suspended": "موقوف",
+        "banned": "مُقصى",
+        "deleted": "محذوف"
+      },
+      "toast": {
+        "next": "فُتحت التذكرة التالية: {number}",
+        "taken": "{number}: أخذتها",
+        "released": "{number}: لم تعد عند أحد",
+        "assigned": "{number}: أُسندت إلى ‎@{nickname}",
+        "answered": "{number}: أُرسل الردّ إلى ‎@{nickname}",
+        "answeredMoved": "{number}: أُرسل الردّ، الحالة «{status}»",
+        "status": "{number}: {from} ← {to}",
+        "statusSame": "{number} في حالة «{status}» أصلًا: لم يتغيّر شيء ولم يُبلَّغ أحد.",
+        "withAnswer": "أُرسل الردّ إلى ‎@{nickname}.",
+        "removed": "{number}: حُذفت الرسالة",
+        "removedDetail": "يقرأ الطرفان «حذفها مشرف»."
+      },
+      "errors": {
+        "invalid_status": "هذه الحالة لم تعد موجودة. أعد تحميل الصفحة.",
+        "invalid_assignee": "هذا الحساب ليس مشرفًا أو مديرًا نشطًا.",
+        "already_removed": "هذه الرسالة محذوفة من قبل.",
+        "reason_required": "اكتب سببًا (3 أحرف على الأقل).",
+        "body_invalid": "النصّ فارغ أو طويل جدًّا.",
+        "generic": "لم ينجح ذلك. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "modTickets": {
+      "views": {
+        "queue": "Whole queue",
+        "mine": "Taken by me",
+        "nobody": "Nobody on it"
+      },
+      "overdueChip": "{n, plural, one {# answer overdue} other {# answers overdue}}",
+      "refresh": "Refresh",
+      "keysAria": "Keyboard shortcuts",
+      "keys": {
+        "next": "next",
+        "prev": "previous",
+        "open": "open",
+        "search": "filter",
+        "reply": "reply",
+        "take": "take / give back",
+        "assign": "hand over",
+        "status": "status",
+        "handled": "mark handled",
+        "close": "close"
+      },
+      "list": {
+        "aria": "Ticket queue",
+        "search": "Filter: T-2038, @member, store…",
+        "searchAria": "Filter the loaded tickets",
+        "searchNote": "{n} of {total} loaded tickets",
+        "statusAria": "Filter by status",
+        "subjectAria": "Filter by subject",
+        "open": "Open",
+        "all": "All",
+        "allSubjects": "All subjects",
+        "error": "The queue could not be loaded.",
+        "retry": "Try again",
+        "noMatch": "No loaded ticket matches.",
+        "empty": "No tickets here.",
+        "emptyText": "The queue shows nothing for these filters.",
+        "loadMore": "Load more",
+        "loading": "Loading…",
+        "end": "End of the queue",
+        "loadError": "The next page could not be loaded.",
+        "keysAria": "Queue shortcuts"
+      },
+      "pick": {
+        "title": "Pick a ticket",
+        "text": "J and K to move through the queue, Enter to open. Every opening goes to the audit log: nothing opens by itself.",
+        "oldest": "Open the oldest waiting: {number}",
+        "none": "Nothing waits in this view."
+      },
+      "row": {
+        "overdue": "overdue",
+        "by": "by @{nickname}",
+        "messages": "{n, plural, one {# message} other {# messages}}",
+        "proofs": "{n, plural, one {# proof} other {# proofs}}",
+        "assigned": "taken by @{nickname}",
+        "nobody": "nobody on it",
+        "answered": "answered"
+      },
+      "case": {
+        "aria": "Ticket {number}",
+        "copied": "Copied",
+        "copyFailed": "Copying did not work.",
+        "copyNumber": "Copy the number",
+        "back": "Back to the queue",
+        "overdue": "Answer overdue",
+        "dueIn": "Answer due {when}",
+        "facts": "Facts",
+        "factsTitle": "Facts of ticket {number}",
+        "closeFacts": "Close the facts",
+        "sent": "sent {when}",
+        "assignedMe": "Taken by you",
+        "assignedOtherK": "Taken by",
+        "assignedNone": "Nobody has taken it",
+        "noProof": "No proof attached.",
+        "staff": "TrustLinkTN team",
+        "stepK": "Status:",
+        "stepBy": "by",
+        "stepSent": "when sent",
+        "stepSystem": "automatic",
+        "stepNote": "internal note: “{note}”",
+        "loadError": "This ticket could not be opened.",
+        "retry": "Try again"
+      },
+      "actions": {
+        "aria": "Decisions on this ticket",
+        "take": "Take",
+        "takeOver": "Take over",
+        "release": "Give back",
+        "assign": "Hand over…",
+        "status": "Change the status",
+        "handled": "Mark handled"
+      },
+      "proofs": {
+        "k": "{n, plural, one {Attached proof} other {# attached proofs}}",
+        "open": "Open the original: {name}",
+        "original": "Original ↗",
+        "page": "Record",
+        "note": "Private originals: links valid until {time}. Every opening goes to the audit log.",
+        "expired": "The links to the originals expired.",
+        "renew": "New links"
+      },
+      "conversation": {
+        "k": "The conversation concerned",
+        "kinds": {
+          "order": "Order {ref}",
+          "question": "Question about {product}"
+        },
+        "store": "Store",
+        "buyer": "Buyer",
+        "empty": "No messages.",
+        "flagged": "message concerned",
+        "removed": "removed by a moderator",
+        "masked": "masked",
+        "payFirst": "asks to be paid before delivery",
+        "photo": "See the photo",
+        "remove": "Remove",
+        "note": "Read only through this ticket; reading it goes to the audit log."
+      },
+      "removeDialog": {
+        "title": "Remove this message",
+        "text": "Both sides will read “removed by a moderator”. The text stays readable for the team; the reason goes to the audit log.",
+        "reasons": "Ready reasons",
+        "reason": "Written reason (required)",
+        "reasonPh": "What the message contains, as facts",
+        "min": "At least {n} characters.",
+        "cancel": "Cancel",
+        "confirm": "Remove the message"
+      },
+      "removeReasons": {
+        "personalInfo": "The message gives a phone number or personal data.",
+        "insult": "The message contains insults.",
+        "labelWords": "The message puts a label on a person instead of describing facts.",
+        "spam": "Repeated message, unrelated to the order."
+      },
+      "statusDialog": {
+        "title": "Change the status of {number}",
+        "text": "The author is told the new status. The note stays in the team's history: the author does not read it.",
+        "withAnswer": "Sent to the author first",
+        "to": "New status",
+        "current": "current status",
+        "stays": "stays open",
+        "closes": "closes the ticket",
+        "notes": "Ready notes",
+        "note": "Written note (required)",
+        "notePh": "What was done, as facts",
+        "noteMin": "At least {n} characters.",
+        "same": "This is already the ticket's status: nothing would change.",
+        "summary": "{from} → {to}.",
+        "told": "@{nickname} gets a notification.",
+        "cancel": "Cancel",
+        "confirm": "Confirm the status",
+        "confirmWithAnswer": "Send and confirm"
+      },
+      "statusNotes": {
+        "answered": "Answer sent to the author.",
+        "contentRemoved": "Content removed, its author told.",
+        "noBreach": "Content read: no number, no personal data, no insult. Left online.",
+        "toDispute": "An order problem: the author was pointed to a dispute.",
+        "accountDone": "Account request handled.",
+        "duplicate": "Same request as another ticket of the same member.",
+        "reopened": "Reopened: a new fact arrived."
+      },
+      "assignDialog": {
+        "title": "Hand over {number}",
+        "text": "To another active moderator or admin. They see it in “Taken by me”.",
+        "known": "Team members seen in the queue",
+        "knownNote": "Those who already took or moved a ticket.",
+        "noneKnown": "Nobody else shows in the queue yet.",
+        "byId": "Or their account id",
+        "byIdPh": "00000000-0000-0000-0000-000000000000",
+        "cancel": "Cancel",
+        "confirm": "Hand over"
+      },
+      "composer": {
+        "readyAria": "Insert a ready reply",
+        "handledHint": "Handled ticket: replying does not change its status.",
+        "placeholder": "Your answer to @{nickname}: it is sent with a notification.",
+        "aria": "Answer the ticket",
+        "send": "Send to @{nickname}",
+        "sendClose": "Send and mark handled",
+        "hint": "to send"
+      },
+      "ready": {
+        "received": {
+          "label": "Received",
+          "text": "Hello @{nickname}, we received your ticket {number}. We are reading it and will answer here within 48 hours."
+        },
+        "looking": {
+          "label": "Looking into it",
+          "text": "Thank you @{nickname}. We are reading the elements of ticket {number} and what it is about. Our answer will come here."
+        },
+        "needProof": {
+          "label": "Ask for a screenshot",
+          "text": "To move on with ticket {number}, we need a screenshot that shows what you describe. Send a new ticket with the screenshot and mention this number."
+        },
+        "contentRemoved": {
+          "label": "Content removed",
+          "text": "The content concerned by ticket {number} was removed and its author was told. Thank you for reporting it."
+        },
+        "noBreach": {
+          "label": "Nothing to remove",
+          "text": "We read the content concerned by ticket {number}: it holds no number, no personal data and no insult. It stays online."
+        },
+        "orderDispute": {
+          "label": "It is an order",
+          "text": "What you describe is about an order: open a dispute from the order, with your proof. The store can answer it and a moderator will read both sides."
+        },
+        "accountDone": {
+          "label": "Account: done",
+          "text": "It is done for your account, @{nickname}. If something is wrong, answer here under ticket {number}."
+        }
+      },
+      "facts": {
+        "aria": "Facts of the ticket",
+        "author": {
+          "k": "Author",
+          "since": "member since {date}",
+          "account": "Account (moderation)",
+          "profile": "Public profile"
+        },
+        "about": {
+          "k": "What it is about",
+          "subject": "Subject",
+          "reason": "Reason",
+          "target": "Target",
+          "none": "nothing specific",
+          "gone": "no longer exists",
+          "open": "Open the target",
+          "staffPage": "Moderation record",
+          "openPasted": "Open the pasted link",
+          "pasted": "Pasted link:",
+          "copyPasted": "Copy the link"
+        },
+        "report": {
+          "k": "Community report",
+          "status": "Status",
+          "reason": "Reason",
+          "target": "About",
+          "open": "Open the report"
+        },
+        "timing": {
+          "k": "Times",
+          "created": "Sent",
+          "due": "Answer due",
+          "overdue": "overdue",
+          "firstAnswer": "First answer",
+          "firstAfter": "after {h} h",
+          "none": "—",
+          "lastMessage": "Last message",
+          "handled": "Handled",
+          "assignee": "Taken by",
+          "nobody": "nobody",
+          "counts": "Messages · proofs",
+          "countsValue": "{m} · {p}"
+        },
+        "history": {
+          "k": "Status history",
+          "empty": "No change.",
+          "note": "internal note: “{note}”"
+        },
+        "related": {
+          "k": "Around it, in the loaded queue",
+          "none": "No other loaded ticket relates to it.",
+          "byAuthor": "Same author, @{nickname}",
+          "sameTarget": "Same target: {label}"
+        },
+        "ids": {
+          "k": "Ids",
+          "ticket": "Ticket",
+          "copyTicket": "Copy the ticket id",
+          "author": "Author",
+          "copyAuthor": "Copy the author's id",
+          "target": "Target",
+          "copyTarget": "Copy the target's id",
+          "conversation": "Conversation",
+          "copyConversation": "Copy the conversation id"
+        }
+      },
+      "targetTypes": {
+        "store": "Store",
+        "user": "Account",
+        "product": "Product",
+        "post": "Post",
+        "comment": "Comment",
+        "pcomment": "Product comment",
+        "message": "Conversation message",
+        "review": "Review",
+        "delivery_company": "Delivery company"
+      },
+      "personStatuses": {
+        "active": "active",
+        "suspended": "suspended",
+        "banned": "excluded",
+        "deleted": "deleted"
+      },
+      "toast": {
+        "next": "Next ticket opened: {number}",
+        "taken": "{number}: taken by you",
+        "released": "{number}: nobody has it any more",
+        "assigned": "{number}: handed over to @{nickname}",
+        "answered": "{number}: answer sent to @{nickname}",
+        "answeredMoved": "{number}: answer sent, status “{status}”",
+        "status": "{number}: {from} → {to}",
+        "statusSame": "{number} is already “{status}”: nothing changed, nobody is told.",
+        "withAnswer": "The answer was sent to @{nickname}.",
+        "removed": "{number}: message removed",
+        "removedDetail": "Both sides read “removed by a moderator”."
+      },
+      "errors": {
+        "invalid_status": "This status no longer exists. Reload the page.",
+        "invalid_assignee": "This account is not an active moderator or admin.",
+        "already_removed": "This message is already removed.",
+        "reason_required": "Write a reason (at least 3 characters).",
+        "body_invalid": "The text is empty or too long.",
+        "generic": "That did not work. Try again."
+      }
+    }
+  }
+}

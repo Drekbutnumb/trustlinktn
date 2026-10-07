@@ -1,8 +1,17 @@
 """AI tunables (merged into app.services.settings.DEFAULTS; admins override)."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 DEFAULTS: dict[str, Any] = {}
+
+
+def _first_names() -> list[str]:
+    """The starter list of Tunisian first names (data/tn_first_names.json)."""
+    path = Path(__file__).resolve().parent / "data" / "tn_first_names.json"
+    return list(dict.fromkeys(json.loads(path.read_text(encoding="utf-8"))["names"]))
+
 
 # ---------- a1: external providers, assistant, helpers ----------
 DEFAULTS.update(
@@ -191,6 +200,9 @@ DEFAULTS.update(
             "accusation_flag": "medium",  # flag to the content queue, never removal
             "claim_type_record": "medium",  # the type recorded on a claim
             "evidence_summary": "medium",
+            # the moderator's reasoning brief (brief.py): the teacher writes it when it can,
+            # else the rules (no comparable label: the local side is never trusted alone)
+            "claim_brief": "medium",
             "fast_track": "high",  # changes what the public sees
             "outcome": "high",
             "sanction": "high",
@@ -206,7 +218,8 @@ DEFAULTS.update(
     {
         # What the words of a screenshot may propose as boxes to hide (a moderator confirms or
         # rejects each one; nothing is applied alone). Take a label out to stop proposing it.
-        "redaction_ocr_labels": ["phone", "email", "handle", "address"],
+        # "name" is proposed by the AI module once the claim is filed (services/ai/name_masks.py).
+        "redaction_ocr_labels": ["phone", "email", "handle", "address", "name"],
         "redaction_ocr_margin_px": 4,  # added around the words, clamped to the image
         "redaction_ocr_phone_max_lines": 3,  # a number written over at most this many lines
         # A street address line: a "strong" word is enough (with something after it), a "weak"
@@ -268,5 +281,105 @@ DEFAULTS.update(
                 "للتوصيل",
             ],
         },
+        # A person's name in a screenshot (label "name", proposed by the AI module with the
+        # claim: services/ai/name_masks.py). Besides the parties' own names: the text after a
+        # "label" and a separator ("Nom : ...", or the next line), a short line with a "particle"
+        # between two words ("Amira Ben Salah"), a known first name with other capitalised words
+        # ("Bonjour Mohamed"), or a first name alone in the top share of the image (a chat's
+        # contact name). Words compared folded (Arabizi digits as letters, no accents).
+        "redaction_name_words": {
+            "labels": [
+                "nom",
+                "prenom",
+                "nom et prenom",
+                "nom complet",
+                "name",
+                "full name",
+                "client",
+                "cliente",
+                "destinataire",
+                "expediteur",
+                "expeditrice",
+                "livreur",
+                "beneficiaire",
+                "titulaire",
+                "recipient",
+                "sender",
+                "الاسم",
+                "اسم",
+                "الاسم واللقب",
+                "المرسل اليه",
+                "المستلم",
+                "الحريف",
+            ],
+            "fillers": ["et", "du", "de", "la", "le", "l", "d", "complet", "client", "prenom"],
+            "particles": ["ben", "bin", "bent", "ibn", "ould", "بن", "بنت", "ابن"],
+            "first_names": _first_names(),
+        },
+        "redaction_name_line_max_words": 4,  # a name-shaped line has at most this many words
+        "redaction_name_header_share": 0.2,  # a first name alone: in the top 20 % of the image
+    }
+)
+
+# ---------- the reasoning brief of a claim for the moderator (services/ai/brief.py) ----------
+DEFAULTS.update(
+    {
+        # Ask the external AI (teacher) to write the brief's narrative parts when the claim's
+        # checks run (worker) and when a moderator re-runs them. Off (or no provider): the brief
+        # is built from the checks, the text read from the files and the classification alone.
+        "ai_claim_brief_external": True,
+        "ai_claim_brief_evidence_chars": 600,  # text read from one file, given to the teacher
+        "ai_claim_brief_max_items": 8,  # per list (differences, missing, questions)
+        # Evidence kinds that should show text: one the OCR could not read is "missing" and the
+        # brief proposes asking for a clearer one (a photo of the item has no text: normal).
+        "ai_claim_brief_text_kinds": [
+            "chat_screenshot",
+            "call_log",
+            "payment_receipt",
+            "listing_screenshot",
+            "tracking_screenshot",
+            "delivery_slip",
+            "parcel_label",
+            "promo_screenshot",
+            "conversation_record",
+        ],
+        # Words the teacher's brief must never use (a verdict about a person or a file); an
+        # item that does is dropped (label words, setting label_words, too). A trailing "*"
+        # matches the start of a word ("falsifi*": falsifié, falsified).
+        "ai_claim_brief_blocked_words": [
+            "guilty",
+            "innocent",
+            "verdict",
+            "liar",
+            "lying",
+            "lied",
+            "is right",
+            "is wrong",
+            "in the right",
+            "in the wrong",
+            "should be dismissed",
+            "should be approved",
+            "should be rejected",
+            "should be confirmed",
+            "should be pulled back",
+            "recommend*",
+            "forged",
+            "falsifi*",
+            "fabricated",
+            "photoshopped",
+            "doctored",
+            "dishonest",
+            "not credible",
+            "coupable",
+            "menteur",
+            "menteuse",
+            "ment",
+            "a raison",
+            "a tort",
+            "truqu*",
+            "malhonn*",
+            "je recommande",
+            "nous recommandons",
+        ],
     }
 )

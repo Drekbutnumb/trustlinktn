@@ -1,0 +1,665 @@
+{
+  "fr": {
+    "modAppeals": {
+      "refresh": "Actualiser",
+      "denied": "Réservé aux administrateurs.",
+      "back": "Retour à la liste",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "copy": "Copier l'identifiant",
+      "copied": "Identifiant copié",
+      "errors": {
+        "generic": "La demande n'a pas abouti. Réessayez.",
+        "network": "Connexion impossible. Vérifiez le réseau et réessayez.",
+        "appeal_closed": "Ce recours est déjà décidé.",
+        "appeal_moot": "La décision a changé depuis ce recours : maintenez-le pour le clore.",
+        "newer_claim_open": "L'auteur a une réclamation plus récente sur la même cible : maintenez ce recours et traitez la nouvelle réclamation.",
+        "admin_only": "Seul un administrateur peut décider ce recours.",
+        "conflict_of_interest": "Un autre modérateur doit décider ce recours : vous avez pris la décision contestée ou vous êtes partie au dossier."
+      },
+      "keys": {
+        "move": "parcourir",
+        "open": "ouvrir",
+        "uphold": "maintenir",
+        "overturn": "changer"
+      },
+      "types": {
+        "claim_outcome": "Issue d'une réclamation",
+        "ownership_rejection": "Refus de vérification de boutique",
+        "sanction": "Sanction d'un compte"
+      },
+      "filters": {
+        "all": "Tous",
+        "claim_outcome": "Réclamations",
+        "ownership_rejection": "Boutiques",
+        "sanction": "Sanctions",
+        "changed": "Décision changée"
+      },
+      "filtersAria": "Filtrer les recours",
+      "search": "Texte, titre, pseudo…",
+      "searchAria": "Chercher dans la liste",
+      "listAria": "Recours à décider",
+      "count": "{n, plural, =0 {Aucun recours en attente} one {# recours en attente} other {# recours en attente}} · le plus ancien d'abord",
+      "empty": {
+        "title": "Aucun recours à décider",
+        "text": "Les recours arrivent ici, le plus ancien d'abord. Un recours contre votre propre décision ne vous est jamais montré."
+      },
+      "noMatch": "Aucun recours ne correspond.",
+      "gone": "Ce recours n'est plus dans la file : il a été décidé.",
+      "row": {
+        "changed": "Décision changée depuis"
+      },
+      "case": {
+        "label": "Recours",
+        "decided": "La décision contestée",
+        "appeal": "Le recours",
+        "filedAt": "Déposé",
+        "appellant": "L'auteur du recours",
+        "noFiles": "Le recours est un texte : aucun fichier n'y est joint.",
+        "changed": "La décision a changé depuis ce recours : il peut seulement être maintenu, pour le clore.",
+        "current": "La décision contestée est toujours en place.",
+        "decidedAt": "Décidée",
+        "reason": "Raison écrite",
+        "noReason": "Aucune raison écrite.",
+        "claim": {
+          "outcome": "Issue",
+          "status": "État",
+          "direction": "Sens",
+          "open": "Ouvrir la réclamation"
+        },
+        "ownership": {
+          "store": "Page",
+          "method": "Méthode",
+          "status": "État",
+          "screenshot": "La capture refusée",
+          "open": "Ouvrir la page",
+          "noScreenshot": "Aucune capture dans cette vérification."
+        },
+        "sanction": {
+          "kind": "Sanction",
+          "source": "Origine",
+          "starts": "Depuis",
+          "ends": "Jusqu'au",
+          "lifted": "Levée le",
+          "noEnd": "Sans date de fin",
+          "account": "Le compte sanctionné"
+        }
+      },
+      "roles": {
+        "claimant": "auteur de la réclamation",
+        "respondent": "partie visée par la réclamation"
+      },
+      "directions": {
+        "buyer_to_seller": "Un acheteur sur une boutique",
+        "seller_to_buyer": "Une boutique sur un acheteur",
+        "to_delivery": "Sur une livraison"
+      },
+      "statuses": {
+        "submitted": "Envoyée, en examen",
+        "awaiting_response": "En attente de réponse",
+        "disputed": "Contestée",
+        "resolved_by_agreement": "Résolue à l'amiable",
+        "unanswered": "Sans réponse",
+        "closed_by_moderation": "Close par la modération",
+        "removed_by_moderation": "Retirée par la modération"
+      },
+      "challengeStatuses": {
+        "rejected": "Refusée",
+        "verified": "Vérifiée",
+        "pending_review": "En attente d'un modérateur"
+      },
+      "sanctions": {
+        "filing_suspended": "Dépôt de réclamations suspendu",
+        "lookups_suspended": "Vérifications suspendues",
+        "account_suspended": "Compte suspendu"
+      },
+      "sources": {
+        "staff": "Décidée par l'équipe",
+        "strikes": "Automatique (avertissements)"
+      },
+      "methods": {
+        "screenshot": "Capture d'écran envoyée",
+        "bio_code": "Code dans la bio (automatique)",
+        "email": "E-mail confirmé"
+      },
+      "entryRoles": {
+        "claimant": "Auteur",
+        "respondent": "Partie visée",
+        "moderator": "Modération"
+      },
+      "files": {
+        "title": "Le dossier de la réclamation",
+        "entries": "{n, plural, =0 {Aucun message} one {# message} other {# messages}}",
+        "evidence": "{n, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}}",
+        "publicDispute": "Litige public",
+        "hidden": "Masqué par la modération",
+        "unavailable": "Le dossier n'a pas pu être lu.",
+        "target": "Cible",
+        "linked": "Réclamations liées",
+        "more": "Voir tout le dossier"
+      },
+      "decisions": {
+        "uphold": "Maintenir",
+        "overturn": "Changer la décision"
+      },
+      "dialog": {
+        "uphold": {
+          "title": "Maintenir la décision",
+          "effect": "La décision reste en place. L'auteur du recours reçoit votre raison."
+        },
+        "overturn": {
+          "title": "Changer la décision",
+          "effect": {
+            "claim_outcome": "L'issue est effacée et la réclamation est rouverte ; son effet sur les scores est annulé.",
+            "ownership_rejection": "Le refus est annulé : la boutique devient vérifiée pour ce compte.",
+            "sanction": "La sanction est levée tout de suite."
+          }
+        }
+      },
+      "done": {
+        "uphold": "Décision maintenue",
+        "overturn": {
+          "claim_outcome": "Décision changée : la réclamation est rouverte",
+          "ownership_rejection": "Décision changée : la boutique est vérifiée",
+          "sanction": "Décision changée : la sanction est levée"
+        },
+        "notified": "L'auteur du recours est prévenu.",
+        "next": "Recours suivant ouvert.",
+        "empty": "La file est vide."
+      },
+      "reason": {
+        "ready": "Raisons prêtes (modifiables)",
+        "field": "Votre raison écrite",
+        "placeholder": "Ce que vous avez relu, en faits.",
+        "count": "{n} / {max}",
+        "tooShort": "Au moins {min} caractères",
+        "shownTo": "Envoyée à l'auteur du recours.",
+        "sendHint": "pour confirmer"
+      },
+      "reasons": {
+        "changedSince": "La décision contestée a changé depuis ce recours : ce recours est clos sans autre effet.",
+        "factsStand": "Les faits relevés dans la décision restent exacts au vu du dossier ; le recours n'apporte pas d'élément qui les contredit.",
+        "nothingNew": "Le recours ne cite aucune pièce nouvelle : l'issue s'appuie sur les preuves déjà au dossier.",
+        "fileNew": "La pièce annoncée dans le recours n'est pas au dossier : déposez-la dans une nouvelle réclamation pour qu'elle soit examinée.",
+        "codeStillMissing": "La capture envoyée ne montre pas le code sur la page de la boutique : relancez une vérification avec une nouvelle capture.",
+        "sanctionMatches": "La sanction correspond aux faits relevés sur ce compte et à la règle appliquée.",
+        "evidenceDiffers": "Les preuves du dossier ne soutiennent pas l'issue retenue : la réclamation est rouverte pour être examinée à nouveau.",
+        "reasonUnclear": "La raison écrite de la décision ne cite aucune preuve précise du dossier : la réclamation est rouverte.",
+        "codeVisible": "La capture montre bien le code sur la page de la boutique : la vérification est accordée.",
+        "sanctionNotMatching": "Les faits relevés ne correspondent pas à la règle appliquée : la sanction est levée."
+      },
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "website": "Site web"
+      },
+      "user": {
+        "noName": "Compte sans pseudo",
+        "unavailable": "Compte non lu",
+        "open": "Ouvrir le compte",
+        "since": "inscrit le {date}",
+        "stores": "boutiques",
+        "filed": "déposées",
+        "against": "reçues",
+        "strikes": "avertissements",
+        "sanctions": "sanctions",
+        "credibility": "crédibilité",
+        "copy": "Copier l'identifiant du compte",
+        "copied": "Identifiant du compte copié"
+      },
+      "original": {
+        "audited": "Original · chaque ouverture est journalisée",
+        "openLarge": "Ouvrir en grand",
+        "evidencePage": "Fiche de la preuve",
+        "loadError": "Fichier non lu.",
+        "refresh": "Nouveau lien",
+        "expired": "Le lien a expiré : demandez-en un nouveau.",
+        "alt": "Capture envoyée pour la vérification"
+      }
+    }
+  },
+  "ar": {
+    "modAppeals": {
+      "refresh": "تحديث",
+      "denied": "مخصّص للمشرفين العامّين.",
+      "back": "العودة إلى القائمة",
+      "cancel": "إلغاء",
+      "close": "إغلاق",
+      "copy": "نسخ المعرّف",
+      "copied": "تمّ نسخ المعرّف",
+      "errors": {
+        "generic": "لم يتمّ الطلب. أعد المحاولة.",
+        "network": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+        "appeal_closed": "تمّ البتّ في هذا الطعن من قبل.",
+        "appeal_moot": "تغيّر القرار منذ هذا الطعن: أبقِ عليه لإغلاقه.",
+        "newer_claim_open": "لصاحب الطعن شكوى أحدث على الهدف نفسه: أبقِ على هذا الطعن وعالج الشكوى الجديدة.",
+        "admin_only": "وحده المشرف العامّ يمكنه البتّ في هذا الطعن.",
+        "conflict_of_interest": "يجب أن يبتّ مشرف آخر في هذا الطعن: أنت من اتّخذ القرار المطعون فيه أو أنت طرف في الملف."
+      },
+      "keys": {
+        "move": "التنقّل",
+        "open": "فتح",
+        "uphold": "إبقاء",
+        "overturn": "تغيير"
+      },
+      "types": {
+        "claim_outcome": "نتيجة شكوى",
+        "ownership_rejection": "رفض التحقّق من متجر",
+        "sanction": "عقوبة على حساب"
+      },
+      "filters": {
+        "all": "الكلّ",
+        "claim_outcome": "الشكاوى",
+        "ownership_rejection": "المتاجر",
+        "sanction": "العقوبات",
+        "changed": "قرار تغيّر"
+      },
+      "filtersAria": "تصفية الطعون",
+      "search": "النصّ، العنوان، الاسم المستعار…",
+      "searchAria": "البحث في القائمة",
+      "listAria": "طعون للبتّ فيها",
+      "count": "{n, plural, =0 {لا يوجد طعن في الانتظار} one {طعن واحد في الانتظار} two {طعنان في الانتظار} few {# طعون في الانتظار} many {# طعنًا في الانتظار} other {# طعن في الانتظار}} · الأقدم أوّلًا",
+      "empty": {
+        "title": "لا يوجد طعن للبتّ فيه",
+        "text": "تصل الطعون هنا، الأقدم أوّلًا. لا يُعرض عليك أبدًا طعن في قرار اتّخذته أنت."
+      },
+      "noMatch": "لا يوجد طعن مطابق.",
+      "gone": "هذا الطعن لم يعد في القائمة: تمّ البتّ فيه.",
+      "row": {
+        "changed": "تغيّر القرار منذ ذلك"
+      },
+      "case": {
+        "label": "طعن",
+        "decided": "القرار المطعون فيه",
+        "appeal": "الطعن",
+        "filedAt": "تاريخ الإيداع",
+        "appellant": "صاحب الطعن",
+        "noFiles": "الطعن نصّ فقط: لا يوجد ملف مرفق.",
+        "changed": "تغيّر القرار منذ هذا الطعن: لا يمكن إلّا الإبقاء عليه لإغلاقه.",
+        "current": "القرار المطعون فيه ما يزال ساريًا.",
+        "decidedAt": "تاريخ القرار",
+        "reason": "السبب المكتوب",
+        "noReason": "لا يوجد سبب مكتوب.",
+        "claim": {
+          "outcome": "النتيجة",
+          "status": "الحالة",
+          "direction": "الاتّجاه",
+          "open": "فتح الشكوى"
+        },
+        "ownership": {
+          "store": "الصفحة",
+          "method": "الطريقة",
+          "status": "الحالة",
+          "screenshot": "لقطة الشاشة المرفوضة",
+          "open": "فتح الصفحة",
+          "noScreenshot": "لا توجد لقطة شاشة في هذا التحقّق."
+        },
+        "sanction": {
+          "kind": "العقوبة",
+          "source": "المصدر",
+          "starts": "منذ",
+          "ends": "إلى غاية",
+          "lifted": "رُفعت في",
+          "noEnd": "دون تاريخ نهاية",
+          "account": "الحساب المعاقَب"
+        }
+      },
+      "roles": {
+        "claimant": "صاحب الشكوى",
+        "respondent": "الطرف المشتكى منه"
+      },
+      "directions": {
+        "buyer_to_seller": "مشترٍ على متجر",
+        "seller_to_buyer": "متجر على مشترٍ",
+        "to_delivery": "حول توصيل"
+      },
+      "statuses": {
+        "submitted": "مُرسلة، قيد المراجعة",
+        "awaiting_response": "في انتظار الردّ",
+        "disputed": "متنازَع عليها",
+        "resolved_by_agreement": "حُلّت بالتراضي",
+        "unanswered": "دون ردّ",
+        "closed_by_moderation": "أغلقها الإشراف",
+        "removed_by_moderation": "سحبها الإشراف"
+      },
+      "challengeStatuses": {
+        "rejected": "مرفوض",
+        "verified": "متحقَّق منه",
+        "pending_review": "في انتظار مشرف"
+      },
+      "sanctions": {
+        "filing_suspended": "إيداع الشكاوى موقوف",
+        "lookups_suspended": "عمليات التحقّق موقوفة",
+        "account_suspended": "الحساب موقوف"
+      },
+      "sources": {
+        "staff": "بقرار من الفريق",
+        "strikes": "آليًا (إنذارات)"
+      },
+      "methods": {
+        "screenshot": "لقطة شاشة مُرسلة",
+        "bio_code": "رمز في النبذة (آلي)",
+        "email": "بريد إلكتروني مؤكَّد"
+      },
+      "entryRoles": {
+        "claimant": "صاحب الشكوى",
+        "respondent": "الطرف المشتكى منه",
+        "moderator": "الإشراف"
+      },
+      "files": {
+        "title": "ملف الشكوى",
+        "entries": "{n, plural, =0 {لا توجد رسالة} one {رسالة واحدة} two {رسالتان} few {# رسائل} many {# رسالة} other {# رسالة}}",
+        "evidence": "{n, plural, =0 {لا يوجد ملف} one {ملف واحد} two {ملفّان} few {# ملفّات} many {# ملفًّا} other {# ملف}}",
+        "publicDispute": "النزاع العامّ",
+        "hidden": "أخفاه الإشراف",
+        "unavailable": "تعذّرت قراءة الملف.",
+        "target": "الهدف",
+        "linked": "شكاوى مرتبطة",
+        "more": "عرض الملف كاملًا"
+      },
+      "decisions": {
+        "uphold": "إبقاء",
+        "overturn": "تغيير القرار"
+      },
+      "dialog": {
+        "uphold": {
+          "title": "الإبقاء على القرار",
+          "effect": "يبقى القرار ساريًا. يتلقّى صاحب الطعن سببك."
+        },
+        "overturn": {
+          "title": "تغيير القرار",
+          "effect": {
+            "claim_outcome": "تُمحى النتيجة وتُعاد فتح الشكوى، ويُلغى أثرها على النقاط.",
+            "ownership_rejection": "يُلغى الرفض: يصبح المتجر متحقَّقًا منه لهذا الحساب.",
+            "sanction": "تُرفع العقوبة فورًا."
+          }
+        }
+      },
+      "done": {
+        "uphold": "تمّ الإبقاء على القرار",
+        "overturn": {
+          "claim_outcome": "تغيّر القرار: أُعيد فتح الشكوى",
+          "ownership_rejection": "تغيّر القرار: المتجر متحقَّق منه",
+          "sanction": "تغيّر القرار: رُفعت العقوبة"
+        },
+        "notified": "تمّ إعلام صاحب الطعن.",
+        "next": "فُتح الطعن التالي.",
+        "empty": "القائمة فارغة."
+      },
+      "reason": {
+        "ready": "أسباب جاهزة (قابلة للتعديل)",
+        "field": "السبب المكتوب",
+        "placeholder": "ما أعدت قراءته، بالوقائع.",
+        "count": "{n} / {max}",
+        "tooShort": "{min} أحرف على الأقل",
+        "shownTo": "يُرسَل إلى صاحب الطعن.",
+        "sendHint": "للتأكيد"
+      },
+      "reasons": {
+        "changedSince": "تغيّر القرار المطعون فيه منذ هذا الطعن: يُغلق هذا الطعن دون أثر آخر.",
+        "factsStand": "الوقائع المذكورة في القرار تبقى صحيحة بالنظر إلى الملف، والطعن لا يأتي بعنصر يناقضها.",
+        "nothingNew": "الطعن لا يذكر أيّ وثيقة جديدة: النتيجة مبنيّة على الأدلّة الموجودة في الملف.",
+        "fileNew": "الوثيقة المذكورة في الطعن ليست في الملف: أودِعها في شكوى جديدة لتُفحص.",
+        "codeStillMissing": "لقطة الشاشة المُرسلة لا تُظهر الرمز على صفحة المتجر: أعد التحقّق بلقطة جديدة.",
+        "sanctionMatches": "العقوبة تتوافق مع الوقائع المسجّلة على هذا الحساب ومع القاعدة المطبّقة.",
+        "evidenceDiffers": "أدلّة الملف لا تدعم النتيجة المعتمدة: تُعاد فتح الشكوى لفحصها من جديد.",
+        "reasonUnclear": "السبب المكتوب للقرار لا يذكر دليلًا محدّدًا من الملف: تُعاد فتح الشكوى.",
+        "codeVisible": "لقطة الشاشة تُظهر فعلًا الرمز على صفحة المتجر: يُمنح التحقّق.",
+        "sanctionNotMatching": "الوقائع المسجّلة لا تتوافق مع القاعدة المطبّقة: تُرفع العقوبة."
+      },
+      "platforms": {
+        "instagram": "إنستغرام",
+        "facebook": "فيسبوك",
+        "tiktok": "تيك توك",
+        "tayara": "تيارة",
+        "website": "موقع ويب"
+      },
+      "user": {
+        "noName": "حساب بلا اسم مستعار",
+        "unavailable": "تعذّرت قراءة الحساب",
+        "open": "فتح الحساب",
+        "since": "مسجَّل منذ {date}",
+        "stores": "متاجر",
+        "filed": "مُودَعة",
+        "against": "مُستلَمة",
+        "strikes": "إنذارات",
+        "sanctions": "عقوبات",
+        "credibility": "المصداقية",
+        "copy": "نسخ معرّف الحساب",
+        "copied": "تمّ نسخ معرّف الحساب"
+      },
+      "original": {
+        "audited": "الأصل · كلّ فتح مُسجَّل في السجلّ",
+        "openLarge": "فتح بحجم كبير",
+        "evidencePage": "بطاقة الدليل",
+        "loadError": "تعذّرت قراءة الملف.",
+        "refresh": "رابط جديد",
+        "expired": "انتهت صلاحية الرابط: اطلب رابطًا جديدًا.",
+        "alt": "لقطة الشاشة المُرسلة للتحقّق"
+      }
+    }
+  },
+  "en": {
+    "modAppeals": {
+      "refresh": "Refresh",
+      "denied": "Admins only.",
+      "back": "Back to the list",
+      "cancel": "Cancel",
+      "close": "Close",
+      "copy": "Copy the id",
+      "copied": "Id copied",
+      "errors": {
+        "generic": "The request did not go through. Try again.",
+        "network": "Cannot connect. Check the network and try again.",
+        "appeal_closed": "This appeal is already decided.",
+        "appeal_moot": "The decision changed since this appeal: uphold it to close it.",
+        "newer_claim_open": "The appellant has a newer claim on the same target: uphold this appeal and handle the newer claim.",
+        "admin_only": "Only an admin can decide this appeal.",
+        "conflict_of_interest": "Another moderator must decide this appeal: you took the appealed decision or you are a party to the case."
+      },
+      "keys": {
+        "move": "move",
+        "open": "open",
+        "uphold": "uphold",
+        "overturn": "overturn"
+      },
+      "types": {
+        "claim_outcome": "Outcome of a claim",
+        "ownership_rejection": "Store verification refused",
+        "sanction": "Sanction on an account"
+      },
+      "filters": {
+        "all": "All",
+        "claim_outcome": "Claims",
+        "ownership_rejection": "Stores",
+        "sanction": "Sanctions",
+        "changed": "Decision changed"
+      },
+      "filtersAria": "Filter the appeals",
+      "search": "Text, title, nickname…",
+      "searchAria": "Search the list",
+      "listAria": "Appeals to decide",
+      "count": "{n, plural, =0 {No appeal waiting} one {# appeal waiting} other {# appeals waiting}} · oldest first",
+      "empty": {
+        "title": "No appeal to decide",
+        "text": "Appeals arrive here, oldest first. An appeal against your own decision is never shown to you."
+      },
+      "noMatch": "No appeal matches.",
+      "gone": "This appeal is no longer in the queue: it was decided.",
+      "row": {
+        "changed": "Decision changed since"
+      },
+      "case": {
+        "label": "Appeal",
+        "decided": "The appealed decision",
+        "appeal": "The appeal",
+        "filedAt": "Filed",
+        "appellant": "The appellant",
+        "noFiles": "The appeal is a text: no file is attached.",
+        "changed": "The decision changed since this appeal: it can only be upheld, to close it.",
+        "current": "The appealed decision still stands.",
+        "decidedAt": "Decided",
+        "reason": "Written reason",
+        "noReason": "No written reason.",
+        "claim": {
+          "outcome": "Outcome",
+          "status": "Status",
+          "direction": "Direction",
+          "open": "Open the claim"
+        },
+        "ownership": {
+          "store": "Page",
+          "method": "Method",
+          "status": "Status",
+          "screenshot": "The refused screenshot",
+          "open": "Open the page",
+          "noScreenshot": "No screenshot in this verification."
+        },
+        "sanction": {
+          "kind": "Sanction",
+          "source": "Origin",
+          "starts": "Since",
+          "ends": "Until",
+          "lifted": "Lifted on",
+          "noEnd": "No end date",
+          "account": "The sanctioned account"
+        }
+      },
+      "roles": {
+        "claimant": "author of the claim",
+        "respondent": "party the claim is about"
+      },
+      "directions": {
+        "buyer_to_seller": "A buyer about a store",
+        "seller_to_buyer": "A store about a buyer",
+        "to_delivery": "About a delivery"
+      },
+      "statuses": {
+        "submitted": "Sent, under review",
+        "awaiting_response": "Waiting for an answer",
+        "disputed": "Disputed",
+        "resolved_by_agreement": "Resolved by agreement",
+        "unanswered": "Unanswered",
+        "closed_by_moderation": "Closed by moderation",
+        "removed_by_moderation": "Removed by moderation"
+      },
+      "challengeStatuses": {
+        "rejected": "Refused",
+        "verified": "Verified",
+        "pending_review": "Waiting for a moderator"
+      },
+      "sanctions": {
+        "filing_suspended": "Filing claims suspended",
+        "lookups_suspended": "Checks suspended",
+        "account_suspended": "Account suspended"
+      },
+      "sources": {
+        "staff": "Decided by the team",
+        "strikes": "Automatic (strikes)"
+      },
+      "methods": {
+        "screenshot": "Screenshot sent",
+        "bio_code": "Code in the bio (automatic)",
+        "email": "Confirmed e-mail"
+      },
+      "entryRoles": {
+        "claimant": "Author",
+        "respondent": "Party concerned",
+        "moderator": "Moderation"
+      },
+      "files": {
+        "title": "The claim's case",
+        "entries": "{n, plural, =0 {No message} one {# message} other {# messages}}",
+        "evidence": "{n, plural, =0 {no file} one {# file} other {# files}}",
+        "publicDispute": "Public dispute",
+        "hidden": "Hidden by moderation",
+        "unavailable": "The case could not be read.",
+        "target": "Target",
+        "linked": "Linked claims",
+        "more": "See the whole case"
+      },
+      "decisions": {
+        "uphold": "Uphold",
+        "overturn": "Change the decision"
+      },
+      "dialog": {
+        "uphold": {
+          "title": "Uphold the decision",
+          "effect": "The decision stays. The appellant gets your reason."
+        },
+        "overturn": {
+          "title": "Change the decision",
+          "effect": {
+            "claim_outcome": "The outcome is cleared and the claim reopens; its effect on scores is reversed.",
+            "ownership_rejection": "The refusal is undone: the store becomes verified for this account.",
+            "sanction": "The sanction is lifted now."
+          }
+        }
+      },
+      "done": {
+        "uphold": "Decision upheld",
+        "overturn": {
+          "claim_outcome": "Decision changed: the claim is reopened",
+          "ownership_rejection": "Decision changed: the store is verified",
+          "sanction": "Decision changed: the sanction is lifted"
+        },
+        "notified": "The appellant is notified.",
+        "next": "Next appeal opened.",
+        "empty": "The queue is empty."
+      },
+      "reason": {
+        "ready": "Ready reasons (editable)",
+        "field": "Your written reason",
+        "placeholder": "What you read again, as facts.",
+        "count": "{n} / {max}",
+        "tooShort": "At least {min} characters",
+        "shownTo": "Sent to the appellant.",
+        "sendHint": "to confirm"
+      },
+      "reasons": {
+        "changedSince": "The appealed decision changed since this appeal: this appeal is closed with no other effect.",
+        "factsStand": "The facts stated in the decision remain accurate given the case; the appeal brings nothing that contradicts them.",
+        "nothingNew": "The appeal cites no new document: the outcome rests on the evidence already in the case.",
+        "fileNew": "The document mentioned in the appeal is not in the case: file it in a new claim so it can be reviewed.",
+        "codeStillMissing": "The screenshot sent does not show the code on the store's page: start a new verification with a new screenshot.",
+        "sanctionMatches": "The sanction matches the facts recorded on this account and the rule applied.",
+        "evidenceDiffers": "The evidence in the case does not support the outcome: the claim is reopened for a new review.",
+        "reasonUnclear": "The decision's written reason cites no specific evidence from the case: the claim is reopened.",
+        "codeVisible": "The screenshot does show the code on the store's page: the verification is granted.",
+        "sanctionNotMatching": "The recorded facts do not match the rule applied: the sanction is lifted."
+      },
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "website": "Website"
+      },
+      "user": {
+        "noName": "Account without a nickname",
+        "unavailable": "Account not read",
+        "open": "Open the account",
+        "since": "joined {date}",
+        "stores": "stores",
+        "filed": "filed",
+        "against": "received",
+        "strikes": "strikes",
+        "sanctions": "sanctions",
+        "credibility": "credibility",
+        "copy": "Copy the account id",
+        "copied": "Account id copied"
+      },
+      "original": {
+        "audited": "Original · every opening is logged",
+        "openLarge": "Open large",
+        "evidencePage": "Evidence page",
+        "loadError": "File not read.",
+        "refresh": "New link",
+        "expired": "The link expired: ask for a new one.",
+        "alt": "Screenshot sent for the verification"
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ offers a delivery mode by the same rule (`modes_for` below).
 
 import uuid
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ from app.api.v1.market_card_schemas import MarketPreparationOut, MarketTermsOut
 from app.api.v1.my_store_schemas import Labels
 from app.models.catalogue import PreparationDelay, Product
 from app.models.stores import StoreDelivery
+from app.services.catalogue.lookups import lookup_rows
 from app.services.settings import get_setting
 
 OWN, PICKUP = "own", "pickup"  # the delivery modes a product can say no to
@@ -42,7 +44,9 @@ def resolve_mode(product_says: bool | None, store_has: bool) -> bool:
     return store_has and product_says is not False
 
 
-def preparation_of(row: PreparationDelay) -> MarketPreparationOut:
+def preparation_of(row: Any) -> MarketPreparationOut:
+    """A preparation delay as a reader sees it (`row`: a `PreparationDelay`, or its plain row from
+    `lookups.lookup_rows`)."""
     return MarketPreparationOut(
         code=row.code,
         hours=row.hours,
@@ -56,7 +60,7 @@ async def terms_of(
     """The terms of each product: a fixed number of queries for any number of products."""
     if not products:
         return {}
-    delays = {d.code: d for d in await session.scalars(select(PreparationDelay))}
+    delays = {d.code: d for d in await lookup_rows(session, PreparationDelay)}
     store_ids = list({p.profile_id for p in products})
     modes = {
         pid: list(codes or [])

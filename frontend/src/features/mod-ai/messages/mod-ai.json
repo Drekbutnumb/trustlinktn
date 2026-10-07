@@ -1,0 +1,2141 @@
+{
+  "fr": {
+    "modAi": {
+      "parts": {
+        "overview": "Vue d'ensemble",
+        "predictions": "Propositions",
+        "models": "Modèles",
+        "watcher": "Veille",
+        "glossary": "Glossaire",
+        "router": "Routeur"
+      },
+      "common": {
+        "refresh": "Actualiser",
+        "copied": "Copié",
+        "copyFailed": "Copie impossible dans ce navigateur.",
+        "copyId": "Copier l'identifiant",
+        "adminOnly": "Réservé aux administrateurs.",
+        "network": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "retry": "Réessayer",
+        "close": "Fermer",
+        "cancel": "Annuler",
+        "more": "Voir plus",
+        "loading": "Chargement…",
+        "apiCodes": {
+          "not_enough_data": "Pas assez d'exemples pour entraîner une nouvelle version.",
+          "model_not_found": "Ce modèle n'existe pas.",
+          "model_version_not_found": "Cette version n'existe pas.",
+          "invalid_label": "Cette classe n'appartient pas au modèle.",
+          "invalid_text": "Le texte ne contient pas de mots.",
+          "invalid_term": "Le mot et sa forme canonique doivent contenir des lettres.",
+          "already_resolved": "Cette alerte a déjà été traitée."
+        }
+      },
+      "keys": {
+        "next": "suivant",
+        "prev": "précédent",
+        "open": "ouvrir",
+        "close": "fermer",
+        "try": "essayer",
+        "copy": "copier l'id",
+        "resolve": "traitée",
+        "run": "lancer la veille",
+        "versions": "versions",
+        "examples": "exemples",
+        "search": "chercher",
+        "new": "nouveau mot",
+        "confirm": "confirmer la suggestion"
+      },
+      "sources": {
+        "internal": "Modèle interne",
+        "external": "IA externe",
+        "rules": "Règles"
+      },
+      "targets": {
+        "claim": "Réclamation",
+        "evidence": "Preuve",
+        "post": "Publication",
+        "comment": "Commentaire",
+        "product": "Produit",
+        "user": "Compte",
+        "playground": "Essai",
+        "assistant_message": "Message à l'assistant"
+      },
+      "tasks": {
+        "claim_type": "Type de réclamation",
+        "claim_checks": "Vérifications d'une réclamation",
+        "accusation": "Mots d'accusation ou d'insulte",
+        "help_intent": "Question d'aide",
+        "community_photo": "Photo de communauté",
+        "evidence_read": "Lecture d'une preuve",
+        "summarize_claim": "Résumé d'un dossier",
+        "translate": "Traduction",
+        "assistant": "Assistant",
+        "watcher_briefing": "Le point de la veille",
+        "claim_brief": "Dossier préparé pour le modérateur",
+        "community_price": "Prix dans une publication",
+        "name_masks": "Noms à masquer",
+        "claim_type_prefill": "Type proposé pendant le dépôt",
+        "community_suggest": "Communautés proposées",
+        "derja_normalize": "Lecture de la derja",
+        "feed_personalize": "Ordre du fil",
+        "help_answer": "Réponse d'aide",
+        "label_hint": "Rappel « des faits, pas d'étiquettes »",
+        "queue_priority": "Ordre de la file",
+        "similar_question": "Questions semblables",
+        "accusation_flag": "Mots d'accusation signalés",
+        "claim_type_record": "Type enregistré d'une réclamation",
+        "evidence_summary": "Résumé des preuves",
+        "fast_track": "Voie rapide",
+        "outcome": "Issue d'un dossier",
+        "sanction": "Sanction"
+      },
+      "metrics": {
+        "macro_f1": "Macro-F1",
+        "accuracy": "Exactitude",
+        "confident_accuracy": "Exactitude quand sûr",
+        "confident_share": "Réponses sûres",
+        "mean_confidence": "Confiance moyenne",
+        "holdout": "Exemples de test",
+        "classes": "Classes",
+        "samples_seed": "Exemples de départ",
+        "samples_real": "Décisions de modérateurs",
+        "samples_silver": "Réponses de l'IA externe",
+        "features": "Traits appris",
+        "train_seconds": "Durée d'entraînement"
+      },
+      "checks": {
+        "passed": "{n} sur {all} réussies (celles qui ont pu tourner)",
+        "yes": "réussie",
+        "no": "non réussie",
+        "notRun": "pas lancée",
+        "code": {
+          "target_in_evidence": "Boutique visible dans les preuves",
+          "required_evidence": "Preuves requises présentes",
+          "evidence_not_reused": "Preuves non réutilisées ailleurs",
+          "reporter_in_good_standing": "Compte de l'auteur en règle",
+          "facts_only_wording": "Faits uniquement dans le texte",
+          "dates_consistent": "Dates cohérentes",
+          "amount_in_evidence": "Montant visible dans les preuves",
+          "no_edit_signs": "Aucune trace de retouche",
+          "type_confident": "Type du litige reconnu"
+        }
+      },
+      "models": {
+        "claim_type": {
+          "title": "Type de réclamation",
+          "text": "Propose le type d'une réclamation libre à partir de son titre et de son récit ; le modérateur confirme. Apprend des classements des modérateurs."
+        },
+        "accusation": {
+          "title": "Accusations et insultes",
+          "text": "Repère dans les publications et les réclamations les mots qui accusent ou insultent, pour que les gens décrivent des faits. Apprend des décisions des modérateurs sur les contenus."
+        },
+        "help_intent": {
+          "title": "Questions d'aide",
+          "text": "Reconnaît ce qu'une personne demande à l'assistant (vérifier une boutique, déposer, faire appel…) pour lui montrer la bonne aide."
+        },
+        "active": "Actif",
+        "notTrained": "Pas entraîné",
+        "f1": "Macro-F1",
+        "rowFacts": "{versions, plural, one {# version} other {# versions}} · {real} décisions apprises · {today} aujourd'hui",
+        "back": "Tous les modèles",
+        "pick": "Choisissez un modèle.",
+        "activeVersion": "Version active",
+        "tiles": {
+          "versions": "Versions",
+          "real": "Décisions apprises",
+          "realSub": "Classements faits par des modérateurs",
+          "teacher": "Réponses de l'IA externe",
+          "teacherSub": "Utilisées avec un poids réduit",
+          "today": "Réponses en 24 h"
+        },
+        "gold": {
+          "title": "Accord avec les modérateurs (30 j)",
+          "text": "Sa première réponse comparée à la décision finale d'un modérateur, sur {n, plural, one {# dossier} other {# dossiers}}."
+        },
+        "teacher": {
+          "title": "Accord avec l'IA externe (30 j)",
+          "trusted": "Peut répondre seul",
+          "text": "Sur {n, plural, one {# élément comparé} other {# éléments comparés}}.",
+          "weekly": "Éléments comparés par semaine"
+        },
+        "tabsAria": "Parties du modèle",
+        "tabs": {
+          "versions": "Versions",
+          "try": "Essayer",
+          "examples": "Exemples appris"
+        },
+        "trainedAt": "Version active entraînée le",
+        "adminOnly": "Réentraîner et activer une version : réservé aux administrateurs.",
+        "retrain": {
+          "button": "Réentraîner maintenant",
+          "title": "Réentraîner « {model} » ?",
+          "text": "Une nouvelle version est entraînée tout de suite (quelques secondes) sur les exemples de départ, les décisions des modérateurs et les réponses de l'IA externe. Elle devient active seulement si son macro-F1 ne baisse pas par rapport à la version active ; sinon elle est gardée, inactive.",
+          "confirm": "Réentraîner",
+          "doneActive": "{tag} entraînée et active.",
+          "doneKept": "{tag} entraînée, gardée inactive.",
+          "doneNone": "Aucune nouvelle version."
+        },
+        "versions": {
+          "activated": "{tag} est la version active.",
+          "activatedText": "Elle répond dès la prochaine prédiction.",
+          "empty": "Aucune version entraînée pour l'instant.",
+          "labels": "Les classes du modèle · {n}",
+          "confirmTitle": "Activer {tag} ?",
+          "confirmText": "{tag} répondra à la place de {current} dès la prochaine prédiction. Les propositions déjà faites ne changent pas. Une autre version peut être réactivée à tout moment.",
+          "confirm": "Activer",
+          "active": "Active",
+          "inactive": "Inactive",
+          "delta": "{d} pt vs v{v}",
+          "samples": "{n, plural, one {# exemple} other {# exemples}}",
+          "seconds": "{n} s",
+          "trainedAt": "Entraînée le",
+          "trainedBy": "Par",
+          "staffAccount": "Le compte qui l'a lancée",
+          "automatic": "Automatique (entraînement de nuit ou première utilisation)",
+          "algo": "Méthode",
+          "notes": "Note",
+          "skipped": "Classes écartées",
+          "id": "Identifiant",
+          "activate": "Activer {tag}",
+          "adminOnly": "Réservé aux administrateurs.",
+          "perClass": "Par classe, sur les exemples de test (la plus faible d'abord)",
+          "class": "Classe",
+          "samplesCol": "Exemples (test)",
+          "precision": "Précision",
+          "recall": "Rappel"
+        },
+        "try": {
+          "text": "Un texte comme les gens l'écrivent",
+          "placeholder": "Ex. : Commandit robe taille M, jatni taille S w ma jawbounich.",
+          "version": "Version",
+          "activeOption": "Version active ({tag})",
+          "activeShort": "active",
+          "dryRun": "essai à blanc",
+          "direction": "Sens de la réclamation",
+          "role": "Qui dépose",
+          "any": "Non précisé",
+          "run": "Essayer",
+          "informs": "Ce que le modèle propose, avec sa confiance : une information, pas une décision.",
+          "latency": "{n} ms",
+          "scores": "Toutes les classes",
+          "words": "Mots qui ont pesé",
+          "logged": "Réponse enregistrée dans les propositions",
+          "seeLog": "La voir",
+          "notLogged": "Essai à blanc d'une autre version : rien n'est enregistré.",
+          "noAnswer": "Le modèle n'a pas répondu (pas de version entraînée ?).",
+          "normalized": "Le texte tel que le modèle le lit",
+          "usedVersion": "Version utilisée : v{v}",
+          "noVersion": "Aucune version utilisée.",
+          "teach": "Apprendre au modèle",
+          "teachButton": "Ajouter comme exemple",
+          "teachNote": "Choisissez la bonne classe : l'exemple compte comme une décision de modérateur au prochain entraînement.",
+          "taught": "Exemple ajouté : {label}",
+          "taughtText": "Utilisé dès le prochain entraînement.",
+          "directions": {
+            "buyer_to_seller": "Acheteur → boutique",
+            "seller_to_buyer": "Boutique → acheteur",
+            "to_delivery": "Vers une livraison"
+          },
+          "roles": {
+            "buyer": "Un acheteur",
+            "store": "Une boutique"
+          }
+        },
+        "examples": {
+          "label": "La bonne classe",
+          "pickLabel": "Choisir une classe…",
+          "added": "Exemple ajouté : {label}",
+          "addedText": "Utilisé dès le prochain entraînement.",
+          "addTitle": "Apprendre un exemple",
+          "text": "Le texte",
+          "placeholder": "Un texte réel ou typique, sans numéro de téléphone.",
+          "add": "Ajouter l'exemple",
+          "note": "Compte comme une décision de modérateur.",
+          "listTitle": "Exemples appris par l'équipe",
+          "empty": "Aucun exemple ajouté pour ce modèle.",
+          "by": "Ajouté par"
+        }
+      },
+      "overview": {
+        "heroAlerts": "{n, plural, one {# alerte de la veille demande votre attention} other {# alertes de la veille demandent votre attention}}",
+        "heroCalm": "Rien ne demande d'attention pour l'instant",
+        "heroSub": "L'IA propose et signale, avec les preuves qu'elle cite ; le modérateur décide.",
+        "aiState": "IA",
+        "aiOn": "en marche",
+        "aiOff": "arrêtée",
+        "at": "point de {at}",
+        "tiles": {
+          "waiting": "Réclamations en attente",
+          "waitingSub": "La plus ancienne depuis {h} h",
+          "none": "Aucune en attente",
+          "final": "En revue finale",
+          "finalSub": "Publiées par l'IA, poids 0",
+          "reports": "Signalements ouverts",
+          "reportsSub": "Dont {n} venus de l'IA",
+          "day": "Déposées en 24 h",
+          "daySub": "{fast} par l'IA · {posts} publications · {comments} commentaires"
+        },
+        "brief": {
+          "title": "Le point",
+          "engineExternal": "écrit par l'IA externe",
+          "engineRules": "calculé par les règles",
+          "aiText": "IA : le texte du fournisseur, à vérifier avec les chiffres",
+          "first": "À regarder d'abord :",
+          "openAlert": "Ouvrir l'alerte",
+          "alerts": "{n, plural, one {# alerte demande} other {# alertes demandent}} de l'attention : {kinds}.",
+          "waiting": "{n, plural, one {# réclamation attend} other {# réclamations attendent}} une revue.",
+          "waitingOld": "{n, plural, one {# réclamation attend} other {# réclamations attendent}} une revue, la plus ancienne depuis {h} h.",
+          "finalReview": "{n, plural, one {# réclamation publiée par l'IA attend} other {# réclamations publiées par l'IA attendent}} la revue finale.",
+          "reports": "{n, plural, one {# signalement de contenu ouvert} other {# signalements de contenu ouverts}}, dont {ai} de l'IA.",
+          "calm": "Rien ne demande d'attention pour l'instant.",
+          "see": "Voir"
+        },
+        "predictions": {
+          "title": "Réponses de l'IA en 24 h · {n}",
+          "empty": "Aucune réponse ces dernières 24 h.",
+          "task": "Tâche",
+          "source": "Source",
+          "count": "Nombre",
+          "confidence": "Confiance moyenne",
+          "latency": "Temps moyen",
+          "ms": "{n} ms"
+        },
+        "providers": {
+          "title": "Fournisseurs externes",
+          "router": "Le routeur",
+          "none": "Pas de détails sur les fournisseurs.",
+          "externalOn": "Appels externes permis",
+          "externalOff": "Appels externes coupés",
+          "available": "Au moins un disponible",
+          "unavailable": "Aucun disponible",
+          "notConfigured": "pas configuré",
+          "cooling": "en pause",
+          "callsOf": "{n} / {max} appels aujourd'hui",
+          "calls": "{n} appels aujourd'hui",
+          "errors": "{n, plural, one {# erreur} other {# erreurs}}",
+          "cacheRate": "Réponses reprises du cache",
+          "cacheEntries": "Réponses en cache",
+          "cacheHits": "Fois où le cache a servi"
+        },
+        "glossary": {
+          "title": "Glossaire derja",
+          "terms": "mots",
+          "active": "appliqués",
+          "suggested": "à confirmer",
+          "seed": "{n} mots viennent de la liste de départ."
+        },
+        "feedback": {
+          "title": "Retours sur 7 jours",
+          "empty": "Aucun retour cette semaine."
+        },
+        "signals": {
+          "training_example": "Exemples appris par l'équipe",
+          "teacher_label": "Réponses de l'IA externe gardées",
+          "ai_route": "Choix du routeur",
+          "assistant_helpful": "Réponses de l'assistant jugées utiles",
+          "assistant_unhelpful": "Réponses de l'assistant jugées pas utiles",
+          "not_interested": "« Pas intéressé » dans le fil",
+          "not_interested_undo": "« Pas intéressé » annulé"
+        },
+        "fastTrack": {
+          "title": "Voie rapide de l'IA",
+          "claims": "Les réclamations",
+          "rule": "Quand toutes les vérifications passent, l'IA peut publier une réclamation en « Revue finale » (poids 0). Elle ne bloque, ne cache et ne tranche jamais : un modérateur confirme ou retire.",
+          "analyzed": "Analysées",
+          "fast_tracked": "Publiées par l'IA",
+          "awaiting_final_review": "Attendent la revue finale",
+          "confirmed": "Confirmées par un modérateur",
+          "pulled_back": "Retirées par un modérateur",
+          "fast_tracked_7d": "Publiées en 7 jours",
+          "avg": "Confiance moyenne",
+          "threshold": "Seuil"
+        },
+        "models": {
+          "title": "Les modèles internes",
+          "active": "Actif",
+          "notTrained": "Pas entraîné",
+          "f1": "Macro-F1",
+          "today": "{n} aujourd'hui"
+        }
+      },
+      "predictions": {
+        "targetPh": "Id d'une réclamation, preuve, publication…",
+        "targetAria": "Chercher les propositions sur une cible par son identifiant",
+        "find": "Chercher",
+        "badId": "Ce n'est pas un identifiant complet.",
+        "count24h": "Les nombres des filtres comptent les dernières 24 h.",
+        "listAria": "Propositions de l'IA",
+        "empty": "Aucune proposition pour ces filtres.",
+        "tasksAria": "Filtrer par tâche",
+        "allTasks": "Toutes les tâches",
+        "sourcesAria": "Filtrer par source et par cible",
+        "targetChip": "Cible {id}…",
+        "back": "Toutes les propositions",
+        "notInList": "Cette proposition n'est pas dans la liste chargée : changez les filtres ou chargez plus.",
+        "pick": "Choisissez une proposition dans la liste.",
+        "latency": "{n} ms",
+        "informs": "L'IA informe et cite ses preuves ; elle ne décide pas. Le modérateur lit les preuves et décide.",
+        "answer": "Ce que l'IA propose",
+        "noLabel": "Pas de classe : voir les faits ci-dessous",
+        "confidence": "Confiance",
+        "scores": "Toutes les classes",
+        "words": "Mots qui ont pesé",
+        "read": "Le texte lu (début, numéros masqués)",
+        "readNote": "Seul le début du texte est gardé, les numéros sont masqués par l'API.",
+        "checks": "Vérifications automatiques",
+        "type": "Type proposé",
+        "typeNote": "Une proposition : le modérateur classe la réclamation.",
+        "evidence": "Preuves citées · {n}",
+        "evidenceOpen": "Ouvrir la preuve",
+        "noEvidence": "Cette réponse ne cite aucune preuve.",
+        "target": "Sur quoi",
+        "targetOpen": "Ouvrir",
+        "targetAll": "Tout ce que l'IA a dit sur cette cible",
+        "noTarget": "Pas de cible enregistrée.",
+        "rest": "Les autres faits de la réponse",
+        "raw": "La réponse brute (JSON, telle que l'API la donne)",
+        "try": "Essayer ce texte dans le modèle",
+        "checksShort": "{n} sur {all} vérifications réussies",
+        "citesShort": "{n, plural, one {# preuve citée} other {# preuves citées}}"
+      },
+      "watcher": {
+        "ran": "Veille lancée : {raised} levées, {updated} mises à jour, {resolved} closes d'elles-mêmes.",
+        "ranText": "{n, plural, one {# constat} other {# constats}} pendant ce passage.",
+        "listAria": "Alertes de la veille",
+        "empty": {
+          "open": "Aucune alerte ouverte",
+          "resolved": "Aucune alerte traitée",
+          "all": "Aucune alerte"
+        },
+        "emptyText": "La veille passe toutes les heures, ou maintenant avec « Lancer la veille ».",
+        "statusAria": "Filtrer par état",
+        "status": {
+          "open": "Ouvertes",
+          "resolved": "Traitées",
+          "all": "Toutes"
+        },
+        "run": "Lancer la veille",
+        "kindsAria": "Filtrer par type d'alerte",
+        "allKinds": "Tous les types",
+        "back": "Toutes les alertes",
+        "notInList": "Cette alerte n'est pas dans la liste chargée.",
+        "pick": "Choisissez une alerte dans la liste.",
+        "resolved": "Alerte traitée : {kind}",
+        "resolvedText": "La note est gardée dans son historique.",
+        "waitingShort": "{n} en attente",
+        "jobsShort": "{n} tâches de fond",
+        "accountsShort": "{n} comptes",
+        "severity": {
+          "attention": "Attention",
+          "info": "Info"
+        },
+        "auto": "Close d'elle-même",
+        "done": "Traitée",
+        "factsOnly": "Des faits et des identifiants relevés par la veille, jamais un jugement sur quelqu'un : regardez, agissez là où il faut, puis notez ce qui a été fait.",
+        "numbers": "Ce que la veille a compté",
+        "detail": {
+          "target": "Cible",
+          "carrier": "Société de livraison",
+          "claims_24h": "Réclamations en 24 h",
+          "baseline_per_day": "Moyenne par jour avant",
+          "baseline_days": "Jours de comparaison",
+          "accounts": "Comptes",
+          "votes": "Votes",
+          "reactions_uncounted": "Réactions qui ne comptent plus",
+          "targets_recounted": "Contenus recomptés",
+          "days": "Jours observés",
+          "new_accounts": "Comptes récents",
+          "account_days": "Âge maximum des comptes (jours)",
+          "window_hours": "Fenêtre (heures)",
+          "claim_ids": "Réclamations",
+          "jobs": "Tâches de fond",
+          "by_type": "Par type de tâche",
+          "oldest_minutes": "La plus ancienne (minutes)",
+          "waiting": "En attente",
+          "over_hours": "Depuis plus de (heures)",
+          "oldest_hours": "La plus ancienne (heures)",
+          "last_seen": "Vue pour la dernière fois",
+          "resolution_note": "Note",
+          "auto_resolved": "Close d'elle-même"
+        },
+        "subject": "Sujet",
+        "subjects": {
+          "cluster": "Une cible (numéros et pages liés)",
+          "carrier": "Une société de livraison",
+          "user": "Un compte",
+          "store": "Une boutique"
+        },
+        "claims": "Les réclamations concernées · {n}",
+        "openClaim": "Ouvrir la réclamation",
+        "accounts": "Les comptes concernés · {n}",
+        "openAccount": "Ouvrir le compte",
+        "accountsNote": "Leurs votes sur ce contenu ne comptent déjà plus ; à vous de voir s'il faut autre chose.",
+        "history": "Historique",
+        "raised": "Levée le",
+        "lastSeen": "Vue pour la dernière fois le",
+        "autoAt": "Close d'elle-même le",
+        "doneAt": "Traitée le",
+        "by": "par ce compte",
+        "resolve": "Marquer comme traitée",
+        "alreadyDone": "Cette alerte est close.",
+        "goSection": "Aller à « {section} »",
+        "resolveTitle": "Marquer « {kind} » comme traitée ?",
+        "resolveText": "Écrivez ce qui a été fait : la note reste dans l'historique de l'alerte, et le même constat n'est pas relevé de nouveau pendant le délai de pause.",
+        "resolveConfirm": "Marquer comme traitée",
+        "readyReasons": "Partir d'une raison toute prête",
+        "noteLabel": "Ce qui a été fait",
+        "notePh": "Les faits vérifiés et ce qui a été fait.",
+        "noteMin": "Au moins {n} caractères.",
+        "reasons": {
+          "checkedShort": "Vérifiée, rien à faire",
+          "checked": "Vérifié : les chiffres s'expliquent par l'activité normale, rien à faire.",
+          "claims_reviewedShort": "Réclamations revues",
+          "claims_reviewed": "Les réclamations concernées ont été revues une à une dans la file des réclamations.",
+          "accounts_checkedShort": "Comptes regardés",
+          "accounts_checked": "Les comptes concernés ont été regardés ; les mesures utiles ont été prises depuis leur page.",
+          "jobs_restartedShort": "Tâches relancées",
+          "jobs_restarted": "Le worker a été relancé ; les tâches de fond repartent.",
+          "expectedShort": "Attendu (démo, test)",
+          "expected": "Activité attendue (démonstration ou test), sans suite."
+        },
+        "kinds": {
+          "claim_spike": {
+            "title": "Pic de réclamations",
+            "fact": "{claims} réclamations en 24 h sur {target}, contre {base} par jour en moyenne sur les {days} jours d'avant."
+          },
+          "sybil_filing": {
+            "title": "Comptes récents sur une même cible",
+            "fact": "{accounts} comptes de moins de {days} jours ont déposé sur la même cible en {hours} h."
+          },
+          "vote_ring": {
+            "title": "Votes concentrés",
+            "fact": "{accounts} comptes votent presque uniquement pour le même auteur ({votes} votes en {days} jours) : {uncounted} de leurs réactions ne comptent plus."
+          },
+          "claims_backlog": {
+            "title": "Réclamations en attente",
+            "fact": "{waiting} réclamations attendent depuis plus de {hours} h ; la plus ancienne depuis {oldest} h."
+          },
+          "final_review_backlog": {
+            "title": "Revues finales en attente",
+            "fact": "{waiting} réclamations publiées par l'IA attendent la revue finale depuis plus de {hours} h ; la plus ancienne depuis {oldest} h."
+          },
+          "content_backlog": {
+            "title": "Signalements de contenu en attente",
+            "fact": "{waiting} signalements de contenu attendent depuis plus de {hours} h ; le plus ancien depuis {oldest} h."
+          },
+          "outbox_failing": {
+            "title": "Tâches de fond en échec",
+            "fact": "{jobs} tâches de fond ont échoué après tous leurs essais."
+          },
+          "outbox_stuck": {
+            "title": "Tâches de fond bloquées",
+            "fact": "{jobs} tâches de fond ne sont pas parties, la plus ancienne depuis {minutes} min : le worker tourne-t-il ?"
+          }
+        },
+        "ageOver": "attend depuis plus de {h} h"
+      },
+      "glossary": {
+        "confirmed": "« {term} » → {normalized} : appliqué.",
+        "searchPh": "Chercher un mot, sa forme canonique ou son sens",
+        "searchAria": "Chercher dans le glossaire",
+        "searchNote": "Ordre alphabétique. Les modèles lisent ces mots dès leur prochain entraînement.",
+        "listAria": "Mots du glossaire",
+        "empty": "Aucun mot pour ces filtres.",
+        "statesAria": "Filtrer par état",
+        "states": {
+          "all": "Tous",
+          "active": "Appliqués",
+          "suggested": "Suggestions à confirmer"
+        },
+        "new": "Ajouter un mot",
+        "categoriesAria": "Filtrer par catégorie",
+        "allCategories": "Toutes les catégories",
+        "back": "Tous les mots",
+        "notInList": "« {term} » n'est pas dans la liste affichée.",
+        "findIt": "Le chercher",
+        "suggestion": "Suggestion",
+        "byStaff": "Ajouté par l'équipe",
+        "confirm": "Confirmer",
+        "categories": {
+          "none": "Sans catégorie",
+          "payment": "Paiement",
+          "delivery": "Livraison",
+          "order": "Commande",
+          "product": "Produit",
+          "platform": "Plateforme",
+          "communication": "Échanges",
+          "status": "État",
+          "time": "Temps",
+          "evidence": "Preuves",
+          "people": "Personnes",
+          "warning": "Mise en garde",
+          "label": "Étiquettes à éviter",
+          "insult": "Insultes"
+        },
+        "form": {
+          "savedActive": "« {term} » → {normalized} : appliqué.",
+          "savedSuggestion": "« {term} » gardé comme suggestion, pas appliqué.",
+          "applied": "Appliqué",
+          "suggestion": "Suggestion, pas appliquée",
+          "newChip": "Nouveau mot",
+          "addedByStaff": "Ajouté par ce compte",
+          "starter": "Liste de départ",
+          "newTitle": "Ajouter un mot",
+          "text": "Un mot comme les gens l'écrivent (derja, arabizi, français) et le mot canonique que l'IA doit lire.",
+          "term": "Comme les gens l'écrivent",
+          "termPh": "3arboun",
+          "termLocked": "Le mot est la clé : pour l'écrire autrement, ajoutez un nouveau mot.",
+          "termHint": "Si le mot existe déjà, il est mis à jour.",
+          "normalized": "Mot canonique",
+          "normalizedPh": "avance",
+          "normalizedHint": "Ce que les modèles lisent à la place.",
+          "meaning": "Sens",
+          "meaningPh": "acompte versé avant la livraison",
+          "category": "Catégorie",
+          "otherCategory": "Autre catégorie…",
+          "newCategory": "Nouvelle catégorie",
+          "newCategoryPh": "ex. livraison_express",
+          "categoryRule": "Lettres minuscules et _ (2 à 32).",
+          "active": "Appliquer ce mot",
+          "activeHint": "Décoché, le mot est gardé comme suggestion et n'est pas appliqué.",
+          "createdAt": "Ajouté le",
+          "confirmSave": "Confirmer et appliquer",
+          "save": "Enregistrer",
+          "deactivate": "Ne plus appliquer",
+          "nextTraining": "Pris en compte au prochain entraînement."
+        }
+      },
+      "router": {
+        "daysAria": "Période",
+        "days": "{n} jours",
+        "informs": "Qui a répondu, pour information : le routeur ne décide rien à la place d'un modérateur.",
+        "tiles": {
+          "calls": "Appels",
+          "local": "Répondus en local",
+          "localSub": "{n} par les modèles internes",
+          "saved": "Appels externes évités",
+          "savedSub": "{n} appels externes faits",
+          "agreement": "Accord avec l'IA externe",
+          "agreementSub": "{agreed} sur {n} comparés"
+        },
+        "engines": {
+          "local": "Modèle interne",
+          "teacher": "IA externe",
+          "rules": "Règles"
+        },
+        "enginesShort": {
+          "local": "local",
+          "teacher": "externe",
+          "rules": "règles"
+        },
+        "daily": "Appels par jour",
+        "tasks": "Par tâche · {n}",
+        "settingsTitle": "Les réglages derrière",
+        "settings": {
+          "ai_teacher_sample_rate": {
+            "k": "Revérification",
+            "text": "Risque faible : part des réponses locales que l'IA externe vérifie."
+          },
+          "ai_teacher_trust_confidence": {
+            "k": "Confiance demandée",
+            "text": "Risque moyen : confiance locale nécessaire pour répondre seul."
+          },
+          "ai_teacher_trust_agreement": {
+            "k": "Accord demandé",
+            "text": "Risque moyen : accord récent nécessaire avec l'IA externe."
+          },
+          "ai_teacher_trust_min_items": {
+            "k": "Éléments comparés",
+            "text": "… sur au moins ce nombre d'éléments."
+          },
+          "ai_teacher_window_days": {
+            "k": "Fenêtre",
+            "text": "… sur ces derniers jours."
+          },
+          "ai_silver_label_weight": {
+            "k": "Poids des réponses externes",
+            "text": "À l'entraînement, comparé à une décision de modérateur."
+          }
+        },
+        "settingsNote": "Ces réglages se changent dans « Système ».",
+        "riskTitle": "Les niveaux de risque",
+        "risk": {
+          "low": "faible",
+          "medium": "moyen",
+          "high": "élevé"
+        },
+        "riskText": {
+          "low": "Le modèle local répond ; l'IA externe en revérifie une partie.",
+          "medium": "Le modèle local répond seul quand il est sûr et d'accord avec l'IA externe ; sinon l'IA externe répond.",
+          "high": "Jamais le modèle seul : les règles et un modérateur décident."
+        },
+        "since": "Depuis le {at} (heure de Tunis).",
+        "noDays": "Pas de données sur cette période.",
+        "dayAria": "{day} : {n} appels, {local} en local, {teacher} par l'IA externe, {rules} par les règles",
+        "calls": "{n} appels",
+        "agreementDay": "accord {v} sur {n} comparés",
+        "asTable": "Voir en tableau",
+        "day": "Jour",
+        "callsCol": "Appels",
+        "agreementCol": "Accord",
+        "col": {
+          "task": "Tâche",
+          "risk": "Risque",
+          "calls": "Appels",
+          "engines": "Qui a répondu",
+          "teacher": "Appels externes",
+          "saved": "Évités",
+          "agreement": "Accord",
+          "trusted": "Seul ?"
+        },
+        "taskNames": {
+          "claim_type_prefill": "Type proposé pendant le dépôt",
+          "community_suggest": "Communautés proposées",
+          "derja_normalize": "Lecture de la derja",
+          "feed_personalize": "Ordre du fil",
+          "help_answer": "Réponse d'aide",
+          "label_hint": "Rappel « des faits, pas d'étiquettes »",
+          "queue_priority": "Ordre de la file",
+          "similar_question": "Questions semblables",
+          "accusation_flag": "Mots d'accusation signalés",
+          "claim_type_record": "Type enregistré d'une réclamation",
+          "evidence_summary": "Résumé des preuves",
+          "fast_track": "Voie rapide",
+          "outcome": "Issue d'un dossier",
+          "sanction": "Sanction"
+        },
+        "noCalls": "Aucun appel",
+        "trustedYes": "Oui, pour l'instant",
+        "trustedNo": "Non"
+      }
+    }
+  },
+  "ar": {
+    "modAi": {
+      "parts": {
+        "overview": "نظرة عامة",
+        "predictions": "الاقتراحات",
+        "models": "النماذج",
+        "watcher": "المراقبة",
+        "glossary": "المعجم",
+        "router": "الموجِّه"
+      },
+      "common": {
+        "refresh": "تحديث",
+        "copied": "تمّ النسخ",
+        "copyFailed": "لا يمكن النسخ في هذا المتصفّح.",
+        "copyId": "نسخ المعرّف",
+        "adminOnly": "مخصّص للمديرين.",
+        "network": "الخادم لا يستجيب. أعد المحاولة بعد قليل.",
+        "failed": "لم ينجح ذلك. أعد المحاولة.",
+        "retry": "أعد المحاولة",
+        "close": "إغلاق",
+        "cancel": "إلغاء",
+        "more": "عرض المزيد",
+        "loading": "جارٍ التحميل…",
+        "apiCodes": {
+          "not_enough_data": "لا توجد أمثلة كافية لتدريب نسخة جديدة.",
+          "model_not_found": "هذا النموذج غير موجود.",
+          "model_version_not_found": "هذه النسخة غير موجودة.",
+          "invalid_label": "هذه الفئة لا تنتمي إلى النموذج.",
+          "invalid_text": "النص لا يحتوي على كلمات.",
+          "invalid_term": "يجب أن تحتوي الكلمة وصيغتها المعيارية على حروف.",
+          "already_resolved": "تمّت معالجة هذا التنبيه من قبل."
+        }
+      },
+      "keys": {
+        "next": "التالي",
+        "prev": "السابق",
+        "open": "فتح",
+        "close": "إغلاق",
+        "try": "تجربة",
+        "copy": "نسخ المعرّف",
+        "resolve": "تمّت المعالجة",
+        "run": "تشغيل المراقبة",
+        "versions": "النسخ",
+        "examples": "الأمثلة",
+        "search": "بحث",
+        "new": "كلمة جديدة",
+        "confirm": "تأكيد الاقتراح"
+      },
+      "sources": {
+        "internal": "نموذج داخلي",
+        "external": "ذكاء اصطناعي خارجي",
+        "rules": "القواعد"
+      },
+      "targets": {
+        "claim": "شكوى",
+        "evidence": "دليل",
+        "post": "منشور",
+        "comment": "تعليق",
+        "product": "منتج",
+        "user": "حساب",
+        "playground": "تجربة",
+        "assistant_message": "رسالة إلى المساعد"
+      },
+      "tasks": {
+        "claim_type": "نوع الشكوى",
+        "claim_checks": "فحوص الشكوى",
+        "accusation": "كلمات اتّهام أو شتم",
+        "help_intent": "سؤال مساعدة",
+        "community_photo": "صورة في مجتمع",
+        "evidence_read": "قراءة دليل",
+        "summarize_claim": "ملخّص ملف",
+        "translate": "ترجمة",
+        "assistant": "المساعد",
+        "watcher_briefing": "موجز المراقبة",
+        "claim_brief": "ملف مُعَدّ للمشرف",
+        "community_price": "سعر في منشور",
+        "name_masks": "أسماء للإخفاء",
+        "claim_type_prefill": "النوع المقترَح أثناء التقديم",
+        "community_suggest": "مجتمعات مقترَحة",
+        "derja_normalize": "قراءة الدارجة",
+        "feed_personalize": "ترتيب الخلاصة",
+        "help_answer": "إجابة مساعدة",
+        "label_hint": "تذكير «وقائع لا تسميات»",
+        "queue_priority": "ترتيب القائمة",
+        "similar_question": "أسئلة مشابهة",
+        "accusation_flag": "رصد كلمات الاتّهام",
+        "claim_type_record": "النوع المسجَّل للشكوى",
+        "evidence_summary": "ملخّص الأدلة",
+        "fast_track": "المسار السريع",
+        "outcome": "نتيجة الملف",
+        "sanction": "العقوبة"
+      },
+      "metrics": {
+        "macro_f1": "Macro-F1",
+        "accuracy": "الدقّة",
+        "confident_accuracy": "الدقّة عند الثقة",
+        "confident_share": "الإجابات الواثقة",
+        "mean_confidence": "متوسّط الثقة",
+        "holdout": "أمثلة الاختبار",
+        "classes": "الفئات",
+        "samples_seed": "أمثلة البداية",
+        "samples_real": "قرارات المشرفين",
+        "samples_silver": "إجابات الذكاء الاصطناعي الخارجي",
+        "features": "السمات المتعلَّمة",
+        "train_seconds": "مدّة التدريب"
+      },
+      "checks": {
+        "passed": "{n} من {all} ناجحة (من التي أمكن تشغيلها)",
+        "yes": "ناجح",
+        "no": "غير ناجح",
+        "notRun": "لم يُشغَّل",
+        "code": {
+          "target_in_evidence": "المتجر ظاهر في الأدلة",
+          "required_evidence": "الأدلة المطلوبة موجودة",
+          "evidence_not_reused": "أدلة غير مُعاد استعمالها في مكان آخر",
+          "reporter_in_good_standing": "حساب صاحب الشكوى في وضع سليم",
+          "facts_only_wording": "وقائع فقط في النص",
+          "dates_consistent": "تواريخ متناسقة",
+          "amount_in_evidence": "المبلغ ظاهر في الأدلة",
+          "no_edit_signs": "لا أثر لتعديل الصور",
+          "type_confident": "نوع النزاع معروف"
+        }
+      },
+      "models": {
+        "claim_type": {
+          "title": "نوع الشكوى",
+          "text": "يقترح نوع شكوى حرّة انطلاقًا من عنوانها وروايتها، والمشرف يؤكّد. يتعلّم من تصنيفات المشرفين."
+        },
+        "accusation": {
+          "title": "الاتّهامات والشتائم",
+          "text": "يرصد في المنشورات والشكاوى الكلمات التي تتّهم أو تشتم، حتى يصف الناس الوقائع. يتعلّم من قرارات المشرفين على المحتوى."
+        },
+        "help_intent": {
+          "title": "أسئلة المساعدة",
+          "text": "يتعرّف على ما يطلبه الشخص من المساعد (فحص متجر، تقديم شكوى، طعن…) ليعرض عليه المساعدة المناسبة."
+        },
+        "active": "نشِط",
+        "notTrained": "غير مدرَّب",
+        "f1": "Macro-F1",
+        "rowFacts": "{versions, plural, one {نسخة واحدة} other {# نسخ}} · {real} قرارات متعلَّمة · {today} اليوم",
+        "back": "كلّ النماذج",
+        "pick": "اختر نموذجًا.",
+        "activeVersion": "النسخة النشطة",
+        "tiles": {
+          "versions": "النسخ",
+          "real": "قرارات متعلَّمة",
+          "realSub": "تصنيفات قام بها المشرفون",
+          "teacher": "إجابات الذكاء الاصطناعي الخارجي",
+          "teacherSub": "تُستعمل بوزن أقلّ",
+          "today": "إجابات خلال 24 ساعة"
+        },
+        "gold": {
+          "title": "التوافق مع المشرفين (30 يومًا)",
+          "text": "إجابته الأولى مقارنة بالقرار النهائي للمشرف، على {n, plural, one {ملف واحد} other {# ملفات}}."
+        },
+        "teacher": {
+          "title": "التوافق مع الذكاء الاصطناعي الخارجي (30 يومًا)",
+          "trusted": "يمكنه الإجابة وحده",
+          "text": "على {n, plural, one {عنصر واحد مقارَن} other {# عناصر مقارَنة}}.",
+          "weekly": "العناصر المقارَنة في كلّ أسبوع"
+        },
+        "tabsAria": "أجزاء النموذج",
+        "tabs": {
+          "versions": "النسخ",
+          "try": "تجربة",
+          "examples": "الأمثلة المتعلَّمة"
+        },
+        "trainedAt": "دُرِّبت النسخة النشطة في",
+        "adminOnly": "إعادة التدريب وتفعيل نسخة: مخصّص للمديرين.",
+        "retrain": {
+          "button": "إعادة التدريب الآن",
+          "title": "إعادة تدريب «{model}»؟",
+          "text": "تُدرَّب نسخة جديدة فورًا (بضع ثوانٍ) على أمثلة البداية وقرارات المشرفين وإجابات الذكاء الاصطناعي الخارجي. لا تصبح نشطة إلا إذا لم ينخفض Macro-F1 الخاص بها مقارنة بالنسخة النشطة، وإلا تُحفَظ غير نشطة.",
+          "confirm": "إعادة التدريب",
+          "doneActive": "دُرِّبت {tag} وأصبحت نشطة.",
+          "doneKept": "دُرِّبت {tag} وحُفظت غير نشطة.",
+          "doneNone": "لا توجد نسخة جديدة."
+        },
+        "versions": {
+          "activated": "{tag} هي النسخة النشطة.",
+          "activatedText": "تُجيب ابتداءً من التوقّع القادم.",
+          "empty": "لا توجد نسخة مدرَّبة بعد.",
+          "labels": "فئات النموذج · {n}",
+          "confirmTitle": "تفعيل {tag}؟",
+          "confirmText": "ستُجيب {tag} مكان {current} ابتداءً من التوقّع القادم. الاقتراحات السابقة لا تتغيّر. يمكن إعادة تفعيل نسخة أخرى في أيّ وقت.",
+          "confirm": "تفعيل",
+          "active": "نشطة",
+          "inactive": "غير نشطة",
+          "delta": "{d} نقطة مقارنة بـ v{v}",
+          "samples": "{n, plural, one {مثال واحد} other {# أمثلة}}",
+          "seconds": "{n} ثانية",
+          "trainedAt": "دُرِّبت في",
+          "trainedBy": "بواسطة",
+          "staffAccount": "الحساب الذي أطلقها",
+          "automatic": "تلقائيًا (تدريب ليلي أو أوّل استعمال)",
+          "algo": "الطريقة",
+          "notes": "ملاحظة",
+          "skipped": "فئات مستبعدة",
+          "id": "المعرّف",
+          "activate": "تفعيل {tag}",
+          "adminOnly": "مخصّص للمديرين.",
+          "perClass": "حسب الفئة، على أمثلة الاختبار (الأضعف أوّلًا)",
+          "class": "الفئة",
+          "samplesCol": "أمثلة (اختبار)",
+          "precision": "الضبط",
+          "recall": "الاستدعاء"
+        },
+        "try": {
+          "text": "نصّ كما يكتبه الناس",
+          "placeholder": "مثال: Commandit robe taille M, jatni taille S w ma jawbounich.",
+          "version": "النسخة",
+          "activeOption": "النسخة النشطة ({tag})",
+          "activeShort": "نشطة",
+          "dryRun": "تجربة دون حفظ",
+          "direction": "اتّجاه الشكوى",
+          "role": "من يقدّم الشكوى",
+          "any": "غير محدَّد",
+          "run": "تجربة",
+          "informs": "ما يقترحه النموذج مع درجة ثقته: معلومة، لا قرار.",
+          "latency": "{n} م.ث",
+          "scores": "كلّ الفئات",
+          "words": "الكلمات المؤثّرة",
+          "logged": "حُفظت الإجابة في الاقتراحات",
+          "seeLog": "عرضها",
+          "notLogged": "تجربة دون حفظ لنسخة أخرى: لا يُحفَظ شيء.",
+          "noAnswer": "لم يُجب النموذج (لا توجد نسخة مدرَّبة؟).",
+          "normalized": "النصّ كما يقرؤه النموذج",
+          "usedVersion": "النسخة المستعمَلة: v{v}",
+          "noVersion": "لم تُستعمَل أيّ نسخة.",
+          "teach": "تعليم النموذج",
+          "teachButton": "إضافة كمثال",
+          "teachNote": "اختر الفئة الصحيحة: يُحسب المثال قرارَ مشرف في التدريب القادم.",
+          "taught": "أُضيف مثال: {label}",
+          "taughtText": "يُستعمَل ابتداءً من التدريب القادم.",
+          "directions": {
+            "buyer_to_seller": "مشترٍ ← متجر",
+            "seller_to_buyer": "متجر ← مشترٍ",
+            "to_delivery": "بخصوص توصيل"
+          },
+          "roles": {
+            "buyer": "مشترٍ",
+            "store": "متجر"
+          }
+        },
+        "examples": {
+          "label": "الفئة الصحيحة",
+          "pickLabel": "اختر فئة…",
+          "added": "أُضيف مثال: {label}",
+          "addedText": "يُستعمَل ابتداءً من التدريب القادم.",
+          "addTitle": "تعليم مثال",
+          "text": "النصّ",
+          "placeholder": "نصّ حقيقي أو نموذجي، دون أرقام هاتف.",
+          "add": "إضافة المثال",
+          "note": "يُحسب قرارَ مشرف.",
+          "listTitle": "أمثلة علّمها الفريق",
+          "empty": "لم يُضَف أيّ مثال لهذا النموذج.",
+          "by": "أضافه"
+        }
+      },
+      "overview": {
+        "heroAlerts": "{n, plural, one {تنبيه واحد من المراقبة يحتاج انتباهك} other {# تنبيهات من المراقبة تحتاج انتباهك}}",
+        "heroCalm": "لا شيء يحتاج الانتباه حاليًا",
+        "heroSub": "الذكاء الاصطناعي يقترح وينبّه مع الأدلة التي يستشهد بها، والمشرف يقرّر.",
+        "aiState": "الذكاء الاصطناعي",
+        "aiOn": "يعمل",
+        "aiOff": "متوقّف",
+        "at": "موجز الساعة {at}",
+        "tiles": {
+          "waiting": "شكاوى في الانتظار",
+          "waitingSub": "أقدمها منذ {h} ساعة",
+          "none": "لا شيء في الانتظار",
+          "final": "قيد المراجعة النهائية",
+          "finalSub": "نشرها الذكاء الاصطناعي، بوزن 0",
+          "reports": "تبليغات مفتوحة",
+          "reportsSub": "منها {n} من الذكاء الاصطناعي",
+          "day": "قُدِّمت خلال 24 ساعة",
+          "daySub": "{fast} عبر الذكاء الاصطناعي · {posts} منشورات · {comments} تعليقات"
+        },
+        "brief": {
+          "title": "الموجز",
+          "engineExternal": "كتبه الذكاء الاصطناعي الخارجي",
+          "engineRules": "حسبته القواعد",
+          "aiText": "الذكاء الاصطناعي: نصّ المزوّد، يُراجَع مع الأرقام",
+          "first": "يُنظَر فيه أوّلًا:",
+          "openAlert": "فتح التنبيه",
+          "alerts": "{n, plural, one {تنبيه واحد يحتاج} other {# تنبيهات تحتاج}} الانتباه: {kinds}.",
+          "waiting": "{n, plural, one {شكوى واحدة تنتظر} other {# شكاوى تنتظر}} المراجعة.",
+          "waitingOld": "{n, plural, one {شكوى واحدة تنتظر} other {# شكاوى تنتظر}} المراجعة، أقدمها منذ {h} ساعة.",
+          "finalReview": "{n, plural, one {شكوى واحدة نشرها الذكاء الاصطناعي تنتظر} other {# شكاوى نشرها الذكاء الاصطناعي تنتظر}} المراجعة النهائية.",
+          "reports": "{n, plural, one {تبليغ محتوى واحد مفتوح} other {# تبليغات محتوى مفتوحة}}، منها {ai} من الذكاء الاصطناعي.",
+          "calm": "لا شيء يحتاج الانتباه حاليًا.",
+          "see": "عرض"
+        },
+        "predictions": {
+          "title": "إجابات الذكاء الاصطناعي خلال 24 ساعة · {n}",
+          "empty": "لا إجابة خلال آخر 24 ساعة.",
+          "task": "المهمّة",
+          "source": "المصدر",
+          "count": "العدد",
+          "confidence": "متوسّط الثقة",
+          "latency": "متوسّط الوقت",
+          "ms": "{n} م.ث"
+        },
+        "providers": {
+          "title": "المزوّدون الخارجيون",
+          "router": "الموجِّه",
+          "none": "لا تفاصيل عن المزوّدين.",
+          "externalOn": "الاتصالات الخارجية مسموحة",
+          "externalOff": "الاتصالات الخارجية متوقّفة",
+          "available": "واحد على الأقلّ متاح",
+          "unavailable": "لا أحد متاح",
+          "notConfigured": "غير مُهيّأ",
+          "cooling": "في استراحة",
+          "callsOf": "{n} / {max} اتصالات اليوم",
+          "calls": "{n} اتصالات اليوم",
+          "errors": "{n, plural, one {خطأ واحد} other {# أخطاء}}",
+          "cacheRate": "إجابات مأخوذة من الذاكرة المؤقّتة",
+          "cacheEntries": "إجابات في الذاكرة المؤقّتة",
+          "cacheHits": "مرّات استُعملت فيها الذاكرة المؤقّتة"
+        },
+        "glossary": {
+          "title": "معجم الدارجة",
+          "terms": "كلمات",
+          "active": "مطبَّقة",
+          "suggested": "للتأكيد",
+          "seed": "{n} كلمة من القائمة الأولى."
+        },
+        "feedback": {
+          "title": "الملاحظات خلال 7 أيام",
+          "empty": "لا ملاحظات هذا الأسبوع."
+        },
+        "signals": {
+          "training_example": "أمثلة علّمها الفريق",
+          "teacher_label": "إجابات الذكاء الاصطناعي الخارجي المحفوظة",
+          "ai_route": "اختيارات الموجِّه",
+          "assistant_helpful": "إجابات المساعد التي اعتُبرت مفيدة",
+          "assistant_unhelpful": "إجابات المساعد التي اعتُبرت غير مفيدة",
+          "not_interested": "«غير مهتمّ» في الخلاصة",
+          "not_interested_undo": "إلغاء «غير مهتمّ»"
+        },
+        "fastTrack": {
+          "title": "المسار السريع للذكاء الاصطناعي",
+          "claims": "الشكاوى",
+          "rule": "عندما تنجح كلّ الفحوص، يمكن للذكاء الاصطناعي نشر شكوى بحالة «قيد المراجعة النهائية» (بوزن 0). لا يحجب ولا يُخفي ولا يحكم أبدًا: المشرف يؤكّد أو يسحب.",
+          "analyzed": "حُلِّلت",
+          "fast_tracked": "نشرها الذكاء الاصطناعي",
+          "awaiting_final_review": "تنتظر المراجعة النهائية",
+          "confirmed": "أكّدها مشرف",
+          "pulled_back": "سحبها مشرف",
+          "fast_tracked_7d": "نُشرت خلال 7 أيام",
+          "avg": "متوسّط الثقة",
+          "threshold": "العتبة"
+        },
+        "models": {
+          "title": "النماذج الداخلية",
+          "active": "نشِط",
+          "notTrained": "غير مدرَّب",
+          "f1": "Macro-F1",
+          "today": "{n} اليوم"
+        }
+      },
+      "predictions": {
+        "targetPh": "معرّف شكوى أو دليل أو منشور…",
+        "targetAria": "البحث عن الاقتراحات حول هدف بمعرّفه",
+        "find": "بحث",
+        "badId": "هذا ليس معرّفًا كاملًا.",
+        "count24h": "أرقام المرشّحات تعدّ آخر 24 ساعة.",
+        "listAria": "اقتراحات الذكاء الاصطناعي",
+        "empty": "لا اقتراح لهذه المرشّحات.",
+        "tasksAria": "التصفية حسب المهمّة",
+        "allTasks": "كلّ المهامّ",
+        "sourcesAria": "التصفية حسب المصدر والهدف",
+        "targetChip": "الهدف {id}…",
+        "back": "كلّ الاقتراحات",
+        "notInList": "هذا الاقتراح ليس في القائمة المحمَّلة: غيّر المرشّحات أو حمّل المزيد.",
+        "pick": "اختر اقتراحًا من القائمة.",
+        "latency": "{n} م.ث",
+        "informs": "الذكاء الاصطناعي يُعلِم ويستشهد بأدلّته، ولا يقرّر. المشرف يقرأ الأدلة ويقرّر.",
+        "answer": "ما يقترحه الذكاء الاصطناعي",
+        "noLabel": "لا فئة: انظر الوقائع أدناه",
+        "confidence": "الثقة",
+        "scores": "كلّ الفئات",
+        "words": "الكلمات المؤثّرة",
+        "read": "النصّ المقروء (البداية، الأرقام مخفيّة)",
+        "readNote": "لا تُحفَظ إلا بداية النصّ، والواجهة البرمجية تُخفي الأرقام.",
+        "checks": "الفحوص الآلية",
+        "type": "النوع المقترَح",
+        "typeNote": "اقتراح: المشرف يصنّف الشكوى.",
+        "evidence": "الأدلة المستشهَد بها · {n}",
+        "evidenceOpen": "فتح الدليل",
+        "noEvidence": "هذه الإجابة لا تستشهد بأيّ دليل.",
+        "target": "بخصوص",
+        "targetOpen": "فتح",
+        "targetAll": "كلّ ما قاله الذكاء الاصطناعي عن هذا الهدف",
+        "noTarget": "لا هدف مسجَّل.",
+        "rest": "بقيّة وقائع الإجابة",
+        "raw": "الإجابة الخام (JSON كما تعطيها الواجهة البرمجية)",
+        "try": "تجربة هذا النصّ في النموذج",
+        "checksShort": "{n} من {all} فحوص ناجحة",
+        "citesShort": "{n, plural, one {دليل واحد مستشهَد به} other {# أدلة مستشهَد بها}}"
+      },
+      "watcher": {
+        "ran": "شُغِّلت المراقبة: {raised} أُثيرت، {updated} حُدِّثت، {resolved} أُغلقت تلقائيًا.",
+        "ranText": "{n, plural, one {ملاحظة واحدة} other {# ملاحظات}} في هذا المرور.",
+        "listAria": "تنبيهات المراقبة",
+        "empty": {
+          "open": "لا تنبيه مفتوح",
+          "resolved": "لا تنبيه معالَج",
+          "all": "لا تنبيه"
+        },
+        "emptyText": "تمرّ المراقبة كلّ ساعة، أو الآن عبر «تشغيل المراقبة».",
+        "statusAria": "التصفية حسب الحالة",
+        "status": {
+          "open": "مفتوحة",
+          "resolved": "معالَجة",
+          "all": "الكلّ"
+        },
+        "run": "تشغيل المراقبة",
+        "kindsAria": "التصفية حسب نوع التنبيه",
+        "allKinds": "كلّ الأنواع",
+        "back": "كلّ التنبيهات",
+        "notInList": "هذا التنبيه ليس في القائمة المحمَّلة.",
+        "pick": "اختر تنبيهًا من القائمة.",
+        "resolved": "عولج التنبيه: {kind}",
+        "resolvedText": "تبقى الملاحظة في سجلّه.",
+        "waitingShort": "{n} في الانتظار",
+        "jobsShort": "{n} مهامّ خلفية",
+        "accountsShort": "{n} حسابات",
+        "severity": {
+          "attention": "انتباه",
+          "info": "معلومة"
+        },
+        "auto": "أُغلق تلقائيًا",
+        "done": "معالَج",
+        "ageOver": "ينتظر منذ أكثر من {h} ساعة",
+        "factsOnly": "وقائع ومعرّفات رصدتها المراقبة، لا حكم على أحد أبدًا: انظر، تصرّف حيث يلزم، ثم دوّن ما تمّ.",
+        "numbers": "ما عدّته المراقبة",
+        "detail": {
+          "target": "الهدف",
+          "carrier": "شركة التوصيل",
+          "claims_24h": "شكاوى خلال 24 ساعة",
+          "baseline_per_day": "المعدّل اليومي قبلها",
+          "baseline_days": "أيام المقارنة",
+          "accounts": "الحسابات",
+          "votes": "الأصوات",
+          "reactions_uncounted": "تفاعلات لم تعد تُحتسب",
+          "targets_recounted": "محتويات أُعيد عدّها",
+          "days": "الأيام المرصودة",
+          "new_accounts": "حسابات حديثة",
+          "account_days": "أقصى عمر للحسابات (أيام)",
+          "window_hours": "النافذة (ساعات)",
+          "claim_ids": "الشكاوى",
+          "jobs": "المهامّ الخلفية",
+          "by_type": "حسب نوع المهمّة",
+          "oldest_minutes": "الأقدم (دقائق)",
+          "waiting": "في الانتظار",
+          "over_hours": "منذ أكثر من (ساعات)",
+          "oldest_hours": "الأقدم (ساعات)",
+          "last_seen": "آخر رصد",
+          "resolution_note": "ملاحظة",
+          "auto_resolved": "أُغلق تلقائيًا"
+        },
+        "subject": "الموضوع",
+        "subjects": {
+          "cluster": "هدف (أرقام وصفحات مترابطة)",
+          "carrier": "شركة توصيل",
+          "user": "حساب",
+          "store": "متجر"
+        },
+        "claims": "الشكاوى المعنيّة · {n}",
+        "openClaim": "فتح الشكوى",
+        "accounts": "الحسابات المعنيّة · {n}",
+        "openAccount": "فتح الحساب",
+        "accountsNote": "أصواتها على هذا المحتوى لم تعد تُحتسب أصلًا، وعليك أن ترى إن كان يلزم شيء آخر.",
+        "history": "السجلّ",
+        "raised": "أُثير في",
+        "lastSeen": "آخر رصد في",
+        "autoAt": "أُغلق تلقائيًا في",
+        "doneAt": "عولج في",
+        "by": "بواسطة هذا الحساب",
+        "resolve": "وضع علامة «تمّت المعالجة»",
+        "alreadyDone": "هذا التنبيه مغلق.",
+        "goSection": "الذهاب إلى «{section}»",
+        "resolveTitle": "وضع علامة «تمّت المعالجة» على «{kind}»؟",
+        "resolveText": "اكتب ما تمّ فعله: تبقى الملاحظة في سجلّ التنبيه، ولا تُثار نفس الملاحظة مجدّدًا خلال مدّة التوقّف.",
+        "resolveConfirm": "تمّت المعالجة",
+        "readyReasons": "الانطلاق من سبب جاهز",
+        "noteLabel": "ما تمّ فعله",
+        "notePh": "الوقائع التي فُحصت وما تمّ فعله.",
+        "noteMin": "{n} أحرف على الأقلّ.",
+        "reasons": {
+          "checkedShort": "فُحص، لا شيء يُفعل",
+          "checked": "فُحص: الأرقام تفسّرها الحركة العادية، لا شيء يُفعل.",
+          "claims_reviewedShort": "رُوجعت الشكاوى",
+          "claims_reviewed": "رُوجعت الشكاوى المعنيّة واحدة واحدة في قائمة الشكاوى.",
+          "accounts_checkedShort": "نُظر في الحسابات",
+          "accounts_checked": "نُظر في الحسابات المعنيّة، واتُّخذت الإجراءات المفيدة من صفحاتها.",
+          "jobs_restartedShort": "أُعيد تشغيل المهامّ",
+          "jobs_restarted": "أُعيد تشغيل العامل، والمهامّ الخلفية تعمل من جديد.",
+          "expectedShort": "متوقَّع (عرض، اختبار)",
+          "expected": "حركة متوقَّعة (عرض توضيحي أو اختبار)، دون متابعة."
+        },
+        "kinds": {
+          "claim_spike": {
+            "title": "ارتفاع في الشكاوى",
+            "fact": "{claims} شكاوى خلال 24 ساعة على {target}، مقابل {base} يوميًا في المتوسّط خلال الأيام الـ{days} السابقة."
+          },
+          "sybil_filing": {
+            "title": "حسابات حديثة على نفس الهدف",
+            "fact": "{accounts} حسابات عمرها أقلّ من {days} يومًا قدّمت شكاوى على نفس الهدف خلال {hours} ساعة."
+          },
+          "vote_ring": {
+            "title": "أصوات مركَّزة",
+            "fact": "{accounts} حسابات تصوّت تقريبًا لنفس الكاتب فقط ({votes} صوتًا خلال {days} يومًا): {uncounted} من تفاعلاتها لم تعد تُحتسب."
+          },
+          "claims_backlog": {
+            "title": "شكاوى في الانتظار",
+            "fact": "{waiting} شكاوى تنتظر منذ أكثر من {hours} ساعة، أقدمها منذ {oldest} ساعة."
+          },
+          "final_review_backlog": {
+            "title": "مراجعات نهائية في الانتظار",
+            "fact": "{waiting} شكاوى نشرها الذكاء الاصطناعي تنتظر المراجعة النهائية منذ أكثر من {hours} ساعة، أقدمها منذ {oldest} ساعة."
+          },
+          "content_backlog": {
+            "title": "تبليغات محتوى في الانتظار",
+            "fact": "{waiting} تبليغات محتوى تنتظر منذ أكثر من {hours} ساعة، أقدمها منذ {oldest} ساعة."
+          },
+          "outbox_failing": {
+            "title": "مهامّ خلفية فاشلة",
+            "fact": "{jobs} مهامّ خلفية فشلت بعد كلّ محاولاتها."
+          },
+          "outbox_stuck": {
+            "title": "مهامّ خلفية عالقة",
+            "fact": "{jobs} مهامّ خلفية لم تنطلق، أقدمها منذ {minutes} دقيقة: هل العامل يشتغل؟"
+          }
+        }
+      },
+      "glossary": {
+        "confirmed": "«{term}» ← {normalized}: مطبَّقة.",
+        "searchPh": "ابحث عن كلمة أو صيغتها المعيارية أو معناها",
+        "searchAria": "البحث في المعجم",
+        "searchNote": "ترتيب أبجدي. تقرأ النماذج هذه الكلمات ابتداءً من تدريبها القادم.",
+        "listAria": "كلمات المعجم",
+        "empty": "لا كلمة لهذه المرشّحات.",
+        "statesAria": "التصفية حسب الحالة",
+        "states": {
+          "all": "الكلّ",
+          "active": "مطبَّقة",
+          "suggested": "اقتراحات للتأكيد"
+        },
+        "new": "إضافة كلمة",
+        "categoriesAria": "التصفية حسب الصنف",
+        "allCategories": "كلّ الأصناف",
+        "back": "كلّ الكلمات",
+        "notInList": "«{term}» ليست في القائمة المعروضة.",
+        "findIt": "البحث عنها",
+        "suggestion": "اقتراح",
+        "byStaff": "أضافها الفريق",
+        "confirm": "تأكيد",
+        "categories": {
+          "none": "دون صنف",
+          "payment": "الدفع",
+          "delivery": "التوصيل",
+          "order": "الطلب",
+          "product": "المنتج",
+          "platform": "المنصّة",
+          "communication": "المراسلات",
+          "status": "الحالة",
+          "time": "الوقت",
+          "evidence": "الأدلة",
+          "people": "الأشخاص",
+          "warning": "تحذير",
+          "label": "تسميات يُتجنَّب استعمالها",
+          "insult": "شتائم"
+        },
+        "form": {
+          "savedActive": "«{term}» ← {normalized}: مطبَّقة.",
+          "savedSuggestion": "حُفظت «{term}» كاقتراح، غير مطبَّقة.",
+          "applied": "مطبَّقة",
+          "suggestion": "اقتراح غير مطبَّق",
+          "newChip": "كلمة جديدة",
+          "addedByStaff": "أضافها هذا الحساب",
+          "starter": "القائمة الأولى",
+          "newTitle": "إضافة كلمة",
+          "text": "كلمة كما يكتبها الناس (دارجة، عربيزي، فرنسية) والكلمة المعيارية التي يجب أن يقرأها الذكاء الاصطناعي.",
+          "term": "كما يكتبها الناس",
+          "termPh": "3arboun",
+          "termLocked": "الكلمة هي المفتاح: لكتابتها بشكل آخر، أضف كلمة جديدة.",
+          "termHint": "إن كانت الكلمة موجودة، تُحدَّث.",
+          "normalized": "الكلمة المعيارية",
+          "normalizedPh": "avance",
+          "normalizedHint": "ما تقرؤه النماذج مكانها.",
+          "meaning": "المعنى",
+          "meaningPh": "عربون يُدفع قبل التوصيل",
+          "category": "الصنف",
+          "otherCategory": "صنف آخر…",
+          "newCategory": "صنف جديد",
+          "newCategoryPh": "مثال: livraison_express",
+          "categoryRule": "حروف لاتينية صغيرة و _ (من 2 إلى 32).",
+          "active": "تطبيق هذه الكلمة",
+          "activeHint": "إن لم تُحدَّد، تُحفَظ الكلمة كاقتراح ولا تُطبَّق.",
+          "createdAt": "أُضيفت في",
+          "confirmSave": "تأكيد وتطبيق",
+          "save": "حفظ",
+          "deactivate": "إيقاف التطبيق",
+          "nextTraining": "تؤخذ بعين الاعتبار في التدريب القادم."
+        }
+      },
+      "router": {
+        "daysAria": "الفترة",
+        "days": "{n} يومًا",
+        "informs": "من أجاب، للعلم فقط: الموجِّه لا يقرّر شيئًا مكان المشرف.",
+        "tiles": {
+          "calls": "الاتصالات",
+          "local": "أُجيبت محلّيًا",
+          "localSub": "{n} عبر النماذج الداخلية",
+          "saved": "اتصالات خارجية تمّ تجنّبها",
+          "savedSub": "{n} اتصالات خارجية أُجريت",
+          "agreement": "التوافق مع الذكاء الاصطناعي الخارجي",
+          "agreementSub": "{agreed} من {n} مقارَنة"
+        },
+        "engines": {
+          "local": "نموذج داخلي",
+          "teacher": "ذكاء اصطناعي خارجي",
+          "rules": "القواعد"
+        },
+        "enginesShort": {
+          "local": "محلّي",
+          "teacher": "خارجي",
+          "rules": "قواعد"
+        },
+        "daily": "الاتصالات يوميًا",
+        "tasks": "حسب المهمّة · {n}",
+        "settingsTitle": "الإعدادات خلف ذلك",
+        "settings": {
+          "ai_teacher_sample_rate": {
+            "k": "إعادة الفحص",
+            "text": "خطر منخفض: نسبة الإجابات المحلّية التي يعيد الذكاء الاصطناعي الخارجي فحصها."
+          },
+          "ai_teacher_trust_confidence": {
+            "k": "الثقة المطلوبة",
+            "text": "خطر متوسّط: الثقة المحلّية اللازمة للإجابة دون مساعدة."
+          },
+          "ai_teacher_trust_agreement": {
+            "k": "التوافق المطلوب",
+            "text": "خطر متوسّط: توافق حديث لازم مع الذكاء الاصطناعي الخارجي."
+          },
+          "ai_teacher_trust_min_items": {
+            "k": "العناصر المقارَنة",
+            "text": "… على هذا العدد من العناصر على الأقلّ."
+          },
+          "ai_teacher_window_days": {
+            "k": "النافذة",
+            "text": "… خلال هذه الأيام الأخيرة."
+          },
+          "ai_silver_label_weight": {
+            "k": "وزن الإجابات الخارجية",
+            "text": "في التدريب، مقارنة بقرار مشرف."
+          }
+        },
+        "settingsNote": "تُغيَّر هذه الإعدادات في «النظام».",
+        "riskTitle": "مستويات الخطر",
+        "risk": {
+          "low": "منخفض",
+          "medium": "متوسّط",
+          "high": "مرتفع"
+        },
+        "riskText": {
+          "low": "النموذج المحلّي يُجيب، والذكاء الاصطناعي الخارجي يعيد فحص جزء منها.",
+          "medium": "النموذج المحلّي يُجيب وحده عندما يكون واثقًا ومتوافقًا مع الذكاء الاصطناعي الخارجي، وإلا يُجيب الذكاء الاصطناعي الخارجي.",
+          "high": "لا يُجيب النموذج وحده أبدًا: القواعد والمشرف يقرّرون."
+        },
+        "since": "منذ {at} (توقيت تونس).",
+        "noDays": "لا بيانات في هذه الفترة.",
+        "dayAria": "{day}: {n} اتصالات، {local} محلّيًا، {teacher} عبر الذكاء الاصطناعي الخارجي، {rules} عبر القواعد",
+        "calls": "{n} اتصالات",
+        "agreementDay": "توافق {v} على {n} مقارَنة",
+        "asTable": "عرض كجدول",
+        "day": "اليوم",
+        "callsCol": "الاتصالات",
+        "agreementCol": "التوافق",
+        "col": {
+          "task": "المهمّة",
+          "risk": "الخطر",
+          "calls": "الاتصالات",
+          "engines": "من أجاب",
+          "teacher": "اتصالات خارجية",
+          "saved": "تمّ تجنّبها",
+          "agreement": "التوافق",
+          "trusted": "وحده؟"
+        },
+        "taskNames": {
+          "claim_type_prefill": "النوع المقترَح أثناء التقديم",
+          "community_suggest": "مجتمعات مقترَحة",
+          "derja_normalize": "قراءة الدارجة",
+          "feed_personalize": "ترتيب الخلاصة",
+          "help_answer": "إجابة مساعدة",
+          "label_hint": "تذكير «وقائع لا تسميات»",
+          "queue_priority": "ترتيب القائمة",
+          "similar_question": "أسئلة مشابهة",
+          "accusation_flag": "رصد كلمات الاتّهام",
+          "claim_type_record": "النوع المسجَّل للشكوى",
+          "evidence_summary": "ملخّص الأدلة",
+          "fast_track": "المسار السريع",
+          "outcome": "نتيجة الملف",
+          "sanction": "العقوبة"
+        },
+        "noCalls": "لا اتصال",
+        "trustedYes": "نعم، حاليًا",
+        "trustedNo": "لا"
+      }
+    }
+  },
+  "en": {
+    "modAi": {
+      "parts": {
+        "overview": "Overview",
+        "predictions": "Proposals",
+        "models": "Models",
+        "watcher": "Watcher",
+        "glossary": "Glossary",
+        "router": "Router"
+      },
+      "common": {
+        "refresh": "Refresh",
+        "copied": "Copied",
+        "copyFailed": "This browser cannot copy.",
+        "copyId": "Copy the id",
+        "adminOnly": "Admins only.",
+        "network": "The server does not answer. Try again in a moment.",
+        "failed": "That did not work. Try again.",
+        "retry": "Try again",
+        "close": "Close",
+        "cancel": "Cancel",
+        "more": "See more",
+        "loading": "Loading…",
+        "apiCodes": {
+          "not_enough_data": "Not enough examples to train a new version.",
+          "model_not_found": "This model does not exist.",
+          "model_version_not_found": "This version does not exist.",
+          "invalid_label": "This class does not belong to the model.",
+          "invalid_text": "The text has no words.",
+          "invalid_term": "The word and its canonical form need letters.",
+          "already_resolved": "This alert was already handled."
+        }
+      },
+      "keys": {
+        "next": "next",
+        "prev": "previous",
+        "open": "open",
+        "close": "close",
+        "try": "try",
+        "copy": "copy id",
+        "resolve": "handled",
+        "run": "run the watcher",
+        "versions": "versions",
+        "examples": "examples",
+        "search": "search",
+        "new": "new word",
+        "confirm": "confirm the suggestion"
+      },
+      "sources": {
+        "internal": "Internal model",
+        "external": "External AI",
+        "rules": "Rules"
+      },
+      "targets": {
+        "claim": "Claim",
+        "evidence": "Evidence",
+        "post": "Post",
+        "comment": "Comment",
+        "product": "Product",
+        "user": "Account",
+        "playground": "Try-out",
+        "assistant_message": "Message to the assistant"
+      },
+      "tasks": {
+        "claim_type": "Claim type",
+        "claim_checks": "Claim checks",
+        "accusation": "Accusing or insulting words",
+        "help_intent": "Help question",
+        "community_photo": "Community photo",
+        "evidence_read": "Evidence reading",
+        "summarize_claim": "Case summary",
+        "translate": "Translation",
+        "assistant": "Assistant",
+        "watcher_briefing": "Watcher briefing",
+        "claim_brief": "Case brief for the moderator",
+        "community_price": "Price in a post",
+        "name_masks": "Names to mask",
+        "claim_type_prefill": "Type proposed while filing",
+        "community_suggest": "Suggested communities",
+        "derja_normalize": "Reading Derja",
+        "feed_personalize": "Feed order",
+        "help_answer": "Help answer",
+        "label_hint": "\"Facts, not labels\" reminder",
+        "queue_priority": "Queue order",
+        "similar_question": "Similar questions",
+        "accusation_flag": "Accusing words flagged",
+        "claim_type_record": "Recorded claim type",
+        "evidence_summary": "Evidence summary",
+        "fast_track": "Fast track",
+        "outcome": "Case outcome",
+        "sanction": "Sanction"
+      },
+      "metrics": {
+        "macro_f1": "Macro-F1",
+        "accuracy": "Accuracy",
+        "confident_accuracy": "Accuracy when sure",
+        "confident_share": "Sure answers",
+        "mean_confidence": "Mean confidence",
+        "holdout": "Test examples",
+        "classes": "Classes",
+        "samples_seed": "Starter examples",
+        "samples_real": "Moderator decisions",
+        "samples_silver": "External AI answers",
+        "features": "Learned features",
+        "train_seconds": "Training time"
+      },
+      "checks": {
+        "passed": "{n} of {all} passed (of those that could run)",
+        "yes": "passed",
+        "no": "not passed",
+        "notRun": "not run",
+        "code": {
+          "target_in_evidence": "Store visible in the evidence",
+          "required_evidence": "Required evidence present",
+          "evidence_not_reused": "Evidence not reused elsewhere",
+          "reporter_in_good_standing": "Author's account in good standing",
+          "facts_only_wording": "Facts only in the text",
+          "dates_consistent": "Dates consistent",
+          "amount_in_evidence": "Amount visible in the evidence",
+          "no_edit_signs": "No sign of editing",
+          "type_confident": "Dispute type recognised"
+        }
+      },
+      "models": {
+        "claim_type": {
+          "title": "Claim type",
+          "text": "Suggests the type of a free-form claim from its title and story; the moderator confirms. Learns from moderators' classifications."
+        },
+        "accusation": {
+          "title": "Accusations and insults",
+          "text": "Spots accusing or insulting words in posts and claims so people describe facts instead. Learns from moderators' content decisions."
+        },
+        "help_intent": {
+          "title": "Help questions",
+          "text": "Recognises what a person asks the assistant (check a store, file, appeal…) to show the right help."
+        },
+        "active": "Active",
+        "notTrained": "Not trained",
+        "f1": "Macro-F1",
+        "rowFacts": "{versions, plural, one {# version} other {# versions}} · {real} learned decisions · {today} today",
+        "back": "All models",
+        "pick": "Pick a model.",
+        "activeVersion": "Active version",
+        "tiles": {
+          "versions": "Versions",
+          "real": "Learned decisions",
+          "realSub": "Classifications made by moderators",
+          "teacher": "External AI answers",
+          "teacherSub": "Used with a lower weight",
+          "today": "Answers in 24 h"
+        },
+        "gold": {
+          "title": "Agreement with moderators (30 d)",
+          "text": "Its first answer against a moderator's final decision, on {n, plural, one {# case} other {# cases}}."
+        },
+        "teacher": {
+          "title": "Agreement with the external AI (30 d)",
+          "trusted": "May answer alone",
+          "text": "On {n, plural, one {# compared item} other {# compared items}}.",
+          "weekly": "Compared items per week"
+        },
+        "tabsAria": "Parts of the model",
+        "tabs": {
+          "versions": "Versions",
+          "try": "Try",
+          "examples": "Learned examples"
+        },
+        "trainedAt": "Active version trained on",
+        "adminOnly": "Retraining and activating a version: admins only.",
+        "retrain": {
+          "button": "Retrain now",
+          "title": "Retrain \"{model}\"?",
+          "text": "A new version is trained right away (a few seconds) on the starter examples, the moderators' decisions and the external AI's answers. It becomes active only if its macro-F1 does not drop against the active version; otherwise it is kept, inactive.",
+          "confirm": "Retrain",
+          "doneActive": "{tag} trained and active.",
+          "doneKept": "{tag} trained, kept inactive.",
+          "doneNone": "No new version."
+        },
+        "versions": {
+          "activated": "{tag} is the active version.",
+          "activatedText": "It answers from the next prediction.",
+          "empty": "No trained version yet.",
+          "labels": "The model's classes · {n}",
+          "confirmTitle": "Activate {tag}?",
+          "confirmText": "{tag} will answer instead of {current} from the next prediction. Proposals already made do not change. Another version can be activated again at any time.",
+          "confirm": "Activate",
+          "active": "Active",
+          "inactive": "Inactive",
+          "delta": "{d} pt vs v{v}",
+          "samples": "{n, plural, one {# example} other {# examples}}",
+          "seconds": "{n} s",
+          "trainedAt": "Trained on",
+          "trainedBy": "By",
+          "staffAccount": "The account that started it",
+          "automatic": "Automatic (nightly training or first use)",
+          "algo": "Method",
+          "notes": "Note",
+          "skipped": "Skipped classes",
+          "id": "Id",
+          "activate": "Activate {tag}",
+          "adminOnly": "Admins only.",
+          "perClass": "Per class, on the test examples (weakest first)",
+          "class": "Class",
+          "samplesCol": "Examples (test)",
+          "precision": "Precision",
+          "recall": "Recall"
+        },
+        "try": {
+          "text": "A text as people write it",
+          "placeholder": "E.g.: Commandit robe taille M, jatni taille S w ma jawbounich.",
+          "version": "Version",
+          "activeOption": "Active version ({tag})",
+          "activeShort": "active",
+          "dryRun": "dry run",
+          "direction": "Claim direction",
+          "role": "Who files",
+          "any": "Not given",
+          "run": "Try",
+          "informs": "What the model proposes, with its confidence: information, not a decision.",
+          "latency": "{n} ms",
+          "scores": "Every class",
+          "words": "Words that weighed",
+          "logged": "Answer saved in the proposals",
+          "seeLog": "See it",
+          "notLogged": "Dry run of another version: nothing is saved.",
+          "noAnswer": "The model did not answer (no trained version?).",
+          "normalized": "The text as the model reads it",
+          "usedVersion": "Version used: v{v}",
+          "noVersion": "No version used.",
+          "teach": "Teach the model",
+          "teachButton": "Add as an example",
+          "teachNote": "Pick the right class: the example counts as a moderator decision at the next training.",
+          "taught": "Example added: {label}",
+          "taughtText": "Used from the next training.",
+          "directions": {
+            "buyer_to_seller": "Buyer → store",
+            "seller_to_buyer": "Store → buyer",
+            "to_delivery": "About a delivery"
+          },
+          "roles": {
+            "buyer": "A buyer",
+            "store": "A store"
+          }
+        },
+        "examples": {
+          "label": "The right class",
+          "pickLabel": "Pick a class…",
+          "added": "Example added: {label}",
+          "addedText": "Used from the next training.",
+          "addTitle": "Teach an example",
+          "text": "The text",
+          "placeholder": "A real or typical text, without phone numbers.",
+          "add": "Add the example",
+          "note": "Counts as a moderator decision.",
+          "listTitle": "Examples taught by the team",
+          "empty": "No example added for this model.",
+          "by": "Added by"
+        }
+      },
+      "overview": {
+        "heroAlerts": "{n, plural, one {# watcher alert needs your attention} other {# watcher alerts need your attention}}",
+        "heroCalm": "Nothing needs attention right now",
+        "heroSub": "The AI proposes and flags, with the evidence it cites; the moderator decides.",
+        "aiState": "AI",
+        "aiOn": "running",
+        "aiOff": "stopped",
+        "at": "as of {at}",
+        "tiles": {
+          "waiting": "Claims waiting",
+          "waitingSub": "The oldest for {h} h",
+          "none": "None waiting",
+          "final": "In final review",
+          "finalSub": "Published by the AI, weight 0",
+          "reports": "Open reports",
+          "reportsSub": "{n} of them from the AI",
+          "day": "Filed in 24 h",
+          "daySub": "{fast} by the AI · {posts} posts · {comments} comments"
+        },
+        "brief": {
+          "title": "The briefing",
+          "engineExternal": "written by the external AI",
+          "engineRules": "computed by the rules",
+          "aiText": "AI: the provider's text, check it against the numbers",
+          "first": "Look at first:",
+          "openAlert": "Open the alert",
+          "alerts": "{n, plural, one {# alert needs} other {# alerts need}} attention: {kinds}.",
+          "waiting": "{n, plural, one {# claim waits} other {# claims wait}} for review.",
+          "waitingOld": "{n, plural, one {# claim waits} other {# claims wait}} for review, the oldest for {h} h.",
+          "finalReview": "{n, plural, one {# claim published by the AI waits} other {# claims published by the AI wait}} for the final review.",
+          "reports": "{n, plural, one {# open content report} other {# open content reports}}, {ai} from the AI.",
+          "calm": "Nothing needs attention right now.",
+          "see": "See"
+        },
+        "predictions": {
+          "title": "AI answers in 24 h · {n}",
+          "empty": "No answer in the last 24 h.",
+          "task": "Task",
+          "source": "Source",
+          "count": "Count",
+          "confidence": "Mean confidence",
+          "latency": "Mean time",
+          "ms": "{n} ms"
+        },
+        "providers": {
+          "title": "External providers",
+          "router": "The router",
+          "none": "No details on the providers.",
+          "externalOn": "External calls allowed",
+          "externalOff": "External calls off",
+          "available": "At least one available",
+          "unavailable": "None available",
+          "notConfigured": "not configured",
+          "cooling": "paused",
+          "callsOf": "{n} / {max} calls today",
+          "calls": "{n} calls today",
+          "errors": "{n, plural, one {# error} other {# errors}}",
+          "cacheRate": "Answers taken from the cache",
+          "cacheEntries": "Answers in the cache",
+          "cacheHits": "Times the cache served"
+        },
+        "glossary": {
+          "title": "Derja glossary",
+          "terms": "words",
+          "active": "applied",
+          "suggested": "to confirm",
+          "seed": "{n} words come from the starter list."
+        },
+        "feedback": {
+          "title": "Feedback over 7 days",
+          "empty": "No feedback this week."
+        },
+        "signals": {
+          "training_example": "Examples taught by the team",
+          "teacher_label": "External AI answers kept",
+          "ai_route": "Router choices",
+          "assistant_helpful": "Assistant answers found helpful",
+          "assistant_unhelpful": "Assistant answers found not helpful",
+          "not_interested": "\"Not interested\" in the feed",
+          "not_interested_undo": "\"Not interested\" undone"
+        },
+        "fastTrack": {
+          "title": "The AI fast track",
+          "claims": "The claims",
+          "rule": "When every check passes, the AI may publish a claim as \"Final review\" (weight 0). It never blocks, hides or decides: a moderator confirms or pulls it back.",
+          "analyzed": "Analysed",
+          "fast_tracked": "Published by the AI",
+          "awaiting_final_review": "Waiting for the final review",
+          "confirmed": "Confirmed by a moderator",
+          "pulled_back": "Pulled back by a moderator",
+          "fast_tracked_7d": "Published in 7 days",
+          "avg": "Mean confidence",
+          "threshold": "Threshold"
+        },
+        "models": {
+          "title": "The internal models",
+          "active": "Active",
+          "notTrained": "Not trained",
+          "f1": "Macro-F1",
+          "today": "{n} today"
+        }
+      },
+      "predictions": {
+        "targetPh": "Id of a claim, evidence, post…",
+        "targetAria": "Find the proposals about a target by its id",
+        "find": "Find",
+        "badId": "This is not a full id.",
+        "count24h": "Filter numbers count the last 24 h.",
+        "listAria": "AI proposals",
+        "empty": "No proposal for these filters.",
+        "tasksAria": "Filter by task",
+        "allTasks": "All tasks",
+        "sourcesAria": "Filter by source and target",
+        "targetChip": "Target {id}…",
+        "back": "All proposals",
+        "notInList": "This proposal is not in the loaded list: change the filters or load more.",
+        "pick": "Pick a proposal in the list.",
+        "latency": "{n} ms",
+        "informs": "The AI informs and cites its evidence; it does not decide. The moderator reads the evidence and decides.",
+        "answer": "What the AI proposes",
+        "noLabel": "No class: see the facts below",
+        "confidence": "Confidence",
+        "scores": "Every class",
+        "words": "Words that weighed",
+        "read": "The text read (start, numbers masked)",
+        "readNote": "Only the start of the text is kept; the API masks the numbers.",
+        "checks": "Automatic checks",
+        "type": "Proposed type",
+        "typeNote": "A proposal: the moderator classifies the claim.",
+        "evidence": "Cited evidence · {n}",
+        "evidenceOpen": "Open the evidence",
+        "noEvidence": "This answer cites no evidence.",
+        "target": "About",
+        "targetOpen": "Open",
+        "targetAll": "Everything the AI said about this target",
+        "noTarget": "No target recorded.",
+        "rest": "The answer's other facts",
+        "raw": "The raw answer (JSON, as the API gives it)",
+        "try": "Try this text in the model",
+        "checksShort": "{n} of {all} checks passed",
+        "citesShort": "{n, plural, one {# cited evidence} other {# cited evidence}}"
+      },
+      "watcher": {
+        "ran": "Watcher run: {raised} raised, {updated} updated, {resolved} cleared by themselves.",
+        "ranText": "{n, plural, one {# finding} other {# findings}} in this run.",
+        "listAria": "Watcher alerts",
+        "empty": {
+          "open": "No open alert",
+          "resolved": "No handled alert",
+          "all": "No alert"
+        },
+        "emptyText": "The watcher runs every hour, or now with \"Run the watcher\".",
+        "statusAria": "Filter by state",
+        "status": {
+          "open": "Open",
+          "resolved": "Handled",
+          "all": "All"
+        },
+        "run": "Run the watcher",
+        "kindsAria": "Filter by alert type",
+        "allKinds": "All types",
+        "back": "All alerts",
+        "notInList": "This alert is not in the loaded list.",
+        "pick": "Pick an alert in the list.",
+        "resolved": "Alert handled: {kind}",
+        "resolvedText": "The note stays in its history.",
+        "waitingShort": "{n} waiting",
+        "jobsShort": "{n} background jobs",
+        "accountsShort": "{n} accounts",
+        "severity": {
+          "attention": "Attention",
+          "info": "Info"
+        },
+        "auto": "Cleared by itself",
+        "done": "Handled",
+        "ageOver": "waiting for more than {h} h",
+        "factsOnly": "Facts and ids found by the watcher, never a judgement on anyone: look, act where needed, then write down what was done.",
+        "numbers": "What the watcher counted",
+        "detail": {
+          "target": "Target",
+          "carrier": "Delivery company",
+          "claims_24h": "Claims in 24 h",
+          "baseline_per_day": "Daily mean before",
+          "baseline_days": "Comparison days",
+          "accounts": "Accounts",
+          "votes": "Votes",
+          "reactions_uncounted": "Reactions no longer counted",
+          "targets_recounted": "Content recounted",
+          "days": "Days observed",
+          "new_accounts": "Recent accounts",
+          "account_days": "Maximum account age (days)",
+          "window_hours": "Window (hours)",
+          "claim_ids": "Claims",
+          "jobs": "Background jobs",
+          "by_type": "By job type",
+          "oldest_minutes": "The oldest (minutes)",
+          "waiting": "Waiting",
+          "over_hours": "For more than (hours)",
+          "oldest_hours": "The oldest (hours)",
+          "last_seen": "Last seen",
+          "resolution_note": "Note",
+          "auto_resolved": "Cleared by itself"
+        },
+        "subject": "Subject",
+        "subjects": {
+          "cluster": "A target (linked numbers and pages)",
+          "carrier": "A delivery company",
+          "user": "An account",
+          "store": "A store"
+        },
+        "claims": "The claims involved · {n}",
+        "openClaim": "Open the claim",
+        "accounts": "The accounts involved · {n}",
+        "openAccount": "Open the account",
+        "accountsNote": "Their votes on this content already no longer count; decide if anything else is needed.",
+        "history": "History",
+        "raised": "Raised on",
+        "lastSeen": "Last seen on",
+        "autoAt": "Cleared by itself on",
+        "doneAt": "Handled on",
+        "by": "by this account",
+        "resolve": "Mark as handled",
+        "alreadyDone": "This alert is closed.",
+        "goSection": "Go to \"{section}\"",
+        "resolveTitle": "Mark \"{kind}\" as handled?",
+        "resolveText": "Write what was done: the note stays in the alert's history, and the same finding is not raised again during the cooldown.",
+        "resolveConfirm": "Mark as handled",
+        "readyReasons": "Start from a ready reason",
+        "noteLabel": "What was done",
+        "notePh": "The facts checked and what was done.",
+        "noteMin": "At least {n} characters.",
+        "reasons": {
+          "checkedShort": "Checked, nothing to do",
+          "checked": "Checked: the numbers come from normal activity, nothing to do.",
+          "claims_reviewedShort": "Claims reviewed",
+          "claims_reviewed": "The claims involved were reviewed one by one in the claims queue.",
+          "accounts_checkedShort": "Accounts looked at",
+          "accounts_checked": "The accounts involved were looked at; the useful measures were taken from their page.",
+          "jobs_restartedShort": "Jobs restarted",
+          "jobs_restarted": "The worker was restarted; the background jobs run again.",
+          "expectedShort": "Expected (demo, test)",
+          "expected": "Expected activity (demonstration or test), no follow-up."
+        },
+        "kinds": {
+          "claim_spike": {
+            "title": "Claim spike",
+            "fact": "{claims} claims in 24 h on {target}, against {base} per day on average over the {days} days before."
+          },
+          "sybil_filing": {
+            "title": "Recent accounts on one target",
+            "fact": "{accounts} accounts younger than {days} days filed on the same target within {hours} h."
+          },
+          "vote_ring": {
+            "title": "Concentrated votes",
+            "fact": "{accounts} accounts vote almost only for the same author ({votes} votes in {days} days): {uncounted} of their reactions no longer count."
+          },
+          "claims_backlog": {
+            "title": "Claims waiting",
+            "fact": "{waiting} claims have waited for more than {hours} h; the oldest for {oldest} h."
+          },
+          "final_review_backlog": {
+            "title": "Final reviews waiting",
+            "fact": "{waiting} claims published by the AI have waited for the final review for more than {hours} h; the oldest for {oldest} h."
+          },
+          "content_backlog": {
+            "title": "Content reports waiting",
+            "fact": "{waiting} content reports have waited for more than {hours} h; the oldest for {oldest} h."
+          },
+          "outbox_failing": {
+            "title": "Background jobs failing",
+            "fact": "{jobs} background jobs failed after all their tries."
+          },
+          "outbox_stuck": {
+            "title": "Background jobs stuck",
+            "fact": "{jobs} background jobs have not started, the oldest for {minutes} min: is the worker running?"
+          }
+        }
+      },
+      "glossary": {
+        "confirmed": "\"{term}\" → {normalized}: applied.",
+        "searchPh": "Search a word, its canonical form or meaning",
+        "searchAria": "Search the glossary",
+        "searchNote": "Alphabetical. Models read these words from their next training.",
+        "listAria": "Glossary words",
+        "empty": "No word for these filters.",
+        "statesAria": "Filter by state",
+        "states": {
+          "all": "All",
+          "active": "Applied",
+          "suggested": "Suggestions to confirm"
+        },
+        "new": "Add a word",
+        "categoriesAria": "Filter by category",
+        "allCategories": "All categories",
+        "back": "All words",
+        "notInList": "\"{term}\" is not in the list shown.",
+        "findIt": "Search for it",
+        "suggestion": "Suggestion",
+        "byStaff": "Added by the team",
+        "confirm": "Confirm",
+        "categories": {
+          "none": "No category",
+          "payment": "Payment",
+          "delivery": "Delivery",
+          "order": "Order",
+          "product": "Product",
+          "platform": "Platform",
+          "communication": "Messages",
+          "status": "State",
+          "time": "Time",
+          "evidence": "Evidence",
+          "people": "People",
+          "warning": "Warning",
+          "label": "Labels to avoid",
+          "insult": "Insults"
+        },
+        "form": {
+          "savedActive": "\"{term}\" → {normalized}: applied.",
+          "savedSuggestion": "\"{term}\" kept as a suggestion, not applied.",
+          "applied": "Applied",
+          "suggestion": "Suggestion, not applied",
+          "newChip": "New word",
+          "addedByStaff": "Added by this account",
+          "starter": "Starter list",
+          "newTitle": "Add a word",
+          "text": "A word as people write it (Derja, Arabizi, French) and the canonical word the AI should read.",
+          "term": "As people write it",
+          "termPh": "3arboun",
+          "termLocked": "The word is the key: to spell it another way, add a new word.",
+          "termHint": "If the word exists already, it is updated.",
+          "normalized": "Canonical word",
+          "normalizedPh": "avance",
+          "normalizedHint": "What the models read instead.",
+          "meaning": "Meaning",
+          "meaningPh": "deposit paid before delivery",
+          "category": "Category",
+          "otherCategory": "Another category…",
+          "newCategory": "New category",
+          "newCategoryPh": "e.g. express_delivery",
+          "categoryRule": "Lower-case letters and _ (2 to 32).",
+          "active": "Apply this word",
+          "activeHint": "Unticked, the word is kept as a suggestion and not applied.",
+          "createdAt": "Added on",
+          "confirmSave": "Confirm and apply",
+          "save": "Save",
+          "deactivate": "Stop applying",
+          "nextTraining": "Taken into account at the next training."
+        }
+      },
+      "router": {
+        "daysAria": "Period",
+        "days": "{n} days",
+        "informs": "Who answered, for information: the router decides nothing in a moderator's place.",
+        "tiles": {
+          "calls": "Calls",
+          "local": "Answered locally",
+          "localSub": "{n} by the internal models",
+          "saved": "External calls saved",
+          "savedSub": "{n} external calls made",
+          "agreement": "Agreement with the external AI",
+          "agreementSub": "{agreed} of {n} compared"
+        },
+        "engines": {
+          "local": "Internal model",
+          "teacher": "External AI",
+          "rules": "Rules"
+        },
+        "enginesShort": {
+          "local": "local",
+          "teacher": "external",
+          "rules": "rules"
+        },
+        "daily": "Calls per day",
+        "tasks": "Per task · {n}",
+        "settingsTitle": "The settings behind it",
+        "settings": {
+          "ai_teacher_sample_rate": {
+            "k": "Re-check",
+            "text": "Low risk: share of local answers the external AI checks."
+          },
+          "ai_teacher_trust_confidence": {
+            "k": "Confidence needed",
+            "text": "Medium risk: local confidence needed to answer alone."
+          },
+          "ai_teacher_trust_agreement": {
+            "k": "Agreement needed",
+            "text": "Medium risk: recent agreement needed with the external AI."
+          },
+          "ai_teacher_trust_min_items": {
+            "k": "Compared items",
+            "text": "… on at least this many items."
+          },
+          "ai_teacher_window_days": {
+            "k": "Window",
+            "text": "… over these last days."
+          },
+          "ai_silver_label_weight": {
+            "k": "Weight of external answers",
+            "text": "In training, against a moderator decision."
+          }
+        },
+        "settingsNote": "These settings are changed in \"System\".",
+        "riskTitle": "The risk levels",
+        "risk": {
+          "low": "low",
+          "medium": "medium",
+          "high": "high"
+        },
+        "riskText": {
+          "low": "The local model answers; the external AI re-checks a share.",
+          "medium": "The local model answers alone when it is sure and agrees with the external AI; otherwise the external AI answers.",
+          "high": "Never the model alone: the rules and a moderator decide."
+        },
+        "since": "Since {at} (Tunis time).",
+        "noDays": "No data for this period.",
+        "dayAria": "{day}: {n} calls, {local} local, {teacher} by the external AI, {rules} by the rules",
+        "calls": "{n} calls",
+        "agreementDay": "agreement {v} on {n} compared",
+        "asTable": "See as a table",
+        "day": "Day",
+        "callsCol": "Calls",
+        "agreementCol": "Agreement",
+        "col": {
+          "task": "Task",
+          "risk": "Risk",
+          "calls": "Calls",
+          "engines": "Who answered",
+          "teacher": "External calls",
+          "saved": "Saved",
+          "agreement": "Agreement",
+          "trusted": "Alone?"
+        },
+        "taskNames": {
+          "claim_type_prefill": "Type proposed while filing",
+          "community_suggest": "Suggested communities",
+          "derja_normalize": "Reading Derja",
+          "feed_personalize": "Feed order",
+          "help_answer": "Help answer",
+          "label_hint": "\"Facts, not labels\" reminder",
+          "queue_priority": "Queue order",
+          "similar_question": "Similar questions",
+          "accusation_flag": "Accusing words flagged",
+          "claim_type_record": "Recorded claim type",
+          "evidence_summary": "Evidence summary",
+          "fast_track": "Fast track",
+          "outcome": "Case outcome",
+          "sanction": "Sanction"
+        },
+        "noCalls": "No call",
+        "trustedYes": "Yes, for now",
+        "trustedNo": "No"
+      }
+    }
+  }
+}

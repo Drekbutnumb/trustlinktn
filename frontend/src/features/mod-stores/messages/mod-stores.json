@@ -1,0 +1,935 @@
+{
+  "fr": {
+    "modStores": {
+      "parts": {
+        "ownership": "Propriété",
+        "tiers": "Niveaux à confirmer",
+        "snapshots": "Captures de pages"
+      },
+      "refresh": "Actualiser",
+      "denied": "Réservé aux administrateurs.",
+      "back": "Retour à la liste",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "copy": "Copier l'identifiant",
+      "copied": "Identifiant copié",
+      "copyCode": "Copier le code",
+      "codeCopied": "Code copié",
+      "errors": {
+        "generic": "La demande n'a pas abouti. Réessayez.",
+        "network": "Connexion impossible. Vérifiez le réseau et réessayez.",
+        "challenge_closed": "Cette vérification n'attend plus de décision.",
+        "store_already_verified": "Un autre compte est déjà le propriétaire vérifié de cette boutique.",
+        "nothing_to_confirm": "Ce niveau n'attend plus de confirmation.",
+        "not_a_store": "Une boutique née sur TrustLinkTN se vérifie par son e-mail, pas par une capture.",
+        "invalid_identifier": "Lien non reconnu."
+      },
+      "keys": {
+        "move": "parcourir",
+        "open": "ouvrir",
+        "approve": "approuver",
+        "reject": "refuser",
+        "confirm": "confirmer"
+      },
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "website": "Site web"
+      },
+      "methods": {
+        "screenshot": "Capture d'écran envoyée",
+        "bio_code": "Code dans la bio (automatique)",
+        "email": "E-mail confirmé"
+      },
+      "checks": {
+        "code_found": "Code trouvé sur la page",
+        "code_not_found": "Page ouverte, code absent",
+        "store_already_verified": "Boutique déjà vérifiée par un autre compte",
+        "blocked": "Page bloquée (connexion demandée)",
+        "not_found": "Page introuvable",
+        "error": "Erreur à l'ouverture de la page",
+        "other_account": "Le lien mène à un autre compte"
+      },
+      "results": {
+        "ok": "Page ouverte",
+        "blocked": "Page bloquée",
+        "not_found": "Page introuvable",
+        "error": "Erreur",
+        "other_account": "Autre compte"
+      },
+      "sides": {
+        "seller": "Côté boutique",
+        "buyer": "Côté acheteur",
+        "delivery": "Côté livraison"
+      },
+      "sidesSub": {
+        "seller": "réclamations d'acheteurs",
+        "buyer": "réclamations de boutiques",
+        "delivery": "réclamations sur la livraison"
+      },
+      "user": {
+        "noName": "Compte sans pseudo",
+        "unavailable": "Compte non lu",
+        "open": "Ouvrir le compte",
+        "since": "inscrit le {date}",
+        "stores": "boutiques",
+        "filed": "déposées",
+        "against": "reçues",
+        "strikes": "avertissements",
+        "sanctions": "sanctions",
+        "credibility": "crédibilité",
+        "copy": "Copier l'identifiant du compte",
+        "copied": "Identifiant du compte copié"
+      },
+      "original": {
+        "audited": "Original · chaque ouverture est journalisée",
+        "openLarge": "Ouvrir en grand",
+        "evidencePage": "Fiche de la preuve",
+        "loadError": "Fichier non lu.",
+        "refresh": "Nouveau lien",
+        "expired": "Le lien a expiré : demandez-en un nouveau.",
+        "alt": "Capture envoyée par le demandeur"
+      },
+      "reason": {
+        "ready": "Raisons prêtes (modifiables)",
+        "field": "Votre raison écrite",
+        "placeholder": "Ce que vous avez constaté, en faits.",
+        "count": "{n} / {max}",
+        "tooShort": "Au moins {min} caractères",
+        "shownTo": "Envoyée au demandeur ; relue en cas de recours.",
+        "sendHint": "pour confirmer"
+      },
+      "ownership": {
+        "filters": {
+          "all": "Toutes",
+          "checked": "Page déjà ouverte",
+          "ownedElsewhere": "Déjà vérifiée",
+          "expiring": "Expire bientôt"
+        },
+        "filtersAria": "Filtrer les vérifications",
+        "search": "Pseudo, plateforme ou code",
+        "searchAria": "Chercher dans la liste",
+        "listAria": "Vérifications de boutiques à décider",
+        "count": "{n, plural, =0 {Aucune vérification en attente} one {# vérification en attente} other {# vérifications en attente}} · la plus ancienne d'abord",
+        "empty": {
+          "title": "Aucune vérification à décider",
+          "text": "Les captures envoyées par les boutiques arrivent ici, la plus ancienne d'abord."
+        },
+        "noMatch": "Aucune vérification ne correspond.",
+        "pick": "Choisissez une vérification dans la liste.",
+        "gone": "Cette vérification n'est plus dans la file : elle a été décidée ou a expiré.",
+        "row": {
+          "expires": "expire {when}",
+          "ownedElsewhere": "Déjà vérifiée",
+          "checked": "Page ouverte"
+        },
+        "case": {
+          "challenge": "Vérification",
+          "code": "Le code attendu",
+          "where": "Où il doit apparaître",
+          "whereText": "Dans la bio ou la description de la page {platform} @{handle}.",
+          "openStore": "Ouvrir la page",
+          "facts": "Les faits",
+          "method": "Méthode",
+          "attempts": "Vérifications automatiques",
+          "lastCheck": "Dernière vérification",
+          "lastMessage": "Message",
+          "requestedAt": "Demandée",
+          "expiresAt": "Expire",
+          "none": "Aucune",
+          "requester": "Le demandeur",
+          "requesterRole": "demande cette boutique",
+          "screenshot": "La capture envoyée",
+          "toFind": "À trouver :",
+          "noScreenshot": "Aucune capture dans cette demande.",
+          "automation": "La page ouverte par l'automatisation",
+          "noSnapshot": "Aucune capture automatique gardée pour cette demande.",
+          "openNow": "Ouvrir la page maintenant",
+          "opening": "Ouverture de la page… 10 à 30 secondes.",
+          "ownedElsewhere": "Un autre compte est le propriétaire vérifié de cette boutique : l'approbation sera refusée.",
+          "ownedByRequester": "Le demandeur est déjà le propriétaire vérifié de cette boutique."
+        },
+        "decisions": {
+          "approve": "Approuver",
+          "reject": "Refuser"
+        },
+        "dialog": {
+          "approve": {
+            "title": "Approuver la vérification de @{handle}",
+            "effect": "La page {platform} @{handle} devient une boutique vérifiée pour ce compte : badge « Vérifiée » et outils de boutique.",
+            "check": "J'ai vu le code {code} sur la page de @{handle}."
+          },
+          "reject": {
+            "title": "Refuser la vérification de @{handle}",
+            "effect": "La demande est refusée. Le demandeur reçoit votre raison et peut faire un recours."
+          }
+        },
+        "done": {
+          "approve": "@{handle} est vérifiée",
+          "reject": "Vérification de @{handle} refusée",
+          "next": "Dossier suivant ouvert.",
+          "empty": "La file est vide."
+        }
+      },
+      "reasons": {
+        "approve": {
+          "codeVisible": "Le code {code} est visible dans la bio de @{handle} sur la capture.",
+          "codeOnPage": "La page {platform} @{handle} ouverte maintenant montre le code {code}."
+        },
+        "reject": {
+          "codeMissing": "Le code {code} n'apparaît pas sur la capture : ajoutez-le dans la bio et envoyez une nouvelle capture.",
+          "otherPage": "La capture montre une autre page que @{handle} : envoyez une capture de la bio de cette page.",
+          "unreadable": "La capture est floue ou coupée : le nom de la page et le code doivent être lisibles.",
+          "codeNotOnPage": "La page @{handle} ouverte maintenant ne montre pas le code {code} : ajoutez-le dans la bio puis relancez la vérification."
+        }
+      },
+      "tiers": {
+        "filters": {
+          "all": "Tous",
+          "seller": "Boutiques",
+          "buyer": "Acheteurs",
+          "delivery": "Livraison"
+        },
+        "filtersAria": "Filtrer les niveaux",
+        "listAria": "Niveaux à confirmer",
+        "count": "{n, plural, =0 {Aucun niveau à confirmer} one {# niveau à confirmer} other {# niveaux à confirmer}} · le score le plus haut d'abord",
+        "empty": {
+          "title": "Aucun niveau à confirmer",
+          "text": "Quand une cible atteint « Corroborés », elle attend ici la confirmation d'un modérateur. Le public voit le niveau précédent jusque-là."
+        },
+        "noMatch": "Aucun niveau ne correspond.",
+        "pick": "Choisissez un niveau dans la liste.",
+        "gone": "Ce niveau n'attend plus de confirmation.",
+        "internal": "Score interne : jamais affiché au public",
+        "row": {
+          "group": "groupe",
+          "computed": "calculé"
+        },
+        "case": {
+          "title": "Niveau à confirmer",
+          "target": "La cible",
+          "targetUnknown": "Cible non lue : ouvrez une réclamation comptée.",
+          "now": "Niveau public actuel",
+          "proposed": "Niveau proposé",
+          "score": "Score interne",
+          "rules": "Ce qui le place à ce niveau",
+          "ruleNeed": "{value} · seuil {need}",
+          "met": "atteint",
+          "notMet": "pas atteint",
+          "counts": "Le décompte",
+          "claims": "Les réclamations comptées",
+          "claimsNone": "Aucune réclamation revue dans ce calcul.",
+          "weight": "poids {w}",
+          "group": "groupe {g}",
+          "params": "Réglages utilisés",
+          "version": "Version du calcul",
+          "computed": "Calculé",
+          "openClaim": "Ouvrir la réclamation",
+          "publicDispute": "Litige public",
+          "nothing": "Rien à confirmer : ce score n'attend pas de confirmation."
+        },
+        "rule": {
+          "reporters": "Signalements indépendants",
+          "score": "Score interne"
+        },
+        "counts": {
+          "independent_groups": "Groupes indépendants",
+          "reviewed": "Revues",
+          "under_review": "En examen",
+          "under_final_review": "Revue finale"
+        },
+        "params": {
+          "min_reporters": "Signalements minimum",
+          "enter": "Seuil d'entrée",
+          "stay": "Seuil de maintien",
+          "saturation": "Saturation",
+          "half_life_days": "Demi-vie (jours)"
+        },
+        "confirm": "Confirmer le niveau",
+        "dialog": {
+          "title": "Confirmer « {tier} »",
+          "effect": "Le niveau public de cette cible passe à « {tier} » ({side}). Un nouveau calcul peut le faire redescendre si les faits changent."
+        },
+        "done": "Niveau « {tier} » confirmé · {side}",
+        "lookup": {
+          "title": "Le score d'une réclamation",
+          "text": "Collez l'identifiant d'une réclamation : le score de sa cible est recalculé et s'affiche ici.",
+          "field": "Identifiant de la réclamation",
+          "go": "Voir le score",
+          "invalid": "Un identifiant de réclamation (UUID).",
+          "clear": "Fermer le résultat"
+        }
+      },
+      "snapshots": {
+        "take": {
+          "title": "Ouvrir une page de boutique maintenant",
+          "text": "L'automatisation ouvre la page (10 à 30 s) et garde le HTML et une capture d'écran.",
+          "field": "Lien de la page",
+          "placeholder": "https://www.instagram.com/une.boutique",
+          "go": "Ouvrir maintenant",
+          "opening": "Ouverture de la page… 10 à 30 secondes.",
+          "invalid": "Collez le lien complet de la page."
+        },
+        "byId": {
+          "title": "Relire une capture",
+          "field": "Identifiant de la capture",
+          "go": "Ouvrir",
+          "invalid": "Un identifiant de capture (UUID)."
+        },
+        "related": {
+          "title": "Captures des vérifications en attente",
+          "none": "Aucune vérification en attente n'a de capture automatique."
+        },
+        "session": {
+          "title": "Ouvertes pendant cette visite",
+          "none": "Rien pour l'instant."
+        },
+        "empty": {
+          "title": "Aucune capture ouverte",
+          "text": "Ouvrez une page maintenant ou relisez une capture par son identifiant."
+        }
+      },
+      "snapshot": {
+        "title": "Capture de la page",
+        "taken": "Prise",
+        "finalUrl": "Adresse finale",
+        "pageTitle": "Titre de la page",
+        "description": "Description",
+        "screenshot": "Capture d'écran",
+        "noScreenshot": "Pas de capture d'écran pour cette page.",
+        "linkValid": "Lien valable encore {s} s",
+        "linkExpired": "Lien expiré",
+        "reload": "Nouveau lien",
+        "store": "Page",
+        "unknownStore": "Page non reconnue comme une boutique",
+        "codeFound": "Le code {code} apparaît dans le texte de la page.",
+        "codeAbsent": "Le code {code} n'apparaît ni dans le titre ni dans la description.",
+        "alt": "Capture d'écran de la page ouverte par l'automatisation"
+      }
+    }
+  },
+  "ar": {
+    "modStores": {
+      "parts": {
+        "ownership": "الملكية",
+        "tiers": "مستويات للتأكيد",
+        "snapshots": "لقطات الصفحات"
+      },
+      "refresh": "تحديث",
+      "denied": "مخصّص للمشرفين العامّين.",
+      "back": "العودة إلى القائمة",
+      "cancel": "إلغاء",
+      "close": "إغلاق",
+      "copy": "نسخ المعرّف",
+      "copied": "تمّ نسخ المعرّف",
+      "copyCode": "نسخ الرمز",
+      "codeCopied": "تمّ نسخ الرمز",
+      "errors": {
+        "generic": "لم يتمّ الطلب. أعد المحاولة.",
+        "network": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+        "challenge_closed": "هذا التحقّق لم يعد ينتظر قرارًا.",
+        "store_already_verified": "حساب آخر هو المالك المُتحقَّق منه لهذا المتجر.",
+        "nothing_to_confirm": "هذا المستوى لم يعد ينتظر تأكيدًا.",
+        "not_a_store": "المتجر الذي أُنشئ على TrustLinkTN يُتحقَّق منه ببريده الإلكتروني، لا بلقطة شاشة.",
+        "invalid_identifier": "رابط غير معروف."
+      },
+      "keys": {
+        "move": "التنقّل",
+        "open": "فتح",
+        "approve": "قبول",
+        "reject": "رفض",
+        "confirm": "تأكيد"
+      },
+      "platforms": {
+        "instagram": "إنستغرام",
+        "facebook": "فيسبوك",
+        "tiktok": "تيك توك",
+        "tayara": "تيارة",
+        "website": "موقع ويب"
+      },
+      "methods": {
+        "screenshot": "لقطة شاشة مُرسلة",
+        "bio_code": "رمز في النبذة (آلي)",
+        "email": "بريد إلكتروني مؤكَّد"
+      },
+      "checks": {
+        "code_found": "وُجد الرمز في الصفحة",
+        "code_not_found": "فُتحت الصفحة، الرمز غير موجود",
+        "store_already_verified": "متجر متحقَّق منه من حساب آخر",
+        "blocked": "صفحة محجوبة (تطلب تسجيل الدخول)",
+        "not_found": "الصفحة غير موجودة",
+        "error": "خطأ عند فتح الصفحة",
+        "other_account": "الرابط يؤدّي إلى حساب آخر"
+      },
+      "results": {
+        "ok": "فُتحت الصفحة",
+        "blocked": "صفحة محجوبة",
+        "not_found": "الصفحة غير موجودة",
+        "error": "خطأ",
+        "other_account": "حساب آخر"
+      },
+      "sides": {
+        "seller": "جهة المتجر",
+        "buyer": "جهة المشتري",
+        "delivery": "جهة التوصيل"
+      },
+      "sidesSub": {
+        "seller": "شكاوى المشترين",
+        "buyer": "شكاوى المتاجر",
+        "delivery": "شكاوى حول التوصيل"
+      },
+      "user": {
+        "noName": "حساب بلا اسم مستعار",
+        "unavailable": "تعذّرت قراءة الحساب",
+        "open": "فتح الحساب",
+        "since": "مسجَّل منذ {date}",
+        "stores": "متاجر",
+        "filed": "مُودَعة",
+        "against": "مُستلَمة",
+        "strikes": "إنذارات",
+        "sanctions": "عقوبات",
+        "credibility": "المصداقية",
+        "copy": "نسخ معرّف الحساب",
+        "copied": "تمّ نسخ معرّف الحساب"
+      },
+      "original": {
+        "audited": "الأصل · كلّ فتح مُسجَّل في السجلّ",
+        "openLarge": "فتح بحجم كبير",
+        "evidencePage": "بطاقة الدليل",
+        "loadError": "تعذّرت قراءة الملف.",
+        "refresh": "رابط جديد",
+        "expired": "انتهت صلاحية الرابط: اطلب رابطًا جديدًا.",
+        "alt": "لقطة الشاشة التي أرسلها صاحب الطلب"
+      },
+      "reason": {
+        "ready": "أسباب جاهزة (قابلة للتعديل)",
+        "field": "السبب المكتوب",
+        "placeholder": "ما لاحظته، بالوقائع.",
+        "count": "{n} / {max}",
+        "tooShort": "{min} أحرف على الأقل",
+        "shownTo": "يُرسَل إلى صاحب الطلب ويُعاد قراءته عند الطعن.",
+        "sendHint": "للتأكيد"
+      },
+      "ownership": {
+        "filters": {
+          "all": "الكلّ",
+          "checked": "صفحة فُتحت",
+          "ownedElsewhere": "متحقَّق منه سابقًا",
+          "expiring": "ينتهي قريبًا"
+        },
+        "filtersAria": "تصفية طلبات التحقّق",
+        "search": "الاسم المستعار أو المنصّة أو الرمز",
+        "searchAria": "البحث في القائمة",
+        "listAria": "طلبات التحقّق من المتاجر للبتّ فيها",
+        "count": "{n, plural, =0 {لا يوجد طلب تحقّق في الانتظار} one {طلب تحقّق واحد في الانتظار} two {طلبا تحقّق في الانتظار} few {# طلبات تحقّق في الانتظار} many {# طلب تحقّق في الانتظار} other {# طلب تحقّق في الانتظار}} · الأقدم أوّلًا",
+        "empty": {
+          "title": "لا يوجد طلب تحقّق للبتّ فيه",
+          "text": "تصل هنا لقطات الشاشة التي ترسلها المتاجر، الأقدم أوّلًا."
+        },
+        "noMatch": "لا يوجد طلب مطابق.",
+        "pick": "اختر طلب تحقّق من القائمة.",
+        "gone": "هذا الطلب لم يعد في القائمة: تمّ البتّ فيه أو انتهت صلاحيته.",
+        "row": {
+          "expires": "ينتهي {when}",
+          "ownedElsewhere": "متحقَّق منه سابقًا",
+          "checked": "صفحة فُتحت"
+        },
+        "case": {
+          "challenge": "طلب التحقّق",
+          "code": "الرمز المنتظَر",
+          "where": "أين يجب أن يظهر",
+          "whereText": "في نبذة أو وصف صفحة {platform} @{handle}.",
+          "openStore": "فتح الصفحة",
+          "facts": "الوقائع",
+          "method": "الطريقة",
+          "attempts": "عمليات التحقّق الآلي",
+          "lastCheck": "آخر تحقّق",
+          "lastMessage": "الرسالة",
+          "requestedAt": "تاريخ الطلب",
+          "expiresAt": "ينتهي",
+          "none": "لا شيء",
+          "requester": "صاحب الطلب",
+          "requesterRole": "يطلب هذا المتجر",
+          "screenshot": "لقطة الشاشة المُرسلة",
+          "toFind": "للبحث عنه:",
+          "noScreenshot": "لا توجد لقطة شاشة في هذا الطلب.",
+          "automation": "الصفحة التي فتحها النظام الآلي",
+          "noSnapshot": "لم يحتفظ النظام الآلي بلقطة لهذا الطلب.",
+          "openNow": "فتح الصفحة الآن",
+          "opening": "جارٍ فتح الصفحة… من 10 إلى 30 ثانية.",
+          "ownedElsewhere": "حساب آخر هو المالك المتحقَّق منه لهذا المتجر: سيُرفض القبول.",
+          "ownedByRequester": "صاحب الطلب هو أصلًا المالك المتحقَّق منه لهذا المتجر."
+        },
+        "decisions": {
+          "approve": "قبول",
+          "reject": "رفض"
+        },
+        "dialog": {
+          "approve": {
+            "title": "قبول التحقّق من @{handle}",
+            "effect": "تصبح صفحة {platform} @{handle} متجرًا متحقَّقًا منه لهذا الحساب: شارة «متحقَّق منه» وأدوات المتجر.",
+            "check": "رأيت الرمز {code} على صفحة @{handle}."
+          },
+          "reject": {
+            "title": "رفض التحقّق من @{handle}",
+            "effect": "يُرفض الطلب. يتلقّى صاحب الطلب سببك ويمكنه تقديم طعن."
+          }
+        },
+        "done": {
+          "approve": "تمّ التحقّق من @{handle}",
+          "reject": "رُفض التحقّق من @{handle}",
+          "next": "فُتح الملف التالي.",
+          "empty": "القائمة فارغة."
+        }
+      },
+      "reasons": {
+        "approve": {
+          "codeVisible": "الرمز {code} ظاهر في نبذة @{handle} على لقطة الشاشة.",
+          "codeOnPage": "صفحة {platform} @{handle} المفتوحة الآن تُظهر الرمز {code}."
+        },
+        "reject": {
+          "codeMissing": "الرمز {code} لا يظهر على لقطة الشاشة: أضِفه إلى النبذة وأرسل لقطة جديدة.",
+          "otherPage": "لقطة الشاشة تُظهر صفحة غير @{handle}: أرسل لقطة لنبذة هذه الصفحة.",
+          "unreadable": "لقطة الشاشة غير واضحة أو مقطوعة: يجب أن يكون اسم الصفحة والرمز مقروءين.",
+          "codeNotOnPage": "صفحة @{handle} المفتوحة الآن لا تُظهر الرمز {code}: أضِفه إلى النبذة ثمّ أعد التحقّق."
+        }
+      },
+      "tiers": {
+        "filters": {
+          "all": "الكلّ",
+          "seller": "المتاجر",
+          "buyer": "المشترون",
+          "delivery": "التوصيل"
+        },
+        "filtersAria": "تصفية المستويات",
+        "listAria": "مستويات للتأكيد",
+        "count": "{n, plural, =0 {لا يوجد مستوى للتأكيد} one {مستوى واحد للتأكيد} two {مستويان للتأكيد} few {# مستويات للتأكيد} many {# مستوى للتأكيد} other {# مستوى للتأكيد}} · الأعلى نقاطًا أوّلًا",
+        "empty": {
+          "title": "لا يوجد مستوى للتأكيد",
+          "text": "حين يبلغ هدفٌ مستوى «مؤكَّدة»، ينتظر هنا تأكيد مشرف. يرى العموم المستوى السابق إلى ذلك الحين."
+        },
+        "noMatch": "لا يوجد مستوى مطابق.",
+        "pick": "اختر مستوى من القائمة.",
+        "gone": "هذا المستوى لم يعد ينتظر تأكيدًا.",
+        "internal": "نقاط داخلية: لا تُعرض أبدًا للعموم",
+        "row": {
+          "group": "مجموعة",
+          "computed": "حُسب"
+        },
+        "case": {
+          "title": "مستوى للتأكيد",
+          "target": "الهدف",
+          "targetUnknown": "تعذّرت قراءة الهدف: افتح إحدى الشكاوى المحسوبة.",
+          "now": "المستوى العامّ الحالي",
+          "proposed": "المستوى المقترح",
+          "score": "النقاط الداخلية",
+          "rules": "ما يضعه في هذا المستوى",
+          "ruleNeed": "{value} · العتبة {need}",
+          "met": "مُحقَّق",
+          "notMet": "غير مُحقَّق",
+          "counts": "الإحصاء",
+          "claims": "الشكاوى المحسوبة",
+          "claimsNone": "لا توجد شكوى مُراجَعة في هذا الحساب.",
+          "weight": "الوزن {w}",
+          "group": "المجموعة {g}",
+          "params": "الإعدادات المستعملة",
+          "version": "نسخة الحساب",
+          "computed": "حُسب",
+          "openClaim": "فتح الشكوى",
+          "publicDispute": "النزاع العامّ",
+          "nothing": "لا شيء للتأكيد: هذه النقاط لا تنتظر تأكيدًا."
+        },
+        "rule": {
+          "reporters": "بلاغات مستقلّة",
+          "score": "النقاط الداخلية"
+        },
+        "counts": {
+          "independent_groups": "مجموعات مستقلّة",
+          "reviewed": "مُراجَعة",
+          "under_review": "قيد المراجعة",
+          "under_final_review": "قيد المراجعة النهائية"
+        },
+        "params": {
+          "min_reporters": "الحدّ الأدنى من البلاغات",
+          "enter": "عتبة الدخول",
+          "stay": "عتبة البقاء",
+          "saturation": "التشبّع",
+          "half_life_days": "نصف العمر (أيام)"
+        },
+        "confirm": "تأكيد المستوى",
+        "dialog": {
+          "title": "تأكيد «{tier}»",
+          "effect": "يصبح المستوى العامّ لهذا الهدف «{tier}» ({side}). يمكن لحساب جديد أن يُنزله إذا تغيّرت الوقائع."
+        },
+        "done": "تمّ تأكيد مستوى «{tier}» · {side}",
+        "lookup": {
+          "title": "نقاط شكوى",
+          "text": "الصق معرّف شكوى: تُعاد حساب نقاط هدفها وتظهر هنا.",
+          "field": "معرّف الشكوى",
+          "go": "عرض النقاط",
+          "invalid": "معرّف شكوى (UUID).",
+          "clear": "إغلاق النتيجة"
+        }
+      },
+      "snapshots": {
+        "take": {
+          "title": "فتح صفحة متجر الآن",
+          "text": "يفتح النظام الآلي الصفحة (من 10 إلى 30 ثانية) ويحتفظ بالـHTML وبلقطة شاشة.",
+          "field": "رابط الصفحة",
+          "placeholder": "https://www.instagram.com/une.boutique",
+          "go": "فتح الآن",
+          "opening": "جارٍ فتح الصفحة… من 10 إلى 30 ثانية.",
+          "invalid": "الصق الرابط الكامل للصفحة."
+        },
+        "byId": {
+          "title": "إعادة قراءة لقطة",
+          "field": "معرّف اللقطة",
+          "go": "فتح",
+          "invalid": "معرّف لقطة (UUID)."
+        },
+        "related": {
+          "title": "لقطات طلبات التحقّق المنتظرة",
+          "none": "لا يوجد طلب منتظر له لقطة آلية."
+        },
+        "session": {
+          "title": "فُتحت خلال هذه الزيارة",
+          "none": "لا شيء حتى الآن."
+        },
+        "empty": {
+          "title": "لا توجد لقطة مفتوحة",
+          "text": "افتح صفحة الآن أو أعد قراءة لقطة بمعرّفها."
+        }
+      },
+      "snapshot": {
+        "title": "لقطة الصفحة",
+        "taken": "التُقطت",
+        "finalUrl": "العنوان النهائي",
+        "pageTitle": "عنوان الصفحة",
+        "description": "الوصف",
+        "screenshot": "لقطة الشاشة",
+        "noScreenshot": "لا توجد لقطة شاشة لهذه الصفحة.",
+        "linkValid": "الرابط صالح لمدّة {s} ثانية",
+        "linkExpired": "انتهت صلاحية الرابط",
+        "reload": "رابط جديد",
+        "store": "الصفحة",
+        "unknownStore": "صفحة غير معروفة كمتجر",
+        "codeFound": "الرمز {code} ظاهر في نصّ الصفحة.",
+        "codeAbsent": "الرمز {code} لا يظهر في العنوان ولا في الوصف.",
+        "alt": "لقطة شاشة للصفحة التي فتحها النظام الآلي"
+      }
+    }
+  },
+  "en": {
+    "modStores": {
+      "parts": {
+        "ownership": "Ownership",
+        "tiers": "Tiers to confirm",
+        "snapshots": "Page snapshots"
+      },
+      "refresh": "Refresh",
+      "denied": "Admins only.",
+      "back": "Back to the list",
+      "cancel": "Cancel",
+      "close": "Close",
+      "copy": "Copy the id",
+      "copied": "Id copied",
+      "copyCode": "Copy the code",
+      "codeCopied": "Code copied",
+      "errors": {
+        "generic": "The request did not go through. Try again.",
+        "network": "Cannot connect. Check the network and try again.",
+        "challenge_closed": "This verification no longer waits for a decision.",
+        "store_already_verified": "Another account is already the verified owner of this store.",
+        "nothing_to_confirm": "This tier no longer waits for a confirmation.",
+        "not_a_store": "A store born on TrustLinkTN is verified by its e-mail, not by a screenshot.",
+        "invalid_identifier": "Link not recognised."
+      },
+      "keys": {
+        "move": "move",
+        "open": "open",
+        "approve": "approve",
+        "reject": "reject",
+        "confirm": "confirm"
+      },
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "tayara": "Tayara",
+        "website": "Website"
+      },
+      "methods": {
+        "screenshot": "Screenshot sent",
+        "bio_code": "Code in the bio (automatic)",
+        "email": "Confirmed e-mail"
+      },
+      "checks": {
+        "code_found": "Code found on the page",
+        "code_not_found": "Page opened, no code",
+        "store_already_verified": "Store already verified by another account",
+        "blocked": "Page blocked (sign-in asked)",
+        "not_found": "Page not found",
+        "error": "Error while opening the page",
+        "other_account": "The link leads to another account"
+      },
+      "results": {
+        "ok": "Page opened",
+        "blocked": "Page blocked",
+        "not_found": "Page not found",
+        "error": "Error",
+        "other_account": "Another account"
+      },
+      "sides": {
+        "seller": "Store side",
+        "buyer": "Buyer side",
+        "delivery": "Delivery side"
+      },
+      "sidesSub": {
+        "seller": "claims by buyers",
+        "buyer": "claims by stores",
+        "delivery": "claims about delivery"
+      },
+      "user": {
+        "noName": "Account without a nickname",
+        "unavailable": "Account not read",
+        "open": "Open the account",
+        "since": "joined {date}",
+        "stores": "stores",
+        "filed": "filed",
+        "against": "received",
+        "strikes": "strikes",
+        "sanctions": "sanctions",
+        "credibility": "credibility",
+        "copy": "Copy the account id",
+        "copied": "Account id copied"
+      },
+      "original": {
+        "audited": "Original · every opening is logged",
+        "openLarge": "Open large",
+        "evidencePage": "Evidence page",
+        "loadError": "File not read.",
+        "refresh": "New link",
+        "expired": "The link expired: ask for a new one.",
+        "alt": "Screenshot sent by the requester"
+      },
+      "reason": {
+        "ready": "Ready reasons (editable)",
+        "field": "Your written reason",
+        "placeholder": "What you saw, as facts.",
+        "count": "{n} / {max}",
+        "tooShort": "At least {min} characters",
+        "shownTo": "Sent to the requester; read again if they appeal.",
+        "sendHint": "to confirm"
+      },
+      "ownership": {
+        "filters": {
+          "all": "All",
+          "checked": "Page already opened",
+          "ownedElsewhere": "Already verified",
+          "expiring": "Expiring soon"
+        },
+        "filtersAria": "Filter the verifications",
+        "search": "Nickname, platform or code",
+        "searchAria": "Search the list",
+        "listAria": "Store verifications to decide",
+        "count": "{n, plural, =0 {No verification waiting} one {# verification waiting} other {# verifications waiting}} · oldest first",
+        "empty": {
+          "title": "No verification to decide",
+          "text": "Screenshots sent by stores arrive here, oldest first."
+        },
+        "noMatch": "No verification matches.",
+        "pick": "Pick a verification in the list.",
+        "gone": "This verification is no longer in the queue: it was decided or it expired.",
+        "row": {
+          "expires": "expires {when}",
+          "ownedElsewhere": "Already verified",
+          "checked": "Page opened"
+        },
+        "case": {
+          "challenge": "Verification",
+          "code": "The expected code",
+          "where": "Where it must appear",
+          "whereText": "In the bio or the description of the {platform} page @{handle}.",
+          "openStore": "Open the page",
+          "facts": "The facts",
+          "method": "Method",
+          "attempts": "Automatic checks",
+          "lastCheck": "Last check",
+          "lastMessage": "Message",
+          "requestedAt": "Requested",
+          "expiresAt": "Expires",
+          "none": "None",
+          "requester": "The requester",
+          "requesterRole": "asks for this store",
+          "screenshot": "The screenshot sent",
+          "toFind": "To find:",
+          "noScreenshot": "No screenshot in this request.",
+          "automation": "The page opened by the automation",
+          "noSnapshot": "No automatic snapshot kept for this request.",
+          "openNow": "Open the page now",
+          "opening": "Opening the page… 10 to 30 seconds.",
+          "ownedElsewhere": "Another account is the verified owner of this store: approving will be refused.",
+          "ownedByRequester": "The requester is already the verified owner of this store."
+        },
+        "decisions": {
+          "approve": "Approve",
+          "reject": "Reject"
+        },
+        "dialog": {
+          "approve": {
+            "title": "Approve the verification of @{handle}",
+            "effect": "The {platform} page @{handle} becomes a verified store for this account: \"Verified\" tag and store tools.",
+            "check": "I saw the code {code} on the page of @{handle}."
+          },
+          "reject": {
+            "title": "Reject the verification of @{handle}",
+            "effect": "The request is rejected. The requester gets your reason and can appeal."
+          }
+        },
+        "done": {
+          "approve": "@{handle} is verified",
+          "reject": "Verification of @{handle} rejected",
+          "next": "Next case opened.",
+          "empty": "The queue is empty."
+        }
+      },
+      "reasons": {
+        "approve": {
+          "codeVisible": "The code {code} is visible in the bio of @{handle} on the screenshot.",
+          "codeOnPage": "The {platform} page @{handle} opened now shows the code {code}."
+        },
+        "reject": {
+          "codeMissing": "The code {code} does not appear on the screenshot: add it to the bio and send a new screenshot.",
+          "otherPage": "The screenshot shows another page than @{handle}: send a screenshot of this page's bio.",
+          "unreadable": "The screenshot is blurred or cut: the page name and the code must be readable.",
+          "codeNotOnPage": "The page @{handle} opened now does not show the code {code}: add it to the bio, then run the check again."
+        }
+      },
+      "tiers": {
+        "filters": {
+          "all": "All",
+          "seller": "Stores",
+          "buyer": "Buyers",
+          "delivery": "Delivery"
+        },
+        "filtersAria": "Filter the tiers",
+        "listAria": "Tiers to confirm",
+        "count": "{n, plural, =0 {No tier to confirm} one {# tier to confirm} other {# tiers to confirm}} · highest score first",
+        "empty": {
+          "title": "No tier to confirm",
+          "text": "When a target reaches \"Corroborated\", it waits here for a moderator's confirmation. The public sees the tier below until then."
+        },
+        "noMatch": "No tier matches.",
+        "pick": "Pick a tier in the list.",
+        "gone": "This tier no longer waits for a confirmation.",
+        "internal": "Internal score: never shown to the public",
+        "row": {
+          "group": "group",
+          "computed": "computed"
+        },
+        "case": {
+          "title": "Tier to confirm",
+          "target": "The target",
+          "targetUnknown": "Target not read: open one of the counted claims.",
+          "now": "Current public tier",
+          "proposed": "Proposed tier",
+          "score": "Internal score",
+          "rules": "What puts it at this tier",
+          "ruleNeed": "{value} · threshold {need}",
+          "met": "reached",
+          "notMet": "not reached",
+          "counts": "The count",
+          "claims": "The counted claims",
+          "claimsNone": "No reviewed claim in this computation.",
+          "weight": "weight {w}",
+          "group": "group {g}",
+          "params": "Settings used",
+          "version": "Computation version",
+          "computed": "Computed",
+          "openClaim": "Open the claim",
+          "publicDispute": "Public dispute",
+          "nothing": "Nothing to confirm: this score does not wait for a confirmation."
+        },
+        "rule": {
+          "reporters": "Independent reports",
+          "score": "Internal score"
+        },
+        "counts": {
+          "independent_groups": "Independent groups",
+          "reviewed": "Reviewed",
+          "under_review": "Under review",
+          "under_final_review": "Final review"
+        },
+        "params": {
+          "min_reporters": "Minimum reports",
+          "enter": "Entry threshold",
+          "stay": "Stay threshold",
+          "saturation": "Saturation",
+          "half_life_days": "Half-life (days)"
+        },
+        "confirm": "Confirm the tier",
+        "dialog": {
+          "title": "Confirm \"{tier}\"",
+          "effect": "The public tier of this target becomes \"{tier}\" ({side}). A new computation can lower it if the facts change."
+        },
+        "done": "Tier \"{tier}\" confirmed · {side}",
+        "lookup": {
+          "title": "The score of a claim",
+          "text": "Paste a claim id: the score of its target is computed again and shown here.",
+          "field": "Claim id",
+          "go": "See the score",
+          "invalid": "A claim id (UUID).",
+          "clear": "Close the result"
+        }
+      },
+      "snapshots": {
+        "take": {
+          "title": "Open a store page now",
+          "text": "The automation opens the page (10 to 30 s) and keeps the HTML and a screenshot.",
+          "field": "Page link",
+          "placeholder": "https://www.instagram.com/some.store",
+          "go": "Open now",
+          "opening": "Opening the page… 10 to 30 seconds.",
+          "invalid": "Paste the full link of the page."
+        },
+        "byId": {
+          "title": "Read a snapshot again",
+          "field": "Snapshot id",
+          "go": "Open",
+          "invalid": "A snapshot id (UUID)."
+        },
+        "related": {
+          "title": "Snapshots of waiting verifications",
+          "none": "No waiting verification has an automatic snapshot."
+        },
+        "session": {
+          "title": "Opened during this visit",
+          "none": "Nothing yet."
+        },
+        "empty": {
+          "title": "No snapshot open",
+          "text": "Open a page now or read a snapshot again by its id."
+        }
+      },
+      "snapshot": {
+        "title": "Page snapshot",
+        "taken": "Taken",
+        "finalUrl": "Final address",
+        "pageTitle": "Page title",
+        "description": "Description",
+        "screenshot": "Screenshot",
+        "noScreenshot": "No screenshot for this page.",
+        "linkValid": "Link valid for {s} s",
+        "linkExpired": "Link expired",
+        "reload": "New link",
+        "store": "Page",
+        "unknownStore": "Page not recognised as a store",
+        "codeFound": "The code {code} appears in the page's text.",
+        "codeAbsent": "The code {code} appears neither in the title nor in the description.",
+        "alt": "Screenshot of the page opened by the automation"
+      }
+    }
+  }
+}

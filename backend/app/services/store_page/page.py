@@ -47,7 +47,7 @@ from app.models.stores import (
 )
 from app.models.users import User
 from app.services.business_phone import BusinessPhoneService
-from app.services.catalogue.cards import reader_governorate
+from app.services.catalogue.cards import KnownStore, reader_governorate
 from app.services.community.feed import visible_posts
 from app.services.community.present import Presenter
 from app.services.store_details import DAYS, hours_out
@@ -60,11 +60,9 @@ from app.services.store_page.common import (
     code_name,
     find_page_store,
     find_public_store,
-    first_verified_at,
     labels,
-    profile_ids_of,
 )
-from app.services.store_page.facts import facts
+from app.services.store_page.facts import facts, store_keys
 from app.services.store_page.showcase import build_showcase
 from app.services.store_page.viewer import viewer_of
 
@@ -168,8 +166,10 @@ class StorePageService:
         details, profile = store.details, store.profile
         if store.preview:  # the owner's look at her store in preparation: her products show
             self.catalogue.preview_profile_id = store.id
-        ids = await profile_ids_of(self.s, profile)
-        record = await facts(self.s, store.id, redis=self.redis)
+        keys = await store_keys(self.s, profile)  # read once, handed to every part
+        record = await facts(self.s, store.id, redis=self.redis, keys=keys)
+        # the store's line on its product cards: the rows and the tier this page already holds
+        self.catalogue.known_stores[store.id] = KnownStore(profile, details, record.evidence_state)
         pictures = await Pictures(self.s, s3_public=self.s3_public, bucket=self.bucket).many(
             [details.logo_media_id, details.cover_media_id]
         )
@@ -194,7 +194,7 @@ class StorePageService:
             type=await self._type(details.store_type_code),
             verification=PageVerificationOut(
                 kind=store.kind,  # type: ignore[arg-type]
-                verified_at=await first_verified_at(self.s, ids) or record.since,  # type: ignore[arg-type]
+                verified_at=record.since,  # type: ignore[arg-type]  # the first verification
                 accounts=await accounts_of(self.s, store),
             ),
             logo=pictures.get(details.logo_media_id) if details.logo_media_id else None,
@@ -207,11 +207,11 @@ class StorePageService:
             returns=await self._returns(store),
             faq=[FaqLineOut(q=i["question"], a=i["answer"]) for i in details.faq or []],
             delivery=await delivery_zones(self.s, store.id),
-            business_phone=await self._business_phone(store, ids),
+            business_phone=await self._business_phone(store, keys.profile_ids),
             counts=counts,
             facts=record,
             showcase=await build_showcase(self.s, store, self.catalogue, self.presenter, gov),
-            viewer=await viewer_of(self.s, self.viewer, store),
+            viewer=await viewer_of(self.s, self.viewer, store, identifiers=keys.identifiers),
         )
 
     # ---------- the parts ----------

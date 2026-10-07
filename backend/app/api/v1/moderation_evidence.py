@@ -41,9 +41,10 @@ class RedactionOut(BaseModel):
     id: uuid.UUID
     source: str
     kind: str
-    label: Literal["phone", "email", "handle", "address"] | None = Field(
-        description="what the words of the screenshot show, for a box they proposed (`source` "
-        "`ocr`): a phone number, an e-mail, a @handle or an address line; null for the other boxes"
+    label: Literal["phone", "email", "handle", "address", "name"] | None = Field(
+        description="what the words of the screenshot show, for a box they proposed: a phone "
+        "number, an e-mail, a @handle or an address line (`source` `ocr`), or a person's name "
+        "(`source` `ai`, proposed once the claim is filed); null for the other boxes"
     )
     x: int
     y: int

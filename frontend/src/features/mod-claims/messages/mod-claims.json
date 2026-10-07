@@ -1,0 +1,1828 @@
+{
+  "fr": {
+    "modClaims": {
+      "decisionsAria": "Décisions",
+      "decide": "Décider",
+      "stages": {
+        "submitted": {
+          "label": "À revoir",
+          "text": "Nouvelles réclamations : lire les preuves, approuver, demander une preuve ou classer.",
+          "empty": "Aucune réclamation à revoir"
+        },
+        "final_review": {
+          "label": "Revue finale",
+          "text": "Publiées par la voie rapide de l'IA avec un poids 0 : confirmer ou retirer.",
+          "empty": "Aucune revue finale en attente"
+        },
+        "disputed": {
+          "label": "Litiges",
+          "text": "Les deux parties ont répondu : enregistrer une issue avec une raison écrite.",
+          "empty": "Aucun litige à trancher"
+        },
+        "evidence_requested": {
+          "label": "Preuve demandée",
+          "text": "En attente de la preuve demandée à l'auteur de la réclamation.",
+          "empty": "Aucune preuve en attente"
+        }
+      },
+      "list": {
+        "whoseAria": "Quelles réclamations",
+        "whose": { "all": "Toutes", "mine": "Les miennes" },
+        "refresh": "Actualiser",
+        "aria": "File des réclamations",
+        "searchPh": "Titre, numéro, identifiant, type…",
+        "searchAria": "Chercher dans la file chargée",
+        "filtersAria": "Filtres",
+        "sortAria": "Ordre",
+        "elsewhere": "La réclamation ouverte est dans « {stage} » : afficher cette file",
+        "noMatch": "Aucune réclamation ne correspond",
+        "noMatchText": "Changez la recherche ou le filtre.",
+        "emptyText": "Rien n'attend ici pour l'instant.",
+        "count": "{n} sur {total}",
+        "oldest": "Plus ancienne :",
+        "ageRule": "Couleur de l'âge : orange après {warn} h, rouge après {late} h.",
+        "unclassified": "Non classée",
+        "evidence": "{n, plural, one {# preuve} other {# preuves}}"
+      },
+      "filters": {
+        "all": "Toutes",
+        "unassigned": "Libres",
+        "label_words": "Mots-étiquettes",
+        "reused": "Preuves réutilisées",
+        "ai_failed": "Vérifications non passées",
+        "unprocessed": "En traitement",
+        "other_claims": "Cible déjà signalée",
+        "fast_track": "Voie rapide"
+      },
+      "sorts": {
+        "oldest": "La plus ancienne d'abord",
+        "newest": "La plus récente d'abord",
+        "evidence": "Le plus de preuves",
+        "target": "Cible la plus signalée"
+      },
+      "badges": {
+        "fast_track": "Voie rapide",
+        "label_words": "{n, plural, one {# mot-étiquette} other {# mots-étiquettes}}",
+        "reused": "{n, plural, one {# preuve déjà utilisée} other {# preuves déjà utilisées}}",
+        "ai_failed": "{n, plural, one {# vérification non passée} other {# vérifications non passées}}",
+        "unprocessed": "{n, plural, one {# preuve en traitement} other {# preuves en traitement}}",
+        "other_claims": "{n, plural, one {# autre sur la cible} other {# autres sur la cible}}",
+        "more_evidence": "Preuve demandée",
+        "assigned_me": "À vous",
+        "assigned_other": "Ouverte par un autre modérateur"
+      },
+      "help": {
+        "open": "Raccourcis clavier",
+        "title": "Raccourcis clavier",
+        "text": "Hors d'un champ de texte. La touche d'une décision n'agit que si la décision est possible pour ce dossier.",
+        "list": "La file",
+        "case": "Le dossier ouvert",
+        "keys": {
+          "next": "Réclamation suivante",
+          "prev": "Réclamation précédente",
+          "open": "Ouvrir la réclamation choisie",
+          "search": "Chercher dans la file",
+          "refresh": "Actualiser la file",
+          "back": "Fermer le dossier",
+          "help": "Afficher cette aide"
+        }
+      },
+      "pick": {
+        "title": "Ouvrez une réclamation",
+        "text": "La file commence par celle qui attend depuis le plus longtemps. Ouvrez-en une : son récit, ses preuves et les décisions s'affichent ici.",
+        "first": "Ouvrir la plus ancienne"
+      },
+      "common": {
+        "copied": "Identifiant copié",
+        "copyFailed": "Copie impossible",
+        "copyId": "Copier l'identifiant {id}",
+        "retry": "Réessayer",
+        "close": "Fermer",
+        "cancel": "Annuler"
+      },
+      "errors": {
+        "generic": "Action impossible pour l'instant. Réessayez.",
+        "forbidden": "Réservé aux modérateurs et aux administrateurs.",
+        "network": "Le serveur ne répond pas. Réessayez.",
+        "confirm_target": "Cochez que la cible signalée apparaît dans les preuves.",
+        "not_answered": "Cette issue demande d'abord la réponse de l'autre partie.",
+        "invalid_outcome": "Cette issue n'existe pas pour cette réclamation.",
+        "not_in_final_review": "Cette réclamation n'est pas en revue finale.",
+        "reason_required": "Une raison écrite est demandée.",
+        "ai_disabled": "Le module IA est désactivé.",
+        "cannot_hide_opening": "L'ouverture ne se masque pas : enregistrez une issue « non retenue ».",
+        "not_publishable": "Rien à publier pour cette réclamation.",
+        "invalid_type": "Ce type n'existe pas.",
+        "invalid_direction": "Ce type ne correspond pas à qui a signalé qui.",
+        "nothing_to_confirm": "Aucun niveau à confirmer pour cette cible."
+      },
+      "caseErrors": {
+        "assigned_to_other": "Un autre modérateur l'a ouverte il y a peu ; elle se libère après un moment.",
+        "conflict_of_interest": "Vous êtes partie à cette réclamation : un autre modérateur la traite.",
+        "not_found": "Cette réclamation n'existe pas ou n'est plus accessible."
+      },
+      "case": {
+        "backToList": "Retour à la file",
+        "classifiedBy": "classée par",
+        "noOutcome": "Aucune issue",
+        "noCaseNumber": "Pas encore de numéro public",
+        "finalReviewPending": "Revue finale en attente",
+        "fastTracked": "Voie rapide",
+        "contentHidden": "Contenu masqué",
+        "outcomeReason": "Raison de l'issue",
+        "publicPage": "Page publique du litige",
+        "reporterAccount": "Compte de l'auteur",
+        "partsAria": "Parties du dossier",
+        "facts": {
+          "amount": "Montant",
+          "incident": "Date des faits",
+          "filed": "Déposée",
+          "deadline": "Délai de réponse",
+          "platform": "Plateforme",
+          "direction": "Qui signale qui",
+          "type": "Type",
+          "outcome": "Issue"
+        }
+      },
+      "parts": {
+        "story": "Le récit",
+        "entries": "Entrées et preuves",
+        "target": "Cible et auteur",
+        "ai": "Vérifications automatiques",
+        "score": "Score interne",
+        "notes": "Notes internes"
+      },
+      "story": {
+        "moreEvidence": "Preuve demandée",
+        "labelWords": "{n, plural, one {# mot-étiquette trouvé} other {# mots-étiquettes trouvés}}",
+        "labelWordsText": "Surlignés dans le texte : les faits suffisent.",
+        "confidence": "confiance des vérifications : {pct}",
+        "fastTrackRule": "La voie rapide publie avec un poids 0 ; seule la confirmation d'un modérateur la fait compter.",
+        "timeline": "Chronologie de l'auteur",
+        "noTimeline": "Pas de chronologie : le récit est l'entrée d'ouverture."
+      },
+      "entries": {
+        "count": "{n, plural, one {# entrée} other {# entrées}} · {files, plural, one {# preuve} other {# preuves}}",
+        "round": "étape {n}",
+        "turn": "tour {n}",
+        "hidden": "Masquée par la modération",
+        "noEvidence": "Sans preuve jointe",
+        "entryId": "Entrée",
+        "hide": "Masquer",
+        "labelWord": "Mot-étiquette trouvé par l'API"
+      },
+      "evidence": {
+        "openAria": "Ouvrir la preuve P{n} pour la masquer",
+        "notViewable": "non consultable",
+        "reused": "déjà utilisée",
+        "size": { "kb": "{n} Ko", "mb": "{n} Mo" },
+        "strength": "force {n}/3",
+        "shared": "vue par l'autre partie",
+        "rejected": "refusée",
+        "mask": "Masquer",
+        "original": "Original",
+        "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)"
+      },
+      "target": {
+        "carrier": "Société de livraison : {name}",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
+        "verified": "Vérifiée",
+        "storePage": "Page de la boutique",
+        "publicDispute": "Litige public",
+        "outside": "Page sur {platform}",
+        "cluster": "Ensemble",
+        "clusterSize": "{n, plural, one {# identifiant} other {# identifiants liés}}",
+        "identifier": "Identifiant",
+        "otherClaims": "Autres réclamations sur la cible",
+        "reporter": "Auteur de la réclamation",
+        "openAccount": "Ouvrir le compte",
+        "accountAge": "Ancienneté du compte",
+        "days": "{n, plural, one {# jour} other {# jours}}",
+        "dismissed": "Non retenues",
+        "filed": "Réclamations déposées",
+        "sanctions": "Sanctions en cours",
+        "noSanction": "Aucune",
+        "linked": "{n, plural, one {# réclamation liée} other {# réclamations liées}}"
+      },
+      "ai": {
+        "passed": "passée",
+        "notPassed": "non passée",
+        "notRun": "n'a pas pu tourner",
+        "run": "Relancer",
+        "rule": "L'IA informe : chaque vérification décrit un fait et cite les preuves lues. Elle ne décide pas ; vous décidez.",
+        "none": "Pas encore de vérification automatique pour cette réclamation.",
+        "counts": { "passed": "Passées", "failed": "Non passées", "open": "Sans résultat" },
+        "typeSuggestion": "Type proposé par le modèle",
+        "useType": "Classer avec ce type",
+        "sameType": "Déjà ce type",
+        "words": "Mots lus :",
+        "route": "Voie de publication",
+        "confidence": "Confiance des vérifications",
+        "engine": "Qui a répondu",
+        "evaluated": "Calculées",
+        "pending": "Preuves en traitement",
+        "version": "Version",
+        "notes": "Notes du calcul (texte de l'API)",
+        "weight": "poids {n}",
+        "detailTitle": "Détail écrit par l'API",
+        "cites": "Preuves citées :",
+        "summary": "{passed} passées · {failed} non passées · {open} sans résultat"
+      },
+      "score": {
+        "recompute": "Recalculer",
+        "staffOnly": "Interne : seule l'équipe voit ce nombre, jamais une page publique.",
+        "score": "Score",
+        "tier": "Niveau",
+        "proposed": "Niveau proposé",
+        "confirmTier": "Confirmer",
+        "breakdown": {
+          "independent_groups": "Auteurs indépendants",
+          "reviewed": "Revues",
+          "under_review": "En examen",
+          "under_final_review": "En revue finale"
+        },
+        "weights": "Réclamations qui pèsent",
+        "thisClaim": "cette réclamation",
+        "otherClaim": "autre réclamation",
+        "params": "Paramètres du calcul",
+        "paramNames": {
+          "enter": "Seuil d'entrée",
+          "stay": "Seuil de maintien",
+          "min_reporters": "Auteurs minimum",
+          "saturation": "Saturation",
+          "half_life_days": "Demi-vie (jours)"
+        },
+        "side": "Côté :",
+        "version": "Version",
+        "computed": "Calculé",
+        "cluster": "Ensemble"
+      },
+      "notes": {
+        "private": "Privées : jamais montrées aux parties.",
+        "none": "Aucune note pour l'instant.",
+        "placeholder": "Ce que l'équipe doit savoir (au moins 3 caractères)",
+        "aria": "Nouvelle note interne",
+        "add": "Ajouter la note",
+        "focus": "pour écrire",
+        "send": "pour ajouter"
+      },
+      "facts": {
+        "approve": "Réclamation approuvée : publique, délai de réponse ouvert.",
+        "final_confirm": "Revue finale confirmée : vérifiée par un modérateur.",
+        "pull_back": "Publication retirée : les deux parties ont la raison.",
+        "request_evidence": "Preuve demandée : la réclamation attend l'auteur.",
+        "outcome": "Issue enregistrée : {outcome}.",
+        "classify": "Type enregistré : {type}.",
+        "hide": "Entrée masquée.",
+        "confirm_tier": "Niveau confirmé.",
+        "publish": "{n, plural, =0 {Aucune copie publiée.} one {# copie masquée publiée.} other {# copies masquées publiées.}}",
+        "ai_checks": "Vérifications relancées.",
+        "note": "Note interne ajoutée.",
+        "status": "Statut : {status}"
+      },
+      "decisions": {
+        "approve": {
+          "label": "Approuver",
+          "hint": "Rend la réclamation publique en faits revus et ouvre le délai de réponse."
+        },
+        "final_confirm": {
+          "label": "Confirmer",
+          "hint": "La publication de la voie rapide devient une réclamation revue."
+        },
+        "request_evidence": {
+          "label": "Demander une preuve",
+          "hint": "Au lieu de rejeter : dire à l'auteur ce qui manque."
+        },
+        "pull_back": {
+          "label": "Retirer",
+          "hint": "Dépublier une réclamation de la voie rapide, avec une raison écrite."
+        },
+        "outcome": {
+          "label": "Enregistrer une issue",
+          "hint": "Issue contestée ou non retenue, avec une raison écrite qui cite les preuves."
+        },
+        "classify": { "label": "Classer", "hint": "Choisir le type de la réclamation." },
+        "publish": {
+          "label": "Publier les copies masquées",
+          "hint": "Publie d'un coup chaque fichier revu de la réclamation."
+        },
+        "ai_checks": {
+          "label": "Relancer les vérifications",
+          "hint": "Les vérifications automatiques des preuves : des faits, jamais un verdict."
+        },
+        "note": { "label": "Note interne", "hint": "Une note privée, vue par l'équipe seulement." }
+      },
+      "dialogs": {
+        "changes": "Ce qui change :",
+        "final": "Cette décision ne s'annule pas ici : un changement passe par un recours.",
+        "next": "La réclamation suivante de la file s'ouvre ensuite.",
+        "approve": {
+          "title": "Approuver la réclamation",
+          "text": "Vérifiez que la cible signalée apparaît dans les preuves avant d'approuver.",
+          "reason": "Note interne",
+          "who": "Visible par l'équipe seulement.",
+          "effect": "la réclamation devient publique en faits revus, les deux parties sont prévenues, la partie signalée peut ouvrir la réclamation et ses preuves, le délai de réponse commence.",
+          "confirm": "Approuver",
+          "target": "La cible signalée apparaît dans les preuves",
+          "suggested": "Pré-coché : les vérifications automatiques l'ont trouvée dans une preuve. Vérifiez vous-même.",
+          "notSuggested": "Les vérifications ne l'ont pas trouvée : regardez chaque preuve avant de cocher.",
+          "type": "Classer en même temps (facultatif)",
+          "typeKeep": "Garder le type actuel",
+          "current": "actuel"
+        },
+        "final_confirm": {
+          "title": "Confirmer la revue finale",
+          "text": "La voie rapide l'a publiée avec un poids 0 ; votre confirmation en fait une réclamation revue.",
+          "reason": "Note interne",
+          "who": "Gardée comme note interne, visible par l'équipe seulement.",
+          "effect": "« Revue finale » devient « Vérifié par un modérateur » : la réclamation compte dans les niveaux et le score.",
+          "confirm": "Confirmer"
+        },
+        "pull_back": {
+          "title": "Retirer la publication",
+          "text": "La réclamation n'est plus publique. Ce n'est pas un rejet : la crédibilité de l'auteur ne change pas.",
+          "reason": "Raison écrite",
+          "who": "Montrée aux deux parties.",
+          "effect": "la réclamation est dépubliée et les deux parties reçoivent votre raison.",
+          "confirm": "Retirer"
+        },
+        "request_evidence": {
+          "title": "Demander une preuve",
+          "text": "Dites précisément ce qui manque : l'auteur ajoute une correction avec la preuve.",
+          "reason": "Ce qui manque",
+          "who": "Montré à l'auteur de la réclamation.",
+          "effect": "la réclamation attend dans « Preuve demandée » jusqu'à ce que l'auteur ajoute la preuve.",
+          "confirm": "Envoyer la demande"
+        },
+        "outcome": {
+          "title": "Enregistrer une issue",
+          "text": "Une issue décrit un fait, jamais un gagnant. La raison cite les preuves (P1, P2…).",
+          "reason": "Raison écrite (citez les preuves)",
+          "who": "Montrée aux deux parties.",
+          "effect": "la réclamation est close avec cette issue et les deux parties sont prévenues.",
+          "confirm": "Enregistrer l'issue",
+          "pick": "L'issue",
+          "category": { "contested": "Contestée", "dismissed": "Non retenue" },
+          "needsAnswers": "il faut d'abord la réponse de l'autre partie"
+        },
+        "classify": {
+          "title": "Classer la réclamation",
+          "text": "Les types qui correspondent à qui a signalé qui.",
+          "effect": "le type change et « classée par » devient « un modérateur ».",
+          "confirm": "Classer",
+          "pick": "Le type",
+          "current": "actuel"
+        },
+        "publish": {
+          "title": "Publier les copies masquées",
+          "text": "Chaque fichier revu (masquage confirmé) devient visible sur la page publique ; les originaux restent privés.",
+          "effect": "les copies masquées revues deviennent publiques ; les fichiers encore à revoir sont listés.",
+          "confirm": "Publier",
+          "published": "{n, plural, =0 {Aucun fichier publié} one {# fichier publié} other {# fichiers publiés}}",
+          "needsReview": "{n, plural, one {# fichier encore à revoir} other {# fichiers encore à revoir}}",
+          "allDone": "Plus rien à revoir pour cette réclamation."
+        },
+        "hide": {
+          "title": "Masquer une entrée",
+          "text": "L'entrée reste enregistrée et visible par l'équipe ; les parties ne la voient plus.",
+          "reason": "Raison écrite",
+          "who": "Gardée avec l'entrée.",
+          "effect": "l'entrée est masquée ; si c'était la seule réponse d'un litige, l'autre partie peut répondre à nouveau (48 h au moins).",
+          "confirm": "Masquer l'entrée",
+          "files": "{n, plural, =0 {sans preuve} one {# preuve} other {# preuves}}"
+        },
+        "confirm_tier": {
+          "title": "Confirmer le niveau",
+          "text": "Le calcul propose un niveau plus haut pour cette cible ; il ne s'affiche qu'après la confirmation d'un modérateur.",
+          "effect": "le niveau proposé devient le niveau public de la cible.",
+          "confirm": "Confirmer le niveau",
+          "from": "De"
+        }
+      },
+      "reason": {
+        "required": "obligatoire",
+        "optional": "facultatif",
+        "readyAria": "Raisons toutes prêtes",
+        "placeholder": "Choisissez une raison prête puis modifiez-la, ou écrivez la vôtre.",
+        "counterMin": "{n}/{max} · au moins {min}",
+        "counter": "{n}/{max}"
+      },
+      "reasons": {
+        "request_evidence": {
+          "target": {
+            "short": "Cible absente",
+            "text": "Aucune preuve ne montre la boutique ou le numéro signalé. Ajoutez une capture où l'on voit son nom ou son numéro."
+          },
+          "payment": {
+            "short": "Paiement",
+            "text": "Le paiement n'apparaît dans aucune preuve. Ajoutez le reçu ou la capture du virement."
+          },
+          "order": {
+            "short": "Commande",
+            "text": "La commande n'apparaît pas. Ajoutez la conversation où la commande est confirmée."
+          },
+          "unreadable": {
+            "short": "Illisible",
+            "text": "La capture jointe est illisible. Ajoutez une capture nette, sans recadrage."
+          },
+          "item": {
+            "short": "Article",
+            "text": "Ajoutez une photo de l'article reçu qui montre le problème décrit."
+          },
+          "dates": {
+            "short": "Dates",
+            "text": "Les dates du récit ne se voient pas dans les preuves. Ajoutez une capture qui montre la date."
+          }
+        },
+        "pull_back": {
+          "target": {
+            "short": "Cible non visible",
+            "text": "La boutique ou le numéro signalé n'apparaît pas clairement dans les preuves publiées."
+          },
+          "edited": {
+            "short": "Traces de retouche",
+            "text": "Une preuve présente des traces de retouche qui demandent une revue complète."
+          },
+          "unreadable": {
+            "short": "Preuves illisibles",
+            "text": "Les preuves publiées ne permettent pas de lire les faits décrits."
+          },
+          "private": {
+            "short": "Données privées",
+            "text": "Les preuves publiées montrent des données privées qui doivent d'abord être masquées."
+          }
+        },
+        "final_confirm": {
+          "checked": {
+            "short": "Preuves relues",
+            "text": "Preuves relues : la cible et les faits décrits y apparaissent."
+          },
+          "target_seen": {
+            "short": "Cible vue",
+            "text": "La cible signalée apparaît dans les preuves (P1)."
+          }
+        },
+        "approve": {
+          "target_seen": {
+            "short": "Cible vue",
+            "text": "La cible signalée apparaît dans les preuves (P1)."
+          },
+          "complete": {
+            "short": "Dossier complet",
+            "text": "Récit, paiement et échanges concordent avec les preuves."
+          }
+        },
+        "contested": {
+          "contradicting": {
+            "short": "Preuves contraires",
+            "text": "La partie signalée a répondu avec des preuves qui contredisent le récit (P…)."
+          },
+          "not_contradicting": {
+            "short": "Réponse sans preuve contraire",
+            "text": "La partie signalée a répondu, mais ses preuves ne contredisent pas le récit (P…)."
+          },
+          "both_partial": {
+            "short": "Faits en partie établis",
+            "text": "Les preuves des deux parties n'établissent qu'une partie des faits (P…)."
+          }
+        },
+        "dismissed": {
+          "insufficient": {
+            "short": "Preuves insuffisantes",
+            "text": "Les preuves jointes ne montrent pas les faits décrits, malgré la demande de preuve."
+          },
+          "manipulated": {
+            "short": "Preuves modifiées",
+            "text": "Une preuve présente des traces de modification (P…) : elle ne peut pas être retenue."
+          },
+          "out_of_scope": {
+            "short": "Hors périmètre",
+            "text": "Les faits décrits ne concernent ni une commande ni une livraison."
+          },
+          "duplicate": {
+            "short": "Doublon",
+            "text": "La même réclamation existe déjà pour cette cible et ces faits."
+          }
+        },
+        "hide": {
+          "insults": {
+            "short": "Insultes",
+            "text": "L'entrée contient des insultes : seuls les faits et les preuves restent."
+          },
+          "personal_data": {
+            "short": "Données personnelles",
+            "text": "L'entrée montre des données personnelles (numéro, adresse)."
+          },
+          "label_words": {
+            "short": "Mots-étiquettes",
+            "text": "L'entrée qualifie une personne au lieu de décrire des faits."
+          },
+          "off_topic": {
+            "short": "Hors sujet",
+            "text": "L'entrée ne parle ni de cette commande ni de ces faits."
+          }
+        }
+      },
+      "codes": {
+        "statuses": {
+          "submitted": "En attente de revue",
+          "awaiting_response": "En attente de la réponse de l'autre partie",
+          "disputed": "Les deux parties ont répondu",
+          "resolved_by_agreement": "Résolue à l'amiable",
+          "unanswered": "Sans réponse",
+          "closed_by_moderation": "Issue enregistrée par la modération",
+          "removed_by_moderation": "Non retenue par la modération"
+        },
+        "directions": {
+          "buyer_to_seller": "Acheteur → boutique",
+          "seller_to_buyer": "Boutique → acheteur",
+          "to_delivery": "→ livraison"
+        },
+        "visibility": {
+          "private": "Privée",
+          "pending_public": "Publique après revue",
+          "public": "Publique"
+        },
+        "publicStates": {
+          "unverified": "Non vérifié",
+          "final_review": "Revue finale",
+          "verified": "Vérifié par un modérateur"
+        },
+        "roles": {
+          "claimant": "Auteur de la réclamation",
+          "respondent": "Partie signalée",
+          "moderator": "Modération"
+        },
+        "entryTypes": {
+          "opening": "Ouverture",
+          "response": "Réponse",
+          "rebuttal": "Réplique",
+          "correction": "Correction",
+          "resolution_request": "Demande de règlement",
+          "moderator_note": "Note interne"
+        },
+        "slots": {
+          "opening": "ouverture",
+          "reply": "réponse",
+          "ajout": "ajout",
+          "review": "revue"
+        },
+        "classifiedBy": {
+          "user": "l'auteur",
+          "ai": "l'IA (proposition)",
+          "moderator": "un modérateur"
+        },
+        "targetTypes": {
+          "profile": "Page de boutique",
+          "phone": "Numéro de téléphone",
+          "carrier": "Société de livraison",
+          "delivery_agent": "Livreur",
+          "store": "Boutique"
+        },
+        "processing": {
+          "pending": "en traitement",
+          "done": "traitée",
+          "skipped": "non traitée",
+          "failed": "traitement échoué"
+        },
+        "checks": {
+          "target_in_evidence": "Cible visible dans les preuves",
+          "required_evidence": "Preuves demandées par le type",
+          "evidence_not_reused": "Preuves non réutilisées ailleurs",
+          "reporter_in_good_standing": "Compte de l'auteur sans sanction",
+          "facts_only_wording": "Récit factuel, sans mot-étiquette",
+          "dates_consistent": "Dates cohérentes",
+          "amount_in_evidence": "Montant lu dans les preuves",
+          "no_edit_signs": "Aucune trace de retouche",
+          "type_confident": "Type reconnu par le modèle"
+        },
+        "ftDecisions": {
+          "fast_tracked": "Publiée par la voie rapide (Revue finale)",
+          "published_unverified": "Publiée en Non vérifié",
+          "waiting_final_review": "En attente de revue finale",
+          "left_for_moderator": "Laissée au modérateur"
+        },
+        "engines": { "teacher": "IA externe consultée", "rules": "Règles seules, sans IA externe" },
+        "sides": {
+          "seller": "côté boutique",
+          "buyer": "côté acheteur",
+          "delivery": "côté livraison"
+        }
+      }
+    }
+  },
+  "en": {
+    "modClaims": {
+      "decisionsAria": "Decisions",
+      "decide": "Decide",
+      "stages": {
+        "submitted": {
+          "label": "To review",
+          "text": "New claims: read the evidence, approve, ask for evidence or classify.",
+          "empty": "No claim to review"
+        },
+        "final_review": {
+          "label": "Final review",
+          "text": "Published by the AI fast-track with weight 0: confirm or pull back.",
+          "empty": "No final review waiting"
+        },
+        "disputed": {
+          "label": "Disputes",
+          "text": "Both sides answered: record an outcome with a written reason.",
+          "empty": "No dispute to decide"
+        },
+        "evidence_requested": {
+          "label": "Evidence requested",
+          "text": "Waiting for the evidence asked from the claimant.",
+          "empty": "No evidence pending"
+        }
+      },
+      "list": {
+        "whoseAria": "Which claims",
+        "whose": { "all": "All", "mine": "Mine" },
+        "refresh": "Refresh",
+        "aria": "Claim queue",
+        "searchPh": "Title, number, id, type…",
+        "searchAria": "Search the loaded queue",
+        "filtersAria": "Filters",
+        "sortAria": "Order",
+        "elsewhere": "The open claim is in “{stage}”: show that queue",
+        "noMatch": "No claim matches",
+        "noMatchText": "Change the search or the filter.",
+        "emptyText": "Nothing is waiting here for now.",
+        "count": "{n} of {total}",
+        "oldest": "Oldest:",
+        "ageRule": "Age colour: amber after {warn} h, red after {late} h.",
+        "unclassified": "Not classified",
+        "evidence": "{n, plural, one {# file} other {# files}}"
+      },
+      "filters": {
+        "all": "All",
+        "unassigned": "Free",
+        "label_words": "Label words",
+        "reused": "Reused evidence",
+        "ai_failed": "Checks not passed",
+        "unprocessed": "Processing",
+        "other_claims": "Target already reported",
+        "fast_track": "Fast-track"
+      },
+      "sorts": {
+        "oldest": "Oldest first",
+        "newest": "Newest first",
+        "evidence": "Most evidence",
+        "target": "Most reported target"
+      },
+      "badges": {
+        "fast_track": "Fast-track",
+        "label_words": "{n, plural, one {# label word} other {# label words}}",
+        "reused": "{n, plural, one {# file used before} other {# files used before}}",
+        "ai_failed": "{n, plural, one {# check not passed} other {# checks not passed}}",
+        "unprocessed": "{n, plural, one {# file processing} other {# files processing}}",
+        "other_claims": "{n, plural, one {# other on the target} other {# others on the target}}",
+        "more_evidence": "Evidence requested",
+        "assigned_me": "Yours",
+        "assigned_other": "Opened by another moderator"
+      },
+      "help": {
+        "open": "Keyboard shortcuts",
+        "title": "Keyboard shortcuts",
+        "text": "Outside a text field. A decision's key works only when that decision is possible for the case.",
+        "list": "The queue",
+        "case": "The open case",
+        "keys": {
+          "next": "Next claim",
+          "prev": "Previous claim",
+          "open": "Open the selected claim",
+          "search": "Search the queue",
+          "refresh": "Refresh the queue",
+          "back": "Close the case",
+          "help": "Show this help"
+        }
+      },
+      "pick": {
+        "title": "Open a claim",
+        "text": "The queue starts with the one waiting longest. Open one: its story, its evidence and the decisions show here.",
+        "first": "Open the oldest"
+      },
+      "common": {
+        "copied": "Id copied",
+        "copyFailed": "Could not copy",
+        "copyId": "Copy the id {id}",
+        "retry": "Try again",
+        "close": "Close",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "generic": "This can't be done right now. Try again.",
+        "forbidden": "For moderators and administrators only.",
+        "network": "The server is not answering. Try again.",
+        "confirm_target": "Tick that the reported target appears in the evidence.",
+        "not_answered": "This outcome first needs the other side's answer.",
+        "invalid_outcome": "This outcome does not exist for this claim.",
+        "not_in_final_review": "This claim is not in final review.",
+        "reason_required": "A written reason is needed.",
+        "ai_disabled": "The AI module is turned off.",
+        "cannot_hide_opening": "The opening can't be hidden: record a dismissed outcome instead.",
+        "not_publishable": "Nothing to publish for this claim.",
+        "invalid_type": "This type does not exist.",
+        "invalid_direction": "This type does not fit who reported whom.",
+        "nothing_to_confirm": "No tier to confirm for this target."
+      },
+      "caseErrors": {
+        "assigned_to_other": "Another moderator opened it a moment ago; it frees up after a while.",
+        "conflict_of_interest": "You are a party to this claim: another moderator handles it.",
+        "not_found": "This claim does not exist or can no longer be opened."
+      },
+      "case": {
+        "backToList": "Back to the queue",
+        "classifiedBy": "classified by",
+        "noOutcome": "No outcome",
+        "noCaseNumber": "No public number yet",
+        "finalReviewPending": "Final review pending",
+        "fastTracked": "Fast-track",
+        "contentHidden": "Content hidden",
+        "outcomeReason": "Reason for the outcome",
+        "publicPage": "Public dispute page",
+        "reporterAccount": "Claimant's account",
+        "partsAria": "Parts of the case",
+        "facts": {
+          "amount": "Amount",
+          "incident": "Date of the facts",
+          "filed": "Filed",
+          "deadline": "Response deadline",
+          "platform": "Platform",
+          "direction": "Who reports whom",
+          "type": "Type",
+          "outcome": "Outcome"
+        }
+      },
+      "parts": {
+        "story": "The story",
+        "entries": "Entries and evidence",
+        "target": "Target and claimant",
+        "ai": "Automatic checks",
+        "score": "Internal score",
+        "notes": "Internal notes"
+      },
+      "story": {
+        "moreEvidence": "Evidence requested",
+        "labelWords": "{n, plural, one {# label word found} other {# label words found}}",
+        "labelWordsText": "Highlighted in the text: facts are enough.",
+        "confidence": "checks confidence: {pct}",
+        "fastTrackRule": "The fast-track publishes with weight 0; only a moderator's confirmation makes it count.",
+        "timeline": "Claimant's timeline",
+        "noTimeline": "No timeline: the story is the opening entry."
+      },
+      "entries": {
+        "count": "{n, plural, one {# entry} other {# entries}} · {files, plural, one {# file} other {# files}}",
+        "round": "step {n}",
+        "turn": "turn {n}",
+        "hidden": "Hidden by moderation",
+        "noEvidence": "No evidence attached",
+        "entryId": "Entry",
+        "hide": "Hide",
+        "labelWord": "Label word found by the API"
+      },
+      "evidence": {
+        "openAria": "Open evidence P{n} to mask it",
+        "notViewable": "cannot be viewed",
+        "reused": "used before",
+        "size": { "kb": "{n} KB", "mb": "{n} MB" },
+        "strength": "strength {n}/3",
+        "shared": "seen by the other side",
+        "rejected": "rejected",
+        "mask": "Mask",
+        "original": "Original",
+        "originalTitle": "Opens the original in a new tab (the view is logged)"
+      },
+      "target": {
+        "carrier": "Delivery company: {name}",
+        "verifiedHere": "Verified on TrustLinkTN",
+        "verified": "Verified",
+        "storePage": "Store page",
+        "publicDispute": "Public dispute",
+        "outside": "Page on {platform}",
+        "cluster": "Cluster",
+        "clusterSize": "{n, plural, one {# identifier} other {# linked identifiers}}",
+        "identifier": "Identifier",
+        "otherClaims": "Other claims on the target",
+        "reporter": "Claimant",
+        "openAccount": "Open the account",
+        "accountAge": "Account age",
+        "days": "{n, plural, one {# day} other {# days}}",
+        "dismissed": "Dismissed",
+        "filed": "Claims filed",
+        "sanctions": "Active sanctions",
+        "noSanction": "None",
+        "linked": "{n, plural, one {# linked claim} other {# linked claims}}"
+      },
+      "ai": {
+        "passed": "passed",
+        "notPassed": "not passed",
+        "notRun": "could not run",
+        "run": "Run again",
+        "rule": "The AI informs: each check states a fact and cites the evidence it read. It does not decide; you do.",
+        "none": "No automatic check for this claim yet.",
+        "counts": { "passed": "Passed", "failed": "Not passed", "open": "No result" },
+        "typeSuggestion": "Type suggested by the model",
+        "useType": "Classify with this type",
+        "sameType": "Already this type",
+        "words": "Words read:",
+        "route": "Publication route",
+        "confidence": "Checks confidence",
+        "engine": "Who answered",
+        "evaluated": "Computed",
+        "pending": "Evidence processing",
+        "version": "Version",
+        "notes": "Computation notes (API text)",
+        "weight": "weight {n}",
+        "detailTitle": "Detail written by the API",
+        "cites": "Evidence cited:",
+        "summary": "{passed} passed · {failed} not passed · {open} no result"
+      },
+      "score": {
+        "recompute": "Recompute",
+        "staffOnly": "Internal: only staff see this number, never a public page.",
+        "score": "Score",
+        "tier": "Tier",
+        "proposed": "Proposed tier",
+        "confirmTier": "Confirm",
+        "breakdown": {
+          "independent_groups": "Independent claimants",
+          "reviewed": "Reviewed",
+          "under_review": "Under review",
+          "under_final_review": "In final review"
+        },
+        "weights": "Claims that weigh in",
+        "thisClaim": "this claim",
+        "otherClaim": "another claim",
+        "params": "Computation parameters",
+        "paramNames": {
+          "enter": "Entry threshold",
+          "stay": "Stay threshold",
+          "min_reporters": "Minimum claimants",
+          "saturation": "Saturation",
+          "half_life_days": "Half-life (days)"
+        },
+        "side": "Side:",
+        "version": "Version",
+        "computed": "Computed",
+        "cluster": "Cluster"
+      },
+      "notes": {
+        "private": "Private: never shown to the parties.",
+        "none": "No note yet.",
+        "placeholder": "What the team should know (3 characters or more)",
+        "aria": "New internal note",
+        "add": "Add the note",
+        "focus": "to write",
+        "send": "to add"
+      },
+      "facts": {
+        "approve": "Claim approved: public, response window open.",
+        "final_confirm": "Final review confirmed: verified by a moderator.",
+        "pull_back": "Publication pulled back: both sides have the reason.",
+        "request_evidence": "Evidence requested: the claim waits for the claimant.",
+        "outcome": "Outcome recorded: {outcome}.",
+        "classify": "Type recorded: {type}.",
+        "hide": "Entry hidden.",
+        "confirm_tier": "Tier confirmed.",
+        "publish": "{n, plural, =0 {No copy published.} one {# masked copy published.} other {# masked copies published.}}",
+        "ai_checks": "Checks run again.",
+        "note": "Internal note added.",
+        "status": "Status: {status}"
+      },
+      "decisions": {
+        "approve": {
+          "label": "Approve",
+          "hint": "Makes the claim public as reviewed facts and opens the response window."
+        },
+        "final_confirm": {
+          "label": "Confirm",
+          "hint": "The fast-track publication becomes a reviewed claim."
+        },
+        "request_evidence": {
+          "label": "Ask for evidence",
+          "hint": "Instead of dismissing: tell the claimant what is missing."
+        },
+        "pull_back": {
+          "label": "Pull back",
+          "hint": "Unpublish a fast-tracked claim, with a written reason."
+        },
+        "outcome": {
+          "label": "Record an outcome",
+          "hint": "Contested or dismissed outcome, with a written reason citing the evidence."
+        },
+        "classify": { "label": "Classify", "hint": "Choose the claim's type." },
+        "publish": {
+          "label": "Publish masked copies",
+          "hint": "Publishes every reviewed file of the claim at once."
+        },
+        "ai_checks": {
+          "label": "Run checks again",
+          "hint": "The automatic evidence checks: facts, never a verdict."
+        },
+        "note": { "label": "Internal note", "hint": "A private note, seen by staff only." }
+      },
+      "dialogs": {
+        "changes": "What changes:",
+        "final": "This decision can't be undone here: a change goes through an appeal.",
+        "next": "The next claim of the queue opens afterwards.",
+        "approve": {
+          "title": "Approve the claim",
+          "text": "Check that the reported target appears in the evidence before approving.",
+          "reason": "Internal note",
+          "who": "Seen by staff only.",
+          "effect": "the claim becomes public as reviewed facts, both sides are told, the reported side can open the claim and its evidence, the response window starts.",
+          "confirm": "Approve",
+          "target": "The reported target appears in the evidence",
+          "suggested": "Pre-ticked: the automatic checks found it in a file. Check it yourself.",
+          "notSuggested": "The checks did not find it: look at each file before ticking.",
+          "type": "Classify at the same time (optional)",
+          "typeKeep": "Keep the current type",
+          "current": "current"
+        },
+        "final_confirm": {
+          "title": "Confirm the final review",
+          "text": "The fast-track published it with weight 0; your confirmation makes it a reviewed claim.",
+          "reason": "Internal note",
+          "who": "Kept as an internal note, seen by staff only.",
+          "effect": "“Final review” becomes “Verified by a moderator”: the claim counts in the tiers and the score.",
+          "confirm": "Confirm"
+        },
+        "pull_back": {
+          "title": "Pull back the publication",
+          "text": "The claim is no longer public. This is not a dismissal: the claimant's credibility does not change.",
+          "reason": "Written reason",
+          "who": "Shown to both sides.",
+          "effect": "the claim is unpublished and both sides receive your reason.",
+          "confirm": "Pull back"
+        },
+        "request_evidence": {
+          "title": "Ask for evidence",
+          "text": "Say exactly what is missing: the claimant adds a correction with the evidence.",
+          "reason": "What is missing",
+          "who": "Shown to the claimant.",
+          "effect": "the claim waits in “Evidence requested” until the claimant adds the evidence.",
+          "confirm": "Send the request"
+        },
+        "outcome": {
+          "title": "Record an outcome",
+          "text": "An outcome states a fact, never a winner. The reason cites the evidence (P1, P2…).",
+          "reason": "Written reason (cite the evidence)",
+          "who": "Shown to both sides.",
+          "effect": "the claim is closed with this outcome and both sides are told.",
+          "confirm": "Record the outcome",
+          "pick": "The outcome",
+          "category": { "contested": "Contested", "dismissed": "Dismissed" },
+          "needsAnswers": "needs the other side's answer first"
+        },
+        "classify": {
+          "title": "Classify the claim",
+          "text": "The types that fit who reported whom.",
+          "effect": "the type changes and “classified by” becomes “a moderator”.",
+          "confirm": "Classify",
+          "pick": "The type",
+          "current": "current"
+        },
+        "publish": {
+          "title": "Publish masked copies",
+          "text": "Every reviewed file (masking confirmed) becomes visible on the public page; originals stay private.",
+          "effect": "the reviewed masked copies become public; files still to review are listed.",
+          "confirm": "Publish",
+          "published": "{n, plural, =0 {No file published} one {# file published} other {# files published}}",
+          "needsReview": "{n, plural, one {# file still to review} other {# files still to review}}",
+          "allDone": "Nothing left to review for this claim."
+        },
+        "hide": {
+          "title": "Hide an entry",
+          "text": "The entry stays stored and visible to staff; the parties no longer see it.",
+          "reason": "Written reason",
+          "who": "Kept with the entry.",
+          "effect": "the entry is hidden; if it was a dispute's only answer, the other side can answer again (at least 48 h).",
+          "confirm": "Hide the entry",
+          "files": "{n, plural, =0 {no evidence} one {# file} other {# files}}"
+        },
+        "confirm_tier": {
+          "title": "Confirm the tier",
+          "text": "The computation proposes a higher tier for this target; it shows only after a moderator confirms it.",
+          "effect": "the proposed tier becomes the target's public tier.",
+          "confirm": "Confirm the tier",
+          "from": "From"
+        }
+      },
+      "reason": {
+        "required": "required",
+        "optional": "optional",
+        "readyAria": "Ready reasons",
+        "placeholder": "Pick a ready reason then edit it, or write your own.",
+        "counterMin": "{n}/{max} · at least {min}",
+        "counter": "{n}/{max}"
+      },
+      "reasons": {
+        "request_evidence": {
+          "target": {
+            "short": "Target missing",
+            "text": "No file shows the reported store or number. Add a screenshot where its name or number can be seen."
+          },
+          "payment": {
+            "short": "Payment",
+            "text": "The payment does not appear in any file. Add the receipt or the transfer screenshot."
+          },
+          "order": {
+            "short": "Order",
+            "text": "The order does not appear. Add the conversation where the order is confirmed."
+          },
+          "unreadable": {
+            "short": "Unreadable",
+            "text": "The attached screenshot can't be read. Add a sharp, uncropped screenshot."
+          },
+          "item": {
+            "short": "Item",
+            "text": "Add a photo of the item received showing the problem described."
+          },
+          "dates": {
+            "short": "Dates",
+            "text": "The story's dates can't be seen in the evidence. Add a screenshot showing the date."
+          }
+        },
+        "pull_back": {
+          "target": {
+            "short": "Target not visible",
+            "text": "The reported store or number does not clearly appear in the published evidence."
+          },
+          "edited": {
+            "short": "Signs of editing",
+            "text": "A file shows signs of editing that need a full review."
+          },
+          "unreadable": {
+            "short": "Unreadable evidence",
+            "text": "The published evidence does not let anyone read the facts described."
+          },
+          "private": {
+            "short": "Private data",
+            "text": "The published evidence shows private data that must be masked first."
+          }
+        },
+        "final_confirm": {
+          "checked": {
+            "short": "Evidence read",
+            "text": "Evidence read again: the target and the facts described appear in it."
+          },
+          "target_seen": {
+            "short": "Target seen",
+            "text": "The reported target appears in the evidence (P1)."
+          }
+        },
+        "approve": {
+          "target_seen": {
+            "short": "Target seen",
+            "text": "The reported target appears in the evidence (P1)."
+          },
+          "complete": {
+            "short": "Complete file",
+            "text": "Story, payment and messages match the evidence."
+          }
+        },
+        "contested": {
+          "contradicting": {
+            "short": "Contradicting evidence",
+            "text": "The reported side answered with evidence that contradicts the story (P…)."
+          },
+          "not_contradicting": {
+            "short": "Answer without contradicting evidence",
+            "text": "The reported side answered, but its evidence does not contradict the story (P…)."
+          },
+          "both_partial": {
+            "short": "Facts partly shown",
+            "text": "The evidence of both sides shows only part of the facts (P…)."
+          }
+        },
+        "dismissed": {
+          "insufficient": {
+            "short": "Insufficient evidence",
+            "text": "The attached evidence does not show the facts described, despite the request for evidence."
+          },
+          "manipulated": {
+            "short": "Altered evidence",
+            "text": "A file shows signs of alteration (P…): it can't be kept."
+          },
+          "out_of_scope": {
+            "short": "Out of scope",
+            "text": "The facts described concern neither an order nor a delivery."
+          },
+          "duplicate": {
+            "short": "Duplicate",
+            "text": "The same claim already exists for this target and these facts."
+          }
+        },
+        "hide": {
+          "insults": {
+            "short": "Insults",
+            "text": "The entry contains insults: only facts and evidence stay."
+          },
+          "personal_data": {
+            "short": "Personal data",
+            "text": "The entry shows personal data (number, address)."
+          },
+          "label_words": {
+            "short": "Label words",
+            "text": "The entry labels a person instead of describing facts."
+          },
+          "off_topic": {
+            "short": "Off topic",
+            "text": "The entry is about neither this order nor these facts."
+          }
+        }
+      },
+      "codes": {
+        "statuses": {
+          "submitted": "Waiting for review",
+          "awaiting_response": "Waiting for the other side's answer",
+          "disputed": "Both sides answered",
+          "resolved_by_agreement": "Resolved by agreement",
+          "unanswered": "Not answered",
+          "closed_by_moderation": "Outcome recorded by moderation",
+          "removed_by_moderation": "Dismissed by moderation"
+        },
+        "directions": {
+          "buyer_to_seller": "Buyer → store",
+          "seller_to_buyer": "Store → buyer",
+          "to_delivery": "→ delivery"
+        },
+        "visibility": {
+          "private": "Private",
+          "pending_public": "Public after review",
+          "public": "Public"
+        },
+        "publicStates": {
+          "unverified": "Unverified",
+          "final_review": "Final review",
+          "verified": "Verified by a moderator"
+        },
+        "roles": {
+          "claimant": "Claimant",
+          "respondent": "Reported side",
+          "moderator": "Moderation"
+        },
+        "entryTypes": {
+          "opening": "Opening",
+          "response": "Answer",
+          "rebuttal": "Rebuttal",
+          "correction": "Correction",
+          "resolution_request": "Settlement request",
+          "moderator_note": "Internal note"
+        },
+        "slots": {
+          "opening": "opening",
+          "reply": "reply",
+          "ajout": "addition",
+          "review": "review"
+        },
+        "classifiedBy": {
+          "user": "the claimant",
+          "ai": "the AI (suggestion)",
+          "moderator": "a moderator"
+        },
+        "targetTypes": {
+          "profile": "Store page",
+          "phone": "Phone number",
+          "carrier": "Delivery company",
+          "delivery_agent": "Delivery agent",
+          "store": "Store"
+        },
+        "processing": {
+          "pending": "processing",
+          "done": "processed",
+          "skipped": "not processed",
+          "failed": "processing failed"
+        },
+        "checks": {
+          "target_in_evidence": "Target visible in the evidence",
+          "required_evidence": "Evidence the type asks for",
+          "evidence_not_reused": "Evidence not reused elsewhere",
+          "reporter_in_good_standing": "Claimant's account without sanctions",
+          "facts_only_wording": "Factual story, no label words",
+          "dates_consistent": "Consistent dates",
+          "amount_in_evidence": "Amount read in the evidence",
+          "no_edit_signs": "No signs of editing",
+          "type_confident": "Type recognised by the model"
+        },
+        "ftDecisions": {
+          "fast_tracked": "Published by the fast-track (Final review)",
+          "published_unverified": "Published as Unverified",
+          "waiting_final_review": "Waiting for final review",
+          "left_for_moderator": "Left to the moderator"
+        },
+        "engines": { "teacher": "External AI consulted", "rules": "Rules only, no external AI" },
+        "sides": { "seller": "store side", "buyer": "buyer side", "delivery": "delivery side" }
+      }
+    }
+  },
+  "ar": {
+    "modClaims": {
+      "decisionsAria": "القرارات",
+      "decide": "القرار",
+      "stages": {
+        "submitted": {
+          "label": "للمراجعة",
+          "text": "شكاوى جديدة: اقرأ الأدلة، ثم وافق أو اطلب دليلاً أو صنّف.",
+          "empty": "لا توجد شكوى للمراجعة"
+        },
+        "final_review": {
+          "label": "المراجعة النهائية",
+          "text": "نشرها المسار السريع للذكاء الاصطناعي بوزن 0: أكّد النشر أو اسحبه.",
+          "empty": "لا توجد مراجعة نهائية في الانتظار"
+        },
+        "disputed": {
+          "label": "النزاعات",
+          "text": "ردّ الطرفان: سجّل نتيجة مع سبب مكتوب.",
+          "empty": "لا يوجد نزاع للبتّ فيه"
+        },
+        "evidence_requested": {
+          "label": "دليل مطلوب",
+          "text": "في انتظار الدليل المطلوب من صاحب الشكوى.",
+          "empty": "لا يوجد دليل في الانتظار"
+        }
+      },
+      "list": {
+        "whoseAria": "أي شكاوى",
+        "whose": { "all": "الكل", "mine": "شكاواي" },
+        "refresh": "تحديث",
+        "aria": "قائمة الشكاوى",
+        "searchPh": "العنوان، الرقم، المعرّف، النوع…",
+        "searchAria": "البحث في القائمة المحمّلة",
+        "filtersAria": "عوامل التصفية",
+        "sortAria": "الترتيب",
+        "elsewhere": "الشكوى المفتوحة في «{stage}»: اعرض تلك القائمة",
+        "noMatch": "لا توجد شكوى مطابقة",
+        "noMatchText": "غيّر البحث أو عامل التصفية.",
+        "emptyText": "لا شيء في الانتظار هنا حالياً.",
+        "count": "{n} من {total}",
+        "oldest": "الأقدم:",
+        "ageRule": "لون المدة: برتقالي بعد {warn} ساعة، أحمر بعد {late} ساعة.",
+        "unclassified": "غير مصنّفة",
+        "evidence": "الأدلة: {n}"
+      },
+      "filters": {
+        "all": "الكل",
+        "unassigned": "غير مأخوذة",
+        "label_words": "كلمات وصم",
+        "reused": "أدلة مستعملة سابقاً",
+        "ai_failed": "فحوص لم تنجح",
+        "unprocessed": "قيد المعالجة",
+        "other_claims": "جهة مُبلّغ عنها سابقاً",
+        "fast_track": "المسار السريع"
+      },
+      "sorts": {
+        "oldest": "الأقدم أولاً",
+        "newest": "الأحدث أولاً",
+        "evidence": "الأكثر أدلة",
+        "target": "الجهة الأكثر تبليغاً"
+      },
+      "badges": {
+        "fast_track": "المسار السريع",
+        "label_words": "كلمات وصم: {n}",
+        "reused": "أدلة مستعملة سابقاً: {n}",
+        "ai_failed": "فحوص لم تنجح: {n}",
+        "unprocessed": "أدلة قيد المعالجة: {n}",
+        "other_claims": "شكاوى أخرى على الجهة: {n}",
+        "more_evidence": "دليل مطلوب",
+        "assigned_me": "لديك",
+        "assigned_other": "فتحها مشرف آخر"
+      },
+      "help": {
+        "open": "اختصارات لوحة المفاتيح",
+        "title": "اختصارات لوحة المفاتيح",
+        "text": "خارج حقول الكتابة. مفتاح القرار لا يعمل إلا إذا كان القرار ممكناً لهذا الملف.",
+        "list": "القائمة",
+        "case": "الملف المفتوح",
+        "keys": {
+          "next": "الشكوى التالية",
+          "prev": "الشكوى السابقة",
+          "open": "فتح الشكوى المختارة",
+          "search": "البحث في القائمة",
+          "refresh": "تحديث القائمة",
+          "back": "إغلاق الملف",
+          "help": "عرض هذه المساعدة"
+        }
+      },
+      "pick": {
+        "title": "افتح شكوى",
+        "text": "تبدأ القائمة بالشكوى التي تنتظر منذ أطول مدة. افتح واحدة: تظهر هنا روايتها وأدلتها والقرارات.",
+        "first": "فتح الأقدم"
+      },
+      "common": {
+        "copied": "تم نسخ المعرّف",
+        "copyFailed": "تعذّر النسخ",
+        "copyId": "نسخ المعرّف {id}",
+        "retry": "إعادة المحاولة",
+        "close": "إغلاق",
+        "cancel": "إلغاء"
+      },
+      "errors": {
+        "generic": "لا يمكن تنفيذ هذا الآن. أعد المحاولة.",
+        "forbidden": "مخصّص للمشرفين والمسؤولين فقط.",
+        "network": "الخادم لا يستجيب. أعد المحاولة.",
+        "confirm_target": "أكّد أن الجهة المُبلّغ عنها ظاهرة في الأدلة.",
+        "not_answered": "تتطلب هذه النتيجة أولاً ردّ الطرف الآخر.",
+        "invalid_outcome": "هذه النتيجة غير موجودة لهذه الشكوى.",
+        "not_in_final_review": "هذه الشكوى ليست في المراجعة النهائية.",
+        "reason_required": "السبب المكتوب مطلوب.",
+        "ai_disabled": "وحدة الذكاء الاصطناعي متوقفة.",
+        "cannot_hide_opening": "لا يمكن إخفاء الافتتاح: سجّل نتيجة «غير مقبولة» بدلاً من ذلك.",
+        "not_publishable": "لا شيء للنشر في هذه الشكوى.",
+        "invalid_type": "هذا النوع غير موجود.",
+        "invalid_direction": "هذا النوع لا يناسب من أبلغ عن من.",
+        "nothing_to_confirm": "لا يوجد مستوى لتأكيده لهذه الجهة."
+      },
+      "caseErrors": {
+        "assigned_to_other": "فتحها مشرف آخر قبل قليل، وتتحرر بعد مدة.",
+        "conflict_of_interest": "أنت طرف في هذه الشكوى: يتولاها مشرف آخر.",
+        "not_found": "هذه الشكوى غير موجودة أو لم يعد فتحها ممكناً."
+      },
+      "case": {
+        "backToList": "العودة إلى القائمة",
+        "classifiedBy": "صنّفها",
+        "noOutcome": "لا نتيجة",
+        "noCaseNumber": "لا رقم عمومي بعد",
+        "finalReviewPending": "في انتظار المراجعة النهائية",
+        "fastTracked": "المسار السريع",
+        "contentHidden": "محتوى مخفي",
+        "outcomeReason": "سبب النتيجة",
+        "publicPage": "الصفحة العمومية للنزاع",
+        "reporterAccount": "حساب صاحب الشكوى",
+        "partsAria": "أجزاء الملف",
+        "facts": {
+          "amount": "المبلغ",
+          "incident": "تاريخ الوقائع",
+          "filed": "تاريخ الإيداع",
+          "deadline": "مهلة الرد",
+          "platform": "المنصّة",
+          "direction": "من يُبلّغ عن من",
+          "type": "النوع",
+          "outcome": "النتيجة"
+        }
+      },
+      "parts": {
+        "story": "الرواية",
+        "entries": "المداخلات والأدلة",
+        "target": "الجهة وصاحب الشكوى",
+        "ai": "الفحوص الآلية",
+        "score": "النقاط الداخلية",
+        "notes": "ملاحظات داخلية"
+      },
+      "story": {
+        "moreEvidence": "دليل مطلوب",
+        "labelWords": "كلمات وصم موجودة: {n}",
+        "labelWordsText": "مظلّلة في النص: الوقائع تكفي.",
+        "confidence": "ثقة الفحوص: {pct}",
+        "fastTrackRule": "ينشر المسار السريع بوزن 0، ولا يُحتسب إلا بعد تأكيد مشرف.",
+        "timeline": "التسلسل الزمني لصاحب الشكوى",
+        "noTimeline": "لا تسلسل زمني: الرواية هي مداخلة الافتتاح."
+      },
+      "entries": {
+        "count": "المداخلات: {n} · الأدلة: {files}",
+        "round": "المرحلة {n}",
+        "turn": "الدور {n}",
+        "hidden": "أخفاها الإشراف",
+        "noEvidence": "بدون دليل مرفق",
+        "entryId": "المداخلة",
+        "hide": "إخفاء",
+        "labelWord": "كلمة وصم وجدتها الواجهة البرمجية"
+      },
+      "evidence": {
+        "openAria": "فتح الدليل P{n} لإخفاء أجزائه",
+        "notViewable": "غير قابل للعرض",
+        "reused": "مستعمل سابقاً",
+        "size": { "kb": "{n} ك.ب", "mb": "{n} م.ب" },
+        "strength": "القوة {n}/3",
+        "shared": "يراه الطرف الآخر",
+        "rejected": "مرفوض",
+        "mask": "إخفاء",
+        "original": "الأصل",
+        "originalTitle": "يفتح الأصل في علامة تبويب جديدة (يُسجَّل الاطلاع)"
+      },
+      "target": {
+        "carrier": "شركة التوصيل: {name}",
+        "verifiedHere": "موثّق على TrustLinkTN",
+        "verified": "موثّق",
+        "storePage": "صفحة المتجر",
+        "publicDispute": "النزاع العمومي",
+        "outside": "الصفحة على {platform}",
+        "cluster": "المجموعة",
+        "clusterSize": "معرّفات مرتبطة: {n}",
+        "identifier": "المعرّف",
+        "otherClaims": "شكاوى أخرى على الجهة",
+        "reporter": "صاحب الشكوى",
+        "openAccount": "فتح الحساب",
+        "accountAge": "عمر الحساب",
+        "days": "{n} يوم",
+        "dismissed": "غير مقبولة",
+        "filed": "الشكاوى المودعة",
+        "sanctions": "العقوبات الجارية",
+        "noSanction": "لا شيء",
+        "linked": "شكاوى مرتبطة: {n}"
+      },
+      "ai": {
+        "passed": "ناجح",
+        "notPassed": "لم ينجح",
+        "notRun": "تعذّر تشغيله",
+        "run": "إعادة التشغيل",
+        "rule": "الذكاء الاصطناعي يُعلِم فقط: كل فحص يصف واقعة ويذكر الأدلة التي قرأها. لا يقرّر؛ أنت من يقرّر.",
+        "none": "لا يوجد فحص آلي لهذه الشكوى بعد.",
+        "counts": { "passed": "ناجحة", "failed": "لم تنجح", "open": "بلا نتيجة" },
+        "typeSuggestion": "النوع الذي اقترحه النموذج",
+        "useType": "التصنيف بهذا النوع",
+        "sameType": "هذا هو النوع الحالي",
+        "words": "الكلمات المقروءة:",
+        "route": "مسار النشر",
+        "confidence": "ثقة الفحوص",
+        "engine": "من أجاب",
+        "evaluated": "تاريخ الحساب",
+        "pending": "أدلة قيد المعالجة",
+        "version": "الإصدار",
+        "notes": "ملاحظات الحساب (نص الواجهة البرمجية)",
+        "weight": "الوزن {n}",
+        "detailTitle": "تفصيل كتبته الواجهة البرمجية",
+        "cites": "الأدلة المذكورة:",
+        "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}"
+      },
+      "score": {
+        "recompute": "إعادة الحساب",
+        "staffOnly": "داخلي: يرى هذا الرقم الفريق فقط، ولا يظهر في أي صفحة عمومية.",
+        "score": "النقاط",
+        "tier": "المستوى",
+        "proposed": "المستوى المقترح",
+        "confirmTier": "تأكيد",
+        "breakdown": {
+          "independent_groups": "أصحاب شكاوى مستقلون",
+          "reviewed": "تمت مراجعتها",
+          "under_review": "قيد الفحص",
+          "under_final_review": "في المراجعة النهائية"
+        },
+        "weights": "الشكاوى المؤثرة",
+        "thisClaim": "هذه الشكوى",
+        "otherClaim": "شكوى أخرى",
+        "params": "معايير الحساب",
+        "paramNames": {
+          "enter": "عتبة الدخول",
+          "stay": "عتبة البقاء",
+          "min_reporters": "الحد الأدنى لأصحاب الشكاوى",
+          "saturation": "التشبّع",
+          "half_life_days": "نصف العمر (أيام)"
+        },
+        "side": "الجانب:",
+        "version": "الإصدار",
+        "computed": "تاريخ الحساب",
+        "cluster": "المجموعة"
+      },
+      "notes": {
+        "private": "خاصة: لا تُعرض أبداً على الطرفين.",
+        "none": "لا توجد ملاحظة بعد.",
+        "placeholder": "ما يجب أن يعرفه الفريق (3 أحرف على الأقل)",
+        "aria": "ملاحظة داخلية جديدة",
+        "add": "إضافة الملاحظة",
+        "focus": "للكتابة",
+        "send": "للإضافة"
+      },
+      "facts": {
+        "approve": "تمت الموافقة على الشكوى: أصبحت عمومية وبدأت مهلة الرد.",
+        "final_confirm": "تأكدت المراجعة النهائية: موثّقة من مشرف.",
+        "pull_back": "سُحب النشر: وصل السبب إلى الطرفين.",
+        "request_evidence": "طُلب دليل: الشكوى في انتظار صاحبها.",
+        "outcome": "سُجّلت النتيجة: {outcome}.",
+        "classify": "سُجّل النوع: {type}.",
+        "hide": "أُخفيت المداخلة.",
+        "confirm_tier": "تأكد المستوى.",
+        "publish": "النسخ المموّهة المنشورة: {n}",
+        "ai_checks": "أُعيد تشغيل الفحوص.",
+        "note": "أُضيفت ملاحظة داخلية.",
+        "status": "الحالة: {status}"
+      },
+      "decisions": {
+        "approve": {
+          "label": "موافقة",
+          "hint": "تجعل الشكوى عمومية كوقائع تمت مراجعتها وتبدأ مهلة الرد."
+        },
+        "final_confirm": {
+          "label": "تأكيد",
+          "hint": "يصبح نشر المسار السريع شكوى تمت مراجعتها."
+        },
+        "request_evidence": {
+          "label": "طلب دليل",
+          "hint": "بدلاً من الرفض: أخبر صاحب الشكوى بما ينقص."
+        },
+        "pull_back": {
+          "label": "سحب",
+          "hint": "إلغاء نشر شكوى المسار السريع مع سبب مكتوب."
+        },
+        "outcome": {
+          "label": "تسجيل نتيجة",
+          "hint": "نتيجة متنازع عليها أو غير مقبولة، مع سبب مكتوب يذكر الأدلة."
+        },
+        "classify": { "label": "تصنيف", "hint": "اختيار نوع الشكوى." },
+        "publish": {
+          "label": "نشر النسخ المموّهة",
+          "hint": "ينشر دفعة واحدة كل ملف تمت مراجعته في الشكوى."
+        },
+        "ai_checks": {
+          "label": "إعادة الفحوص",
+          "hint": "الفحوص الآلية للأدلة: وقائع، وليست حكماً أبداً."
+        },
+        "note": { "label": "ملاحظة داخلية", "hint": "ملاحظة خاصة يراها الفريق فقط." }
+      },
+      "dialogs": {
+        "changes": "ما الذي يتغيّر:",
+        "final": "لا يمكن التراجع عن هذا القرار هنا: أي تغيير يمرّ عبر طعن.",
+        "next": "تُفتح بعدها الشكوى التالية في القائمة.",
+        "approve": {
+          "title": "الموافقة على الشكوى",
+          "text": "تحقّق من أن الجهة المُبلّغ عنها ظاهرة في الأدلة قبل الموافقة.",
+          "reason": "ملاحظة داخلية",
+          "who": "يراها الفريق فقط.",
+          "effect": "تصبح الشكوى عمومية كوقائع تمت مراجعتها، ويُبلَّغ الطرفان، ويمكن للطرف المُبلّغ عنه فتح الشكوى وأدلتها، وتبدأ مهلة الرد.",
+          "confirm": "موافقة",
+          "target": "الجهة المُبلّغ عنها ظاهرة في الأدلة",
+          "suggested": "محدّد مسبقاً: وجدتها الفحوص الآلية في أحد الملفات. تحقّق بنفسك.",
+          "notSuggested": "لم تجدها الفحوص: انظر إلى كل ملف قبل التحديد.",
+          "type": "التصنيف في الوقت نفسه (اختياري)",
+          "typeKeep": "الإبقاء على النوع الحالي",
+          "current": "الحالي"
+        },
+        "final_confirm": {
+          "title": "تأكيد المراجعة النهائية",
+          "text": "نشرها المسار السريع بوزن 0، وتأكيدك يجعلها شكوى تمت مراجعتها.",
+          "reason": "ملاحظة داخلية",
+          "who": "تُحفظ كملاحظة داخلية يراها الفريق فقط.",
+          "effect": "«المراجعة النهائية» تصبح «موثّقة من مشرف»: تُحتسب الشكوى في المستويات والنقاط.",
+          "confirm": "تأكيد"
+        },
+        "pull_back": {
+          "title": "سحب النشر",
+          "text": "لم تعد الشكوى عمومية. هذا ليس رفضاً: لا تتغيّر مصداقية صاحب الشكوى.",
+          "reason": "سبب مكتوب",
+          "who": "يُعرض على الطرفين.",
+          "effect": "يُلغى نشر الشكوى ويصل سببك إلى الطرفين.",
+          "confirm": "سحب"
+        },
+        "request_evidence": {
+          "title": "طلب دليل",
+          "text": "قل بدقة ما الذي ينقص: يضيف صاحب الشكوى تصحيحاً مع الدليل.",
+          "reason": "ما الذي ينقص",
+          "who": "يُعرض على صاحب الشكوى.",
+          "effect": "تنتظر الشكوى في «دليل مطلوب» إلى أن يضيف صاحبها الدليل.",
+          "confirm": "إرسال الطلب"
+        },
+        "outcome": {
+          "title": "تسجيل نتيجة",
+          "text": "النتيجة تصف واقعة، ولا تحدّد فائزاً أبداً. السبب يذكر الأدلة (P1، P2…).",
+          "reason": "سبب مكتوب (اذكر الأدلة)",
+          "who": "يُعرض على الطرفين.",
+          "effect": "تُغلق الشكوى بهذه النتيجة ويُبلَّغ الطرفان.",
+          "confirm": "تسجيل النتيجة",
+          "pick": "النتيجة",
+          "category": { "contested": "متنازع عليها", "dismissed": "غير مقبولة" },
+          "needsAnswers": "تتطلب أولاً ردّ الطرف الآخر"
+        },
+        "classify": {
+          "title": "تصنيف الشكوى",
+          "text": "الأنواع التي تناسب من أبلغ عن من.",
+          "effect": "يتغيّر النوع ويصبح «صنّفها» «مشرف».",
+          "confirm": "تصنيف",
+          "pick": "النوع",
+          "current": "الحالي"
+        },
+        "publish": {
+          "title": "نشر النسخ المموّهة",
+          "text": "كل ملف تمت مراجعته (تأكد تمويهه) يصبح ظاهراً في الصفحة العمومية؛ تبقى الأصول خاصة.",
+          "effect": "تصبح النسخ المموّهة التي تمت مراجعتها عمومية، وتُعرض قائمة الملفات التي ما زالت تحتاج مراجعة.",
+          "confirm": "نشر",
+          "published": "الملفات المنشورة: {n}",
+          "needsReview": "ملفات ما زالت تحتاج مراجعة: {n}",
+          "allDone": "لم يبقَ شيء للمراجعة في هذه الشكوى."
+        },
+        "hide": {
+          "title": "إخفاء مداخلة",
+          "text": "تبقى المداخلة محفوظة ويراها الفريق؛ لم يعد الطرفان يريانها.",
+          "reason": "سبب مكتوب",
+          "who": "يُحفظ مع المداخلة.",
+          "effect": "تُخفى المداخلة؛ وإذا كانت الرد الوحيد في نزاع، يمكن للطرف الآخر الرد من جديد (48 ساعة على الأقل).",
+          "confirm": "إخفاء المداخلة",
+          "files": "الأدلة: {n}"
+        },
+        "confirm_tier": {
+          "title": "تأكيد المستوى",
+          "text": "يقترح الحساب مستوى أعلى لهذه الجهة، ولا يظهر إلا بعد تأكيد مشرف.",
+          "effect": "يصبح المستوى المقترح هو المستوى العمومي للجهة.",
+          "confirm": "تأكيد المستوى",
+          "from": "من"
+        }
+      },
+      "reason": {
+        "required": "إلزامي",
+        "optional": "اختياري",
+        "readyAria": "أسباب جاهزة",
+        "placeholder": "اختر سبباً جاهزاً ثم عدّله، أو اكتب سببك.",
+        "counterMin": "{n}/{max} · {min} على الأقل",
+        "counter": "{n}/{max}"
+      },
+      "reasons": {
+        "request_evidence": {
+          "target": {
+            "short": "الجهة غير ظاهرة",
+            "text": "لا يُظهر أي دليل المتجر أو الرقم المُبلّغ عنه. أضف لقطة شاشة يظهر فيها اسمه أو رقمه."
+          },
+          "payment": {
+            "short": "الدفع",
+            "text": "لا يظهر الدفع في أي دليل. أضف الوصل أو لقطة شاشة التحويل."
+          },
+          "order": {
+            "short": "الطلب",
+            "text": "لا يظهر الطلب. أضف المحادثة التي يظهر فيها تأكيد الطلب."
+          },
+          "unreadable": {
+            "short": "غير مقروء",
+            "text": "لقطة الشاشة المرفقة غير مقروءة. أضف لقطة واضحة غير مقصوصة."
+          },
+          "item": {
+            "short": "السلعة",
+            "text": "أضف صورة للسلعة المستلمة تُظهر المشكلة الموصوفة."
+          },
+          "dates": {
+            "short": "التواريخ",
+            "text": "تواريخ الرواية لا تظهر في الأدلة. أضف لقطة شاشة يظهر فيها التاريخ."
+          }
+        },
+        "pull_back": {
+          "target": {
+            "short": "الجهة غير ظاهرة",
+            "text": "المتجر أو الرقم المُبلّغ عنه لا يظهر بوضوح في الأدلة المنشورة."
+          },
+          "edited": {
+            "short": "آثار تعديل",
+            "text": "يحمل أحد الأدلة آثار تعديل تتطلب مراجعة كاملة."
+          },
+          "unreadable": {
+            "short": "أدلة غير مقروءة",
+            "text": "الأدلة المنشورة لا تسمح بقراءة الوقائع الموصوفة."
+          },
+          "private": {
+            "short": "بيانات خاصة",
+            "text": "تُظهر الأدلة المنشورة بيانات خاصة يجب تمويهها أولاً."
+          }
+        },
+        "final_confirm": {
+          "checked": {
+            "short": "تمت قراءة الأدلة",
+            "text": "أُعيدت قراءة الأدلة: تظهر فيها الجهة والوقائع الموصوفة."
+          },
+          "target_seen": {
+            "short": "الجهة ظاهرة",
+            "text": "الجهة المُبلّغ عنها ظاهرة في الأدلة (P1)."
+          }
+        },
+        "approve": {
+          "target_seen": {
+            "short": "الجهة ظاهرة",
+            "text": "الجهة المُبلّغ عنها ظاهرة في الأدلة (P1)."
+          },
+          "complete": {
+            "short": "ملف كامل",
+            "text": "الرواية والدفع والمراسلات متطابقة مع الأدلة."
+          }
+        },
+        "contested": {
+          "contradicting": {
+            "short": "أدلة مناقضة",
+            "text": "ردّ الطرف المُبلّغ عنه بأدلة تناقض الرواية (P…)."
+          },
+          "not_contradicting": {
+            "short": "رد بلا دليل مناقض",
+            "text": "ردّ الطرف المُبلّغ عنه، لكن أدلته لا تناقض الرواية (P…)."
+          },
+          "both_partial": {
+            "short": "وقائع ثابتة جزئياً",
+            "text": "أدلة الطرفين لا تُثبت إلا جزءاً من الوقائع (P…)."
+          }
+        },
+        "dismissed": {
+          "insufficient": {
+            "short": "أدلة غير كافية",
+            "text": "الأدلة المرفقة لا تُظهر الوقائع الموصوفة رغم طلب الدليل."
+          },
+          "manipulated": {
+            "short": "أدلة معدّلة",
+            "text": "يحمل أحد الأدلة آثار تعديل (P…): لا يمكن اعتماده."
+          },
+          "out_of_scope": {
+            "short": "خارج النطاق",
+            "text": "الوقائع الموصوفة لا تخص طلباً ولا توصيلاً."
+          },
+          "duplicate": {
+            "short": "مكرّرة",
+            "text": "الشكوى نفسها موجودة سابقاً لهذه الجهة ولهذه الوقائع."
+          }
+        },
+        "hide": {
+          "insults": {
+            "short": "شتائم",
+            "text": "تحتوي المداخلة على شتائم: تبقى الوقائع والأدلة فقط."
+          },
+          "personal_data": {
+            "short": "بيانات شخصية",
+            "text": "تُظهر المداخلة بيانات شخصية (رقم، عنوان)."
+          },
+          "label_words": {
+            "short": "كلمات وصم",
+            "text": "تصف المداخلة شخصاً بدلاً من وصف الوقائع."
+          },
+          "off_topic": {
+            "short": "خارج الموضوع",
+            "text": "المداخلة لا تتحدث عن هذا الطلب ولا عن هذه الوقائع."
+          }
+        }
+      },
+      "codes": {
+        "statuses": {
+          "submitted": "في انتظار المراجعة",
+          "awaiting_response": "في انتظار ردّ الطرف الآخر",
+          "disputed": "ردّ الطرفان",
+          "resolved_by_agreement": "سُوّيت بالتراضي",
+          "unanswered": "بلا رد",
+          "closed_by_moderation": "سجّل الإشراف نتيجتها",
+          "removed_by_moderation": "لم يقبلها الإشراف"
+        },
+        "directions": {
+          "buyer_to_seller": "مشترٍ ← متجر",
+          "seller_to_buyer": "متجر ← مشترٍ",
+          "to_delivery": "← التوصيل"
+        },
+        "visibility": {
+          "private": "خاصة",
+          "pending_public": "عمومية بعد المراجعة",
+          "public": "عمومية"
+        },
+        "publicStates": {
+          "unverified": "غير موثّقة",
+          "final_review": "مراجعة نهائية",
+          "verified": "موثّقة من مشرف"
+        },
+        "roles": {
+          "claimant": "صاحب الشكوى",
+          "respondent": "الطرف المُبلّغ عنه",
+          "moderator": "الإشراف"
+        },
+        "entryTypes": {
+          "opening": "افتتاح",
+          "response": "رد",
+          "rebuttal": "تعقيب",
+          "correction": "تصحيح",
+          "resolution_request": "طلب تسوية",
+          "moderator_note": "ملاحظة داخلية"
+        },
+        "slots": { "opening": "افتتاح", "reply": "رد", "ajout": "إضافة", "review": "مراجعة" },
+        "classifiedBy": {
+          "user": "صاحب الشكوى",
+          "ai": "الذكاء الاصطناعي (اقتراح)",
+          "moderator": "مشرف"
+        },
+        "targetTypes": {
+          "profile": "صفحة متجر",
+          "phone": "رقم هاتف",
+          "carrier": "شركة توصيل",
+          "delivery_agent": "عون توصيل",
+          "store": "متجر"
+        },
+        "processing": {
+          "pending": "قيد المعالجة",
+          "done": "تمت معالجته",
+          "skipped": "لم تتم معالجته",
+          "failed": "فشلت المعالجة"
+        },
+        "checks": {
+          "target_in_evidence": "الجهة ظاهرة في الأدلة",
+          "required_evidence": "الأدلة التي يطلبها النوع",
+          "evidence_not_reused": "أدلة غير مستعملة في مكان آخر",
+          "reporter_in_good_standing": "حساب صاحب الشكوى بلا عقوبات",
+          "facts_only_wording": "رواية وقائعية بلا كلمات وصم",
+          "dates_consistent": "تواريخ متناسقة",
+          "amount_in_evidence": "المبلغ مقروء في الأدلة",
+          "no_edit_signs": "لا آثار تعديل",
+          "type_confident": "النوع تعرّف عليه النموذج"
+        },
+        "ftDecisions": {
+          "fast_tracked": "نُشرت عبر المسار السريع (مراجعة نهائية)",
+          "published_unverified": "نُشرت كغير موثّقة",
+          "waiting_final_review": "في انتظار المراجعة النهائية",
+          "left_for_moderator": "تُركت للمشرف"
+        },
+        "engines": {
+          "teacher": "استُشير ذكاء اصطناعي خارجي",
+          "rules": "قواعد فقط، بلا ذكاء اصطناعي خارجي"
+        },
+        "sides": { "seller": "جانب المتجر", "buyer": "جانب المشتري", "delivery": "جانب التوصيل" }
+      }
+    }
+  }
+}

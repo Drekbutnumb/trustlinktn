@@ -5,6 +5,8 @@ Private to the reader, and nothing about other people: no buyer, no other report
 anyone else's orders or disputes. Facts only: a status, a date, a reference.
 """
 
+import uuid
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,14 +64,20 @@ async def my_orders(session: AsyncSession, user: User, store: PageStore, limit: 
 
 
 async def my_disputes(
-    session: AsyncSession, user: User, store: PageStore, limit: int
+    session: AsyncSession,
+    user: User,
+    store: PageStore,
+    limit: int,
+    identifiers: list[uuid.UUID] | None = None,
 ) -> MyDisputesOut:
-    """The reader's own claims about the store (also under its earlier names)."""
-    disputes = PublicDisputes(session, get_crypto())
+    """The reader's own claims about the store (also under its earlier names: `identifiers`, the
+    store's, read here when the caller has not)."""
+    if identifiers is None:
+        identifiers = await PublicDisputes(session, get_crypto()).store_identifiers(store.profile)
     where = (
         Claim.claimant_user_id == user.id,
         Claim.direction == "buyer_to_seller",
-        Claim.target_identifier_id.in_(await disputes.store_identifiers(store.profile)),
+        Claim.target_identifier_id.in_(identifiers),
         Claim.status != "removed_by_moderation",
     )
     count = await session.scalar(select(func.count()).select_from(Claim).where(*where))
@@ -91,17 +99,28 @@ async def my_disputes(
     )
 
 
-async def you_and_store(session: AsyncSession, user: User, store: PageStore) -> YouAndStoreOut:
+async def you_and_store(
+    session: AsyncSession,
+    user: User,
+    store: PageStore,
+    identifiers: list[uuid.UUID] | None = None,
+) -> YouAndStoreOut:
     limit = max(1, int(await get_setting(session, "store_page_you_and_store_max")))
     return YouAndStoreOut(
         orders=await my_orders(session, user, store, limit),
-        disputes=await my_disputes(session, user, store, limit),
+        disputes=await my_disputes(session, user, store, limit, identifiers),
     )
 
 
-async def viewer_of(session: AsyncSession, user: User | None, store: PageStore) -> PageViewerOut:
+async def viewer_of(
+    session: AsyncSession,
+    user: User | None,
+    store: PageStore,
+    *,
+    identifiers: list[uuid.UUID] | None = None,
+) -> PageViewerOut:
     """The reader's own state on this page; `you_and_store` for a signed-in reader who is not the
-    store's owner."""
+    store's owner. `identifiers`: the store's (`facts.store_keys`), when the caller has them."""
     if user is None:
         return signed_out()
     follow = await session.scalar(
@@ -115,6 +134,6 @@ async def viewer_of(session: AsyncSession, user: User | None, store: PageStore) 
         follows=follow is not None,
         notify_products=bool(follow and follow.notify_products),
         is_owner=owner,
-        you_and_store=None if owner else await you_and_store(session, user, store),
+        you_and_store=None if owner else await you_and_store(session, user, store, identifiers),
         preview=store.preview,
     )

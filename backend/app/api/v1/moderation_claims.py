@@ -18,6 +18,7 @@ from app.api.v1.claims import ClaimSummaryOut, EntryOut
 from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.users import User
+from app.services.ai import brief as claim_brief
 from app.services.moderation import Case, ModerationService, final_review_pending
 from app.services.redaction import EvidenceViewer, RedactionService
 
@@ -152,6 +153,121 @@ class TargetOut(BaseModel):
     other_claims_by_status: dict[str, int]
 
 
+class BriefItemOut(BaseModel):
+    """One fact of the reasoning brief, with the entries / files it comes from."""
+
+    text: str = Field(description="plain English for the moderator (word it from `code`)")
+    cites: list[str] = Field(description='"entry:<id>" | "evidence:<id>"')
+    code: str | None = Field(
+        description="stable code for the screen's own wording (e.g. amount_differs, ask_target, "
+        "required_kind; ai_* for the external AI's verified items)"
+    )
+    params: dict = Field(default_factory=dict, description="the values `text` is built from")
+    by: Literal["rules", "ai"] = Field(
+        description="rules: computed from the checks and the text read; ai: written by the "
+        "external AI and kept by the verification pass"
+    )
+
+
+class BriefQuestionOut(BriefItemOut):
+    to: Literal["claimant", "respondent"] = Field(description="who the question is for")
+
+
+class BriefSideOut(BaseModel):
+    """What one side says (its entries), facts first."""
+
+    role: Literal["claimant", "respondent"]
+    present: bool
+    summary: str
+    summary_by: Literal["rules", "ai"]
+    facts: list[BriefItemOut]
+    entry_ids: list[str]
+    languages: list[str] = Field(description="ar | derja | fr | en, as detected in its texts")
+    plain_reading: str | None = Field(
+        description="Derja / Arabizi / Arabic texts: the normaliser's plain reading (not a "
+        "translation); null otherwise"
+    )
+
+
+class BriefEvidenceOut(BaseModel):
+    """What one file shows and does not show (the file itself is the source of truth)."""
+
+    evidence_id: uuid.UUID
+    number: int = Field(description='"file N" in the brief\'s texts (order of the thread)')
+    entry_id: uuid.UUID
+    side: Literal["claimant", "respondent"]
+    kind: str
+    kind_label: str
+    media: Literal["image", "video", "pdf", "file"]
+    status: Literal["read", "no_text", "pending", "failed", "not_read"]
+    read_by: list[str] = Field(description='who read it, e.g. "ocr/rapid", "gemini/<model>"')
+    description: str | None = Field(description="the vision model's neutral description, if any")
+    shows: list[BriefItemOut]
+    does_not_show: list[BriefItemOut]
+    notes: list[BriefItemOut] = Field(
+        description="signs about the file itself: the same file elsewhere, edit signs (signs, "
+        "never a proof)"
+    )
+
+
+class BriefCheckOut(BaseModel):
+    code: str
+    name: str
+    passed: bool | None = Field(description="null = could not run")
+    detail: str
+    evidence_ids: list[str]
+    weight: float
+
+
+class BriefTimelineOut(BaseModel):
+    at: str = Field(description="ISO date or date-time (Tunis)")
+    kind: Literal["incident", "story", "entry", "evidence_date", "milestone", "deadline"]
+    text: str
+    cites: list[str]
+
+
+class BriefVerificationOut(BaseModel):
+    """The verification pass on the external AI's answer: items kept, items dropped and why
+    (no valid citation, an amount / date / handle not in what it cites, a phone number, a label
+    or verdict word)."""
+
+    kept: int
+    dropped: int
+    reasons: dict[str, int]
+
+
+class ClaimBriefOut(BaseModel):
+    """The reasoning brief for the moderator (services/ai/brief.py): facts with their entry /
+    file ids, never a verdict. engine rules = built from the checks, the text read and the
+    classification (no external AI, the demo's case); teacher = the external AI's verified parts
+    merged in (`by: "ai"` items)."""
+
+    version: str
+    engine: Literal["teacher", "rules"]
+    model: str
+    generated_at: str
+    summary: str
+    summary_by: Literal["rules", "ai"]
+    claimant: BriefSideOut
+    respondent: BriefSideOut | None = Field(description="null: the other side has not written")
+    evidence: list[BriefEvidenceOut]
+    checks: list[BriefCheckOut] = Field(description="every automatic check, passed or not")
+    checks_evaluated_at: str | None
+    differences: list[BriefItemOut] = Field(
+        description="facts that don't match between the claim, the two sides and the files"
+    )
+    timeline: list[BriefTimelineOut]
+    missing: list[BriefItemOut]
+    questions: list[BriefQuestionOut] = Field(description="questions you may ask, neutral")
+    verification: BriefVerificationOut | None
+    external_outdated: bool = Field(
+        description="the external AI's brief predates a newer entry or file: re-run the checks "
+        "(`rerunClaimAiChecks`) to refresh it"
+    )
+    refreshed_at: str | None = Field(description="when the external AI was last asked")
+    notice: str
+
+
 class CaseOut(BaseModel):
     claim: ClaimSummaryOut
     response_deadline: datetime | None
@@ -170,16 +286,25 @@ class CaseOut(BaseModel):
     ai_checks: AiChecksOut | None
     fast_track: FastTrackOut
     suggested_target_confirmed: bool
+    ai_brief: ClaimBriefOut | None = Field(
+        default=None,
+        description="the reasoning brief (what each side says, what each file shows, the checks, "
+        "differences, timeline, what is missing, questions); null when the AI module is off",
+    )
 
     @classmethod
-    def of(cls, c: Case, viewer_id: uuid.UUID | None = None) -> "CaseOut":
-        """viewer_id: the moderator (staff, not a party: every file is viewable)."""
+    def of(
+        cls, c: Case, viewer_id: uuid.UUID | None = None, brief: dict | None = None
+    ) -> "CaseOut":
+        """viewer_id: the moderator (staff, not a party: every file is viewable).
+        brief: the reasoning brief (ReasoningBrief.as_json()), if built."""
         viewer = EvidenceViewer(viewer_id, staff=True, claim_status=c.claim.status)
         ai = AiChecksOut.of(c.claim)
         target_check = next(
             (x for x in (ai.checks if ai else []) if x.code == "target_in_evidence"), None
         )
         return cls(
+            ai_brief=ClaimBriefOut.model_validate(brief) if brief else None,
             ai_checks=ai,
             fast_track=_fast_track(c.claim),
             suggested_target_confirmed=bool(target_check and target_check.passed),
@@ -264,15 +389,18 @@ async def moderation_queue(
 async def open_claim_case(claim_id: uuid.UUID, mod: Staff, svc: Service) -> CaseOut:
     """Moderator or admin (not a party to the claim). The full case: every entry (hidden
     ones and staff notes too) with its evidence, the reporter's record, the target, the
-    linked claims, label words, the AI evidence checks (facts, never a verdict) and the
-    fast-track state. Opening a claim waiting for review assigns it to you for a while
-    (setting `moderation_assignment_minutes`).
+    linked claims, label words, the AI evidence checks (facts, never a verdict), the
+    fast-track state and the reasoning brief (`ai_brief`: facts with their entry / file ids,
+    questions you may ask; refreshed with the external AI when the checks run). Opening a
+    claim waiting for review assigns it to you for a while (setting
+    `moderation_assignment_minutes`).
 
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409
     assigned_to_other` (another moderator is on it)."""
     case = await svc.open_case(mod, claim_id)
+    brief = await claim_brief.for_case(svc.s, case)
     await svc.s.commit()
-    return CaseOut.of(case, mod.id)
+    return CaseOut.of(case, mod.id, brief.as_json() if brief else None)
 
 
 @router.post(
@@ -396,7 +524,9 @@ async def final_review_claim(
 async def rerun_claim_ai_checks(claim_id: uuid.UUID, mod: Staff, svc: Service) -> AiChecksOut:
     """Moderator or admin (not a party). Runs the automatic evidence checks again (e.g.
     evidence processed after the automatic run) and returns them. Facts about the
-    evidence, never a verdict; never fast-tracks (you are reviewing it). Audited.
+    evidence, never a verdict; never fast-tracks (you are reviewing it). Also proposes the
+    name boxes of new screenshots and refreshes the reasoning brief (the external AI when one
+    answers): open the case again to read it. Audited.
 
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     ai_disabled` (the AI module is turned off)."""

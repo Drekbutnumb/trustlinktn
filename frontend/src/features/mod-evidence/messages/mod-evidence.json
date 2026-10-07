@@ -1,0 +1,1100 @@
+{
+  "fr": {
+    "modEvidence": {
+      "common": {
+        "copied": "Identifiant copié",
+        "copyFailed": "La copie n'a pas marché",
+        "copyId": "Copier l'identifiant {id}",
+        "close": "Fermer",
+        "cancel": "Annuler"
+      },
+      "parts": {
+        "mask": "Masquage",
+        "reading": "Lecture",
+        "similar": "Images semblables",
+        "file": "Fichier"
+      },
+      "actions": {
+        "refresh": "Actualiser"
+      },
+      "queue": {
+        "aria": "File des preuves à masquer",
+        "title": "File",
+        "oldest": "le plus ancien :",
+        "searchPh": "Chercher un identifiant, un type…",
+        "searchAria": "Chercher dans la file chargée",
+        "filtersAria": "Filtres de la file",
+        "filters": {
+          "all": "Tout",
+          "toDecide": "Zones à décider",
+          "replies": "Réponses",
+          "images": "Images",
+          "videos": "Vidéos",
+          "documents": "Documents",
+          "processing": "En traitement",
+          "failed": "Échec du traitement",
+          "reused": "Déjà vue ailleurs"
+        },
+        "error": "La file ne s'est pas chargée.",
+        "retry": "Réessayer",
+        "empty": {
+          "title": "Rien à masquer pour l'instant",
+          "text": "Chaque fichier des litiges ouverts et publics a sa copie masquée publiée."
+        },
+        "noMatch": "Aucun fichier ne correspond à ce filtre.",
+        "move": "parcourir",
+        "open": "ouvrir",
+        "more": "Afficher toute la file (jusqu'à {n})",
+        "toDecide": "{n, plural, one {# zone à décider} other {# zones à décider}}",
+        "reused": "Déjà vue ailleurs"
+      },
+      "roles": {
+        "claimant": "Auteur de la réclamation",
+        "respondent": "Partie qui répond",
+        "moderator": "Modérateur"
+      },
+      "entryTypes": {
+        "opening": "ouverture",
+        "response": "réponse",
+        "rebuttal": "réplique",
+        "correction": "correction",
+        "resolution_request": "demande de résolution",
+        "moderator_note": "note de modérateur"
+      },
+      "processing": {
+        "pending": "En traitement",
+        "done": "Traité",
+        "skipped": "Non traité",
+        "failed": "Échec du traitement"
+      },
+      "claimStatus": {
+        "submitted": "Déposée",
+        "awaiting_response": "En attente de réponse",
+        "disputed": "Contestée",
+        "resolved_by_agreement": "Résolue à l'amiable",
+        "unanswered": "Sans réponse",
+        "closed_by_moderation": "Résultat enregistré",
+        "removed_by_moderation": "Retirée par la modération"
+      },
+      "head": {
+        "back": "File",
+        "published": "Copie masquée publiée",
+        "notPublished": "Pas encore publiée",
+        "shared": "Vue par l'autre partie",
+        "uploaded": "Envoyé",
+        "claim": "Réclamation",
+        "thread": "Fil du litige",
+        "siblings": "{n, plural, one {# autre fichier de ce litige attend :} other {# autres fichiers de ce litige attendent :}}"
+      },
+      "case": {
+        "notFound": "Ce fichier n'existe pas ou n'est plus à revoir.",
+        "error": "Le fichier ne s'est pas ouvert.",
+        "retry": "Réessayer",
+        "pick": "Choisissez un fichier dans la file",
+        "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir."
+      },
+      "tool": {
+        "boxAria": "Zone {kind}, {status}",
+        "broken": "L'image ne s'affiche pas : son lien a peut-être expiré.",
+        "reload": "Recharger",
+        "notProcessed": "Le fichier est encore en traitement : ses dimensions et ses zones proposées arrivent dès qu'il est traité.",
+        "alt": "Le fichier original (accès réservé à la modération, journalisé)",
+        "altPublished": "La copie masquée publiée",
+        "viewAria": "Version affichée",
+        "zoomOut": "Dézoomer",
+        "zoomIn": "Zoomer",
+        "fit": "Image entière",
+        "draw": "Tracer une zone",
+        "newBox": "Nouvelle zone :",
+        "add": "Ajouter et masquer",
+        "cancel": "Annuler",
+        "maskedNote": "Aperçu : les zones masquées sont pleines, comme dans la copie publiée (sans métadonnées).",
+        "publishedNote": "La copie que l'autre partie voit.",
+        "drawing": "Faites glisser sur l'image pour tracer une zone, même par-dessus une autre.",
+        "dragHint": "Cliquez une zone pour la choisir ; faites glisser ailleurs sur l'image pour en tracer une.",
+        "keyNext": "zone suivante"
+      },
+      "views": {
+        "original": "Original",
+        "masked": "Masquée",
+        "published": "Publiée"
+      },
+      "boxKinds": {
+        "face": "Visage",
+        "phone": "Numéro",
+        "name": "Nom",
+        "address": "Adresse",
+        "rib": "RIB",
+        "plate": "Plaque",
+        "other": "Autre",
+        "email": "E-mail",
+        "handle": "Identifiant @"
+      },
+      "boxStatus": {
+        "suggested": "à décider",
+        "confirmed": "masquée",
+        "rejected": "laissée visible"
+      },
+      "sources": {
+        "face_detector": "détecteur de visages",
+        "ocr": "texte lu",
+        "ai": "IA",
+        "moderator": "modérateur"
+      },
+      "boxes": {
+        "title": "{n, plural, =0 {Zones} one {# zone} other {# zones}}",
+        "waiting": "{n} à décider",
+        "none": "Aucune zone proposée. Tracez-en une si un nom, un numéro, une adresse ou un visage est visible.",
+        "confirm": "Masquer",
+        "reject": "Laisser visible"
+      },
+      "masks": {
+        "tag": "expéditeur",
+        "title": "{n, plural, one {# zone cachée par l'expéditeur} other {# zones cachées par l'expéditeur}}",
+        "text": "Avant l'envoi, l'expéditeur a caché ces zones sur sa capture. C'est une proposition : adoptez-les (elles deviennent vos zones masquées) ou écartez-les. Le fichier n'est publié qu'après ce choix.",
+        "waiting": "{n} en attente",
+        "adopted": "{n} adoptées",
+        "dismissed": "{n} écartées",
+        "adopt": "Adopter",
+        "dismiss": "Écarter",
+        "confirmAdopt": {
+          "title": "Adopter les zones de l'expéditeur ?",
+          "text": "{n, plural, one {La zone devient une zone masquée} other {Les # zones deviennent des zones masquées}} à votre nom. Vous pourrez encore en laisser une visible."
+        },
+        "confirmDismiss": {
+          "title": "Écarter les zones de l'expéditeur ?",
+          "text": "{n, plural, one {La zone est laissée de côté} other {Les # zones sont laissées de côté}} pour de bon. Tracez vous-même ce qui doit être masqué."
+        }
+      },
+      "toasts": {
+        "confirmed": "Zone masquée : {kind}",
+        "rejected": "Zone laissée visible : {kind}",
+        "added": "Zone ajoutée et masquée : {kind}",
+        "addedAt": "x {x} · y {y} · {w}×{h} px",
+        "masksAdopted": "{n, plural, one {# zone adoptée} other {# zones adoptées}}",
+        "masksDismissed": "{n, plural, one {# zone écartée} other {# zones écartées}}"
+      },
+      "video": {
+        "facts": {
+          "duration": "durée {d}",
+          "fps": "{n} images/s",
+          "frames": "{n} images"
+        },
+        "player": "La vidéo originale",
+        "unreadable": "Fichier illisible par le serveur : regardez-le en entier",
+        "notRead": "Pas encore lue par le serveur",
+        "note": "La vidéo est publiée telle quelle. Une décision sur un visage note votre regard : rien n'est appliqué à la vidéo.",
+        "frames": "{n, plural, =0 {Images clés} one {# image clé} other {# images clés}}",
+        "noFrames": "Aucune image clé pour l'instant.",
+        "faceConfirmed": "Visage confirmé",
+        "faceRejected": "Noté : ce n'est pas un visage",
+        "at": "à {time}",
+        "frameAlt": "Image clé à {time}",
+        "noFaces": "Aucun visage proposé.",
+        "face": "Visage {n}",
+        "status": {
+          "suggested": "à décider",
+          "confirmed": "confirmé",
+          "rejected": "écarté"
+        },
+        "isFace": "C'est un visage",
+        "notFace": "Ce n'est pas un visage"
+      },
+      "document": {
+        "note": "Un document est publié tel quel : rien n'y est masqué. Lisez-le en entier avant de publier.",
+        "frame": "Le document original",
+        "open": "Ouvrir l'original dans un nouvel onglet"
+      },
+      "reading": {
+        "none": "Rien n'a été lu dans ce fichier",
+        "pending": "Le fichier est encore en traitement.",
+        "noneText": "La lecture concerne les images : texte, numéros, dates, montants.",
+        "asWritten": "écrit « {w} »",
+        "text": "Texte lu",
+        "noText": "Aucun texte lu.",
+        "description": "Description",
+        "note": "Une lecture, pas un constat : le fichier fait foi.",
+        "sources": "Lu par",
+        "facts": {
+          "phones": "Numéros",
+          "handles": "Identifiants @",
+          "links": "Liens",
+          "dates": "Dates",
+          "amounts": "Montants"
+        },
+        "nothing": "aucun"
+      },
+      "similar": {
+        "quick": "{n, plural, =0 {Fichiers presque identiques} one {# fichier presque identique} other {# fichiers presque identiques}}",
+        "quickNone": "Aucun fichier presque identique.",
+        "identical": "identique",
+        "distance": "écart {n}",
+        "quickNote": "Écart 0 : la même image ; jusqu'à 6 : presque la même.",
+        "everywhere": "Partout : litiges, photos de boutiques, originaux enregistrés",
+        "imagesOnly": "Seules les images sont comparées.",
+        "trailAria": "Chemin des images",
+        "thisFile": "Ce fichier",
+        "sources": {
+          "evidence": "Preuve d'un litige",
+          "store_photo": "Photo de boutique",
+          "original": "Original enregistré"
+        },
+        "found": "{n, plural, =0 {aucune image semblable} one {# image semblable} other {# images semblables}}",
+        "online": "Voir en ligne",
+        "webLinks": "Chercher sur le web",
+        "engines": {
+          "google_lens": "Google Lens",
+          "tineye": "TinEye",
+          "bing": "Bing",
+          "yandex": "Yandex"
+        },
+        "none": "Aucune image semblable",
+        "noneText": "Ni dans les litiges, ni parmi les photos de boutiques, ni parmi les originaux enregistrés.",
+        "kinds": {
+          "identical": "Identique",
+          "same_photo": "Même photo",
+          "similar": "Semblable"
+        },
+        "similarity": "{n} % semblable",
+        "seen": "vue",
+        "openFile": "Ouvrir {id}",
+        "drill": "Ses ressemblances",
+        "web": "Recherche web",
+        "webNone": "La recherche web n'a rien trouvé."
+      },
+      "file": {
+        "facts": "Le fichier",
+        "id": "Identifiant",
+        "kind": "Type",
+        "mime": "Format",
+        "size": "Taille",
+        "dimensions": "Dimensions",
+        "uploaded": "Envoyé le",
+        "processing": "Traitement",
+        "strength": "Niveau de force",
+        "reused": "Déjà vu ailleurs",
+        "shared": "Vu par l'autre partie",
+        "published": "Copie publiée",
+        "role": "Envoyé par",
+        "yes": "oui",
+        "no": "non",
+        "original": "Ouvrir l'original",
+        "copy": "Ouvrir la copie publiée",
+        "logged": "Chaque ouverture de l'original est journalisée.",
+        "meta": "{n, plural, =0 {Métadonnées} other {Métadonnées · #}}",
+        "noMeta": "Aucune métadonnée.",
+        "reprocess": {
+          "title": "Traiter à nouveau",
+          "text": "Relance la lecture des métadonnées, l'empreinte et les zones proposées (après un échec, par exemple).",
+          "action": "Traiter à nouveau",
+          "adminOnly": "Traiter à nouveau : réservé aux administrateurs.",
+          "confirmTitle": "Traiter ce fichier à nouveau ?",
+          "confirmText": "Le serveur relit le fichier : ses métadonnées, son empreinte et les zones proposées sont recalculées.",
+          "done": "Traitement relancé"
+        }
+      },
+      "publish": {
+        "isPublished": "Copie masquée publiée : l'autre partie la voit",
+        "blockers": {
+          "processing": "Encore en traitement",
+          "boxes": "{n, plural, one {# zone à décider} other {# zones à décider}}",
+          "masks": "{n, plural, one {# zone de l'expéditeur à décider} other {# zones de l'expéditeur à décider}}"
+        },
+        "ready": "Prêt à publier",
+        "faces": "{n, plural, one {# visage à regarder} other {# visages à regarder}}",
+        "claimAll": "Publier les fichiers prêts du litige ({n})",
+        "next": "Fichier suivant",
+        "blocked": "Décidez d'abord ce qui attend.",
+        "action": "Publier la copie masquée",
+        "actionAsIs": "Publier tel quel",
+        "title": "Publier ce fichier ?",
+        "text": "Les zones masquées deviennent des boîtes pleines dans une copie sans métadonnées. L'autre partie voit cette copie ; l'original reste privé.",
+        "textAsIs": "Le fichier est publié tel quel, après votre lecture : rien n'y est masqué. L'autre partie pourra le voir.",
+        "masked": "{n, plural, =0 {aucune zone masquée} one {# zone masquée} other {# zones masquées}}",
+        "leftVisible": "{n, plural, =0 {aucune laissée visible} one {# laissée visible} other {# laissées visibles}}",
+        "claimTitle": "Publier les fichiers prêts de ce litige ?",
+        "claimText": "Chaque fichier de ce litige déjà revu est publié pour l'autre partie. Ceux qui attendent une décision restent dans la file.",
+        "claimConfirm": "Publier les fichiers prêts",
+        "done": "Copie masquée publiée",
+        "doneText": "L'autre partie la voit maintenant. Le fichier suivant s'ouvre.",
+        "claimDone": "{n, plural, =0 {Aucun fichier publié} one {# fichier publié} other {# fichiers publiés}}",
+        "claimPending": "{n, plural, =0 {Plus rien à revoir dans ce litige.} one {# fichier reste à revoir.} other {# fichiers restent à revoir.}}"
+      },
+      "keys": {
+        "title": "Raccourcis clavier",
+        "text": "Les touches marchent hors des champs de saisie.",
+        "scopes": {
+          "list": "La file",
+          "file": "Le fichier ouvert",
+          "page": "La page"
+        },
+        "actions": {
+          "down": "Descendre dans la file",
+          "up": "Remonter dans la file",
+          "open": "Ouvrir le fichier choisi",
+          "confirm": "Masquer la zone choisie",
+          "reject": "Laisser la zone choisie visible",
+          "nextBox": "Zone suivante à décider",
+          "draw": "Tracer une zone (par-dessus les autres)",
+          "view": "Original, masquée, publiée",
+          "zoomIn": "Zoomer",
+          "zoomOut": "Dézoomer",
+          "zoomFit": "Image entière",
+          "adopt": "Adopter les zones de l'expéditeur",
+          "dismiss": "Écarter les zones de l'expéditeur",
+          "publish": "Publier",
+          "cancel": "Annuler le tracé ou le choix",
+          "help": "Cette liste"
+        },
+        "part": "Partie : {part}"
+      },
+      "errors": {
+        "not_processed": "Le fichier est encore en traitement : réessayez dans quelques secondes.",
+        "unreviewed_redactions": "Décidez d'abord chaque zone proposée et les zones de l'expéditeur.",
+        "not_publishable": "Le serveur n'arrive pas à ouvrir cette image pour en faire la copie masquée.",
+        "invalid_box": "La zone sort de l'image : tracez-la à l'intérieur.",
+        "no_reporter_masks": "Plus aucune zone de l'expéditeur n'attend.",
+        "not_configured": "La recherche web automatique n'est pas configurée (clé SerpApi absente). Les liens de recherche restent là.",
+        "not_public": "Seules les photos publiques se cherchent sur le web : une preuve reste privée.",
+        "web_search_failed": "La recherche web n'a pas répondu. Réessayez plus tard.",
+        "conflict_of_interest": "Vous êtes partie à ce litige : un autre modérateur s'en charge.",
+        "forbidden": "Réservé à la modération.",
+        "not_found": "Introuvable : le fichier a peut-être déjà été traité.",
+        "network_error": "Le serveur ne répond pas. Vérifiez qu'il tourne, puis réessayez.",
+        "generic": "Ça n'a pas marché. Réessayez."
+      }
+    }
+  },
+  "en": {
+    "modEvidence": {
+      "common": {
+        "copied": "Id copied",
+        "copyFailed": "Copying did not work",
+        "copyId": "Copy the id {id}",
+        "close": "Close",
+        "cancel": "Cancel"
+      },
+      "parts": {
+        "mask": "Masking",
+        "reading": "Reading",
+        "similar": "Similar images",
+        "file": "File"
+      },
+      "actions": {
+        "refresh": "Refresh"
+      },
+      "queue": {
+        "aria": "Queue of evidence to mask",
+        "title": "Queue",
+        "oldest": "oldest:",
+        "searchPh": "Search an id, a kind…",
+        "searchAria": "Search the loaded queue",
+        "filtersAria": "Queue filters",
+        "filters": {
+          "all": "All",
+          "toDecide": "Zones to decide",
+          "replies": "Replies",
+          "images": "Images",
+          "videos": "Videos",
+          "documents": "Documents",
+          "processing": "Processing",
+          "failed": "Processing failed",
+          "reused": "Seen elsewhere"
+        },
+        "error": "The queue did not load.",
+        "retry": "Try again",
+        "empty": {
+          "title": "Nothing to mask for now",
+          "text": "Every file of the open and public disputes has its masked copy published."
+        },
+        "noMatch": "No file matches this filter.",
+        "move": "move",
+        "open": "open",
+        "more": "Show the whole queue (up to {n})",
+        "toDecide": "{n, plural, one {# zone to decide} other {# zones to decide}}",
+        "reused": "Seen elsewhere"
+      },
+      "roles": {
+        "claimant": "Claim author",
+        "respondent": "Answering party",
+        "moderator": "Moderator"
+      },
+      "entryTypes": {
+        "opening": "opening",
+        "response": "response",
+        "rebuttal": "rebuttal",
+        "correction": "correction",
+        "resolution_request": "resolution request",
+        "moderator_note": "moderator note"
+      },
+      "processing": {
+        "pending": "Processing",
+        "done": "Processed",
+        "skipped": "Not processed",
+        "failed": "Processing failed"
+      },
+      "claimStatus": {
+        "submitted": "Filed",
+        "awaiting_response": "Awaiting a response",
+        "disputed": "Disputed",
+        "resolved_by_agreement": "Resolved by agreement",
+        "unanswered": "Unanswered",
+        "closed_by_moderation": "Outcome recorded",
+        "removed_by_moderation": "Removed by moderation"
+      },
+      "head": {
+        "back": "Queue",
+        "published": "Masked copy published",
+        "notPublished": "Not published yet",
+        "shared": "Seen by the other party",
+        "uploaded": "Sent",
+        "claim": "Claim",
+        "thread": "Dispute thread",
+        "siblings": "{n, plural, one {# other file of this dispute waits:} other {# other files of this dispute wait:}}"
+      },
+      "case": {
+        "notFound": "This file does not exist or no longer needs a review.",
+        "error": "The file did not open.",
+        "retry": "Try again",
+        "pick": "Pick a file in the queue",
+        "pickText": "It opens here with its zones to mask. J and K to move, Enter to open."
+      },
+      "tool": {
+        "boxAria": "Zone {kind}, {status}",
+        "broken": "The image does not show: its link may have expired.",
+        "reload": "Reload",
+        "notProcessed": "The file is still processing: its size and its proposed zones arrive once it is processed.",
+        "alt": "The original file (moderation access only, logged)",
+        "altPublished": "The published masked copy",
+        "viewAria": "Version shown",
+        "zoomOut": "Zoom out",
+        "zoomIn": "Zoom in",
+        "fit": "Whole image",
+        "draw": "Draw a zone",
+        "newBox": "New zone:",
+        "add": "Add and mask",
+        "cancel": "Cancel",
+        "maskedNote": "Preview: masked zones are solid, as in the published copy (no metadata).",
+        "publishedNote": "The copy the other party sees.",
+        "drawing": "Drag on the image to draw a zone, even over another one.",
+        "dragHint": "Click a zone to pick it; drag elsewhere on the image to draw one.",
+        "keyNext": "next zone"
+      },
+      "views": {
+        "original": "Original",
+        "masked": "Masked",
+        "published": "Published"
+      },
+      "boxKinds": {
+        "face": "Face",
+        "phone": "Number",
+        "name": "Name",
+        "address": "Address",
+        "rib": "Bank details",
+        "plate": "Plate",
+        "other": "Other",
+        "email": "E-mail",
+        "handle": "@ handle"
+      },
+      "boxStatus": {
+        "suggested": "to decide",
+        "confirmed": "masked",
+        "rejected": "left visible"
+      },
+      "sources": {
+        "face_detector": "face detector",
+        "ocr": "text read",
+        "ai": "AI",
+        "moderator": "moderator"
+      },
+      "boxes": {
+        "title": "{n, plural, =0 {Zones} one {# zone} other {# zones}}",
+        "waiting": "{n} to decide",
+        "none": "No zone proposed. Draw one if a name, a number, an address or a face shows.",
+        "confirm": "Mask",
+        "reject": "Leave visible"
+      },
+      "masks": {
+        "tag": "sender",
+        "title": "{n, plural, one {# zone hidden by the sender} other {# zones hidden by the sender}}",
+        "text": "Before sending, the sender hid these zones on their screenshot. It is a proposal: adopt them (they become your masked zones) or dismiss them. The file is published only after that choice.",
+        "waiting": "{n} waiting",
+        "adopted": "{n} adopted",
+        "dismissed": "{n} dismissed",
+        "adopt": "Adopt",
+        "dismiss": "Dismiss",
+        "confirmAdopt": {
+          "title": "Adopt the sender's zones?",
+          "text": "{n, plural, one {The zone becomes a masked zone} other {The # zones become masked zones}} in your name. You can still leave one visible."
+        },
+        "confirmDismiss": {
+          "title": "Dismiss the sender's zones?",
+          "text": "{n, plural, one {The zone is left out} other {The # zones are left out}} for good. Draw what must be masked yourself."
+        }
+      },
+      "toasts": {
+        "confirmed": "Zone masked: {kind}",
+        "rejected": "Zone left visible: {kind}",
+        "added": "Zone added and masked: {kind}",
+        "addedAt": "x {x} · y {y} · {w}×{h} px",
+        "masksAdopted": "{n, plural, one {# zone adopted} other {# zones adopted}}",
+        "masksDismissed": "{n, plural, one {# zone dismissed} other {# zones dismissed}}"
+      },
+      "video": {
+        "facts": {
+          "duration": "length {d}",
+          "fps": "{n} frames/s",
+          "frames": "{n} frames"
+        },
+        "player": "The original video",
+        "unreadable": "The server could not read the file: watch it in full",
+        "notRead": "Not read by the server yet",
+        "note": "The video is published as it is. A face decision records your look: nothing is applied to the video.",
+        "frames": "{n, plural, =0 {Key frames} one {# key frame} other {# key frames}}",
+        "noFrames": "No key frame yet.",
+        "faceConfirmed": "Face confirmed",
+        "faceRejected": "Noted: not a face",
+        "at": "at {time}",
+        "frameAlt": "Key frame at {time}",
+        "noFaces": "No face proposed.",
+        "face": "Face {n}",
+        "status": {
+          "suggested": "to decide",
+          "confirmed": "confirmed",
+          "rejected": "dismissed"
+        },
+        "isFace": "It is a face",
+        "notFace": "It is not a face"
+      },
+      "document": {
+        "note": "A document is published as it is: nothing in it is masked. Read it in full before publishing.",
+        "frame": "The original document",
+        "open": "Open the original in a new tab"
+      },
+      "reading": {
+        "none": "Nothing was read in this file",
+        "pending": "The file is still processing.",
+        "noneText": "Reading applies to images: text, numbers, dates, amounts.",
+        "asWritten": "written “{w}”",
+        "text": "Text read",
+        "noText": "No text read.",
+        "description": "Description",
+        "note": "A reading, not a finding: the file itself is the source.",
+        "sources": "Read by",
+        "facts": {
+          "phones": "Numbers",
+          "handles": "@ handles",
+          "links": "Links",
+          "dates": "Dates",
+          "amounts": "Amounts"
+        },
+        "nothing": "none"
+      },
+      "similar": {
+        "quick": "{n, plural, =0 {Near-identical files} one {# near-identical file} other {# near-identical files}}",
+        "quickNone": "No near-identical file.",
+        "identical": "identical",
+        "distance": "distance {n}",
+        "quickNote": "Distance 0: the same image; up to 6: nearly the same.",
+        "everywhere": "Everywhere: disputes, store photos, registered originals",
+        "imagesOnly": "Only images are compared.",
+        "trailAria": "Path of images",
+        "thisFile": "This file",
+        "sources": {
+          "evidence": "Evidence of a dispute",
+          "store_photo": "Store photo",
+          "original": "Registered original"
+        },
+        "found": "{n, plural, =0 {no similar image} one {# similar image} other {# similar images}}",
+        "online": "See online",
+        "webLinks": "Search the web",
+        "engines": {
+          "google_lens": "Google Lens",
+          "tineye": "TinEye",
+          "bing": "Bing",
+          "yandex": "Yandex"
+        },
+        "none": "No similar image",
+        "noneText": "Not in disputes, not among store photos, not among registered originals.",
+        "kinds": {
+          "identical": "Identical",
+          "same_photo": "Same photo",
+          "similar": "Similar"
+        },
+        "similarity": "{n}% similar",
+        "seen": "seen",
+        "openFile": "Open {id}",
+        "drill": "Its matches",
+        "web": "Web search",
+        "webNone": "The web search found nothing."
+      },
+      "file": {
+        "facts": "The file",
+        "id": "Id",
+        "kind": "Kind",
+        "mime": "Format",
+        "size": "Size",
+        "dimensions": "Dimensions",
+        "uploaded": "Sent on",
+        "processing": "Processing",
+        "strength": "Strength level",
+        "reused": "Seen elsewhere",
+        "shared": "Seen by the other party",
+        "published": "Copy published",
+        "role": "Sent by",
+        "yes": "yes",
+        "no": "no",
+        "original": "Open the original",
+        "copy": "Open the published copy",
+        "logged": "Each opening of the original is logged.",
+        "meta": "{n, plural, =0 {Metadata} other {Metadata · #}}",
+        "noMeta": "No metadata.",
+        "reprocess": {
+          "title": "Process again",
+          "text": "Runs the metadata, the fingerprint and the proposed zones again (after a failure, for example).",
+          "action": "Process again",
+          "adminOnly": "Process again: admins only.",
+          "confirmTitle": "Process this file again?",
+          "confirmText": "The server reads the file again: its metadata, its fingerprint and the proposed zones are computed again.",
+          "done": "Processing started again"
+        }
+      },
+      "publish": {
+        "isPublished": "Masked copy published: the other party sees it",
+        "blockers": {
+          "processing": "Still processing",
+          "boxes": "{n, plural, one {# zone to decide} other {# zones to decide}}",
+          "masks": "{n, plural, one {# sender zone to decide} other {# sender zones to decide}}"
+        },
+        "ready": "Ready to publish",
+        "faces": "{n, plural, one {# face to look at} other {# faces to look at}}",
+        "claimAll": "Publish the dispute's ready files ({n})",
+        "next": "Next file",
+        "blocked": "Decide what waits first.",
+        "action": "Publish the masked copy",
+        "actionAsIs": "Publish as it is",
+        "title": "Publish this file?",
+        "text": "Masked zones become solid boxes in a copy without metadata. The other party sees that copy; the original stays private.",
+        "textAsIs": "The file is published as it is, after your reading: nothing in it is masked. The other party will be able to see it.",
+        "masked": "{n, plural, =0 {no zone masked} one {# zone masked} other {# zones masked}}",
+        "leftVisible": "{n, plural, =0 {none left visible} one {# left visible} other {# left visible}}",
+        "claimTitle": "Publish this dispute's ready files?",
+        "claimText": "Each file of this dispute already reviewed is published for the other party. Those still waiting for a decision stay in the queue.",
+        "claimConfirm": "Publish the ready files",
+        "done": "Masked copy published",
+        "doneText": "The other party sees it now. The next file opens.",
+        "claimDone": "{n, plural, =0 {No file published} one {# file published} other {# files published}}",
+        "claimPending": "{n, plural, =0 {Nothing left to review in this dispute.} one {# file still to review.} other {# files still to review.}}"
+      },
+      "keys": {
+        "title": "Keyboard shortcuts",
+        "text": "Keys work outside of input fields.",
+        "scopes": {
+          "list": "The queue",
+          "file": "The open file",
+          "page": "The page"
+        },
+        "actions": {
+          "down": "Move down the queue",
+          "up": "Move up the queue",
+          "open": "Open the chosen file",
+          "confirm": "Mask the chosen zone",
+          "reject": "Leave the chosen zone visible",
+          "nextBox": "Next zone to decide",
+          "draw": "Draw a zone (over the others)",
+          "view": "Original, masked, published",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "zoomFit": "Whole image",
+          "adopt": "Adopt the sender's zones",
+          "dismiss": "Dismiss the sender's zones",
+          "publish": "Publish",
+          "cancel": "Cancel the drawing or the choice",
+          "help": "This list"
+        },
+        "part": "Part: {part}"
+      },
+      "errors": {
+        "not_processed": "The file is still processing: try again in a few seconds.",
+        "unreviewed_redactions": "Decide every proposed zone and the sender's zones first.",
+        "not_publishable": "The server cannot open this image to make the masked copy.",
+        "invalid_box": "The zone goes outside the image: draw it inside.",
+        "no_reporter_masks": "No sender zone is waiting any more.",
+        "not_configured": "The automatic web search is not set up (no SerpApi key). The search links stay available.",
+        "not_public": "Only public photos can be searched on the web: evidence stays private.",
+        "web_search_failed": "The web search did not answer. Try again later.",
+        "conflict_of_interest": "You are a party to this dispute: another moderator handles it.",
+        "forbidden": "Moderation only.",
+        "not_found": "Not found: the file may already have been handled.",
+        "network_error": "The server does not answer. Check it is running, then try again.",
+        "generic": "That did not work. Try again."
+      }
+    }
+  },
+  "ar": {
+    "modEvidence": {
+      "common": {
+        "copied": "تم نسخ المعرّف",
+        "copyFailed": "تعذّر النسخ",
+        "copyId": "نسخ المعرّف {id}",
+        "close": "إغلاق",
+        "cancel": "إلغاء"
+      },
+      "parts": {
+        "mask": "الإخفاء",
+        "reading": "القراءة",
+        "similar": "صور مشابهة",
+        "file": "الملف"
+      },
+      "actions": {
+        "refresh": "تحديث"
+      },
+      "queue": {
+        "aria": "قائمة الأدلة المطلوب إخفاء أجزاء منها",
+        "title": "القائمة",
+        "oldest": "الأقدم:",
+        "searchPh": "ابحث عن معرّف أو نوع…",
+        "searchAria": "البحث في القائمة المحمّلة",
+        "filtersAria": "مرشّحات القائمة",
+        "filters": {
+          "all": "الكل",
+          "toDecide": "مناطق تنتظر قرارًا",
+          "replies": "الردود",
+          "images": "الصور",
+          "videos": "الفيديوهات",
+          "documents": "المستندات",
+          "processing": "قيد المعالجة",
+          "failed": "فشلت المعالجة",
+          "reused": "شوهد في مكان آخر"
+        },
+        "error": "لم يتم تحميل القائمة.",
+        "retry": "أعد المحاولة",
+        "empty": {
+          "title": "لا شيء للإخفاء حاليًا",
+          "text": "كل ملفات النزاعات المفتوحة والعامة نُشرت نسختها المخفاة."
+        },
+        "noMatch": "لا يوجد ملف يطابق هذا المرشّح.",
+        "move": "للتنقّل",
+        "open": "للفتح",
+        "more": "عرض القائمة كاملة (حتى {n})",
+        "toDecide": "{n, plural, one {منطقة واحدة تنتظر قرارًا} two {منطقتان تنتظران قرارًا} few {# مناطق تنتظر قرارًا} many {# منطقة تنتظر قرارًا} other {# منطقة تنتظر قرارًا}}",
+        "reused": "شوهد في مكان آخر"
+      },
+      "roles": {
+        "claimant": "صاحب الشكوى",
+        "respondent": "الطرف المجيب",
+        "moderator": "مشرف"
+      },
+      "entryTypes": {
+        "opening": "افتتاح",
+        "response": "رد",
+        "rebuttal": "تعقيب",
+        "correction": "تصحيح",
+        "resolution_request": "طلب تسوية",
+        "moderator_note": "ملاحظة مشرف"
+      },
+      "processing": {
+        "pending": "قيد المعالجة",
+        "done": "تمت المعالجة",
+        "skipped": "لم يُعالج",
+        "failed": "فشلت المعالجة"
+      },
+      "claimStatus": {
+        "submitted": "مودعة",
+        "awaiting_response": "في انتظار الرد",
+        "disputed": "معترض عليها",
+        "resolved_by_agreement": "سُوّيت بالتراضي",
+        "unanswered": "بلا رد",
+        "closed_by_moderation": "النتيجة مسجّلة",
+        "removed_by_moderation": "سحبها الإشراف"
+      },
+      "head": {
+        "back": "القائمة",
+        "published": "نُشرت النسخة المخفاة",
+        "notPublished": "لم تُنشر بعد",
+        "shared": "يراه الطرف الآخر",
+        "uploaded": "أُرسل",
+        "claim": "الشكوى",
+        "thread": "سلسلة النزاع",
+        "siblings": "{n, plural, one {ملف آخر من هذا النزاع ينتظر:} two {ملفان آخران من هذا النزاع ينتظران:} few {# ملفات أخرى من هذا النزاع تنتظر:} many {# ملفًا آخر من هذا النزاع ينتظر:} other {# ملف آخر من هذا النزاع ينتظر:}}"
+      },
+      "case": {
+        "notFound": "هذا الملف غير موجود أو لم يعد بحاجة إلى مراجعة.",
+        "error": "لم يُفتح الملف.",
+        "retry": "أعد المحاولة",
+        "pick": "اختر ملفًا من القائمة",
+        "pickText": "يُفتح هنا مع المناطق المطلوب إخفاؤها. J وK للتنقّل، وEnter للفتح."
+      },
+      "tool": {
+        "boxAria": "منطقة {kind}، {status}",
+        "broken": "الصورة لا تظهر: ربما انتهت صلاحية رابطها.",
+        "reload": "إعادة التحميل",
+        "notProcessed": "الملف ما زال قيد المعالجة: أبعاده والمناطق المقترحة تصل بمجرد انتهاء المعالجة.",
+        "alt": "الملف الأصلي (وصول خاص بالإشراف، مسجَّل)",
+        "altPublished": "النسخة المخفاة المنشورة",
+        "viewAria": "النسخة المعروضة",
+        "zoomOut": "تصغير",
+        "zoomIn": "تكبير",
+        "fit": "الصورة كاملة",
+        "draw": "رسم منطقة",
+        "newBox": "منطقة جديدة:",
+        "add": "إضافة وإخفاء",
+        "cancel": "إلغاء",
+        "maskedNote": "معاينة: المناطق المخفاة ممتلئة، كما في النسخة المنشورة (بلا بيانات وصفية).",
+        "publishedNote": "النسخة التي يراها الطرف الآخر.",
+        "drawing": "اسحب على الصورة لرسم منطقة، حتى فوق منطقة أخرى.",
+        "dragHint": "انقر على منطقة لاختيارها؛ واسحب في مكان آخر من الصورة لرسم منطقة.",
+        "keyNext": "المنطقة التالية"
+      },
+      "views": {
+        "original": "الأصل",
+        "masked": "مخفاة",
+        "published": "منشورة"
+      },
+      "boxKinds": {
+        "face": "وجه",
+        "phone": "رقم",
+        "name": "اسم",
+        "address": "عنوان",
+        "rib": "معطيات بنكية",
+        "plate": "لوحة",
+        "other": "أخرى",
+        "email": "بريد إلكتروني",
+        "handle": "معرّف @"
+      },
+      "boxStatus": {
+        "suggested": "تنتظر قرارًا",
+        "confirmed": "مخفاة",
+        "rejected": "تُركت ظاهرة"
+      },
+      "sources": {
+        "face_detector": "كاشف الوجوه",
+        "ocr": "نص مقروء",
+        "ai": "الذكاء الاصطناعي",
+        "moderator": "مشرف"
+      },
+      "boxes": {
+        "title": "{n, plural, =0 {المناطق} one {منطقة واحدة} two {منطقتان} few {# مناطق} many {# منطقة} other {# منطقة}}",
+        "waiting": "{n} تنتظر قرارًا",
+        "none": "لا توجد منطقة مقترحة. ارسم واحدة إذا ظهر اسم أو رقم أو عنوان أو وجه.",
+        "confirm": "إخفاء",
+        "reject": "تركها ظاهرة"
+      },
+      "masks": {
+        "tag": "المُرسِل",
+        "title": "{n, plural, one {منطقة أخفاها المُرسِل} two {منطقتان أخفاهما المُرسِل} few {# مناطق أخفاها المُرسِل} many {# منطقة أخفاها المُرسِل} other {# منطقة أخفاها المُرسِل}}",
+        "text": "قبل الإرسال، أخفى المُرسِل هذه المناطق في لقطة شاشته. إنها مجرّد اقتراح: اعتمدها (فتصبح مناطقك المخفاة) أو استبعدها. لا يُنشر الملف إلا بعد هذا الاختيار.",
+        "waiting": "{n} في الانتظار",
+        "adopted": "{n} معتمدة",
+        "dismissed": "{n} مستبعدة",
+        "adopt": "اعتماد",
+        "dismiss": "استبعاد",
+        "confirmAdopt": {
+          "title": "اعتماد مناطق المُرسِل؟",
+          "text": "{n, plural, one {تصبح المنطقة منطقة مخفاة} two {تصبح المنطقتان منطقتين مخفاتين} few {تصبح المناطق الـ# مناطق مخفاة} many {تصبح المناطق الـ# مناطق مخفاة} other {تصبح المناطق الـ# مناطق مخفاة}} باسمك. يمكنك بعد ذلك ترك إحداها ظاهرة."
+        },
+        "confirmDismiss": {
+          "title": "استبعاد مناطق المُرسِل؟",
+          "text": "{n, plural, one {تُستبعد المنطقة} two {تُستبعد المنطقتان} few {تُستبعد المناطق الـ#} many {تُستبعد المناطق الـ#} other {تُستبعد المناطق الـ#}} نهائيًا. ارسم بنفسك ما يجب إخفاؤه."
+        }
+      },
+      "toasts": {
+        "confirmed": "أُخفيت المنطقة: {kind}",
+        "rejected": "تُركت المنطقة ظاهرة: {kind}",
+        "added": "أُضيفت المنطقة وأُخفيت: {kind}",
+        "addedAt": "x {x} · y {y} · {w}×{h} px",
+        "masksAdopted": "{n, plural, one {اعتُمدت منطقة واحدة} two {اعتُمدت منطقتان} few {اعتُمدت # مناطق} many {اعتُمدت # منطقة} other {اعتُمدت # منطقة}}",
+        "masksDismissed": "{n, plural, one {استُبعدت منطقة واحدة} two {استُبعدت منطقتان} few {استُبعدت # مناطق} many {استُبعدت # منطقة} other {استُبعدت # منطقة}}"
+      },
+      "video": {
+        "facts": {
+          "duration": "المدة {d}",
+          "fps": "{n} صورة/ث",
+          "frames": "{n} صورة"
+        },
+        "player": "الفيديو الأصلي",
+        "unreadable": "تعذّر على الخادم قراءة الملف: شاهده كاملًا",
+        "notRead": "لم يقرأه الخادم بعد",
+        "note": "يُنشر الفيديو كما هو. القرار بشأن وجه يسجّل ما رأيته: لا يُطبَّق أي شيء على الفيديو.",
+        "frames": "{n, plural, =0 {الصور المفتاحية} one {صورة مفتاحية واحدة} two {صورتان مفتاحيتان} few {# صور مفتاحية} many {# صورة مفتاحية} other {# صورة مفتاحية}}",
+        "noFrames": "لا توجد صورة مفتاحية حاليًا.",
+        "faceConfirmed": "تم تأكيد الوجه",
+        "faceRejected": "سُجّل: ليس وجهًا",
+        "at": "عند {time}",
+        "frameAlt": "صورة مفتاحية عند {time}",
+        "noFaces": "لا يوجد وجه مقترح.",
+        "face": "الوجه {n}",
+        "status": {
+          "suggested": "ينتظر قرارًا",
+          "confirmed": "مؤكَّد",
+          "rejected": "مستبعَد"
+        },
+        "isFace": "إنه وجه",
+        "notFace": "ليس وجهًا"
+      },
+      "document": {
+        "note": "يُنشر المستند كما هو: لا يُخفى فيه شيء. اقرأه كاملًا قبل النشر.",
+        "frame": "المستند الأصلي",
+        "open": "فتح الأصل في علامة تبويب جديدة"
+      },
+      "reading": {
+        "none": "لم تُقرأ أي معلومة في هذا الملف",
+        "pending": "الملف ما زال قيد المعالجة.",
+        "noneText": "القراءة تخص الصور: النص والأرقام والتواريخ والمبالغ.",
+        "asWritten": "مكتوب «{w}»",
+        "text": "النص المقروء",
+        "noText": "لم يُقرأ أي نص.",
+        "description": "الوصف",
+        "note": "قراءة وليست استنتاجًا: الملف نفسه هو المرجع.",
+        "sources": "قرأه",
+        "facts": {
+          "phones": "الأرقام",
+          "handles": "معرّفات @",
+          "links": "الروابط",
+          "dates": "التواريخ",
+          "amounts": "المبالغ"
+        },
+        "nothing": "لا شيء"
+      },
+      "similar": {
+        "quick": "{n, plural, =0 {ملفات شبه متطابقة} one {ملف شبه متطابق} two {ملفان شبه متطابقين} few {# ملفات شبه متطابقة} many {# ملفًا شبه متطابق} other {# ملف شبه متطابق}}",
+        "quickNone": "لا يوجد ملف شبه متطابق.",
+        "identical": "متطابق",
+        "distance": "فرق {n}",
+        "quickNote": "فرق 0: الصورة نفسها؛ حتى 6: تكاد تكون نفسها.",
+        "everywhere": "في كل مكان: النزاعات، صور المتاجر، الأصول المسجّلة",
+        "imagesOnly": "تُقارَن الصور فقط.",
+        "trailAria": "مسار الصور",
+        "thisFile": "هذا الملف",
+        "sources": {
+          "evidence": "دليل في نزاع",
+          "store_photo": "صورة متجر",
+          "original": "أصل مسجّل"
+        },
+        "found": "{n, plural, =0 {لا توجد صورة مشابهة} one {صورة مشابهة واحدة} two {صورتان مشابهتان} few {# صور مشابهة} many {# صورة مشابهة} other {# صورة مشابهة}}",
+        "online": "عرض على الإنترنت",
+        "webLinks": "البحث على الويب",
+        "engines": {
+          "google_lens": "Google Lens",
+          "tineye": "TinEye",
+          "bing": "Bing",
+          "yandex": "Yandex"
+        },
+        "none": "لا توجد صورة مشابهة",
+        "noneText": "لا في النزاعات، ولا بين صور المتاجر، ولا بين الأصول المسجّلة.",
+        "kinds": {
+          "identical": "متطابقة",
+          "same_photo": "الصورة نفسها",
+          "similar": "مشابهة"
+        },
+        "similarity": "مشابهة بنسبة {n}٪",
+        "seen": "شوهدت",
+        "openFile": "فتح {id}",
+        "drill": "الصور المشابهة لها",
+        "web": "بحث على الويب",
+        "webNone": "لم يجد البحث على الويب شيئًا."
+      },
+      "file": {
+        "facts": "الملف",
+        "id": "المعرّف",
+        "kind": "النوع",
+        "mime": "الصيغة",
+        "size": "الحجم",
+        "dimensions": "الأبعاد",
+        "uploaded": "أُرسل في",
+        "processing": "المعالجة",
+        "strength": "مستوى القوة",
+        "reused": "شوهد في مكان آخر",
+        "shared": "يراه الطرف الآخر",
+        "published": "النسخة منشورة",
+        "role": "أرسله",
+        "yes": "نعم",
+        "no": "لا",
+        "original": "فتح الأصل",
+        "copy": "فتح النسخة المنشورة",
+        "logged": "كل فتح للأصل يُسجَّل.",
+        "meta": "{n, plural, =0 {البيانات الوصفية} other {البيانات الوصفية · #}}",
+        "noMeta": "لا توجد بيانات وصفية.",
+        "reprocess": {
+          "title": "إعادة المعالجة",
+          "text": "يعيد قراءة البيانات الوصفية والبصمة والمناطق المقترحة (بعد فشل مثلًا).",
+          "action": "إعادة المعالجة",
+          "adminOnly": "إعادة المعالجة: خاصة بالمسؤولين.",
+          "confirmTitle": "إعادة معالجة هذا الملف؟",
+          "confirmText": "يعيد الخادم قراءة الملف: تُحسب من جديد بياناته الوصفية وبصمته والمناطق المقترحة.",
+          "done": "أُعيد تشغيل المعالجة"
+        }
+      },
+      "publish": {
+        "isPublished": "نُشرت النسخة المخفاة: يراها الطرف الآخر",
+        "blockers": {
+          "processing": "ما زال قيد المعالجة",
+          "boxes": "{n, plural, one {منطقة واحدة تنتظر قرارًا} two {منطقتان تنتظران قرارًا} few {# مناطق تنتظر قرارًا} many {# منطقة تنتظر قرارًا} other {# منطقة تنتظر قرارًا}}",
+          "masks": "{n, plural, one {منطقة واحدة من المُرسِل تنتظر قرارًا} two {منطقتان من المُرسِل تنتظران قرارًا} few {# مناطق من المُرسِل تنتظر قرارًا} many {# منطقة من المُرسِل تنتظر قرارًا} other {# منطقة من المُرسِل تنتظر قرارًا}}"
+        },
+        "ready": "جاهز للنشر",
+        "faces": "{n, plural, one {وجه واحد للنظر فيه} two {وجهان للنظر فيهما} few {# وجوه للنظر فيها} many {# وجهًا للنظر فيه} other {# وجه للنظر فيه}}",
+        "claimAll": "نشر ملفات النزاع الجاهزة ({n})",
+        "next": "الملف التالي",
+        "blocked": "قرّر أولًا ما ينتظر.",
+        "action": "نشر النسخة المخفاة",
+        "actionAsIs": "النشر كما هو",
+        "title": "نشر هذا الملف؟",
+        "text": "تصبح المناطق المخفاة مربعات ممتلئة في نسخة بلا بيانات وصفية. يرى الطرف الآخر هذه النسخة؛ ويبقى الأصل خاصًا.",
+        "textAsIs": "يُنشر الملف كما هو بعد قراءتك: لا يُخفى فيه شيء. سيتمكّن الطرف الآخر من رؤيته.",
+        "masked": "{n, plural, =0 {لا منطقة مخفاة} one {منطقة واحدة مخفاة} two {منطقتان مخفاتان} few {# مناطق مخفاة} many {# منطقة مخفاة} other {# منطقة مخفاة}}",
+        "leftVisible": "{n, plural, =0 {لا شيء تُرك ظاهرًا} one {واحدة تُركت ظاهرة} two {اثنتان تُركتا ظاهرتين} few {# تُركت ظاهرة} many {# تُركت ظاهرة} other {# تُركت ظاهرة}}",
+        "claimTitle": "نشر الملفات الجاهزة لهذا النزاع؟",
+        "claimText": "يُنشر للطرف الآخر كل ملف من هذا النزاع تمت مراجعته. الملفات التي ما زالت تنتظر قرارًا تبقى في القائمة.",
+        "claimConfirm": "نشر الملفات الجاهزة",
+        "done": "نُشرت النسخة المخفاة",
+        "doneText": "يراها الطرف الآخر الآن. يُفتح الملف التالي.",
+        "claimDone": "{n, plural, =0 {لم يُنشر أي ملف} one {نُشر ملف واحد} two {نُشر ملفان} few {نُشرت # ملفات} many {نُشر # ملفًا} other {نُشر # ملف}}",
+        "claimPending": "{n, plural, =0 {لم يبقَ ما يُراجع في هذا النزاع.} one {ما زال ملف واحد بحاجة إلى مراجعة.} two {ما زال ملفان بحاجة إلى مراجعة.} few {ما زالت # ملفات بحاجة إلى مراجعة.} many {ما زال # ملفًا بحاجة إلى مراجعة.} other {ما زال # ملف بحاجة إلى مراجعة.}}"
+      },
+      "keys": {
+        "title": "اختصارات لوحة المفاتيح",
+        "text": "تعمل المفاتيح خارج حقول الكتابة.",
+        "scopes": {
+          "list": "القائمة",
+          "file": "الملف المفتوح",
+          "page": "الصفحة"
+        },
+        "actions": {
+          "down": "النزول في القائمة",
+          "up": "الصعود في القائمة",
+          "open": "فتح الملف المختار",
+          "confirm": "إخفاء المنطقة المختارة",
+          "reject": "ترك المنطقة المختارة ظاهرة",
+          "nextBox": "المنطقة التالية التي تنتظر قرارًا",
+          "draw": "رسم منطقة (فوق المناطق الأخرى)",
+          "view": "الأصل، المخفاة، المنشورة",
+          "zoomIn": "تكبير",
+          "zoomOut": "تصغير",
+          "zoomFit": "الصورة كاملة",
+          "adopt": "اعتماد مناطق المُرسِل",
+          "dismiss": "استبعاد مناطق المُرسِل",
+          "publish": "نشر",
+          "cancel": "إلغاء الرسم أو الاختيار",
+          "help": "هذه القائمة"
+        },
+        "part": "القسم: {part}"
+      },
+      "errors": {
+        "not_processed": "الملف ما زال قيد المعالجة: أعد المحاولة بعد ثوانٍ.",
+        "unreviewed_redactions": "قرّر أولًا بشأن كل منطقة مقترحة وبشأن مناطق المُرسِل.",
+        "not_publishable": "لا يستطيع الخادم فتح هذه الصورة لصنع النسخة المخفاة.",
+        "invalid_box": "المنطقة تخرج عن الصورة: ارسمها داخلها.",
+        "no_reporter_masks": "لم تعد هناك منطقة من المُرسِل تنتظر.",
+        "not_configured": "البحث الآلي على الويب غير مُعدّ (مفتاح SerpApi غير موجود). روابط البحث تبقى متاحة.",
+        "not_public": "لا يُبحث على الويب إلا عن الصور العامة: الدليل يبقى خاصًا.",
+        "web_search_failed": "لم يستجب البحث على الويب. أعد المحاولة لاحقًا.",
+        "conflict_of_interest": "أنت طرف في هذا النزاع: يتولّاه مشرف آخر.",
+        "forbidden": "خاص بالإشراف.",
+        "not_found": "غير موجود: ربما عولج الملف من قبل.",
+        "network_error": "الخادم لا يستجيب. تأكّد أنه يعمل ثم أعد المحاولة.",
+        "generic": "لم ينجح ذلك. أعد المحاولة."
+      }
+    }
+  }
+}

@@ -21,8 +21,12 @@ worker analyze_claim_job (jobs.py) -> analyze_claim():
 Otherwise (a required check failed or couldn't run) the claim stays private and waits for a
 moderator, who sees the checks in the case view (and approve's target_confirmed pre-filled
 when target_in_evidence passed). The AI never blocks, dismisses or sets outcomes.
+Then, whatever the decision (follow_up): suggested name boxes on the claim's screenshots
+(name_masks.py) and the moderator's reasoning brief (brief.py); a moderator's re-check runs
+both again.
 """
 
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -46,6 +50,8 @@ from app.services.ai.checks import (
 from app.services.ai.internal import Prediction, uuid7
 from app.services.moderation import ModerationService
 from app.services.settings import get_setting
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -248,6 +254,19 @@ async def analyze_claim(
         if claim.created_at > datetime.now(UTC) - timedelta(minutes=minutes):
             return "waiting"
     result, checks_id = await _store_checks(session, claim, crypto)
+    status = await _route_and_publish(session, claim, crypto, result, checks_id)
+    await follow_up(session, claim, crypto)
+    return status
+
+
+async def _route_and_publish(
+    session: AsyncSession,
+    claim: Claim,
+    crypto: IdentifierCrypto,
+    result: ChecksResult,
+    checks_id: uuid.UUID,
+) -> str:
+    """The fast-track decision on stored checks: fast_tracked | published_unverified | checked."""
     routed, decision = await route(
         session, claim, result, await decide(session, claim, result), checks_id
     )
@@ -296,11 +315,31 @@ async def analyze_claim(
 
 
 async def recheck_claim(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> None:
-    """A moderator asked for the checks again: store them, never fast-track."""
+    """A moderator asked for the checks again: store them, never fast-track; then the name boxes
+    and the reasoning brief again (new replies, new files)."""
     result = await store_checks(session, claim, crypto)
     decision = await decide(session, claim, result)
     claim.ai_checks = {**claim.ai_checks, "decision": "rechecked", "reasons": decision.reasons}
     await session.flush()
+    await follow_up(session, claim, crypto)
+
+
+async def follow_up(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> None:
+    """After the checks: suggested name boxes on the claim's screenshots (name_masks.py), then the
+    moderator's reasoning brief (brief.py: the teacher when a provider answers, else the rules).
+    Neither changes what the public sees; a failure of either is logged and never fails the
+    caller (each runs in its own savepoint)."""
+    from app.services.ai import brief, name_masks
+
+    for step, run in (
+        ("name boxes", lambda: name_masks.propose_for_claim(session, claim, crypto)),
+        ("reasoning brief", lambda: brief.refresh(session, claim)),
+    ):
+        try:
+            async with session.begin_nested():
+                await run()
+        except Exception:
+            logger.exception("ai follow-up: %s failed for claim %s", step, claim.id)
 
 
 async def fast_track_stats(session: AsyncSession, days: int = 30) -> dict[str, float | int | None]:

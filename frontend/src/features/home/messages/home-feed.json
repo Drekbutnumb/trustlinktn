@@ -14,8 +14,8 @@
         "titles": {
           "for_you": "Litiges publics · pour vous",
           "latest": "Litiges publics · les plus récents",
-          "open": "Litiges en cours",
-          "resolved": "Litiges résolus"
+          "open": "Litiges publics · en cours",
+          "resolved": "Litiges publics · résolus"
         },
         "loading": "chargement…",
         "count": "{n, plural, one {# litige} other {# litiges}}",
@@ -187,8 +187,8 @@
         "titles": {
           "for_you": "النزاعات العامة · لك",
           "latest": "النزاعات العامة · الأحدث",
-          "open": "النزاعات الجارية",
-          "resolved": "النزاعات المحلولة"
+          "open": "النزاعات العامة · الجارية",
+          "resolved": "النزاعات العامة · المحلولة"
         },
         "loading": "جارٍ التحميل…",
         "count": "{n, plural, zero {لا نزاع} one {نزاع واحد} two {نزاعان} few {# نزاعات} many {# نزاعًا} other {# نزاع}}",
@@ -360,8 +360,8 @@
         "titles": {
           "for_you": "Public disputes · for you",
           "latest": "Public disputes · most recent",
-          "open": "Open disputes",
-          "resolved": "Resolved disputes"
+          "open": "Public disputes · open",
+          "resolved": "Public disputes · resolved"
         },
         "loading": "loading…",
         "count": "{n, plural, one {# dispute} other {# disputes}}",

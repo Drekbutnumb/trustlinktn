@@ -1,0 +1,896 @@
+{
+  "fr": {
+    "modOverview": {
+      "parts": {
+        "today": "Aujourd'hui",
+        "mine": "Mon travail",
+        "numbers": "Chiffres"
+      },
+      "refresh": "Actualiser",
+      "since": "à jour {when}",
+      "copied": "Identifiant copié",
+      "copyFailed": "Copie impossible",
+      "copyId": "Copier l'identifiant {id}",
+      "restricted": "Réservé aux administrateurs.",
+      "failed": "Chargement impossible. Réessayez avec Actualiser.",
+      "hero": "{more, select, yes {Au moins } other {}}{n, plural, one {# dossier attend une décision} other {# dossiers attendent une décision}}",
+      "heroNone": "Rien n'attend une décision.",
+      "heroOldest": "Le plus ancien attend depuis {age} dans « {queue} » :",
+      "age": {
+        "since": "En attente depuis",
+        "min": "{n} min",
+        "h": "{n} h",
+        "d": "{n} j"
+      },
+      "band": {
+        "waiting": "À décider",
+        "oldest": "Le plus ancien",
+        "mine": "Mon travail",
+        "alerts": "Alertes ouvertes",
+        "waitingSub": "{n, plural, =0 {aucune file en attente} one {dans # file} other {dans # files}}",
+        "oldestNone": "rien n'attend",
+        "mineSub": "réclamations et tickets à mon nom",
+        "alertsSub": "{n, plural, =0 {aucune ne demande attention} one {# demande attention} other {# demandent attention}}"
+      },
+      "last24": {
+        "k": "Dernières 24 h",
+        "claims_filed_24h": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
+        "fast_tracked_24h": "par la voie rapide",
+        "posts_24h": "{n, plural, one {publication} other {publications}}",
+        "comments_24h": "{n, plural, one {commentaire} other {commentaires}}"
+      },
+      "groups": {
+        "red": "Décider",
+        "amber": "Les membres",
+        "blue": "Le commerce",
+        "mint": "La plateforme"
+      },
+      "queues": {
+        "claims_submitted": {
+          "title": "Réclamations à relire",
+          "text": "Lire les faits et les preuves, approuver ou demander une preuve."
+        },
+        "claims_final_review": {
+          "title": "Revue finale",
+          "text": "Publiées par la voie rapide avec un poids nul : la relecture d'un modérateur les fait compter."
+        },
+        "claims_disputed": {
+          "title": "Les deux parties ont répondu",
+          "text": "Enregistrer un résultat, avec une raison écrite."
+        },
+        "claims_evidence_requested": {
+          "title": "Preuve demandée",
+          "text": "La file attend la preuve du demandeur : rien à faire avant sa réponse."
+        },
+        "evidence": {
+          "title": "Preuves à masquer",
+          "text": "Vérifier les zones proposées avant que l'autre partie voie la copie masquée."
+        },
+        "appeals": {
+          "title": "Recours",
+          "text": "Une décision contestée : la relire, la maintenir ou la changer, avec une raison."
+        },
+        "tickets": {
+          "title": "Tickets ouverts",
+          "text": "Les messages des membres sur la plateforme et les communautés."
+        },
+        "community": {
+          "title": "Contenus signalés",
+          "text": "Publications et commentaires signalés par des membres ou repérés par l'IA."
+        },
+        "market_reports": {
+          "title": "Signalements du Marché",
+          "text": "Produits et commentaires de produits signalés."
+        },
+        "market_products": {
+          "title": "Produits à vérifier",
+          "text": "Produits d'une catégorie sensible, envoyés pour vérification avant publication."
+        },
+        "review_photos": {
+          "title": "Photos d'avis",
+          "text": "Photos d'acheteurs : vérifier le masquage avant de les montrer."
+        },
+        "ratings": {
+          "title": "Avis avec reçu",
+          "text": "Notes appuyées par une photo de reçu, à vérifier."
+        },
+        "ownership": {
+          "title": "Preuves de propriété",
+          "text": "Captures du code sur la page d'une boutique, à comparer."
+        },
+        "scores": {
+          "title": "Niveaux à confirmer",
+          "text": "Cibles arrivées à « Corroborés » : il faut la confirmation d'un modérateur."
+        },
+        "watcher": {
+          "title": "Alertes de la veille",
+          "text": "Pics, votes groupés, tâches en échec : des faits à regarder, jamais un verdict."
+        }
+      },
+      "tile": {
+        "oldest": "Le plus ancien",
+        "oldestMember": "Attend le membre depuis",
+        "none": "Rien n'attend.",
+        "others": "+ {n} derrière",
+        "open": "Ouvrir la file"
+      },
+      "facts": {
+        "assignedOther": "{n, plural, one {# pris par un autre modérateur} other {# pris par d'autres modérateurs}}",
+        "labelWords": "{n, plural, one {# avec des mots à reformuler} other {# avec des mots à reformuler}}",
+        "reused": "{n, plural, one {# avec une preuve vue ailleurs} other {# avec une preuve vue ailleurs}}",
+        "unprocessed": "{n, plural, one {# preuve en traitement} other {# avec des preuves en traitement}}",
+        "aiChecks": "{n, plural, one {# contrôle automatique non passé} other {# avec des contrôles automatiques non passés}}",
+        "replies": "{n, plural, one {# en réponse} other {# en réponse}}",
+        "boxes": "{n, plural, one {# avec des zones proposées} other {# avec des zones proposées}}",
+        "received": "{n, plural, one {# reçu} other {# reçus}}",
+        "inProgress": "{n} en cours",
+        "overdue": "{n, plural, one {# en retard} other {# en retard}}",
+        "fromMembers": "{n} par des membres",
+        "fromAi": "{n} par l'IA",
+        "autoHidden": "{n, plural, one {# masqué automatiquement} other {# masqués automatiquement}}",
+        "products": "{n, plural, one {# produit} other {# produits}}",
+        "comments": "{n, plural, one {# commentaire} other {# commentaires}}",
+        "flagged": "{n, plural, one {# avec un numéro ou un visage repéré} other {# avec un numéro ou un visage repéré}}",
+        "expiring": "{n, plural, one {# expire sous 24 h} other {# expirent sous 24 h}}",
+        "alreadyVerified": "{n, plural, one {# boutique déjà vérifiée} other {# boutiques déjà vérifiées}}",
+        "decisionChanged": "{n, plural, one {# décision changée depuis} other {# décisions changées depuis}}",
+        "attention": "{n, plural, one {# demande attention} other {# demandent attention}}"
+      },
+      "sub": {
+        "evidenceFrom": "{role, select, claimant {Du demandeur} respondent {De l'autre partie} other {{role}}}{boxes, plural, =0 {} one { · # zone proposée} other { · # zones proposées}}",
+        "stars": "{n} / 5",
+        "attempts": "{n, plural, =0 {Aucune vérification automatique} one {# vérification automatique} other {# vérifications automatiques}}",
+        "appealOn": "Sur {target, select, claim {une réclamation} sanction {une sanction} content {un contenu} rating {un avis} other {{target}}}",
+        "score": "Score interne {score} · côté {side, select, buyer {acheteur} seller {boutique} other {{side}}}"
+      },
+      "links": {
+        "claim": "Réclamation",
+        "account": "Compte",
+        "publicDispute": "Page publique",
+        "store": "Boutique",
+        "product": "Produit",
+        "post": "Publication",
+        "evidence": "Preuve",
+        "storePage": "Page de la boutique"
+      },
+      "watcherKinds": {
+        "claim_spike": "Pic de réclamations",
+        "vote_ring": "Votes groupés",
+        "sybil_filing": "Dépôts par des comptes récents",
+        "outbox_failing": "Tâches de fond en échec",
+        "outbox_stuck": "Tâches de fond bloquées",
+        "claims_backlog": "Réclamations en retard de relecture",
+        "final_review_backlog": "Revues finales en attente",
+        "content_backlog": "Signalements de contenus en attente"
+      },
+      "mine": {
+        "k": "Mon travail",
+        "all": "Tout voir",
+        "emptyShort": "Rien à votre nom. Ouvrir une réclamation à relire vous la réserve le temps de la lire.",
+        "emptyTitle": "Rien à votre nom pour l'instant",
+        "emptyText": "Une réclamation à relire vous est réservée quand vous l'ouvrez ; un ticket, quand vous le prenez en charge.",
+        "next": "Les plus anciennes à relire",
+        "nextText": "La file des réclamations à relire, la plus ancienne d'abord.",
+        "nextNone": "Aucune réclamation n'attend une relecture.",
+        "keys": "pour se déplacer,",
+        "keysOpen": "pour ouvrir"
+      },
+      "stages": {
+        "submitted": "À relire",
+        "final_review": "Revue finale",
+        "disputed": "Deux réponses",
+        "evidence_requested": "Preuve demandée",
+        "ticket": "Ticket"
+      },
+      "shortcuts": {
+        "k": "Clavier",
+        "enterKey": "Entrée",
+        "next": "suivant",
+        "prev": "précédent",
+        "open": "ouvrir",
+        "oldest": "le plus ancien",
+        "refresh": "actualiser",
+        "partToday": "Aujourd'hui",
+        "partMine": "Mon travail",
+        "partNumbers": "Chiffres"
+      },
+      "watch": {
+        "k": "Veille de la plateforme",
+        "all": "Toutes les alertes",
+        "briefing": "Le point",
+        "engineAi": "Écrit par l'IA",
+        "engineRules": "Écrit par les règles",
+        "cited": "Alertes citées",
+        "alert": "Alerte",
+        "note": "Une information, pas une décision : l'IA cite ses sources, le modérateur décide.",
+        "citedOne": "citée",
+        "attention": "attention",
+        "none": "Aucune alerte ouverte."
+      },
+      "brief": {
+        "alerts": "{n, plural, one {# alerte de la veille demande attention} other {# alertes de la veille demandent attention}} : {kinds}.",
+        "waiting": "{n, plural, one {# réclamation attend} other {# réclamations attendent}} une relecture, la plus ancienne depuis {h} h.",
+        "waitingNoAge": "{n, plural, one {# réclamation attend} other {# réclamations attendent}} une relecture.",
+        "finalReview": "{n, plural, one {# réclamation publiée par la voie rapide attend} other {# réclamations publiées par la voie rapide attendent}} la revue finale.",
+        "reports": "{n, plural, one {# signalement de contenu ouvert} other {# signalements de contenus ouverts}}, dont {ai} par l'IA.",
+        "day": "Dernières 24 h : {filed} réclamations déposées ({fast} par la voie rapide), {posts} publications, {comments} commentaires."
+      },
+      "system": {
+        "k": "Tâches de fond et preuves",
+        "open": "Ouvrir les tâches",
+        "noAlert": "Aucune alerte de la veille sur les tâches de fond.",
+        "jobs_failing": "Tâches en échec",
+        "evidence_failed": "Preuves non lues",
+        "jobs_parked": "Tâches sans traitement",
+        "jobs_waiting": "Tâches en attente"
+      },
+      "days": {
+        "k": "Jour par jour",
+        "aria": "Période",
+        "n": "{n} j"
+      },
+      "chart": {
+        "period": "Sur {n} jours",
+        "filed": "déposées",
+        "approved": "approuvées",
+        "closed": "closes",
+        "lookups": "vérifications",
+        "aria": "Réclamations par jour sur {n} jours : {filed} déposées, {approved} approuvées, {closed} closes. Flèches gauche et droite pour lire un jour."
+      },
+      "stats": {
+        "k": "La plateforme",
+        "users": "Comptes",
+        "newUsers": "Nouveaux (7 j)",
+        "claimsNew": "Réclamations (7 j)",
+        "lookups": "Vérifications (24 h)",
+        "sanctions": "Sanctions actives",
+        "suspended": "Comptes suspendus",
+        "usersSub": "+{n} en 7 jours",
+        "claimsSub": "{n} au total",
+        "byStatus": "Réclamations par état",
+        "byRole": "Comptes par rôle",
+        "lookups24": "Vérifications des 24 h",
+        "queues": "Files (compteurs)",
+        "none": "Aucune",
+        "queue": {
+          "submitted": "À relire",
+          "evidence_requested": "Preuve demandée",
+          "disputed": "Deux réponses",
+          "stores": "Boutiques à vérifier"
+        }
+      },
+      "claimStatus": {
+        "submitted": "En examen",
+        "awaiting_response": "Attend la réponse",
+        "disputed": "Les deux parties ont répondu",
+        "resolved_by_agreement": "Résolu à l'amiable",
+        "unanswered": "Sans réponse",
+        "closed_by_moderation": "Résultat enregistré",
+        "removed_by_moderation": "Retirée par la modération"
+      },
+      "roles": {
+        "user": "Membres",
+        "moderator": "Modérateurs",
+        "admin": "Administrateurs"
+      },
+      "directions": {
+        "buyer_to_seller": "Acheteur vers boutique",
+        "seller_to_buyer": "Boutique vers acheteur",
+        "to_delivery": "Vers une livraison"
+      },
+      "categories": {
+        "resolved": "Résolu",
+        "unanswered": "Sans réponse",
+        "contested": "Contesté",
+        "dismissed": "Écarté"
+      },
+      "totals": {
+        "filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}} sur {days} jours",
+        "hours": "{h} h",
+        "firstDecision": "avant la première décision (moyenne)",
+        "from": "depuis le {from} · {tz}",
+        "byType": "Par type",
+        "byPlatform": "Par plateforme",
+        "byDirection": "Par sens",
+        "closed": "Résultats",
+        "unclassified": "Type à préciser"
+      }
+    }
+  },
+  "ar": {
+    "modOverview": {
+      "parts": {
+        "today": "اليوم",
+        "mine": "عملي",
+        "numbers": "الأرقام"
+      },
+      "refresh": "تحديث",
+      "since": "محدّث {when}",
+      "copied": "تم نسخ المعرّف",
+      "copyFailed": "تعذّر النسخ",
+      "copyId": "نسخ المعرّف {id}",
+      "restricted": "مخصّص للمشرفين العامّين.",
+      "failed": "تعذّر التحميل. أعد المحاولة بزر التحديث.",
+      "hero": "{more, select, yes {على الأقل } other {}}{n, plural, zero {لا ملف ينتظر قرارًا} one {ملف واحد ينتظر قرارًا} two {ملفان ينتظران قرارًا} few {# ملفات تنتظر قرارًا} many {# ملفًا ينتظر قرارًا} other {# ملف ينتظر قرارًا}}",
+      "heroNone": "لا شيء ينتظر قرارًا.",
+      "heroOldest": "الأقدم ينتظر منذ {age} في «{queue}»:",
+      "age": {
+        "since": "في الانتظار منذ",
+        "min": "{n} د",
+        "h": "{n} س",
+        "d": "{n} ي"
+      },
+      "band": {
+        "waiting": "للبتّ",
+        "oldest": "الأقدم",
+        "mine": "عملي",
+        "alerts": "تنبيهات مفتوحة",
+        "waitingSub": "{n, plural, =0 {لا قائمة في الانتظار} one {في قائمة واحدة} two {في قائمتين} few {في # قوائم} many {في # قائمة} other {في # قائمة}}",
+        "oldestNone": "لا شيء ينتظر",
+        "mineSub": "شكاوى وتذاكر باسمي",
+        "alertsSub": "{n, plural, =0 {لا شيء يستدعي الانتباه} one {واحد يستدعي الانتباه} other {# تستدعي الانتباه}}"
+      },
+      "last24": {
+        "k": "آخر 24 ساعة",
+        "claims_filed_24h": "{n, plural, one {شكوى مودعة} other {شكاوى مودعة}}",
+        "fast_tracked_24h": "عبر المسار السريع",
+        "posts_24h": "{n, plural, one {منشور} other {منشورات}}",
+        "comments_24h": "{n, plural, one {تعليق} other {تعليقات}}"
+      },
+      "groups": {
+        "red": "البتّ",
+        "amber": "الأعضاء",
+        "blue": "التجارة",
+        "mint": "المنصّة"
+      },
+      "queues": {
+        "claims_submitted": {
+          "title": "شكاوى للمراجعة",
+          "text": "قراءة الوقائع والأدلة، ثم الموافقة أو طلب دليل إضافي."
+        },
+        "claims_final_review": {
+          "title": "المراجعة النهائية",
+          "text": "نُشرت عبر المسار السريع بوزن صفر: مراجعة المشرف تجعلها تُحتسب."
+        },
+        "claims_disputed": {
+          "title": "ردّ الطرفان",
+          "text": "تسجيل نتيجة مع سبب مكتوب."
+        },
+        "claims_evidence_requested": {
+          "title": "دليل مطلوب",
+          "text": "القائمة تنتظر دليل صاحب الشكوى: لا شيء يُفعل قبل ردّه."
+        },
+        "evidence": {
+          "title": "أدلة للإخفاء",
+          "text": "التحقق من المناطق المقترحة قبل أن يرى الطرف الآخر النسخة المخفية."
+        },
+        "appeals": {
+          "title": "الطعون",
+          "text": "قرار مطعون فيه: مراجعته ثم تثبيته أو تغييره مع سبب."
+        },
+        "tickets": {
+          "title": "تذاكر مفتوحة",
+          "text": "رسائل الأعضاء حول المنصّة والمجتمعات."
+        },
+        "community": {
+          "title": "محتوى مُبلّغ عنه",
+          "text": "منشورات وتعليقات أبلغ عنها أعضاء أو رصدها الذكاء الاصطناعي."
+        },
+        "market_reports": {
+          "title": "بلاغات السوق",
+          "text": "منتجات وتعليقات على منتجات مُبلّغ عنها."
+        },
+        "market_products": {
+          "title": "منتجات للتحقق",
+          "text": "منتجات من فئة حسّاسة أُرسلت للتحقق قبل النشر."
+        },
+        "review_photos": {
+          "title": "صور التقييمات",
+          "text": "صور المشترين: التحقق من الإخفاء قبل عرضها."
+        },
+        "ratings": {
+          "title": "تقييمات بإيصال",
+          "text": "تقييمات مدعومة بصورة إيصال، للتحقق."
+        },
+        "ownership": {
+          "title": "إثباتات الملكية",
+          "text": "لقطات للرمز على صفحة متجر، للمقارنة."
+        },
+        "scores": {
+          "title": "مستويات للتأكيد",
+          "text": "أهداف بلغت مستوى «مؤكَّدة»: يلزم تأكيد مشرف."
+        },
+        "watcher": {
+          "title": "تنبيهات المراقبة",
+          "text": "ارتفاعات مفاجئة، تصويت جماعي، مهام فاشلة: وقائع للنظر، لا أحكام."
+        }
+      },
+      "tile": {
+        "oldest": "الأقدم",
+        "oldestMember": "ينتظر العضو منذ",
+        "none": "لا شيء ينتظر.",
+        "others": "+ {n} بعده",
+        "open": "فتح القائمة"
+      },
+      "facts": {
+        "assignedOther": "{n} بيد مشرف آخر",
+        "labelWords": "{n} فيها كلمات يجب إعادة صياغتها",
+        "reused": "{n} فيها دليل شوهد في مكان آخر",
+        "unprocessed": "{n} فيها أدلة قيد المعالجة",
+        "aiChecks": "{n} لم تجتز فحوصًا آلية",
+        "replies": "{n} ردًّا",
+        "boxes": "{n} فيها مناطق مقترحة",
+        "received": "{n} مستلمة",
+        "inProgress": "{n} قيد المعالجة",
+        "overdue": "{n} متأخرة",
+        "fromMembers": "{n} من الأعضاء",
+        "fromAi": "{n} من الذكاء الاصطناعي",
+        "autoHidden": "{n} مخفية تلقائيًا",
+        "products": "{n} منتجات",
+        "comments": "{n} تعليقات",
+        "flagged": "{n} فيها رقم أو وجه مرصود",
+        "expiring": "{n} تنتهي خلال 24 ساعة",
+        "alreadyVerified": "{n} متجر موثّق مسبقًا",
+        "decisionChanged": "{n} قرار تغيّر منذ ذلك",
+        "attention": "{n} تستدعي الانتباه"
+      },
+      "sub": {
+        "evidenceFrom": "{role, select, claimant {من صاحب الشكوى} respondent {من الطرف الآخر} other {{role}}}{boxes, plural, =0 {} other { · # مناطق مقترحة}}",
+        "stars": "{n} / 5",
+        "attempts": "{n, plural, =0 {لا تحقق آلي} other {# محاولات تحقق آلي}}",
+        "appealOn": "على {target, select, claim {شكوى} sanction {عقوبة} content {محتوى} rating {تقييم} other {{target}}}",
+        "score": "النقاط الداخلية {score} · جهة {side, select, buyer {المشتري} seller {المتجر} other {{side}}}"
+      },
+      "links": {
+        "claim": "الشكوى",
+        "account": "الحساب",
+        "publicDispute": "الصفحة العامة",
+        "store": "المتجر",
+        "product": "المنتج",
+        "post": "المنشور",
+        "evidence": "الدليل",
+        "storePage": "صفحة المتجر"
+      },
+      "watcherKinds": {
+        "claim_spike": "ارتفاع مفاجئ في الشكاوى",
+        "vote_ring": "تصويت جماعي",
+        "sybil_filing": "إيداعات من حسابات حديثة",
+        "outbox_failing": "مهام خلفية فاشلة",
+        "outbox_stuck": "مهام خلفية متوقفة",
+        "claims_backlog": "شكاوى متأخرة في المراجعة",
+        "final_review_backlog": "مراجعات نهائية في الانتظار",
+        "content_backlog": "بلاغات محتوى في الانتظار"
+      },
+      "mine": {
+        "k": "عملي",
+        "all": "عرض الكل",
+        "emptyShort": "لا شيء باسمك. فتح شكوى للمراجعة يحجزها لك أثناء قراءتها.",
+        "emptyTitle": "لا شيء باسمك حاليًا",
+        "emptyText": "تُحجز لك الشكوى عند فتحها للمراجعة، والتذكرة عند تولّيها.",
+        "next": "الأقدم في المراجعة",
+        "nextText": "قائمة الشكاوى للمراجعة، الأقدم أولًا.",
+        "nextNone": "لا شكوى تنتظر المراجعة.",
+        "keys": "للتنقل،",
+        "keysOpen": "للفتح"
+      },
+      "stages": {
+        "submitted": "للمراجعة",
+        "final_review": "مراجعة نهائية",
+        "disputed": "ردّان",
+        "evidence_requested": "دليل مطلوب",
+        "ticket": "تذكرة"
+      },
+      "shortcuts": {
+        "k": "لوحة المفاتيح",
+        "enterKey": "Enter",
+        "next": "التالي",
+        "prev": "السابق",
+        "open": "فتح",
+        "oldest": "الأقدم",
+        "refresh": "تحديث",
+        "partToday": "اليوم",
+        "partMine": "عملي",
+        "partNumbers": "الأرقام"
+      },
+      "watch": {
+        "k": "مراقبة المنصّة",
+        "all": "كل التنبيهات",
+        "briefing": "الملخّص",
+        "engineAi": "كتبه الذكاء الاصطناعي",
+        "engineRules": "كتبته القواعد",
+        "cited": "تنبيهات مُستشهد بها",
+        "alert": "تنبيه",
+        "note": "معلومة لا قرار: الذكاء الاصطناعي يذكر مصادره، والمشرف يقرّر.",
+        "citedOne": "مُستشهد به",
+        "attention": "انتباه",
+        "none": "لا تنبيه مفتوح."
+      },
+      "brief": {
+        "alerts": "{n, plural, one {تنبيه مراقبة واحد يستدعي الانتباه} other {# تنبيهات مراقبة تستدعي الانتباه}}: {kinds}.",
+        "waiting": "{n, plural, one {شكوى واحدة تنتظر} other {# شكاوى تنتظر}} المراجعة، أقدمها منذ {h} ساعة.",
+        "waitingNoAge": "{n, plural, one {شكوى واحدة تنتظر} other {# شكاوى تنتظر}} المراجعة.",
+        "finalReview": "{n, plural, one {شكوى واحدة منشورة عبر المسار السريع تنتظر} other {# شكاوى منشورة عبر المسار السريع تنتظر}} المراجعة النهائية.",
+        "reports": "{n, plural, one {بلاغ محتوى واحد مفتوح} other {# بلاغات محتوى مفتوحة}}، منها {ai} من الذكاء الاصطناعي.",
+        "day": "آخر 24 ساعة: {filed} شكاوى مودعة ({fast} عبر المسار السريع)، {posts} منشورات، {comments} تعليقات."
+      },
+      "system": {
+        "k": "المهام الخلفية والأدلة",
+        "open": "فتح المهام",
+        "noAlert": "لا تنبيه مراقبة حول المهام الخلفية.",
+        "jobs_failing": "مهام فاشلة",
+        "evidence_failed": "أدلة لم تُقرأ",
+        "jobs_parked": "مهام بلا معالج",
+        "jobs_waiting": "مهام في الانتظار"
+      },
+      "days": {
+        "k": "يومًا بيوم",
+        "aria": "الفترة",
+        "n": "{n} ي"
+      },
+      "chart": {
+        "period": "على {n} يومًا",
+        "filed": "مودعة",
+        "approved": "مقبولة",
+        "closed": "مغلقة",
+        "lookups": "عمليات تحقق",
+        "aria": "الشكاوى يوميًا على {n} يومًا: {filed} مودعة، {approved} مقبولة، {closed} مغلقة. استعمل السهمين يمينًا ويسارًا لقراءة يوم."
+      },
+      "stats": {
+        "k": "المنصّة",
+        "users": "الحسابات",
+        "newUsers": "جديدة (7 أيام)",
+        "claimsNew": "شكاوى (7 أيام)",
+        "lookups": "عمليات تحقق (24 س)",
+        "sanctions": "عقوبات سارية",
+        "suspended": "حسابات معلّقة",
+        "usersSub": "+{n} في 7 أيام",
+        "claimsSub": "{n} في المجموع",
+        "byStatus": "الشكاوى حسب الحالة",
+        "byRole": "الحسابات حسب الدور",
+        "lookups24": "عمليات التحقق في 24 ساعة",
+        "queues": "القوائم (العدّادات)",
+        "none": "لا شيء",
+        "queue": {
+          "submitted": "للمراجعة",
+          "evidence_requested": "دليل مطلوب",
+          "disputed": "ردّان",
+          "stores": "متاجر للتحقق"
+        }
+      },
+      "claimStatus": {
+        "submitted": "قيد الفحص",
+        "awaiting_response": "في انتظار الردّ",
+        "disputed": "ردّ الطرفان",
+        "resolved_by_agreement": "حُلّت بالتراضي",
+        "unanswered": "بدون ردّ",
+        "closed_by_moderation": "نتيجة مسجّلة",
+        "removed_by_moderation": "سحبتها الإدارة"
+      },
+      "roles": {
+        "user": "الأعضاء",
+        "moderator": "المشرفون",
+        "admin": "المشرفون العامّون"
+      },
+      "directions": {
+        "buyer_to_seller": "من مشترٍ نحو متجر",
+        "seller_to_buyer": "من متجر نحو مشترٍ",
+        "to_delivery": "نحو شركة توصيل"
+      },
+      "categories": {
+        "resolved": "محلولة",
+        "unanswered": "بدون ردّ",
+        "contested": "متنازع عليها",
+        "dismissed": "مستبعدة"
+      },
+      "totals": {
+        "filed": "{n, plural, one {شكوى مودعة} other {شكاوى مودعة}} على {days} يومًا",
+        "hours": "{h} س",
+        "firstDecision": "قبل أول قرار (المعدّل)",
+        "from": "منذ {from} · {tz}",
+        "byType": "حسب النوع",
+        "byPlatform": "حسب المنصّة",
+        "byDirection": "حسب الاتجاه",
+        "closed": "النتائج",
+        "unclassified": "نوع يُحدَّد لاحقًا"
+      }
+    }
+  },
+  "en": {
+    "modOverview": {
+      "parts": {
+        "today": "Today",
+        "mine": "My work",
+        "numbers": "Numbers"
+      },
+      "refresh": "Refresh",
+      "since": "updated {when}",
+      "copied": "Id copied",
+      "copyFailed": "Could not copy",
+      "copyId": "Copy the id {id}",
+      "restricted": "Admins only.",
+      "failed": "Could not load. Try again with Refresh.",
+      "hero": "{more, select, yes {At least } other {}}{n, plural, one {# item waits for a decision} other {# items wait for a decision}}",
+      "heroNone": "Nothing waits for a decision.",
+      "heroOldest": "The oldest has waited {age} in “{queue}”:",
+      "age": {
+        "since": "Waiting for",
+        "min": "{n} min",
+        "h": "{n} h",
+        "d": "{n} d"
+      },
+      "band": {
+        "waiting": "To decide",
+        "oldest": "Oldest",
+        "mine": "My work",
+        "alerts": "Open alerts",
+        "waitingSub": "{n, plural, =0 {no queue waiting} one {in # queue} other {in # queues}}",
+        "oldestNone": "nothing waits",
+        "mineSub": "claims and tickets in my name",
+        "alertsSub": "{n, plural, =0 {none needs attention} one {# needs attention} other {# need attention}}"
+      },
+      "last24": {
+        "k": "Last 24 h",
+        "claims_filed_24h": "{n, plural, one {claim filed} other {claims filed}}",
+        "fast_tracked_24h": "fast-tracked",
+        "posts_24h": "{n, plural, one {post} other {posts}}",
+        "comments_24h": "{n, plural, one {comment} other {comments}}"
+      },
+      "groups": {
+        "red": "Decide",
+        "amber": "Members",
+        "blue": "Commerce",
+        "mint": "The platform"
+      },
+      "queues": {
+        "claims_submitted": {
+          "title": "Claims to review",
+          "text": "Read the facts and the evidence, approve or ask for more evidence."
+        },
+        "claims_final_review": {
+          "title": "Final review",
+          "text": "Published by the fast track with zero weight: a moderator's review makes them count."
+        },
+        "claims_disputed": {
+          "title": "Both sides answered",
+          "text": "Record an outcome, with a written reason."
+        },
+        "claims_evidence_requested": {
+          "title": "Evidence requested",
+          "text": "Waiting for the claimant's evidence: nothing to do before they answer."
+        },
+        "evidence": {
+          "title": "Evidence to mask",
+          "text": "Check the proposed areas before the other side sees the masked copy."
+        },
+        "appeals": {
+          "title": "Appeals",
+          "text": "A contested decision: review it, keep it or change it, with a reason."
+        },
+        "tickets": {
+          "title": "Open tickets",
+          "text": "Members' messages about the platform and the communities."
+        },
+        "community": {
+          "title": "Reported content",
+          "text": "Posts and comments reported by members or spotted by the AI."
+        },
+        "market_reports": {
+          "title": "Marché reports",
+          "text": "Reported products and product comments."
+        },
+        "market_products": {
+          "title": "Products to check",
+          "text": "Products of a sensitive category, sent for a check before they go live."
+        },
+        "review_photos": {
+          "title": "Review photos",
+          "text": "Buyers' photos: check the masking before showing them."
+        },
+        "ratings": {
+          "title": "Ratings with a receipt",
+          "text": "Ratings backed by a receipt photo, to check."
+        },
+        "ownership": {
+          "title": "Ownership proofs",
+          "text": "Screenshots of the code on a store's page, to compare."
+        },
+        "scores": {
+          "title": "Tiers to confirm",
+          "text": "Targets that reached “Corroborated”: a moderator's confirmation is needed."
+        },
+        "watcher": {
+          "title": "Watcher alerts",
+          "text": "Spikes, vote rings, failing jobs: facts to look at, never a verdict."
+        }
+      },
+      "tile": {
+        "oldest": "Oldest",
+        "oldestMember": "Waiting on the member for",
+        "none": "Nothing waits.",
+        "others": "+ {n} behind",
+        "open": "Open the queue"
+      },
+      "facts": {
+        "assignedOther": "{n} held by another moderator",
+        "labelWords": "{n} with words to rephrase",
+        "reused": "{n} with evidence seen elsewhere",
+        "unprocessed": "{n} with evidence still processing",
+        "aiChecks": "{n} with failed automatic checks",
+        "replies": "{n} from replies",
+        "boxes": "{n} with proposed areas",
+        "received": "{n} received",
+        "inProgress": "{n} in progress",
+        "overdue": "{n} overdue",
+        "fromMembers": "{n} by members",
+        "fromAi": "{n} by the AI",
+        "autoHidden": "{n} hidden automatically",
+        "products": "{n, plural, one {# product} other {# products}}",
+        "comments": "{n, plural, one {# comment} other {# comments}}",
+        "flagged": "{n} with a number or a face found",
+        "expiring": "{n} expire within 24 h",
+        "alreadyVerified": "{n, plural, one {# store already verified} other {# stores already verified}}",
+        "decisionChanged": "{n, plural, one {# decision changed since} other {# decisions changed since}}",
+        "attention": "{n, plural, one {# needs attention} other {# need attention}}"
+      },
+      "sub": {
+        "evidenceFrom": "{role, select, claimant {From the claimant} respondent {From the other side} other {{role}}}{boxes, plural, =0 {} one { · # proposed area} other { · # proposed areas}}",
+        "stars": "{n} / 5",
+        "attempts": "{n, plural, =0 {No automatic check} one {# automatic check} other {# automatic checks}}",
+        "appealOn": "On {target, select, claim {a claim} sanction {a sanction} content {a piece of content} rating {a rating} other {{target}}}",
+        "score": "Internal score {score} · {side, select, buyer {buyer side} seller {store side} other {{side}}}"
+      },
+      "links": {
+        "claim": "Claim",
+        "account": "Account",
+        "publicDispute": "Public page",
+        "store": "Store",
+        "product": "Product",
+        "post": "Post",
+        "evidence": "Evidence",
+        "storePage": "Store page"
+      },
+      "watcherKinds": {
+        "claim_spike": "Claim spike",
+        "vote_ring": "Vote ring",
+        "sybil_filing": "Filings by new accounts",
+        "outbox_failing": "Background jobs failing",
+        "outbox_stuck": "Background jobs stuck",
+        "claims_backlog": "Claims waiting too long for review",
+        "final_review_backlog": "Final reviews waiting",
+        "content_backlog": "Content reports waiting"
+      },
+      "mine": {
+        "k": "My work",
+        "all": "See all",
+        "emptyShort": "Nothing in your name. Opening a claim to review reserves it while you read it.",
+        "emptyTitle": "Nothing in your name yet",
+        "emptyText": "A claim to review is reserved for you when you open it; a ticket when you take it on.",
+        "next": "Oldest to review",
+        "nextText": "The queue of claims to review, oldest first.",
+        "nextNone": "No claim waits for a review.",
+        "keys": "to move,",
+        "keysOpen": "to open"
+      },
+      "stages": {
+        "submitted": "To review",
+        "final_review": "Final review",
+        "disputed": "Two answers",
+        "evidence_requested": "Evidence requested",
+        "ticket": "Ticket"
+      },
+      "shortcuts": {
+        "k": "Keyboard",
+        "enterKey": "Enter",
+        "next": "next",
+        "prev": "previous",
+        "open": "open",
+        "oldest": "oldest",
+        "refresh": "refresh",
+        "partToday": "Today",
+        "partMine": "My work",
+        "partNumbers": "Numbers"
+      },
+      "watch": {
+        "k": "Platform watch",
+        "all": "All alerts",
+        "briefing": "Briefing",
+        "engineAi": "Written by the AI",
+        "engineRules": "Written by rules",
+        "cited": "Cited alerts",
+        "alert": "Alert",
+        "note": "Information, not a decision: the AI cites its sources, the moderator decides.",
+        "citedOne": "cited",
+        "attention": "attention",
+        "none": "No open alert."
+      },
+      "brief": {
+        "alerts": "{n, plural, one {# watcher alert needs attention} other {# watcher alerts need attention}}: {kinds}.",
+        "waiting": "{n, plural, one {# claim waits} other {# claims wait}} for review, the oldest for {h} h.",
+        "waitingNoAge": "{n, plural, one {# claim waits} other {# claims wait}} for review.",
+        "finalReview": "{n, plural, one {# fast-tracked claim waits} other {# fast-tracked claims wait}} for the final review.",
+        "reports": "{n, plural, one {# open content report} other {# open content reports}}, {ai} from the AI.",
+        "day": "Last 24 h: {filed} claims filed ({fast} fast-tracked), {posts} posts, {comments} comments."
+      },
+      "system": {
+        "k": "Background jobs and evidence",
+        "open": "Open the jobs",
+        "noAlert": "No watcher alert about the background jobs.",
+        "jobs_failing": "Jobs failing",
+        "evidence_failed": "Evidence not read",
+        "jobs_parked": "Jobs without a handler",
+        "jobs_waiting": "Jobs waiting"
+      },
+      "days": {
+        "k": "Day by day",
+        "aria": "Period",
+        "n": "{n} d"
+      },
+      "chart": {
+        "period": "Over {n} days",
+        "filed": "filed",
+        "approved": "approved",
+        "closed": "closed",
+        "lookups": "lookups",
+        "aria": "Claims per day over {n} days: {filed} filed, {approved} approved, {closed} closed. Left and right arrows read one day."
+      },
+      "stats": {
+        "k": "The platform",
+        "users": "Accounts",
+        "newUsers": "New (7 d)",
+        "claimsNew": "Claims (7 d)",
+        "lookups": "Lookups (24 h)",
+        "sanctions": "Active sanctions",
+        "suspended": "Suspended accounts",
+        "usersSub": "+{n} in 7 days",
+        "claimsSub": "{n} in total",
+        "byStatus": "Claims by status",
+        "byRole": "Accounts by role",
+        "lookups24": "Lookups of the last 24 h",
+        "queues": "Queues (counters)",
+        "none": "None",
+        "queue": {
+          "submitted": "To review",
+          "evidence_requested": "Evidence requested",
+          "disputed": "Two answers",
+          "stores": "Stores to check"
+        }
+      },
+      "claimStatus": {
+        "submitted": "Under review",
+        "awaiting_response": "Awaiting the answer",
+        "disputed": "Both sides answered",
+        "resolved_by_agreement": "Resolved by agreement",
+        "unanswered": "Unanswered",
+        "closed_by_moderation": "Outcome recorded",
+        "removed_by_moderation": "Removed by moderation"
+      },
+      "roles": {
+        "user": "Members",
+        "moderator": "Moderators",
+        "admin": "Admins"
+      },
+      "directions": {
+        "buyer_to_seller": "Buyer to store",
+        "seller_to_buyer": "Store to buyer",
+        "to_delivery": "To a delivery company"
+      },
+      "categories": {
+        "resolved": "Resolved",
+        "unanswered": "Unanswered",
+        "contested": "Contested",
+        "dismissed": "Dismissed"
+      },
+      "totals": {
+        "filed": "{n, plural, one {claim filed} other {claims filed}} over {days} days",
+        "hours": "{h} h",
+        "firstDecision": "before the first decision (average)",
+        "from": "since {from} · {tz}",
+        "byType": "By type",
+        "byPlatform": "By platform",
+        "byDirection": "By direction",
+        "closed": "Outcomes",
+        "unclassified": "Type to set"
+      }
+    }
+  }
+}

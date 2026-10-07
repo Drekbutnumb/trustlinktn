@@ -1,0 +1,65 @@
+/* Moderation › Tickets: what Tailwind cannot say simply, in the Messages page's language — the
+   ticket head with its notches, the dotted thread, the dashed system lines, the bubbles. */
+
+.head {
+  position: relative;
+  border-bottom: 1.5px dashed var(--line-hi);
+  background: var(--input);
+}
+.head::before,
+.head::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-hi);
+  border-radius: 50%;
+  background: var(--panel);
+}
+.head::before {
+  inset-inline-start: -9px;
+}
+.head::after {
+  inset-inline-end: -9px;
+}
+
+.flow {
+  background: radial-gradient(color-mix(in srgb, var(--text) 5%, transparent) 1px, transparent 1px)
+    0 0 / 18px 18px;
+}
+
+.sys {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sys::before,
+.sys::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--line-hi);
+}
+
+.them {
+  border: 1px solid var(--line-hi);
+  border-end-start-radius: var(--r-xs);
+  background: var(--bg);
+}
+.us {
+  border-end-end-radius: var(--r-xs);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.textarea {
+  field-sizing: content;
+  min-height: 46px;
+  max-height: 168px;
+  resize: none;
+}
+
+.flagged {
+  box-shadow: inset 3px 0 0 var(--warn-text);
+}

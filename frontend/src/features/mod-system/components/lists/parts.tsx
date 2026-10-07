@@ -1,0 +1,166 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { Chip, Mono } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+/** The app's own words for a code (messages `claimTypes` / `evidenceKinds` / `outcomes`), if any. */
+export function useAppLabel(ns: "claimTypes" | "evidenceKinds" | "outcomes") {
+  const types = useTranslations("claimTypes");
+  const kinds = useTranslations("evidenceKinds");
+  const outcomes = useTranslations("outcomes");
+  const t = ns === "claimTypes" ? types : ns === "evidenceKinds" ? kinds : outcomes;
+  return (code: string): string | null => (t.has(code as never) ? t(code as never) : null);
+}
+
+/** A labelled field of an editor (mono uppercase label, the input, a hint under it). */
+export function Field({
+  label,
+  hint,
+  children,
+  htmlFor,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+  htmlFor?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor={htmlFor}
+        className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase"
+      >
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="m-0 text-[12px] text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** A description box with its character count (the API's maximum). */
+export function DescriptionField({
+  id,
+  value,
+  onChange,
+  max,
+  label,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  max: number;
+  label: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <textarea
+        id={id}
+        rows={3}
+        maxLength={max}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="w-full rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text outline-none focus:border-line-hi"
+        data-testid="list-description"
+      />
+      <Mono
+        className={cn(
+          "self-end text-[10.5px]",
+          value.length > max * 0.9 ? "text-warn-text" : "text-faint",
+        )}
+      >
+        {value.length}/{max}
+      </Mono>
+    </div>
+  );
+}
+
+/** A code typed for a new row: lowercase letters, digits and _ (2 to 32), checked as typed. */
+export function CodeField({
+  value,
+  onChange,
+  valid,
+  taken,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  valid: boolean;
+  taken: boolean;
+}) {
+  const t = useTranslations("modSystem.lists");
+  const bad = value !== "" && (!valid || taken);
+  return (
+    <Field
+      label={t("codeK")}
+      htmlFor="list-code"
+      hint={
+        <span className={bad ? "text-red-text" : undefined}>
+          {taken ? t("codeTaken") : t("codeHint")}
+        </span>
+      }
+    >
+      <input
+        id="list-code"
+        value={value}
+        onChange={(e) => onChange(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))}
+        maxLength={32}
+        autoComplete="off"
+        spellCheck={false}
+        dir="ltr"
+        aria-invalid={bad || undefined}
+        data-autofocus
+        className={cn(
+          "h-10 w-full max-w-[320px] rounded-md border border-line bg-input px-3 font-mono text-[13.5px] text-text outline-none focus:border-line-hi",
+          bad && "border-red-text",
+        )}
+        data-testid="list-code"
+      />
+    </Field>
+  );
+}
+
+/** "Actif" / "Inactif" chip of a row. */
+export function ActiveChip({ active }: { active: boolean }) {
+  const t = useTranslations("modSystem.lists");
+  return active ? (
+    <Chip variant="green" dot>
+      {t("active")}
+    </Chip>
+  ) : (
+    <Chip variant="neutral">{t("inactive")}</Chip>
+  );
+}
+
+/** A toggle pill (a choice among a few, several may be on). */
+export function TogglePill({
+  on,
+  onClick,
+  children,
+  testId,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold",
+        on
+          ? "border-text bg-text text-bg"
+          : "border-line bg-transparent text-text hover:border-line-hi",
+      )}
+      data-testid={testId}
+    >
+      {children}
+    </button>
+  );
+}

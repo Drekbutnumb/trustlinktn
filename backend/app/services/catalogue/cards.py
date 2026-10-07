@@ -12,7 +12,9 @@ The reader's governorate (`reader_governorate`): the one asked for, else the one
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -47,6 +49,7 @@ from app.models.identity import IdentifierLink, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import Governorate, StoreDetails
 from app.models.users import User
+from app.services.catalogue.lookups import lookup_rows
 from app.services.catalogue.terms import terms_of
 from app.services.catalogue.visibility import promo_is_live
 from app.services.lookup import LookupService
@@ -100,18 +103,17 @@ def excerpt_of(description: str | None, limit: int) -> str:
 
 
 class OptionVocabulary:
-    """The option axes and their values (colours, sizes, storage...): small tables, read once."""
+    """The option axes and their values (colours, sizes, storage...): small tables, read once per
+    session (`lookups.lookup_rows`: plain rows with the models' attribute names)."""
 
-    def __init__(self, axes: dict[str, ProductOptionAxis], values: dict[tuple[str, str], Any]):
+    def __init__(self, axes: dict[str, Any], values: dict[tuple[str, str], Any]):
         self.axes = axes
         self.values = values
 
     @classmethod
     async def load(cls, session: AsyncSession) -> "OptionVocabulary":
-        axes = {a.code: a for a in await session.scalars(select(ProductOptionAxis))}
-        values = {
-            (v.axis_code, v.code): v for v in await session.scalars(select(ProductOptionValue))
-        }
+        axes = {a.code: a for a in await lookup_rows(session, ProductOptionAxis)}
+        values = {(v.axis_code, v.code): v for v in await lookup_rows(session, ProductOptionValue)}
         return cls(axes, values)
 
     def kind(self, axis: str) -> str | None:
@@ -121,6 +123,64 @@ class OptionVocabulary:
     def sort_key(self, axis: str, code: str) -> tuple[int, str]:
         value = self.values.get((axis, code))
         return (value.sort if value is not None else 10_000, code)
+
+
+_BUILT = "market_cards_built"  # session.info: the cards an answer already built (`cards_built`)
+
+
+@dataclass
+class _Built:
+    """Cards already built for one reader while an answer is put together."""
+
+    viewer_id: uuid.UUID | None
+    governorate: str | None
+    s3_public: Any
+    bucket: str
+    cards: dict[uuid.UUID, MarketCardOut]
+
+    def serves(self, builder: "MarketCards") -> bool:
+        """The same reader, the same governorate (the totals) and the same links."""
+        return (
+            self.viewer_id == (builder.viewer.id if builder.viewer is not None else None)
+            and self.governorate == builder.governorate
+            and self.s3_public is builder.s3_public
+            and self.bucket == builder.bucket
+        )
+
+
+@contextmanager
+def cards_built(builder: "MarketCards", cards: Iterable[MarketCardOut]) -> Iterator[None]:
+    """While the block runs, a card asked again for the same reader (`_Built.serves`) is the one
+    `builder` already built: the products a store's posts share are often the ones its Vitrine
+    shows, and a card is the same whichever batch it is built in. Only inside the block: a card is
+    live (today's price and stock), never kept past the answer it was built for."""
+    info = builder.s.info
+    previous = info.get(_BUILT)
+    info[_BUILT] = _Built(
+        viewer_id=builder.viewer.id if builder.viewer is not None else None,
+        governorate=builder.governorate,
+        s3_public=builder.s3_public,
+        bucket=builder.bucket,
+        cards={c.id: c for c in cards},
+    )
+    try:
+        yield
+    finally:
+        if previous is None:
+            info.pop(_BUILT, None)
+        else:
+            info[_BUILT] = previous
+
+
+@dataclass(frozen=True)
+class KnownStore:
+    """What an answer already holds about a store: its profile and its details (the very rows the
+    session would give again) and its evidence tier (`LookupService.side_facts_many`, read for its
+    facts record). The store's line on a card takes them instead of reading them again."""
+
+    profile: Profile
+    details: StoreDetails | None
+    tier: str
 
 
 class MarketCards:
@@ -135,6 +195,7 @@ class MarketCards:
         bucket: str | None = None,
         redis=None,
         governorate: str | None = None,
+        known_stores: dict[uuid.UUID, KnownStore] | None = None,
     ):
         self.s = session
         self.viewer = viewer
@@ -142,6 +203,7 @@ class MarketCards:
         self.bucket = bucket or get_settings().s3_bucket_evidence
         self.redis = redis
         self.governorate = governorate
+        self.known_stores = dict(known_stores or {})
         self._vocab: OptionVocabulary | None = None
         self._ttl: int | None = None
         self._quotes: dict[tuple[uuid.UUID, str, str], Any] = {}
@@ -210,29 +272,37 @@ class MarketCards:
 
     async def stores(self, profile_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, MarketStoreOut]:
         """The stores' public lines (name, page, how verified, evidence tier): a fixed number of
-        queries for any number of stores. The tier follows exactly the lookup's rules."""
+        queries for any number of stores. The tier follows exactly the lookup's rules. What the
+        answer already holds (`known_stores`) is not read again."""
         ids = list(dict.fromkeys(profile_ids))
         if not ids:
             return {}
-        profiles = {
-            p.id: p for p in await self.s.scalars(select(Profile).where(Profile.id.in_(ids)))
-        }
-        details = {
-            d.profile_id: d
-            for d in await self.s.scalars(
-                select(StoreDetails).where(StoreDetails.profile_id.in_(ids))
-            )
-        }
-        kinds = await verification_kinds(self.s, ids)
-        clusters = dict(
-            (
-                await self.s.execute(
-                    select(Profile.id, IdentifierLink.cluster_id)
-                    .join(IdentifierLink, IdentifierLink.identifier_id == Profile.identifier_id)
-                    .where(Profile.id.in_(ids), IdentifierLink.removed_at.is_(None))
+        known = {pid: self.known_stores[pid] for pid in ids if pid in self.known_stores}
+        asked = [pid for pid in ids if pid not in known]
+        profiles = {pid: k.profile for pid, k in known.items()}
+        details = {pid: k.details for pid, k in known.items() if k.details is not None}
+        clusters: dict[uuid.UUID, uuid.UUID] = {}
+        if asked:
+            profiles |= {
+                p.id: p for p in await self.s.scalars(select(Profile).where(Profile.id.in_(asked)))
+            }
+            details |= {
+                d.profile_id: d
+                for d in await self.s.scalars(
+                    select(StoreDetails).where(StoreDetails.profile_id.in_(asked))
                 )
-            ).all()
-        )
+            }
+        kinds = await verification_kinds(self.s, ids)
+        if asked:
+            clusters = dict(
+                (
+                    await self.s.execute(
+                        select(Profile.id, IdentifierLink.cluster_id)
+                        .join(IdentifierLink, IdentifierLink.identifier_id == Profile.identifier_id)
+                        .where(Profile.id.in_(asked), IdentifierLink.removed_at.is_(None))
+                    )
+                ).all()
+            )
         facts = await LookupService(self.s, self.redis, get_crypto()).side_facts_many(
             clusters.values(), "buyer_to_seller"
         )
@@ -250,7 +320,11 @@ class MarketCards:
                 or profile.url,
                 slug=detail.slug if detail else None,
                 verification_kind=kinds.get(pid),  # type: ignore[arg-type]
-                tier=facts[cluster].tier if cluster in facts else "no_reports",
+                tier=known[pid].tier
+                if pid in known
+                else facts[cluster].tier
+                if cluster in facts
+                else "no_reports",
             )
         return out
 
@@ -401,7 +475,20 @@ class MarketCards:
     # ---------- the cards ----------
 
     async def cards(self, products: Sequence[Product]) -> list[MarketCardOut]:
-        """Cards for a list, in the given order."""
+        """Cards for a list, in the given order. A card the answer already built for this reader
+        (`cards_built`) is taken as it is; only the others are built."""
+        if not products:
+            return []
+        built = self.s.info.get(_BUILT)
+        if built is None or not built.serves(self):
+            return await self._build(products)
+        rest = [p for p in products if p.id not in built.cards]
+        made = {c.id: c for c in await self._build(rest)}
+        return [
+            card for p in products if (card := built.cards.get(p.id) or made.get(p.id)) is not None
+        ]
+
+    async def _build(self, products: Sequence[Product]) -> list[MarketCardOut]:
         if not products:
             return []
         ids = [p.id for p in products]

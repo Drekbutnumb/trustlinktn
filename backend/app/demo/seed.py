@@ -42,6 +42,7 @@ from app.demo.account_data import build_account_data
 from app.demo.bench import build_bench
 from app.demo.drawn_gaps import build_drawn_gaps
 from app.demo.market import COMMUNITY_CATEGORIES, build_market
+from app.demo.moderation import build_moderation
 from app.demo.personas import DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, PERSONAS, PHONES, nickname
 from app.demo.preferences import build_preferences
 from app.demo.profiles import build_profiles
@@ -2571,6 +2572,7 @@ async def main(admin_phones: list[str], moderator_phones: list[str]) -> None:
             report = await seeder.run(admin_phones, moderator_phones)
             # Nothing should run in the background for demo data (no real fetches, no messages).
             await session.execute(text("TRUNCATE outbox"))
+            await build_moderation(seeder)  # every staff queue holds a few items (slice 10)
             await session.commit()
     finally:
         await redis.aclose()

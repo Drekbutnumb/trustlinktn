@@ -1,0 +1,172 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Chip, Icon, Kbd, Mono, type IconName } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+import { ROLE_CHIP, ROLES, shortId, STATUS_CHIP, STATUSES, type Tone, TONE_TEXT } from "../data";
+
+/** The small mono uppercase label of a card (as on "Ma boutique"), with an optional count. */
+export function SectionLabel({
+  children,
+  count,
+  icon,
+  id,
+  className,
+}: {
+  children: React.ReactNode;
+  count?: number;
+  icon?: IconName;
+  id?: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center gap-2.5", className)}>
+      {icon ? <Icon name={icon} size={14} className="text-(--tint)" /> : null}
+      <h3
+        id={id}
+        className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-muted uppercase"
+      >
+        {children}
+        {count !== undefined ? (
+          <>
+            {" "}
+            <span className="ms-1 text-text">{count}</span>
+          </>
+        ) : null}
+      </h3>
+      <span aria-hidden className="h-px flex-1 bg-line2" />
+    </div>
+  );
+}
+
+/** An id, short in mono, with a button that copies it whole. */
+export function CopyId({
+  id,
+  label,
+  className,
+}: {
+  id: string;
+  label?: string;
+  className?: string;
+}) {
+  const t = useTranslations("modUsers.copy");
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard
+      ?.writeText(id)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => undefined);
+  };
+  return (
+    <span className={cn("inline-flex items-center gap-1", className)}>
+      {label ? <span className="text-[12px] text-muted">{label}</span> : null}
+      <Mono className="text-[11.5px] text-muted" title={id}>
+        {shortId(id)}
+      </Mono>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? t("copied") : t("copy")}
+        title={copied ? t("copied") : t("copy")}
+        className="inline-grid size-6 place-items-center rounded-xs border-0 bg-transparent text-muted hover:bg-panel2 hover:text-text"
+        data-testid="copy-id"
+      >
+        <Icon name={copied ? "check" : "copy"} size={13} />
+      </button>
+    </span>
+  );
+}
+
+/** The role of an account, as a chip. */
+export function RoleChip({ role }: { role: string }) {
+  const t = useTranslations("modUsers.roles");
+  const known = (ROLES as readonly string[]).includes(role);
+  return (
+    <Chip variant={ROLE_CHIP[role] ?? "neutral"} data-testid="account-role">
+      {known ? t(role as (typeof ROLES)[number]) : role}
+    </Chip>
+  );
+}
+
+/** The status of an account (active / suspended / deleted), as a chip with a dot. */
+export function StatusChip({ status }: { status: string }) {
+  const t = useTranslations("modUsers.statuses");
+  const known = (STATUSES as readonly string[]).includes(status);
+  return (
+    <Chip variant={STATUS_CHIP[status] ?? "neutral"} dot data-testid="account-status">
+      {known ? t(status as (typeof STATUSES)[number]) : status}
+    </Chip>
+  );
+}
+
+/** One fact tile of the strip (label, value, line under it). */
+export function Tile({
+  label,
+  value,
+  sub,
+  tone = "normal",
+  testId,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+  tone?: Tone;
+  testId?: string;
+}) {
+  return (
+    <div className="min-w-0 bg-input px-4 py-3.5" data-testid={testId}>
+      <dt className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">{label}</dt>
+      <dd
+        className={cn("m-0 mt-1 font-display text-[24px] leading-none font-bold", TONE_TEXT[tone])}
+      >
+        {value}
+      </dd>
+      {sub ? <dd className="m-0 mt-1.5 text-[12px] leading-snug text-muted">{sub}</dd> : null}
+    </div>
+  );
+}
+
+/** The one line a moderator sees where an admin has a button. */
+export function AdminOnlyLine({ className }: { className?: string }) {
+  const t = useTranslations("modUsers");
+  return (
+    <p
+      className={cn("m-0 inline-flex items-center gap-1.5 text-[12.5px] text-muted", className)}
+      data-testid="admin-only"
+    >
+      <Icon name="padlock" size={13} />
+      {t("adminOnly")}
+    </p>
+  );
+}
+
+/** A key hint next to a button label. */
+export function KeyHint({ k }: { k: string }) {
+  return (
+    <Kbd className="ms-1 px-1 py-0 text-[10px] uppercase max-sm:hidden" aria-hidden>
+      {k}
+    </Kbd>
+  );
+}
+
+/** A thin bar for a count among others (claims by status). */
+export function Bar({ value, max, tone = "normal" }: { value: number; max: number; tone?: Tone }) {
+  const pct = max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0;
+  return (
+    <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-bar bg-panel2">
+      <span
+        className={cn(
+          "block h-full rounded-bar motion-safe:transition-[width] motion-safe:duration-slow",
+          tone === "red" ? "bg-red" : tone === "warn" ? "bg-warn-text" : "bg-(--tint)",
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </span>
+  );
+}

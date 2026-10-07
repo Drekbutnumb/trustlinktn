@@ -1,0 +1,23 @@
+{
+  "about": "Common Tunisian first names, as written in Latin letters (French spelling, the usual variants) and in Arabic script. Used only to PROPOSE masking boxes on the name lines of a screenshot (services/ocr_masks.py): a moderator confirms or rejects each box. Names are compared folded (lowercase, no accents, Arabizi digits as letters, doubled letters single), so 'Mohammed', 'Mo7amed' and 'Mohamed' are one entry. Words that are also common Derja / French words (nour, amal, salem, farah, lina, malek, sana, hana, rim, adel, amine, salah) are left out on purpose: they would mark ordinary sentences. Admins edit the setting redaction_name_words.first_names.",
+  "names": [
+    "Mohamed", "Med", "Ahmed", "Ali", "Mahmoud", "Mehdi", "Mahdi", "Youssef", "Yassine", "Aymen",
+    "Ayoub", "Anis", "Bilel", "Bassem", "Chokri", "Fethi", "Firas", "Ghassen", "Habib", "Hamza",
+    "Hatem", "Hichem", "Houssem", "Ilyes", "Imed", "Issam", "Jamel", "Karim", "Kais", "Khaled",
+    "Lotfi", "Marouane", "Moez", "Mokhtar", "Mondher", "Montassar", "Mourad", "Nabil", "Nizar",
+    "Oussama", "Rami", "Riadh", "Ridha", "Sami", "Sofiene", "Slim", "Tarek", "Taha", "Wael",
+    "Walid", "Wassim", "Zied", "Zouhair", "Achraf", "Akram", "Faouzi", "Foued", "Hedi", "Hassen",
+    "Hussein", "Iheb", "Kamel", "Maher", "Mounir", "Nidhal", "Raouf", "Saber", "Sahbi", "Seif",
+    "Skander", "Taoufik", "Wajdi", "Yahia", "Zakaria", "Omar", "Othman", "Nader", "Chaker",
+    "Chedly", "Haythem", "Noureddine", "Ramzi", "Souheil", "Sabri", "Tahar", "Hosni", "Ilyes",
+    "Amira", "Aicha", "Asma", "Chaima", "Dorra", "Emna", "Eya", "Fatma", "Ghada", "Hajer",
+    "Houda", "Ines", "Imen", "Islem", "Jihen", "Khadija", "Latifa", "Leila", "Manel", "Mariem",
+    "Meriem", "Maryem", "Myriam", "Mouna", "Nadia", "Najet", "Nesrine", "Olfa", "Oumaima", "Rania",
+    "Rihab", "Sabrine", "Salma", "Samia", "Sarra", "Sihem", "Sonia", "Souad", "Wafa", "Wiem",
+    "Yasmine", "Yosra", "Zeineb", "Zaineb", "Hiba", "Kaouther", "Takwa", "Malak", "Rym", "Siwar",
+    "Chiraz", "Ameni", "Arij", "Feriel", "Lamia", "Mabrouka", "Mehrez", "Nawel", "Saida", "Selma",
+    "محمد", "أحمد", "علي", "محمود", "مهدي", "يوسف", "ياسين", "أيمن", "حمزة", "خالد", "كريم", "سامي",
+    "طارق", "وليد", "زياد", "عمر", "أميرة", "عائشة", "أسماء", "شيماء", "فاطمة", "مريم", "إيناس",
+    "إيمان", "خديجة", "ليلى", "منال", "سلمى", "سارة", "ياسمين", "يسرى", "زينب", "هبة"
+  ]
+}

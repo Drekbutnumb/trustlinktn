@@ -1,0 +1,1421 @@
+{
+  "fr": {
+    "modCommunity": {
+      "refresh": "Actualiser",
+      "parts": {
+        "content": "Contenus signalés",
+        "proposals": "Propositions",
+        "animateurs": "Animateurs"
+      },
+      "kit": {
+        "copy": "Copier l'identifiant",
+        "copied": "Identifiant copié",
+        "copyFailed": "La copie n'a pas marché.",
+        "retry": "Réessayer",
+        "shortcuts": "Raccourcis clavier"
+      },
+      "errors": {
+        "failed": "L'action n'a pas abouti. Réessayez.",
+        "adminOnly": "Réservé aux administrateurs.",
+        "staffOnly": "Réservé aux modérateurs.",
+        "own_content": "C'est votre propre contenu : un autre modérateur décidera.",
+        "not_visible": "Ce contenu est déjà retiré.",
+        "not_restorable": "Ce contenu ne peut pas être remis : il est visible, ou son auteur l'avait supprimé.",
+        "no_open_reports": "Aucun signalement ouvert à classer.",
+        "reason_required": "Écrivez la raison (5 caractères au moins) : l'auteur la reçoit.",
+        "invalid_action": "Cette décision n'existe pas.",
+        "own_proposal": "C'est votre propre proposition : un autre administrateur décidera.",
+        "proposal_not_found": "Cette proposition n'existe plus.",
+        "already_decided": "Cette proposition a déjà été décidée.",
+        "slug_taken": "Cette adresse est déjà prise par une autre communauté.",
+        "invalid_slug": "Adresse invalide : lettres minuscules, chiffres et tirets.",
+        "slug_needed": "Le nom n'a pas de lettre latine : écrivez l'adresse vous-même.",
+        "community_not_found": "Cette communauté n'existe plus.",
+        "user_not_found": "Aucun membre avec ce pseudo.",
+        "already_animateur": "Ce membre anime déjà cette communauté.",
+        "animateurs_full": "Cette communauté a déjà {limit} animateurs, le maximum.",
+        "user_not_active": "Ce compte n'est pas actif.",
+        "community_archived": "Cette communauté est archivée : rouvrez-la d'abord.",
+        "animateur_not_found": "Ce membre n'anime plus cette communauté."
+      },
+      "dialog": {
+        "close": "Fermer",
+        "ready": "Raisons prêtes",
+        "reasonRequired": "Raison écrite (obligatoire)",
+        "reasonOptional": "Raison écrite (facultative)",
+        "reasonPh": "Les faits qui justifient la décision…",
+        "toldMin": "La personne concernée reçoit ce texte. {n} caractères au moins.",
+        "kept": "Gardée avec la décision, dans le journal.",
+        "cancel": "Annuler"
+      },
+      "codes": {
+        "kind": {
+          "discussion": "Discussion",
+          "question": "Question",
+          "shared_dispute": "Litige partagé",
+          "shared_product": "Produit partagé",
+          "store_post": "Publication de boutique",
+          "comment": "Commentaire"
+        },
+        "reason": {
+          "accusation": "Accuse quelqu'un",
+          "offensive": "Propos offensants",
+          "personal_info": "Informations personnelles",
+          "scam_ad": "Offre à vérifier",
+          "spam": "Publicité ou spam",
+          "other": "Autre"
+        },
+        "state": {
+          "visible": "Visible",
+          "hidden": "Masqué",
+          "removed": "Retiré"
+        },
+        "hiddenBy": {
+          "reports": "par les signalements",
+          "animateur": "par un animateur",
+          "moderator": "par un modérateur"
+        },
+        "source": {
+          "user": "Membre",
+          "ai": "IA",
+          "animateur": "Animateur"
+        },
+        "reportState": {
+          "open": "Ouvert",
+          "actioned": "Suite donnée",
+          "dismissed": "Classé"
+        },
+        "aiFlag": {
+          "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+        },
+        "mediaCheck": {
+          "ok": "rien à masquer",
+          "flag": "numéro ou visage visible",
+          "masked": "masquée",
+          "not_checked": "non vérifiée"
+        },
+        "authorState": {
+          "active": "Actif",
+          "suspended": "Suspendu",
+          "deleted": "Supprimé"
+        },
+        "role": {
+          "user": "Membre",
+          "moderator": "Modérateur",
+          "admin": "Administrateur"
+        }
+      },
+      "content": {
+        "status": {
+          "open": "À décider",
+          "actioned": "Suite donnée",
+          "dismissed": "Classés"
+        },
+        "statusAria": "État des signalements",
+        "source": {
+          "all": "Toutes sources",
+          "user": "Membres",
+          "ai": "IA",
+          "animateur": "Animateurs"
+        },
+        "sourceAria": "Origine des signalements",
+        "type": {
+          "all": "Tout",
+          "post": "Publications",
+          "comment": "Commentaires"
+        },
+        "typeAria": "Publications ou commentaires",
+        "autoHidden": "{n, plural, =0 {Aucun contenu masqué par les signalements} one {# contenu masqué par les signalements} other {# contenus masqués par les signalements}}",
+        "search": "Chercher dans cette liste",
+        "oldestFirst": "le plus ancien d'abord",
+        "latestFirst": "le plus récent d'abord",
+        "listTitle": "{n, plural, one {# contenu} other {# contenus}}",
+        "noMatch": "Rien ne correspond à cette recherche.",
+        "empty": {
+          "open": "Aucun contenu signalé n'attend de décision.",
+          "actioned": "Aucune décision prise pour l'instant.",
+          "dismissed": "Aucun signalement classé pour l'instant."
+        },
+        "more": "Charger la suite",
+        "loading": "Chargement…",
+        "moreFailed": "La suite n'a pas pu être chargée.",
+        "retry": "Réessayer",
+        "keys": {
+          "next": "suivant",
+          "prev": "précédent",
+          "open": "ouvrir",
+          "search": "chercher",
+          "back": "fermer"
+        },
+        "decisions": {
+          "dismiss": {
+            "short": "garder",
+            "label": "Garder visible",
+            "title": "Garder ce contenu visible ?",
+            "effect": "{n, plural, =0 {Le contenu reste visible.} one {Le signalement ouvert est classé ; le contenu reste (ou redevient) visible. Le membre qui l'a signalé est prévenu.} other {Les # signalements ouverts sont classés ; le contenu reste (ou redevient) visible. Les membres qui l'ont signalé sont prévenus.}}",
+            "confirm": "Garder visible",
+            "done": "Contenu gardé visible"
+          },
+          "hide": {
+            "short": "masquer",
+            "label": "Masquer",
+            "title": "Masquer ce contenu ?",
+            "effect": "Le contenu n'est plus montré aux membres ; il peut être remis plus tard. L'auteur reçoit la raison écrite, les signalements ouverts ({n}) sont clos.",
+            "confirm": "Masquer",
+            "done": "Contenu masqué"
+          },
+          "remove": {
+            "short": "retirer",
+            "label": "Retirer",
+            "title": "Retirer ce contenu ?",
+            "effect": "Le contenu est retiré des communautés. L'auteur reçoit la raison écrite et le retrait compte dans sa pause de publication ; les signalements ouverts ({n}) sont clos.",
+            "confirm": "Retirer",
+            "done": "Contenu retiré"
+          },
+          "restore": {
+            "short": "remettre",
+            "label": "Remettre visible",
+            "title": "Remettre ce contenu visible ?",
+            "effect": "Le contenu est de nouveau montré aux membres. L'auteur est prévenu.",
+            "confirm": "Remettre visible",
+            "done": "Contenu remis visible"
+          }
+        },
+        "ready": {
+          "dismiss": {
+            "rulesOk": "Le contenu respecte les règles des communautés.",
+            "factsOnly": "Le texte décrit des faits sans nommer ni qualifier de personne.",
+            "notAd": "Ce n'est pas de la publicité : la réponse est liée à la question."
+          },
+          "hide": {
+            "phone": "Un numéro de téléphone est visible : les numéros ne se partagent pas en public.",
+            "label": "Le texte qualifie une personne : décrivez les faits, ou déposez une réclamation avec des preuves.",
+            "spam": "Publicité sans rapport avec la discussion.",
+            "offTopic": "Hors sujet dans cette communauté.",
+            "personal": "Des informations personnelles d'une autre personne sont visibles."
+          },
+          "remove": {
+            "phone": "Numéro de téléphone dans un contenu public.",
+            "label": "Le texte qualifie une personne au lieu de décrire des faits : une réclamation avec preuves est le bon chemin.",
+            "spam": "Publicité répétée sans rapport avec la discussion.",
+            "photo": "La photo est enregistrée comme l'original d'une autre boutique.",
+            "offensive": "Propos offensants envers des membres."
+          },
+          "restore": {
+            "checked": "Vérifié : le contenu respecte les règles des communautés.",
+            "mistake": "Masqué par erreur.",
+            "fixed": "L'auteur a corrigé ce qui posait problème."
+          }
+        },
+        "pick": {
+          "title": "Choisissez un contenu",
+          "text": "Le plus ancien signalement est en haut. J et K pour avancer, Entrée pour ouvrir."
+        },
+        "under": "sous « {title} »",
+        "aiFlag": "IA",
+        "reportsN": "{n, plural, =0 {aucun signalement de membre} one {# signalement} other {# signalements}}",
+        "doneFacts": "{before} → {after} · {n, plural, =0 {aucun signalement clos} one {# signalement clos} other {# signalements clos}}",
+        "cannot": "Vous ne pouvez pas décider sur ce contenu : un autre modérateur le fera.",
+        "decide": "Décider",
+        "nothingToDecide": "Rien à décider : aucun signalement ouvert.",
+        "reasonCode": "Motif dit à l'auteur",
+        "reasonCodeHint": "Par défaut, le motif le plus signalé."
+      },
+      "case": {
+        "back": "Retour à la liste",
+        "titleComment": "Commentaire signalé",
+        "titlePost": "Publication signalée",
+        "openReports": "{n, plural, one {# signalement ouvert} other {# signalements ouverts}}",
+        "aiFlagged": "Signalé par l'IA",
+        "unknownAuthor": "Compte supprimé",
+        "verified": "Vérifiée",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
+        "edited": "modifié le {at}",
+        "openPost": "Voir dans l'app",
+        "answers": "Réponse sous la publication",
+        "mentions": "Boutiques citées",
+        "removalReason": "Raison donnée :",
+        "check": {
+          "title": "Ce que les règles de publication trouvent",
+          "failed": "La vérification du texte n'a pas pu tourner.",
+          "phones": "Numéros",
+          "words": "Mots d'étiquette",
+          "mentions": "Boutiques citées",
+          "wordsFound": "Mots trouvés :",
+          "storesNamed": "Boutiques reconnues :",
+          "clean": "Le texte passe les règles de publication.",
+          "allowedWithWords": "Le texte passe, avec des mots d'étiquette signalés.",
+          "blockedPhone": "Les règles refuseraient ce texte aujourd'hui : il contient un numéro de téléphone.",
+          "blockedWords": "Les règles refuseraient ce texte aujourd'hui : il qualifie une personne.",
+          "phoneMark": "Numéro de téléphone",
+          "wordMark": "Mot d'étiquette",
+          "media": "Contrôle : {state}"
+        },
+        "photo": {
+          "registered": "Original enregistré de {who}",
+          "seen": "Déjà vue sur {who}"
+        },
+        "ai": {
+          "title": "Ce que l'IA a relevé",
+          "photo": "photo {id}",
+          "fact": {
+            "registered_original_of": "original enregistré de",
+            "seen_earlier_on": "déjà vue sur"
+          },
+          "note": "Une information citée par ses preuves, jamais une décision : c'est vous qui décidez."
+        },
+        "reports": {
+          "title": "Signalements",
+          "count": "{n, plural, one {# signalement} other {# signalements}}",
+          "decided": "décidé le {at}",
+          "private": "Qui a signalé n'est jamais montré, ici non plus."
+        },
+        "author": {
+          "title": "Auteur",
+          "name": "Pseudo",
+          "role": "Rôle",
+          "status": "Compte",
+          "joined": "Inscrit le",
+          "removals": "Retraits récents",
+          "store": "Boutique",
+          "verified": "vérifiée",
+          "id": "Identifiant",
+          "account": "Ouvrir le compte",
+          "storeReport": "Rapport de la boutique",
+          "storePage": "Page de la boutique"
+        },
+        "history": {
+          "title": "Historique",
+          "state": "État",
+          "hiddenBy": "Masqué",
+          "autoHidden": "Masqué par les signalements",
+          "yes": "oui",
+          "no": "non",
+          "written": "Écrit le",
+          "first": "Premier signalement",
+          "last": "Dernier signalement",
+          "decided": "Décidé le",
+          "targetId": "Contenu",
+          "postId": "Publication",
+          "community": "Communauté"
+        }
+      },
+      "proposals": {
+        "status": {
+          "pending": "En attente",
+          "accepted": "Acceptées",
+          "refused": "Refusées",
+          "all": "Toutes"
+        },
+        "statusAria": "État des propositions",
+        "adminNote": "Décision des administrateurs, toujours avec une raison écrite.",
+        "search": "Chercher une proposition",
+        "oldestFirst": "la plus ancienne d'abord",
+        "latestFirst": "la plus récente d'abord",
+        "listTitle": "{n, plural, one {# proposition} other {# propositions}}",
+        "noMatch": "Rien ne correspond à cette recherche.",
+        "empty": {
+          "pending": "Aucune proposition n'attend de décision.",
+          "accepted": "Aucune proposition acceptée pour l'instant.",
+          "refused": "Aucune proposition refusée pour l'instant.",
+          "all": "Aucune proposition pour l'instant."
+        },
+        "more": "Charger la suite",
+        "loading": "Chargement…",
+        "moreFailed": "La suite n'a pas pu être chargée.",
+        "retry": "Réessayer",
+        "keys": {
+          "next": "suivante",
+          "prev": "précédente",
+          "open": "ouvrir",
+          "search": "chercher",
+          "back": "fermer"
+        },
+        "decisions": {
+          "accept": {
+            "label": "Accepter",
+            "title": "Créer la communauté « {name} » ?",
+            "effect": "La communauté est créée tout de suite et liée à la proposition. @{who} reçoit votre raison écrite.",
+            "confirm": "Créer la communauté",
+            "done": "Communauté créée"
+          },
+          "refuse": {
+            "label": "Refuser",
+            "title": "Refuser « {name} » ?",
+            "effect": "La proposition est gardée, refusée. @{who} reçoit votre raison écrite.",
+            "confirm": "Refuser",
+            "done": "Proposition refusée"
+          }
+        },
+        "ready": {
+          "accept": {
+            "useful": "Sujet utile, pas encore couvert par une communauté.",
+            "asked": "Plusieurs membres en parlent déjà dans d'autres communautés.",
+            "category": "Une catégorie du Marché sans communauté jusqu'ici."
+          },
+          "refuse": {
+            "exists": "Une communauté existe déjà pour ce sujet : rejoignez-la.",
+            "narrow": "Sujet trop étroit pour une communauté à part.",
+            "people": "Une communauté ne vise jamais une personne, une boutique ou un numéro.",
+            "offTopic": "Sujet sans rapport avec le commerce en ligne."
+          }
+        },
+        "notHere": {
+          "title": "Pas dans cette liste",
+          "text": "Cette proposition n'est pas dans le filtre choisi : essayez « Toutes »."
+        },
+        "pick": {
+          "title": "Choisissez une proposition",
+          "text": "La plus ancienne est en haut. A pour accepter, R pour refuser."
+        },
+        "back": "Retour à la liste",
+        "description": "Description",
+        "why": "Pourquoi le membre la propose",
+        "facts": "Faits",
+        "proposer": "Proposée par",
+        "sent": "Envoyée le",
+        "decidedAt": "Décidée le",
+        "decisionReason": "Raison écrite",
+        "community": "Communauté créée",
+        "similar": {
+          "title": "Communautés au nom proche",
+          "counts": "{m} membres · {p} publications",
+          "archived": "archivée",
+          "none": "Aucune communauté existante ne partage un mot de ce nom."
+        },
+        "slugInvalid": "Adresse invalide : lettres minuscules, chiffres et tirets.",
+        "createdFacts": "{name} · /{slug}",
+        "refusedFacts": "@{who} reçoit la raison.",
+        "decide": "Décider",
+        "slug": "Adresse (slug)",
+        "slugHint": "Lettres minuscules, chiffres, tirets. Elle ne changera plus.",
+        "slugEmpty": "Vide : l'adresse est faite à partir du nom.",
+        "category": "Catégorie (facultative)"
+      },
+      "animateurs": {
+        "filter": {
+          "all": "Toutes",
+          "active": "Ouvertes",
+          "archived": "Archivées"
+        },
+        "filterAria": "Communautés ouvertes ou archivées",
+        "adminNote": "Nommer, retirer et archiver : administrateurs.",
+        "search": "Chercher une communauté ou un animateur",
+        "byMembers": "les plus suivies d'abord",
+        "listTitle": "{n, plural, one {# communauté} other {# communautés}}",
+        "noMatch": "Rien ne correspond à cette recherche.",
+        "archived": "archivée",
+        "open": "ouverte",
+        "counts": "{m} membres · {p} publications",
+        "animateursN": "{n, plural, =0 {aucun animateur} one {# animateur} other {# animateurs}}",
+        "keys": {
+          "next": "suivante",
+          "prev": "précédente",
+          "open": "ouvrir",
+          "search": "chercher",
+          "back": "fermer",
+          "name": "nommer",
+          "archive": "archiver / rouvrir"
+        },
+        "pick": {
+          "title": "Choisissez une communauté",
+          "text": "Ses animateurs, leur historique, et ce que vous pouvez y changer."
+        },
+        "named": "@{who} anime maintenant {community}",
+        "tookOff": "@{who} n'anime plus {community}",
+        "archivedDone": "{community} est archivée",
+        "unarchivedDone": "{community} est rouverte",
+        "back": "Retour à la liste",
+        "facts": {
+          "members": "Membres",
+          "posts": "Publications",
+          "category": "Catégorie",
+          "created": "Créée le"
+        },
+        "productCategory": "Communauté de la catégorie {code} du Marché : les boutiques y partagent leurs produits.",
+        "current": "Animateurs",
+        "currentN": "{n, plural, =0 {aucun} one {# actuel} other {# actuels}}",
+        "namedAt": "nommé le {at}",
+        "account": "Compte",
+        "takeOff": "Retirer le rôle",
+        "none": "Personne n'anime cette communauté.",
+        "nickname": "Pseudo du membre",
+        "name": "Nommer animateur",
+        "nameNote": "Un animateur épingle et masque en attendant un modérateur, dans cette communauté seulement. Il est prévenu.",
+        "history": "Anciens animateurs",
+        "span": "{from} → {to}",
+        "communityActions": "Communauté",
+        "decisions": {
+          "archive": {
+            "label": "Archiver",
+            "title": "Archiver {community} ?",
+            "effect": "Lecture seule : plus de publications, de commentaires ni de nouveaux membres, et elle sort des fils. Elle peut être rouverte.",
+            "confirm": "Archiver"
+          },
+          "unarchive": {
+            "label": "Rouvrir",
+            "title": "Rouvrir {community} ?",
+            "effect": "Les membres peuvent de nouveau y publier et la suivre.",
+            "confirm": "Rouvrir"
+          },
+          "takeOff": {
+            "title": "Retirer le rôle de @{who} ?",
+            "effect": "@{who} n'anime plus {community} et en est prévenu. Ce qu'il a épinglé ou masqué reste tel quel ; la ligne reste dans l'historique.",
+            "confirm": "Retirer le rôle"
+          }
+        },
+        "archiveReady": {
+          "quiet": "Plus aucune activité depuis longtemps.",
+          "merged": "Regroupée avec une autre communauté.",
+          "season": "Sujet de saison, rouverte le moment venu."
+        }
+      }
+    }
+  },
+  "en": {
+    "modCommunity": {
+      "refresh": "Refresh",
+      "parts": {
+        "content": "Reported content",
+        "proposals": "Proposals",
+        "animateurs": "Animateurs"
+      },
+      "kit": {
+        "copy": "Copy the id",
+        "copied": "Id copied",
+        "copyFailed": "Copying did not work.",
+        "retry": "Try again",
+        "shortcuts": "Keyboard shortcuts"
+      },
+      "errors": {
+        "failed": "That did not go through. Try again.",
+        "adminOnly": "Admins only.",
+        "staffOnly": "Moderators only.",
+        "own_content": "This is your own content: another moderator will decide.",
+        "not_visible": "This content is already removed.",
+        "not_restorable": "This content can't be put back: it is visible, or its author had deleted it.",
+        "no_open_reports": "No open report to dismiss.",
+        "reason_required": "Write the reason (at least 5 characters): the author receives it.",
+        "invalid_action": "This decision does not exist.",
+        "own_proposal": "This is your own proposal: another admin will decide.",
+        "proposal_not_found": "This proposal no longer exists.",
+        "already_decided": "This proposal was already decided.",
+        "slug_taken": "Another community already has this address.",
+        "invalid_slug": "Invalid address: lowercase letters, digits and dashes.",
+        "slug_needed": "The name has no Latin letter: write the address yourself.",
+        "community_not_found": "This community no longer exists.",
+        "user_not_found": "No member with this nickname.",
+        "already_animateur": "This member already animates this community.",
+        "animateurs_full": "This community already has {limit} animateurs, the maximum.",
+        "user_not_active": "This account is not active.",
+        "community_archived": "This community is archived: open it again first.",
+        "animateur_not_found": "This member no longer animates this community."
+      },
+      "dialog": {
+        "close": "Close",
+        "ready": "Ready reasons",
+        "reasonRequired": "Written reason (required)",
+        "reasonOptional": "Written reason (optional)",
+        "reasonPh": "The facts behind the decision…",
+        "toldMin": "The person concerned receives this text. At least {n} characters.",
+        "kept": "Kept with the decision, in the log.",
+        "cancel": "Cancel"
+      },
+      "codes": {
+        "kind": {
+          "discussion": "Discussion",
+          "question": "Question",
+          "shared_dispute": "Shared dispute",
+          "shared_product": "Shared product",
+          "store_post": "Store post",
+          "comment": "Comment"
+        },
+        "reason": {
+          "accusation": "Accuses someone",
+          "offensive": "Offensive words",
+          "personal_info": "Personal information",
+          "scam_ad": "Offer to check",
+          "spam": "Advertising or spam",
+          "other": "Other"
+        },
+        "state": {
+          "visible": "Visible",
+          "hidden": "Hidden",
+          "removed": "Removed"
+        },
+        "hiddenBy": {
+          "reports": "by the reports",
+          "animateur": "by an animateur",
+          "moderator": "by a moderator"
+        },
+        "source": {
+          "user": "Member",
+          "ai": "AI",
+          "animateur": "Animateur"
+        },
+        "reportState": {
+          "open": "Open",
+          "actioned": "Acted on",
+          "dismissed": "Dismissed"
+        },
+        "aiFlag": {
+          "photo_seen_elsewhere": "Photo already seen on another store"
+        },
+        "mediaCheck": {
+          "ok": "nothing to hide",
+          "flag": "number or face visible",
+          "masked": "masked",
+          "not_checked": "not checked"
+        },
+        "authorState": {
+          "active": "Active",
+          "suspended": "Suspended",
+          "deleted": "Deleted"
+        },
+        "role": {
+          "user": "Member",
+          "moderator": "Moderator",
+          "admin": "Admin"
+        }
+      },
+      "content": {
+        "status": {
+          "open": "To decide",
+          "actioned": "Acted on",
+          "dismissed": "Dismissed"
+        },
+        "statusAria": "Report state",
+        "source": {
+          "all": "All sources",
+          "user": "Members",
+          "ai": "AI",
+          "animateur": "Animateurs"
+        },
+        "sourceAria": "Where the reports come from",
+        "type": {
+          "all": "All",
+          "post": "Posts",
+          "comment": "Comments"
+        },
+        "typeAria": "Posts or comments",
+        "autoHidden": "{n, plural, =0 {No content hidden by reports} one {# item hidden by reports} other {# items hidden by reports}}",
+        "search": "Search this list",
+        "oldestFirst": "oldest first",
+        "latestFirst": "latest first",
+        "listTitle": "{n, plural, one {# item} other {# items}}",
+        "noMatch": "Nothing matches this search.",
+        "empty": {
+          "open": "No reported content is waiting for a decision.",
+          "actioned": "No decision taken yet.",
+          "dismissed": "No dismissed report yet."
+        },
+        "more": "Load more",
+        "loading": "Loading…",
+        "moreFailed": "The next page could not load.",
+        "retry": "Try again",
+        "keys": {
+          "next": "next",
+          "prev": "previous",
+          "open": "open",
+          "search": "search",
+          "back": "close"
+        },
+        "decisions": {
+          "dismiss": {
+            "short": "keep",
+            "label": "Keep visible",
+            "title": "Keep this content visible?",
+            "effect": "{n, plural, =0 {The content stays visible.} one {The open report is dismissed; the content stays (or becomes) visible again. The member who reported it is told.} other {The # open reports are dismissed; the content stays (or becomes) visible again. The members who reported it are told.}}",
+            "confirm": "Keep visible",
+            "done": "Content kept visible"
+          },
+          "hide": {
+            "short": "hide",
+            "label": "Hide",
+            "title": "Hide this content?",
+            "effect": "Members no longer see the content; it can be put back later. The author receives the written reason, the open reports ({n}) are closed.",
+            "confirm": "Hide",
+            "done": "Content hidden"
+          },
+          "remove": {
+            "short": "remove",
+            "label": "Remove",
+            "title": "Remove this content?",
+            "effect": "The content is removed from the communities. The author receives the written reason and the removal counts toward their posting pause; the open reports ({n}) are closed.",
+            "confirm": "Remove",
+            "done": "Content removed"
+          },
+          "restore": {
+            "short": "restore",
+            "label": "Make visible again",
+            "title": "Make this content visible again?",
+            "effect": "Members see the content again. The author is told.",
+            "confirm": "Make visible",
+            "done": "Content visible again"
+          }
+        },
+        "ready": {
+          "dismiss": {
+            "rulesOk": "The content follows the community rules.",
+            "factsOnly": "The text describes facts without naming or labelling anyone.",
+            "notAd": "Not advertising: the answer is about the question."
+          },
+          "hide": {
+            "phone": "A phone number is visible: numbers are not shared in public.",
+            "label": "The text labels a person: describe the facts, or file a claim with evidence.",
+            "spam": "Advertising unrelated to the discussion.",
+            "offTopic": "Off topic in this community.",
+            "personal": "Someone else's personal information is visible."
+          },
+          "remove": {
+            "phone": "Phone number in public content.",
+            "label": "The text labels a person instead of describing facts: a claim with evidence is the right way.",
+            "spam": "Repeated advertising unrelated to the discussion.",
+            "photo": "The photo is registered as another store's original.",
+            "offensive": "Offensive words toward members."
+          },
+          "restore": {
+            "checked": "Checked: the content follows the community rules.",
+            "mistake": "Hidden by mistake.",
+            "fixed": "The author fixed what was wrong."
+          }
+        },
+        "pick": {
+          "title": "Pick an item",
+          "text": "The oldest report is at the top. J and K to move, Enter to open."
+        },
+        "under": "under “{title}”",
+        "aiFlag": "AI",
+        "reportsN": "{n, plural, =0 {no member report} one {# report} other {# reports}}",
+        "doneFacts": "{before} → {after} · {n, plural, =0 {no report closed} one {# report closed} other {# reports closed}}",
+        "cannot": "You can't decide on this content: another moderator will.",
+        "decide": "Decide",
+        "nothingToDecide": "Nothing to decide: no open report.",
+        "reasonCode": "Reason told to the author",
+        "reasonCodeHint": "By default, the most reported reason."
+      },
+      "case": {
+        "back": "Back to the list",
+        "titleComment": "Reported comment",
+        "titlePost": "Reported post",
+        "openReports": "{n, plural, one {# open report} other {# open reports}}",
+        "aiFlagged": "Flagged by the AI",
+        "unknownAuthor": "Deleted account",
+        "verified": "Verified",
+        "verifiedHere": "Verified on TrustLinkTN",
+        "edited": "edited {at}",
+        "openPost": "See in the app",
+        "answers": "Reply under the post",
+        "mentions": "Stores named",
+        "removalReason": "Reason given:",
+        "check": {
+          "title": "What the posting rules find",
+          "failed": "The text check could not run.",
+          "phones": "Numbers",
+          "words": "Label words",
+          "mentions": "Stores named",
+          "wordsFound": "Words found:",
+          "storesNamed": "Stores recognised:",
+          "clean": "The text passes the posting rules.",
+          "allowedWithWords": "The text passes, with label words flagged.",
+          "blockedPhone": "The rules would refuse this text today: it holds a phone number.",
+          "blockedWords": "The rules would refuse this text today: it labels a person.",
+          "phoneMark": "Phone number",
+          "wordMark": "Label word",
+          "media": "Check: {state}"
+        },
+        "photo": {
+          "registered": "Registered original of {who}",
+          "seen": "Seen earlier on {who}"
+        },
+        "ai": {
+          "title": "What the AI noticed",
+          "photo": "photo {id}",
+          "fact": {
+            "registered_original_of": "registered original of",
+            "seen_earlier_on": "seen earlier on"
+          },
+          "note": "Information that cites its evidence, never a decision: you decide."
+        },
+        "reports": {
+          "title": "Reports",
+          "count": "{n, plural, one {# report} other {# reports}}",
+          "decided": "decided {at}",
+          "private": "Who reported is never shown, here either."
+        },
+        "author": {
+          "title": "Author",
+          "name": "Nickname",
+          "role": "Role",
+          "status": "Account",
+          "joined": "Joined",
+          "removals": "Recent removals",
+          "store": "Store",
+          "verified": "verified",
+          "id": "Id",
+          "account": "Open the account",
+          "storeReport": "Store report",
+          "storePage": "Store page"
+        },
+        "history": {
+          "title": "History",
+          "state": "State",
+          "hiddenBy": "Hidden",
+          "autoHidden": "Hidden by reports",
+          "yes": "yes",
+          "no": "no",
+          "written": "Written",
+          "first": "First report",
+          "last": "Last report",
+          "decided": "Decided",
+          "targetId": "Content",
+          "postId": "Post",
+          "community": "Community"
+        }
+      },
+      "proposals": {
+        "status": {
+          "pending": "Pending",
+          "accepted": "Accepted",
+          "refused": "Refused",
+          "all": "All"
+        },
+        "statusAria": "Proposal state",
+        "adminNote": "Decided by admins, always with a written reason.",
+        "search": "Search a proposal",
+        "oldestFirst": "oldest first",
+        "latestFirst": "latest first",
+        "listTitle": "{n, plural, one {# proposal} other {# proposals}}",
+        "noMatch": "Nothing matches this search.",
+        "empty": {
+          "pending": "No proposal is waiting for a decision.",
+          "accepted": "No accepted proposal yet.",
+          "refused": "No refused proposal yet.",
+          "all": "No proposal yet."
+        },
+        "more": "Load more",
+        "loading": "Loading…",
+        "moreFailed": "The next page could not load.",
+        "retry": "Try again",
+        "keys": {
+          "next": "next",
+          "prev": "previous",
+          "open": "open",
+          "search": "search",
+          "back": "close"
+        },
+        "decisions": {
+          "accept": {
+            "label": "Accept",
+            "title": "Create the community “{name}”?",
+            "effect": "The community is created at once and linked to the proposal. @{who} receives your written reason.",
+            "confirm": "Create the community",
+            "done": "Community created"
+          },
+          "refuse": {
+            "label": "Refuse",
+            "title": "Refuse “{name}”?",
+            "effect": "The proposal is kept, refused. @{who} receives your written reason.",
+            "confirm": "Refuse",
+            "done": "Proposal refused"
+          }
+        },
+        "ready": {
+          "accept": {
+            "useful": "A useful subject no community covers yet.",
+            "asked": "Several members already talk about it in other communities.",
+            "category": "A Marché category without a community so far."
+          },
+          "refuse": {
+            "exists": "A community already exists for this subject: join it.",
+            "narrow": "Too narrow a subject for a community of its own.",
+            "people": "A community never targets a person, a store or a number.",
+            "offTopic": "Unrelated to online shopping."
+          }
+        },
+        "notHere": {
+          "title": "Not in this list",
+          "text": "This proposal is not in the chosen filter: try “All”."
+        },
+        "pick": {
+          "title": "Pick a proposal",
+          "text": "The oldest is at the top. A to accept, R to refuse."
+        },
+        "back": "Back to the list",
+        "description": "Description",
+        "why": "Why the member proposes it",
+        "facts": "Facts",
+        "proposer": "Proposed by",
+        "sent": "Sent",
+        "decidedAt": "Decided",
+        "decisionReason": "Written reason",
+        "community": "Community created",
+        "similar": {
+          "title": "Communities with a close name",
+          "counts": "{m} members · {p} posts",
+          "archived": "archived",
+          "none": "No existing community shares a word with this name."
+        },
+        "slugInvalid": "Invalid address: lowercase letters, digits and dashes.",
+        "createdFacts": "{name} · /{slug}",
+        "refusedFacts": "@{who} receives the reason.",
+        "decide": "Decide",
+        "slug": "Address (slug)",
+        "slugHint": "Lowercase letters, digits, dashes. It never changes afterwards.",
+        "slugEmpty": "Empty: the address is made from the name.",
+        "category": "Category (optional)"
+      },
+      "animateurs": {
+        "filter": {
+          "all": "All",
+          "active": "Open",
+          "archived": "Archived"
+        },
+        "filterAria": "Open or archived communities",
+        "adminNote": "Naming, taking off and archiving: admins.",
+        "search": "Search a community or an animateur",
+        "byMembers": "most followed first",
+        "listTitle": "{n, plural, one {# community} other {# communities}}",
+        "noMatch": "Nothing matches this search.",
+        "archived": "archived",
+        "open": "open",
+        "counts": "{m} members · {p} posts",
+        "animateursN": "{n, plural, =0 {no animateur} one {# animateur} other {# animateurs}}",
+        "keys": {
+          "next": "next",
+          "prev": "previous",
+          "open": "open",
+          "search": "search",
+          "back": "close",
+          "name": "name",
+          "archive": "archive / reopen"
+        },
+        "pick": {
+          "title": "Pick a community",
+          "text": "Its animateurs, their history, and what you can change there."
+        },
+        "named": "@{who} now animates {community}",
+        "tookOff": "@{who} no longer animates {community}",
+        "archivedDone": "{community} is archived",
+        "unarchivedDone": "{community} is open again",
+        "back": "Back to the list",
+        "facts": {
+          "members": "Members",
+          "posts": "Posts",
+          "category": "Category",
+          "created": "Created"
+        },
+        "productCategory": "Community of the Marché category {code}: stores share their products there.",
+        "current": "Animateurs",
+        "currentN": "{n, plural, =0 {none} one {# current} other {# current}}",
+        "namedAt": "named {at}",
+        "account": "Account",
+        "takeOff": "Take the role back",
+        "none": "Nobody animates this community.",
+        "nickname": "Member's nickname",
+        "name": "Name animateur",
+        "nameNote": "An animateur pins and hides until a moderator decides, in this community only. They are told.",
+        "history": "Former animateurs",
+        "span": "{from} → {to}",
+        "communityActions": "Community",
+        "decisions": {
+          "archive": {
+            "label": "Archive",
+            "title": "Archive {community}?",
+            "effect": "Read only: no new posts, comments or members, and out of the feeds. It can be opened again.",
+            "confirm": "Archive"
+          },
+          "unarchive": {
+            "label": "Reopen",
+            "title": "Reopen {community}?",
+            "effect": "Members can post there and follow it again.",
+            "confirm": "Reopen"
+          },
+          "takeOff": {
+            "title": "Take the role back from @{who}?",
+            "effect": "@{who} no longer animates {community} and is told. What they pinned or hid stays as it is; the line stays in the history.",
+            "confirm": "Take the role back"
+          }
+        },
+        "archiveReady": {
+          "quiet": "No activity for a long time.",
+          "merged": "Merged with another community.",
+          "season": "A seasonal subject, opened again when it is time."
+        }
+      }
+    }
+  },
+  "ar": {
+    "modCommunity": {
+      "refresh": "تحديث",
+      "parts": {
+        "content": "محتوى مُبلَّغ عنه",
+        "proposals": "اقتراحات",
+        "animateurs": "المنشّطون"
+      },
+      "kit": {
+        "copy": "نسخ المعرّف",
+        "copied": "تم نسخ المعرّف",
+        "copyFailed": "لم ينجح النسخ.",
+        "retry": "إعادة المحاولة",
+        "shortcuts": "اختصارات لوحة المفاتيح"
+      },
+      "errors": {
+        "failed": "لم يكتمل الإجراء. أعد المحاولة.",
+        "adminOnly": "مخصّص للمشرفين العامّين فقط.",
+        "staffOnly": "مخصّص للمشرفين فقط.",
+        "own_content": "هذا محتواك: سيقرّر مشرف آخر.",
+        "not_visible": "هذا المحتوى سُحب من قبل.",
+        "not_restorable": "لا يمكن إرجاع هذا المحتوى: إمّا أنّه ظاهر، أو أنّ صاحبه حذفه.",
+        "no_open_reports": "لا يوجد بلاغ مفتوح للحفظ.",
+        "reason_required": "اكتب السبب (5 أحرف على الأقل): يصل إلى صاحب المحتوى.",
+        "invalid_action": "هذا القرار غير موجود.",
+        "own_proposal": "هذا اقتراحك: سيقرّر مشرف آخر.",
+        "proposal_not_found": "هذا الاقتراح لم يعد موجودًا.",
+        "already_decided": "تمّ البتّ في هذا الاقتراح.",
+        "slug_taken": "هذا العنوان مستعمل من مجتمع آخر.",
+        "invalid_slug": "عنوان غير صالح: حروف لاتينية صغيرة وأرقام وشرطات.",
+        "slug_needed": "الاسم بلا حرف لاتيني: اكتب العنوان بنفسك.",
+        "community_not_found": "هذا المجتمع لم يعد موجودًا.",
+        "user_not_found": "لا يوجد عضو بهذا الاسم المستعار.",
+        "already_animateur": "هذا العضو منشّط لهذا المجتمع من قبل.",
+        "animateurs_full": "لهذا المجتمع {limit} منشّطين، وهو الحدّ الأقصى.",
+        "user_not_active": "هذا الحساب غير نشط.",
+        "community_archived": "هذا المجتمع مؤرشف: أعد فتحه أوّلًا.",
+        "animateur_not_found": "هذا العضو لم يعد منشّطًا لهذا المجتمع."
+      },
+      "dialog": {
+        "close": "إغلاق",
+        "ready": "أسباب جاهزة",
+        "reasonRequired": "السبب مكتوبًا (إلزامي)",
+        "reasonOptional": "السبب مكتوبًا (اختياري)",
+        "reasonPh": "الوقائع التي تبرّر القرار…",
+        "toldMin": "يصل هذا النصّ إلى الشخص المعني. {n} أحرف على الأقل.",
+        "kept": "يُحفظ مع القرار في السجلّ.",
+        "cancel": "إلغاء"
+      },
+      "codes": {
+        "kind": {
+          "discussion": "نقاش",
+          "question": "سؤال",
+          "shared_dispute": "نزاع منشور",
+          "shared_product": "منتج منشور",
+          "store_post": "منشور متجر",
+          "comment": "تعليق"
+        },
+        "reason": {
+          "accusation": "يتّهم شخصًا",
+          "offensive": "كلام مسيء",
+          "personal_info": "معلومات شخصية",
+          "scam_ad": "عرض يحتاج تحقّقًا",
+          "spam": "إشهار أو رسائل مزعجة",
+          "other": "أخرى"
+        },
+        "state": {
+          "visible": "ظاهر",
+          "hidden": "مخفي",
+          "removed": "مسحوب"
+        },
+        "hiddenBy": {
+          "reports": "بسبب البلاغات",
+          "animateur": "من منشّط",
+          "moderator": "من مشرف"
+        },
+        "source": {
+          "user": "عضو",
+          "ai": "الذكاء الاصطناعي",
+          "animateur": "منشّط"
+        },
+        "reportState": {
+          "open": "مفتوح",
+          "actioned": "اتُّخذ إجراء",
+          "dismissed": "محفوظ"
+        },
+        "aiFlag": {
+          "photo_seen_elsewhere": "صورة شوهدت في متجر آخر"
+        },
+        "mediaCheck": {
+          "ok": "لا شيء يُخفى",
+          "flag": "رقم أو وجه ظاهر",
+          "masked": "مُموّهة",
+          "not_checked": "غير مفحوصة"
+        },
+        "authorState": {
+          "active": "نشط",
+          "suspended": "موقوف",
+          "deleted": "محذوف"
+        },
+        "role": {
+          "user": "عضو",
+          "moderator": "مشرف",
+          "admin": "مشرف عام"
+        }
+      },
+      "content": {
+        "status": {
+          "open": "في انتظار القرار",
+          "actioned": "اتُّخذ إجراء",
+          "dismissed": "محفوظة"
+        },
+        "statusAria": "حالة البلاغات",
+        "source": {
+          "all": "كلّ المصادر",
+          "user": "الأعضاء",
+          "ai": "الذكاء الاصطناعي",
+          "animateur": "المنشّطون"
+        },
+        "sourceAria": "مصدر البلاغات",
+        "type": {
+          "all": "الكلّ",
+          "post": "منشورات",
+          "comment": "تعليقات"
+        },
+        "typeAria": "منشورات أو تعليقات",
+        "autoHidden": "{n, plural, =0 {لا محتوى أخفته البلاغات} one {محتوى واحد أخفته البلاغات} other {# محتويات أخفتها البلاغات}}",
+        "search": "ابحث في هذه القائمة",
+        "oldestFirst": "الأقدم أوّلًا",
+        "latestFirst": "الأحدث أوّلًا",
+        "listTitle": "{n, plural, one {محتوى واحد} other {# محتويات}}",
+        "noMatch": "لا شيء يطابق هذا البحث.",
+        "empty": {
+          "open": "لا يوجد محتوى مُبلَّغ عنه في انتظار قرار.",
+          "actioned": "لم يُتّخذ أيّ قرار بعد.",
+          "dismissed": "لا يوجد بلاغ محفوظ بعد."
+        },
+        "more": "تحميل المزيد",
+        "loading": "جارٍ التحميل…",
+        "moreFailed": "تعذّر تحميل البقية.",
+        "retry": "إعادة المحاولة",
+        "keys": {
+          "next": "التالي",
+          "prev": "السابق",
+          "open": "فتح",
+          "search": "بحث",
+          "back": "إغلاق"
+        },
+        "decisions": {
+          "dismiss": {
+            "short": "إبقاء",
+            "label": "إبقاؤه ظاهرًا",
+            "title": "إبقاء هذا المحتوى ظاهرًا؟",
+            "effect": "{n, plural, =0 {يبقى المحتوى ظاهرًا.} one {يُحفظ البلاغ المفتوح؛ يبقى المحتوى ظاهرًا (أو يعود ظاهرًا). يُبلَّغ العضو الذي أبلغ عنه.} other {تُحفظ البلاغات المفتوحة (#)؛ يبقى المحتوى ظاهرًا (أو يعود ظاهرًا). يُبلَّغ الأعضاء الذين أبلغوا عنه.}}",
+            "confirm": "إبقاؤه ظاهرًا",
+            "done": "بقي المحتوى ظاهرًا"
+          },
+          "hide": {
+            "short": "إخفاء",
+            "label": "إخفاء",
+            "title": "إخفاء هذا المحتوى؟",
+            "effect": "لا يراه الأعضاء بعد الآن، ويمكن إرجاعه لاحقًا. يتلقّى صاحبه السبب المكتوب، وتُغلق البلاغات المفتوحة ({n}).",
+            "confirm": "إخفاء",
+            "done": "أُخفي المحتوى"
+          },
+          "remove": {
+            "short": "سحب",
+            "label": "سحب",
+            "title": "سحب هذا المحتوى؟",
+            "effect": "يُسحب المحتوى من المجتمعات. يتلقّى صاحبه السبب المكتوب ويُحتسب السحب في توقيف النشر؛ تُغلق البلاغات المفتوحة ({n}).",
+            "confirm": "سحب",
+            "done": "سُحب المحتوى"
+          },
+          "restore": {
+            "short": "إرجاع",
+            "label": "إرجاعه ظاهرًا",
+            "title": "إرجاع هذا المحتوى ظاهرًا؟",
+            "effect": "يراه الأعضاء من جديد. يُبلَّغ صاحبه.",
+            "confirm": "إرجاعه ظاهرًا",
+            "done": "عاد المحتوى ظاهرًا"
+          }
+        },
+        "ready": {
+          "dismiss": {
+            "rulesOk": "المحتوى يحترم قواعد المجتمعات.",
+            "factsOnly": "النصّ يصف وقائع دون تسمية أيّ شخص أو وصفه.",
+            "notAd": "ليس إشهارًا: الردّ مرتبط بالسؤال."
+          },
+          "hide": {
+            "phone": "رقم هاتف ظاهر: الأرقام لا تُنشر للعموم.",
+            "label": "النصّ يصف شخصًا: اذكر الوقائع، أو قدّم شكوى بأدلّة.",
+            "spam": "إشهار لا علاقة له بالنقاش.",
+            "offTopic": "خارج موضوع هذا المجتمع.",
+            "personal": "معلومات شخصية لشخص آخر ظاهرة."
+          },
+          "remove": {
+            "phone": "رقم هاتف في محتوى عامّ.",
+            "label": "النصّ يصف شخصًا بدل ذكر الوقائع: الشكوى بأدلّة هي الطريق الصحيح.",
+            "spam": "إشهار متكرّر لا علاقة له بالنقاش.",
+            "photo": "الصورة مسجّلة كأصل لمتجر آخر.",
+            "offensive": "كلام مسيء تجاه الأعضاء."
+          },
+          "restore": {
+            "checked": "تمّ التحقّق: المحتوى يحترم قواعد المجتمعات.",
+            "mistake": "أُخفي عن طريق الخطأ.",
+            "fixed": "صحّح صاحبه ما كان يطرح مشكلة."
+          }
+        },
+        "pick": {
+          "title": "اختر محتوى",
+          "text": "أقدم بلاغ في الأعلى. J وK للتنقّل، وEntrée للفتح."
+        },
+        "under": "تحت «{title}»",
+        "aiFlag": "ذكاء اصطناعي",
+        "reportsN": "{n, plural, =0 {لا بلاغ من الأعضاء} one {بلاغ واحد} other {# بلاغات}}",
+        "doneFacts": "{before} ← {after} · {n, plural, =0 {لم يُغلق أيّ بلاغ} one {أُغلق بلاغ واحد} other {أُغلقت # بلاغات}}",
+        "cannot": "لا يمكنك البتّ في هذا المحتوى: سيتولّاه مشرف آخر.",
+        "decide": "القرار",
+        "nothingToDecide": "لا شيء للبتّ فيه: لا بلاغ مفتوح.",
+        "reasonCode": "السبب المُبلَّغ لصاحب المحتوى",
+        "reasonCodeHint": "افتراضيًا، السبب الأكثر تبليغًا."
+      },
+      "case": {
+        "back": "العودة إلى القائمة",
+        "titleComment": "تعليق مُبلَّغ عنه",
+        "titlePost": "منشور مُبلَّغ عنه",
+        "openReports": "{n, plural, one {بلاغ مفتوح واحد} other {# بلاغات مفتوحة}}",
+        "aiFlagged": "أشار إليه الذكاء الاصطناعي",
+        "unknownAuthor": "حساب محذوف",
+        "verified": "موثّق",
+        "verifiedHere": "موثّق على TrustLinkTN",
+        "edited": "عُدّل في {at}",
+        "openPost": "عرضه في التطبيق",
+        "answers": "ردّ تحت المنشور",
+        "mentions": "متاجر مذكورة",
+        "removalReason": "السبب المُعطى:",
+        "check": {
+          "title": "ما تجده قواعد النشر",
+          "failed": "تعذّر فحص النصّ.",
+          "phones": "أرقام",
+          "words": "كلمات وصم",
+          "mentions": "متاجر مذكورة",
+          "wordsFound": "الكلمات الموجودة:",
+          "storesNamed": "المتاجر المعروفة:",
+          "clean": "النصّ يمرّ بقواعد النشر.",
+          "allowedWithWords": "النصّ يمرّ، مع الإشارة إلى كلمات وصم.",
+          "blockedPhone": "سترفض القواعد هذا النصّ اليوم: فيه رقم هاتف.",
+          "blockedWords": "سترفض القواعد هذا النصّ اليوم: يصف شخصًا.",
+          "phoneMark": "رقم هاتف",
+          "wordMark": "كلمة وصم",
+          "media": "الفحص: {state}"
+        },
+        "photo": {
+          "registered": "أصل مسجّل لـ {who}",
+          "seen": "شوهدت قبل ذلك على {who}"
+        },
+        "ai": {
+          "title": "ما لاحظه الذكاء الاصطناعي",
+          "photo": "صورة {id}",
+          "fact": {
+            "registered_original_of": "أصل مسجّل لـ",
+            "seen_earlier_on": "شوهدت قبل ذلك على"
+          },
+          "note": "معلومة تستند إلى أدلّتها، وليست قرارًا أبدًا: أنت من يقرّر."
+        },
+        "reports": {
+          "title": "البلاغات",
+          "count": "{n, plural, one {بلاغ واحد} other {# بلاغات}}",
+          "decided": "بُتّ فيه في {at}",
+          "private": "هويّة المُبلِّغ لا تظهر أبدًا، هنا أيضًا."
+        },
+        "author": {
+          "title": "صاحب المحتوى",
+          "name": "الاسم المستعار",
+          "role": "الدور",
+          "status": "الحساب",
+          "joined": "سجّل في",
+          "removals": "عمليات سحب حديثة",
+          "store": "المتجر",
+          "verified": "موثّق",
+          "id": "المعرّف",
+          "account": "فتح الحساب",
+          "storeReport": "تقرير المتجر",
+          "storePage": "صفحة المتجر"
+        },
+        "history": {
+          "title": "السجلّ",
+          "state": "الحالة",
+          "hiddenBy": "أخفاه",
+          "autoHidden": "أخفته البلاغات",
+          "yes": "نعم",
+          "no": "لا",
+          "written": "كُتب في",
+          "first": "أوّل بلاغ",
+          "last": "آخر بلاغ",
+          "decided": "بُتّ فيه في",
+          "targetId": "المحتوى",
+          "postId": "المنشور",
+          "community": "المجتمع"
+        }
+      },
+      "proposals": {
+        "status": {
+          "pending": "في الانتظار",
+          "accepted": "مقبولة",
+          "refused": "مرفوضة",
+          "all": "الكلّ"
+        },
+        "statusAria": "حالة الاقتراحات",
+        "adminNote": "يبتّ فيها المشرفون العامّون، دائمًا بسبب مكتوب.",
+        "search": "ابحث عن اقتراح",
+        "oldestFirst": "الأقدم أوّلًا",
+        "latestFirst": "الأحدث أوّلًا",
+        "listTitle": "{n, plural, one {اقتراح واحد} other {# اقتراحات}}",
+        "noMatch": "لا شيء يطابق هذا البحث.",
+        "empty": {
+          "pending": "لا يوجد اقتراح في انتظار قرار.",
+          "accepted": "لا يوجد اقتراح مقبول بعد.",
+          "refused": "لا يوجد اقتراح مرفوض بعد.",
+          "all": "لا يوجد اقتراح بعد."
+        },
+        "more": "تحميل المزيد",
+        "loading": "جارٍ التحميل…",
+        "moreFailed": "تعذّر تحميل البقية.",
+        "retry": "إعادة المحاولة",
+        "keys": {
+          "next": "التالي",
+          "prev": "السابق",
+          "open": "فتح",
+          "search": "بحث",
+          "back": "إغلاق"
+        },
+        "decisions": {
+          "accept": {
+            "label": "قبول",
+            "title": "إنشاء المجتمع «{name}»؟",
+            "effect": "يُنشأ المجتمع فورًا ويُربط بالاقتراح. يتلقّى @{who} سببك المكتوب.",
+            "confirm": "إنشاء المجتمع",
+            "done": "أُنشئ المجتمع"
+          },
+          "refuse": {
+            "label": "رفض",
+            "title": "رفض «{name}»؟",
+            "effect": "يُحفظ الاقتراح مرفوضًا. يتلقّى @{who} سببك المكتوب.",
+            "confirm": "رفض",
+            "done": "رُفض الاقتراح"
+          }
+        },
+        "ready": {
+          "accept": {
+            "useful": "موضوع مفيد لا يغطّيه أيّ مجتمع بعد.",
+            "asked": "عدّة أعضاء يتحدّثون عنه في مجتمعات أخرى.",
+            "category": "فئة من السوق بلا مجتمع حتّى الآن."
+          },
+          "refuse": {
+            "exists": "يوجد مجتمع لهذا الموضوع: انضمّ إليه.",
+            "narrow": "موضوع ضيّق جدًّا لمجتمع مستقلّ.",
+            "people": "المجتمع لا يستهدف أبدًا شخصًا أو متجرًا أو رقمًا.",
+            "offTopic": "موضوع لا علاقة له بالتجارة الإلكترونية."
+          }
+        },
+        "notHere": {
+          "title": "ليس في هذه القائمة",
+          "text": "هذا الاقتراح ليس ضمن التصفية المختارة: جرّب «الكلّ»."
+        },
+        "pick": {
+          "title": "اختر اقتراحًا",
+          "text": "الأقدم في الأعلى. A للقبول وR للرفض."
+        },
+        "back": "العودة إلى القائمة",
+        "description": "الوصف",
+        "why": "لماذا يقترحه العضو",
+        "facts": "الوقائع",
+        "proposer": "اقترحه",
+        "sent": "أُرسل في",
+        "decidedAt": "بُتّ فيه في",
+        "decisionReason": "السبب المكتوب",
+        "community": "المجتمع المُنشأ",
+        "similar": {
+          "title": "مجتمعات باسم قريب",
+          "counts": "{m} عضو · {p} منشور",
+          "archived": "مؤرشف",
+          "none": "لا يوجد مجتمع يشارك كلمة من هذا الاسم."
+        },
+        "slugInvalid": "عنوان غير صالح: حروف لاتينية صغيرة وأرقام وشرطات.",
+        "createdFacts": "{name} · /{slug}",
+        "refusedFacts": "يتلقّى @{who} السبب.",
+        "decide": "القرار",
+        "slug": "العنوان (slug)",
+        "slugHint": "حروف لاتينية صغيرة وأرقام وشرطات. لا يتغيّر بعد ذلك.",
+        "slugEmpty": "فارغ: يُصنع العنوان من الاسم.",
+        "category": "الفئة (اختيارية)"
+      },
+      "animateurs": {
+        "filter": {
+          "all": "الكلّ",
+          "active": "مفتوحة",
+          "archived": "مؤرشفة"
+        },
+        "filterAria": "مجتمعات مفتوحة أو مؤرشفة",
+        "adminNote": "التعيين والسحب والأرشفة: للمشرفين العامّين.",
+        "search": "ابحث عن مجتمع أو منشّط",
+        "byMembers": "الأكثر متابعة أوّلًا",
+        "listTitle": "{n, plural, one {مجتمع واحد} other {# مجتمعات}}",
+        "noMatch": "لا شيء يطابق هذا البحث.",
+        "archived": "مؤرشف",
+        "open": "مفتوح",
+        "counts": "{m} عضو · {p} منشور",
+        "animateursN": "{n, plural, =0 {بلا منشّط} one {منشّط واحد} other {# منشّطين}}",
+        "keys": {
+          "next": "التالي",
+          "prev": "السابق",
+          "open": "فتح",
+          "search": "بحث",
+          "back": "إغلاق",
+          "name": "تعيين",
+          "archive": "أرشفة / إعادة فتح"
+        },
+        "pick": {
+          "title": "اختر مجتمعًا",
+          "text": "منشّطوه وسجلّهم، وما يمكنك تغييره فيه."
+        },
+        "named": "@{who} أصبح منشّطًا لـ {community}",
+        "tookOff": "@{who} لم يعد منشّطًا لـ {community}",
+        "archivedDone": "أُرشف {community}",
+        "unarchivedDone": "أُعيد فتح {community}",
+        "back": "العودة إلى القائمة",
+        "facts": {
+          "members": "الأعضاء",
+          "posts": "المنشورات",
+          "category": "الفئة",
+          "created": "أُنشئ في"
+        },
+        "productCategory": "مجتمع فئة {code} من السوق: تنشر فيه المتاجر منتجاتها.",
+        "current": "المنشّطون",
+        "currentN": "{n, plural, =0 {لا أحد} one {واحد حاليًا} other {# حاليًا}}",
+        "namedAt": "عُيّن في {at}",
+        "account": "الحساب",
+        "takeOff": "سحب الدور",
+        "none": "لا أحد ينشّط هذا المجتمع.",
+        "nickname": "الاسم المستعار للعضو",
+        "name": "تعيين منشّط",
+        "nameNote": "المنشّط يثبّت المنشورات ويخفي المحتوى في انتظار مشرف، في هذا المجتمع فقط. يتمّ إعلامه.",
+        "history": "المنشّطون السابقون",
+        "span": "{from} ← {to}",
+        "communityActions": "المجتمع",
+        "decisions": {
+          "archive": {
+            "label": "أرشفة",
+            "title": "أرشفة {community}؟",
+            "effect": "للقراءة فقط: لا منشورات ولا تعليقات ولا أعضاء جدد، ويخرج من الخيوط. يمكن إعادة فتحه.",
+            "confirm": "أرشفة"
+          },
+          "unarchive": {
+            "label": "إعادة فتح",
+            "title": "إعادة فتح {community}؟",
+            "effect": "يستطيع الأعضاء النشر فيه ومتابعته من جديد.",
+            "confirm": "إعادة فتح"
+          },
+          "takeOff": {
+            "title": "سحب الدور من @{who}؟",
+            "effect": "لم يعد @{who} منشّطًا لـ {community} ويتمّ إعلامه. ما ثبّته أو أخفاه يبقى كما هو؛ ويبقى السطر في السجلّ.",
+            "confirm": "سحب الدور"
+          }
+        },
+        "archiveReady": {
+          "quiet": "لا نشاط منذ مدّة طويلة.",
+          "merged": "دُمج مع مجتمع آخر.",
+          "season": "موضوع موسمي، يُعاد فتحه في وقته."
+        }
+      }
+    }
+  }
+}

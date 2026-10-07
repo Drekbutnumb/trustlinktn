@@ -1,0 +1,1100 @@
+{
+  "fr": {
+    "modMarket": {
+      "parts": { "reports": "Signalements", "products": "Produits à vérifier" },
+      "refresh": "Actualiser",
+      "keysButton": "Raccourcis",
+      "close": "Fermer",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "loading": "Chargement…",
+      "back": "La file",
+      "quote": "« {text} »",
+      "kind": {
+        "product": "Produit",
+        "comment": "Commentaire",
+        "question": "Question",
+        "review": "Produit à vérifier"
+      },
+      "status": {
+        "open": "Ouvert",
+        "actioned": "Traité",
+        "dismissed": "Classé",
+        "visible": "Visible",
+        "hidden": "Masqué",
+        "removed": "Retiré",
+        "draft": "Brouillon",
+        "review": "En vérification",
+        "scheduled": "Programmé",
+        "published": "En ligne",
+        "paused": "En pause",
+        "refused": "Refusé",
+        "active": "Actif",
+        "suspended": "Suspendu",
+        "deleted": "Supprimé"
+      },
+      "reasons": {
+        "accusation": "Accuse quelqu'un",
+        "offensive": "Propos offensants",
+        "personal_info": "Informations personnelles",
+        "scam_ad": "Offre à vérifier",
+        "spam": "Publicité ou spam",
+        "other": "Autre"
+      },
+      "copy": {
+        "done": "Identifiant copié",
+        "failed": "Copie impossible : sélectionnez l'identifiant à la main.",
+        "aria": "Copier l'identifiant {id}"
+      },
+      "errors": {
+        "own_content": "C'est votre propre contenu : un autre modérateur décidera.",
+        "not_visible": "Ce commentaire est déjà retiré.",
+        "not_restorable": "Seul un commentaire masqué ou retiré peut être rétabli.",
+        "no_open_reports": "Plus aucun signalement ouvert : un autre modérateur a déjà décidé.",
+        "use_product_removal": "Un produit se retire avec « Retirer le produit ».",
+        "reason_required": "Écrivez la raison : l'auteur ou la boutique la lira.",
+        "invalid_action": "Cette décision ne s'applique pas ici.",
+        "invalid_target": "Type de contenu inconnu.",
+        "product_state_invalid": "Ce produit n'attend plus de décision (déjà décidé ou retiré).",
+        "product_not_found": "Produit introuvable.",
+        "store_not_found": "Boutique sans page publique.",
+        "denied": "Réservé aux administrateurs.",
+        "network": "Pas de réponse du serveur. Vérifiez la connexion.",
+        "generic": "La demande n'a pas abouti. Réessayez."
+      },
+      "list": {
+        "aria": "File des signalements du Marché",
+        "productsAria": "File des produits à vérifier",
+        "filter": "Filtrer la liste chargée",
+        "filterAria": "Filtrer la liste chargée (nom, boutique, texte, raison)",
+        "statusAria": "État des signalements",
+        "status": { "open": "Ouverts", "actioned": "Traités", "dismissed": "Classés" },
+        "typeAria": "Type de contenu",
+        "type": { "all": "Tout", "product": "Produits", "pcomment": "Commentaires" },
+        "more": "Charger plus",
+        "loadError": "La suite n'a pas pu être chargée.",
+        "oldestFirst": "Le plus ancien d'abord",
+        "latestFirst": "Dernière décision d'abord",
+        "of": "{shown} affichés sur {total}",
+        "total": "{n, plural, =0 {Aucun produit en attente} one {# produit en attente} other {# produits en attente}}",
+        "empty": {
+          "open": {
+            "title": "Aucun signalement ouvert",
+            "text": "Les produits et les commentaires signalés sur le Marché arrivent ici, le plus ancien d'abord."
+          },
+          "actioned": {
+            "title": "Aucune décision pour l'instant",
+            "text": "Les signalements suivis d'une décision (masqué, retiré) apparaissent ici."
+          },
+          "dismissed": {
+            "title": "Aucun signalement classé",
+            "text": "Les signalements classés sans suite apparaissent ici."
+          },
+          "products": {
+            "title": "Aucun produit à vérifier",
+            "text": "Les produits des catégories sensibles attendent ici avant leur mise en ligne."
+          },
+          "filtered": {
+            "title": "Rien ne correspond",
+            "text": "Le filtre ne porte que sur la liste chargée. Effacez-le ou chargez plus."
+          }
+        }
+      },
+      "row": {
+        "reports": "{n, plural, one {# signalement} other {# signalements}}",
+        "more": "+{n}",
+        "under": "sous « {name} »",
+        "own": "votre contenu",
+        "sensitive": "catégorie sensible",
+        "resent": "renvoyé après un refus",
+        "noPhoto": "sans photo"
+      },
+      "case": {
+        "commentOn": "Commentaire sous « {name} »",
+        "first": "Premier signalement",
+        "last": "Dernier signalement",
+        "decided": "Décision",
+        "product": "Produit",
+        "toProduct": "Voir sur le Marché",
+        "toOwner": "Compte de la boutique",
+        "toAuthor": "Compte de l'auteur",
+        "own": "C'est votre propre contenu : un autre modérateur décidera.",
+        "body": { "comment": "Le commentaire signalé", "question": "La question signalée" },
+        "noBody": "Le texte n'est plus disponible.",
+        "statusNote": {
+          "hidden": "Masqué pour l'instant : les lecteurs ne le voient plus en attendant une décision.",
+          "removed": "Retiré : les lecteurs ne le voient plus."
+        },
+        "pick": {
+          "title": "Choisissez un dossier",
+          "text": "Cliquez sur une ligne, ou J / K puis Entrée."
+        },
+        "clear": {
+          "title": "Rien n'attend ici",
+          "text": "Tout a été décidé. Les nouveaux arrivent d'eux-mêmes ; Actualiser pour vérifier."
+        },
+        "notInQueue": {
+          "title": "Ce produit n'est plus dans la file",
+          "text": "Il a déjà été décidé, ou la boutique l'a retiré."
+        }
+      },
+      "product": {
+        "title": "Le produit, comme sur le Marché",
+        "open": "Ouvrir sur le Marché",
+        "gone": "« {name} » ({store}) n'est plus visible sur le Marché : retiré, en pause, ou la boutique n'est pas ouverte.",
+        "dt": "DT",
+        "priceAria": "{price} dinars",
+        "soldOut": "Épuisé",
+        "warranty": "garantie {n} mois",
+        "ordersConfirmed": "{n, plural, =0 {aucune commande confirmée} one {# commande confirmée} other {# commandes confirmées}}",
+        "buyers": "{n, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}}",
+        "ratings": "{n, plural, =0 {aucun avis} one {# avis} other {# avis}}",
+        "published": "En ligne depuis le",
+        "comments": "{n, plural, =0 {aucun commentaire} one {# commentaire} other {# commentaires}}",
+        "orderable": "commandable",
+        "notOrderable": "pas commandable pour l'instant"
+      },
+      "photos": {
+        "none": "sans photo",
+        "thumbsAria": "Photos du produit",
+        "n": "Photo {n}",
+        "original": "original enregistré de {platform} :",
+        "seenOn": "déjà vue sur {platform} le {date} :",
+        "seenOnUndated": "déjà vue sur {platform} :",
+        "checkFlag": "un numéro ou un visage reste visible (relevé automatique)."
+      },
+      "store": {
+        "verified": "Vérifiée",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
+        "notVerified": "Vérification non indiquée",
+        "products": "{n, plural, =0 {aucun produit} one {# produit} other {# produits}}",
+        "disputes": "{n, plural, =0 {aucun litige public} one {# litige public} other {# litiges publics}}",
+        "reviews": "{n, plural, =0 {aucun avis} one {# avis} other {# avis}}",
+        "elsewhere": "Page d'origine",
+        "record": "Relevé de faits",
+        "since": "Vérifiée le",
+        "status": "État",
+        "states": {
+          "open": "Ouverte",
+          "paused": "En pause",
+          "in_preparation": "En préparation",
+          "closed": "Fermée",
+          "other": "Autre"
+        },
+        "page": "Page publique",
+        "noPage": "pas encore de page sur TrustLinkTN"
+      },
+      "thread": {
+        "around": "L'échange autour du commentaire",
+        "notPublic": "Le commentaire n'apparaît plus dans le fil public (masqué ou retiré).",
+        "flagged": "Messages de la boutique : paiement avant livraison",
+        "noneFlagged": "Aucun message de la boutique sous ce produit ne demande d'être payé avant la livraison.",
+        "noAuthor": "Auteur masqué",
+        "store": "boutique",
+        "question": "question",
+        "reported": "signalé",
+        "placeholder": "Message retiré (les réponses restent).",
+        "payFirst": "Demande d'être payée avant la livraison : l'acheteur voit un avertissement, le message reste."
+      },
+      "reports": {
+        "title": "Signalements",
+        "open": "{n, plural, one {# ouvert} other {# ouverts}}",
+        "source": { "user": "membre", "ai": "relevé automatique" },
+        "decided": "Décidé le",
+        "private": "Qui a signalé n'est jamais montré, ni ici ni à l'auteur."
+      },
+      "author": {
+        "title": "L'auteur",
+        "owner": "Le compte de la boutique",
+        "open": "Ouvrir le compte",
+        "joined": "Inscrit le",
+        "noPhone": "Aucun numéro ici : l'afficher se fait depuis le compte, et chaque affichage est journalisé.",
+        "none": "Compte introuvable."
+      },
+      "review": {
+        "release": "Mise en ligne prévue le",
+        "submitted": "Envoyé le",
+        "previous": "Refus précédent :",
+        "sheet": "La fiche, comme la boutique l'a écrite",
+        "category": "Catégorie",
+        "type": "Type",
+        "condition": "État",
+        "warranty": "Garantie",
+        "stock": "Stock total",
+        "photos": "Photos",
+        "noDescription": "Pas de description.",
+        "store": "La boutique",
+        "forbidden": "Jamais sur le Marché",
+        "forbiddenText": "Rappel : ces produits ne sont jamais acceptés, quelle que soit la catégorie."
+      },
+      "bar": {
+        "aria": "Décisions",
+        "own": "Votre propre contenu : un autre modérateur décidera.",
+        "nothing": "Aucune décision ouverte : les signalements sont clos.",
+        "move": "parcourir",
+        "keys": "raccourcis"
+      },
+      "decisions": {
+        "approve": {
+          "label": "Approuver",
+          "title": "Approuver ce produit",
+          "text": "Il passe en ligne (ou à la date choisie par la boutique). La boutique est prévenue.",
+          "confirm": "Approuver et mettre en ligne",
+          "placeholder": "Une note pour la boutique (facultatif)",
+          "done": "Produit approuvé"
+        },
+        "refuse": {
+          "label": "Refuser",
+          "title": "Refuser ce produit",
+          "text": "Il ne passe pas en ligne. La boutique lit votre raison, peut corriger sa fiche et la renvoyer.",
+          "confirm": "Refuser",
+          "placeholder": "Ce qu'il faut corriger, en clair",
+          "done": "Produit refusé"
+        },
+        "hide": {
+          "label": "Masquer",
+          "title": "Masquer le commentaire",
+          "text": "Les lecteurs ne le voient plus ; il peut être rétabli. L'auteur est prévenu, les signalements ouverts sont clos.",
+          "confirm": "Masquer",
+          "placeholder": "Ce que le commentaire montre, en faits",
+          "done": "Commentaire masqué"
+        },
+        "restore": {
+          "label": "Rétablir",
+          "title": "Rétablir le commentaire",
+          "text": "Il redevient visible. L'auteur est prévenu.",
+          "confirm": "Rétablir",
+          "placeholder": "Pourquoi il revient (facultatif)",
+          "done": "Commentaire rétabli"
+        },
+        "dismiss": {
+          "label": "Classer",
+          "title": "Classer les signalements",
+          "text": "Les signalements ouverts sont clos sans retirer le contenu ; un commentaire masqué par les signalements redevient visible. Les personnes qui ont signalé sont prévenues.",
+          "confirm": "Classer",
+          "placeholder": "Pourquoi rien n'est retiré (facultatif)",
+          "done": "Signalements classés"
+        },
+        "remove": {
+          "label": "Retirer",
+          "title": "Retirer le commentaire",
+          "text": "Il disparaît du fil (s'il a des réponses, un emplacement vide reste). L'auteur lit votre raison ; un modérateur peut le rétablir.",
+          "confirm": "Retirer le commentaire",
+          "placeholder": "Ce que le commentaire montre, en faits",
+          "done": "Commentaire retiré"
+        },
+        "takeDown": {
+          "label": "Retirer le produit",
+          "title": "Retirer le produit du Marché",
+          "text": "Le produit est retiré pour de bon (l'historique de la boutique le garde). La boutique lit votre raison ; les signalements ouverts sont clos.",
+          "confirm": "Retirer définitivement",
+          "placeholder": "Ce que la fiche ou les photos montrent, en faits",
+          "done": "Produit retiré"
+        }
+      },
+      "dialog": {
+        "irreversible": "Cette décision ne peut pas être annulée depuis ces pages.",
+        "ready": "Raisons prêtes : choisissez, puis modifiez",
+        "reasonRequired": "Raison écrite (obligatoire)",
+        "reasonOptional": "Raison écrite (facultative)",
+        "short": "Au moins {n} caractères.",
+        "whoReads": "L'auteur ou la boutique lit ces mots : des faits, jamais un mot sur la personne.",
+        "optionalNote": "Gardée avec la décision dans le journal.",
+        "keys": { "pick": "choisir une raison", "send": "envoyer" }
+      },
+      "ready": {
+        "approve": {
+          "complete": "Fiche complète : composition et contenance indiquées.",
+          "photos_match": "Les photos montrent le produit décrit.",
+          "label_visible": "L'étiquette du produit est lisible sur les photos."
+        },
+        "refuse": {
+          "missing_composition": "La composition ou la liste des ingrédients manque.",
+          "missing_volume": "La contenance ou le poids manque.",
+          "label_not_shown": "Aucune photo ne montre l'étiquette du produit.",
+          "health_claim": "La fiche promet un effet sur la santé que rien ne permet de vérifier.",
+          "forbidden": "Ce produit fait partie de ce que le Marché n'accepte pas."
+        },
+        "hide": {
+          "personal_info": "Le commentaire montre un numéro, une adresse ou un nom complet.",
+          "names_person": "Le commentaire nomme une personne et l'accuse : une réclamation avec preuves est le bon chemin.",
+          "offensive": "Le commentaire contient des propos insultants.",
+          "off_topic": "Le commentaire n'a pas de lien avec le produit."
+        },
+        "restore": {
+          "no_rule_broken": "Après relecture, le commentaire respecte les règles du Marché.",
+          "context": "Lu dans son échange, le commentaire décrit le produit, pas une personne."
+        },
+        "dismiss": {
+          "no_rule_broken": "Rien dans le contenu n'enfreint les règles du Marché.",
+          "experience": "Le commentaire décrit une expérience avec le produit sans nommer personne.",
+          "question": "C'est une question sur le produit : la boutique peut y répondre."
+        },
+        "remove": {
+          "personal_info": "Le commentaire montre un numéro, une adresse ou un nom complet.",
+          "names_person": "Le commentaire nomme une personne et l'accuse : une réclamation avec preuves est le bon chemin.",
+          "offensive": "Le commentaire contient des propos insultants.",
+          "spam": "Le même message publicitaire est répété sous plusieurs produits."
+        },
+        "takeDown": {
+          "forbidden": "Ce produit fait partie de ce que le Marché n'accepte pas.",
+          "photos_mismatch": "Les photos ne montrent pas le produit décrit.",
+          "photo_person": "Les photos montrent le visage ou le numéro d'une personne.",
+          "duplicate": "Le même produit est déjà en ligne dans cette boutique."
+        }
+      },
+      "done": {
+        "report": "{what} : {from} → {to} · {n, plural, =0 {aucun signalement clos} one {# signalement clos} other {# signalements clos}}",
+        "product": "« {name} » : {from} → {to}"
+      },
+      "keys": {
+        "title": "Raccourcis clavier",
+        "text": "Ils marchent quand aucun champ n'a le curseur.",
+        "list": "Dans la file",
+        "decide": "Décider (dossier ouvert)",
+        "window": "Dans la fenêtre de décision",
+        "nav": {
+          "next": "ligne suivante",
+          "prev": "ligne précédente",
+          "open": "ouvrir la ligne",
+          "back": "revenir à la file",
+          "filter": "filtrer la liste",
+          "refresh": "actualiser",
+          "help": "cette aide"
+        }
+      }
+    }
+  },
+  "ar": {
+    "modMarket": {
+      "parts": { "reports": "التبليغات", "products": "منتجات للتحقّق" },
+      "refresh": "تحديث",
+      "keysButton": "الاختصارات",
+      "close": "إغلاق",
+      "cancel": "إلغاء",
+      "retry": "إعادة المحاولة",
+      "loading": "جارٍ التحميل…",
+      "back": "القائمة",
+      "quote": "«{text}»",
+      "kind": {
+        "product": "منتج",
+        "comment": "تعليق",
+        "question": "سؤال",
+        "review": "منتج للتحقّق"
+      },
+      "status": {
+        "open": "مفتوح",
+        "actioned": "عولج",
+        "dismissed": "حُفظ",
+        "visible": "ظاهر",
+        "hidden": "مخفي",
+        "removed": "محذوف",
+        "draft": "مسودة",
+        "review": "قيد المراجعة",
+        "scheduled": "مبرمج",
+        "published": "منشور",
+        "paused": "متوقف مؤقتًا",
+        "refused": "مرفوض",
+        "active": "نشط",
+        "suspended": "معلّق",
+        "deleted": "محذوف"
+      },
+      "reasons": {
+        "accusation": "يتّهم شخصًا",
+        "offensive": "كلام مسيء",
+        "personal_info": "معلومات شخصية",
+        "scam_ad": "عرض يحتاج تحقّقًا",
+        "spam": "إشهار أو رسائل مزعجة",
+        "other": "أخرى"
+      },
+      "copy": {
+        "done": "نُسخ المعرّف",
+        "failed": "تعذّر النسخ: حدّد المعرّف يدويًا.",
+        "aria": "نسخ المعرّف {id}"
+      },
+      "errors": {
+        "own_content": "هذا محتواك: سيقرّر مشرف آخر.",
+        "not_visible": "هذا التعليق محذوف بالفعل.",
+        "not_restorable": "لا يُعاد إلا تعليق مخفي أو محذوف.",
+        "no_open_reports": "لم يبقَ تبليغ مفتوح: قرّر مشرف آخر بالفعل.",
+        "use_product_removal": "يُسحب المنتج عبر «سحب المنتج».",
+        "reason_required": "اكتب السبب: سيقرؤه صاحب المحتوى أو المتجر.",
+        "invalid_action": "هذا القرار لا ينطبق هنا.",
+        "invalid_target": "نوع محتوى غير معروف.",
+        "product_state_invalid": "هذا المنتج لم يعد ينتظر قرارًا (قُرّر أو سُحب).",
+        "product_not_found": "المنتج غير موجود.",
+        "store_not_found": "متجر بلا صفحة عامة.",
+        "denied": "مخصّص للمسؤولين.",
+        "network": "لا ردّ من الخادم. تحقّق من الاتصال.",
+        "generic": "لم يكتمل الطلب. أعد المحاولة."
+      },
+      "list": {
+        "aria": "قائمة تبليغات السوق",
+        "productsAria": "قائمة المنتجات للتحقّق",
+        "filter": "تصفية القائمة المحمّلة",
+        "filterAria": "تصفية القائمة المحمّلة (الاسم، المتجر، النص، السبب)",
+        "statusAria": "حالة التبليغات",
+        "status": { "open": "مفتوحة", "actioned": "عولجت", "dismissed": "حُفظت" },
+        "typeAria": "نوع المحتوى",
+        "type": { "all": "الكل", "product": "منتجات", "pcomment": "تعليقات" },
+        "more": "تحميل المزيد",
+        "loadError": "تعذّر تحميل البقية.",
+        "oldestFirst": "الأقدم أولًا",
+        "latestFirst": "آخر قرار أولًا",
+        "of": "{shown} معروضة من {total}",
+        "total": "{n, plural, =0 {لا منتج في الانتظار} one {منتج واحد في الانتظار} two {منتجان في الانتظار} few {# منتجات في الانتظار} many {# منتجًا في الانتظار} other {# منتج في الانتظار}}",
+        "empty": {
+          "open": {
+            "title": "لا تبليغ مفتوح",
+            "text": "تصل هنا المنتجات والتعليقات المُبلَّغ عنها في السوق، الأقدم أولًا."
+          },
+          "actioned": {
+            "title": "لا قرار حتى الآن",
+            "text": "تظهر هنا التبليغات التي تلاها قرار (إخفاء أو حذف)."
+          },
+          "dismissed": {
+            "title": "لا تبليغ محفوظ",
+            "text": "تظهر هنا التبليغات التي حُفظت دون إجراء."
+          },
+          "products": {
+            "title": "لا منتج للتحقّق",
+            "text": "تنتظر هنا منتجات الفئات الحسّاسة قبل نشرها."
+          },
+          "filtered": {
+            "title": "لا شيء يطابق",
+            "text": "التصفية تشمل القائمة المحمّلة فقط. امسحها أو حمّل المزيد."
+          }
+        }
+      },
+      "row": {
+        "reports": "{n, plural, =0 {لا تبليغ} one {تبليغ واحد} two {تبليغان} few {# تبليغات} many {# تبليغًا} other {# تبليغ}}",
+        "more": "+{n}",
+        "under": "تحت «{name}»",
+        "own": "محتواك",
+        "sensitive": "فئة حسّاسة",
+        "resent": "أُعيد إرساله بعد رفض",
+        "noPhoto": "بلا صورة"
+      },
+      "case": {
+        "commentOn": "تعليق تحت «{name}»",
+        "first": "أوّل تبليغ",
+        "last": "آخر تبليغ",
+        "decided": "القرار",
+        "product": "المنتج",
+        "toProduct": "عرض في السوق",
+        "toOwner": "حساب المتجر",
+        "toAuthor": "حساب الكاتب",
+        "own": "هذا محتواك: سيقرّر مشرف آخر.",
+        "body": { "comment": "التعليق المُبلَّغ عنه", "question": "السؤال المُبلَّغ عنه" },
+        "noBody": "النص لم يعد متاحًا.",
+        "statusNote": {
+          "hidden": "مخفي مؤقتًا: لا يراه القرّاء في انتظار قرار.",
+          "removed": "محذوف: لا يراه القرّاء."
+        },
+        "pick": {
+          "title": "اختر ملفًا",
+          "text": "انقر على سطر، أو J / K ثم Enter."
+        },
+        "clear": {
+          "title": "لا شيء ينتظر هنا",
+          "text": "قُرّر كل شيء. تصل الملفات الجديدة وحدها؛ اضغط «تحديث» للتأكّد."
+        },
+        "notInQueue": {
+          "title": "هذا المنتج لم يعد في القائمة",
+          "text": "قُرّر بالفعل، أو سحبه المتجر."
+        }
+      },
+      "product": {
+        "title": "المنتج كما يظهر في السوق",
+        "open": "فتح في السوق",
+        "gone": "«{name}» ({store}) لم يعد ظاهرًا في السوق: مسحوب أو متوقف أو المتجر غير مفتوح.",
+        "dt": "د.ت",
+        "priceAria": "{price} دينار",
+        "soldOut": "نفد",
+        "warranty": "{n, plural, one {ضمان شهر واحد} two {ضمان شهرين} few {ضمان # أشهر} many {ضمان # شهرًا} other {ضمان # شهر}}",
+        "ordersConfirmed": "{n, plural, =0 {لا طلب مؤكَّد} one {طلب مؤكَّد واحد} two {طلبان مؤكَّدان} few {# طلبات مؤكَّدة} many {# طلبًا مؤكَّدًا} other {# طلب مؤكَّد}}",
+        "buyers": "{n, plural, =0 {لا مشترٍ} one {مشترٍ واحد} two {مشتريان} few {# مشترين} many {# مشتريًا} other {# مشترٍ}}",
+        "ratings": "{n, plural, =0 {لا تقييم} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+        "published": "منشور منذ",
+        "comments": "{n, plural, =0 {لا تعليق} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}",
+        "orderable": "قابل للطلب",
+        "notOrderable": "غير قابل للطلب حاليًا"
+      },
+      "photos": {
+        "none": "بلا صورة",
+        "thumbsAria": "صور المنتج",
+        "n": "الصورة {n}",
+        "original": "أصل مسجَّل لدى {platform}:",
+        "seenOn": "شوهدت من قبل على {platform} في {date}:",
+        "seenOnUndated": "شوهدت من قبل على {platform}:",
+        "checkFlag": "رقم أو وجه ما زال ظاهرًا (فحص آلي)."
+      },
+      "store": {
+        "verified": "موثَّق",
+        "verifiedHere": "موثَّق على TrustLinkTN",
+        "notVerified": "التوثيق غير مذكور",
+        "products": "{n, plural, =0 {لا منتج} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+        "disputes": "{n, plural, =0 {لا نزاع علني} one {نزاع علني واحد} two {نزاعان علنيان} few {# نزاعات علنية} many {# نزاعًا علنيًا} other {# نزاع علني}}",
+        "reviews": "{n, plural, =0 {لا تقييم} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+        "elsewhere": "الصفحة الأصلية",
+        "record": "سجلّ الوقائع",
+        "since": "وُثّق في",
+        "status": "الحالة",
+        "states": {
+          "open": "مفتوح",
+          "paused": "متوقف مؤقتًا",
+          "in_preparation": "قيد التحضير",
+          "closed": "مغلق",
+          "other": "أخرى"
+        },
+        "page": "الصفحة العامة",
+        "noPage": "لا صفحة له بعد على TrustLinkTN"
+      },
+      "thread": {
+        "around": "النقاش حول التعليق",
+        "notPublic": "التعليق لم يعد يظهر في النقاش العام (مخفي أو محذوف).",
+        "flagged": "رسائل المتجر: دفع قبل التسليم",
+        "noneFlagged": "لا رسالة من المتجر تحت هذا المنتج تطلب الدفع قبل التسليم.",
+        "noAuthor": "كاتب مخفي",
+        "store": "متجر",
+        "question": "سؤال",
+        "reported": "مُبلَّغ عنه",
+        "placeholder": "رسالة محذوفة (الردود باقية).",
+        "payFirst": "يطلب الدفع قبل التسليم: يرى المشتري تنبيهًا، والرسالة باقية."
+      },
+      "reports": {
+        "title": "التبليغات",
+        "open": "{n, plural, one {مفتوح واحد} two {مفتوحان} few {# مفتوحة} many {# مفتوحًا} other {# مفتوح}}",
+        "source": { "user": "عضو", "ai": "فحص آلي" },
+        "decided": "قُرّر في",
+        "private": "لا يُكشف أبدًا من قدّم التبليغ، لا هنا ولا لصاحب المحتوى."
+      },
+      "author": {
+        "title": "الكاتب",
+        "owner": "حساب المتجر",
+        "open": "فتح الحساب",
+        "joined": "مسجَّل منذ",
+        "noPhone": "لا رقم هنا: يُعرض من صفحة الحساب، وكل عرض يُسجَّل.",
+        "none": "الحساب غير موجود."
+      },
+      "review": {
+        "release": "النشر مبرمج في",
+        "submitted": "أُرسل في",
+        "previous": "الرفض السابق:",
+        "sheet": "البطاقة كما كتبها المتجر",
+        "category": "الفئة",
+        "type": "النوع",
+        "condition": "الحالة",
+        "warranty": "الضمان",
+        "stock": "المخزون الكلي",
+        "photos": "الصور",
+        "noDescription": "لا وصف.",
+        "store": "المتجر",
+        "forbidden": "ممنوع دائمًا في السوق",
+        "forbiddenText": "تذكير: هذه المنتجات لا تُقبل أبدًا، مهما كانت الفئة."
+      },
+      "bar": {
+        "aria": "القرارات",
+        "own": "هذا محتواك: سيقرّر مشرف آخر.",
+        "nothing": "لا قرار مفتوح: التبليغات مغلقة.",
+        "move": "تنقّل",
+        "keys": "الاختصارات"
+      },
+      "decisions": {
+        "approve": {
+          "label": "موافقة",
+          "title": "الموافقة على هذا المنتج",
+          "text": "يُنشر الآن (أو في التاريخ الذي اختاره المتجر). يُعلَم المتجر.",
+          "confirm": "موافقة ونشر",
+          "placeholder": "ملاحظة للمتجر (اختياري)",
+          "done": "تمّت الموافقة على المنتج"
+        },
+        "refuse": {
+          "label": "رفض",
+          "title": "رفض هذا المنتج",
+          "text": "لا يُنشر. يقرأ المتجر سببك، ويمكنه تصحيح البطاقة وإعادة إرسالها.",
+          "confirm": "رفض",
+          "placeholder": "ما يجب تصحيحه، بوضوح",
+          "done": "رُفض المنتج"
+        },
+        "hide": {
+          "label": "إخفاء",
+          "title": "إخفاء التعليق",
+          "text": "لا يراه القرّاء بعد الآن، ويمكن إعادته. يُعلَم الكاتب وتُغلق التبليغات المفتوحة.",
+          "confirm": "إخفاء",
+          "placeholder": "ما يُظهره التعليق، وقائع فقط",
+          "done": "أُخفي التعليق"
+        },
+        "restore": {
+          "label": "إعادة",
+          "title": "إعادة التعليق",
+          "text": "يعود ظاهرًا. يُعلَم الكاتب.",
+          "confirm": "إعادة",
+          "placeholder": "لماذا يعود (اختياري)",
+          "done": "أُعيد التعليق"
+        },
+        "dismiss": {
+          "label": "حفظ",
+          "title": "حفظ التبليغات",
+          "text": "تُغلق التبليغات المفتوحة دون حذف المحتوى؛ والتعليق الذي أخفته التبليغات يعود ظاهرًا. يُعلَم من قدّم التبليغات.",
+          "confirm": "حفظ",
+          "placeholder": "لماذا لا يُحذف شيء (اختياري)",
+          "done": "حُفظت التبليغات"
+        },
+        "remove": {
+          "label": "حذف",
+          "title": "حذف التعليق",
+          "text": "يختفي من النقاش (إن كانت له ردود يبقى مكانه فارغًا). يقرأ الكاتب سببك، ويمكن لمشرف إعادته.",
+          "confirm": "حذف التعليق",
+          "placeholder": "ما يُظهره التعليق، وقائع فقط",
+          "done": "حُذف التعليق"
+        },
+        "takeDown": {
+          "label": "سحب المنتج",
+          "title": "سحب المنتج من السوق",
+          "text": "يُسحب المنتج نهائيًا (يبقى في سجلّ المتجر). يقرأ المتجر سببك، وتُغلق التبليغات المفتوحة.",
+          "confirm": "سحب نهائي",
+          "placeholder": "ما تُظهره البطاقة أو الصور، وقائع فقط",
+          "done": "سُحب المنتج"
+        }
+      },
+      "dialog": {
+        "irreversible": "لا يمكن التراجع عن هذا القرار من هذه الصفحات.",
+        "ready": "أسباب جاهزة: اختر ثم عدّل",
+        "reasonRequired": "السبب كتابةً (إلزامي)",
+        "reasonOptional": "السبب كتابةً (اختياري)",
+        "short": "{n} أحرف على الأقل.",
+        "whoReads": "يقرأ الكاتب أو المتجر هذه الكلمات: وقائع فقط، ولا كلمة عن الشخص.",
+        "optionalNote": "يُحفظ مع القرار في السجلّ.",
+        "keys": { "pick": "اختيار سبب", "send": "إرسال" }
+      },
+      "ready": {
+        "approve": {
+          "complete": "البطاقة كاملة: المكوّنات والسعة مذكورة.",
+          "photos_match": "الصور تُظهر المنتج الموصوف.",
+          "label_visible": "ملصق المنتج مقروء في الصور."
+        },
+        "refuse": {
+          "missing_composition": "المكوّنات أو قائمة العناصر غير مذكورة.",
+          "missing_volume": "السعة أو الوزن غير مذكور.",
+          "label_not_shown": "لا صورة تُظهر ملصق المنتج.",
+          "health_claim": "البطاقة تَعِد بأثر صحي لا شيء يسمح بالتحقّق منه.",
+          "forbidden": "هذا المنتج ممّا لا يقبله السوق."
+        },
+        "hide": {
+          "personal_info": "التعليق يُظهر رقمًا أو عنوانًا أو اسمًا كاملًا.",
+          "names_person": "التعليق يسمّي شخصًا ويتّهمه: الطريق الصحيح شكوى مع أدلة.",
+          "offensive": "التعليق يحتوي كلامًا مهينًا.",
+          "off_topic": "التعليق لا علاقة له بالمنتج."
+        },
+        "restore": {
+          "no_rule_broken": "بعد إعادة القراءة، التعليق يحترم قواعد السوق.",
+          "context": "مقروءًا في سياقه، التعليق يصف المنتج لا شخصًا."
+        },
+        "dismiss": {
+          "no_rule_broken": "لا شيء في المحتوى يخالف قواعد السوق.",
+          "experience": "التعليق يصف تجربة مع المنتج دون تسمية أحد.",
+          "question": "إنه سؤال عن المنتج: يمكن للمتجر أن يجيب عنه."
+        },
+        "remove": {
+          "personal_info": "التعليق يُظهر رقمًا أو عنوانًا أو اسمًا كاملًا.",
+          "names_person": "التعليق يسمّي شخصًا ويتّهمه: الطريق الصحيح شكوى مع أدلة.",
+          "offensive": "التعليق يحتوي كلامًا مهينًا.",
+          "spam": "الرسالة الإشهارية نفسها مكرّرة تحت عدّة منتجات."
+        },
+        "takeDown": {
+          "forbidden": "هذا المنتج ممّا لا يقبله السوق.",
+          "photos_mismatch": "الصور لا تُظهر المنتج الموصوف.",
+          "photo_person": "الصور تُظهر وجه شخص أو رقمه.",
+          "duplicate": "المنتج نفسه منشور من قبل في هذا المتجر."
+        }
+      },
+      "done": {
+        "report": "{what}: {from} ← {to} · {n, plural, =0 {لم يُغلق أي تبليغ} one {أُغلق تبليغ واحد} two {أُغلق تبليغان} few {أُغلقت # تبليغات} many {أُغلق # تبليغًا} other {أُغلق # تبليغ}}",
+        "product": "«{name}»: {from} ← {to}"
+      },
+      "keys": {
+        "title": "اختصارات لوحة المفاتيح",
+        "text": "تعمل عندما لا يكون المؤشّر في أي حقل.",
+        "list": "في القائمة",
+        "decide": "القرار (ملف مفتوح)",
+        "window": "في نافذة القرار",
+        "nav": {
+          "next": "السطر التالي",
+          "prev": "السطر السابق",
+          "open": "فتح السطر",
+          "back": "العودة إلى القائمة",
+          "filter": "تصفية القائمة",
+          "refresh": "تحديث",
+          "help": "هذه المساعدة"
+        }
+      }
+    }
+  },
+  "en": {
+    "modMarket": {
+      "parts": { "reports": "Reports", "products": "Products to check" },
+      "refresh": "Refresh",
+      "keysButton": "Shortcuts",
+      "close": "Close",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "loading": "Loading…",
+      "back": "The queue",
+      "quote": "“{text}”",
+      "kind": {
+        "product": "Product",
+        "comment": "Comment",
+        "question": "Question",
+        "review": "Product to check"
+      },
+      "status": {
+        "open": "Open",
+        "actioned": "Acted on",
+        "dismissed": "Dismissed",
+        "visible": "Visible",
+        "hidden": "Hidden",
+        "removed": "Removed",
+        "draft": "Draft",
+        "review": "In review",
+        "scheduled": "Scheduled",
+        "published": "Online",
+        "paused": "Paused",
+        "refused": "Refused",
+        "active": "Active",
+        "suspended": "Suspended",
+        "deleted": "Deleted"
+      },
+      "reasons": {
+        "accusation": "Accuses someone",
+        "offensive": "Offensive words",
+        "personal_info": "Personal information",
+        "scam_ad": "Offer to check",
+        "spam": "Advertising or spam",
+        "other": "Other"
+      },
+      "copy": {
+        "done": "ID copied",
+        "failed": "Could not copy: select the ID by hand.",
+        "aria": "Copy ID {id}"
+      },
+      "errors": {
+        "own_content": "This is your own content: another moderator will decide.",
+        "not_visible": "This comment is already removed.",
+        "not_restorable": "Only a hidden or removed comment can be restored.",
+        "no_open_reports": "No open report left: another moderator already decided.",
+        "use_product_removal": "A product is taken down with “Take the product down”.",
+        "reason_required": "Write the reason: the author or the store will read it.",
+        "invalid_action": "This decision does not apply here.",
+        "invalid_target": "Unknown kind of content.",
+        "product_state_invalid": "This product no longer waits for a decision (already decided or removed).",
+        "product_not_found": "Product not found.",
+        "store_not_found": "Store without a public page.",
+        "denied": "Admins only.",
+        "network": "No answer from the server. Check the connection.",
+        "generic": "The request did not go through. Try again."
+      },
+      "list": {
+        "aria": "Marché report queue",
+        "productsAria": "Products to check",
+        "filter": "Filter the loaded list",
+        "filterAria": "Filter the loaded list (name, store, text, reason)",
+        "statusAria": "Report state",
+        "status": { "open": "Open", "actioned": "Acted on", "dismissed": "Dismissed" },
+        "typeAria": "Kind of content",
+        "type": { "all": "All", "product": "Products", "pcomment": "Comments" },
+        "more": "Load more",
+        "loadError": "The rest could not be loaded.",
+        "oldestFirst": "Oldest first",
+        "latestFirst": "Latest decision first",
+        "of": "{shown} shown of {total}",
+        "total": "{n, plural, =0 {No product waiting} one {# product waiting} other {# products waiting}}",
+        "empty": {
+          "open": {
+            "title": "No open report",
+            "text": "Reported products and comments of the Marché arrive here, oldest first."
+          },
+          "actioned": {
+            "title": "No decision yet",
+            "text": "Reports followed by a decision (hidden, removed) show here."
+          },
+          "dismissed": {
+            "title": "No dismissed report",
+            "text": "Reports dismissed without action show here."
+          },
+          "products": {
+            "title": "No product to check",
+            "text": "Products of sensitive categories wait here before going online."
+          },
+          "filtered": {
+            "title": "Nothing matches",
+            "text": "The filter only covers the loaded list. Clear it or load more."
+          }
+        }
+      },
+      "row": {
+        "reports": "{n, plural, one {# report} other {# reports}}",
+        "more": "+{n}",
+        "under": "under “{name}”",
+        "own": "your content",
+        "sensitive": "sensitive category",
+        "resent": "sent again after a refusal",
+        "noPhoto": "no photo"
+      },
+      "case": {
+        "commentOn": "Comment under “{name}”",
+        "first": "First report",
+        "last": "Last report",
+        "decided": "Decision",
+        "product": "Product",
+        "toProduct": "See on the Marché",
+        "toOwner": "Store's account",
+        "toAuthor": "Author's account",
+        "own": "This is your own content: another moderator will decide.",
+        "body": { "comment": "The reported comment", "question": "The reported question" },
+        "noBody": "The text is no longer available.",
+        "statusNote": {
+          "hidden": "Hidden for now: readers no longer see it while a decision waits.",
+          "removed": "Removed: readers no longer see it."
+        },
+        "pick": {
+          "title": "Pick a case",
+          "text": "Click a row, or J / K then Enter."
+        },
+        "clear": {
+          "title": "Nothing waits here",
+          "text": "Everything is decided. New ones arrive by themselves; Refresh to check."
+        },
+        "notInQueue": {
+          "title": "This product is no longer in the queue",
+          "text": "It was already decided, or the store removed it."
+        }
+      },
+      "product": {
+        "title": "The product, as on the Marché",
+        "open": "Open on the Marché",
+        "gone": "“{name}” ({store}) is no longer shown on the Marché: removed, paused, or the store is not open.",
+        "dt": "TND",
+        "priceAria": "{price} dinars",
+        "soldOut": "Sold out",
+        "warranty": "{n, plural, one {# month warranty} other {# months warranty}}",
+        "ordersConfirmed": "{n, plural, =0 {no confirmed order} one {# confirmed order} other {# confirmed orders}}",
+        "buyers": "{n, plural, =0 {no buyer} one {# buyer} other {# buyers}}",
+        "ratings": "{n, plural, =0 {no rating} one {# rating} other {# ratings}}",
+        "published": "Online since",
+        "comments": "{n, plural, =0 {no comment} one {# comment} other {# comments}}",
+        "orderable": "can be ordered",
+        "notOrderable": "cannot be ordered for now"
+      },
+      "photos": {
+        "none": "no photo",
+        "thumbsAria": "Product photos",
+        "n": "Photo {n}",
+        "original": "registered original of {platform}:",
+        "seenOn": "already seen on {platform} on {date}:",
+        "seenOnUndated": "already seen on {platform}:",
+        "checkFlag": "a number or a face is still visible (automatic check)."
+      },
+      "store": {
+        "verified": "Verified",
+        "verifiedHere": "Verified on TrustLinkTN",
+        "notVerified": "Verification not stated",
+        "products": "{n, plural, =0 {no product} one {# product} other {# products}}",
+        "disputes": "{n, plural, =0 {no public dispute} one {# public dispute} other {# public disputes}}",
+        "reviews": "{n, plural, =0 {no review} one {# review} other {# reviews}}",
+        "elsewhere": "Original page",
+        "record": "Facts record",
+        "since": "Verified on",
+        "status": "State",
+        "states": {
+          "open": "Open",
+          "paused": "Paused",
+          "in_preparation": "Being prepared",
+          "closed": "Closed",
+          "other": "Other"
+        },
+        "page": "Public page",
+        "noPage": "no page on TrustLinkTN yet"
+      },
+      "thread": {
+        "around": "The exchange around the comment",
+        "notPublic": "The comment no longer shows in the public thread (hidden or removed).",
+        "flagged": "Store messages: payment before delivery",
+        "noneFlagged": "No store message under this product asks to be paid before delivery.",
+        "noAuthor": "Author hidden",
+        "store": "store",
+        "question": "question",
+        "reported": "reported",
+        "placeholder": "Message removed (the replies stay).",
+        "payFirst": "Asks to be paid before delivery: the buyer sees a warning, the message stays."
+      },
+      "reports": {
+        "title": "Reports",
+        "open": "{n, plural, one {# open} other {# open}}",
+        "source": { "user": "member", "ai": "automatic check" },
+        "decided": "Decided on",
+        "private": "Who reported is never shown, here or to the author."
+      },
+      "author": {
+        "title": "The author",
+        "owner": "The store's account",
+        "open": "Open the account",
+        "joined": "Joined on",
+        "noPhone": "No number here: it is shown from the account page, and every display is logged.",
+        "none": "Account not found."
+      },
+      "review": {
+        "release": "Going online on",
+        "submitted": "Sent on",
+        "previous": "Earlier refusal:",
+        "sheet": "The sheet, as the store wrote it",
+        "category": "Category",
+        "type": "Type",
+        "condition": "Condition",
+        "warranty": "Warranty",
+        "stock": "Total stock",
+        "photos": "Photos",
+        "noDescription": "No description.",
+        "store": "The store",
+        "forbidden": "Never on the Marché",
+        "forbiddenText": "Reminder: these products are never accepted, whatever the category."
+      },
+      "bar": {
+        "aria": "Decisions",
+        "own": "Your own content: another moderator will decide.",
+        "nothing": "No decision open: the reports are closed.",
+        "move": "browse",
+        "keys": "shortcuts"
+      },
+      "decisions": {
+        "approve": {
+          "label": "Approve",
+          "title": "Approve this product",
+          "text": "It goes online (or on the day the store chose). The store is told.",
+          "confirm": "Approve and publish",
+          "placeholder": "A note for the store (optional)",
+          "done": "Product approved"
+        },
+        "refuse": {
+          "label": "Refuse",
+          "title": "Refuse this product",
+          "text": "It does not go online. The store reads your reason, can fix its sheet and send it again.",
+          "confirm": "Refuse",
+          "placeholder": "What to fix, plainly",
+          "done": "Product refused"
+        },
+        "hide": {
+          "label": "Hide",
+          "title": "Hide the comment",
+          "text": "Readers no longer see it; it can be restored. The author is told, the open reports are closed.",
+          "confirm": "Hide",
+          "placeholder": "What the comment shows, as facts",
+          "done": "Comment hidden"
+        },
+        "restore": {
+          "label": "Restore",
+          "title": "Restore the comment",
+          "text": "It is visible again. The author is told.",
+          "confirm": "Restore",
+          "placeholder": "Why it comes back (optional)",
+          "done": "Comment restored"
+        },
+        "dismiss": {
+          "label": "Dismiss",
+          "title": "Dismiss the reports",
+          "text": "The open reports are closed without removing the content; a comment hidden by reports is visible again. The people who reported are told.",
+          "confirm": "Dismiss",
+          "placeholder": "Why nothing is removed (optional)",
+          "done": "Reports dismissed"
+        },
+        "remove": {
+          "label": "Remove",
+          "title": "Remove the comment",
+          "text": "It leaves the thread (if it has replies, an empty spot stays). The author reads your reason; a moderator can restore it.",
+          "confirm": "Remove the comment",
+          "placeholder": "What the comment shows, as facts",
+          "done": "Comment removed"
+        },
+        "takeDown": {
+          "label": "Take the product down",
+          "title": "Take the product off the Marché",
+          "text": "The product is removed for good (the store's history keeps it). The store reads your reason; the open reports are closed.",
+          "confirm": "Remove for good",
+          "placeholder": "What the sheet or the photos show, as facts",
+          "done": "Product removed"
+        }
+      },
+      "dialog": {
+        "irreversible": "This decision cannot be undone from these pages.",
+        "ready": "Ready reasons: pick one, then edit",
+        "reasonRequired": "Written reason (required)",
+        "reasonOptional": "Written reason (optional)",
+        "short": "At least {n} characters.",
+        "whoReads": "The author or the store reads these words: facts, never a word about the person.",
+        "optionalNote": "Kept with the decision in the log.",
+        "keys": { "pick": "pick a reason", "send": "send" }
+      },
+      "ready": {
+        "approve": {
+          "complete": "Complete sheet: composition and volume are given.",
+          "photos_match": "The photos show the product described.",
+          "label_visible": "The product's label can be read on the photos."
+        },
+        "refuse": {
+          "missing_composition": "The composition or the list of ingredients is missing.",
+          "missing_volume": "The volume or the weight is missing.",
+          "label_not_shown": "No photo shows the product's label.",
+          "health_claim": "The sheet promises a health effect nothing allows to check.",
+          "forbidden": "This product is among what the Marché does not accept."
+        },
+        "hide": {
+          "personal_info": "The comment shows a number, an address or a full name.",
+          "names_person": "The comment names a person and accuses them: a claim with evidence is the right way.",
+          "offensive": "The comment holds insulting words.",
+          "off_topic": "The comment has nothing to do with the product."
+        },
+        "restore": {
+          "no_rule_broken": "Read again, the comment follows the Marché's rules.",
+          "context": "Read in its exchange, the comment describes the product, not a person."
+        },
+        "dismiss": {
+          "no_rule_broken": "Nothing in the content breaks the Marché's rules.",
+          "experience": "The comment describes an experience with the product without naming anyone.",
+          "question": "It is a question about the product: the store can answer it."
+        },
+        "remove": {
+          "personal_info": "The comment shows a number, an address or a full name.",
+          "names_person": "The comment names a person and accuses them: a claim with evidence is the right way.",
+          "offensive": "The comment holds insulting words.",
+          "spam": "The same advertising message is repeated under several products."
+        },
+        "takeDown": {
+          "forbidden": "This product is among what the Marché does not accept.",
+          "photos_mismatch": "The photos do not show the product described.",
+          "photo_person": "The photos show a person's face or number.",
+          "duplicate": "The same product is already online in this store."
+        }
+      },
+      "done": {
+        "report": "{what}: {from} → {to} · {n, plural, =0 {no report closed} one {# report closed} other {# reports closed}}",
+        "product": "“{name}”: {from} → {to}"
+      },
+      "keys": {
+        "title": "Keyboard shortcuts",
+        "text": "They work when no field has the cursor.",
+        "list": "In the queue",
+        "decide": "Decide (case open)",
+        "window": "In the decision window",
+        "nav": {
+          "next": "next row",
+          "prev": "previous row",
+          "open": "open the row",
+          "back": "back to the queue",
+          "filter": "filter the list",
+          "refresh": "refresh",
+          "help": "this help"
+        }
+      }
+    }
+  }
+}

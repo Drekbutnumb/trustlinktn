@@ -145,13 +145,23 @@ async def store_of_owner(
     return PageStore(profile, details, period.verification_kind, period.user_id)
 
 
+async def cluster_and_profile_ids(
+    session: AsyncSession, profile: Profile
+) -> tuple[uuid.UUID | None, list[uuid.UUID]]:
+    """The cluster of the store in the identity graph (None without one) and the profiles linked
+    to it there (a renamed store, the same account under its other handles), the store's first:
+    what the lookup reads facts over. Two queries; read once per answer and handed on."""
+    cluster_id = await cluster_of(session, profile)
+    if cluster_id is None:
+        return None, [profile.id]
+    ids = list(dict.fromkeys([profile.id, *await cluster_profile_ids(session, cluster_id)]))
+    return cluster_id, ids
+
+
 async def profile_ids_of(session: AsyncSession, profile: Profile) -> list[uuid.UUID]:
     """The store's profile and the ones linked to it in the identity graph (a renamed store, the
     same account under its other handles): what the lookup reads facts over."""
-    cluster_id = await cluster_of(session, profile)
-    if cluster_id is None:
-        return [profile.id]
-    return list(dict.fromkeys([profile.id, *await cluster_profile_ids(session, cluster_id)]))
+    return (await cluster_and_profile_ids(session, profile))[1]
 
 
 async def cluster_of(session: AsyncSession, profile: Profile) -> uuid.UUID | None:

@@ -10,10 +10,15 @@ dashboard. The store can neither edit nor hide any of it, and nothing here is th
 - "finished" means delivered and the buyer said she received it (or the timer counted it);
 - "comme sur la photo" counts the answers that are shown (both sides answered, or the 7-day timer):
   an answer is never public before the other side's.
+
+What the record is read over (the store's cluster, the profiles linked to it, its identifiers) is
+resolved once (`store_keys`) and handed to every part; a caller that already has the keys (the
+store page, Réputation) passes them in, so nothing is looked up twice.
 """
 
 import hashlib
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from statistics import median
 
@@ -45,15 +50,32 @@ from app.services.public_disputes import PublicDisputes, answered_sql, listed_sq
 from app.services.reviews.shape import mark_sql
 from app.services.settings import get_setting
 from app.services.store_page.common import (
-    cluster_of,
+    cluster_and_profile_ids,
     first_verified_at,
-    profile_ids_of,
     tunis_month,
 )
 
 # Alphabet of the record number: no 0/O/1/I (read aloud, copied by hand).
 _ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 MEDIAN_ROWS = 5000  # the orders the delivery median reads, newest first
+
+
+@dataclass(frozen=True)
+class StoreKeys:
+    """What a store's facts are read over: its profile, its cluster in the identity graph (None
+    without one), the profiles linked to it (the store's first) and its identifiers (its earlier
+    names' too: a renamed store keeps its disputes)."""
+
+    profile: Profile
+    cluster_id: uuid.UUID | None
+    profile_ids: list[uuid.UUID]
+    identifiers: list[uuid.UUID]
+
+
+async def store_keys(session: AsyncSession, profile: Profile) -> StoreKeys:
+    cluster_id, ids = await cluster_and_profile_ids(session, profile)
+    identifiers = await PublicDisputes(session, get_crypto()).store_identifiers(profile)
+    return StoreKeys(profile, cluster_id, ids, identifiers)
 
 
 def record_number(profile_id: uuid.UUID) -> str:
@@ -85,6 +107,9 @@ def month_keys(today: date, months: int) -> list[str]:
 
 
 async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> PageRecordOrdersOut:
+    """The finished orders, in all and month by month (the month the buyer received the parcel,
+    Tunis time): one read, counted by month, the total being the sum of every month (a finished
+    order always has its month)."""
     months = int(await get_setting(session, "store_facts_months"))
     keys = month_keys(datetime.now(TUNIS).date(), months)
     month = tunis_month(Order.buyer_received_at)
@@ -92,16 +117,13 @@ async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> 
         (
             await session.execute(
                 select(month, func.count())
-                .where(Order.store_profile_id.in_(profile_ids), finished_sql(), month >= keys[0])
+                .where(Order.store_profile_id.in_(profile_ids), finished_sql())
                 .group_by(month)
             )
         ).all()
     )
-    total = await session.scalar(
-        select(func.count()).where(Order.store_profile_id.in_(profile_ids), finished_sql())
-    )
     return PageRecordOrdersOut(
-        finished_total=total or 0,
+        finished_total=sum(per_month.values()),
         by_month=[OrdersMonthOut(month=k, n=per_month.get(k, 0)) for k in keys],
     )
 
@@ -134,23 +156,26 @@ async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) ->
     published = (StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
     rows = (
         await session.execute(
-            select(mark, func.count(), func.sum(mean)).where(*published).group_by(mark)
+            select(
+                mark,
+                func.count(),
+                func.sum(mean),
+                func.count().filter(StoreRating.as_described.is_(True)),
+                func.count().filter(StoreRating.as_described.is_not(None)),
+            )
+            .where(*published)
+            .group_by(mark)
         )
     ).all()
     spread = {str(i): 0 for i in range(1, 6)}
     count, total = 0, 0.0
-    for m, n, s in rows:
+    described = [0, 0]  # "comme annoncé": yes, answered (every mark's together)
+    for m, n, s, yes, answered in rows:
         spread[str(int(m))] = n
         count += n
         total += float(s)
-    described = (
-        await session.execute(
-            select(
-                func.count().filter(StoreRating.as_described.is_(True)),
-                func.count().filter(StoreRating.as_described.is_not(None)),
-            ).where(*published)
-        )
-    ).one()
+        described[0] += yes
+        described[1] += answered
     return RecordRatingsOut(
         average=round(total / count, 1) if count else None,
         count=count,
@@ -159,11 +184,9 @@ async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) ->
     )
 
 
-async def disputes_record(session: AsyncSession, profile: Profile) -> RecordDisputesOut:
-    """Public disputes about the store (also under its earlier names), counted by what they say:
-    the same rule as the public feed (`listed_sql`)."""
-    disputes = PublicDisputes(session, get_crypto())
-    idents = await disputes.store_identifiers(profile)
+async def disputes_record(session: AsyncSession, identifiers: list[uuid.UUID]) -> RecordDisputesOut:
+    """Public disputes about the store (its identifiers: also under its earlier names), counted by
+    what they say: the same rule as the public feed (`listed_sql`)."""
     row = (
         await session.execute(
             select(
@@ -173,7 +196,7 @@ async def disputes_record(session: AsyncSession, profile: Profile) -> RecordDisp
             ).where(
                 listed_sql(),
                 Claim.direction == "buyer_to_seller",
-                Claim.target_identifier_id.in_(idents),
+                Claim.target_identifier_id.in_(identifiers),
             )
         )
     ).one()
@@ -211,8 +234,8 @@ async def last_active(
     session: AsyncSession, profile_id: uuid.UUID, profile_ids: list[uuid.UUID]
 ) -> datetime | None:
     """The latest thing the store did: a message to a buyer, a post, an order moved, a product put
-    online."""
-    messages = await session.scalar(
+    online. One statement: each latest date is a subquery of it."""
+    messages = (
         select(func.max(ConversationMessage.created_at))
         .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
         .where(
@@ -221,37 +244,40 @@ async def last_active(
             ConversationMessage.removed_at.is_(None),
         )
     )
-    posts = await session.scalar(
-        select(func.max(Post.created_at)).where(
-            Post.store_profile_id.in_(profile_ids), Post.status == "visible"
-        )
+    posts = select(func.max(Post.created_at)).where(
+        Post.store_profile_id.in_(profile_ids), Post.status == "visible"
     )
-    moved = (
+    orders = Order.store_profile_id.in_(profile_ids)
+    moved = [
+        select(func.max(column)).where(orders)
+        for column in (Order.confirmed_at, Order.shipped_at, Order.delivered_at)
+    ]
+    products = select(func.max(Product.published_at)).where(
+        Product.profile_id.in_(profile_ids), Product.removed_at.is_(None)
+    )
+    row = (
         await session.execute(
-            select(
-                func.max(Order.confirmed_at),
-                func.max(Order.shipped_at),
-                func.max(Order.delivered_at),
-            ).where(Order.store_profile_id.in_(profile_ids))
+            select(*(q.scalar_subquery() for q in (messages, posts, *moved, products)))
         )
     ).one()
-    products = await session.scalar(
-        select(func.max(Product.published_at)).where(
-            Product.profile_id.in_(profile_ids), Product.removed_at.is_(None)
-        )
-    )
-    seen = [t for t in (messages, posts, *moved, products) if t is not None]
+    seen = [t for t in row if t is not None]
     return max(seen) if seen else None
 
 
-async def facts(session: AsyncSession, profile_id: uuid.UUID, *, redis=None) -> FactsRecordOut:
+async def facts(
+    session: AsyncSession, profile_id: uuid.UUID, *, redis=None, keys: StoreKeys | None = None
+) -> FactsRecordOut:
     """The store's facts record. `404 store_not_found` for a profile that is not a store of ours.
-    Never the trust score, nothing the store can write."""
-    profile = await session.get(Profile, profile_id)
-    if profile is None:
-        raise NotFoundError("store not found", code="store_not_found")
-    ids = await profile_ids_of(session, profile)
-    cluster_id = await cluster_of(session, profile)
+    Never the trust score, nothing the store can write. `keys`: the store's keys when the caller
+    already read them (`store_keys` of this profile)."""
+    if keys is None:
+        profile = await session.get(Profile, profile_id)
+        if profile is None:
+            raise NotFoundError("store not found", code="store_not_found")
+        keys = await store_keys(session, profile)
+    elif keys.profile.id != profile_id:
+        raise ValueError("the keys are another store's")
+    ids, cluster_id = keys.profile_ids, keys.cluster_id
 
     evidence_state = "no_reports"
     elsewhere = 0
@@ -272,6 +298,6 @@ async def facts(session: AsyncSession, profile_id: uuid.UUID, *, redis=None) -> 
         last_active_at=await last_active(session, profile_id, ids),
         delivery_days_median=await delivery_days(session, ids),
         photos_elsewhere=elsewhere,
-        disputes=await disputes_record(session, profile),
+        disputes=await disputes_record(session, keys.identifiers),
         since=await first_verified_at(session, ids),
     )

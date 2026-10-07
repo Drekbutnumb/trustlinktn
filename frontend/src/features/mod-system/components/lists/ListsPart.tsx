@@ -1,0 +1,314 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useMemo, useRef, useState } from "react";
+
+import { Button, EmptyState, Icon, Kbd, Mono, toast } from "@/components/ui";
+import { refreshModCounts } from "@/features/shell";
+
+import {
+  listClaimTypes,
+  listEvidenceKinds,
+  listOutcomes,
+  saveClaimType,
+  saveEvidenceKind,
+  saveOutcome,
+  type ClaimType,
+  type EvidenceKind,
+  type Outcome,
+} from "../../api";
+import {
+  ADDABLE_LISTS,
+  kindsUsage,
+  listOf,
+  LISTS,
+  matchesQuery,
+  stepId,
+  type ListId,
+} from "../../data";
+import { ErrorLine, FilterChip, ListSkeleton, useErrorText } from "../common";
+import { useKeys, useLoad, useQueryState } from "../hooks";
+import { KBD_ON_RED, ListRow, PickHint, SearchField, ShortcutBar, SplitView } from "../layout";
+import { ClaimTypeEditor } from "./ClaimTypeEditor";
+import { EvidenceKindEditor } from "./EvidenceKindEditor";
+import { OutcomeEditor } from "./OutcomeEditor";
+import { ActiveChip, useAppLabel } from "./parts";
+
+type Row = { code: string; description: string; active: boolean };
+const STATUS = ["all", "active", "inactive"] as const;
+type Status = (typeof STATUS)[number];
+const NEW = "new";
+
+/**
+ * Listes: the lookup lists the platform reads instead of hard-coded words — claim types, claim
+ * outcomes, evidence kinds. Each row editable (and addable where the API allows), "active" on or
+ * off with A, a new row with N; the opened row is `?list=&id=`.
+ */
+export function ListsPart() {
+  const t = useTranslations("modSystem.lists");
+  const errorText = useErrorText();
+  const q = useQueryState();
+  const list = listOf(q.get("list"));
+  const openId = q.get("id");
+  const types = useLoad(listClaimTypes, "types");
+  const outcomes = useLoad(listOutcomes, "outcomes");
+  const kinds = useLoad(listEvidenceKinds, "kinds");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<Status>("all");
+  const [cursor, setCursor] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const typeLabel = useAppLabel("claimTypes");
+  const kindLabel = useAppLabel("evidenceKinds");
+  const outcomeLabel = useAppLabel("outcomes");
+
+  const loads = { claim_types: types, outcomes, evidence_kinds: kinds } as const;
+  const current = loads[list];
+  const rows: readonly Row[] = (current.data ?? []) as readonly Row[];
+  const labelOf = (code: string) =>
+    list === "claim_types"
+      ? typeLabel(code)
+      : list === "outcomes"
+        ? outcomeLabel(code)
+        : kindLabel(code);
+  const usage = useMemo(() => kindsUsage(types.data ?? []), [types.data]);
+  const shown = rows
+    .filter((r) => status === "all" || (status === "active") === r.active)
+    .filter(
+      (r) =>
+        !search ||
+        matchesQuery(r.code, search) ||
+        r.description.toLowerCase().includes(search.toLowerCase()) ||
+        (labelOf(r.code) ?? "").toLowerCase().includes(search.toLowerCase()),
+    );
+  const ids = shown.map((r) => r.code);
+  const addable = ADDABLE_LISTS.includes(list);
+  const open = (id: string | null) => {
+    setCursor(id);
+    q.set({ id });
+  };
+  const toTools = () => q.set({ part: "tools", id: null, list: null });
+
+  const replace = <T extends Row>(
+    load: { setData: (u: (p: T[] | null) => T[]) => void },
+    saved: T,
+  ) =>
+    load.setData((prev) => {
+      const all = prev ?? [];
+      return all.some((r) => r.code === saved.code)
+        ? all.map((r) => (r.code === saved.code ? saved : r))
+        : [...all, saved].sort((a, b) => a.code.localeCompare(b.code));
+    });
+
+  const toggleActive = async () => {
+    const row = rows.find((r) => r.code === openId);
+    if (!row) return;
+    const active = !row.active;
+    try {
+      if (list === "claim_types") replace(types, await saveClaimType(row.code, { active }));
+      else if (list === "outcomes") replace(outcomes, await saveOutcome(row.code, { active }));
+      else replace(kinds, await saveEvidenceKind(row.code, { active }));
+      toast.success(
+        active ? t("nowActive", { code: row.code }) : t("nowInactive", { code: row.code }),
+      );
+      refreshModCounts();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+
+  useKeys({
+    j: () => setCursor((c) => stepId(ids, c ?? openId, 1)),
+    k: () => setCursor((c) => stepId(ids, c ?? openId, -1)),
+    Enter: () => (cursor ? open(cursor) : undefined),
+    "/": () => searchRef.current?.focus(),
+    n: addable ? () => open(NEW) : undefined,
+    a: openId && openId !== NEW ? () => void toggleActive() : undefined,
+  });
+
+  const counts = (id: ListId) => loads[id].data?.length ?? null;
+  const detail = (() => {
+    if (!openId) return <PickHint text={t("pick")} />;
+    if (list === "claim_types") {
+      const type =
+        openId === NEW ? null : (types.data?.find((r) => r.code === openId) ?? undefined);
+      if (type === undefined) return <PickHint text={t("pick")} />;
+      return (
+        <ClaimTypeEditor
+          key={type ? `${type.code}:${JSON.stringify(type)}` : NEW}
+          type={type}
+          kinds={kinds.data ?? []}
+          codes={(types.data ?? []).map((r) => r.code)}
+          onSaved={(saved: ClaimType) => {
+            replace(types, saved);
+            open(saved.code);
+          }}
+          onWeightChanged={toTools}
+        />
+      );
+    }
+    if (list === "outcomes") {
+      const outcome = outcomes.data?.find((r) => r.code === openId);
+      if (!outcome) return <PickHint text={t("pick")} />;
+      return (
+        <OutcomeEditor
+          key={`${outcome.code}:${JSON.stringify(outcome)}`}
+          outcome={outcome}
+          onSaved={(saved: Outcome) => replace(outcomes, saved)}
+          onWeightChanged={toTools}
+        />
+      );
+    }
+    const kind = openId === NEW ? null : (kinds.data?.find((r) => r.code === openId) ?? undefined);
+    if (kind === undefined) return <PickHint text={t("pick")} />;
+    return (
+      <EvidenceKindEditor
+        key={kind ? `${kind.code}:${JSON.stringify(kind)}` : NEW}
+        kind={kind}
+        codes={(kinds.data ?? []).map((r) => r.code)}
+        usedBy={kind ? (usage[kind.code] ?? []) : []}
+        onSaved={(saved: EvidenceKind) => {
+          replace(kinds, saved);
+          open(saved.code);
+        }}
+        onOpenType={(code) => q.set({ list: "claim_types", id: code })}
+      />
+    );
+  })();
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="system-lists">
+      <div className="flex flex-wrap items-center gap-2">
+        {LISTS.map((l) => (
+          <FilterChip
+            key={l}
+            active={list === l}
+            onClick={() => {
+              setCursor(null);
+              q.set({ list: l, id: null });
+            }}
+            count={counts(l)}
+            testId={`lists-${l}`}
+          >
+            {t(`${l}.title`)}
+          </FilterChip>
+        ))}
+        <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+        {STATUS.map((s) => (
+          <FilterChip
+            key={s}
+            active={status === s}
+            onClick={() => setStatus(s)}
+            count={
+              s === "all" ? rows.length : rows.filter((r) => (s === "active") === r.active).length
+            }
+          >
+            {t(`status.${s}`)}
+          </FilterChip>
+        ))}
+        <span className="flex-1" />
+        {addable ? (
+          <Button size="sm" onClick={() => open(NEW)} data-testid="lists-new">
+            <Icon name="plus" size={14} />
+            {list === "claim_types" ? t("newType") : t("newKind")}
+            <Kbd className={KBD_ON_RED}>N</Kbd>
+          </Button>
+        ) : (
+          <span className="text-[12px] text-muted">{t("outcomesFixed")}</span>
+        )}
+      </div>
+
+      {current.error && !current.data ? <ErrorLine error={current.error} /> : null}
+
+      <SplitView
+        opened={!!openId}
+        onBack={() => open(null)}
+        testId="lists-split"
+        list={
+          <>
+            <div className="border-b border-line2 p-2.5">
+              <SearchField
+                ref={searchRef}
+                value={search}
+                onChange={setSearch}
+                placeholder={t("search")}
+                testId="lists-search"
+              />
+            </div>
+            <div
+              className="max-h-[70vh] min-h-[320px] flex-1 overflow-y-auto"
+              data-testid="lists-list"
+            >
+              {current.status === "loading" && !current.data ? <ListSkeleton /> : null}
+              {current.data && shown.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState size="sm" title={t("empty")} as="p" />
+                </div>
+              ) : null}
+              {shown.map((r) => (
+                <ListRow
+                  key={r.code}
+                  active={r.code === openId}
+                  cursor={r.code === cursor}
+                  onClick={() => open(r.code)}
+                  dimmed={!r.active}
+                  testId="list-row"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <strong className="truncate text-[13px]">{labelOf(r.code) ?? r.code}</strong>
+                      <span className="flex-1" />
+                      {r.active ? null : <ActiveChip active={false} />}
+                    </span>
+                    <Mono className="mt-px block truncate text-[11px] text-faint">{r.code}</Mono>
+                    <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">
+                      {r.description}
+                    </span>
+                    <RowFacts list={list} row={r} usage={usage} />
+                  </span>
+                </ListRow>
+              ))}
+            </div>
+            <ShortcutBar part="lists" />
+          </>
+        }
+        detail={detail}
+      />
+    </div>
+  );
+}
+
+/** One line of facts under a row: direction and window of a type, weight of an outcome, use of a kind. */
+function RowFacts({
+  list,
+  row,
+  usage,
+}: {
+  list: ListId;
+  row: Row;
+  usage: Record<string, string[]>;
+}) {
+  const t = useTranslations("modSystem.lists");
+  if (list === "claim_types") {
+    const r = row as ClaimType;
+    return (
+      <span className="mt-1 block font-mono text-[10.5px] text-faint">
+        {t(`directions.${r.direction}` as "directions.either")} ·{" "}
+        {t("daysShort", { n: r.response_window_days })} · {t("weightShort", { n: r.weight })}
+      </span>
+    );
+  }
+  if (list === "outcomes") {
+    const r = row as Outcome;
+    return (
+      <span className="mt-1 block font-mono text-[10.5px] text-faint">
+        {r.category} · {r.set_by} · {t("weightShort", { n: r.score_weight })}
+        {r.claimant_strike ? ` · ${t("strikeShort")}` : ""}
+      </span>
+    );
+  }
+  return (
+    <span className="mt-1 block font-mono text-[10.5px] text-faint">
+      {t("usedBy", { n: usage[row.code]?.length ?? 0 })}
+    </span>
+  );
+}

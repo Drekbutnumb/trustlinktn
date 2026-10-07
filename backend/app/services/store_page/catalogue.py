@@ -13,6 +13,7 @@ key for every spelling: "kattan", "كتان" and "lin" are one hashtag).
 """
 
 import uuid
+from collections.abc import Iterable
 from typing import Literal
 
 from sqlalchemy import and_, func, or_, select
@@ -28,7 +29,7 @@ from app.models.catalogue import Product
 from app.models.commerce import Order, OrderLine
 from app.models.stores import Category
 from app.models.users import User
-from app.services.catalogue.cards import MarketCards, reader_governorate
+from app.services.catalogue.cards import KnownStore, MarketCards, reader_governorate
 from app.services.catalogue.hashtags import hashtag_key
 from app.services.catalogue.market import Filters, filter_clauses, order_for
 from app.services.catalogue.visibility import has_hashtag, public_clause
@@ -96,6 +97,8 @@ class StoreCatalogue:
         self.redis = redis
         # The one store still in preparation its owner looks at (C1): her published products show.
         self.preview_profile_id = preview_profile_id
+        # What the page already read about its store (profile, details, tier): not read again.
+        self.known_stores: dict[uuid.UUID, KnownStore] = {}
 
     def cards(self, governorate: str | None) -> MarketCards:
         return MarketCards(
@@ -105,6 +108,7 @@ class StoreCatalogue:
             bucket=self.bucket,
             redis=self.redis,
             governorate=governorate,
+            known_stores=self.known_stores,
         )
 
     # ---------- what the store shows ----------
@@ -139,6 +143,16 @@ class StoreCatalogue:
             )
         }
         return [rows[i] for i in ids if i in rows]
+
+    async def public_by_ids(self, ids: Iterable[uuid.UUID]) -> list[Product]:
+        """These products when the Marché shows them, whichever store (a post shares a product by
+        this rule), in no particular order."""
+        wanted = set(ids)
+        if not wanted:
+            return []
+        return list(
+            await self.s.scalars(select(Product).where(Product.id.in_(wanted), public_clause()))
+        )
 
     async def newest(self, profile_id: uuid.UUID, limit: int) -> list[Product]:
         if limit <= 0:
