@@ -164,6 +164,8 @@ SETTING_FRACTIONS = {
     "credibility_gain_resolved",
     "image_similarity_staff",
     "image_similarity_public",
+    "image_face_score_min",
+    "image_face_nms_iou",
     # communities
     "community_new_account_limit_factor",
     # AI: confidences, shares and thresholds
@@ -186,6 +188,7 @@ SETTING_CHOICES: dict[str, tuple[str, ...]] = {
     "community_label_words_action": ("block", "warn"),
     "feed_top_default_period": ("day", "week", "month", "all"),
     "ai_task_risk": ("low", "medium", "high"),
+    "image_face_detector": ("yunet", "haar"),
 }
 
 _KINDS = {"bool": "true or false", "number": "a number", "text": "a text", "list": "a list"}

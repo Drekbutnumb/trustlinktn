@@ -29,8 +29,9 @@ from tests.db.conversations_world import make_talk, message_photo, open_conversa
 from tests.db.market_world import code, open_store
 from tests.db.orders_world import API, order_body, put_order, unlock
 from tests.db.test_account_data_export import build, read_zip, read_zip_originals
-from tests.db.test_conversations_staff import _Plain, upload_photo
+from tests.db.test_conversations_staff import upload_photo
 from tests.db.test_order_record import file_claim
+from tests.pdf_text import pdf_text
 
 pytestmark = pytest.mark.integration
 
@@ -103,7 +104,6 @@ def stored(test_bucket: str, ev: Evidence) -> bytes:
 async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
     api, session, talk, test_bucket, monkeypatch
 ):
-    monkeypatch.setattr(order_record, "FPDF", _Plain)
     out, order = await talking_order(api, session, talk)
     r = await claim_from(api, talk, out["id"])
     assert r.status_code == 201, r.text
@@ -121,7 +121,7 @@ async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
     assert conversation.processing_status == "skipped"
     body = stored(test_bucket, conversation)
     assert body.startswith(b"%PDF-") and hashlib.sha256(body).digest() == conversation.sha256
-    text = body.decode("latin-1")
+    text = pdf_text(body)
 
     statuses = {s.code: s.name_fr for s in await session.scalars(select(OrderStatus))}
     for fact in (
@@ -148,8 +148,8 @@ async def test_a_claim_from_an_order_gets_the_conversation_as_a_pdf(
 
     # the order record is still there, once, with its own messages as before
     record = [f for f in files if f.kind_code == "order_record"]
-    assert len(record) == 1 and "Messages de la commande" in stored(test_bucket, record[0]).decode(
-        "latin-1"
+    assert len(record) == 1 and "Messages de la commande" in pdf_text(
+        stored(test_bucket, record[0])
     )
     # the claim's own answer lists the three files
     assert {e["kind"] for e in r.json()["entries"][0]["evidence"]} == {
@@ -170,7 +170,6 @@ async def test_without_its_own_kind_the_conversation_uses_the_closest_one(
 ):
     """A database whose lookup lacks `conversation_record` (before migration 0042) files the
     conversation as the closest kind, a record of a chat."""
-    monkeypatch.setattr(order_record, "FPDF", _Plain)
     await session.execute(delete(EvidenceKind).where(EvidenceKind.code == "conversation_record"))
     await session.commit()
     try:

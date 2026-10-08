@@ -165,7 +165,7 @@ uv run python -c "import secrets,base64;print(base64.b64encode(secrets.token_byt
 | Redis | `REDIS_HOST=127.0.0.1`, `REDIS_PORT`, `REDIS_PASSWORD` | `REDIS_DB` (default 0) also exists |
 | Storage | `S3_ENDPOINT_URL=http://127.0.0.1:8333`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (8+ chars), `S3_REGION`, `S3_BUCKET_EVIDENCE=evidence`, `S3_PUBLIC_ENDPOINT_URL`, `S3_ADMIN_PASSWORD` | public URL empty = endpoint URL; set a LAN address for uploads from a phone |
 | Backend | `BACKEND_PORT=8000`, `HEALTH_CHECK_TIMEOUT_SECONDS` | |
-| Evidence | `IMAGE_EMBEDDINGS_ENABLED`, `IMAGE_EMBEDDING_MODEL`, `FASTEMBED_CACHE_PATH` (optional), `FACE_DETECTION`, `OCR_ENGINE` | **set `OCR_ENGINE=rapid`**: `.env.example` still says `none` (from before RapidOCR), which turns OCR off; the AI checks need OCR text |
+| Evidence | `IMAGE_EMBEDDINGS_ENABLED`, `IMAGE_EMBEDDING_MODEL`, `FASTEMBED_CACHE_PATH` (optional), `FACE_DETECTION`, `OCR_ENGINE` | `OCR_ENGINE=rapid` (default; `none` turns OCR off, and the AI checks need OCR text). `OCR_ENGINE=paddle` uses PaddleOCR after `uv sync --extra ocr-paddle` (about 460 MB; models download on first use); comparison in `docs/ocr-benchmark.md` |
 | Identity keys | `IDENTIFIER_HMAC_KEY`, `IDENTIFIER_HMAC_KEY_VERSION`, `ENCRYPTION_KEYS` (`1:<base64>`), `ENCRYPTION_ACTIVE_KEY_ID` | never change the HMAC key on existing data; to rotate encryption add a key and keep the old ones |
 | Internal API | `INTERNAL_API_KEY` | empty = `/api/v1/internal` off |
 | Auth | `JWT_SECRET`, `ACCESS_TOKEN_TTL_MINUTES` (15; **120 on demo day**), `REFRESH_TOKEN_TTL_DAYS`, `SMS_PROVIDER=console`, `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | `console` prints OTP codes in the API log (`[DEV SMS]`) |

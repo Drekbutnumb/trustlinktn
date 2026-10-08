@@ -87,7 +87,16 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
 
     # Evidence processing
-    ocr_engine: str = "rapid"  # rapid (RapidOCR, CPU) | none; "paddle" later (final touches)
+    # OCR: rapid (RapidOCR, CPU) | paddle (PaddleOCR, reads Arabic script; optional install
+    # `uv sync --extra ocr-paddle`, missing -> RapidOCR with a warning) | none. services/ocr.py
+    ocr_engine: str = "rapid"
+    # PaddleOCR models, downloaded once on first use from PaddlePaddle's model host into
+    # ~/.paddlex/official_models (PADDLE_PDX_CACHE_HOME moves it). The Arabic recognizer
+    # also reads Latin letters (French accents) and digits.
+    ocr_paddle_det_model: str = "PP-OCRv5_mobile_det"
+    ocr_paddle_rec_model: str = "arabic_PP-OCRv5_mobile_rec"
+    ocr_paddle_det_max_side: int = 2000  # detection on a copy at most this big (like RapidOCR)
+    ocr_paddle_mkldnn: bool = True  # oneDNN CPU speed-up (paddlepaddle 3.3 breaks it on Windows)
     # Image similarity (CLIP via ONNX, runs in the worker). Model downloads once (~340 MB).
     image_embedding_model: str = "Qdrant/clip-ViT-B-32-vision"
     image_embeddings_enabled: bool = True

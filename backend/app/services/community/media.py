@@ -56,6 +56,7 @@ from app.models.users import User
 from app.services import embeddings, imaging
 from app.services.claims import ConflictError
 from app.services.evidence import sniff_matches
+from app.services.faces import load_params as load_face_params
 from app.services.image_index import ImageIndexService
 from app.services.image_match import cluster_profile_ids, find_matches
 from app.services.ocr import get_ocr_engine, phones_in_text
@@ -279,7 +280,10 @@ class MediaService:
         try:
             img = await asyncio.to_thread(imaging.open_image, display)
             words = await asyncio.to_thread(get_ocr_engine().read, img)
-            faces = await imaging.find_faces(img) if get_settings().face_detection else []
+            faces: list[imaging.Box] = []
+            if get_settings().face_detection:
+                await load_face_params(self.s)  # the thresholds (settings rows)
+                faces = await imaging.find_faces(img)
         except Exception:  # a help, not a requirement (like the evidence pipeline)
             logger.exception("the automatic check of a picture failed")
             return {"checked": False}

@@ -17,7 +17,8 @@ the claim is approved, staff; never public):
 - A file OpenCV cannot read records {"video": {"version", "video_unreadable": true}} and keeps
   working as before (status skipped, published as-is by a moderator). Nothing here fails the job.
 - evidence.width / height stay empty for a video: they are the blur editor's image pixels.
-Settings: video_keyframes, video_keyframe_max_side, video_max_seconds_scanned.
+Settings: video_keyframes, video_keyframe_max_side, video_max_seconds_scanned; the faces are
+found by services/faces.py (YuNet, settings image_face_*).
 """
 
 import asyncio
@@ -34,7 +35,7 @@ from PIL import Image
 
 from app.core.config import get_settings
 from app.models.claims import Evidence
-from app.services import imaging
+from app.services import faces, imaging
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -257,6 +258,8 @@ async def scan_evidence(session, s3, bucket: str, ev: Evidence) -> VideoScan | N
         wanted = max(1, int(await get_setting(session, "video_keyframes")))
         max_side = max(16, int(await get_setting(session, "video_keyframe_max_side")))
         seconds = max(1.0, float(await get_setting(session, "video_max_seconds_scanned")))
+        if get_settings().face_detection:
+            await faces.load_params(session)  # the face thresholds (settings rows)
         suffix = ".mov" if ev.mime == "video/quicktime" else ".mp4"
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = os.path.join(tmp, f"video{suffix}")

@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.claims import Evidence, Redaction
 from app.models.images import Image
-from app.services import embeddings, imaging, ocr_masks, video_evidence
+from app.services import embeddings, faces, imaging, ocr_masks, video_evidence
 from app.services.ai import prompts, provider
 from app.services.ocr import (
     READING_LISTS,
@@ -102,6 +102,7 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         indexed.width, indexed.height = shown.width, shown.height
 
         if get_settings().face_detection:
+            await faces.load_params(session)  # the thresholds (settings rows)
             for box in await imaging.find_faces(img):
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
         await _read_text(session, ev, shown, reading)

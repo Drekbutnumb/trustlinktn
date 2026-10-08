@@ -1,0 +1,15 @@
+{
+  "_doc": "Fonts of the PDF receipt (app/services/receipts.py). The first family is the main font, the others are fallbacks in this order (a character the main font lacks, e.g. Arabic, is taken from the first fallback that has it). A style is a file name in this folder, or {\"file\": \"X[wght].ttf\", \"variations\": {\"wght\": 700}} for a variable font (works, but costs seconds per receipt). A missing or broken file: the receipt uses the standard PDF font, as before (Latin-1, other characters print as '?').",
+  "chain": [
+    {
+      "family": "NotoSans",
+      "regular": "NotoSans-Regular.ttf",
+      "bold": "NotoSans-Bold.ttf"
+    },
+    {
+      "family": "NotoNaskhArabic",
+      "regular": "NotoNaskhArabic-Regular.ttf",
+      "bold": "NotoNaskhArabic-Bold.ttf"
+    }
+  ]
+}

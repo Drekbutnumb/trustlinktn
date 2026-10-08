@@ -11,7 +11,6 @@ from datetime import UTC, date, datetime
 
 import httpx
 import pytest
-from fpdf import FPDF
 from sqlalchemy import select
 
 from app.models.claims import Claim, ClaimEntry, Evidence
@@ -22,6 +21,7 @@ from app.services.order_flow import move
 from tests.db.catalogue_factory import make_product
 from tests.db.market_world import buyer, code, open_store, relax_limits
 from tests.db.orders_world import API, order_body, put_order, unlock
+from tests.pdf_text import pdf_text
 
 pytestmark = pytest.mark.integration
 
@@ -183,18 +183,9 @@ async def test_a_failure_of_the_record_never_stops_the_claim(
     )
 
 
-class _Plain(FPDF):
-    """The same page, its streams not compressed, so the test can read the text in it."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.set_compression(False)
-
-
 async def test_the_record_lists_the_order_and_holds_no_contact_data(
     api, session, signup, chic, robe, monkeypatch
 ):
-    monkeypatch.setattr(order_record, "FPDF", _Plain)
     headers, user_id = await buyer(session, signup)
     await unlock(session, user_id, chic)
     out = await delivered_order(api, session, chic, robe, headers)
@@ -210,7 +201,7 @@ async def test_the_record_lists_the_order_and_holds_no_contact_data(
         carrier_name="ColisExpress",
         made_at=datetime.now(UTC),
     )
-    text = pdf.decode("latin-1")
+    text = pdf_text(pdf)
     for fact in (
         order.reference,
         "Chic Store",

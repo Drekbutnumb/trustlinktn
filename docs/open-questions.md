@@ -241,7 +241,7 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   `cod`, platform `trustlinktn`, identifier types `phone` / `profile` / `carrier`, report reason `other`. A label
   word (setting `label_words`) or a phone number is refused in any word of any list, the claim lists too. Question:
   "guilty" / "coupable" are not in `label_words` (they are only in the AI brief's blocked words): add them to the
-  setting? (It would also block them in community posts.) Migration 0046 removes the build note "(step 6)" from
+  setting? (It would also block them in community posts.) **Answered 2026-10-08: no, keep as is.** Migration 0046 removes the build note "(step 6)" from
   the English description of identifier type `image_hash`.
 
 ## Words

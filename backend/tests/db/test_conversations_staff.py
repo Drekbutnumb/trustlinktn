@@ -10,7 +10,6 @@ from datetime import UTC, date, datetime
 
 import httpx
 import pytest
-from fpdf import FPDF
 from sqlalchemy import select, update
 
 from app.models.claims import Evidence
@@ -31,6 +30,7 @@ from tests.db.conversations_world import (
     say,
 )
 from tests.db.orders_world import order_body, put_order, unlock
+from tests.pdf_text import pdf_text
 
 pytestmark = pytest.mark.integration
 
@@ -116,14 +116,6 @@ async def test_a_moderator_has_no_route_into_a_conversation(api, session, signup
 # ---------- the order record of a dispute carries the conversation (CLM-6) ----------
 
 
-class _Plain(FPDF):
-    """The same page, its streams not compressed, so the test can read the text in it."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.set_compression(False)
-
-
 async def upload_photo(api, headers) -> str:
     data = b"\xff\xd8\xff\xe0" + os.urandom(64)
     r = await api.post(
@@ -146,7 +138,6 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
 ):
     from app.main import app
 
-    monkeypatch.setattr(order_record, "FPDF", _Plain)
     await unlock(session, talk.user_id, talk.shop)  # a finished order: the buyer may order freely
     out = await put_order(api, talk.headers, order_body(talk.shop, talk.product))
     order = await session.get(Order, uuid.UUID(out["id"]))
@@ -192,7 +183,7 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
     record = await session.scalar(select(Evidence).where(Evidence.kind_code == "order_record"))
     body = app.state.s3.get_object(Bucket=test_bucket, Key=record.storage_key)["Body"].read()
     assert hashlib.sha256(body).digest() == record.sha256
-    text = body.decode("latin-1")
+    text = pdf_text(body)
     assert "Messages de la commande" in text and "Textes tels qu'enregistr" in text
     # (a long line wraps in the page: each fact below sits inside one line)
     for fact in (
@@ -213,7 +204,6 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
 async def test_an_order_without_a_conversation_gets_no_messages_section(
     api, session, talk, monkeypatch
 ):
-    monkeypatch.setattr(order_record, "FPDF", _Plain)
     order = await put_order(api, talk.headers, order_body(talk.shop, talk.product))
     row = await session.get(Order, uuid.UUID(order["id"]))
     assert await conversation_lines(session, row) == []
@@ -227,4 +217,4 @@ async def test_an_order_without_a_conversation_gets_no_messages_section(
         carrier_name=None,
         made_at=datetime.now(UTC),
     )
-    assert "Messages de la commande" not in pdf.decode("latin-1")
+    assert "Messages de la commande" not in pdf_text(pdf)

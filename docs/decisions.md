@@ -2165,3 +2165,34 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
   store says so; never for a store born here. The rules (category words, page noise, ages) are settings rows.
 - **Words for every list (migrations 0044-0045):** every lookup list a user or a moderator sees has its words in fr /
   ar / en in the database; the pages read them for their language and keep their own richer wording where they have it.
+- **No phone versions of the web pages (the user, 2026-10-08):** a dedicated phone app will be built later, only
+  when the user says so; the web pages stay desktop-first (they keep working on a phone, no phone drawings).
+- **Label words unchanged (the user, 2026-10-08):** "guilty" / "coupable" stay blocked in the AI brief only, not in
+  community posts.
+- **YuNet face detector (final touch, 2026-10-08):** every face suggestion (evidence photos, video still frames,
+  community pictures) goes through one function, `services/faces.py`: OpenCV's YuNet (`cv2.FaceDetectorYN`, OpenCV
+  4.14, model `app/assets/models/face_detection_yunet_2023mar.onnx`, MIT, from the OpenCV Model Zoo, kept in git so
+  the demo runs offline). Engine, model file and thresholds are settings rows (`image_face_*`: score 0.7, NMS 0.3,
+  pictures scaled to 1920 px first). The old Haar cascade stays as the fallback (model missing or broken, YuNet
+  failing on a picture, `image_face_detector` = `haar`). Still suggestions only: a moderator confirms every box.
+- **Arabic in receipts (final touch, 2026-10-08):** the receipt PDF prints every text from people (store handle,
+  product names and options, payment wording, carrier, tracking number) in its own script: Noto Sans (Latin) with
+  Noto Naskh Arabic as its fallback, shaped by HarfBuzz (fpdf2 `set_text_shaping` + `set_fallback_fonts`), so Arabic
+  joins and runs right to left inside a line and one line can mix both. Labels stay French (a receipt has no
+  language yet). Fonts (OFL 1.1, Google Fonts repo) live in `app/assets/fonts/` with a README; they are static
+  Regular / Bold instances of the upstream variable fonts (fpdf2 needs ~5 s per receipt to build them from the
+  variable files, 0.01 s from the static ones). Which fonts and in which order is `fonts.json` (config, not code).
+  Missing font file, broken file or no uharfbuzz: the receipt still renders with Helvetica and "?" as before, with a
+  logged warning. Long names are cut to the column width with "…" (was 48 characters).
+- **PaddleOCR engine (final touch, 2026-10-08):** `OCR_ENGINE=paddle` reads evidence with PaddleOCR 3.4 (CPU,
+  `services/ocr_paddle.py`): detector `PP-OCRv5_mobile_det` + the Arabic recognizer `arabic_PP-OCRv5_mobile_rec`
+  (Arabic, Latin with French accents, digits on one line), models named in settings, downloaded once from
+  PaddlePaddle's official host (Apache-2.0). Same words and boxes as RapidOCR (`ocr.words_from_lines`), so masking
+  proposals, label rules and the AI checks are unchanged. Optional install (extra `ocr-paddle`: paddleocr 3.4,
+  paddlepaddle 3.2 — 3.3 breaks oneDNN on Windows, newer paddleocr would downgrade numpy); its opencv-contrib build
+  is blocked (it breaks the headless `cv2`) and the adapter lets PaddleX use the headless one. Package missing or
+  models failing to load: RapidOCR reads, with a warning. **Default stays `rapid`** until the real screenshots are
+  benchmarked: on 27 drawn screenshots (`docs/ocr-benchmark.md`) PaddleOCR reads Arabic (97% against 0%), keeps
+  words apart (90% against 34%) at the same speed, never invents a phone number, but costs ~480 MB of RAM and a
+  ~460 MB install; numbers written after Arabic words are weak for both (RapidOCR reverses their groups into a wrong
+  number, PaddleOCR often drops them).

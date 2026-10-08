@@ -1,12 +1,19 @@
 """OCR behind one interface. Engine picked by OCR_ENGINE:
 
-- "rapid" (default): RapidOCR (PaddleOCR PP-OCRv4 models on ONNX Runtime, CPU, loaded
-  once on first use). Reads Latin letters and digits well: phone numbers, handles,
-  links, dates, amounts. Arabic script is not read (PaddleOCR engine: final touches).
+- "rapid" (default, also "rapidocr"): RapidOCR (PaddleOCR PP-OCRv4 models on ONNX
+  Runtime, CPU, loaded once on first use). Reads Latin letters and digits well: phone
+  numbers, handles, links, dates, amounts. Arabic script is not read, and it often drops
+  the spaces between words.
+- "paddle" (also "paddleocr"): PaddleOCR itself (services/ocr_paddle.py), PP-OCRv5 with
+  the Arabic recognizer by default: Arabic script, Latin letters with French accents and
+  digits on one line. Optional install (`uv sync --extra ocr-paddle`); when the package is
+  missing, or its models can't load, RapidOCR is used with a logged warning, so the
+  evidence pipeline always reads. Comparison: scripts/ocr_benchmark.py, docs/ocr-benchmark.md.
 - "none": no OCR.
 
 Each "word" is one detected text line with its box (display orientation), so a moderator
-can blur exactly that box. Plus the text helpers the evidence checks use on OCR output:
+can blur exactly that box; every engine gives the same shape (`words_from_lines`). Plus the
+text helpers the evidence checks use on OCR output:
 phone numbers (E.164), dates (day first, like in Tunisia), money amounts, @handles, links
 and a fuzzy fold for handles.
 
@@ -18,9 +25,11 @@ and `reading_amounts()` give the checks everything read from one file.
 Evidence text is data: nothing here ever interprets it as instructions.
 """
 
+import logging
 import re
 import threading
 import unicodedata
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -32,6 +41,8 @@ from PIL import Image
 from app.core.config import get_settings
 from app.services.identity.normalize import NormalizationError, normalize_phone
 from app.services.imaging import Box
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -45,6 +56,27 @@ class OcrEngine(Protocol):
     name: str
 
     def read(self, img: Image.Image) -> list[OcrWord]: ...
+
+
+def words_from_lines(
+    lines: Iterable[tuple[Sequence[Sequence[float]], Any, Any]], min_score: float
+) -> list[OcrWord]:
+    """An engine's lines (corner points, text, score) -> the stored word shape: the text with
+    single spaces, the upright box around the points (clipped at 0), the score rounded to 3
+    places, ids w0, w1... in the engine's order. Empty, low-score or flat lines are dropped."""
+    words = []
+    for points, text, score in lines:
+        text = " ".join(str(text).split())
+        if not text or float(score) < min_score:
+            continue
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        x, y = max(0, int(min(xs))), max(0, int(min(ys)))
+        w, h = int(max(xs)) - x, int(max(ys)) - y
+        if w <= 0 or h <= 0:
+            continue
+        box = Box(x, y, w, h, round(float(score), 3))
+        words.append(OcrWord(id=f"w{len(words)}", text=text, box=box))
+    return words
 
 
 class NoOcr:
@@ -75,29 +107,44 @@ class RapidOcr:
         rgb = img.convert("RGB")
         with self._lock:
             result, _ = self._get()(rgb)
-        words = []
-        for points, text, score in result or []:
-            text = " ".join(str(text).split())
-            if not text or float(score) < self.min_score:
-                continue
-            xs, ys = [p[0] for p in points], [p[1] for p in points]
-            x, y = max(0, int(min(xs))), max(0, int(min(ys)))
-            w, h = int(max(xs)) - x, int(max(ys)) - y
-            if w <= 0 or h <= 0:
-                continue
-            box = Box(x, y, w, h, round(float(score), 3))
-            words.append(OcrWord(id=f"w{len(words)}", text=text, box=box))
-        return words
+        return words_from_lines(result or [], self.min_score)
+
+
+# OCR_ENGINE values -> engine (the short names are the stored `engine` of a reading).
+ENGINE_NAMES = {
+    "rapid": "rapid",
+    "rapidocr": "rapid",
+    "paddle": "paddle",
+    "paddleocr": "paddle",
+    "none": "none",
+}
 
 
 @lru_cache
 def get_ocr_engine() -> OcrEngine:
-    engine = get_settings().ocr_engine
+    settings = get_settings()
+    engine = ENGINE_NAMES.get(settings.ocr_engine.strip().lower())
+    if engine is None:
+        raise RuntimeError(f"unknown OCR engine: {settings.ocr_engine}")
     if engine == "none":
         return NoOcr()
-    if engine == "rapid":
-        return RapidOcr()
-    raise RuntimeError(f"unknown OCR engine: {engine}")
+    if engine == "paddle":
+        from app.services import ocr_paddle  # imports PaddleOCR only on the first read
+
+        if ocr_paddle.available():
+            return ocr_paddle.PaddleOcr(
+                det_model=settings.ocr_paddle_det_model,
+                rec_model=settings.ocr_paddle_rec_model,
+                det_max_side=settings.ocr_paddle_det_max_side,
+                mkldnn=settings.ocr_paddle_mkldnn,
+                fallback=RapidOcr(),
+            )
+        logger.warning(
+            "OCR_ENGINE=%s but PaddleOCR is not installed (uv sync --extra ocr-paddle): "
+            "using RapidOCR",
+            settings.ocr_engine,
+        )
+    return RapidOcr()
 
 
 # ---------- text helpers (OCR output) ----------

@@ -655,7 +655,7 @@ Module switch: `AI_ENABLED`. Code: `services/ai/`. Works with no external key (i
 - **Derja / Arabizi normalizer** (Arabizi digits → letters, diacritics, alef/ya/ta marbuta, repeats) + glossary (`derja_terms`; terms found by the teacher wait for a moderator).
 
 ### Evidence reading
-- Local **RapidOCR** (default `OCR_ENGINE=rapid`) + with a key the provider's **vision model** (Gemini reads Arabic script too). Results merged (text, phones, handles, links, dates, amounts) and stored on the evidence; staff see it. Images are re-encoded before sending (no metadata).
+- Local **RapidOCR** (default `OCR_ENGINE=rapid`; **PaddleOCR** as an option, `OCR_ENGINE=paddle` with the `ocr-paddle` extra, benchmark in `docs/ocr-benchmark.md`) + with a key the provider's **vision model** (Gemini reads Arabic script too). Results merged (text, phones, handles, links, dates, amounts) and stored on the evidence; staff see it. Images are re-encoded before sending (no metadata).
 
 ### Fast-track and final review
 - On `claim.submitted` (outbox) the worker waits for evidence processing, then runs **deterministic checks** (`checks.py`): target in evidence, required evidence, evidence not reused, reporter in good standing, facts-only wording, dates consistent, amount in evidence, no edit signs, type confident. Confidence = weighted share of passed checks (weights are settings).

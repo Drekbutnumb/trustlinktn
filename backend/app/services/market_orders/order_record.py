@@ -21,7 +21,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from fpdf import FPDF
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,7 +33,7 @@ from app.models.messaging import Conversation, ConversationMessage
 from app.models.stores import DeliveryMode, Governorate, StoreDetails
 from app.models.users import User
 from app.services.orders import money
-from app.services.receipts import _latin
+from app.services.receipts import PdfPage, new_page
 
 KIND = "order_record"
 # The conversation's PDF: its own kind when the lookup has it, else the closest existing one (the
@@ -48,17 +47,16 @@ def _tunis(value: datetime) -> str:
     return value.astimezone(TUNIS).strftime("%d/%m/%Y %H:%M")
 
 
-def _new_page() -> tuple[FPDF, Callable[..., None]]:
-    """A blank A5 page and `line(text, size=, bold=, height=)` to write a wrapped line on it."""
-    pdf = FPDF(format=(148, 210))
-    pdf.set_auto_page_break(auto=True, margin=12)
-    pdf.add_page()
+def _new_page() -> tuple[PdfPage, Callable[..., None]]:
+    """A blank A5 page with the receipts' fonts (Arabic and French, the standard font when they do
+    not load) and `line(text, size=, bold=, height=)` to write a wrapped line on it."""
+    page = new_page()
 
     def line(text: str, *, size: int = 9, bold: bool = False, height: int = 5) -> None:
-        pdf.set_font("Helvetica", "B" if bold else "", size)
-        pdf.multi_cell(0, height, _latin(text), new_x="LMARGIN", new_y="NEXT")
+        page.font("B" if bold else "", size)
+        page.pdf.multi_cell(0, height, page.text(text), new_x="LMARGIN", new_y="NEXT")
 
-    return pdf, line
+    return page, line
 
 
 def render_order_record(
@@ -73,10 +71,11 @@ def render_order_record(
     made_at: datetime,
     messages: list[tuple[datetime, str, str]] | None = None,
 ) -> bytes:
-    """The PDF (A5, the standard font: French and accents; Arabic names show as "?" for now, the
-    final-touches list has the Arabic font). `messages`: the order's conversation, (time, who,
+    """The PDF (A5, the receipts' fonts: French and Arabic in their own script). `messages`:
+    the order's conversation, (time, who,
     text) as saved (numbers masked, a photo named, not embedded)."""
-    pdf, line = _new_page()
+    page, line = _new_page()
+    pdf = page.pdf
 
     line(f"Commande {order.reference}", size=15, bold=True, height=8)
     line(f"Boutique : {store_name}")
@@ -88,35 +87,37 @@ def render_order_record(
     line("Aucun paiement n'a été fait sur TrustLinkTN : le total se règle à la livraison.", size=8)
     pdf.ln(3)
 
-    pdf.set_font("Helvetica", "B", 9)
+    page.font("B", 9)
     pdf.cell(66, 6, "Article", border="B")
     pdf.cell(10, 6, "Qté", border="B", align="R")
     pdf.cell(26, 6, "Prix", border="B", align="R")
     pdf.cell(26, 6, "Total", border="B", align="R", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "", 9)
+    page.font("", 9)
     for row in lines:
         detail = ", ".join(f"{v}" for v in (row.options or {}).values())
-        pdf.cell(66, 6, _latin((row.name + (f" ({detail})" if detail else ""))[:42]))
+        pdf.cell(66, 6, page.fit(row.name + (f" ({detail})" if detail else ""), 66))
         pdf.cell(10, 6, str(row.quantity), align="R")
-        pdf.cell(26, 6, _latin(money(row.unit_price)), align="R")
+        pdf.cell(26, 6, page.text(money(row.unit_price)), align="R")
         pdf.cell(
             26,
             6,
-            _latin(money(row.unit_price * row.quantity)),
+            page.text(money(row.unit_price * row.quantity)),
             align="R",
             new_x="LMARGIN",
             new_y="NEXT",
         )
     subtotal = order.subtotal if order.subtotal is not None else order.total
     pdf.cell(102, 6, "Sous-total", border="T", align="R")
-    pdf.cell(26, 6, _latin(money(subtotal)), border="T", align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(
+        26, 6, page.text(money(subtotal)), border="T", align="R", new_x="LMARGIN", new_y="NEXT"
+    )
     pdf.cell(102, 6, "Livraison", align="R")
     pdf.cell(
-        26, 6, _latin(money(order.fee or Decimal(0))), align="R", new_x="LMARGIN", new_y="NEXT"
+        26, 6, page.text(money(order.fee or Decimal(0))), align="R", new_x="LMARGIN", new_y="NEXT"
     )
-    pdf.set_font("Helvetica", "B", 10)
+    page.font("B", 10)
     pdf.cell(102, 7, "Total à régler à la livraison", align="R")
-    pdf.cell(26, 7, _latin(money(order.total)), align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(26, 7, page.text(money(order.total)), align="R", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     how = " - ".join(x for x in (mode_name, governorate_name) if x)
@@ -193,10 +194,11 @@ def render_conversation_record(
     carrier_name: str | None,
     made_at: datetime,
 ) -> bytes:
-    """The PDF of the order's conversation (A5, the standard font like the order record): who
+    """The PDF of the order's conversation (A5, the fonts of the order record): who
     wrote (Acheteur / Boutique), when, what (as saved: numbers masked, a photo named, not
     embedded), then the tracking number and the steps of the order."""
-    pdf, line = _new_page()
+    page, line = _new_page()
+    pdf = page.pdf
     line(f"Conversation de la commande {order.reference}", size=14, bold=True, height=8)
     line(f"Boutique : {store_name}")
     line(

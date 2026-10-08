@@ -119,6 +119,15 @@ DEFAULTS: dict[str, Any] = {
     "image_phash_max_distance": 6,  # of 64 bits: same photo resized / recompressed
     "image_similarity_staff": 0.93,  # CLIP cosine: shown to moderators as "similar"
     "image_similarity_public": 0.97,  # CLIP cosine: counts in the public photo fact
+    # Face suggestions (services/faces.py; a moderator confirms every box): "yunet" (the model
+    # file below, in app/assets/models) or "haar" (OpenCV's Haar cascade, also the fallback when
+    # the model file is missing or does not load).
+    "image_face_detector": "yunet",
+    "image_face_model": "face_detection_yunet_2023mar.onnx",
+    "image_face_score_min": 0.7,  # YuNet: a box scoring under this is not suggested (0..1)
+    "image_face_nms_iou": 0.3,  # YuNet: of two boxes overlapping more than this, the weaker goes
+    "image_face_top_k": 5000,  # YuNet: candidate boxes kept before that
+    "image_face_max_side": 1920,  # a longer picture is scaled down first (boxes scaled back)
     "store_photos_per_snapshot": 12,
     "store_snapshot_min_hours": 24,  # don't re-fetch the same store more often
     # STO-8 "Remplir depuis ma page" (services/store_prefill.py): a reading of the store's page
