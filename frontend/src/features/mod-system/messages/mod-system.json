@@ -25,7 +25,10 @@
         "invalid_setting": "Cette valeur n'a pas la forme attendue par ce réglage.",
         "invalid_required_evidence": "Un groupe de preuves est vide ou contient un type inconnu.",
         "invalid_carrier": "Ce transporteur n'existe pas.",
-        "not_configured": "WhatsApp n'est pas configuré (clés absentes du fichier .env)."
+        "not_configured": "WhatsApp n'est pas configuré (clés absentes du fichier .env).",
+        "kept_active": "Cette ligne reste active : l'application en a besoin.",
+        "accusation_not_allowed": "Un de ces mots juge une personne : les listes décrivent des faits.",
+        "phone_number_not_allowed": "Pas de numéro de téléphone dans les mots d'une liste."
       },
       "links": {
         "claims": "Réclamation",
@@ -136,6 +139,59 @@
         "claim_types": { "title": "Types de réclamation", "one": "Type de réclamation" },
         "outcomes": { "title": "Issues", "one": "Issue d'une réclamation" },
         "evidence_kinds": { "title": "Types de preuve", "one": "Type de preuve" },
+        "content_report_reasons": {
+          "title": "Motifs de signalement",
+          "one": "Motif de signalement",
+          "activeHint": "proposé quand on signale un contenu."
+        },
+        "post_kinds": {
+          "title": "Types de publication",
+          "one": "Type de publication",
+          "activeHint": "proposé quand on publie dans une communauté."
+        },
+        "reaction_kinds": {
+          "title": "Réactions",
+          "one": "Réaction",
+          "activeHint": "proposée sous les publications et les commentaires."
+        },
+        "payment_methods": {
+          "title": "Moyens de paiement",
+          "one": "Moyen de paiement",
+          "activeHint": "proposé dans le carnet de commandes."
+        },
+        "platforms": {
+          "title": "Plateformes",
+          "one": "Plateforme",
+          "activeHint": "proposée dans les formulaires (réclamation, Vérifier)."
+        },
+        "store_statuses": { "title": "États de boutique", "one": "État de boutique" },
+        "verification_kinds": {
+          "title": "Vérifications de boutique",
+          "one": "Vérification de boutique"
+        },
+        "identifier_types": {
+          "title": "Types d'identifiant",
+          "one": "Type d'identifiant",
+          "activeHint": "accepté comme identifiant (réclamations, recherches)."
+        },
+        "edge_reasons": {
+          "title": "Raisons de lien",
+          "one": "Raison d'un lien entre identifiants"
+        },
+        "groups": {
+          "claims": "Litiges",
+          "community": "Communautés",
+          "stores": "Boutiques et Marché",
+          "staff": "Équipe et identités"
+        },
+        "wordsFixed": "Ces lignes viennent du code : leurs mots (et leur état, quand la liste en a un) se changent ici.",
+        "codeFixed": "Le code ne change jamais.",
+        "namesHint": "Le nom court que les pages montrent, dans les trois langues.",
+        "savedRow": "{code} enregistré",
+        "keptActive": "toujours actif : l'application en a besoin.",
+        "keptShort": "toujours actif",
+        "rolesWordsOnly": "Un rôle ne s'active ni ne se désactive : seuls ses mots changent ici.",
+        "noFlag": "Cette liste n'a pas d'état actif ou inactif : seuls ses mots changent ici.",
         "status": { "all": "Tous", "active": "Actifs", "inactive": "Inactifs" },
         "newType": "Nouveau type",
         "newKind": "Nouveau type de preuve",
@@ -188,7 +244,7 @@
         },
         "anyone": "Aucun choix : tout le monde peut la déposer.",
         "anyoneShort": "tout le monde",
-        "roles": { "buyer": "Acheteurs", "store": "Boutiques" },
+        "roles": { "buyer": "Acheteurs", "store": "Boutiques", "title": "Rôles", "one": "Rôle" },
         "groupsHint": "Chaque groupe demande au moins une preuve de l'un de ses types.",
         "groupK": "Groupe {n}",
         "atLeastOne": "au moins une de :",
@@ -412,7 +468,10 @@
         "invalid_setting": "هذه القيمة ليست بالشكل الذي يتطلبه هذا الإعداد.",
         "invalid_required_evidence": "مجموعة أدلة فارغة أو تحتوي على نوع غير معروف.",
         "invalid_carrier": "شركة التوصيل هذه غير موجودة.",
-        "not_configured": "واتساب غير مُعدّ (المفاتيح غير موجودة في ملف ‎.env)."
+        "not_configured": "واتساب غير مُعدّ (المفاتيح غير موجودة في ملف ‎.env).",
+        "kept_active": "هذا السطر يبقى مفعّلًا: التطبيق يحتاجه.",
+        "accusation_not_allowed": "إحدى هذه الكلمات تحكم على شخص: القوائم تصف وقائع.",
+        "phone_number_not_allowed": "لا أرقام هاتف في كلمات القوائم."
       },
       "links": {
         "claims": "مطالبة",
@@ -523,6 +582,53 @@
         "claim_types": { "title": "أنواع المطالبات", "one": "نوع مطالبة" },
         "outcomes": { "title": "النتائج", "one": "نتيجة مطالبة" },
         "evidence_kinds": { "title": "أنواع الأدلة", "one": "نوع دليل" },
+        "content_report_reasons": {
+          "title": "أسباب الإبلاغ",
+          "one": "سبب إبلاغ",
+          "activeHint": "مقترح عند الإبلاغ عن محتوى."
+        },
+        "post_kinds": {
+          "title": "أنواع المنشورات",
+          "one": "نوع منشور",
+          "activeHint": "مقترح عند النشر في مجتمع."
+        },
+        "reaction_kinds": {
+          "title": "التفاعلات",
+          "one": "تفاعل",
+          "activeHint": "مقترح تحت المنشورات والتعليقات."
+        },
+        "payment_methods": {
+          "title": "طرق الدفع",
+          "one": "طريقة دفع",
+          "activeHint": "مقترحة في دفتر الطلبيات."
+        },
+        "platforms": {
+          "title": "المنصّات",
+          "one": "منصّة",
+          "activeHint": "مقترحة في الاستمارات (نزاع، تحقّق)."
+        },
+        "store_statuses": { "title": "حالات المتجر", "one": "حالة متجر" },
+        "verification_kinds": { "title": "أنواع توثيق المتاجر", "one": "نوع توثيق متجر" },
+        "identifier_types": {
+          "title": "أنواع المعرّفات",
+          "one": "نوع معرّف",
+          "activeHint": "مقبول كمعرّف (النزاعات، البحث)."
+        },
+        "edge_reasons": { "title": "أسباب الربط", "one": "سبب ربط بين معرّفين" },
+        "groups": {
+          "claims": "النزاعات",
+          "community": "المجتمعات",
+          "stores": "المتاجر والسوق",
+          "staff": "الفريق والمعرّفات"
+        },
+        "wordsFixed": "هذه الأسطر تأتي من الشيفرة: كلماتها (وحالتها إن كانت للقائمة حالة) تُعدَّل هنا.",
+        "codeFixed": "الرمز لا يتغيّر أبدًا.",
+        "namesHint": "الاسم القصير الذي تعرضه الصفحات، باللغات الثلاث.",
+        "savedRow": "تم حفظ {code}",
+        "keptActive": "مفعّل دائمًا: التطبيق يحتاجه.",
+        "keptShort": "مفعّل دائمًا",
+        "rolesWordsOnly": "الدور لا يُفعَّل ولا يُعطَّل: تُعدَّل كلماته فقط هنا.",
+        "noFlag": "ليس لهذه القائمة حالة مفعّل أو معطّل: تُعدَّل كلماتها فقط هنا.",
         "status": { "all": "الكل", "active": "المفعّلة", "inactive": "المعطّلة" },
         "newType": "نوع جديد",
         "newKind": "نوع دليل جديد",
@@ -575,7 +681,7 @@
         },
         "anyone": "بلا اختيار: يمكن للجميع تقديمها.",
         "anyoneShort": "الجميع",
-        "roles": { "buyer": "المشترون", "store": "المتاجر" },
+        "roles": { "buyer": "المشترون", "store": "المتاجر", "title": "الأدوار", "one": "دور" },
         "groupsHint": "كل مجموعة تطلب دليلًا واحدًا على الأقل من أحد أنواعها.",
         "groupK": "المجموعة {n}",
         "atLeastOne": "واحد على الأقل من:",
@@ -795,7 +901,10 @@
         "invalid_setting": "This value does not have the shape this setting expects.",
         "invalid_required_evidence": "An evidence group is empty or holds an unknown kind.",
         "invalid_carrier": "This carrier does not exist.",
-        "not_configured": "WhatsApp is not set up (keys missing from the .env file)."
+        "not_configured": "WhatsApp is not set up (keys missing from the .env file).",
+        "kept_active": "This row stays active: the app needs it.",
+        "accusation_not_allowed": "One of these words judges a person: lists describe facts.",
+        "phone_number_not_allowed": "No phone number in the words of a list."
       },
       "links": {
         "claims": "Claim",
@@ -906,6 +1015,53 @@
         "claim_types": { "title": "Claim types", "one": "Claim type" },
         "outcomes": { "title": "Outcomes", "one": "Claim outcome" },
         "evidence_kinds": { "title": "Evidence kinds", "one": "Evidence kind" },
+        "content_report_reasons": {
+          "title": "Report reasons",
+          "one": "Report reason",
+          "activeHint": "offered when content is reported."
+        },
+        "post_kinds": {
+          "title": "Post kinds",
+          "one": "Post kind",
+          "activeHint": "offered when posting in a community."
+        },
+        "reaction_kinds": {
+          "title": "Reactions",
+          "one": "Reaction",
+          "activeHint": "offered under posts and comments."
+        },
+        "payment_methods": {
+          "title": "Payment methods",
+          "one": "Payment method",
+          "activeHint": "offered in the order book."
+        },
+        "platforms": {
+          "title": "Platforms",
+          "one": "Platform",
+          "activeHint": "offered in the forms (claim, Check)."
+        },
+        "store_statuses": { "title": "Store states", "one": "Store state" },
+        "verification_kinds": { "title": "Store verifications", "one": "Store verification" },
+        "identifier_types": {
+          "title": "Identifier types",
+          "one": "Identifier type",
+          "activeHint": "accepted as an identifier (claims, lookups)."
+        },
+        "edge_reasons": { "title": "Link reasons", "one": "Reason for a link between identifiers" },
+        "groups": {
+          "claims": "Disputes",
+          "community": "Communities",
+          "stores": "Stores and Marché",
+          "staff": "Team and identities"
+        },
+        "wordsFixed": "These rows come with the code: their words (and their state, when the list has one) change here.",
+        "codeFixed": "The code never changes.",
+        "namesHint": "The short name the pages show, in the three languages.",
+        "savedRow": "{code} saved",
+        "keptActive": "always active: the app needs it.",
+        "keptShort": "always active",
+        "rolesWordsOnly": "A role is never switched on or off: only its words change here.",
+        "noFlag": "This list has no active or inactive state: only its words change here.",
         "status": { "all": "All", "active": "Active", "inactive": "Inactive" },
         "newType": "New type",
         "newKind": "New evidence kind",
@@ -958,7 +1114,7 @@
         },
         "anyone": "Nothing picked: anyone can file it.",
         "anyoneShort": "anyone",
-        "roles": { "buyer": "Buyers", "store": "Stores" },
+        "roles": { "buyer": "Buyers", "store": "Stores", "title": "Roles", "one": "Role" },
         "groupsHint": "Each group asks for at least one piece of evidence of one of its kinds.",
         "groupK": "Group {n}",
         "atLeastOne": "at least one of:",

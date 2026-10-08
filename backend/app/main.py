@@ -13,6 +13,7 @@ from app.api.v1 import (
     account,
     account_data,
     admin,
+    admin_lookups,
     admin_products,
     admin_staff,
     admin_tickets,
@@ -426,6 +427,7 @@ app.include_router(market_orders.router)
 app.include_router(moderation_users.router)
 app.include_router(moderation_claims.router)
 app.include_router(admin.router)
+app.include_router(admin_lookups.router)
 app.include_router(appeals.router)
 app.include_router(moderation_scores.router)
 app.include_router(images.router)

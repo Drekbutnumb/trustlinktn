@@ -5,8 +5,10 @@ import {
   AREA_IDS,
   areaCounts,
   areaOf,
+  AUDIT_TARGETS,
   auditCursor,
   blankLangs,
+  canSwitch,
   changedFields,
   claimTypePatch,
   claimTypeProblems,
@@ -15,11 +17,14 @@ import {
   groupOf,
   groupSettings,
   isAdmin,
+  isWordList,
   jobStateOf,
   jobStatus,
   jobTypeCounts,
   kindsUsage,
+  LIST_GROUPS,
   listOf,
+  LISTS,
   matchesQuery,
   nextAfter,
   parseJson,
@@ -28,9 +33,11 @@ import {
   parseWords,
   partOf,
   payloadLinks,
+  referenceKey,
   representativesFromAudit,
   rowMatches,
   sameValue,
+  sectionError,
   shortcutsFor,
   shortId,
   sortJobs,
@@ -38,6 +45,10 @@ import {
   unitOf,
   validDraft,
   valueKind,
+  WORD_LISTS,
+  wordRowDraft,
+  wordRowPatch,
+  wordRowProblems,
   wordsDraft,
 } from "../data";
 
@@ -237,6 +248,87 @@ describe("lookup lists", () => {
     expect(rowMatches(row, "delivery company")).toBe(true);
     expect(rowMatches(row, "remboursé")).toBe(false);
     expect(rowMatches(row, " ")).toBe(true);
+  });
+
+  it("puts every list in exactly one group, the claim lists first", () => {
+    const grouped = LIST_GROUPS.flatMap((g) => [...g.lists]);
+    expect([...grouped].sort()).toEqual([...LISTS].sort());
+    expect(new Set(grouped).size).toBe(LISTS.length);
+    expect(LIST_GROUPS[0]!.lists).toEqual(["claim_types", "outcomes", "evidence_kinds"]);
+    expect(WORD_LISTS).toHaveLength(10);
+    expect(listOf("platforms")).toBe("platforms");
+    expect(isWordList("roles")).toBe(true);
+    expect(isWordList("outcomes")).toBe(false);
+    expect(referenceKey("outcomes")).toBe("claim_outcomes");
+    expect(referenceKey("roles")).toBe("roles");
+  });
+
+  it("opens a word of the other lists in the log at its list", () => {
+    expect(AUDIT_TARGETS.platforms).toEqual({ part: "lists", list: "platforms" });
+    expect(AUDIT_TARGETS.edge_reasons).toEqual({ part: "lists", list: "edge_reasons" });
+    expect(AUDIT_TARGETS.claim_type).toEqual({ part: "lists", list: "claim_types" });
+    expect(sectionError("kept_active")).toBe("kept_active");
+    expect(sectionError("accusation_not_allowed")).toBe("accusation_not_allowed");
+  });
+
+  describe("the other lists", () => {
+    const named = { descriptions: false, switchable: true, kept_active: ["cod"] };
+    const worded = { descriptions: true, switchable: false, kept_active: [] };
+    const words = (en: string) => ({ fr: `FR ${en}`, ar: `عربي ${en}`, en });
+
+    it("drafts a row under its list's rules", () => {
+      const row = { name: words("Cash"), descriptions: null, active: false };
+      expect(wordRowDraft(row, named)).toEqual({
+        name: words("Cash"),
+        descriptions: null,
+        active: false,
+      });
+      const role = { name: words("Moderator"), descriptions: words("Reviews"), active: null };
+      expect(wordRowDraft(role, worded)).toEqual({
+        name: words("Moderator"),
+        descriptions: words("Reviews"),
+        active: null,
+      });
+    });
+
+    it("says what stops a row from being saved", () => {
+      const ok = { name: words("Cash"), descriptions: null, active: true };
+      expect(wordRowProblems(ok)).toEqual([]);
+      expect(wordRowProblems({ ...ok, name: { ...ok.name, ar: " " } })).toEqual(["name"]);
+      expect(wordRowProblems({ ...ok, descriptions: { ...words("Reviews"), fr: "" } })).toEqual([
+        "description",
+      ]);
+    });
+
+    it("sends only the languages and the state that changed", () => {
+      const before = { name: words("Cash"), descriptions: words("Paid"), active: true };
+      expect(wordRowPatch(before, before)).toEqual({});
+      expect(
+        wordRowPatch(before, { ...before, name: { ...before.name, fr: " Espèces " } }),
+      ).toEqual({ name: { fr: "Espèces" } });
+      // spaces around a word are not a change
+      expect(
+        wordRowPatch(before, { ...before, descriptions: { ...words("Paid"), en: "Paid " } }),
+      ).toEqual({});
+      expect(
+        wordRowPatch(before, {
+          ...before,
+          descriptions: { ...words("Paid"), ar: "مدفوع" },
+          active: false,
+        }),
+      ).toEqual({ descriptions: { ar: "مدفوع" }, active: false });
+      // a list without a flag never sends one
+      const role = { name: words("Admin"), descriptions: null, active: null };
+      expect(wordRowPatch(role, { ...role, name: { ...role.name, en: "Administrator" } })).toEqual({
+        name: { en: "Administrator" },
+      });
+    });
+
+    it("never offers to switch off a row the app needs, nor a row of a list without a flag", () => {
+      expect(canSwitch(named, "d17")).toBe(true);
+      expect(canSwitch(named, "cod")).toBe(false);
+      expect(canSwitch(worded, "admin")).toBe(false);
+    });
   });
 
   it("lists the claim types that ask for each evidence kind", () => {

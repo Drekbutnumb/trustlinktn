@@ -4,6 +4,8 @@
  */
 import { api, unwrap, type components } from "@/lib/api";
 
+import type { WordListId } from "./lists-data";
+
 type S = components["schemas"];
 export type Setting = S["SettingOut"];
 export type ClaimType = S["ClaimTypeOut"];
@@ -12,6 +14,9 @@ export type Outcome = S["AdminClaimOutcomeOut"];
 export type OutcomeIn = S["OutcomeIn"];
 export type EvidenceKind = S["EvidenceKindOut"];
 export type EvidenceKindIn = S["EvidenceKindIn"];
+export type WordList = S["AdminLookupListOut"];
+export type WordRow = S["AdminLookupRowOut"];
+export type WordRowIn = S["AdminLookupIn"];
 export type Carrier = S["AdminCarrierOut"];
 export type CarrierIn = S["CarrierIn"];
 export type PublicCarrier = S["CarrierOut"];
@@ -52,6 +57,20 @@ export const listEvidenceKinds = (signal?: AbortSignal) =>
 
 export const saveEvidenceKind = (code: string, body: EvidenceKindIn) =>
   unwrap(api.PUT("/api/v1/admin/evidence-kinds/{code}", { params: { path: { code } }, body }));
+
+/** One of the other lists (report reasons, platforms, roles...): its rules and every row. */
+export const listWordList = (list: WordListId, signal?: AbortSignal) =>
+  unwrap(
+    api.GET("/api/v1/admin/lists/{list_key}", { params: { path: { list_key: list } }, signal }),
+  );
+
+export const saveWordRow = (list: WordListId, code: string, body: WordRowIn) =>
+  unwrap(
+    api.PATCH("/api/v1/admin/lists/{list_key}/{code}", {
+      params: { path: { list_key: list, code } },
+      body,
+    }),
+  );
 
 /* ---- carriers ---- */
 

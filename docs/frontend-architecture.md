@@ -469,6 +469,9 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
   `GET /reference` and `GET /community/reference` carry a `name` (platforms: `names`) next to the older
   English `label` / `name`. A feature with richer words keeps them and calls `named(list, code,
   label)` for a code it does not know (the database's word, then the API's label, then the code).
+  An admin words them in /moderation/system › Listes too (`GET / PATCH /admin/lists/{list}`: the
+  words, and "active" where the API says the list can be switched; `WORD_LISTS` and `LIST_GROUPS`
+  in `src/features/mod-system/lists-data.ts`, one generic editor `WordRowEditor`).
 
 **Add a language** (say `it`). The tables keyed by locale in `src/` are `Record<Locale, …>`, so after
 step 1 `pnpm typecheck` names each one still missing the new entry (steps 1, 3 and 4). The other steps

@@ -570,7 +570,9 @@ async def upsert_claim_type(
 
     Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
     in fr / ar / en, direction and required_evidence; a blank word), `422
-    invalid_required_evidence` (unknown evidence kind or empty group)."""
+    invalid_required_evidence` (unknown evidence kind or empty group), `422
+    accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
+    number in a word; `field` names it)."""
     data = body.model_dump(exclude_unset=True)
     data = {k: v for k, v in data.items() if v is not None or k == "reporter_roles"}
     if "reporter_roles" in data:
@@ -605,7 +607,9 @@ async def update_claim_outcome(
     """Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
     change), weights or `active`. Returns the outcome.
 
-    Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word)."""
+    Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word), `422
+    accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
+    number in a word; `field` names it)."""
     outcome = await svc.update_outcome(admin, code, body.model_dump(exclude_none=True))
     await svc.s.commit()
     return AdminClaimOutcomeOut.of(outcome)
@@ -634,7 +638,8 @@ async def upsert_evidence_kind(
     Returns the kind.
 
     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
-    fr / ar / en; a blank word)."""
+    fr / ar / en; a blank word), `422 accusation_not_allowed` / `422 phone_number_not_allowed`
+    (a label on a person or a phone number in a word; `field` names it)."""
     kind = await svc.upsert_evidence_kind(
         admin,
         code,

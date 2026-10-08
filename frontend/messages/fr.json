@@ -10680,7 +10680,10 @@
       "invalid_setting": "Cette valeur n'a pas la forme attendue par ce réglage.",
       "invalid_required_evidence": "Un groupe de preuves est vide ou contient un type inconnu.",
       "invalid_carrier": "Ce transporteur n'existe pas.",
-      "not_configured": "WhatsApp n'est pas configuré (clés absentes du fichier .env)."
+      "not_configured": "WhatsApp n'est pas configuré (clés absentes du fichier .env).",
+      "kept_active": "Cette ligne reste active : l'application en a besoin.",
+      "accusation_not_allowed": "Un de ces mots juge une personne : les listes décrivent des faits.",
+      "phone_number_not_allowed": "Pas de numéro de téléphone dans les mots d'une liste."
     },
     "links": {
       "claims": "Réclamation",
@@ -10849,7 +10852,9 @@
       "anyoneShort": "tout le monde",
       "roles": {
         "buyer": "Acheteurs",
-        "store": "Boutiques"
+        "store": "Boutiques",
+        "title": "Rôles",
+        "one": "Rôle"
       },
       "groupsHint": "Chaque groupe demande au moins une preuve de l'un de ses types.",
       "groupK": "Groupe {n}",
@@ -10906,7 +10911,63 @@
       },
       "nameIn": "Nom ({language})",
       "descriptionIn": "Description ({language})",
-      "namePlaceholder": "Nom court"
+      "namePlaceholder": "Nom court",
+      "content_report_reasons": {
+        "title": "Motifs de signalement",
+        "one": "Motif de signalement",
+        "activeHint": "proposé quand on signale un contenu."
+      },
+      "post_kinds": {
+        "title": "Types de publication",
+        "one": "Type de publication",
+        "activeHint": "proposé quand on publie dans une communauté."
+      },
+      "reaction_kinds": {
+        "title": "Réactions",
+        "one": "Réaction",
+        "activeHint": "proposée sous les publications et les commentaires."
+      },
+      "payment_methods": {
+        "title": "Moyens de paiement",
+        "one": "Moyen de paiement",
+        "activeHint": "proposé dans le carnet de commandes."
+      },
+      "platforms": {
+        "title": "Plateformes",
+        "one": "Plateforme",
+        "activeHint": "proposée dans les formulaires (réclamation, Vérifier)."
+      },
+      "store_statuses": {
+        "title": "États de boutique",
+        "one": "État de boutique"
+      },
+      "verification_kinds": {
+        "title": "Vérifications de boutique",
+        "one": "Vérification de boutique"
+      },
+      "identifier_types": {
+        "title": "Types d'identifiant",
+        "one": "Type d'identifiant",
+        "activeHint": "accepté comme identifiant (réclamations, recherches)."
+      },
+      "edge_reasons": {
+        "title": "Raisons de lien",
+        "one": "Raison d'un lien entre identifiants"
+      },
+      "groups": {
+        "claims": "Litiges",
+        "community": "Communautés",
+        "stores": "Boutiques et Marché",
+        "staff": "Équipe et identités"
+      },
+      "wordsFixed": "Ces lignes viennent du code : leurs mots (et leur état, quand la liste en a un) se changent ici.",
+      "codeFixed": "Le code ne change jamais.",
+      "namesHint": "Le nom court que les pages montrent, dans les trois langues.",
+      "savedRow": "{code} enregistré",
+      "keptActive": "toujours actif : l'application en a besoin.",
+      "keptShort": "toujours actif",
+      "rolesWordsOnly": "Un rôle ne s'active ni ne se désactive : seuls ses mots changent ici.",
+      "noFlag": "Cette liste n'a pas d'état actif ou inactif : seuls ses mots changent ici."
     },
     "carriers": {
       "factsK": "Ce que tout le monde voit",

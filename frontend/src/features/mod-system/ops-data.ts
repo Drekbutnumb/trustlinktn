@@ -5,7 +5,7 @@
  */
 import type { IconName } from "@/components/ui";
 
-import type { ListId } from "./lists-data";
+import { WORD_LISTS, type ListId } from "./lists-data";
 
 /** Where a link inside the page goes: a moderator section or a public page. */
 export type LinkTarget =
@@ -122,6 +122,7 @@ export const AUDIT_PREFIXES = [
   "claim_type.",
   "claim_outcome.",
   "evidence_kind.",
+  "lookup.",
   "carrier.",
   "job.",
   "user.",
@@ -151,8 +152,12 @@ export function auditCursor(
 export type AuditTargetLink =
   { section: LinkTarget } | { part: "settings" | "lists" | "carriers" | "jobs"; list?: ListId };
 
-/** Where a row's target opens: another moderator section, a public page, or a part of this one. */
+/**
+ * Where a row's target opens: another moderator section, a public page, or a part of this one. A
+ * word of the other lists is logged with its list as the target type (`lookup.update`).
+ */
 export const AUDIT_TARGETS: Readonly<Record<string, AuditTargetLink>> = {
+  ...Object.fromEntries(WORD_LISTS.map((list) => [list, { part: "lists", list } as const])),
   user: { section: "users" },
   claim: { section: "claims" },
   evidence: { section: "evidence" },
@@ -174,6 +179,7 @@ export const ACTION_ICONS: Readonly<Record<string, IconName>> = {
   claim_type: "list",
   claim_outcome: "list",
   evidence_kind: "image",
+  lookup: "list",
   evidence: "image",
   carrier: "truck",
   job: "cycle",

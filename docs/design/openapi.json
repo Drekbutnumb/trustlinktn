@@ -14381,7 +14381,7 @@
      "admin"
     ],
     "summary": "Create or update a claim type",
-    "description": "Admin. Create or update. Switching `active` off hides it from new claims.\nreporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words\nin fr / ar / en (only the languages to change). Returns the type.\n\nErrors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description\nin fr / ar / en, direction and required_evidence; a blank word), `422\ninvalid_required_evidence` (unknown evidence kind or empty group).",
+    "description": "Admin. Create or update. Switching `active` off hides it from new claims.\nreporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words\nin fr / ar / en (only the languages to change). Returns the type.\n\nErrors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description\nin fr / ar / en, direction and required_evidence; a blank word), `422\ninvalid_required_evidence` (unknown evidence kind or empty group), `422\naccusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone\nnumber in a word; `field` names it).",
     "operationId": "upsertClaimType",
     "security": [
      {
@@ -14501,7 +14501,7 @@
      "admin"
     ],
     "summary": "Update a claim outcome",
-    "description": "Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to\nchange), weights or `active`. Returns the outcome.\n\nErrors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word).",
+    "description": "Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to\nchange), weights or `active`. Returns the outcome.\n\nErrors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word), `422\naccusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone\nnumber in a word; `field` names it).",
     "operationId": "updateClaimOutcome",
     "security": [
      {
@@ -14620,7 +14620,7 @@
      "admin"
     ],
     "summary": "Create or update an evidence kind",
-    "description": "Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).\nReturns the kind.\n\nErrors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in\nfr / ar / en; a blank word).",
+    "description": "Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).\nReturns the kind.\n\nErrors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in\nfr / ar / en; a blank word), `422 accusation_not_allowed` / `422 phone_number_not_allowed`\n(a label on a person or a phone number in a word; `field` names it).",
     "operationId": "upsertEvidenceKind",
     "security": [
      {
@@ -15302,6 +15302,166 @@
     "responses": {
      "204": {
       "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/lists/{list_key}": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "A lookup list, for admins",
+    "description": "Admin. Every row of the list with its words in fr / ar / en and, where the list has\nthem, its descriptions and its on/off flag; what may change in it.\n\nErrors: `403 forbidden`, `422 invalid_input` (not one of the lists).",
+    "operationId": "getAdminLookupList",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "list_key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "content_report_reasons",
+        "post_kinds",
+        "reaction_kinds",
+        "payment_methods",
+        "platforms",
+        "roles",
+        "store_statuses",
+        "identifier_types",
+        "edge_reasons",
+        "verification_kinds"
+       ],
+       "type": "string",
+       "title": "List Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminLookupListOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/lists/{list_key}/{code}": {
+   "patch": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Change the words of a lookup row",
+    "description": "Admin. Only the languages sent change; `active` only where the list is `switchable`.\nLogged in the audit log (`lookup.update`, target type: the list, target id: the code,\ndetail: each column from / to). Returns the row.\n\nErrors: `403 forbidden`, `404 not_found` (no such code), `422 invalid_input` (a blank or too\nlong word, a description in a list without one, `active` in a list that can't be switched),\n`422 kept_active` (switching off a code the app relies on), `422 accusation_not_allowed` /\n`422 phone_number_not_allowed` (a label on a person or a phone number in a word; `field`\nnames it, e.g. `name.fr`).",
+    "operationId": "updateAdminLookupRow",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "list_key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "content_report_reasons",
+        "post_kinds",
+        "reaction_kinds",
+        "payment_methods",
+        "platforms",
+        "roles",
+        "store_statuses",
+        "identifier_types",
+        "edge_reasons",
+        "verification_kinds"
+       ],
+       "type": "string",
+       "title": "List Key"
+      }
+     },
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z0-9_]{2,32}$",
+       "title": "Code"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminLookupIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminLookupRowOut"
+        }
+       }
+      }
      },
      "4XX": {
       "description": "Error: see `error.code`",
@@ -33030,6 +33190,133 @@
     ],
     "title": "AdminClaimOutcomeOut"
    },
+   "AdminLookupIn": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LookupNameIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "descriptions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LookupDescriptionsIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active",
+      "description": "only in a list that can be switched (`switchable`)"
+     }
+    },
+    "type": "object",
+    "title": "AdminLookupIn",
+    "description": "Send only what changes."
+   },
+   "AdminLookupListOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "the list, as in the path"
+     },
+     "descriptions": {
+      "type": "boolean",
+      "title": "Descriptions",
+      "description": "its rows have a description per language"
+     },
+     "switchable": {
+      "type": "boolean",
+      "title": "Switchable",
+      "description": "an admin may switch its rows on and off"
+     },
+     "kept_active": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Kept Active",
+      "description": "codes that can't be switched off (the app needs)"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/AdminLookupRowOut"
+      },
+      "type": "array",
+      "title": "Rows",
+      "description": "every row, inactive ones too, by code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "descriptions",
+     "switchable",
+     "kept_active",
+     "rows"
+    ],
+    "title": "AdminLookupListOut"
+   },
+   "AdminLookupRowOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "never changes"
+     },
+     "name": {
+      "$ref": "#/components/schemas/LookupWords",
+      "description": "the short name per language (the older English label stands in for a missing English name)"
+     },
+     "descriptions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LookupWords"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "per language; `en` is the older `description`. Null: the list has none"
+     },
+     "active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active",
+      "description": "null: the list has no on/off flag"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "descriptions",
+     "active"
+    ],
+    "title": "AdminLookupRowOut"
+   },
    "AdminProposalOut": {
     "properties": {
      "id": {
@@ -48534,6 +48821,52 @@
      "password"
     ],
     "title": "LoginIn"
+   },
+   "LookupDescriptionsIn": {
+    "properties": {
+     "fr": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fr"
+     },
+     "ar": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ar"
+     },
+     "en": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "En"
+     }
+    },
+    "type": "object",
+    "title": "LookupDescriptionsIn",
+    "description": "A row's description per language; send only the languages to change (null or left out =\nunchanged). Only in a list whose rows have a description."
    },
    "LookupDescriptionsOut": {
     "properties": {

@@ -30,8 +30,9 @@ export function useRowDescription() {
 
 /**
  * A row's words in the three languages (they live in the database; the pages show the one of
- * their locale): per language, its short name and its description. Arabic is written right to
- * left. Every name and description is needed.
+ * their locale): per language, its short name and its description (`descriptions` null: the list
+ * has none, the names only). Arabic is written right to left. Every name and description is
+ * needed.
  */
 export function WordsFields({
   idPrefix,
@@ -44,7 +45,7 @@ export function WordsFields({
 }: {
   idPrefix: string;
   name: WordsDraft;
-  descriptions: WordsDraft;
+  descriptions: WordsDraft | null;
   onName: (lang: WordLang, value: string) => void;
   onDescriptions: (lang: WordLang, value: string) => void;
   maxDescription: number;
@@ -55,7 +56,8 @@ export function WordsFields({
     <section className="flex flex-col gap-3" data-testid="list-words">
       <div className="flex flex-col gap-1">
         <span className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-          {t("fields.name")} · {t("fields.description")}
+          {t("fields.name")}
+          {descriptions ? ` · ${t("fields.description")}` : null}
         </span>
         <p className="m-0 text-[12px] text-muted">{hint ?? t("wordsHint")}</p>
       </div>
@@ -92,15 +94,17 @@ export function WordsFields({
                 )}
                 data-testid={`list-name-${lang}`}
               />
-              <DescriptionField
-                id={`${idPrefix}-description-${lang}`}
-                value={descriptions[lang]}
-                onChange={(v) => onDescriptions(lang, v)}
-                max={maxDescription}
-                label={t("descriptionIn", { language })}
-                lang={lang}
-                testId={`list-description-${lang}`}
-              />
+              {descriptions ? (
+                <DescriptionField
+                  id={`${idPrefix}-description-${lang}`}
+                  value={descriptions[lang]}
+                  onChange={(v) => onDescriptions(lang, v)}
+                  max={maxDescription}
+                  label={t("descriptionIn", { language })}
+                  lang={lang}
+                  testId={`list-description-${lang}`}
+                />
+              ) : null}
             </div>
           </div>
         );

@@ -38,7 +38,12 @@ from app.services.auth import ForbiddenError
 from app.services.credibility import score_of as credibility_score
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
-from app.services.lookup_words import apply_words, merge_legacy_description, words_input
+from app.services.lookup_words import (
+    apply_words,
+    check_words,
+    merge_legacy_description,
+    words_input,
+)
 from app.services.native_store import shown_valid_until
 from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
@@ -425,6 +430,7 @@ class AdminService:
         given = _jsonable(data)
         data = dict(data)
         name, descriptions = words_input(data)
+        await check_words(self.s, name, descriptions)
         kinds = set(await self.s.scalars(select(EvidenceKind.code)))
         for group in data.get("required_evidence") or []:
             unknown = set(group) - kinds
@@ -465,6 +471,7 @@ class AdminService:
         given = _jsonable(data)
         data = dict(data)
         name, descriptions = words_input(data)
+        await check_words(self.s, name, descriptions)
         for k, v in data.items():
             setattr(outcome, k, v)
         apply_words(outcome, name, descriptions, creating=False)
@@ -485,6 +492,7 @@ class AdminService:
         """A new kind needs its name and description in every language (lookup_words);
         `description` is the English description (the older field)."""
         descriptions = merge_legacy_description(descriptions, description)
+        await check_words(self.s, name, descriptions)
         kind = await self.s.get(EvidenceKind, code)
         created = kind is None
         if kind is None:

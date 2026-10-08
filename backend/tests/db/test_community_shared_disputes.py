@@ -207,7 +207,10 @@ async def test_a_private_report_is_never_shareable(api, signup, session, verifie
     await approve(api, w.h["mod"], claim_id)
     claim = await session.get(Claim, uuid.UUID(claim_id), populate_existing=True)
     assert claim.case_number is None
-    r = await share(api, w.h["buyer"], "TL-2026-0001")  # a private claim has no case number
+    # a private claim has no case number: a number no dispute has is refused (not TL-2026-0001,
+    # which the world's own public dispute gets on a fresh database)
+    assert w.case != "TL-1999-0001"
+    r = await share(api, w.h["buyer"], "TL-1999-0001")
     assert r.status_code == 404 and code(r) == "dispute_not_found"
     r = await share(api, w.h["buyer"], "")
     assert r.status_code == 422 and code(r) == "case_number_required"

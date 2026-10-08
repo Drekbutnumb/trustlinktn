@@ -1,16 +1,58 @@
 /**
- * The lookup lists and the carriers as data (re-exported by data.ts): which lists exist, which can
- * grow, the claim type fields and their bounds (the API's, openapi ClaimTypeIn / OutcomeIn /
- * EvidenceKindIn / CarrierIn), what changed in a draft, and a carrier's representatives read from
- * the audit log.
+ * The lookup lists and the carriers as data (re-exported by data.ts): which lists exist and in
+ * which group, which can grow, the claim type fields and their bounds (the API's, openapi
+ * ClaimTypeIn / OutcomeIn / EvidenceKindIn / AdminLookupIn / CarrierIn), what changed in a draft,
+ * and a carrier's representatives read from the audit log.
  */
 import { sameValue } from "./settings-data";
 
-export const LISTS = ["claim_types", "outcomes", "evidence_kinds"] as const;
+/** The claim lists: their own routes and editors (a claim type has many more fields). */
+export const CLAIM_LISTS = ["claim_types", "outcomes", "evidence_kinds"] as const;
+
+/**
+ * The other lists an administrator words (`GET / PATCH /admin/lists/{list}`, the API's list
+ * keys): only their names and descriptions in fr / ar / en and, where the API says so, their
+ * on / off flag. Their codes come with the code (a migration adds a row). Adding one = one item
+ * here, in a group of `LIST_GROUPS`, and its words in messages/mod-system.json.
+ */
+export const WORD_LISTS = [
+  "content_report_reasons",
+  "post_kinds",
+  "reaction_kinds",
+  "payment_methods",
+  "platforms",
+  "store_statuses",
+  "verification_kinds",
+  "roles",
+  "identifier_types",
+  "edge_reasons",
+] as const;
+export type WordListId = (typeof WORD_LISTS)[number];
+
+export const LISTS = [...CLAIM_LISTS, ...WORD_LISTS] as const;
 export type ListId = (typeof LISTS)[number];
 
 export function listOf(value: string | null | undefined): ListId {
   return (LISTS as readonly string[]).includes(value ?? "") ? (value as ListId) : "claim_types";
+}
+
+export function isWordList(id: ListId): id is WordListId {
+  return (WORD_LISTS as readonly string[]).includes(id);
+}
+
+/** The lists in groups, in order (the chips of "Listes", one small title per group). */
+export const LIST_GROUPS = [
+  { id: "claims", lists: CLAIM_LISTS },
+  { id: "community", lists: ["content_report_reasons", "post_kinds", "reaction_kinds"] },
+  { id: "stores", lists: ["payment_methods", "platforms", "store_statuses", "verification_kinds"] },
+  { id: "staff", lists: ["roles", "identifier_types", "edge_reasons"] },
+] as const satisfies readonly { id: string; lists: readonly ListId[] }[];
+export type ListGroupId = (typeof LIST_GROUPS)[number]["id"];
+
+/** Where the public reference keeps a list's words (`names.<key>`; `descriptions.<key>` for the
+ * other lists that have one): the claim outcomes are `claim_outcomes` there. */
+export function referenceKey(id: ListId) {
+  return id === "outcomes" ? "claim_outcomes" : id;
 }
 
 /** Lists a row can be added to (claim outcomes come with the code: here their words, weights and
@@ -38,6 +80,7 @@ export const LIMITS = {
   typeDescription: 500,
   outcomeDescription: 200,
   kindDescription: 300,
+  lookupDescription: 300,
   carrierName: 64,
   carrierWebsite: 300,
 } as const;
@@ -156,6 +199,84 @@ export function changedFields<T extends object>(before: T, draft: T): Partial<T>
     if (!sameValue(before[k], draft[k])) out[k] = draft[k];
   }
   return out;
+}
+
+/* ---- the other lists (words, and the on / off flag where the API allows it) ---- */
+
+/** What a list allows (the API's `AdminLookupListOut` without its rows). */
+export interface WordListRules {
+  descriptions: boolean;
+  switchable: boolean;
+  kept_active: readonly string[];
+}
+
+export interface WordRowDraft {
+  name: WordsDraft;
+  /** null: the list has no description. */
+  descriptions: WordsDraft | null;
+  /** null: the list has no on / off flag, or an administrator can't switch it (roles). */
+  active: boolean | null;
+}
+
+type WordRowLike = {
+  name?: { fr?: string | null; ar?: string | null; en?: string | null } | null;
+  descriptions?: { fr?: string | null; ar?: string | null; en?: string | null } | null;
+  active?: boolean | null;
+};
+
+/** A row of the other lists as a draft, under its list's rules. */
+export function wordRowDraft(row: WordRowLike, rules: WordListRules): WordRowDraft {
+  return {
+    name: wordsDraft(row.name),
+    descriptions: rules.descriptions ? wordsDraft(row.descriptions) : null,
+    active: rules.switchable ? (row.active ?? true) : null,
+  };
+}
+
+/** What still stops a row of the other lists from being saved (word keys); empty = ready. */
+export function wordRowProblems(d: WordRowDraft): string[] {
+  const out: string[] = [];
+  if (blankLangs(d.name).length) out.push("name");
+  if (d.descriptions && blankLangs(d.descriptions).length) out.push("description");
+  return out;
+}
+
+/** The languages whose word changed (trimmed), as the API takes them; null = none changed. */
+function changedLangs(before: WordsDraft, draft: WordsDraft): Partial<WordsDraft> | null {
+  const out: Partial<WordsDraft> = {};
+  for (const lang of WORD_LANGS) {
+    const word = draft[lang].trim();
+    if (word !== before[lang].trim()) out[lang] = word;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The body of `PATCH /admin/lists/{list}/{code}`: only the languages that changed, `active`
+ * only when it changed (and the list can be switched). `{}` = nothing to save.
+ */
+export function wordRowPatch(
+  before: WordRowDraft,
+  draft: WordRowDraft,
+): {
+  name?: Partial<WordsDraft>;
+  descriptions?: Partial<WordsDraft>;
+  active?: boolean;
+} {
+  const out: ReturnType<typeof wordRowPatch> = {};
+  const name = changedLangs(before.name, draft.name);
+  if (name) out.name = name;
+  if (before.descriptions && draft.descriptions) {
+    const descriptions = changedLangs(before.descriptions, draft.descriptions);
+    if (descriptions) out.descriptions = descriptions;
+  }
+  if (draft.active !== null && draft.active !== before.active) out.active = draft.active;
+  return out;
+}
+
+/** Can an administrator switch this row off / on (its list allows it, the app does not need it on)? */
+export function canSwitch(rules: WordListRules, code: string): boolean {
+  return rules.switchable && !rules.kept_active.includes(code);
 }
 
 /** For each evidence kind, the claim types that ask for it (the "asked by" line of a kind). */

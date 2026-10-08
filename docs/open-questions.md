@@ -233,6 +233,16 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   are removed; a line shorter than `store_tagline_min_length` is not proposed. A reading older than
   `store_prefill_max_age_days` (30) asks a new one (the button asks again every 5 s for a minute). The page's picture
   becomes the logo only while the store has none. Demo: Jasmin Déco's page.
+- 2026-10-08, the other lookup lists in Système › Listes (after 0045): `GET / PATCH /admin/lists/{list}` (not
+  `/admin/lookups`: no GET route but the companies' may have "/lookup" in its path). Choices taken: only the words
+  and "active" change, never a code (a new row comes with a migration); roles: the words only; store states, edge
+  reasons, verification kinds have no "active" in their tables, so only their words; no list has an order column.
+  Some codes stay on because the code relies on them (`ADMIN_LISTS` in services/lookup_words.py): payment method
+  `cod`, platform `trustlinktn`, identifier types `phone` / `profile` / `carrier`, report reason `other`. A label
+  word (setting `label_words`) or a phone number is refused in any word of any list, the claim lists too. Question:
+  "guilty" / "coupable" are not in `label_words` (they are only in the AI brief's blocked words): add them to the
+  setting? (It would also block them in community posts.) Migration 0046 removes the build note "(step 6)" from
+  the English description of identifier type `image_hash`.
 
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`

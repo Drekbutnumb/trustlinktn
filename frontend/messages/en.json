@@ -10680,7 +10680,10 @@
       "invalid_setting": "This value does not have the shape this setting expects.",
       "invalid_required_evidence": "An evidence group is empty or holds an unknown kind.",
       "invalid_carrier": "This carrier does not exist.",
-      "not_configured": "WhatsApp is not set up (keys missing from the .env file)."
+      "not_configured": "WhatsApp is not set up (keys missing from the .env file).",
+      "kept_active": "This row stays active: the app needs it.",
+      "accusation_not_allowed": "One of these words judges a person: lists describe facts.",
+      "phone_number_not_allowed": "No phone number in the words of a list."
     },
     "links": {
       "claims": "Claim",
@@ -10849,7 +10852,9 @@
       "anyoneShort": "anyone",
       "roles": {
         "buyer": "Buyers",
-        "store": "Stores"
+        "store": "Stores",
+        "title": "Roles",
+        "one": "Role"
       },
       "groupsHint": "Each group asks for at least one piece of evidence of one of its kinds.",
       "groupK": "Group {n}",
@@ -10906,7 +10911,63 @@
       },
       "nameIn": "Name ({language})",
       "descriptionIn": "Description ({language})",
-      "namePlaceholder": "Short name"
+      "namePlaceholder": "Short name",
+      "content_report_reasons": {
+        "title": "Report reasons",
+        "one": "Report reason",
+        "activeHint": "offered when content is reported."
+      },
+      "post_kinds": {
+        "title": "Post kinds",
+        "one": "Post kind",
+        "activeHint": "offered when posting in a community."
+      },
+      "reaction_kinds": {
+        "title": "Reactions",
+        "one": "Reaction",
+        "activeHint": "offered under posts and comments."
+      },
+      "payment_methods": {
+        "title": "Payment methods",
+        "one": "Payment method",
+        "activeHint": "offered in the order book."
+      },
+      "platforms": {
+        "title": "Platforms",
+        "one": "Platform",
+        "activeHint": "offered in the forms (claim, Check)."
+      },
+      "store_statuses": {
+        "title": "Store states",
+        "one": "Store state"
+      },
+      "verification_kinds": {
+        "title": "Store verifications",
+        "one": "Store verification"
+      },
+      "identifier_types": {
+        "title": "Identifier types",
+        "one": "Identifier type",
+        "activeHint": "accepted as an identifier (claims, lookups)."
+      },
+      "edge_reasons": {
+        "title": "Link reasons",
+        "one": "Reason for a link between identifiers"
+      },
+      "groups": {
+        "claims": "Disputes",
+        "community": "Communities",
+        "stores": "Stores and Marché",
+        "staff": "Team and identities"
+      },
+      "wordsFixed": "These rows come with the code: their words (and their state, when the list has one) change here.",
+      "codeFixed": "The code never changes.",
+      "namesHint": "The short name the pages show, in the three languages.",
+      "savedRow": "{code} saved",
+      "keptActive": "always active: the app needs it.",
+      "keptShort": "always active",
+      "rolesWordsOnly": "A role is never switched on or off: only its words change here.",
+      "noFlag": "This list has no active or inactive state: only its words change here."
     },
     "carriers": {
       "factsK": "What everyone sees",

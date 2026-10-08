@@ -34,6 +34,9 @@ export const SECTION_ERRORS = [
   "invalid_required_evidence",
   "invalid_carrier",
   "not_configured",
+  "kept_active",
+  "accusation_not_allowed",
+  "phone_number_not_allowed",
 ] as const;
 export type SectionError = (typeof SECTION_ERRORS)[number];
 

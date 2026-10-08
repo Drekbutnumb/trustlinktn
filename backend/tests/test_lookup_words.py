@@ -6,14 +6,17 @@ import pytest
 
 from app.core.errors import ValidationFailedError
 from app.services.lookup_words import (
+    ADMIN_LISTS,
     NAMED_LISTS,
     WORDED_LISTS,
     apply_words,
     descriptions_of,
+    has_descriptions,
     merge_legacy_description,
     names_by_code,
     names_of,
     older_english,
+    switchable,
     words_input,
 )
 
@@ -111,3 +114,19 @@ def test_every_worded_list_is_a_named_list():
             assert {"description", "description_fr", "description_ar"} <= set(columns.keys())
         if older:
             assert older in columns, key
+
+
+def test_the_lists_an_admin_words_through_the_generic_routes():
+    """GET / PATCH /admin/lists/{list}: the other lists (the claim lists have their own
+    routes); a kept code is only in a list that can be switched."""
+    assert set(ADMIN_LISTS) == set(NAMED_LISTS) - {
+        "claim_types",
+        "claim_outcomes",
+        "evidence_kinds",
+    }
+    assert switchable("payment_methods") and switchable("identifier_types")
+    assert not switchable("roles")  # words only
+    assert not switchable("store_statuses")  # no on/off flag in the table
+    assert has_descriptions("roles") and not has_descriptions("platforms")
+    for key, spec in ADMIN_LISTS.items():
+        assert not spec.keep_active or switchable(key), key

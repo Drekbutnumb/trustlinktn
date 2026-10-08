@@ -5136,7 +5136,9 @@ export interface paths {
          *
          *     Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
          *     in fr / ar / en, direction and required_evidence; a blank word), `422
-         *     invalid_required_evidence` (unknown evidence kind or empty group).
+         *     invalid_required_evidence` (unknown evidence kind or empty group), `422
+         *     accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
+         *     number in a word; `field` names it).
          */
         put: operations["upsertClaimType"];
         post?: never;
@@ -5187,7 +5189,9 @@ export interface paths {
          * @description Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
          *     change), weights or `active`. Returns the outcome.
          *
-         *     Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word).
+         *     Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word), `422
+         *     accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
+         *     number in a word; `field` names it).
          */
         patch: operations["updateClaimOutcome"];
         trace?: never;
@@ -5228,7 +5232,8 @@ export interface paths {
          *     Returns the kind.
          *
          *     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
-         *     fr / ar / en; a blank word).
+         *     fr / ar / en; a blank word), `422 accusation_not_allowed` / `422 phone_number_not_allowed`
+         *     (a label on a person or a phone number in a word; `field` names it).
          */
         put: operations["upsertEvidenceKind"];
         post?: never;
@@ -5442,6 +5447,57 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lists/{list_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A lookup list, for admins
+         * @description Admin. Every row of the list with its words in fr / ar / en and, where the list has
+         *     them, its descriptions and its on/off flag; what may change in it.
+         *
+         *     Errors: `403 forbidden`, `422 invalid_input` (not one of the lists).
+         */
+        get: operations["getAdminLookupList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lists/{list_key}/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the words of a lookup row
+         * @description Admin. Only the languages sent change; `active` only where the list is `switchable`.
+         *     Logged in the audit log (`lookup.update`, target type: the list, target id: the code,
+         *     detail: each column from / to). Returns the row.
+         *
+         *     Errors: `403 forbidden`, `404 not_found` (no such code), `422 invalid_input` (a blank or too
+         *     long word, a description in a list without one, `active` in a list that can't be switched),
+         *     `422 kept_active` (switching off a code the app relies on), `422 accusation_not_allowed` /
+         *     `422 phone_number_not_allowed` (a label on a person or a phone number in a word; `field`
+         *     names it, e.g. `name.fr`).
+         */
+        patch: operations["updateAdminLookupRow"];
         trace?: never;
     };
     "/api/v1/appeals": {
@@ -11247,6 +11303,64 @@ export interface components {
             claimant_strike: boolean;
             /** Active */
             active: boolean;
+        };
+        /**
+         * AdminLookupIn
+         * @description Send only what changes.
+         */
+        AdminLookupIn: {
+            name?: components["schemas"]["LookupNameIn"] | null;
+            descriptions?: components["schemas"]["LookupDescriptionsIn"] | null;
+            /**
+             * Active
+             * @description only in a list that can be switched (`switchable`)
+             */
+            active?: boolean | null;
+        };
+        /** AdminLookupListOut */
+        AdminLookupListOut: {
+            /**
+             * Key
+             * @description the list, as in the path
+             */
+            key: string;
+            /**
+             * Descriptions
+             * @description its rows have a description per language
+             */
+            descriptions: boolean;
+            /**
+             * Switchable
+             * @description an admin may switch its rows on and off
+             */
+            switchable: boolean;
+            /**
+             * Kept Active
+             * @description codes that can't be switched off (the app needs)
+             */
+            kept_active: string[];
+            /**
+             * Rows
+             * @description every row, inactive ones too, by code
+             */
+            rows: components["schemas"]["AdminLookupRowOut"][];
+        };
+        /** AdminLookupRowOut */
+        AdminLookupRowOut: {
+            /**
+             * Code
+             * @description never changes
+             */
+            code: string;
+            /** @description the short name per language (the older English label stands in for a missing English name) */
+            name: components["schemas"]["LookupWords"];
+            /** @description per language; `en` is the older `description`. Null: the list has none */
+            descriptions: components["schemas"]["LookupWords"] | null;
+            /**
+             * Active
+             * @description null: the list has no on/off flag
+             */
+            active: boolean | null;
         };
         /** AdminProposalOut */
         AdminProposalOut: {
@@ -17498,6 +17612,19 @@ export interface components {
              * @enum {string}
              */
             platform: "web" | "android" | "ios" | "other";
+        };
+        /**
+         * LookupDescriptionsIn
+         * @description A row's description per language; send only the languages to change (null or left out =
+         *     unchanged). Only in a list whose rows have a description.
+         */
+        LookupDescriptionsIn: {
+            /** Fr */
+            fr?: string | null;
+            /** Ar */
+            ar?: string | null;
+            /** En */
+            en?: string | null;
         };
         /**
          * LookupDescriptionsOut
@@ -39768,6 +39895,91 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getAdminLookupList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_key: "content_report_reasons" | "post_kinds" | "reaction_kinds" | "payment_methods" | "platforms" | "roles" | "store_statuses" | "identifier_types" | "edge_reasons" | "verification_kinds";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookupListOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateAdminLookupRow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_key: "content_report_reasons" | "post_kinds" | "reaction_kinds" | "payment_methods" | "platforms" | "roles" | "store_statuses" | "identifier_types" | "edge_reasons" | "verification_kinds";
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLookupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLookupRowOut"];
+                };
             };
             /** @description Error: see `error.code` */
             "4XX": {

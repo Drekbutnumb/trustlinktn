@@ -981,9 +981,13 @@ Errors: `not_found` (unknown key), `invalid_setting`. After changing score thres
 | Evidence kinds | `GET /admin/evidence-kinds` | `PUT /admin/evidence-kinds/{code} {description?, active?}` |
 | Delivery companies | `GET /admin/carriers` | `PUT /admin/carriers/{code} {name?, website?, active?}` |
 | Company representatives | | `POST /admin/carriers/{code}/representatives {phone}`, `DELETE /admin/carriers/{code}/representatives/{user_id}` |
+| The other lists (report reasons, post / reaction kinds, payment methods, platforms, store states, verification kinds, roles, identifier types, edge reasons) | `GET /admin/lists/{list_key}` -> `{key, descriptions, switchable, kept_active, rows: [{code, name, descriptions, active}]}` | `PATCH /admin/lists/{list_key}/{code} {name?: {fr?, ar?, en?}, descriptions?: {fr?, ar?, en?}, active?}` (words only; `descriptions` where the list has them; `active` where `switchable`, never a `kept_active` code; roles: words only) |
 
-Codes: `^[a-z0-9_]{2,32}$`. No delete: switch `active` off (history kept).
-Errors: `invalid_required_evidence`, `invalid_carrier`, `invalid_input`.
+Codes: `^[a-z0-9_]{2,32}$`. No delete: switch `active` off (history kept). The other lists' codes are
+never added, renamed or deleted here (a migration does it); a change is logged as `lookup.update`
+(target type: the list, target id: the code, detail: each column from / to).
+Errors: `invalid_required_evidence`, `invalid_carrier`, `invalid_input`, `kept_active`, and on any
+word of any list `accusation_not_allowed` / `phone_number_not_allowed` (with `field`, e.g. `name.fr`).
 
 ### 9.4 Users — Built
 `POST /admin/users/find {phone}` -> `UserOut` (lookup-only: there is no user list);
