@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Avatar, Chip } from "@/components/ui";
+import { useLookupWords } from "@/lib/lookups";
 import { moderationHref } from "@/lib/routes";
 
 import type { MarketReport } from "../api";
@@ -11,13 +12,15 @@ import { CaseLink, LABEL, Section, StatusChip, When } from "./parts";
 
 type Reason = MarketReport["reasons"][number];
 
-/** A report reason in the reader's language (a code the app doesn't know shows the API's label). */
+/** A report reason in the reader's language (a code the app doesn't know shows the database's
+ * word in the reader's language, else the API's label). */
 export function useReasonLabel(): (code: string, label?: string) => string {
   const t = useTranslations("modMarket.reasons");
+  const lookups = useLookupWords();
   return (code, label) =>
     (REPORT_REASONS as readonly string[]).includes(code)
       ? t(code as (typeof REPORT_REASONS)[number])
-      : (label ?? code);
+      : lookups.named("reportReasons", code, label);
 }
 
 /**

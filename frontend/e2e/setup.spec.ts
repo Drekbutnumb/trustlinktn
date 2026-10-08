@@ -149,6 +149,44 @@ test.describe("new store /setup", () => {
     await expect(page.getByTestId("live-preview")).toContainText("Jasmin Déco");
   });
 
+  test("Remplir depuis ma page: the page's proposal fills the first step, nothing is saved", async ({
+    page,
+  }) => {
+    // STO-8: the demo seed keeps a reading of Jasmin Déco's Facebook page (app/demo/store_prefill.py)
+    await signInAs(page, "jasmin_owner");
+    await page.goto("/setup");
+    await openStep(page, "L'enseigne");
+    const tagline = page.getByRole("textbox", { name: "Votre boutique en une phrase" });
+    const saved = "Coussins et nappes brodés à la main, à Sousse.";
+    await expect(tagline).toHaveValue(saved);
+
+    const fill = page.getByTestId("prefill-button");
+    await expect(fill).toHaveText("Remplir depuis ma page Facebook (phrase, catégorie, hashtags)");
+    await fill.click();
+    await expect(fill).toHaveText("Rempli depuis votre page Facebook ✓ : vérifiez et corrigez");
+    await expect(fill).toHaveAttribute("aria-pressed", "true");
+    // the line without the page's counters, its name and its phone number; its hashtags below
+    await expect(tagline).toHaveValue(
+      "Coussins, nappes et rideaux brodés à la main à Sousse. Commandes en message",
+    );
+    await expect(page.getByTestId("prefill-note")).toContainText(
+      "Rien n'est enregistré avant « Enregistrer ».",
+    );
+    await expect(page.locator('[data-slot="hashtag"]', { hasText: "#broderie" })).toBeVisible();
+    await expect(page.getByTestId("live-preview")).toContainText("rideaux brodés");
+
+    // "Annuler": the form is as before, and nothing was saved (read again from the server)
+    await page.getByTestId("prefill-undo").click();
+    await expect(tagline).toHaveValue(saved);
+    await expect(fill).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await openStep(page, "L'enseigne");
+    await expect(page.getByRole("textbox", { name: "Votre boutique en une phrase" })).toHaveValue(
+      saved,
+    );
+    await expect(page.locator('[data-slot="hashtag"]', { hasText: "#broderie" })).toHaveCount(0);
+  });
+
   test("a store born here: the e-mail code, the four steps, then the shutter goes up", async ({
     page,
     request,
@@ -186,6 +224,7 @@ test.describe("new store /setup", () => {
     await expect(open).toHaveText("Encore 4 étapes avant d'ouvrir");
 
     await openStep(page, "L'enseigne");
+    await expect(page.getByTestId("prefill-button")).toHaveCount(0); // no page elsewhere to read
     await page
       .getByRole("textbox", { name: "Votre boutique en une phrase" })
       .fill("Des sacs en cuir cousus à la main, à Tunis.");

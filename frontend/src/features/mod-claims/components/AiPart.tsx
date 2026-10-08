@@ -7,14 +7,41 @@ import { cn } from "@/lib/utils";
 
 import type { AiCheck, ClaimCase } from "../api";
 import {
+  calcNotes,
   checkDetailCode,
   checkValues,
   evidenceOrder,
   isKnown,
+  reasonValues,
   typeRouteKey,
+  type CalcNote,
   type CheckWords,
 } from "../data";
 import { Cites, Code, DateText, Label, Panel, Section, useLabels } from "./bits";
+
+/**
+ * A note of the calculation in the page's words: a fast-track reason (`ai.reasons.<key>`) or the
+ * router's reason (`ai.routeReasons.<code>`). Lines without a code are shown by the caller.
+ */
+function useNoteWords(): (note: Exclude<CalcNote, { kind: "text" }>) => string {
+  const t = useTranslations("modClaims.ai");
+  const codes = useTranslations("modClaims.codes");
+  const format = useFormatter();
+  const labels = useLabels();
+  return (note) => {
+    if (note.kind === "route")
+      return t("routeNote", {
+        reason: t(`routeReasons.${note.key}` as "routeReasons.high_risk"),
+      });
+    const values = reasonValues(note.params, {
+      percent: (n) => format.number(n, { style: "percent" }),
+      check: (code) =>
+        isKnown("checks", code) ? codes(`checks.${code}` as "checks.target_in_evidence") : code,
+      type: (code) => labels.type(code) ?? code,
+    });
+    return t(`reasons.${note.key}` as "reasons.fast_track_off", values);
+  };
+}
 
 /**
  * A check's result in the page's words (its `detail_code` + values), and what the type model's
@@ -108,9 +135,10 @@ export function AiPart({
   const wordOf = useCheckWords();
   const ai = c.ai_checks;
   const order = evidenceOrder(c);
-  // Why the fast-track left the claim (fasttrack.py reasons) and the router's reason: the API's
-  // own texts (English), kept for the curious under the checks.
-  const notes = ai ? [...ai.reasons, ...(ai.route?.reason ? [ai.route.reason] : [])] : [];
+  // Why the fast-track left the claim (fasttrack.py reasons) and why the router let its engine
+  // answer, in words (the API's text for a reason stored before the codes), under the checks.
+  const noteWords = useNoteWords();
+  const notes = ai ? calcNotes(ai) : [];
   const counts = ai
     ? {
         passed: ai.checks.filter((x) => x.passed === true).length,
@@ -255,9 +283,20 @@ export function AiPart({
               <details className="mt-3 text-[12px]" data-testid="mod-claim-ai-notes">
                 <summary className="cursor-pointer font-bold text-muted">{t("ai.notes")}</summary>
                 <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
-                  {notes.map((r, i) => (
-                    <li key={i}>
-                      <Mono className="text-[11px] text-muted">{r}</Mono>
+                  {notes.map((note, i) => (
+                    <li key={i} className="text-muted" data-testid="mod-claim-ai-note">
+                      {note.kind === "text" ? (
+                        <>
+                          <span className="me-1.5 font-mono text-[10px] tracking-[0.08em] uppercase">
+                            {t("ai.apiText")}
+                          </span>
+                          <Mono className="text-[11px]" lang="en">
+                            {note.text}
+                          </Mono>
+                        </>
+                      ) : (
+                        noteWords(note)
+                      )}
                     </li>
                   ))}
                 </ul>

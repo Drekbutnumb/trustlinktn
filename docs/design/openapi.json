@@ -5593,6 +5593,100 @@
     ]
    }
   },
+  "/api/v1/me/store/prefill": {
+   "get": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Fill my store from its page",
+    "description": "The owner of a verified store with a page elsewhere (STO-8, \"Remplir depuis ma page\").\nWhat the latest reading of the page says, as a proposal for the details: the one line, the\ncategories, the hashtags (shop rules applied), the page's picture while the store has no\nlogo; each with where it was read, and the reading's date. Nothing is saved: the store checks\nand saves with `PATCH /me/store/details`. A reading older than `store_prefill_max_age_days`\n(or none) asks for a new one in the background (`refreshing`); `state: reading` = none yet,\nask again in a minute.\n\nErrors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere` (a store born on\nTrustLinkTN).",
+    "operationId": "getMyStorePrefill",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StorePrefillOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/store/prefill/logo": {
+   "post": {
+    "tags": [
+     "my store"
+    ],
+    "summary": "Take my page's picture as logo",
+    "description": "The owner of a verified store with a page elsewhere. The page's picture (the one\n`GET /me/store/prefill` proposes) becomes a picture of mine, ready like a finished upload;\nsave its id as `logo_media_id` to keep it. Taking it twice gives the same picture.\n\nErrors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere`,\n`404 page_picture_not_found` (no reading of the page has a picture we keep).",
+    "operationId": "takeMyPagePicture",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MediaRef"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me/store/delivery": {
    "get": {
     "tags": [
@@ -24597,7 +24691,7 @@
      "reference"
     ],
     "summary": "Form reference data",
-    "description": "Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,\nplatforms, delivery companies, claim outcomes, payment methods, order channels (where an\norder of the order book was taken), label words and form limits. Build forms from this, never\nfrom hardcoded lists.\n\nClaim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,\n`descriptions`; `description` is the English one); `names` has the name of every code,\ninactive ones included, for pages showing an older claim.",
+    "description": "Anyone, no sign-in. Active claim types (with required evidence), evidence kinds,\nplatforms, delivery companies, claim outcomes, payment methods, order channels (where an\norder of the order book was taken), label words and form limits. Build forms from this, never\nfrom hardcoded lists.\n\nClaim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,\n`descriptions`; `description` is the English one); platforms and payment methods their name\n(`names` / `name`; the older `name` / `label` is the English one). `names` has the name of\nevery code of every worded list, inactive ones included (report reasons, post and reaction\nkinds, roles, store states, verification kinds, identifier types, edge reasons too), and\n`descriptions` the description of the worded lists without rows here.",
     "operationId": "getReference",
     "responses": {
      "200": {
@@ -33257,6 +33351,14 @@
       "type": "array",
       "title": "Reasons"
      },
+     "reason_codes": {
+      "items": {
+       "$ref": "#/components/schemas/AiReasonOut"
+      },
+      "type": "array",
+      "title": "Reason Codes",
+      "description": "`reasons` as codes, same order (empty: checked before the codes, or nothing held it back)"
+     },
      "checks": {
       "items": {
        "$ref": "#/components/schemas/AiCheckOut"
@@ -34645,6 +34747,27 @@
     "title": "AiProvidersSummaryOut",
     "description": "External providers (details: GET /ai/status)."
    },
+   "AiReasonOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "services/ai/fasttrack.py REASON_CODES: fast_track_off | more_evidence_requested | confidence_low | required_check | images_processing | moderator_on_it | unverified_not_published | teacher_unread_images | teacher_type_unconfirmed | teacher_reads_type | teacher_disagreed"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "confidence_low: confidence (null: none), threshold; required_check: check, state (not_passed | could_not_run | not_run), detail_code; images_processing / teacher_unread_images: count; teacher_reads_type: type (null: none of the types)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "AiReasonOut",
+    "description": "Why the fast-track left the claim, as a stable code + its values (word it)."
+   },
    "AiReplyDraftOut": {
     "properties": {
      "claim_id": {
@@ -34787,7 +34910,8 @@
         "type": "null"
        }
       ],
-      "title": "Reason"
+      "title": "Reason",
+      "description": "a stable code (services/ai/router.py REASONS): low_risk | no_local_answer | local_trusted | local_not_trusted | teacher_unavailable | high_risk | no_answer"
      },
      "teacher_label": {
       "anyOf": [
@@ -41692,24 +41816,6 @@
     ],
     "title": "ClusterOut"
    },
-   "CodeName": {
-    "properties": {
-     "code": {
-      "type": "string",
-      "title": "Code"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     }
-    },
-    "type": "object",
-    "required": [
-     "code",
-     "name"
-    ],
-    "title": "CodeName"
-   },
    "CodeNameOut": {
     "properties": {
      "code": {
@@ -48429,6 +48535,55 @@
     ],
     "title": "LoginIn"
    },
+   "LookupDescriptionsOut": {
+    "properties": {
+     "roles": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Roles"
+     },
+     "store_statuses": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Store Statuses"
+     },
+     "identifier_types": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Identifier Types"
+     },
+     "edge_reasons": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Edge Reasons"
+     },
+     "verification_kinds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Verification Kinds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "roles",
+     "store_statuses",
+     "identifier_types",
+     "edge_reasons",
+     "verification_kinds"
+    ],
+    "title": "LookupDescriptionsOut",
+    "description": "The description of every code per language, for the worded lists that have no rows in\nthis reference (the claim lists carry theirs on their rows)."
+   },
    "LookupNameIn": {
     "properties": {
      "fr": {
@@ -48497,13 +48652,93 @@
       },
       "type": "object",
       "title": "Evidence Kinds"
+     },
+     "content_report_reasons": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Content Report Reasons"
+     },
+     "post_kinds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Post Kinds"
+     },
+     "reaction_kinds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Reaction Kinds"
+     },
+     "payment_methods": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Payment Methods"
+     },
+     "platforms": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Platforms"
+     },
+     "roles": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Roles"
+     },
+     "store_statuses": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Store Statuses"
+     },
+     "identifier_types": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Identifier Types"
+     },
+     "edge_reasons": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Edge Reasons"
+     },
+     "verification_kinds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LookupWords"
+      },
+      "type": "object",
+      "title": "Verification Kinds"
      }
     },
     "type": "object",
     "required": [
      "claim_types",
      "claim_outcomes",
-     "evidence_kinds"
+     "evidence_kinds",
+     "content_report_reasons",
+     "post_kinds",
+     "reaction_kinds",
+     "payment_methods",
+     "platforms",
+     "roles",
+     "store_statuses",
+     "identifier_types",
+     "edge_reasons",
+     "verification_kinds"
     ],
     "title": "LookupNamesOut",
     "description": "The name of every code, inactive ones included (an older claim may carry a code no\nlonger offered): a page showing a code reads its name here, in its locale."
@@ -48730,7 +48965,7 @@
      "en"
     ],
     "title": "LookupWords",
-    "description": "One text of a lookup row (claim type, outcome, evidence kind) in the app's three\nlanguages; null = not worded yet in that language (show the app's own word)."
+    "description": "One text of a lookup row (claim type, outcome, evidence kind, report reason, payment\nmethod...) in the app's three languages; null = not worded yet in that language (show the\nolder English field or the app's own word)."
    },
    "MarketAlertCountOut": {
     "properties": {
@@ -53286,6 +53521,24 @@
        }
       ],
       "title": "Note"
+     },
+     "note_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note Code",
+      "description": "an AI report's note as a code (services/ai/community_ai.py AI_NOTE_CODES): reads_as | photo_registered_elsewhere | photo_seen_earlier; null for a person's note"
+     },
+     "note_params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Note Params",
+      "description": "reads_as: label (accusation | insult), confidence (null: the external AI's answer), words; photo_*: count, where (the store page, platform and handle, or null)"
      },
      "status": {
       "type": "string",
@@ -58932,14 +59185,19 @@
      "label": {
       "type": "string",
       "title": "Label"
+     },
+     "name": {
+      "$ref": "#/components/schemas/LookupWords"
      }
     },
     "type": "object",
     "required": [
      "code",
-     "label"
+     "label",
+     "name"
     ],
-    "title": "PaymentMethodRef"
+    "title": "PaymentMethodRef",
+    "description": "`label` is the older field (the English name); `name` has it in fr / ar / en."
    },
    "PersonaOut": {
     "properties": {
@@ -59277,6 +59535,29 @@
     ],
     "title": "PictureOut",
     "description": "The logo or the cover: short-lived links (a picture of the community's media)."
+   },
+   "PlatformRef": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "names": {
+      "$ref": "#/components/schemas/LookupWords"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "names"
+    ],
+    "title": "PlatformRef",
+    "description": "`name` is the older field (the English name); `names` has it in fr / ar / en."
    },
    "PlatformWeekDayOut": {
     "properties": {
@@ -59747,6 +60028,9 @@
       "type": "string",
       "title": "Label"
      },
+     "name": {
+      "$ref": "#/components/schemas/LookupWords"
+     },
      "store_only": {
       "type": "boolean",
       "title": "Store Only"
@@ -59756,6 +60040,7 @@
     "required": [
      "code",
      "label",
+     "name",
      "store_only"
     ],
     "title": "PostKindOut"
@@ -60307,6 +60592,127 @@
     },
     "type": "object",
     "title": "PreferencesOut"
+   },
+   "PrefillCategoriesOut": {
+    "properties": {
+     "value": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Value"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "page_bio",
+       "page_description"
+      ],
+      "title": "Source"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "source",
+     "words"
+    ],
+    "title": "PrefillCategoriesOut",
+    "description": "Categories the page's words point to (setting `store_prefill_category_words`)."
+   },
+   "PrefillHashtagsOut": {
+    "properties": {
+     "value": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Value"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "page_bio",
+       "page_description"
+      ],
+      "title": "Source"
+     },
+     "left_out": {
+      "type": "integer",
+      "title": "Left Out"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "source",
+     "left_out"
+    ],
+    "title": "PrefillHashtagsOut",
+    "description": "The hashtags written on the page that pass the shop hashtag rules."
+   },
+   "PrefillLogoOut": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "const": "page_picture",
+      "title": "Source"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "url"
+    ],
+    "title": "PrefillLogoOut",
+    "description": "The page's picture, proposed only while the store has no logo. To keep it, take it with\n`POST /me/store/prefill/logo`, then save the media id as `logo_media_id`."
+   },
+   "PrefillTaglineOut": {
+    "properties": {
+     "value": {
+      "type": "string",
+      "title": "Value"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "page_bio",
+       "page_description"
+      ],
+      "title": "Source"
+     },
+     "shortened": {
+      "type": "boolean",
+      "title": "Shortened"
+     },
+     "removed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Removed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "source",
+     "shortened",
+     "removed"
+    ],
+    "title": "PrefillTaglineOut",
+    "description": "The shop's one line (\"en une phrase\"), cleaned and cut to the field's limit."
    },
    "PriceFactOut": {
     "properties": {
@@ -64689,6 +65095,9 @@
       "type": "string",
       "title": "Label"
      },
+     "name": {
+      "$ref": "#/components/schemas/LookupWords"
+     },
      "targets": {
       "items": {
        "type": "string",
@@ -64705,6 +65114,7 @@
     "required": [
      "code",
      "label",
+     "name",
      "targets"
     ],
     "title": "ReactionKindOut"
@@ -65511,7 +65921,7 @@
      },
      "platforms": {
       "items": {
-       "$ref": "#/components/schemas/CodeName"
+       "$ref": "#/components/schemas/PlatformRef"
       },
       "type": "array",
       "title": "Platforms"
@@ -65567,6 +65977,9 @@
      },
      "names": {
       "$ref": "#/components/schemas/LookupNamesOut"
+     },
+     "descriptions": {
+      "$ref": "#/components/schemas/LookupDescriptionsOut"
      }
     },
     "type": "object",
@@ -65580,7 +65993,8 @@
      "order_channels",
      "label_words",
      "limits",
-     "names"
+     "names",
+     "descriptions"
     ],
     "title": "ReferenceOut"
    },
@@ -65844,15 +66258,19 @@
      "label": {
       "type": "string",
       "title": "Label"
+     },
+     "name": {
+      "$ref": "#/components/schemas/LookupWords"
      }
     },
     "type": "object",
     "required": [
      "code",
-     "label"
+     "label",
+     "name"
     ],
     "title": "ReportReasonOut",
-    "description": "A reason a member can pick when reporting a post or comment (lookup table)."
+    "description": "A reason a member can pick when reporting a post or comment (lookup table). `label` is\nthe older field (the English name); `name` has it in fr / ar / en."
    },
    "ReportRowOut": {
     "properties": {
@@ -75472,6 +75890,127 @@
     ],
     "title": "StorePostCardOut",
     "description": "A post card of the store's posts; `owner_numbers` only for the store's owner."
+   },
+   "StorePrefillOut": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "ready",
+       "reading",
+       "unavailable"
+      ],
+      "title": "State"
+     },
+     "refreshing": {
+      "type": "boolean",
+      "title": "Refreshing"
+     },
+     "platform": {
+      "type": "string",
+      "title": "Platform"
+     },
+     "page_url": {
+      "type": "string",
+      "title": "Page Url"
+     },
+     "snapshot_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshot Id"
+     },
+     "snapshot_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshot At"
+     },
+     "last_result": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Result"
+     },
+     "tagline": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PrefillTaglineOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "categories": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PrefillCategoriesOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hashtags": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PrefillHashtagsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "logo": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PrefillLogoOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     }
+    },
+    "type": "object",
+    "required": [
+     "state",
+     "refreshing",
+     "platform",
+     "page_url",
+     "snapshot_id",
+     "snapshot_at",
+     "last_result",
+     "tagline",
+     "categories",
+     "hashtags",
+     "logo",
+     "expires_in"
+    ],
+    "title": "StorePrefillOut",
+    "description": "What the store's page elsewhere says, as a proposal: nothing is saved.\n\n`state`: `ready` (a reading of the page exists: the values below, from `snapshot_at`),\n`reading` (no reading yet, one is on its way: ask again in a minute), `unavailable` (the page\ncould not be read lately: `last_result`). A value the page does not give is `null`.\n`refreshing`: a newer reading was asked (the one shown is older than\n`store_prefill_max_age_days`, or there is none)."
    },
    "StoreProductsOut": {
     "properties": {

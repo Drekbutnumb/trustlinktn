@@ -206,10 +206,33 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   own fact; the ticket audit stores codes; a review photo has its "waiting since" date; GET /admin/staff lists the team;
   the demo has a deleted account, a ticket about a reported message, a screenshot with an AI name box.
 - Still English from the API: the fast-track and router reasons, the parts the external AI writes (it is asked in
-  English), POST /ai/summarize-claim, the AI notes on community reports; other lookup tables (report reasons, post
-  kinds, payment methods...) have English labels only. The community filter still reads an ISO date or an 8-digit
+  English), POST /ai/summarize-claim, the AI notes on community reports. The community filter still reads an ISO date or an 8-digit
   amount as a phone number (services/community/filters.find_phone_numbers).
 - Words picked for the lookups (check them): evidence kind "other" = "Autre preuve".
+- 2026-10-08, migration 0045: the other lookup lists have their words in fr / ar / en too (report reasons, post and
+  reaction kinds, payment methods, platforms: a name; roles, store states, identifier types, edge reasons,
+  verification kinds: a name and a description), in `GET /reference` `names` / `descriptions` and on the rows of
+  `GET /reference` and `GET /community/reference`. Choice taken: these lists have no admin route, so they are not
+  in Système › Listes (a migration words a new row; a row added without words shows its English label). The names
+  copy the app's own words where a page already had them (report reasons "Offre à vérifier" for scam_ad, store
+  tags "Vérifiée" / "Vérifiée sur TrustLinkTN", role admin = "Administrateur" / "مشرف عام"); brand names stay
+  Latin in French and English, in Arabic script for the platforms (فيسبوك، إنستغرام، تيك توك، تيّارة) but not
+  for TrustLinkTN and Flouci.
+
+- 2026-10-08, the last staff texts and the phone filter: the fast-track reasons, the router's reason and the AI notes
+  on community reports come with a code + values (the AI note stays one English line in the database and is read back
+  as code + values). The community filter no longer reads dates, times and amounts as phone numbers, but when in doubt
+  it is a number: "2026.09.28" (a date with dots), an amount whose digits read as a number and do not end in "00", and
+  7+ glued digits in a hashtag ("#soldes20260928") are still blocked. Phone words in Arabizi / Derja / Arabic were added
+  to the filter's word list (in code, not a setting yet). POST /ai/summarize-claim is not used by the app and stays
+  English.
+- 2026-10-08, STO-8 "Remplir depuis ma page": the button only proposes; the proposal waits for "Enregistrer" or
+  "Annuler" (the form saves itself otherwise; the drawing has no such buttons). The line replaces the current one,
+  categories and hashtags are added to the store's own (up to the limits). Categories are matched through the setting
+  `store_prefill_category_words`; a sentence with a label word is dropped whole; the ownership code and phone numbers
+  are removed; a line shorter than `store_tagline_min_length` is not proposed. A reading older than
+  `store_prefill_max_age_days` (30) asks a new one (the button asks again every 5 s for a minute). The page's picture
+  becomes the logo only while the store has none. Demo: Jasmin Déco's page.
 
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`

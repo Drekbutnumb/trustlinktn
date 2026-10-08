@@ -28,7 +28,28 @@ const REFERENCE: Reference = {
   payment_methods: [],
   label_words: [],
   limits: { default_response_window_days: 14 },
-  names: { claim_types: {}, claim_outcomes: {}, evidence_kinds: {} },
+  names: {
+    claim_types: {},
+    claim_outcomes: {},
+    evidence_kinds: {},
+    content_report_reasons: {},
+    post_kinds: {},
+    reaction_kinds: {},
+    payment_methods: {},
+    platforms: {},
+    roles: {},
+    store_statuses: {},
+    identifier_types: {},
+    edge_reasons: {},
+    verification_kinds: {},
+  },
+  descriptions: {
+    roles: {},
+    store_statuses: {},
+    identifier_types: {},
+    edge_reasons: {},
+    verification_kinds: {},
+  },
 };
 
 // No network: `POST /lookup/store` and `GET /reference` answer from here.

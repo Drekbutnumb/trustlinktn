@@ -21,6 +21,7 @@ from app.api.v1.community_schemas import (
 from app.core.config import get_settings
 from app.core.rate_limit import hit
 from app.models.users import User
+from app.services.ai.community_ai import ai_note_parts
 from app.services.community.filters import check_text
 from app.services.community.limits import posting_status
 from app.services.community.moderation import ContentModerationService, QueueItem
@@ -119,7 +120,7 @@ async def list_content_report_reasons(session: DbSession) -> list[ReportReasonOu
     """Public, no sign-in. The reasons a member can pick when reporting a post or
     comment (lookup table; also in `getCommunityReference`)."""
     reasons = await ContentModerationService(session).reasons()
-    return [ReportReasonOut(code=r.code, label=r.label) for r in reasons]
+    return [ReportReasonOut.of(r) for r in reasons]
 
 
 @router.post(
@@ -254,11 +255,27 @@ class ModReportOut(BaseModel):
     id: uuid.UUID
     source: str  # user | ai | animateur (an animateur hid the content until a moderator decides)
     reason: str
-    note: str | None
+    note: str | None  # a person's own words, or the AI's line in plain English (word note_code)
+    note_code: str | None = Field(
+        default=None,
+        description="an AI report's note as a code (services/ai/community_ai.py AI_NOTE_CODES): "
+        "reads_as | photo_registered_elsewhere | photo_seen_earlier; null for a person's note",
+    )
+    note_params: dict = Field(
+        default_factory=dict,
+        description="reads_as: label (accusation | insult), confidence (null: the external AI's "
+        "answer), words; photo_*: count, where (the store page, platform and handle, or null)",
+    )
     status: str  # open | actioned | dismissed
     created_at: datetime
     decided_at: datetime | None
     decision_note: str | None
+
+
+def _note_parts(source: str, note: str | None) -> dict[str, Any]:
+    """note_code + note_params of an AI report's note (a person's note stays words only)."""
+    parts = ai_note_parts(note) if source == "ai" else None
+    return {"note_code": parts.code, "note_params": parts.params} if parts else {}
 
 
 class ModContentOut(BaseModel):
@@ -408,6 +425,7 @@ async def _items_out(
                         source=r.source,
                         reason=r.reason_code,
                         note=r.note,
+                        **_note_parts(r.source, r.note),
                         status=r.status,
                         created_at=r.created_at,
                         decided_at=r.decided_at,

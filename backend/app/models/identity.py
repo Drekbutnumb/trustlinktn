@@ -26,12 +26,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Named, Timestamps, UUIDPk, Worded
 
 # ---------- lookup tables ----------
 
 
-class IdentifierType(Base):
+class IdentifierType(Worded, Base):
     __tablename__ = "identifier_types"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -39,7 +39,7 @@ class IdentifierType(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class Platform(Base):
+class Platform(Named, Base):
     __tablename__ = "platforms"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -47,7 +47,7 @@ class Platform(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class EdgeReason(Base):
+class EdgeReason(Worded, Base):
     __tablename__ = "edge_reasons"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)

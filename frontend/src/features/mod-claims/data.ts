@@ -821,6 +821,107 @@ export function typeRouteKey(params: Record<string, unknown> | undefined): {
   return null;
 }
 
+/* ---------------------------------------------------------------- the notes of the calculation */
+
+/**
+ * Why the fast-track left a claim (`AiChecksOut.reason_codes`, backend fasttrack.py REASON_CODES):
+ * words `modClaims.ai.reasons.<code>`. A reason without a code (checked before the codes), or a
+ * code the page does not know, shows the API's text.
+ */
+export const FT_REASON_CODES = [
+  "fast_track_off",
+  "more_evidence_requested",
+  "confidence_low",
+  "required_check",
+  "images_processing",
+  "moderator_on_it",
+  "unverified_not_published",
+  "teacher_unread_images",
+  "teacher_type_unconfirmed",
+  "teacher_reads_type",
+  "teacher_disagreed",
+] as const;
+
+/** The state of a required check in a `required_check` reason (its message selects on it). */
+export const REQUIRED_CHECK_STATES = ["not_passed", "could_not_run", "not_run"] as const;
+
+/**
+ * Why the router let this engine answer (`AiRouteOut.reason`, backend router.py REASONS): words
+ * `modClaims.ai.routeReasons.<code>`.
+ */
+export const ROUTE_REASONS = [
+  "low_risk",
+  "no_local_answer",
+  "local_trusted",
+  "local_not_trusted",
+  "teacher_unavailable",
+  "high_risk",
+  "no_answer",
+] as const;
+
+/** One line of the notes: a reason in words (`key` + values), else the API's own text. */
+export type CalcNote =
+  | { kind: "reason"; key: string; params: Record<string, unknown> }
+  | { kind: "route"; key: (typeof ROUTE_REASONS)[number] }
+  | { kind: "text"; text: string };
+
+/**
+ * The notes of the calculation, in order: why the fast-track left the claim (coded when the API
+ * gives the codes, one line per reason), then why the router let its engine answer. Variants with
+ * their own words: no confidence at all (`confidence_none`), the external AI reading none of the
+ * types (`teacher_reads_none`).
+ */
+export function calcNotes(ai: {
+  reasons: readonly string[];
+  reason_codes?: readonly { code: string; params?: Record<string, unknown> }[] | null;
+  route?: { reason?: string | null } | null;
+}): CalcNote[] {
+  const codes = ai.reason_codes ?? [];
+  const coded = codes.length === ai.reasons.length && codes.length > 0;
+  const items: (string | { code: string; params?: Record<string, unknown> })[] = coded
+    ? [...codes]
+    : [...ai.reasons];
+  const out: CalcNote[] = items.map((item, i): CalcNote => {
+    if (typeof item === "string") return { kind: "text", text: item };
+    const params = item.params ?? {};
+    const known = (FT_REASON_CODES as readonly string[]).includes(item.code);
+    if (!known) return { kind: "text", text: ai.reasons[i] ?? item.code };
+    let key: string = item.code;
+    if (key === "confidence_low" && typeof params.confidence !== "number") key = "confidence_none";
+    if (key === "teacher_reads_type" && typeof params.type !== "string") key = "teacher_reads_none";
+    return { kind: "reason", key, params };
+  });
+  const route = ai.route?.reason;
+  if (route) {
+    out.push(
+      (ROUTE_REASONS as readonly string[]).includes(route)
+        ? { kind: "route", key: route as (typeof ROUTE_REASONS)[number] }
+        : { kind: "text", text: route },
+    );
+  }
+  return out;
+}
+
+/** The values of a reason for its message (the page gives the words of checks and types). */
+export function reasonValues(
+  params: Record<string, unknown>,
+  w: {
+    percent: (n: number) => string;
+    check: (code: string) => string;
+    type: (code: string) => string;
+  },
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  if (typeof params.count === "number") out.count = params.count;
+  if (typeof params.confidence === "number") out.confidence = w.percent(params.confidence);
+  if (typeof params.threshold === "number") out.threshold = w.percent(params.threshold);
+  if (typeof params.check === "string") out.check = w.check(params.check);
+  const state = String(params.state ?? "");
+  out.state = (REQUIRED_CHECK_STATES as readonly string[]).includes(state) ? state : "not_run";
+  if (typeof params.type === "string") out.type = w.type(params.type);
+  return out;
+}
+
 /** "entry:<id>" / "evidence:<id>", the brief's citations. */
 export function parseCite(cite: string): { kind: "entry" | "evidence"; id: string } | null {
   const at = cite.indexOf(":");
@@ -943,6 +1044,7 @@ export const KNOWN = {
     "published_unverified",
     "waiting_final_review",
     "left_for_moderator",
+    "rechecked",
   ],
   engines: ["teacher", "rules"],
   sides: ["seller", "buyer", "delivery"],

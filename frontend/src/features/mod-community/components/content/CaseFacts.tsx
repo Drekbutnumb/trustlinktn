@@ -10,11 +10,13 @@ import { cn } from "@/lib/utils";
 
 import {
   aiFlags,
+  aiNoteOf,
   isKnown,
   PHOTO_FACTS,
   shownState,
   spanMark,
   takenOver,
+  type AiNoteWords,
   type ModItem,
   type TextCheck,
 } from "../../data";
@@ -162,13 +164,44 @@ export function AiBlock({ item }: { item: ModItem }) {
   );
 }
 
+/**
+ * An AI report's note in words: what the AI read the text as (and the words that drove it), or
+ * how many photos it saw elsewhere (and where). Information for the moderator, never a decision.
+ */
+function AiNoteLine({ note }: { note: AiNoteWords }) {
+  const t = useTranslations("modCommunity.case.reports.aiNotes");
+  const format = useFormatter();
+  const { confidence, ...values } = note.values;
+  return (
+    <span className="flex flex-col gap-0.5 text-text-soft" data-testid="modc-report-ai-note">
+      <span>
+        {t(note.key, {
+          ...values,
+          confidence: confidence === null ? "—" : format.number(confidence, { style: "percent" }),
+        })}
+        {note.where ? (
+          <span dir="ltr" className="ms-1.5 font-mono text-[11px] text-muted">
+            {note.where}
+          </span>
+        ) : null}
+      </span>
+      {note.words.length ? (
+        <span className="text-muted">
+          {t("words", { words: format.list(note.words, { type: "unit" }) })}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 /** The reports: each reason with its count, then every report (the reporter is never shown). */
 export function ReportsBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.reports");
   const words = useCodeWords();
   const when = useWhen();
   const most = Math.max(1, ...item.reasons.map((r) => r.count));
-  // An AI report's note is the tool's own line (English): its facts are shown above, in words.
+  // An AI report's note comes as a code + values (worded here); one the page cannot word (an older
+  // line) points to the AI's facts shown above, in words.
   const aiShown = aiFlags(item.content.ai_facts).length > 0;
   return (
     <section className="flex flex-col gap-2.5" data-testid="modc-reports">
@@ -223,7 +256,9 @@ export function ReportsBlock({ item }: { item: ModItem }) {
               </Chip>
               <span className="font-mono text-[10.5px] text-faint">{when(r.created_at)}</span>
             </span>
-            {r.source === "ai" && aiShown ? (
+            {aiNoteOf(r) ? (
+              <AiNoteLine note={aiNoteOf(r)!} />
+            ) : r.source === "ai" && aiShown ? (
               <span className="text-muted">{t("aiNote")}</span>
             ) : r.note ? (
               <q className="[overflow-wrap:anywhere] text-text-soft">{r.note}</q>

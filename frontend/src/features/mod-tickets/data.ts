@@ -314,7 +314,8 @@ export const PERSON_STATUSES = ["active", "suspended", "banned", "deleted"] as c
 /** A community report's states (the content_reports check constraint); others show as their code. */
 export const REPORT_STATUSES = ["open", "actioned", "dismissed"] as const;
 
-/** The reasons of `GET /content-reports/reasons` this page words (others show as their code). */
+/** The reasons of `GET /content-reports/reasons` this page words (others show the database's word
+ * in the page's locale, `@/lib/lookups`, else their code). */
 export const REPORT_REASONS = [
   "accusation",
   "offensive",

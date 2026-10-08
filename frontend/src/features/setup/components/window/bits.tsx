@@ -11,6 +11,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Icon, Mono } from "@/components/ui";
 import { useReference } from "@/lib/api";
 import type { CSSVarStyle } from "@/lib/css-vars";
+import { useLookupWords } from "@/lib/lookups";
 import { cn, focusRing } from "@/lib/utils";
 
 import styles from "./window.module.css";
@@ -102,12 +103,18 @@ export function useStoreName(store: StoreSetup, details: DetailsDraft): string {
   );
 }
 
-/** A platform code as people know it ("Instagram"), from `GET /reference` platforms. */
+/** A platform code as people know it ("Instagram", "إنستغرام"), from `GET /reference` platforms
+ * in the page's locale. */
 export function usePlatformName(code: string | null | undefined): string {
   const reference = useReference();
+  const words = useLookupWords();
   if (!code) return "";
   const found = reference.data?.platforms.find((platform) => platform.code === code);
-  return found?.name ?? code.charAt(0).toUpperCase() + code.slice(1);
+  return words.named(
+    "platforms",
+    code,
+    found?.name ?? code.charAt(0).toUpperCase() + code.slice(1),
+  );
 }
 
 /** "Instagram · @chic.store.demo" (a page elsewhere) or "TrustLinkTN" (a store born here). */

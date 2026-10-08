@@ -29,7 +29,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Named, Timestamps, UUIDPk
 from app.models.stores import _Labelled
 
 ORDER_STATUSES = (
@@ -43,7 +43,7 @@ ORDER_STATUSES = (
 )
 
 
-class PaymentMethod(Base):
+class PaymentMethod(Named, Base):
     """How the buyer pays (a lookup table: admins add new ones)."""
 
     __tablename__ = "payment_methods"

@@ -6,10 +6,14 @@ import pytest
 
 from app.core.errors import ValidationFailedError
 from app.services.lookup_words import (
+    NAMED_LISTS,
+    WORDED_LISTS,
     apply_words,
     descriptions_of,
     merge_legacy_description,
+    names_by_code,
     names_of,
+    older_english,
     words_input,
 )
 
@@ -76,3 +80,34 @@ def test_new_row_needs_every_language():
         creating=True,
     )
     assert descriptions_of(r) == {"fr": "Vocal", "ar": "صوتية", "en": "Voice"}
+
+
+def test_older_english_field_stands_in_for_a_missing_english_name():
+    """Named lists (migration 0045): `label` / `name` is the older English name."""
+    method = SimpleNamespace(
+        code="cod", label="Cash on delivery", name_fr="Paiement à la livraison", name_ar=None
+    )
+    method.name_en = None
+    assert names_of(method, method.label) == {
+        "fr": "Paiement à la livraison",
+        "ar": None,
+        "en": "Cash on delivery",
+    }
+    method.name_en = "Cash at delivery"  # a worded English name wins
+    assert names_of(method, method.label)["en"] == "Cash at delivery"
+    assert older_english(method, "payment_methods") == "Cash on delivery"
+    platform = SimpleNamespace(code="x", name="X", name_fr=None, name_ar=None, name_en=None)
+    assert older_english(platform, "platforms") == "X"
+    assert older_english(row(), "roles") is None  # a worded list has no older name
+    assert names_by_code("platforms", [platform]) == {"x": {"fr": None, "ar": None, "en": "X"}}
+
+
+def test_every_worded_list_is_a_named_list():
+    assert set(WORDED_LISTS) <= set(NAMED_LISTS)
+    for key, (model, older) in NAMED_LISTS.items():
+        columns = model.__table__.columns
+        assert {"code", "name_fr", "name_ar", "name_en"} <= set(columns.keys()), key
+        if key in WORDED_LISTS:
+            assert {"description", "description_fr", "description_ar"} <= set(columns.keys())
+        if older:
+            assert older in columns, key

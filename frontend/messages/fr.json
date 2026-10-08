@@ -1939,6 +1939,40 @@
         "store_name_taken": "Ce nom ressemble trop à celui d'une boutique déjà vérifiée.",
         "store_name_invalid": "Un nom avec des lettres ou des chiffres, pas trop court.",
         "store_name_required": "Votre boutique a besoin d'un nom."
+      },
+      "prefill": {
+        "fill": "Remplir depuis ma page {platform} (phrase, catégorie, hashtags)",
+        "loading": "Lecture de votre page {platform}…",
+        "filled": "Rempli depuis votre page {platform} ✓ : vérifiez et corrigez",
+        "kept": "Rempli depuis votre page {platform} ✓ : enregistré",
+        "readOn": "Lu sur votre page le {date}.",
+        "notSavedYet": "Rien n'est enregistré avant « Enregistrer ».",
+        "refreshing": "Une lecture plus récente de votre page est en cours.",
+        "removedLine": "Retiré de la phrase : {list}.",
+        "removed": {
+          "page_text": "les compteurs et le nom de la page",
+          "link": "les liens",
+          "email": "les adresses e-mail",
+          "mention": "les @noms",
+          "hashtag": "les hashtags (repris plus bas)",
+          "phone_number": "les numéros de téléphone",
+          "label_word": "une phrase avec un mot que TrustLinkTN n'accepte pas",
+          "verification_code": "le code de vérification"
+        },
+        "tagsLeftOut": "{count, plural, one {# hashtag de votre page n'est pas repris} other {# hashtags de votre page ne sont pas repris}} (règles des hashtags ou limite).",
+        "keep": "Enregistrer",
+        "undo": "Annuler",
+        "reading": "Nous lisons votre page {platform} : la proposition arrive dans une minute. Vous pouvez continuer à remplir.",
+        "unavailable": "Votre page {platform} n'a pas pu être lue dernièrement : remplissez à la main.",
+        "why": {
+          "blocked": "Elle n'est pas publique ou demande une connexion.",
+          "not_found": "Elle est introuvable.",
+          "other_account": "Son nom appartient maintenant à un autre compte.",
+          "error": "La lecture a échoué, elle sera refaite plus tard."
+        },
+        "empty": "Votre page {platform} ne donne rien de plus à reprendre : remplissez à la main.",
+        "error": "La proposition n'a pas pu être lue. Réessayez.",
+        "notSaved": "La proposition n'a pas été enregistrée : corrigez le champ signalé."
       }
     },
     "window": {
@@ -7531,7 +7565,9 @@
         "dismissed": "Classé"
       },
       "aiFlag": {
-        "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+        "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique",
+        "accusation": "Lu comme une accusation",
+        "insult": "Lu comme une insulte"
       },
       "mediaCheck": {
         "ok": "rien à masquer",
@@ -7715,7 +7751,14 @@
         "count": "{n, plural, one {# signalement} other {# signalements}}",
         "decided": "décidé le {at}",
         "private": "Qui a signalé n'est jamais montré, ici non plus.",
-        "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées."
+        "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées.",
+        "aiNotes": {
+          "reads_as": "Lu comme {label, select, accusation {une accusation} insult {une insulte} other {{label}}} par le modèle interne (confiance {confidence}).",
+          "photo_registered_elsewhere": "{count, plural, one {# photo enregistrée comme original d'une autre boutique} other {# photos enregistrées comme originaux d'une autre boutique}}",
+          "photo_seen_earlier": "{count, plural, one {# photo déjà vue sur une autre boutique} other {# photos déjà vues sur une autre boutique}}",
+          "words": "Mots qui ont pesé : {words}",
+          "reads_as_external": "Lu comme {label, select, accusation {une accusation} insult {une insulte} other {{label}}} par l'IA externe."
+        }
       },
       "author": {
         "title": "Auteur",
@@ -9963,7 +10006,7 @@
       "evaluated": "Calculées",
       "pending": "Preuves en traitement",
       "version": "Version",
-      "notes": "Notes du calcul (texte de l'API)",
+      "notes": "Notes du calcul",
       "weight": "poids {n}",
       "cites": "Preuves citées :",
       "summary": "{passed} passées · {failed} non passées · {open} sans résultat",
@@ -10031,7 +10074,32 @@
         "teacherNone": "L'IA externe ne lit aucun des types.",
         "notRecorded": "Rien n'est enregistré sans l'IA externe : un modérateur classe la réclamation."
       },
-      "apiText": "Texte de l'API"
+      "apiText": "Texte de l'API",
+      "reasons": {
+        "fast_track_off": "La voie rapide est désactivée (réglage).",
+        "more_evidence_requested": "Un modérateur a demandé d'autres preuves.",
+        "confidence_low": "Confiance des vérifications : {confidence}, sous le seuil de {threshold}.",
+        "confidence_none": "Confiance des vérifications non calculée (seuil : {threshold}).",
+        "required_check": "Vérification requise « {check} » : {state, select, not_passed {pas réussie} could_not_run {n'a pas pu tourner} other {pas lancée}}.",
+        "images_processing": "{count, plural, one {# image encore en traitement} other {# images encore en traitement}}.",
+        "moderator_on_it": "Un modérateur examine déjà la réclamation.",
+        "unverified_not_published": "Pas publiée en Non vérifié (réglage désactivé, ou un modérateur s'en occupe).",
+        "teacher_unread_images": "{count, plural, one {# image non lue par l'IA externe} other {# images non lues par l'IA externe}}.",
+        "teacher_type_unconfirmed": "L'IA externe n'a pas pu confirmer le type.",
+        "teacher_reads_type": "L'IA externe lit un autre type : {type}.",
+        "teacher_reads_none": "L'IA externe ne lit aucun des types.",
+        "teacher_disagreed": "L'IA externe n'a pas confirmé la voie rapide."
+      },
+      "routeNote": "Moteur : {reason}",
+      "routeReasons": {
+        "low_risk": "tâche à faible risque, le modèle interne répond seul.",
+        "no_local_answer": "pas de réponse du modèle interne, l'IA externe a répondu.",
+        "local_trusted": "modèle interne sûr et souvent d'accord avec l'IA externe, il répond seul.",
+        "local_not_trusted": "modèle interne pas assez sûr, l'IA externe a répondu.",
+        "teacher_unavailable": "l'IA externe n'a pas lu ces preuves (ou ne répond pas) : les vérifications décident, puis votre revue finale.",
+        "high_risk": "tâche à haut risque, l'IA externe a répondu.",
+        "no_answer": "aucune réponse, les règles décident."
+      }
     },
     "score": {
       "recompute": "Recalculer",
@@ -10414,7 +10482,8 @@
         "fast_tracked": "Publiée par la voie rapide (Revue finale)",
         "published_unverified": "Publiée en Non vérifié",
         "waiting_final_review": "En attente de revue finale",
-        "left_for_moderator": "Laissée au modérateur"
+        "left_for_moderator": "Laissée au modérateur",
+        "rechecked": "Vérifications relancées par un modérateur"
       },
       "engines": {
         "teacher": "IA externe consultée",
@@ -11425,6 +11494,40 @@
         "code": "Code",
         "model": "Modèle",
         "evidence_pending": "Preuves pas encore lues"
+      },
+      "apiText": "Texte de l'API",
+      "ftReasonsTitle": "Pourquoi l'IA externe laisse la réclamation au modérateur",
+      "ftReasons": {
+        "teacher_unread_images": "{count, plural, one {# image non lue par l'IA externe} other {# images non lues par l'IA externe}}.",
+        "teacher_type_unconfirmed": "L'IA externe n'a pas pu confirmer le type.",
+        "teacher_reads_type": "L'IA externe lit un autre type : {type}.",
+        "teacher_reads_none": "L'IA externe ne lit aucun des types."
+      },
+      "briefCodes": {
+        "amount_differs": "Montant différent de celui des fichiers",
+        "dates_far": "Dates des fichiers loin de l'incident",
+        "target_not_found": "Cible absente du texte lu",
+        "respondent_amount": "Montant différent dans les fichiers de l'autre partie",
+        "checks_not_run": "Vérifications pas encore lancées",
+        "type_unknown": "Type pas choisi",
+        "required_kind": "Fichier demandé par le type",
+        "no_amount": "Aucun montant donné",
+        "processing": "Fichiers encore en traitement",
+        "no_text": "Fichiers sans texte lisible",
+        "failed": "Fichiers impossibles à traiter",
+        "not_read": "Vidéo ou PDF non lu",
+        "target_file": "Fichier montrant la cible",
+        "no_answer": "Pas encore de réponse de l'autre partie",
+        "ask_target": "Question : la cible visible",
+        "ask_kind": "Question : un fichier manquant",
+        "ask_amount_source": "Question : d'où vient le montant",
+        "ask_amount": "Question : combien et comment",
+        "ask_date": "Question : la date de la commande",
+        "ask_file_origin": "Question : l'origine d'un fichier",
+        "ask_original": "Question : le fichier original",
+        "ask_clearer": "Question : une capture plus nette",
+        "ask_rewording": "Question : les faits seulement",
+        "ask_agreed_amount": "Question : le montant convenu"
       }
     },
     "watcher": {
@@ -11803,6 +11906,10 @@
       },
       "community_photo": {
         "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+      },
+      "fast_track": {
+        "fast_track": "Voie rapide (Revue finale)",
+        "leave_for_moderator": "Laisser au modérateur"
       }
     }
   },

@@ -30,14 +30,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Named, Timestamps, UUIDPk
 
 CONTENT_STATUS = "status IN ('visible', 'hidden', 'removed')"
 # 'product' and 'pcomment' (a product's comment): the Marché reuses reactions and reports.
 TARGET_TYPE = "target_type IN ('post', 'comment', 'product', 'pcomment')"
 
 
-class PostKind(Base):
+class PostKind(Named, Base):
     """discussion, question, store_post... (lookup table)."""
 
     __tablename__ = "post_kinds"
@@ -48,7 +48,7 @@ class PostKind(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ReactionKind(Base):
+class ReactionKind(Named, Base):
     """upvote, helpful, save, share (lookup table). weight = its part of the
     interaction score (admins tune it)."""
 
@@ -60,7 +60,7 @@ class ReactionKind(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ContentReportReason(Base):
+class ContentReportReason(Named, Base):
     __tablename__ = "content_report_reasons"
 
     code: Mapped[str] = mapped_column(String(24), primary_key=True)

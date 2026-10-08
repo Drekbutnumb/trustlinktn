@@ -289,6 +289,7 @@ export function renderCard({ locale = "fr", ...overrides }: RenderCardOptions = 
         onSkipProduct={spies.onSkipProduct}
         saving={overrides.saving ?? "idle"}
         errors={overrides.errors ?? {}}
+        prefill={overrides.prefill}
       />
     );
   }

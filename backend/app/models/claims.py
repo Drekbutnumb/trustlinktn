@@ -35,25 +35,16 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Timestamps, UUIDPk, Worded
 
 ACTIVE_CLAIM_STATUSES = ("submitted", "awaiting_response", "disputed")
 
 
-class _Worded:
-    """The words of a lookup row in the app's three languages (migration 0044): a short name and
-    a description. The English description is `description` (the AI prompts read it); NULL = not
-    worded yet in that language (the pages fall back to the app's own words). An admin edits them
-    in /moderation/system > Listes."""
-
-    name_fr: Mapped[str | None] = mapped_column(String(80))
-    name_ar: Mapped[str | None] = mapped_column(String(80))
-    name_en: Mapped[str | None] = mapped_column(String(80))
-    description_fr: Mapped[str | None] = mapped_column(Text)
-    description_ar: Mapped[str | None] = mapped_column(Text)
+# Claim types, outcomes and evidence kinds carry their words in fr / ar / en (migration 0044,
+# `base.Worded`); an admin edits them in /moderation/system > Listes.
 
 
-class EvidenceKind(_Worded, Base):
+class EvidenceKind(Worded, Base):
     __tablename__ = "evidence_kinds"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -61,7 +52,7 @@ class EvidenceKind(_Worded, Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ClaimType(_Worded, Base):
+class ClaimType(Worded, Base):
     __tablename__ = "claim_types"
     __table_args__ = (
         CheckConstraint(
@@ -83,7 +74,7 @@ class ClaimType(_Worded, Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class ClaimOutcome(_Worded, Base):
+class ClaimOutcome(Worded, Base):
     """How a claim ended. Worded as facts about what happened, never as a verdict."""
 
     __tablename__ = "claim_outcomes"

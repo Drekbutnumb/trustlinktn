@@ -286,6 +286,15 @@ async def test_accusation_flag_without_teacher_uses_the_local_model(signup, sess
     assert (flag["code"], flag["source"], flag["confidence"]) == ("accusation", "internal", 0.93)
     route = (await routes(session, "accusation_flag"))[0]
     assert (route["engine"], route["reason"]) == ("local", "teacher_unavailable")
+    # The report's note: one English line, read back as a code + its values.
+    note = await session.scalar(select(ContentReport.note).where(ContentReport.source == "ai"))
+    assert note.startswith("AI: reads as accusation (0.93)")
+    parts = community_ai.ai_note_parts(note)
+    assert (parts.code, parts.params["label"], parts.params["confidence"]) == (
+        "reads_as",
+        "accusation",
+        0.93,
+    )
 
 
 async def test_accusation_flag_teacher_wins_and_teaches(signup, session, gemini, monkeypatch):
@@ -313,6 +322,13 @@ async def test_accusation_flag_teacher_wins_and_teaches(signup, session, gemini,
         None,
     )
     assert "a comment under a post" in gemini.sent[-1][0]
+    note = await session.scalar(select(ContentReport.note).where(ContentReport.source == "ai"))
+    assert note == "AI: reads as insult (external AI); words: 7mar"
+    assert community_ai.ai_note_parts(note).params == {
+        "label": "insult",
+        "confidence": None,
+        "words": ["7mar"],
+    }
     silver = {
         (r.target_type, r.detail["label"], r.detail["local_label"], r.detail["agree"])
         for r in await rows(session, router.TEACHER_SIGNAL)
@@ -439,6 +455,15 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     assert claim.ai_checks["reasons"] == [
         "the external AI reads the claim type as paid_not_received"
     ]
+    assert claim.ai_checks["reason_codes"] == [
+        {"code": "teacher_reads_type", "params": {"type": "paid_not_received"}}
+    ]
+    teacher_row = await session.scalar(
+        select(AiPrediction)
+        .where(AiPrediction.task == "fast_track", AiPrediction.target_id == untyped)
+        .order_by(AiPrediction.created_at.desc())
+    )
+    assert teacher_row.output["data"]["reason_codes"] == claim.ai_checks["reason_codes"]
     assert "Field asked: claim_type" in gemini.sent[-1][0]
     # ... and when it reads the same type, the claim goes ahead.
     gemini.reply = lambda s, u: classified("claim_type", "different_product")
@@ -453,6 +478,16 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     assert await analyze(session, partly) == "published_unverified"
     claim = await session.get(Claim, partly, populate_existing=True)
     assert claim.ai_checks["reasons"] == ["1 image(s) not read by the external AI"]
+    assert claim.ai_checks["reason_codes"] == [
+        {"code": "teacher_unread_images", "params": {"count": 1}}
+    ]
+    mod, _ = await staff(signup, session, MOD)
+    case = (await api.get(f"/api/v1/moderation/claims/{partly}", headers=mod)).json()
+    assert case["ai_checks"]["reasons"] == ["1 image(s) not read by the external AI"]
+    assert case["ai_checks"]["reason_codes"] == [
+        {"code": "teacher_unread_images", "params": {"count": 1}}
+    ]
+    assert case["ai_checks"]["route"]["reason"] == "high_risk"
 
     # 5. The fast-track is off: the teacher isn't asked anything and its answer isn't
     #    counted as a disagreement (the passed checks still publish it as "Non vérifié").

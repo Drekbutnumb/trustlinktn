@@ -226,6 +226,16 @@ async def test_target_missing_leaves_claim_for_moderator(
     assert claim.status == "submitted" and claim.fast_tracked_at is None
     assert claim.ai_checks["decision"] == "left_for_moderator"
     assert any(r.startswith("target_in_evidence") for r in claim.ai_checks["reasons"])
+    codes = claim.ai_checks["reason_codes"]
+    assert len(codes) == len(claim.ai_checks["reasons"])
+    assert {
+        "code": "required_check",
+        "params": {
+            "check": "target_in_evidence",
+            "state": "not_passed",
+            "detail_code": "target_not_found",
+        },
+    } in codes
 
     mod, _ = await staff(signup, session, MOD)
     [item] = (await api.get("/api/v1/moderation/claims", headers=mod)).json()
@@ -295,6 +305,7 @@ async def test_waits_for_evidence_processing(api, signup, session, s3, test_buck
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert claim.ai_checks["evidence_pending"] == 3
     assert any("still being processed" in r for r in claim.ai_checks["reasons"])
+    assert {"code": "images_processing", "params": {"count": 3}} in claim.ai_checks["reason_codes"]
 
 
 async def test_moderator_on_the_case_blocks_fast_track(
@@ -309,6 +320,7 @@ async def test_moderator_on_the_case_blocks_fast_track(
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert claim.status == "submitted"
     assert "a moderator is already reviewing it" in claim.ai_checks["reasons"]
+    assert {"code": "moderator_on_it", "params": {}} in claim.ai_checks["reason_codes"]
 
 
 async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucket, no_type_model):
@@ -336,6 +348,7 @@ async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucke
     assert public_state(claim) == "unverified"
     assert claim.ai_checks["decision"] == "published_unverified"
     assert any("fast-track is turned off" in r for r in claim.ai_checks["reasons"])
+    assert claim.ai_checks["reason_codes"][0] == {"code": "fast_track_off", "params": {}}
 
 
 @pytest.fixture

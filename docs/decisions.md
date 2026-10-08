@@ -2160,3 +2160,8 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
 - **One short form for ids** on staff pages (`src/lib/ids.ts`): the random tail of a UUIDv7, not its time head.
 - **Demo:** every moderator queue has items (`app/demo/moderation.py`, scenes M1-M15 in the demo script); a demo
   persona `admin` (role admin) signs in like the others; claim evidence shows the fictional carrier ColisExpress.
+- **"Remplir depuis ma page" (STO-8, 2026-10-08):** a store whose page elsewhere is proven gets its line, categories,
+  hashtags and (when it has none) its logo PROPOSED from the latest reading of its page; nothing is saved until the
+  store says so; never for a store born here. The rules (category words, page noise, ages) are settings rows.
+- **Words for every list (migrations 0044-0045):** every lookup list a user or a moderator sees has its words in fr /
+  ar / en in the database; the pages read them for their language and keep their own richer wording where they have it.

@@ -15,7 +15,13 @@ from app.models.claims import ClaimOutcome, ClaimType, EvidenceKind
 from app.models.commerce import Carrier, OrderChannel, PaymentMethod
 from app.models.identity import Platform
 from app.services.lookup_words import Worded as WordedRow
-from app.services.lookup_words import descriptions_of, names_of
+from app.services.lookup_words import (
+    descriptions_by_code,
+    descriptions_of,
+    names_by_code,
+    names_of,
+    rows_of,
+)
 from app.services.settings import get_setting
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
@@ -34,8 +40,9 @@ FORM_LIMITS = (
 
 
 class LookupWords(BaseModel):
-    """One text of a lookup row (claim type, outcome, evidence kind) in the app's three
-    languages; null = not worded yet in that language (show the app's own word)."""
+    """One text of a lookup row (claim type, outcome, evidence kind, report reason, payment
+    method...) in the app's three languages; null = not worded yet in that language (show the
+    older English field or the app's own word)."""
 
     fr: str | None
     ar: str | None
@@ -87,6 +94,12 @@ class CodeName(BaseModel):
     name: str
 
 
+class PlatformRef(CodeName):
+    """`name` is the older field (the English name); `names` has it in fr / ar / en."""
+
+    names: LookupWords
+
+
 class CarrierRef(CodeName):
     website: str | None
 
@@ -100,8 +113,11 @@ class OutcomeRef(WordedOut):
 
 
 class PaymentMethodRef(BaseModel):
+    """`label` is the older field (the English name); `name` has it in fr / ar / en."""
+
     code: str
     label: str
+    name: LookupWords
 
 
 class OrderChannelRef(BaseModel):
@@ -118,12 +134,36 @@ class LookupNamesOut(BaseModel):
     claim_types: dict[str, LookupWords]
     claim_outcomes: dict[str, LookupWords]
     evidence_kinds: dict[str, LookupWords]
+    # Community and Marché reports, community posts and reactions (GET /community/reference
+    # has the active rows).
+    content_report_reasons: dict[str, LookupWords]
+    post_kinds: dict[str, LookupWords]
+    reaction_kinds: dict[str, LookupWords]
+    payment_methods: dict[str, LookupWords]
+    platforms: dict[str, LookupWords]
+    # Staff roles, a store's state, how a store was verified, the identity graph (moderators).
+    roles: dict[str, LookupWords]
+    store_statuses: dict[str, LookupWords]
+    identifier_types: dict[str, LookupWords]
+    edge_reasons: dict[str, LookupWords]
+    verification_kinds: dict[str, LookupWords]
+
+
+class LookupDescriptionsOut(BaseModel):
+    """The description of every code per language, for the worded lists that have no rows in
+    this reference (the claim lists carry theirs on their rows)."""
+
+    roles: dict[str, LookupWords]
+    store_statuses: dict[str, LookupWords]
+    identifier_types: dict[str, LookupWords]
+    edge_reasons: dict[str, LookupWords]
+    verification_kinds: dict[str, LookupWords]
 
 
 class ReferenceOut(BaseModel):
     claim_types: list[ClaimTypeRef]
     evidence_kinds: list[EvidenceKindRef]
-    platforms: list[CodeName]
+    platforms: list[PlatformRef]
     carriers: list[CarrierRef]
     claim_outcomes: list[OutcomeRef]
     payment_methods: list[PaymentMethodRef]
@@ -131,8 +171,10 @@ class ReferenceOut(BaseModel):
     # Words the claim form hints against ("describe what happened, not the person").
     label_words: list[str]
     limits: dict[str, int | float]
-    # The name of every claim type, outcome and evidence kind, inactive ones included.
+    # The name of every code of every worded list, inactive ones included.
     names: LookupNamesOut
+    # The description of every code of the worded lists without rows here (roles...).
+    descriptions: LookupDescriptionsOut
 
 
 @router.get("/reference", response_model=ReferenceOut, summary="Form reference data")
@@ -143,21 +185,25 @@ async def get_reference(session: DbSession) -> ReferenceOut:
     from hardcoded lists.
 
     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
-    `descriptions`; `description` is the English one); `names` has the name of every code,
-    inactive ones included, for pages showing an older claim."""
+    `descriptions`; `description` is the English one); platforms and payment methods their name
+    (`names` / `name`; the older `name` / `label` is the English one). `names` has the name of
+    every code of every worded list, inactive ones included (report reasons, post and reaction
+    kinds, roles, store states, verification kinds, identifier types, edge reasons too), and
+    `descriptions` the description of the worded lists without rows here."""
     all_types = list(await session.scalars(select(ClaimType).order_by(ClaimType.code)))
     all_kinds = list(await session.scalars(select(EvidenceKind).order_by(EvidenceKind.code)))
     all_outcomes = list(await session.scalars(select(ClaimOutcome).order_by(ClaimOutcome.code)))
     types = [t for t in all_types if t.active]
     kinds = [k for k in all_kinds if k.active]
     outcomes = [o for o in all_outcomes if o.active]
-    platforms = await session.scalars(
-        select(Platform).where(Platform.active).order_by(Platform.code)
-    )
+    rows = {
+        key: await rows_of(session, key)
+        for key in LookupNamesOut.model_fields
+        if key not in ("claim_types", "claim_outcomes", "evidence_kinds")
+    }
+    platforms: list[Platform] = [p for p in rows["platforms"] if p.active]
+    methods: list[PaymentMethod] = [m for m in rows["payment_methods"] if m.active]
     carriers = await session.scalars(select(Carrier).where(Carrier.active).order_by(Carrier.name))
-    methods = await session.scalars(
-        select(PaymentMethod).where(PaymentMethod.active).order_by(PaymentMethod.code)
-    )
     channels = await session.scalars(
         select(OrderChannel)
         .where(OrderChannel.active)
@@ -180,7 +226,10 @@ async def get_reference(session: DbSession) -> ReferenceOut:
             EvidenceKindRef(code=k.code, description=k.description, **WordedOut.words(k))
             for k in kinds
         ],
-        platforms=[CodeName(code=p.code, name=p.name) for p in platforms],
+        platforms=[
+            PlatformRef(code=p.code, name=p.name, names=LookupWords(**names_of(p, p.name)))
+            for p in platforms
+        ],
         carriers=[CarrierRef(code=c.code, name=c.name, website=c.website) for c in carriers],
         claim_outcomes=[
             OutcomeRef(
@@ -193,7 +242,10 @@ async def get_reference(session: DbSession) -> ReferenceOut:
             )
             for o in outcomes
         ],
-        payment_methods=[PaymentMethodRef(code=m.code, label=m.label) for m in methods],
+        payment_methods=[
+            PaymentMethodRef(code=m.code, label=m.label, name=LookupWords(**names_of(m, m.label)))
+            for m in methods
+        ],
         order_channels=[
             OrderChannelRef(code=c.code, name=Labels(fr=c.name_fr, ar=c.name_ar, en=c.name_en))
             for c in channels
@@ -204,5 +256,15 @@ async def get_reference(session: DbSession) -> ReferenceOut:
             claim_types={t.code: LookupWords(**names_of(t)) for t in all_types},
             claim_outcomes={o.code: LookupWords(**names_of(o)) for o in all_outcomes},
             evidence_kinds={k.code: LookupWords(**names_of(k)) for k in all_kinds},
+            **{
+                key: {code: LookupWords(**w) for code, w in names_by_code(key, list_rows).items()}
+                for key, list_rows in rows.items()
+            },
+        ),
+        descriptions=LookupDescriptionsOut(
+            **{
+                key: {code: LookupWords(**w) for code, w in descriptions_by_code(rows[key]).items()}
+                for key in LookupDescriptionsOut.model_fields
+            }
         ),
     )

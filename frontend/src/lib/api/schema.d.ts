@@ -2323,6 +2323,60 @@ export interface paths {
         patch: operations["updateMyStoreDetails"];
         trace?: never;
     };
+    "/api/v1/me/store/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fill my store from its page
+         * @description The owner of a verified store with a page elsewhere (STO-8, "Remplir depuis ma page").
+         *     What the latest reading of the page says, as a proposal for the details: the one line, the
+         *     categories, the hashtags (shop rules applied), the page's picture while the store has no
+         *     logo; each with where it was read, and the reading's date. Nothing is saved: the store checks
+         *     and saves with `PATCH /me/store/details`. A reading older than `store_prefill_max_age_days`
+         *     (or none) asks for a new one in the background (`refreshing`); `state: reading` = none yet,
+         *     ask again in a minute.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere` (a store born on
+         *     TrustLinkTN).
+         */
+        get: operations["getMyStorePrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store/prefill/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take my page's picture as logo
+         * @description The owner of a verified store with a page elsewhere. The page's picture (the one
+         *     `GET /me/store/prefill` proposes) becomes a picture of mine, ready like a finished upload;
+         *     save its id as `logo_media_id` to keep it. Taking it twice gives the same picture.
+         *
+         *     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere`,
+         *     `404 page_picture_not_found` (no reading of the page has a picture we keep).
+         */
+        post: operations["takeMyPagePicture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/store/delivery": {
         parameters: {
             query?: never;
@@ -8660,8 +8714,11 @@ export interface paths {
          *     from hardcoded lists.
          *
          *     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
-         *     `descriptions`; `description` is the English one); `names` has the name of every code,
-         *     inactive ones included, for pages showing an older claim.
+         *     `descriptions`; `description` is the English one); platforms and payment methods their name
+         *     (`names` / `name`; the older `name` / `label` is the English one). `names` has the name of
+         *     every code of every worded list, inactive ones included (report reasons, post and reaction
+         *     kinds, roles, store states, verification kinds, identifier types, edge reasons too), and
+         *     `descriptions` the description of the worded lists without rows here.
          */
         get: operations["getReference"];
         put?: never;
@@ -11320,6 +11377,11 @@ export interface components {
             decision: string | null;
             /** Reasons */
             reasons: string[];
+            /**
+             * Reason Codes
+             * @description `reasons` as codes, same order (empty: checked before the codes, or nothing held it back)
+             */
+            reason_codes?: components["schemas"]["AiReasonOut"][];
             /** Checks */
             checks: components["schemas"]["AiCheckOut"][];
             type_suggestion: components["schemas"]["AiTypeSuggestionOut"] | null;
@@ -11799,6 +11861,24 @@ export interface components {
             /** Cache Total Hits */
             cache_total_hits: number;
         };
+        /**
+         * AiReasonOut
+         * @description Why the fast-track left the claim, as a stable code + its values (word it).
+         */
+        AiReasonOut: {
+            /**
+             * Code
+             * @description services/ai/fasttrack.py REASON_CODES: fast_track_off | more_evidence_requested | confidence_low | required_check | images_processing | moderator_on_it | unverified_not_published | teacher_unread_images | teacher_type_unconfirmed | teacher_reads_type | teacher_disagreed
+             */
+            code: string;
+            /**
+             * Params
+             * @description confidence_low: confidence (null: none), threshold; required_check: check, state (not_passed | could_not_run | not_run), detail_code; images_processing / teacher_unread_images: count; teacher_reads_type: type (null: none of the types)
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
         /** AiReplyDraftOut */
         AiReplyDraftOut: {
             /**
@@ -11858,7 +11938,10 @@ export interface components {
         AiRouteOut: {
             /** Engine */
             engine: string;
-            /** Reason */
+            /**
+             * Reason
+             * @description a stable code (services/ai/router.py REASONS): low_risk | no_local_answer | local_trusted | local_not_trusted | teacher_unavailable | high_risk | no_answer
+             */
             reason: string | null;
             /** Teacher Label */
             teacher_label: string | null;
@@ -14658,13 +14741,6 @@ export interface components {
             /** Edges */
             edges: components["schemas"]["EdgeOut"][];
         };
-        /** CodeName */
-        CodeName: {
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-        };
         /** CodeNameOut */
         CodeNameOut: {
             /** Code */
@@ -17424,6 +17500,33 @@ export interface components {
             platform: "web" | "android" | "ios" | "other";
         };
         /**
+         * LookupDescriptionsOut
+         * @description The description of every code per language, for the worded lists that have no rows in
+         *     this reference (the claim lists carry theirs on their rows).
+         */
+        LookupDescriptionsOut: {
+            /** Roles */
+            roles: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Store Statuses */
+            store_statuses: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Identifier Types */
+            identifier_types: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Edge Reasons */
+            edge_reasons: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Verification Kinds */
+            verification_kinds: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+        };
+        /**
          * LookupNameIn
          * @description A row's short name per language: send only the languages to change (all three for a new
          *     row); null or left out = unchanged.
@@ -17452,6 +17555,46 @@ export interface components {
             };
             /** Evidence Kinds */
             evidence_kinds: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Content Report Reasons */
+            content_report_reasons: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Post Kinds */
+            post_kinds: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Reaction Kinds */
+            reaction_kinds: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Payment Methods */
+            payment_methods: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Platforms */
+            platforms: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Roles */
+            roles: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Store Statuses */
+            store_statuses: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Identifier Types */
+            identifier_types: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Edge Reasons */
+            edge_reasons: {
+                [key: string]: components["schemas"]["LookupWords"];
+            };
+            /** Verification Kinds */
+            verification_kinds: {
                 [key: string]: components["schemas"]["LookupWords"];
             };
         };
@@ -17513,8 +17656,9 @@ export interface components {
         };
         /**
          * LookupWords
-         * @description One text of a lookup row (claim type, outcome, evidence kind) in the app's three
-         *     languages; null = not worded yet in that language (show the app's own word).
+         * @description One text of a lookup row (claim type, outcome, evidence kind, report reason, payment
+         *     method...) in the app's three languages; null = not worded yet in that language (show the
+         *     older English field or the app's own word).
          */
         LookupWords: {
             /** Fr */
@@ -19323,6 +19467,18 @@ export interface components {
             reason: string;
             /** Note */
             note: string | null;
+            /**
+             * Note Code
+             * @description an AI report's note as a code (services/ai/community_ai.py AI_NOTE_CODES): reads_as | photo_registered_elsewhere | photo_seen_earlier; null for a person's note
+             */
+            note_code?: string | null;
+            /**
+             * Note Params
+             * @description reads_as: label (accusation | insult), confidence (null: the external AI's answer), words; photo_*: count, where (the store page, platform and handle, or null)
+             */
+            note_params?: {
+                [key: string]: unknown;
+            };
             /** Status */
             status: string;
             /**
@@ -21451,12 +21607,16 @@ export interface components {
              */
             other_sessions_revoked: number;
         };
-        /** PaymentMethodRef */
+        /**
+         * PaymentMethodRef
+         * @description `label` is the older field (the English name); `name` has it in fr / ar / en.
+         */
         PaymentMethodRef: {
             /** Code */
             code: string;
             /** Label */
             label: string;
+            name: components["schemas"]["LookupWords"];
         };
         /** PersonaOut */
         PersonaOut: {
@@ -21588,6 +21748,17 @@ export interface components {
             url: string;
             /** Thumb Url */
             thumb_url: string | null;
+        };
+        /**
+         * PlatformRef
+         * @description `name` is the older field (the English name); `names` has it in fr / ar / en.
+         */
+        PlatformRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            names: components["schemas"]["LookupWords"];
         };
         /** PlatformWeekDayOut */
         PlatformWeekDayOut: {
@@ -21773,6 +21944,7 @@ export interface components {
             code: string;
             /** Label */
             label: string;
+            name: components["schemas"]["LookupWords"];
             /** Store Only */
             store_only: boolean;
         };
@@ -21995,6 +22167,67 @@ export interface components {
              * @default true
              */
             personalization: boolean;
+        };
+        /**
+         * PrefillCategoriesOut
+         * @description Categories the page's words point to (setting `store_prefill_category_words`).
+         */
+        PrefillCategoriesOut: {
+            /** Value */
+            value: string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "page_bio" | "page_description";
+            /** Words */
+            words: string[];
+        };
+        /**
+         * PrefillHashtagsOut
+         * @description The hashtags written on the page that pass the shop hashtag rules.
+         */
+        PrefillHashtagsOut: {
+            /** Value */
+            value: string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "page_bio" | "page_description";
+            /** Left Out */
+            left_out: number;
+        };
+        /**
+         * PrefillLogoOut
+         * @description The page's picture, proposed only while the store has no logo. To keep it, take it with
+         *     `POST /me/store/prefill/logo`, then save the media id as `logo_media_id`.
+         */
+        PrefillLogoOut: {
+            /**
+             * Source
+             * @constant
+             */
+            source: "page_picture";
+            /** Url */
+            url: string;
+        };
+        /**
+         * PrefillTaglineOut
+         * @description The shop's one line ("en une phrase"), cleaned and cut to the field's limit.
+         */
+        PrefillTaglineOut: {
+            /** Value */
+            value: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "page_bio" | "page_description";
+            /** Shortened */
+            shortened: boolean;
+            /** Removed */
+            removed: string[];
         };
         /**
          * PriceFactOut
@@ -23493,6 +23726,7 @@ export interface components {
             code: string;
             /** Label */
             label: string;
+            name: components["schemas"]["LookupWords"];
             /** Targets */
             targets: ("post" | "comment")[];
         };
@@ -23832,7 +24066,7 @@ export interface components {
             /** Evidence Kinds */
             evidence_kinds: components["schemas"]["EvidenceKindRef"][];
             /** Platforms */
-            platforms: components["schemas"]["CodeName"][];
+            platforms: components["schemas"]["PlatformRef"][];
             /** Carriers */
             carriers: components["schemas"]["CarrierRef"][];
             /** Claim Outcomes */
@@ -23848,6 +24082,7 @@ export interface components {
                 [key: string]: number;
             };
             names: components["schemas"]["LookupNamesOut"];
+            descriptions: components["schemas"]["LookupDescriptionsOut"];
         };
         /** RefreshIn */
         RefreshIn: {
@@ -23981,13 +24216,15 @@ export interface components {
         };
         /**
          * ReportReasonOut
-         * @description A reason a member can pick when reporting a post or comment (lookup table).
+         * @description A reason a member can pick when reporting a post or comment (lookup table). `label` is
+         *     the older field (the English name); `name` has it in fr / ar / en.
          */
         ReportReasonOut: {
             /** Code */
             code: string;
             /** Label */
             label: string;
+            name: components["schemas"]["LookupWords"];
         };
         /**
          * ReportRowOut
@@ -27790,6 +28027,41 @@ export interface components {
             status: string;
             /** @description the store's owner only */
             owner_numbers?: components["schemas"]["PostOwnerNumbersOut"] | null;
+        };
+        /**
+         * StorePrefillOut
+         * @description What the store's page elsewhere says, as a proposal: nothing is saved.
+         *
+         *     `state`: `ready` (a reading of the page exists: the values below, from `snapshot_at`),
+         *     `reading` (no reading yet, one is on its way: ask again in a minute), `unavailable` (the page
+         *     could not be read lately: `last_result`). A value the page does not give is `null`.
+         *     `refreshing`: a newer reading was asked (the one shown is older than
+         *     `store_prefill_max_age_days`, or there is none).
+         */
+        StorePrefillOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "reading" | "unavailable";
+            /** Refreshing */
+            refreshing: boolean;
+            /** Platform */
+            platform: string;
+            /** Page Url */
+            page_url: string;
+            /** Snapshot Id */
+            snapshot_id: string | null;
+            /** Snapshot At */
+            snapshot_at: string | null;
+            /** Last Result */
+            last_result: string | null;
+            tagline: components["schemas"]["PrefillTaglineOut"] | null;
+            categories: components["schemas"]["PrefillCategoriesOut"] | null;
+            hashtags: components["schemas"]["PrefillHashtagsOut"] | null;
+            logo: components["schemas"]["PrefillLogoOut"] | null;
+            /** Expires In */
+            expires_in: number;
         };
         /**
          * StoreProductsOut
@@ -33663,6 +33935,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreDetailsOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyStorePrefill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePrefillOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    takeMyPagePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRef"];
                 };
             };
             /** @description Error: see `error.code` */

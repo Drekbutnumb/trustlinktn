@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lookupDescription, lookupName, wordIn } from "../lookups";
+import { LOOKUP_LISTS, lookupDescription, lookupName, MORE_LOOKUP_LISTS, wordIn } from "../lookups";
 
 const ref = {
   names: {
@@ -12,6 +12,22 @@ const ref = {
       dismissed: { fr: "Classée par la modération", ar: "حفظها الإشراف", en: "Dismissed" },
     },
     evidence_kinds: {},
+    payment_methods: {
+      cod: { fr: "Paiement à la livraison", ar: "الدفع عند الاستلام", en: "Cash on delivery" },
+    },
+    platforms: { facebook: { fr: "Facebook", ar: "فيسبوك", en: "Facebook" } },
+    content_report_reasons: {
+      spam: { fr: "Publicité ou spam", ar: null, en: "Advertising or spam" },
+    },
+  },
+  descriptions: {
+    store_statuses: {
+      paused: {
+        fr: "En pause par la boutique : visible, pas de nouvelle commande.",
+        ar: "أوقفه المتجر مؤقتًا: يبقى ظاهرًا، دون طلبيات جديدة.",
+        en: "Paused by the store: visible, no new orders.",
+      },
+    },
   },
   claim_types: [
     {
@@ -49,5 +65,29 @@ describe("lookup words", () => {
       "Parcel lost by the delivery company",
     );
     expect(lookupDescription(ref, "outcomes", "dismissed", "fr")).toBeNull();
+  });
+
+  it("names the other lists (payment methods, platforms, report reasons...) the same way", () => {
+    expect(lookupName(ref, "paymentMethods", "cod", "ar")).toBe("الدفع عند الاستلام");
+    expect(lookupName(ref, "platforms", "facebook", "ar")).toBe("فيسبوك");
+    expect(lookupName(ref, "reportReasons", "spam", "fr")).toBe("Publicité ou spam");
+    // not worded yet in Arabic: the feature's own word or the API's label takes over
+    expect(lookupName(ref, "reportReasons", "spam", "ar")).toBeNull();
+    // a list the reference does not carry yet (an older backend)
+    expect(lookupName(ref, "roles", "admin", "fr")).toBeNull();
+  });
+
+  it("describes any code of the worded lists from `descriptions`", () => {
+    expect(lookupDescription(ref, "storeStatuses", "paused", "en")).toBe(
+      "Paused by the store: visible, no new orders.",
+    );
+    expect(lookupDescription(ref, "storeStatuses", "closed", "fr")).toBeNull();
+    expect(lookupDescription(ref, "roles", "admin", "fr")).toBeNull();
+  });
+
+  it("knows where every list sits in the reference", () => {
+    for (const list of [...LOOKUP_LISTS, ...MORE_LOOKUP_LISTS]) {
+      expect(lookupName(ref, list, "missing_code", "fr")).toBeNull();
+    }
   });
 });

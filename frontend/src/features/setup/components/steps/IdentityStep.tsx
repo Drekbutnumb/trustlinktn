@@ -4,7 +4,8 @@
  * Step 1, "L'enseigne" (drawing `sp.is1`): the name and the one line, the store type (four
  * cards, a radio group), what it sells (pills, checkboxes), the shop hashtags, the real shop
  * and the logo. Done (server) = the line long enough, a type and at least one category; the
- * rest can stay empty.
+ * rest can stay empty. A store with a page elsewhere first gets "Remplir depuis ma page" (STO-8,
+ * `PrefillButton`) when the page hands `prefill`.
  */
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
@@ -24,6 +25,7 @@ import {
   noteClass,
   ringWithin,
 } from "./parts";
+import { PrefillButton } from "./PrefillButton";
 import { charsMissing, limitOf } from "./rules";
 import { ShopFields } from "./ShopFields";
 import type { SetupCardProps } from "./types";
@@ -48,6 +50,11 @@ export function IdentityStep(props: SetupCardProps) {
 
   return (
     <div data-slot="identity-step">
+      {props.prefill && !native ? (
+        <div className="mt-3">
+          <PrefillButton store={store} prefill={props.prefill} />
+        </div>
+      ) : null}
       <div className="mt-3 grid grid-cols-1 gap-[10px] sm:grid-cols-[200px_minmax(0,1fr)]">
         <label className="block">
           <span className={kickerClass}>{t("name")}</span>

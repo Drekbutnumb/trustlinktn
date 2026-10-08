@@ -11,6 +11,7 @@ from app.models.community import Comment, Community, ContentReport, Post
 from app.models.images import Notification
 from app.models.system import AuditLog, Setting
 from app.models.users import User, UserSanction
+from app.services.ai.community_ai import photo_note
 from app.services.community import filters
 from app.services.community.filters import (
     ContentBlockedError,
@@ -635,8 +636,28 @@ async def test_ai_reports_join_the_queue_without_hiding(api, signup, session):
     item = r.json()["items"][0]
     assert item["ai_flagged"] is True and item["report_count"] == 0
     assert {x["source"] for x in item["reports"]} == {"ai"}
+    # a note that is not one of the AI's lines has no code (its words are shown as written)
+    assert {(x["note"], x["note_code"]) for x in item["reports"]} == {
+        ("accusation 0.93", None),
+        (None, None),
+    }
     r = await api.get("/api/v1/moderation/content?source=user", headers=mod_h)
     assert r.json()["items"] == []
+
+    # The AI's lines come with their code + values (the moderator page words them).
+    photo = await make_post(session, community, author, title="Sac en cuir")
+    line = photo_note(
+        [{"fact": "registered_original_of", "platform": "instagram", "handle": "chic.store"}]
+    ).text
+    await report_from_ai(session, "post", photo.id, "scam_ad", line)
+    await session.commit()
+    r = await api.get("/api/v1/moderation/content?source=ai", headers=mod_h)
+    [report] = next(i for i in r.json()["items"] if i["target_id"] == str(photo.id))["reports"]
+    assert report["note"] == line
+    assert (report["note_code"], report["note_params"]) == (
+        "photo_registered_elsewhere",
+        {"count": 1, "where": "instagram chic.store"},
+    )
 
 
 async def test_reported_by_helper(session, signup, api):

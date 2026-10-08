@@ -88,7 +88,9 @@
           "dismissed": "Classé"
         },
         "aiFlag": {
-          "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+          "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique",
+          "accusation": "Lu comme une accusation",
+          "insult": "Lu comme une insulte"
         },
         "mediaCheck": {
           "ok": "rien à masquer",
@@ -272,7 +274,14 @@
           "count": "{n, plural, one {# signalement} other {# signalements}}",
           "decided": "décidé le {at}",
           "private": "Qui a signalé n'est jamais montré, ici non plus.",
-          "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées."
+          "aiNote": "Ce que l'IA a relevé est détaillé plus haut, avec les photos citées.",
+          "aiNotes": {
+            "reads_as": "Lu comme {label, select, accusation {une accusation} insult {une insulte} other {{label}}} par le modèle interne (confiance {confidence}).",
+            "reads_as_external": "Lu comme {label, select, accusation {une accusation} insult {une insulte} other {{label}}} par l'IA externe.",
+            "photo_registered_elsewhere": "{count, plural, one {# photo enregistrée comme original d'une autre boutique} other {# photos enregistrées comme originaux d'une autre boutique}}",
+            "photo_seen_earlier": "{count, plural, one {# photo déjà vue sur une autre boutique} other {# photos déjà vues sur une autre boutique}}",
+            "words": "Mots qui ont pesé : {words}"
+          }
         },
         "author": {
           "title": "Auteur",
@@ -566,7 +575,9 @@
           "dismissed": "Dismissed"
         },
         "aiFlag": {
-          "photo_seen_elsewhere": "Photo already seen on another store"
+          "photo_seen_elsewhere": "Photo already seen on another store",
+          "accusation": "Read as an accusation",
+          "insult": "Read as an insult"
         },
         "mediaCheck": {
           "ok": "nothing to hide",
@@ -750,7 +761,14 @@
           "count": "{n, plural, one {# report} other {# reports}}",
           "decided": "decided {at}",
           "private": "Who reported is never shown, here either.",
-          "aiNote": "What the AI noticed is detailed above, with the photos it cites."
+          "aiNote": "What the AI noticed is detailed above, with the photos it cites.",
+          "aiNotes": {
+            "reads_as": "Read as {label, select, accusation {an accusation} insult {an insult} other {{label}}} by the internal model (confidence {confidence}).",
+            "reads_as_external": "Read as {label, select, accusation {an accusation} insult {an insult} other {{label}}} by the external AI.",
+            "photo_registered_elsewhere": "{count, plural, one {# photo registered as another store's original} other {# photos registered as another store's originals}}",
+            "photo_seen_earlier": "{count, plural, one {# photo seen earlier on another store} other {# photos seen earlier on another store}}",
+            "words": "Words that weighed: {words}"
+          }
         },
         "author": {
           "title": "Author",
@@ -1044,7 +1062,9 @@
           "dismissed": "محفوظ"
         },
         "aiFlag": {
-          "photo_seen_elsewhere": "صورة شوهدت في متجر آخر"
+          "photo_seen_elsewhere": "صورة شوهدت في متجر آخر",
+          "accusation": "قُرئ كاتهام",
+          "insult": "قُرئ كإهانة"
         },
         "mediaCheck": {
           "ok": "لا شيء يُخفى",
@@ -1228,7 +1248,14 @@
           "count": "{n, plural, one {بلاغ واحد} other {# بلاغات}}",
           "decided": "بُتّ فيه في {at}",
           "private": "هويّة المُبلِّغ لا تظهر أبدًا، هنا أيضًا.",
-          "aiNote": "ما رصده الذكاء الاصطناعي مفصّل أعلاه، مع الصور المذكورة."
+          "aiNote": "ما رصده الذكاء الاصطناعي مفصّل أعلاه، مع الصور المذكورة.",
+          "aiNotes": {
+            "reads_as": "قرأه النموذج الداخلي {label, select, accusation {اتهامًا} insult {إهانةً} other {{label}}} (ثقة {confidence}).",
+            "reads_as_external": "قرأه الذكاء الاصطناعي الخارجي {label, select, accusation {اتهامًا} insult {إهانةً} other {{label}}}.",
+            "photo_registered_elsewhere": "{count, plural, one {صورة واحدة مسجّلة كأصل لمتجر آخر} two {صورتان مسجّلتان كأصل لمتجر آخر} few {# صور مسجّلة كأصل لمتجر آخر} many {# صورة مسجّلة كأصل لمتجر آخر} other {# صورة مسجّلة كأصل لمتجر آخر}}",
+            "photo_seen_earlier": "{count, plural, one {صورة واحدة شوهدت من قبل في متجر آخر} two {صورتان شوهدتا من قبل في متجر آخر} few {# صور شوهدت من قبل في متجر آخر} many {# صورة شوهدت من قبل في متجر آخر} other {# صورة شوهدت من قبل في متجر آخر}}",
+            "words": "الكلمات التي رجّحت القراءة: {words}"
+          }
         },
         "author": {
           "title": "صاحب المحتوى",

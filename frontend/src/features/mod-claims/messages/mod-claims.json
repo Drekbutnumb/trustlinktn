@@ -233,7 +233,7 @@
         "evaluated": "Calculées",
         "pending": "Preuves en traitement",
         "version": "Version",
-        "notes": "Notes du calcul (texte de l'API)",
+        "notes": "Notes du calcul",
         "weight": "poids {n}",
         "cites": "Preuves citées :",
         "summary": "{passed} passées · {failed} non passées · {open} sans résultat",
@@ -301,7 +301,32 @@
           "teacherNone": "L'IA externe ne lit aucun des types.",
           "notRecorded": "Rien n'est enregistré sans l'IA externe : un modérateur classe la réclamation."
         },
-        "apiText": "Texte de l'API"
+        "apiText": "Texte de l'API",
+        "reasons": {
+          "fast_track_off": "La voie rapide est désactivée (réglage).",
+          "more_evidence_requested": "Un modérateur a demandé d'autres preuves.",
+          "confidence_low": "Confiance des vérifications : {confidence}, sous le seuil de {threshold}.",
+          "confidence_none": "Confiance des vérifications non calculée (seuil : {threshold}).",
+          "required_check": "Vérification requise « {check} » : {state, select, not_passed {pas réussie} could_not_run {n'a pas pu tourner} other {pas lancée}}.",
+          "images_processing": "{count, plural, one {# image encore en traitement} other {# images encore en traitement}}.",
+          "moderator_on_it": "Un modérateur examine déjà la réclamation.",
+          "unverified_not_published": "Pas publiée en Non vérifié (réglage désactivé, ou un modérateur s'en occupe).",
+          "teacher_unread_images": "{count, plural, one {# image non lue par l'IA externe} other {# images non lues par l'IA externe}}.",
+          "teacher_type_unconfirmed": "L'IA externe n'a pas pu confirmer le type.",
+          "teacher_reads_type": "L'IA externe lit un autre type : {type}.",
+          "teacher_reads_none": "L'IA externe ne lit aucun des types.",
+          "teacher_disagreed": "L'IA externe n'a pas confirmé la voie rapide."
+        },
+        "routeNote": "Moteur : {reason}",
+        "routeReasons": {
+          "low_risk": "tâche à faible risque, le modèle interne répond seul.",
+          "no_local_answer": "pas de réponse du modèle interne, l'IA externe a répondu.",
+          "local_trusted": "modèle interne sûr et souvent d'accord avec l'IA externe, il répond seul.",
+          "local_not_trusted": "modèle interne pas assez sûr, l'IA externe a répondu.",
+          "teacher_unavailable": "l'IA externe n'a pas lu ces preuves (ou ne répond pas) : les vérifications décident, puis votre revue finale.",
+          "high_risk": "tâche à haut risque, l'IA externe a répondu.",
+          "no_answer": "aucune réponse, les règles décident."
+        }
       },
       "score": {
         "recompute": "Recalculer",
@@ -684,7 +709,8 @@
           "fast_tracked": "Publiée par la voie rapide (Revue finale)",
           "published_unverified": "Publiée en Non vérifié",
           "waiting_final_review": "En attente de revue finale",
-          "left_for_moderator": "Laissée au modérateur"
+          "left_for_moderator": "Laissée au modérateur",
+          "rechecked": "Vérifications relancées par un modérateur"
         },
         "engines": {
           "teacher": "IA externe consultée",
@@ -1091,7 +1117,7 @@
         "evaluated": "Computed",
         "pending": "Evidence processing",
         "version": "Version",
-        "notes": "Computation notes (API text)",
+        "notes": "Computation notes",
         "weight": "weight {n}",
         "cites": "Evidence cited:",
         "summary": "{passed} passed · {failed} not passed · {open} no result",
@@ -1159,7 +1185,32 @@
           "teacherNone": "The external AI reads none of the types.",
           "notRecorded": "Nothing is recorded without the external AI: a moderator classifies the claim."
         },
-        "apiText": "API text"
+        "apiText": "API text",
+        "reasons": {
+          "fast_track_off": "The fast-track is turned off (setting).",
+          "more_evidence_requested": "A moderator asked for more evidence.",
+          "confidence_low": "Checks confidence: {confidence}, below the threshold of {threshold}.",
+          "confidence_none": "Checks confidence not computed (threshold: {threshold}).",
+          "required_check": "Required check \"{check}\": {state, select, not_passed {not passed} could_not_run {could not run} other {not run}}.",
+          "images_processing": "{count, plural, one {# image still being processed} other {# images still being processed}}.",
+          "moderator_on_it": "A moderator is already reviewing the claim.",
+          "unverified_not_published": "Not published as Unverified (setting turned off, or a moderator is on it).",
+          "teacher_unread_images": "{count, plural, one {# image not read by the external AI} other {# images not read by the external AI}}.",
+          "teacher_type_unconfirmed": "The external AI could not confirm the type.",
+          "teacher_reads_type": "The external AI reads another type: {type}.",
+          "teacher_reads_none": "The external AI reads none of the types.",
+          "teacher_disagreed": "The external AI did not confirm the fast-track."
+        },
+        "routeNote": "Engine: {reason}",
+        "routeReasons": {
+          "low_risk": "low-risk task, the internal model answers alone.",
+          "no_local_answer": "no answer from the internal model, the external AI answered.",
+          "local_trusted": "the internal model is sure and often agrees with the external AI, it answers alone.",
+          "local_not_trusted": "the internal model is not sure enough, the external AI answered.",
+          "teacher_unavailable": "the external AI did not read this evidence (or does not answer): the checks decide, then your final review.",
+          "high_risk": "high-risk task, the external AI answered.",
+          "no_answer": "no answer, the rules decide."
+        }
       },
       "score": {
         "recompute": "Recompute",
@@ -1542,7 +1593,8 @@
           "fast_tracked": "Published by the fast-track (Final review)",
           "published_unverified": "Published as Unverified",
           "waiting_final_review": "Waiting for final review",
-          "left_for_moderator": "Left to the moderator"
+          "left_for_moderator": "Left to the moderator",
+          "rechecked": "Checks run again by a moderator"
         },
         "engines": {
           "teacher": "External AI consulted",
@@ -1949,7 +2001,7 @@
         "evaluated": "تاريخ الحساب",
         "pending": "أدلة قيد المعالجة",
         "version": "الإصدار",
-        "notes": "ملاحظات الحساب (نص الواجهة البرمجية)",
+        "notes": "ملاحظات الحساب",
         "weight": "الوزن {n}",
         "cites": "الأدلة المذكورة:",
         "summary": "ناجحة: {passed} · لم تنجح: {failed} · بلا نتيجة: {open}",
@@ -2017,7 +2069,32 @@
           "teacherNone": "لا يقرأ الذكاء الاصطناعي الخارجي أيًّا من الأنواع.",
           "notRecorded": "لا يُسجَّل شيء دون الذكاء الاصطناعي الخارجي: يصنّف مشرفٌ الشكوى."
         },
-        "apiText": "نصّ الواجهة البرمجية"
+        "apiText": "نصّ الواجهة البرمجية",
+        "reasons": {
+          "fast_track_off": "المسار السريع معطَّل (إعداد).",
+          "more_evidence_requested": "طلب مشرفٌ أدلة إضافية.",
+          "confidence_low": "ثقة الفحوص: {confidence}، دون العتبة {threshold}.",
+          "confidence_none": "لم تُحسَب ثقة الفحوص (العتبة: {threshold}).",
+          "required_check": "الفحص المطلوب «{check}»: {state, select, not_passed {لم ينجح} could_not_run {تعذّر تشغيله} other {لم يُشغَّل}}.",
+          "images_processing": "{count, plural, one {صورة واحدة ما زالت قيد المعالجة} two {صورتان ما زالتا قيد المعالجة} few {# صور ما زالت قيد المعالجة} many {# صورة ما زالت قيد المعالجة} other {# صورة ما زالت قيد المعالجة}}.",
+          "moderator_on_it": "مشرفٌ يراجع الشكوى بالفعل.",
+          "unverified_not_published": "لم تُنشر كغير موثّقة (الإعداد معطَّل، أو مشرفٌ يتولّاها).",
+          "teacher_unread_images": "{count, plural, one {صورة واحدة لم يقرأها الذكاء الاصطناعي الخارجي} two {صورتان لم يقرأهما الذكاء الاصطناعي الخارجي} few {# صور لم يقرأها الذكاء الاصطناعي الخارجي} many {# صورة لم يقرأها الذكاء الاصطناعي الخارجي} other {# صورة لم يقرأها الذكاء الاصطناعي الخارجي}}.",
+          "teacher_type_unconfirmed": "تعذّر على الذكاء الاصطناعي الخارجي تأكيد النوع.",
+          "teacher_reads_type": "يقرأ الذكاء الاصطناعي الخارجي نوعًا آخر: {type}.",
+          "teacher_reads_none": "لا يقرأ الذكاء الاصطناعي الخارجي أيًّا من الأنواع.",
+          "teacher_disagreed": "لم يؤكّد الذكاء الاصطناعي الخارجي المسار السريع."
+        },
+        "routeNote": "من أجاب: {reason}",
+        "routeReasons": {
+          "low_risk": "مهمة قليلة المخاطر، يجيب النموذج الداخلي وحده.",
+          "no_local_answer": "لا جواب من النموذج الداخلي، أجاب الذكاء الاصطناعي الخارجي.",
+          "local_trusted": "النموذج الداخلي واثق ويتّفق غالبًا مع الذكاء الاصطناعي الخارجي، فيجيب وحده.",
+          "local_not_trusted": "النموذج الداخلي غير واثق بما يكفي، أجاب الذكاء الاصطناعي الخارجي.",
+          "teacher_unavailable": "لم يقرأ الذكاء الاصطناعي الخارجي هذه الأدلة (أو لا يجيب): تقرّر الفحوص، ثم مراجعتك النهائية.",
+          "high_risk": "مهمة عالية المخاطر، أجاب الذكاء الاصطناعي الخارجي.",
+          "no_answer": "لا جواب، تقرّر القواعد."
+        }
       },
       "score": {
         "recompute": "إعادة الحساب",
@@ -2400,7 +2477,8 @@
           "fast_tracked": "نُشرت عبر المسار السريع (مراجعة نهائية)",
           "published_unverified": "نُشرت كغير موثّقة",
           "waiting_final_review": "في انتظار المراجعة النهائية",
-          "left_for_moderator": "تُركت للمشرف"
+          "left_for_moderator": "تُركت للمشرف",
+          "rechecked": "أعاد مشرف تشغيل عمليات التحقّق"
         },
         "engines": {
           "teacher": "استُشير ذكاء اصطناعي خارجي",

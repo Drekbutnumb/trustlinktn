@@ -16,10 +16,15 @@ comment_edited / media_ready (worker functions in jobs.py):
   (reason "scam_ad") with the fact.
 ai_facts["flags"] is for moderators only (the public presenter shows only ai_facts.price).
 Every output is logged in ai_predictions. Facts about content, never about people.
+An AI report's note is a code + its values (AiNote) written as one English line (the stored
+note, content_reports.note); ai_note_parts() reads the line back for the moderator page, which
+words it in fr / ar / en.
 """
 
+import re
 import statistics
 import uuid
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -69,6 +74,92 @@ def _without(flags: list[dict], codes: set[str]) -> list[dict]:
     return [f for f in flags if f.get("code") not in codes]
 
 
+# ---------- the notes of AI reports ----------
+
+NOTE_WORDS_SHOWN = 5
+# The photo facts and how the note line says them.
+_PHOTO_NOTES = {
+    "photo_registered_elsewhere": "registered as another store's original",
+    "photo_seen_earlier": "seen earlier on another store",
+}
+# Codes of AI_NOTE: reads_as (label: accusation | insult; confidence: the internal model's,
+# null = the external AI's answer; words: what drove it, at most NOTE_WORDS_SHOWN) |
+# photo_registered_elsewhere / photo_seen_earlier (count: photos; where: the store page as
+# "<platform> <handle>", null when unknown).
+AI_NOTE_CODES = ("reads_as", *_PHOTO_NOTES)
+_READS_AS = re.compile(
+    r"AI: reads as (?P<label>\w+) \((?:(?P<confidence>\d+(?:\.\d+)?)|external AI)\)"
+    r"(?:; words: (?P<words>.+))?",
+    re.DOTALL,
+)
+_PHOTOS = re.compile(
+    r"AI: (?P<count>\d+) photo\(s\) (?P<what>"
+    + "|".join(re.escape(w) for w in _PHOTO_NOTES.values())
+    + r")(?: \((?P<where>.+)\))?",
+    re.DOTALL,
+)
+
+
+@dataclass(frozen=True)
+class AiNote:
+    """What an AI report says, as a code + its values (AI_NOTE_CODES)."""
+
+    code: str
+    params: dict = field(default_factory=dict)
+
+    @property
+    def text(self) -> str:
+        """The note as stored: one English line (read back by ai_note_parts)."""
+        p = self.params
+        if self.code == "reads_as":
+            conf = p.get("confidence")
+            shown = "external AI" if conf is None else f"{float(conf):.2f}"
+            words = ", ".join(p.get("words") or [])
+            return f"AI: reads as {p['label']} ({shown})" + (f"; words: {words}" if words else "")
+        where = p.get("where")
+        return f"AI: {p['count']} photo(s) {_PHOTO_NOTES[self.code]}" + (
+            f" ({where})" if where else ""
+        )
+
+
+def reads_as_note(label: str, confidence: float | None, words: list[str]) -> AiNote:
+    shown = [str(w) for w in words if str(w).strip()][:NOTE_WORDS_SHOWN]
+    rounded = None if confidence is None else round(float(confidence), 2)
+    return AiNote("reads_as", {"label": label, "confidence": rounded, "words": shown})
+
+
+def photo_note(matches: list[dict]) -> AiNote:
+    first = matches[0]
+    where = " ".join(str(x) for x in (first.get("platform"), first.get("handle")) if x)
+    code = (
+        "photo_registered_elsewhere"
+        if first.get("fact") == "registered_original_of"
+        else "photo_seen_earlier"
+    )
+    return AiNote(code, {"count": len(matches), "where": where or None})
+
+
+def ai_note_parts(note: str | None) -> AiNote | None:
+    """The code + values of an AI report's note (None: not a line the AI writes, e.g. typed by
+    hand)."""
+    text = (note or "").strip()
+    if m := _READS_AS.fullmatch(text):
+        conf = m.group("confidence")
+        words = [w.strip() for w in (m.group("words") or "").split(",") if w.strip()]
+        return AiNote(
+            "reads_as",
+            {
+                "label": m.group("label"),
+                "confidence": float(conf) if conf is not None else None,
+                "words": words,
+            },
+        )
+    if m := _PHOTOS.fullmatch(text):
+        code = next(c for c, w in _PHOTO_NOTES.items() if w == m.group("what"))
+        return AiNote(code, {"count": int(m.group("count")), "where": m.group("where")})
+    return None
+
+
 # ---------- accusation / insult ----------
 
 
@@ -108,13 +199,12 @@ async def _accusation_flag(
         threshold = float(await get_setting(session, "ai_accusation_flag_threshold"))
         if answer.confidence < threshold:
             return None
-        words, shown = answer.explanation[:8], f"{label} ({answer.confidence:.2f})"
+        words, conf = answer.explanation[:8], answer.confidence
     else:  # the teacher's answer
-        words, shown = list((answer.data or {}).get("words") or [])[:8], f"{label} (external AI)"
+        words, conf = list((answer.data or {}).get("words") or [])[:8], None
     reason = REASON_BY_LABEL[label]
-    listed = ", ".join(words[:5])
-    note = f"AI: reads as {shown}" + (f"; words: {listed}" if listed else "")
-    await report_from_ai(session, target_type, target_id, reason, note)
+    note = reads_as_note(label, conf, words)
+    await report_from_ai(session, target_type, target_id, reason, note.text)
     return {
         "code": label,
         "confidence": answer.confidence,  # null: the external AI's answer
@@ -201,20 +291,7 @@ async def _photo_flag(session: AsyncSession, post: Post, media: list[Media]) -> 
     matches = _photo_matches(media)
     if not matches:
         return None
-    first = matches[0]
-    where = " ".join(x for x in (first.get("platform"), first.get("handle")) if x)
-    what = (
-        "registered as another store's original"
-        if first["fact"] == "registered_original_of"
-        else "seen earlier on another store"
-    )
-    await report_from_ai(
-        session,
-        "post",
-        post.id,
-        "scam_ad",
-        f"AI: {len(matches)} photo(s) {what}" + (f" ({where})" if where else ""),
-    )
+    await report_from_ai(session, "post", post.id, "scam_ad", photo_note(matches).text)
     flag = {"code": "photo_seen_elsewhere", "matches": matches, "model": PHOTO_MODEL}
     _log(session, "community_photo", PHOTO_MODEL, "post", post.id, flag, 1.0)
     return flag

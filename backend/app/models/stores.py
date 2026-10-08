@@ -33,12 +33,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Timestamps, UUIDPk, Worded
 
 # ---------- lookups ----------
 
 
-class VerificationKind(Base):
+class VerificationKind(Worded, Base):
     """How a store was verified: `social` (a code on its outside page, 90 days, renewable) or
     `native` (a store born here: number at sign-up + e-mail, never expires)."""
 
@@ -141,7 +141,7 @@ class StoreLayout(Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
-class StoreStatus(Base):
+class StoreStatus(Worded, Base):
     """in_preparation (nobody can order) / open / paused / closed."""
 
     __tablename__ = "store_statuses"

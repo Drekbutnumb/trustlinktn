@@ -20,8 +20,11 @@ from pydantic import BaseModel, Field
 from app.api.deps import AppSettings, DbSession, OptionalUser, get_optional_user
 from app.api.v1.market_card_schemas import MarketCardOut
 from app.api.v1.public_disputes import DisputeCardOut
+from app.api.v1.reference import LookupWords
+from app.services.lookup_words import names_of
 
 if TYPE_CHECKING:
+    from app.models.community import ContentReportReason
     from app.services.community.present import Presenter
 
 
@@ -66,10 +69,16 @@ class AuthorOut(BaseModel):
 
 
 class ReportReasonOut(BaseModel):
-    """A reason a member can pick when reporting a post or comment (lookup table)."""
+    """A reason a member can pick when reporting a post or comment (lookup table). `label` is
+    the older field (the English name); `name` has it in fr / ar / en."""
 
     code: str
     label: str
+    name: LookupWords
+
+    @classmethod
+    def of(cls, r: "ContentReportReason") -> "ReportReasonOut":
+        return cls(code=r.code, label=r.label, name=LookupWords(**names_of(r, r.label)))
 
 
 class CommunityRefOut(BaseModel):

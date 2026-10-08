@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isApiError } from "@/lib/api";
 
@@ -8,11 +8,13 @@ import {
   getMyStore,
   getStoreDelivery,
   getStoreDetails,
+  getStorePrefill,
   getStoreReference,
   openMyStore,
   saveStoreDelivery,
   saveStoreDetails,
   skipFirstProduct,
+  takePagePicture,
   uploadStorePicture,
   type StoreDelivery,
   type StoreDetails,
@@ -20,6 +22,16 @@ import {
   type StoreReference,
   type StoreSetup,
 } from "../api";
+import { limitOf } from "../components/steps/rules";
+import {
+  PAGE_PICTURE_ID,
+  PREFILL_POLL_MAX,
+  PREFILL_POLL_MS,
+  prefillPlan,
+  splitPatch,
+  type PrefillPatch,
+  type PrefillState,
+} from "../prefill";
 import type { DeliveryDraft, DetailsDraft, FieldErrors } from "../types";
 
 /** Quiet time after the last keystroke before the details are saved. */
@@ -101,6 +113,14 @@ export interface UseStoreSetup {
   skipProduct: () => Promise<void>;
   openStore: () => Promise<StoreSetup>;
   retry: () => void;
+  /** "Remplir depuis ma page" (STO-8): where the button stands. */
+  prefill: PrefillState;
+  /** Reads the page's proposal and fills the form with it, held apart: nothing is saved. */
+  fillFromPage: () => Promise<void>;
+  /** "Enregistrer": the filled values join the details and are saved (the page's picture too). */
+  keepPrefill: () => Promise<void>;
+  /** "Annuler": the filled values go, the form is as before. */
+  undoPrefill: () => void;
 }
 
 /**
@@ -129,10 +149,25 @@ export function fieldErrorsOf(error: unknown): FieldErrors {
  * changed); the delivery saves on every change (one PUT, the whole set-up); one save at a time per
  * form, with the latest values; after a save the set-up state (`GET /me/store`) is read again so
  * the steps' "fait" follow (only the newest answer is shown).
+ *
+ * "Remplir depuis ma page" (STO-8) fills the form with the page's proposal held apart (`held`):
+ * the form shows it, the quiet save leaves it out, a change to one of its fields stays with it;
+ * "Enregistrer" moves it into the details and saves, "Annuler" drops it, and the store does not
+ * open on top of it.
  */
 export function useStoreSetup(): UseStoreSetup {
   const [load, setLoad] = useState<SetupLoad>({ status: "loading" });
-  const [details, setDetails] = useState<DetailsDraft>(() => draftOf(null));
+  const [draft, setDetails] = useState<DetailsDraft>(() => draftOf(null));
+  const [held, setHeld] = useState<PrefillPatch>({});
+  const [prefill, setPrefill] = useState<PrefillState>({ status: "idle" });
+  /** The proposal held apart from the draft (read by the callbacks, outside render). */
+  const heldRef = useRef<PrefillPatch>({});
+  const prefillRef = useRef<PrefillState>({ status: "idle" });
+  /** The store lists, for the proposal's codes and limits. */
+  const referenceRef = useRef<StoreReference | null>(null);
+  /** Only the newest proposal is shown; a poll while the page is read. */
+  const prefillSeq = useRef(0);
+  const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [delivery, setDelivery] = useState<DeliveryDraft>(() => deliveryDraftOf(null));
   // Each form has its own state: a saved delivery must not hide a refused tagline.
   const [detailsSaving, setDetailsSaving] = useState<SaveState>("idle");
@@ -175,6 +210,7 @@ export function useStoreSetup(): UseStoreSetup {
           deliveryLatest.current = deliveryDraftOf(l);
           setDelivery(deliveryLatest.current);
         }
+        referenceRef.current = reference;
         setLoad({ status: "ready", store, reference });
       } catch (error) {
         if (!signal.aborted) setLoad({ status: "error", error });
@@ -231,9 +267,24 @@ export function useStoreSetup(): UseStoreSetup {
     return run;
   }, [refreshQuietly]);
 
+  /** The proposal held apart, the form and the ref together. */
+  const hold = useCallback((next: PrefillPatch) => {
+    heldRef.current = next;
+    setHeld(next);
+  }, []);
+
+  const showPrefill = useCallback((next: PrefillState) => {
+    prefillRef.current = next;
+    setPrefill(next);
+  }, []);
+
   const changeDetails = useCallback(
     (patch: Partial<DetailsDraft>) => {
-      latest.current = { ...latest.current, ...patch };
+      // A change to a field the proposal fills stays with the proposal (saved with it).
+      const split = splitPatch(patch, heldRef.current);
+      if (Object.keys(split.held).length > 0) hold({ ...heldRef.current, ...split.held });
+      if (Object.keys(split.rest).length === 0) return;
+      latest.current = { ...latest.current, ...split.rest };
       setDetails(latest.current);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
@@ -241,7 +292,7 @@ export function useStoreSetup(): UseStoreSetup {
         void flushDetails();
       }, SAVE_DELAY_MS);
     },
-    [flushDetails],
+    [flushDetails, hold],
   );
 
   // Leaving the page with a change still waiting for its delay: send it now.
@@ -301,13 +352,21 @@ export function useStoreSetup(): UseStoreSetup {
     [flushDelivery],
   );
 
-  const importLogo = useCallback(async (file: File) => {
-    const picture = await uploadStorePicture(file);
-    const out = await saveStoreDetails({ logo_media_id: picture.id });
-    saved.current = { ...saved.current, logo: out.logo };
-    latest.current = { ...latest.current, logo: out.logo };
-    setDetails(latest.current);
-  }, []);
+  const importLogo = useCallback(
+    async (file: File) => {
+      const picture = await uploadStorePicture(file);
+      const out = await saveStoreDetails({ logo_media_id: picture.id });
+      saved.current = { ...saved.current, logo: out.logo };
+      latest.current = { ...latest.current, logo: out.logo };
+      setDetails(latest.current);
+      if ("logo" in heldRef.current) {
+        // the store's own logo wins over the page's picture
+        const { logo: _picture, ...rest } = heldRef.current;
+        hold(rest);
+      }
+    },
+    [hold],
+  );
 
   const skipProduct = useCallback(async () => {
     const store = await skipFirstProduct();
@@ -315,6 +374,8 @@ export function useStoreSetup(): UseStoreSetup {
   }, []);
 
   const openStore = useCallback(async () => {
+    // The page's proposal is not checked yet: the store would open without it, or with it unread.
+    if (Object.keys(heldRef.current).length > 0) throw new UnsavedChangesError();
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
@@ -335,6 +396,118 @@ export function useStoreSetup(): UseStoreSetup {
     setAttempt((n) => n + 1);
   }, []);
 
+  /* ---------- "Remplir depuis ma page" ---------- */
+
+  const stopPolling = useCallback(() => {
+    if (pollTimer.current) clearTimeout(pollTimer.current);
+    pollTimer.current = null;
+  }, []);
+
+  /** Resolves after `ms` unless the poll is stopped (then never: the caller's turn is over). */
+  const pause = useCallback(
+    (ms: number) =>
+      new Promise<void>((resolve) => {
+        pollTimer.current = setTimeout(resolve, ms);
+      }),
+    [],
+  );
+
+  const fillFromPage = useCallback(async (): Promise<void> => {
+    const seq = ++prefillSeq.current;
+    stopPolling();
+    showPrefill({ status: "loading" });
+    for (let polls = 0; ; polls += 1) {
+      let proposal;
+      try {
+        proposal = await getStorePrefill();
+      } catch (error) {
+        if (seq === prefillSeq.current) {
+          showPrefill({ status: "error", code: isApiError(error) ? error.code : "network" });
+        }
+        return;
+      }
+      if (seq !== prefillSeq.current) return;
+      if (proposal.state === "reading") {
+        // the page is being read: ask again in a moment (about a minute), never wait on it
+        showPrefill({ status: "reading" });
+        if (polls >= PREFILL_POLL_MAX) return;
+        await pause(PREFILL_POLL_MS);
+        if (seq !== prefillSeq.current) return;
+        continue;
+      }
+      if (proposal.state === "unavailable") {
+        showPrefill({ status: "unavailable", lastResult: proposal.last_result });
+        return;
+      }
+      const reference = referenceRef.current;
+      if (!reference) return;
+      // a new proposal replaces the one held (it starts from the saved draft)
+      const plan = prefillPlan(
+        proposal,
+        latest.current,
+        reference,
+        limitOf(reference, "hashtags_max"),
+      );
+      hold(plan.patch);
+      showPrefill(
+        plan.fields.length > 0
+          ? { status: "proposed", proposal, fields: plan.fields, keeping: false }
+          : { status: "empty", proposal },
+      );
+      return;
+    }
+  }, [hold, pause, showPrefill, stopPolling]);
+
+  const keepPrefill = useCallback(async () => {
+    const current = prefillRef.current;
+    if (current.status !== "proposed" || current.keeping) return;
+    showPrefill({ ...current, keeping: true });
+    const { logo, ...values } = heldRef.current;
+    let picture: DetailsDraft["logo"] | undefined;
+    if (logo?.id === PAGE_PICTURE_ID) {
+      try {
+        const media = await takePagePicture();
+        const out = await saveStoreDetails({ logo_media_id: media.id });
+        saved.current = { ...saved.current, logo: out.logo };
+        picture = out.logo;
+      } catch {
+        picture = undefined; // the picture could not be taken: the rest is still saved
+      }
+    }
+    latest.current = { ...latest.current, ...values, ...(picture ? { logo: picture } : {}) };
+    setDetails(latest.current);
+    hold({});
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    const ok = await flushDetails();
+    showPrefill(
+      ok
+        ? { status: "kept", proposal: current.proposal, fields: current.fields }
+        : { status: "error", code: "not_saved" },
+    );
+  }, [flushDetails, hold, showPrefill]);
+
+  const undoPrefill = useCallback(() => {
+    prefillSeq.current += 1;
+    stopPolling();
+    hold({});
+    showPrefill({ status: "idle" });
+  }, [hold, showPrefill, stopPolling]);
+
+  // Leaving the page: no poll survives it (a proposal not saved is dropped with the page).
+  useEffect(
+    () => () => {
+      prefillSeq.current += 1;
+      stopPolling();
+    },
+    [stopPolling],
+  );
+
+  /** What the form shows: the draft with the proposal held apart on top. */
+  const details = useMemo(() => ({ ...draft, ...held }), [draft, held]);
+
   return {
     load,
     details,
@@ -348,6 +521,10 @@ export function useStoreSetup(): UseStoreSetup {
     skipProduct,
     openStore,
     retry,
+    prefill,
+    fillFromPage,
+    keepPrefill,
+    undoPrefill,
   };
 }
 

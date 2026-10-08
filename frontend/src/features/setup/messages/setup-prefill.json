@@ -1,0 +1,122 @@
+{
+  "fr": {
+    "setup": {
+      "steps": {
+        "prefill": {
+          "fill": "Remplir depuis ma page {platform} (phrase, catégorie, hashtags)",
+          "loading": "Lecture de votre page {platform}…",
+          "filled": "Rempli depuis votre page {platform} ✓ : vérifiez et corrigez",
+          "kept": "Rempli depuis votre page {platform} ✓ : enregistré",
+          "readOn": "Lu sur votre page le {date}.",
+          "notSavedYet": "Rien n'est enregistré avant « Enregistrer ».",
+          "refreshing": "Une lecture plus récente de votre page est en cours.",
+          "removedLine": "Retiré de la phrase : {list}.",
+          "removed": {
+            "page_text": "les compteurs et le nom de la page",
+            "link": "les liens",
+            "email": "les adresses e-mail",
+            "verification_code": "le code de vérification",
+            "mention": "les @noms",
+            "hashtag": "les hashtags (repris plus bas)",
+            "phone_number": "les numéros de téléphone",
+            "label_word": "une phrase avec un mot que TrustLinkTN n'accepte pas"
+          },
+          "tagsLeftOut": "{count, plural, one {# hashtag de votre page n'est pas repris} other {# hashtags de votre page ne sont pas repris}} (règles des hashtags ou limite).",
+          "keep": "Enregistrer",
+          "undo": "Annuler",
+          "reading": "Nous lisons votre page {platform} : la proposition arrive dans une minute. Vous pouvez continuer à remplir.",
+          "unavailable": "Votre page {platform} n'a pas pu être lue dernièrement : remplissez à la main.",
+          "why": {
+            "blocked": "Elle n'est pas publique ou demande une connexion.",
+            "not_found": "Elle est introuvable.",
+            "other_account": "Son nom appartient maintenant à un autre compte.",
+            "error": "La lecture a échoué, elle sera refaite plus tard."
+          },
+          "empty": "Votre page {platform} ne donne rien de plus à reprendre : remplissez à la main.",
+          "error": "La proposition n'a pas pu être lue. Réessayez.",
+          "notSaved": "La proposition n'a pas été enregistrée : corrigez le champ signalé."
+        }
+      }
+    }
+  },
+  "ar": {
+    "setup": {
+      "steps": {
+        "prefill": {
+          "fill": "املأ من صفحتي على {platform} (الجملة، الفئة، الهاشتاغات)",
+          "loading": "نقرأ صفحتك على {platform}…",
+          "filled": "مُلئ من صفحتك على {platform} ✓ : راجِع وصحِّح",
+          "kept": "مُلئ من صفحتك على {platform} ✓ : تمّ الحفظ",
+          "readOn": "قُرئت صفحتك يوم {date}.",
+          "notSavedYet": "لا يُحفظ شيء قبل «حفظ».",
+          "refreshing": "قراءة أحدث لصفحتك جارية.",
+          "removedLine": "حُذف من الجملة: {list}.",
+          "removed": {
+            "page_text": "العدّادات واسم الصفحة",
+            "link": "الروابط",
+            "email": "عناوين البريد الإلكتروني",
+            "verification_code": "رمز التحقق",
+            "mention": "أسماء @",
+            "hashtag": "الهاشتاغات (مأخوذة في الأسفل)",
+            "phone_number": "أرقام الهاتف",
+            "label_word": "جملة فيها كلمة لا يقبلها TrustLinkTN"
+          },
+          "tagsLeftOut": "{count, plural, one {هاشتاغ واحد من صفحتك لم يُؤخذ} two {هاشتاغان من صفحتك لم يُؤخذا} few {# هاشتاغات من صفحتك لم تُؤخذ} many {# هاشتاغًا من صفحتك لم يُؤخذ} other {# هاشتاغ من صفحتك لم يُؤخذ}} (قواعد الهاشتاغات أو الحد الأقصى).",
+          "keep": "حفظ",
+          "undo": "إلغاء",
+          "reading": "نقرأ صفحتك على {platform}: يصل الاقتراح خلال دقيقة. يمكنك مواصلة الملء.",
+          "unavailable": "تعذّرت قراءة صفحتك على {platform} مؤخرًا: املأ الحقول بنفسك.",
+          "why": {
+            "blocked": "الصفحة ليست عامة أو تطلب تسجيل الدخول.",
+            "not_found": "الصفحة غير موجودة.",
+            "other_account": "اسمها صار الآن لحساب آخر.",
+            "error": "فشلت القراءة، ستُعاد لاحقًا."
+          },
+          "empty": "صفحتك على {platform} لا تعطي شيئًا آخر لأخذه: املأ الحقول بنفسك.",
+          "error": "تعذّرت قراءة الاقتراح. حاول مجددًا.",
+          "notSaved": "لم يُحفظ الاقتراح: صحّح الحقل المشار إليه."
+        }
+      }
+    }
+  },
+  "en": {
+    "setup": {
+      "steps": {
+        "prefill": {
+          "fill": "Fill from my {platform} page (line, category, hashtags)",
+          "loading": "Reading your {platform} page…",
+          "filled": "Filled from your {platform} page ✓: check and correct",
+          "kept": "Filled from your {platform} page ✓: saved",
+          "readOn": "Read on your page on {date}.",
+          "notSavedYet": "Nothing is saved before “Save”.",
+          "refreshing": "A newer reading of your page is on its way.",
+          "removedLine": "Taken out of the line: {list}.",
+          "removed": {
+            "page_text": "the page's counters and name",
+            "link": "links",
+            "email": "e-mail addresses",
+            "verification_code": "the verification code",
+            "mention": "@names",
+            "hashtag": "hashtags (added below)",
+            "phone_number": "phone numbers",
+            "label_word": "a sentence with a word TrustLinkTN does not accept"
+          },
+          "tagsLeftOut": "{count, plural, one {# hashtag of your page is not taken} other {# hashtags of your page are not taken}} (hashtag rules or limit).",
+          "keep": "Save",
+          "undo": "Cancel",
+          "reading": "We are reading your {platform} page: the proposal comes within a minute. You can keep filling in.",
+          "unavailable": "Your {platform} page could not be read lately: fill in by hand.",
+          "why": {
+            "blocked": "It is not public or asks to sign in.",
+            "not_found": "It cannot be found.",
+            "other_account": "Its name now belongs to another account.",
+            "error": "The reading failed, it will be done again later."
+          },
+          "empty": "Your {platform} page gives nothing more to take: fill in by hand.",
+          "error": "The proposal could not be read. Try again.",
+          "notSaved": "The proposal was not saved: fix the field shown."
+        }
+      }
+    }
+  }
+}

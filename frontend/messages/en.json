@@ -1939,6 +1939,40 @@
         "store_name_taken": "This name is too close to a verified store's.",
         "store_name_invalid": "A name with letters or digits, not too short.",
         "store_name_required": "Your store needs a name."
+      },
+      "prefill": {
+        "fill": "Fill from my {platform} page (line, category, hashtags)",
+        "loading": "Reading your {platform} page…",
+        "filled": "Filled from your {platform} page ✓: check and correct",
+        "kept": "Filled from your {platform} page ✓: saved",
+        "readOn": "Read on your page on {date}.",
+        "notSavedYet": "Nothing is saved before “Save”.",
+        "refreshing": "A newer reading of your page is on its way.",
+        "removedLine": "Taken out of the line: {list}.",
+        "removed": {
+          "page_text": "the page's counters and name",
+          "link": "links",
+          "email": "e-mail addresses",
+          "mention": "@names",
+          "hashtag": "hashtags (added below)",
+          "phone_number": "phone numbers",
+          "label_word": "a sentence with a word TrustLinkTN does not accept",
+          "verification_code": "the verification code"
+        },
+        "tagsLeftOut": "{count, plural, one {# hashtag of your page is not taken} other {# hashtags of your page are not taken}} (hashtag rules or limit).",
+        "keep": "Save",
+        "undo": "Cancel",
+        "reading": "We are reading your {platform} page: the proposal comes within a minute. You can keep filling in.",
+        "unavailable": "Your {platform} page could not be read lately: fill in by hand.",
+        "why": {
+          "blocked": "It is not public or asks to sign in.",
+          "not_found": "It cannot be found.",
+          "other_account": "Its name now belongs to another account.",
+          "error": "The reading failed, it will be done again later."
+        },
+        "empty": "Your {platform} page gives nothing more to take: fill in by hand.",
+        "error": "The proposal could not be read. Try again.",
+        "notSaved": "The proposal was not saved: fix the field shown."
       }
     },
     "window": {
@@ -7531,7 +7565,9 @@
         "dismissed": "Dismissed"
       },
       "aiFlag": {
-        "photo_seen_elsewhere": "Photo already seen on another store"
+        "photo_seen_elsewhere": "Photo already seen on another store",
+        "accusation": "Read as an accusation",
+        "insult": "Read as an insult"
       },
       "mediaCheck": {
         "ok": "nothing to hide",
@@ -7715,7 +7751,14 @@
         "count": "{n, plural, one {# report} other {# reports}}",
         "decided": "decided {at}",
         "private": "Who reported is never shown, here either.",
-        "aiNote": "What the AI noticed is detailed above, with the photos it cites."
+        "aiNote": "What the AI noticed is detailed above, with the photos it cites.",
+        "aiNotes": {
+          "reads_as": "Read as {label, select, accusation {an accusation} insult {an insult} other {{label}}} by the internal model (confidence {confidence}).",
+          "photo_registered_elsewhere": "{count, plural, one {# photo registered as another store's original} other {# photos registered as another store's originals}}",
+          "photo_seen_earlier": "{count, plural, one {# photo seen earlier on another store} other {# photos seen earlier on another store}}",
+          "words": "Words that weighed: {words}",
+          "reads_as_external": "Read as {label, select, accusation {an accusation} insult {an insult} other {{label}}} by the external AI."
+        }
       },
       "author": {
         "title": "Author",
@@ -9963,7 +10006,7 @@
       "evaluated": "Computed",
       "pending": "Evidence processing",
       "version": "Version",
-      "notes": "Computation notes (API text)",
+      "notes": "Computation notes",
       "weight": "weight {n}",
       "cites": "Evidence cited:",
       "summary": "{passed} passed · {failed} not passed · {open} no result",
@@ -10031,7 +10074,32 @@
         "teacherNone": "The external AI reads none of the types.",
         "notRecorded": "Nothing is recorded without the external AI: a moderator classifies the claim."
       },
-      "apiText": "API text"
+      "apiText": "API text",
+      "reasons": {
+        "fast_track_off": "The fast-track is turned off (setting).",
+        "more_evidence_requested": "A moderator asked for more evidence.",
+        "confidence_low": "Checks confidence: {confidence}, below the threshold of {threshold}.",
+        "confidence_none": "Checks confidence not computed (threshold: {threshold}).",
+        "required_check": "Required check \"{check}\": {state, select, not_passed {not passed} could_not_run {could not run} other {not run}}.",
+        "images_processing": "{count, plural, one {# image still being processed} other {# images still being processed}}.",
+        "moderator_on_it": "A moderator is already reviewing the claim.",
+        "unverified_not_published": "Not published as Unverified (setting turned off, or a moderator is on it).",
+        "teacher_unread_images": "{count, plural, one {# image not read by the external AI} other {# images not read by the external AI}}.",
+        "teacher_type_unconfirmed": "The external AI could not confirm the type.",
+        "teacher_reads_type": "The external AI reads another type: {type}.",
+        "teacher_reads_none": "The external AI reads none of the types.",
+        "teacher_disagreed": "The external AI did not confirm the fast-track."
+      },
+      "routeNote": "Engine: {reason}",
+      "routeReasons": {
+        "low_risk": "low-risk task, the internal model answers alone.",
+        "no_local_answer": "no answer from the internal model, the external AI answered.",
+        "local_trusted": "the internal model is sure and often agrees with the external AI, it answers alone.",
+        "local_not_trusted": "the internal model is not sure enough, the external AI answered.",
+        "teacher_unavailable": "the external AI did not read this evidence (or does not answer): the checks decide, then your final review.",
+        "high_risk": "high-risk task, the external AI answered.",
+        "no_answer": "no answer, the rules decide."
+      }
     },
     "score": {
       "recompute": "Recompute",
@@ -10414,7 +10482,8 @@
         "fast_tracked": "Published by the fast-track (Final review)",
         "published_unverified": "Published as Unverified",
         "waiting_final_review": "Waiting for final review",
-        "left_for_moderator": "Left to the moderator"
+        "left_for_moderator": "Left to the moderator",
+        "rechecked": "Checks run again by a moderator"
       },
       "engines": {
         "teacher": "External AI consulted",
@@ -11425,6 +11494,40 @@
         "code": "Code",
         "model": "Model",
         "evidence_pending": "Evidence not read yet"
+      },
+      "apiText": "API text",
+      "ftReasonsTitle": "Why the external AI leaves the claim to the moderator",
+      "ftReasons": {
+        "teacher_unread_images": "{count, plural, one {# image not read by the external AI} other {# images not read by the external AI}}.",
+        "teacher_type_unconfirmed": "The external AI could not confirm the type.",
+        "teacher_reads_type": "The external AI reads another type: {type}.",
+        "teacher_reads_none": "The external AI reads none of the types."
+      },
+      "briefCodes": {
+        "amount_differs": "Amount differs from the files",
+        "dates_far": "File dates far from the incident",
+        "target_not_found": "Target not in the text read",
+        "respondent_amount": "Another amount in the other side's files",
+        "checks_not_run": "Checks not run yet",
+        "type_unknown": "Type not chosen",
+        "required_kind": "A file the type asks for",
+        "no_amount": "No amount given",
+        "processing": "Files still being processed",
+        "no_text": "Files without readable text",
+        "failed": "Files that could not be processed",
+        "not_read": "Video or PDF not read",
+        "target_file": "A file showing the target",
+        "no_answer": "No answer from the other side yet",
+        "ask_target": "Question: the target visible",
+        "ask_kind": "Question: a missing file",
+        "ask_amount_source": "Question: where the amount comes from",
+        "ask_amount": "Question: how much and how",
+        "ask_date": "Question: the order date",
+        "ask_file_origin": "Question: where a file comes from",
+        "ask_original": "Question: the original file",
+        "ask_clearer": "Question: a clearer screenshot",
+        "ask_rewording": "Question: facts only",
+        "ask_agreed_amount": "Question: the agreed amount"
       }
     },
     "watcher": {
@@ -11803,6 +11906,10 @@
       },
       "community_photo": {
         "photo_seen_elsewhere": "Photo already seen on another store"
+      },
+      "fast_track": {
+        "fast_track": "Fast-track (Final review)",
+        "leave_for_moderator": "Leave to the moderator"
       }
     }
   },

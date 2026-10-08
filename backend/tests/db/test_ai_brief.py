@@ -10,7 +10,7 @@ file with an undecided one is not published. People, numbers and stores are inve
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import date
 
 import httpx
 import pytest
@@ -32,7 +32,8 @@ pytestmark = pytest.mark.integration
 
 BUYER, SELLER, MOD = "22111111", "98765432", "22000002"
 SELLER_WRITTEN = "+216 98 765 432"
-TODAY = datetime.now(UTC).date()
+# the same day as the claims built by test_claims.claim_body (local date: no midnight gap)
+TODAY = date.today()
 STORY = (
     "J'ai commandé un sac en cuir à 89 DT, j'ai reçu un sac en plastique. "
     "C'est un arnaqueur, il ne répond plus."

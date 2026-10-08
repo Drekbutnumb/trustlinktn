@@ -33,6 +33,7 @@ from app.api.v1.community_schemas import (
     Viewer,
     get_presenter,
 )
+from app.api.v1.reference import LookupWords
 from app.core.rate_limit import hit
 from app.models.community import Community, PostKind, ReactionKind
 from app.models.users import User
@@ -51,6 +52,7 @@ from app.services.community.proposals import ProposalRow, ProposalService
 from app.services.community.reactions import ReactionService
 from app.services.community.subjects import SubjectService
 from app.services.community.week import WeekService
+from app.services.lookup_words import names_of
 from app.services.settings import get_setting
 
 router = APIRouter(prefix="/api/v1", tags=["community"])
@@ -103,13 +105,15 @@ Limit = Annotated[int, Query(ge=1, le=50)]
 
 class PostKindOut(BaseModel):
     code: str
-    label: str
+    label: str  # the older field (the English name); `name` has it in fr / ar / en
+    name: LookupWords
     store_only: bool  # needs a verified store (store_profile_id); only these take a price
 
 
 class ReactionKindOut(BaseModel):
     code: str
-    label: str
+    label: str  # the older field (the English name); `name` has it in fr / ar / en
+    name: LookupWords
     targets: list[Literal["post", "comment"]]  # what it can be put on
 
 
@@ -155,17 +159,24 @@ async def get_community_reference(session: DbSession) -> CommunityReferenceOut:
 
     return CommunityReferenceOut(
         post_kinds=[
-            PostKindOut(code=k.code, label=k.label, store_only=k.store_only) for k in kinds
+            PostKindOut(
+                code=k.code,
+                label=k.label,
+                name=LookupWords(**names_of(k, k.label)),
+                store_only=k.store_only,
+            )
+            for k in kinds
         ],
         reaction_kinds=[
             ReactionKindOut(
                 code=r.code,
                 label=r.label,
+                name=LookupWords(**names_of(r, r.label)),
                 targets=[t for t in ("post", "comment") if r.code in targets.get(t, [])],
             )
             for r in reactions
         ],
-        report_reasons=[ReportReasonOut(code=r.code, label=r.label) for r in reasons],
+        report_reasons=[ReportReasonOut.of(r) for r in reasons],
         limits=CommunityLimitsOut(
             max_depth=MAX_DEPTH,
             title_max_chars=await num("community_title_max_chars"),

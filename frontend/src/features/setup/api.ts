@@ -6,6 +6,7 @@
  * - `getStoreReference()`: the store lists (types, categories, governorates, return rules...);
  * - details and delivery of my store, read and save;
  * - `skipFirstProduct()`, `openMyStore()`;
+ * - "Remplir depuis ma page": `getStorePrefill()`, `takePagePicture()`;
  * - the verification window: `checkOwnership()`, `importOwnershipScreenshot()`,
  *   `startOwnership()` (a new code after "expired" or "refused"), `resendEmail()`.
  */
@@ -56,6 +57,20 @@ export function skipFirstProduct(): Promise<StoreSetup> {
 
 export function openMyStore(): Promise<StoreSetup> {
   return unwrap(api.POST("/api/v1/me/store/open"));
+}
+
+/* ---- "Remplir depuis ma page" (STO-8) ---- */
+
+export type StorePrefill = Schemas["StorePrefillOut"];
+
+/** What the store's page elsewhere says, as a proposal: nothing is saved by this call. */
+export function getStorePrefill(signal?: AbortSignal): Promise<StorePrefill> {
+  return unwrap(api.GET("/api/v1/me/store/prefill", { signal }));
+}
+
+/** The page's picture as a picture of the store's own (then saved as `logo_media_id`). */
+export function takePagePicture(): Promise<Schemas["MediaRef"]> {
+  return unwrap(api.POST("/api/v1/me/store/prefill/logo"));
 }
 
 /** The QR code of the open store's page (PNG), for "À partager" on the open screen. */

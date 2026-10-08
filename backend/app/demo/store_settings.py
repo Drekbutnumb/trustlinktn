@@ -8,11 +8,14 @@ stores with something waiting (an order to confirm, a question without an answer
 out of stock) have their `store.daily_summary` line in the bell.
 """
 
+from app.demo.store_prefill import build_store_prefill
 from app.services.store_settings.summary import run_daily_summary
 
 
 async def build_store_settings(seeder) -> None:
-    """Runs the morning summary once and writes the cheat lines of the store settings."""
+    """Runs the morning summary once and writes the cheat lines of the store settings; Jasmin
+    Déco's page gets a reading for "Remplir depuis ma page" (app/demo/store_prefill.py)."""
+    await build_store_prefill(seeder)
     told = await run_daily_summary(seeder.s, force=True)
     seeder.report.append(
         f"Store settings: no store paused or closed; the morning summary ran once ({told} store"

@@ -11,6 +11,7 @@ export type {
   DetailsDraft,
   DeliveryDraft,
   FieldErrors,
+  PrefillProps,
 } from "../../types";
 export type { SetupStep, StoreReference, StoreSetup } from "../../api";
 

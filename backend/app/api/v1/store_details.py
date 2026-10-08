@@ -1,27 +1,31 @@
 """A store owner's details and delivery, the public delivery quote, the store reference lists
 (build map section 1: STO-5, DLV-1, DLV-2; drawings `start-desktop`, `settings-desktop`,
 `store-desktop`). Shapes: `my_store_schemas.py`. Which store: `app/services/my_store.py`.
-Logic: `services/store_details.py` (details, store lists), `services/store_delivery.py`.
+Logic: `services/store_details.py` (details, store lists), `services/store_delivery.py`,
+`services/store_prefill.py` (STO-8 "Remplir depuis ma page": a proposal from the page's reading).
 """
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import AppSettings, CurrentUser, DbSession
 from app.api.v1.community_schemas import get_presenter
 from app.api.v1.my_store_schemas import (
     DeliveryQuoteOut,
+    MediaRef,
     StoreDeliveryIn,
     StoreDeliveryOut,
     StoreDetailsIn,
     StoreDetailsOut,
     StoreReferenceOut,
 )
+from app.api.v1.store_prefill_schemas import StorePrefillOut
 from app.services.community.present import Presenter
 from app.services.store_delivery import StoreDeliveryService
 from app.services.store_details import StoreDetailsService, store_reference
+from app.services.store_prefill import StorePrefillService
 
 router = APIRouter(prefix="/api/v1", tags=["my store"])
 
@@ -56,6 +60,51 @@ async def update_my_store_details(
     out = await StoreDetailsService(session, presenter).update(user, body)
     await session.commit()
     return out
+
+
+def get_store_prefill(
+    request: Request, session: DbSession, settings: AppSettings
+) -> StorePrefillService:
+    state = request.app.state
+    return StorePrefillService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
+
+
+Prefill = Annotated[StorePrefillService, Depends(get_store_prefill)]
+
+
+@router.get(
+    "/me/store/prefill", response_model=StorePrefillOut, summary="Fill my store from its page"
+)
+async def get_my_store_prefill(user: CurrentUser, svc: Prefill) -> StorePrefillOut:
+    """The owner of a verified store with a page elsewhere (STO-8, "Remplir depuis ma page").
+    What the latest reading of the page says, as a proposal for the details: the one line, the
+    categories, the hashtags (shop rules applied), the page's picture while the store has no
+    logo; each with where it was read, and the reading's date. Nothing is saved: the store checks
+    and saves with `PATCH /me/store/details`. A reading older than `store_prefill_max_age_days`
+    (or none) asks for a new one in the background (`refreshing`); `state: reading` = none yet,
+    ask again in a minute.
+
+    Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere` (a store born on
+    TrustLinkTN)."""
+    out = await svc.proposal(user)
+    await svc.s.commit()  # a new reading of the page may have been asked (outbox)
+    return out
+
+
+@router.post(
+    "/me/store/prefill/logo", response_model=MediaRef, summary="Take my page's picture as logo"
+)
+async def take_my_page_picture(user: CurrentUser, svc: Prefill, presenter: Pres) -> MediaRef:
+    """The owner of a verified store with a page elsewhere. The page's picture (the one
+    `GET /me/store/prefill` proposes) becomes a picture of mine, ready like a finished upload;
+    save its id as `logo_media_id` to keep it. Taking it twice gives the same picture.
+
+    Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere`,
+    `404 page_picture_not_found` (no reading of the page has a picture we keep)."""
+    media = await svc.take_logo(user)
+    await svc.s.commit()
+    shown = (await presenter.media([media]))[0]
+    return MediaRef(id=media.id, url=shown.url or "")
 
 
 @router.get("/me/store/delivery", response_model=StoreDeliveryOut, summary="My store's delivery")

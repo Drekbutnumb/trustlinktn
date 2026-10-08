@@ -25,10 +25,10 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.base import CreatedAt, Timestamps, UUIDPk
+from app.models.base import CreatedAt, Timestamps, UUIDPk, Worded
 
 
-class Role(Base):
+class Role(Worded, Base):
     __tablename__ = "roles"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)

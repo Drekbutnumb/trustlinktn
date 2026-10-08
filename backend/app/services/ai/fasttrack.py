@@ -54,10 +54,95 @@ from app.services.settings import get_setting
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class Reason:
+    """Why a claim was not fast-tracked (or not published as "Non vérifié"): a stable code and
+    the values it is built from (the moderator page words them in fr / ar / en), and the plain
+    English line kept in ai_checks["reasons"] for older readers. The codes (REASON_CODES) and
+    their params:
+    - fast_track_off, more_evidence_requested, moderator_on_it, unverified_not_published,
+      teacher_type_unconfirmed, teacher_disagreed: none;
+    - confidence_low: confidence (null: not computed), threshold;
+    - required_check: check (its code), state (not_passed | could_not_run | not_run),
+      detail_code (the check's own result code, null when it did not run);
+    - images_processing, teacher_unread_images: count;
+    - teacher_reads_type: type (a claim type code; null: none of the types)."""
+
+    code: str
+    text: str
+    params: dict = field(default_factory=dict)
+
+    def as_json(self) -> dict:
+        return {"code": self.code, "params": dict(self.params)}  # a copy: shared constants
+
+
+REASON_CODES = (
+    "fast_track_off",
+    "more_evidence_requested",
+    "confidence_low",
+    "required_check",
+    "images_processing",
+    "moderator_on_it",
+    "unverified_not_published",
+    "teacher_unread_images",
+    "teacher_type_unconfirmed",
+    "teacher_reads_type",
+    "teacher_disagreed",
+)
+
+
+def _required_check(code: str, check) -> Reason:
+    state = (
+        "not_run" if check is None else "could_not_run" if check.passed is None else "not_passed"
+    )
+    return Reason(
+        "required_check",
+        f"{code}: {check.detail if check else 'not run'}",
+        {"check": code, "state": state, "detail_code": check.detail_code if check else None},
+    )
+
+
+def _images_processing(count: int) -> Reason:
+    return Reason("images_processing", f"{count} image(s) still being processed", {"count": count})
+
+
+MORE_EVIDENCE = Reason("more_evidence_requested", "a moderator asked for more evidence")
+MODERATOR_ON_IT = Reason("moderator_on_it", "a moderator is already reviewing it")
+NOT_PUBLISHED = Reason(
+    "unverified_not_published",
+    "not published as Non vérifié (turned off, or a moderator is on it)",
+)
+TEACHER_DISAGREED = Reason("teacher_disagreed", "the external AI did not agree")
+
+
+def reason_texts(reasons: list[Reason]) -> list[str]:
+    return [r.text for r in reasons]
+
+
+def reason_codes(reasons: list[Reason]) -> list[dict]:
+    return [r.as_json() for r in reasons]
+
+
+def _reasons_of(data: dict | None) -> list[Reason]:
+    """The teacher's reasons back from its answer's data (texts + their codes, same order)."""
+    texts = [str(t) for t in (data or {}).get("reasons") or []]
+    codes = [c for c in (data or {}).get("reason_codes") or [] if isinstance(c, dict)]
+    if len(codes) != len(texts):  # an answer without its codes: the text alone
+        return [Reason("teacher_disagreed", t) for t in texts]
+    return [
+        Reason(str(c.get("code")), t, dict(c.get("params") or {}))
+        for c, t in zip(codes, texts, strict=True)
+    ]
+
+
 @dataclass
 class Decision:
     eligible: bool
-    reasons: list[str] = field(default_factory=list)  # why not (facts for the moderator)
+    reasons: list[Reason] = field(default_factory=list)  # why not (facts for the moderator)
+
+    def as_json(self) -> dict:
+        """ai_checks["reasons"] (plain English, older readers) + ["reason_codes"]."""
+        return {"reasons": reason_texts(self.reasons), "reason_codes": reason_codes(self.reasons)}
 
 
 async def store_checks(
@@ -124,16 +209,23 @@ async def teacher_view(
     the local model (prompt classify_text). Otherwise leave_for_moderator, with the
     reasons in data["reasons"]. eligible=False (the checks already leave the claim to a
     moderator): nothing is asked, label None (nothing to compare). None: the external
-    AI never read this claim's evidence (no provider, or reading turned off)."""
+    AI never read this claim's evidence (no provider, or reading turned off).
+    data["reasons"]: plain English; data["reason_codes"]: the same as {code, params} (Reason)."""
     material = await load_material(session, claim)
     images = material.images
     readings = {ev.id: r for ev in images if (r := _external_reading(ev)) is not None}
     if not readings:
         return None
-    reasons: list[str] = []
+    reasons: list[Reason] = []
     unread = len(images) - len(readings)
     if unread:
-        reasons.append(f"{unread} image(s) not read by the external AI")
+        reasons.append(
+            Reason(
+                "teacher_unread_images",
+                f"{unread} image(s) not read by the external AI",
+                {"count": unread},
+            )
+        )
     type_label = None
     if eligible and claim.claim_type_code is None and result.effective_type:
         answer = await teacher.classify(
@@ -147,12 +239,22 @@ async def teacher_view(
             target_id=claim.id,
         )
         if answer is None:
-            reasons.append("the external AI could not confirm the claim type")
+            reasons.append(
+                Reason(
+                    "teacher_type_unconfirmed", "the external AI could not confirm the claim type"
+                )
+            )
         else:
             type_label = answer.label
             if answer.label != result.effective_type:
                 read = answer.label or "none of the types"
-                reasons.append(f"the external AI reads the claim type as {read}")
+                reasons.append(
+                    Reason(
+                        "teacher_reads_type",
+                        f"the external AI reads the claim type as {read}",
+                        {"type": answer.label or None},
+                    )
+                )
     first = next(iter(readings.values()))
     provider = str(first.get("provider") or "external")
     return router.TeacherResult(
@@ -161,7 +263,8 @@ async def teacher_view(
             "read_evidence_ids": [str(i) for i in readings],
             "unread_images": unread,
             "claim_type": type_label,
-            "reasons": reasons,
+            "reasons": reason_texts(reasons),
+            "reason_codes": reason_codes(reasons),
         },
         model=f"{provider}/{first.get('model') or 'vision'}",
         provider=provider,
@@ -183,7 +286,7 @@ async def route(
     local = Prediction(
         label=FAST_TRACK if decision.eligible else LEAVE,
         confidence=float(result.confidence or 0.0),
-        explanation=decision.reasons[:8],
+        explanation=reason_texts(decision.reasons)[:8],
         model=CHECKS_VERSION,
         prediction_id=checks_id,  # the claim_checks row: not logged twice
     )
@@ -198,43 +301,51 @@ async def route(
     )
     if decision.eligible and routed.engine == "teacher" and routed.label != FAST_TRACK:
         data = routed.teacher.data if routed.teacher is not None else None
-        why = list((data or {}).get("reasons") or []) or ["the external AI did not agree"]
+        why = _reasons_of(data if isinstance(data, dict) else None) or [TEACHER_DISAGREED]
         decision = Decision(False, why)
     return routed, decision
 
 
 async def decide(session: AsyncSession, claim: Claim, result: ChecksResult) -> Decision:
-    reasons: list[str] = []
+    reasons: list[Reason] = []
     if not await get_setting(session, "ai_fast_track_enabled"):
-        reasons.append("fast-track is turned off")
+        reasons.append(Reason("fast_track_off", "fast-track is turned off"))
     if claim.more_evidence_requested_at is not None:
-        reasons.append("a moderator asked for more evidence")
+        reasons.append(MORE_EVIDENCE)
     threshold = float(await get_setting(session, "ai_fast_track_threshold"))
     if result.confidence is None or result.confidence < threshold:
         shown = "none" if result.confidence is None else f"{result.confidence:.2f}"
-        reasons.append(f"confidence {shown} is below {threshold:.2f}")
+        reasons.append(
+            Reason(
+                "confidence_low",
+                f"confidence {shown} is below {threshold:.2f}",
+                {"confidence": result.confidence, "threshold": threshold},
+            )
+        )
     for code in await get_setting(session, "ai_fast_track_required_checks"):
         check = result.get(code)
         if check is None or check.passed is not True:
-            reasons.append(f"{code}: {check.detail if check else 'not run'}")
+            reasons.append(_required_check(code, check))
     if result.evidence_pending:
-        reasons.append(f"{result.evidence_pending} image(s) still being processed")
+        reasons.append(_images_processing(result.evidence_pending))
     return Decision(not reasons, reasons)
 
 
-async def publish_blockers(session: AsyncSession, claim: Claim, result: ChecksResult) -> list[str]:
+async def publish_blockers(
+    session: AsyncSession, claim: Claim, result: ChecksResult
+) -> list[Reason]:
     """Why the claim can't go public as "Non vérifié" (empty: it can): every required check
     must have passed (setting ai_fast_track_required_checks: the reported side will see the
     evidence), no image still being processed, no request for more evidence."""
-    reasons: list[str] = []
+    reasons: list[Reason] = []
     if claim.more_evidence_requested_at is not None:
-        reasons.append("a moderator asked for more evidence")
+        reasons.append(MORE_EVIDENCE)
     for code in await get_setting(session, "ai_fast_track_required_checks"):
         check = result.get(code)
         if check is None or check.passed is not True:
-            reasons.append(f"{code}: {check.detail if check else 'not run'}")
+            reasons.append(_required_check(code, check))
     if result.evidence_pending:
-        reasons.append(f"{result.evidence_pending} image(s) still being processed")
+        reasons.append(_images_processing(result.evidence_pending))
     return reasons
 
 
@@ -282,33 +393,31 @@ async def _route_and_publish(
     }
     if decision.eligible:
         type_code = result.effective_type if claim.claim_type_code is None else None
-        checks = {**claim.ai_checks, "decision": "fast_tracked", "reasons": []}
+        checks = {**claim.ai_checks, "decision": "fast_tracked", **Decision(True).as_json()}
         done = await ModerationService(session, crypto).fast_track(
             claim.id, result.confidence or 0.0, checks, type_code=type_code
         )
         if done is not None:
             return "fast_tracked"
-        decision.reasons.append("a moderator is already reviewing it")
+        decision.reasons.append(MODERATOR_ON_IT)
     elif not await publish_blockers(session, claim, result):
         # Every required check passed, the fast-track conditions did not: "Non vérifié".
         type_code = result.effective_type if claim.claim_type_code is None else None
         checks = {
             **claim.ai_checks,
             "decision": "published_unverified",
-            "reasons": decision.reasons,
+            **decision.as_json(),
         }
         done = await ModerationService(session, crypto).publish_unverified(
             claim.id, result.confidence, checks, type_code=type_code
         )
         if done is not None:
             return "published_unverified"
-        decision.reasons.append(
-            "not published as Non vérifié (turned off, or a moderator is on it)"
-        )
+        decision.reasons.append(NOT_PUBLISHED)
     claim.ai_checks = {
         **claim.ai_checks,
         "decision": "left_for_moderator",
-        "reasons": decision.reasons,
+        **decision.as_json(),
     }
     await session.flush()
     return "checked"
@@ -319,7 +428,7 @@ async def recheck_claim(session: AsyncSession, claim: Claim, crypto: IdentifierC
     and the reasoning brief again (new replies, new files)."""
     result = await store_checks(session, claim, crypto)
     decision = await decide(session, claim, result)
-    claim.ai_checks = {**claim.ai_checks, "decision": "rechecked", "reasons": decision.reasons}
+    claim.ai_checks = {**claim.ai_checks, "decision": "rechecked", **decision.as_json()}
     await session.flush()
     await follow_up(session, claim, crypto)
 

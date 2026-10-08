@@ -70,7 +70,7 @@ export const CONTENT_STATES = ["visible", "hidden", "removed", "author_deleted"]
 export const HIDDEN_BY = ["reports", "animateur", "moderator"] as const;
 export const REPORT_SOURCES = ["user", "ai", "animateur"] as const;
 export const REPORT_STATES = ["open", "actioned", "dismissed"] as const;
-export const AI_FLAG_CODES = ["photo_seen_elsewhere"] as const;
+export const AI_FLAG_CODES = ["photo_seen_elsewhere", "accusation", "insult"] as const;
 export const PHOTO_FACTS = ["registered_original_of", "seen_earlier_on"] as const;
 export const MEDIA_CHECKS = ["ok", "flag", "masked", "not_checked"] as const;
 export const AUTHOR_STATES = ["active", "suspended", "deleted"] as const;
@@ -196,6 +196,46 @@ export interface AiFlag {
 
 function str(v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
+}
+
+/**
+ * What an AI report's note says (`ModReportOut.note_code` + `note_params`, backend community_ai.py
+ * AI_NOTE_CODES): words `modCommunity.case.reports.aiNotes.<key>` (`reads_as` read by the external
+ * AI has its own words: `reads_as_external`). A note without a code (a person's words, or one the
+ * page does not know) shows as written.
+ */
+export const AI_NOTE_CODES = [
+  "reads_as",
+  "photo_registered_elsewhere",
+  "photo_seen_earlier",
+] as const;
+
+export interface AiNoteWords {
+  key: (typeof AI_NOTE_CODES)[number] | "reads_as_external";
+  /** The message's values: label (accusation | insult | the code), the internal model's confidence. */
+  values: { label: string; confidence: number | null; count: number };
+  /** The words that drove the reading (staff only), and the store page the photos come from. */
+  words: string[];
+  where: string | null;
+}
+
+export function aiNoteOf(
+  report: Pick<ModReport, "source" | "note_code" | "note_params">,
+): AiNoteWords | null {
+  if (report.source !== "ai" || !isKnown(AI_NOTE_CODES, report.note_code)) return null;
+  const p = (report.note_params ?? {}) as Record<string, unknown>;
+  const confidence = typeof p.confidence === "number" ? p.confidence : null;
+  const code = report.note_code as (typeof AI_NOTE_CODES)[number];
+  return {
+    key: code === "reads_as" && confidence === null ? "reads_as_external" : code,
+    values: {
+      label: str(p.label) ?? "other",
+      confidence,
+      count: typeof p.count === "number" ? p.count : 1,
+    },
+    words: Array.isArray(p.words) ? p.words.map(String).filter(Boolean) : [],
+    where: str(p.where),
+  };
 }
 
 export function aiFlags(facts: Record<string, unknown> | null | undefined): AiFlag[] {

@@ -14,12 +14,22 @@ import {
   SOURCE_LOOK,
   TARGET_TYPES,
   targetHref,
+  teacherReasons,
   type Source,
 } from "../../data";
 import { CopyId, Meter, When } from "../bits";
 import { LabelName, TaskName, useAnswerSummary } from "../names";
 import { ActionBar } from "../SplitView";
-import { Block, ChecksList, RestFacts, ScoreBars, TypeSuggestion, Words } from "./OutputView";
+import {
+  Block,
+  ChecksList,
+  RestFacts,
+  ScoreBars,
+  TeacherReasons,
+  TypeSuggestion,
+  useBriefCodeWords,
+  Words,
+} from "./OutputView";
 
 /**
  * One AI answer as logged: what it proposed and how sure it was, the words behind it, the evidence
@@ -52,6 +62,8 @@ export function PredictionDetail({
     : null;
   const code = typeof output.code === "string" ? output.code : null;
   const summary = useAnswerSummary()(p.task, output);
+  const briefWord = useBriefCodeWords(p.task);
+  const teacherReasonsShown = teacherReasons(p.task, output).length > 0;
 
   return (
     <article className="flex min-h-full flex-1 flex-col" data-testid="ai-prediction">
@@ -113,7 +125,13 @@ export function PredictionDetail({
 
         {p.explanation.length ? (
           <Block title={t("words")}>
-            <Words words={p.explanation} />
+            <Words words={p.explanation} wordOf={briefWord} />
+          </Block>
+        ) : null}
+
+        {teacherReasonsShown ? (
+          <Block title={t("ftReasonsTitle")}>
+            <TeacherReasons task={p.task} output={output} />
           </Block>
         ) : null}
 
@@ -193,7 +211,7 @@ export function PredictionDetail({
         </Block>
 
         <Block title={t("rest")}>
-          <RestFacts output={output} />
+          <RestFacts output={output} task={p.task} />
           <details className="text-[12px] text-muted">
             <summary className="cursor-pointer font-bold">{t("raw")}</summary>
             <pre className="m-0 mt-2 max-h-80 overflow-auto rounded-md border border-line2 bg-input p-2.5 font-mono text-[11.5px] leading-normal">

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Chip, Icon, Kbd, Mono, type IconName } from "@/components/ui";
+import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 import { ROLE_CHIP, ROLES, shortId, STATUS_CHIP, STATUSES, type Tone, TONE_TEXT } from "../data";
@@ -86,10 +87,12 @@ export function CopyId({
 /** The role of an account, as a chip. */
 export function RoleChip({ role }: { role: string }) {
   const t = useTranslations("modUsers.roles");
+  const lookups = useLookupWords();
   const known = (ROLES as readonly string[]).includes(role);
   return (
     <Chip variant={ROLE_CHIP[role] ?? "neutral"} data-testid="account-role">
-      {known ? t(role as (typeof ROLES)[number]) : role}
+      {/* a role this page does not word yet: the database's word in the page's locale */}
+      {known ? t(role as (typeof ROLES)[number]) : lookups.named("roles", role)}
     </Chip>
   );
 }

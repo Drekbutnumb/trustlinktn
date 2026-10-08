@@ -430,6 +430,40 @@
           "code": "Code",
           "model": "Modèle",
           "evidence_pending": "Preuves pas encore lues"
+        },
+        "apiText": "Texte de l'API",
+        "ftReasonsTitle": "Pourquoi l'IA externe laisse la réclamation au modérateur",
+        "ftReasons": {
+          "teacher_unread_images": "{count, plural, one {# image non lue par l'IA externe} other {# images non lues par l'IA externe}}.",
+          "teacher_type_unconfirmed": "L'IA externe n'a pas pu confirmer le type.",
+          "teacher_reads_type": "L'IA externe lit un autre type : {type}.",
+          "teacher_reads_none": "L'IA externe ne lit aucun des types."
+        },
+        "briefCodes": {
+          "amount_differs": "Montant différent de celui des fichiers",
+          "dates_far": "Dates des fichiers loin de l'incident",
+          "target_not_found": "Cible absente du texte lu",
+          "respondent_amount": "Montant différent dans les fichiers de l'autre partie",
+          "checks_not_run": "Vérifications pas encore lancées",
+          "type_unknown": "Type pas choisi",
+          "required_kind": "Fichier demandé par le type",
+          "no_amount": "Aucun montant donné",
+          "processing": "Fichiers encore en traitement",
+          "no_text": "Fichiers sans texte lisible",
+          "failed": "Fichiers impossibles à traiter",
+          "not_read": "Vidéo ou PDF non lu",
+          "target_file": "Fichier montrant la cible",
+          "no_answer": "Pas encore de réponse de l'autre partie",
+          "ask_target": "Question : la cible visible",
+          "ask_kind": "Question : un fichier manquant",
+          "ask_amount_source": "Question : d'où vient le montant",
+          "ask_amount": "Question : combien et comment",
+          "ask_date": "Question : la date de la commande",
+          "ask_file_origin": "Question : l'origine d'un fichier",
+          "ask_original": "Question : le fichier original",
+          "ask_clearer": "Question : une capture plus nette",
+          "ask_rewording": "Question : les faits seulement",
+          "ask_agreed_amount": "Question : le montant convenu"
         }
       },
       "watcher": {
@@ -808,6 +842,10 @@
         },
         "community_photo": {
           "photo_seen_elsewhere": "Photo déjà vue sur une autre boutique"
+        },
+        "fast_track": {
+          "fast_track": "Voie rapide (Revue finale)",
+          "leave_for_moderator": "Laisser au modérateur"
         }
       }
     }
@@ -1243,6 +1281,40 @@
           "code": "الرمز",
           "model": "النموذج",
           "evidence_pending": "أدلة لم تُقرأ بعد"
+        },
+        "apiText": "نصّ الواجهة البرمجية",
+        "ftReasonsTitle": "لماذا يترك الذكاء الاصطناعي الخارجي الشكوى للمشرف",
+        "ftReasons": {
+          "teacher_unread_images": "{count, plural, one {صورة واحدة لم يقرأها الذكاء الاصطناعي الخارجي} two {صورتان لم يقرأهما الذكاء الاصطناعي الخارجي} few {# صور لم يقرأها الذكاء الاصطناعي الخارجي} many {# صورة لم يقرأها الذكاء الاصطناعي الخارجي} other {# صورة لم يقرأها الذكاء الاصطناعي الخارجي}}.",
+          "teacher_type_unconfirmed": "تعذّر على الذكاء الاصطناعي الخارجي تأكيد النوع.",
+          "teacher_reads_type": "يقرأ الذكاء الاصطناعي الخارجي نوعًا آخر: {type}.",
+          "teacher_reads_none": "لا يقرأ الذكاء الاصطناعي الخارجي أيًّا من الأنواع."
+        },
+        "briefCodes": {
+          "amount_differs": "مبلغ يختلف عمّا في الملفات",
+          "dates_far": "تواريخ الملفات بعيدة عن الواقعة",
+          "target_not_found": "الجهة غير موجودة في النص المقروء",
+          "respondent_amount": "مبلغ مختلف في ملفات الطرف الآخر",
+          "checks_not_run": "الفحوص لم تُشغَّل بعد",
+          "type_unknown": "النوع غير مختار",
+          "required_kind": "ملف يطلبه النوع",
+          "no_amount": "لا مبلغ مذكور",
+          "processing": "ملفات ما زالت قيد المعالجة",
+          "no_text": "ملفات بلا نص مقروء",
+          "failed": "ملفات تعذّرت معالجتها",
+          "not_read": "فيديو أو PDF لم يُقرأ",
+          "target_file": "ملف تظهر فيه الجهة",
+          "no_answer": "لا ردّ من الطرف الآخر بعد",
+          "ask_target": "سؤال: الجهة ظاهرة",
+          "ask_kind": "سؤال: ملف ناقص",
+          "ask_amount_source": "سؤال: مصدر المبلغ",
+          "ask_amount": "سؤال: كم وكيف دُفع",
+          "ask_date": "سؤال: تاريخ الطلبية",
+          "ask_file_origin": "سؤال: مصدر ملف",
+          "ask_original": "سؤال: الملف الأصلي",
+          "ask_clearer": "سؤال: لقطة أوضح",
+          "ask_rewording": "سؤال: الوقائع فقط",
+          "ask_agreed_amount": "سؤال: المبلغ المتّفق عليه"
         }
       },
       "watcher": {
@@ -1621,6 +1693,10 @@
         },
         "community_photo": {
           "photo_seen_elsewhere": "صورة شوهدت في متجر آخر"
+        },
+        "fast_track": {
+          "fast_track": "المسار السريع (مراجعة نهائية)",
+          "leave_for_moderator": "تُترك للمشرف"
         }
       }
     }
@@ -2056,6 +2132,40 @@
           "code": "Code",
           "model": "Model",
           "evidence_pending": "Evidence not read yet"
+        },
+        "apiText": "API text",
+        "ftReasonsTitle": "Why the external AI leaves the claim to the moderator",
+        "ftReasons": {
+          "teacher_unread_images": "{count, plural, one {# image not read by the external AI} other {# images not read by the external AI}}.",
+          "teacher_type_unconfirmed": "The external AI could not confirm the type.",
+          "teacher_reads_type": "The external AI reads another type: {type}.",
+          "teacher_reads_none": "The external AI reads none of the types."
+        },
+        "briefCodes": {
+          "amount_differs": "Amount differs from the files",
+          "dates_far": "File dates far from the incident",
+          "target_not_found": "Target not in the text read",
+          "respondent_amount": "Another amount in the other side's files",
+          "checks_not_run": "Checks not run yet",
+          "type_unknown": "Type not chosen",
+          "required_kind": "A file the type asks for",
+          "no_amount": "No amount given",
+          "processing": "Files still being processed",
+          "no_text": "Files without readable text",
+          "failed": "Files that could not be processed",
+          "not_read": "Video or PDF not read",
+          "target_file": "A file showing the target",
+          "no_answer": "No answer from the other side yet",
+          "ask_target": "Question: the target visible",
+          "ask_kind": "Question: a missing file",
+          "ask_amount_source": "Question: where the amount comes from",
+          "ask_amount": "Question: how much and how",
+          "ask_date": "Question: the order date",
+          "ask_file_origin": "Question: where a file comes from",
+          "ask_original": "Question: the original file",
+          "ask_clearer": "Question: a clearer screenshot",
+          "ask_rewording": "Question: facts only",
+          "ask_agreed_amount": "Question: the agreed amount"
         }
       },
       "watcher": {
@@ -2434,6 +2544,10 @@
         },
         "community_photo": {
           "photo_seen_elsewhere": "Photo already seen on another store"
+        },
+        "fast_track": {
+          "fast_track": "Fast-track (Final review)",
+          "leave_for_moderator": "Leave to the moderator"
         }
       }
     }

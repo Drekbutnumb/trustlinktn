@@ -140,7 +140,8 @@ export const QUIET_STATUSES = ["visible", "published"] as const;
 
 /** Where a report came from: a member, or the automatic check (information, never a decision). */
 export const REPORT_SOURCES = ["user", "ai"] as const;
-/** The reasons of `GET /content-reports/reasons` (a code not listed shows the API's label). */
+/** The reasons of `GET /content-reports/reasons` this page words (a code not listed shows the
+ * database's word in the page's locale, `@/lib/lookups`, else the API's label). */
 export const REPORT_REASONS = [
   "accusation",
   "offensive",

@@ -23,6 +23,7 @@ import {
   UNLOCKS,
 } from "../data";
 import { UnsavedChangesError, useStoreSetup } from "../hooks/useStoreSetup";
+import { prefillOf } from "../prefill";
 import styles from "../setup.module.css";
 import type { StepKey } from "../types";
 import { LivePreview } from "./LivePreview";
@@ -232,6 +233,7 @@ export function SetupPage() {
                   onSkipProduct={setup.skipProduct}
                   saving={setup.saving}
                   errors={setup.errors}
+                  prefill={native ? undefined : prefillOf(setup)}
                 />
                 <LivePreview
                   store={store}

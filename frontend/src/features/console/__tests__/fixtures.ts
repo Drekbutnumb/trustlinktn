@@ -252,6 +252,23 @@ export const REFERENCE: Reference = {
       custom_outcome: { fr: "Issue ajoutée", ar: "نتيجة مضافة", en: "Added outcome" },
     },
     evidence_kinds: {},
+    content_report_reasons: {},
+    post_kinds: {},
+    reaction_kinds: {},
+    payment_methods: {},
+    platforms: {},
+    roles: {},
+    store_statuses: {},
+    identifier_types: {},
+    edge_reasons: {},
+    verification_kinds: {},
+  },
+  descriptions: {
+    roles: {},
+    store_statuses: {},
+    identifier_types: {},
+    edge_reasons: {},
+    verification_kinds: {},
   },
 };
 

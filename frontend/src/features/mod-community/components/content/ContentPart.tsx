@@ -38,6 +38,7 @@ import {
 } from "../kit";
 import { ContentCase } from "./ContentCase";
 import { ContentRow } from "./ContentRow";
+import { useCodeWords } from "./words";
 
 /**
  * Reported posts and comments: the queue (oldest report first) with its filters and counts, the
@@ -58,6 +59,7 @@ export function ContentPart({
   reloadKey: number;
 }) {
   const t = useTranslations("modCommunity.content");
+  const words = useCodeWords();
   const now = useNow();
   const [status, setStatus] = useState<ContentStatus>("open");
   const [source, setSource] = useState<ContentSource>("all");
@@ -76,7 +78,8 @@ export function ContentPart({
       it.content.body,
       it.author?.display_name,
       it.community.name,
-      ...it.reasons.map((r) => r.label),
+      // the reason as the row shows it (the page's locale) and the API's English label
+      ...it.reasons.flatMap((r) => [words.reason(r.code, r.label), r.label]),
     ),
   );
   const keys = rows.map(itemKey);

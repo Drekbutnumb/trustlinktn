@@ -177,7 +177,7 @@ export function useLabels() {
       words.description("claimTypes", code),
     platform: (code: string | null | undefined): string | null => {
       if (!code) return null;
-      return ref?.platforms.find((x) => x.code === code)?.name ?? code;
+      return words.named("platforms", code, ref?.platforms.find((x) => x.code === code)?.name);
     },
     carrier: (code: string | null | undefined): string | null => {
       if (!code) return null;

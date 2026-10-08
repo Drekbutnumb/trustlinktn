@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Avatar, Chip, DataRow, Icon, Mono, type IconName } from "@/components/ui";
 import { Link } from "@/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { moderationHref, profileHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -210,6 +211,7 @@ function AboutFacts({ ticket }: FactsProps) {
 function ReportFacts({ ticket }: FactsProps) {
   const t = useTranslations("modTickets.facts.report");
   const tt = useTranslations("modTickets.targetTypes");
+  const lookups = useLookupWords();
   const r = ticket.content_report;
   if (!r) return null;
   const look = targetLook(r.target_type);
@@ -224,7 +226,9 @@ function ReportFacts({ ticket }: FactsProps) {
         </Fact>
         <Fact k={t("reason")}>
           <span data-testid="facts-report-reason">
-            {wordOr(r.reason_code, REPORT_REASONS, (k) => t(`reasons.${k}`))}
+            {(REPORT_REASONS as readonly string[]).includes(r.reason_code)
+              ? wordOr(r.reason_code, REPORT_REASONS, (k) => t(`reasons.${k}`))
+              : lookups.named("reportReasons", r.reason_code)}
           </span>
         </Fact>
         <Fact k={t("target")}>{look ? tt(look.type) : r.target_type}</Fact>

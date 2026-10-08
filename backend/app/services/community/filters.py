@@ -3,7 +3,9 @@
 Rules only (fast, deterministic, same answer every time); the AI never gates publishing.
 - Phone numbers: never public ("phone_number_not_allowed"). Any phone-like number is
   caught: spaced / dotted / dashed groups, +216 / 00216 / 216 prefixes, Arabic-Indic
-  digits, other countries' numbers. Dates (25.12.2024) are not numbers.
+  digits, other countries' numbers, glued to a phone word ("tel", Arabizi "nomro", "رقم").
+  Not numbers (the shapes of ai/numbers.py, strict): dates (25.12.2024, 2026-09-28, with
+  their time), clock times, ids, round amounts with their currency ("25 000 000 DT").
 - Labels on people ("scammer", "na9ab", "نصاب"... setting `label_words`): talk describes
   facts; accusations belong in a claim with evidence ("accusation_not_allowed", or only
   reported back when the setting `community_label_words_action` is "warn").
@@ -31,6 +33,7 @@ from app.core.errors import ValidationFailedError
 from app.models.identity import Identifier, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
+from app.services.ai import numbers
 from app.services.identity.normalize import NormalizationError
 from app.services.identity.profile_url import ParsedProfile, parse_profile_url
 from app.services.settings import get_setting
@@ -67,8 +70,38 @@ _MAX_PHONE_DIGITS = 15
 _OTHER_REGIONS = ("FR", "DZ", "LY", "IT", "DE", "BE", "CA")  # national 0-prefixed forms
 _DATE = re.compile(r"^(\d{1,2})([./\- ])(\d{1,2})\2(\d{2}|\d{4})$")
 _YEAR_RANGE = re.compile(r"^(19|20)\d\d[ ./-]{1,2}(19|20)\d\d$")
-# Words that, glued to digits, still announce a phone number ("tel22123456").
-_PHONE_WORDS = ("tel", "tél", "phone", "num", "numero", "numéro", "whatsapp", "wa", "call")
+# Words that, glued to digits, still announce a phone number ("tel22123456", Arabizi
+# "nomro22123456", Arabic "رقم22123456").
+_PHONE_WORDS = (
+    "tel",
+    "tél",
+    "tlf",
+    "phone",
+    "num",
+    "numero",
+    "numéro",
+    "numro",
+    "nomro",
+    "noumro",
+    "nomrou",
+    "noumrou",
+    "nmr",
+    "whatsapp",
+    "whats",
+    "wtsp",
+    "watsap",
+    "wa",
+    "call",
+    "appel",
+    "رقم",
+    "رقمي",
+    "نمرة",
+    "نمرو",
+    "نومرو",
+    "تلفون",
+    "تليفون",
+    "واتساب",
+)
 
 _LINK = re.compile(
     r"(?:https?://)?(?:[a-z0-9-]+\.)*"
@@ -270,7 +303,17 @@ def _inside_a_word(text: str, start: int, end: int) -> bool:
 
 
 def find_phone_numbers(text: str) -> list[tuple[int, int]]:
-    """Spans of phone-like numbers (merged, in order)."""
+    """Spans of phone-like numbers (merged, in order). Dates, times, ids and round amounts with
+    their currency are blanked first (ai/numbers.py, strict): "2026-09-28" and "25 000 000 DT"
+    are not numbers, "Livré le 2026-09-28, tel 98 765 432" still has one."""
+    if not text:
+        return []
+    return find_phone_digits(numbers.blanked(text, strict=True))
+
+
+def find_phone_digits(text: str) -> list[tuple[int, int]]:
+    """The digit search of find_phone_numbers without the number shapes (ai/numbers.py uses it to
+    tell an amount from a number)."""
     if not text:
         return []
     ascii_text = text.translate(_DIGITS)

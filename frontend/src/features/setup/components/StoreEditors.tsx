@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useStoreSetup } from "../hooks/useStoreSetup";
+import { prefillOf } from "../prefill";
 import type { SetupCardProps } from "../types";
 import { DeliveryStep } from "./steps/DeliveryStep";
 import { IdentityStep } from "./steps/IdentityStep";
@@ -36,7 +37,11 @@ export function StoreDeliveryEditor() {
 function useEditorProps(): SetupCardProps | null {
   const setup = useStoreSetup();
   if (setup.load.status !== "ready") return null;
+  const page =
+    setup.load.store.kind === "page" && setup.load.store.verification.state === "verified";
   return {
+    // "Remplir depuis ma page" (STO-8): a verified store with a page elsewhere
+    prefill: page ? prefillOf(setup) : undefined,
     store: setup.load.store,
     reference: setup.load.reference,
     details: setup.details,

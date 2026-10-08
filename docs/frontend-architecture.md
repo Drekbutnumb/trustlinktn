@@ -463,6 +463,12 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
   `outcomes` / `evidenceKinds` messages while the reference loads, then the caller's fallback). A page
   with its own phrasing for a code (the scan console's sentences) keeps it and uses the database's
   name for any other code. Never a list of these codes with their words in a feature.
+  The other lists (migration 0045: report reasons, post and reaction kinds, payment methods,
+  platforms, roles, store states, identifier types, edge reasons, verification kinds;
+  `MORE_LOOKUP_LISTS`) are in `names` too (and `descriptions` for the worded ones); the rows of
+  `GET /reference` and `GET /community/reference` carry a `name` (platforms: `names`) next to the older
+  English `label` / `name`. A feature with richer words keeps them and calls `named(list, code,
+  label)` for a code it does not know (the database's word, then the API's label, then the code).
 
 **Add a language** (say `it`). The tables keyed by locale in `src/` are `Record<Locale, …>`, so after
 step 1 `pnpm typecheck` names each one still missing the new entry (steps 1, 3 and 4). The other steps

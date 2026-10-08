@@ -71,8 +71,28 @@ class AiRouteOut(BaseModel):
     (no external AI: the deterministic checks + your final review decide)."""
 
     engine: str
-    reason: str | None
+    reason: str | None = Field(
+        description="a stable code (services/ai/router.py REASONS): low_risk | no_local_answer | "
+        "local_trusted | local_not_trusted | teacher_unavailable | high_risk | no_answer"
+    )
     teacher_label: str | None  # the external AI's answer, when it gave one
+
+
+class AiReasonOut(BaseModel):
+    """Why the fast-track left the claim, as a stable code + its values (word it)."""
+
+    code: str = Field(
+        description="services/ai/fasttrack.py REASON_CODES: fast_track_off | "
+        "more_evidence_requested | confidence_low | required_check | images_processing | "
+        "moderator_on_it | unverified_not_published | teacher_unread_images | "
+        "teacher_type_unconfirmed | teacher_reads_type | teacher_disagreed"
+    )
+    params: dict = Field(
+        default_factory=dict,
+        description="confidence_low: confidence (null: none), threshold; required_check: check, "
+        "state (not_passed | could_not_run | not_run), detail_code; images_processing / "
+        "teacher_unread_images: count; teacher_reads_type: type (null: none of the types)",
+    )
 
 
 class AiChecksOut(BaseModel):
@@ -81,7 +101,12 @@ class AiChecksOut(BaseModel):
     version: str
     confidence: float | None  # weighted share of passed checks (of those that ran)
     decision: str | None  # fast_tracked | left_for_moderator | rechecked
-    reasons: list[str]  # why it wasn't fast-tracked
+    reasons: list[str]  # why it wasn't fast-tracked (plain English: word reason_codes)
+    reason_codes: list[AiReasonOut] = Field(
+        default_factory=list,
+        description="`reasons` as codes, same order (empty: checked before the codes, or "
+        "nothing held it back)",
+    )
     checks: list[AiCheckOut]
     type_suggestion: AiTypeSuggestionOut | None
     evidence_pending: int
@@ -99,6 +124,11 @@ class AiChecksOut(BaseModel):
             confidence=raw.get("confidence"),
             decision=raw.get("decision"),
             reasons=list(raw.get("reasons") or []),
+            reason_codes=[
+                AiReasonOut(code=str(r["code"]), params=dict(r.get("params") or {}))
+                for r in raw.get("reason_codes") or []
+                if isinstance(r, dict) and r.get("code")
+            ],
             checks=[AiCheckOut(**c) for c in raw.get("checks", [])],
             type_suggestion=AiTypeSuggestionOut(**suggestion) if suggestion else None,
             evidence_pending=int(raw.get("evidence_pending") or 0),

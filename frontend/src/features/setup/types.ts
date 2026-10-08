@@ -14,6 +14,7 @@ import type {
   StoreReference,
   StoreSetup,
 } from "./api";
+import type { PrefillState } from "./prefill";
 
 /** Which of the four steps (drawing: L'enseigne, La livraison, Les retours, Un premier produit). */
 export type StepKey = SetupStep["key"];
@@ -96,6 +97,22 @@ export interface SetupCardProps {
   /** Saving state of the last change (for a quiet "Enregistré" / "Enregistrement…"). */
   saving: "idle" | "saving" | "saved" | "error";
   errors: FieldErrors;
+  /**
+   * "Remplir depuis ma page" (STO-8) on the first step: given for a verified store with a page
+   * elsewhere (the button is never shown to a store born here). Left out: no button.
+   */
+  prefill?: PrefillProps;
+}
+
+/** The button "Remplir depuis ma page" and its state (the page's hook keeps it). */
+export interface PrefillProps {
+  state: PrefillState;
+  /** Reads the page's proposal and fills the fields (nothing is saved). */
+  onFill: () => void;
+  /** "Enregistrer": the filled values are saved. */
+  onKeep: () => void;
+  /** "Annuler": the filled values go. */
+  onUndo: () => void;
 }
 
 export type { StoreDelivery, StoreDetails, StoreReference, StoreSetup };

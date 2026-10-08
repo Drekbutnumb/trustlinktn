@@ -255,6 +255,8 @@ export const MODEL_LABELS = {
   ],
   label_hint: ["label_words", "none"],
   community_photo: ["photo_seen_elsewhere"],
+  // the answers of task fast_track (backend fasttrack.py FAST_TRACK / LEAVE)
+  fast_track: ["fast_track", "leave_for_moderator"],
 } as const;
 export type LabelGroup = keyof typeof MODEL_LABELS;
 
@@ -265,6 +267,7 @@ export function labelGroupOf(task: string): LabelGroup | null {
   if (task === "help_intent") return "help_intent";
   if (task === "label_hint") return "label_hint";
   if (task === "community_photo") return "community_photo";
+  if (task === "fast_track") return "fast_track";
   return null;
 }
 
@@ -463,6 +466,93 @@ export const OUTPUT_SHOWN = [
 export function restOf(output: Record<string, unknown> | null | undefined): [string, unknown][] {
   if (!output) return [];
   return Object.entries(output).filter(([k]) => !(OUTPUT_SHOWN as readonly string[]).includes(k));
+}
+
+/**
+ * The codes of the moderator brief as the log keeps them (`claim_brief` rows of the rules: what
+ * differs, what is missing, the questions to ask; backend brief.py), with their words
+ * (`modAi.predictions.briefCodes.<code>`). The log keeps the codes only (no values), so the words
+ * name the kind of item; the case page shows the whole brief.
+ */
+export const BRIEF_LOG_CODES = {
+  differences: ["amount_differs", "dates_far", "target_not_found", "respondent_amount"],
+  missing: [
+    "checks_not_run",
+    "type_unknown",
+    "required_kind",
+    "no_amount",
+    "processing",
+    "no_text",
+    "failed",
+    "not_read",
+    "target_file",
+    "no_answer",
+  ],
+  questions: [
+    "ask_target",
+    "ask_kind",
+    "ask_amount_source",
+    "ask_amount",
+    "ask_date",
+    "ask_file_origin",
+    "ask_original",
+    "ask_clearer",
+    "ask_rewording",
+    "ask_agreed_amount",
+  ],
+} as const;
+
+const BRIEF_LOG_ALL: readonly string[] = Object.values(BRIEF_LOG_CODES).flat();
+
+/** A brief code with words in the log (a `claim_brief` row), else null (shown as the code). */
+export function briefLogCode(task: string, code: string): string | null {
+  return task === "claim_brief" && BRIEF_LOG_ALL.includes(code) ? code : null;
+}
+
+/**
+ * Why the external AI left a claim to the moderator (`fast_track` rows: `data.reason_codes`, backend
+ * fasttrack.py teacher_view), with their words (`modAi.predictions.ftReasons.<key>`); the external
+ * AI reading none of the types has its own words.
+ */
+export const TEACHER_REASONS = [
+  "teacher_unread_images",
+  "teacher_type_unconfirmed",
+  "teacher_reads_type",
+] as const;
+
+export type TeacherReason =
+  | { key: (typeof TEACHER_REASONS)[number] | "teacher_reads_none"; count: number; type: string }
+  | { key: null; text: string };
+
+/**
+ * The reasons of a fast_track answer: words when the codes are known, else the API's text
+ * (an answer logged before the codes, or a code added later). Empty for any other task.
+ */
+export function teacherReasons(
+  task: string,
+  output: Record<string, unknown> | null | undefined,
+): TeacherReason[] {
+  if (task !== "fast_track" || !output) return [];
+  const data = (output.data ?? {}) as Record<string, unknown>;
+  const texts = Array.isArray(data.reasons) ? data.reasons.map(String) : [];
+  const codes = Array.isArray(data.reason_codes)
+    ? (data.reason_codes as unknown[]).filter(
+        (c): c is { code: string; params?: Record<string, unknown> } =>
+          !!c && typeof (c as { code?: unknown }).code === "string",
+      )
+    : [];
+  if (codes.length !== texts.length) return texts.map((text) => ({ key: null, text }));
+  return codes.map((c, i) => {
+    const p = c.params ?? {};
+    if (!(TEACHER_REASONS as readonly string[]).includes(c.code))
+      return { key: null, text: texts[i] ?? c.code };
+    const type = typeof p.type === "string" ? p.type : "";
+    const key =
+      c.code === "teacher_reads_type" && !type
+        ? "teacher_reads_none"
+        : (c.code as (typeof TEACHER_REASONS)[number]);
+    return { key, count: typeof p.count === "number" ? p.count : 0, type };
+  });
 }
 
 /** Per task and source, from the overview's 24 h counts. */
