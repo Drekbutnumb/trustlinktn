@@ -298,9 +298,17 @@ export interface MenuItem {
   label: string;
   icon?: IconName;
   onPress: () => void;
+  /** A small label above the first row of a group (the website's "Actions de l'animateur"). */
+  group?: string;
+  /** A row that removes something ("Oui, supprimer"). */
+  danger?: boolean;
+  testID?: string;
 }
 
-/** The website's "…" menus, as a bottom sheet: a line of explanation, then one row per choice. */
+/**
+ * The website's "…" menus, as a bottom sheet: a line of explanation, then one row per choice (a
+ * group's rows under its small label).
+ */
 export function MenuSheet({
   open,
   onClose,
@@ -325,42 +333,80 @@ export function MenuSheet({
         </Text>
       ) : null}
       <View style={{ marginHorizontal: -6 }}>
-        {items.map((item) => (
-          <Pressable
-            key={item.key}
-            accessibilityRole="button"
-            testID={`menu-${item.key}`}
-            onPress={item.onPress}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              minHeight: 50,
-              paddingHorizontal: 10,
-              borderRadius: t.radii.md,
-              backgroundColor: pressed ? t.colors.panel2 : "transparent",
-            })}
-          >
-            {item.icon ? <Icon name={item.icon} size={17} tone="muted" /> : null}
-            <Text weight={600} size={15} style={{ flex: 1 }}>
-              {item.label}
-            </Text>
-          </Pressable>
+        {items.map((item, i) => (
+          <View key={item.key}>
+            {item.group && item.group !== items[i - 1]?.group ? (
+              <View
+                style={{
+                  marginTop: 6,
+                  paddingTop: 10,
+                  paddingBottom: 4,
+                  paddingHorizontal: 10,
+                  borderTopWidth: 1,
+                  borderTopColor: t.colors.line2,
+                }}
+              >
+                <Text caps size={10.5} weight={600} tone="faint">
+                  {item.group}
+                </Text>
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              testID={item.testID ?? `menu-${item.key}`}
+              onPress={item.onPress}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                minHeight: 50,
+                paddingHorizontal: 10,
+                borderRadius: t.radii.md,
+                backgroundColor: pressed ? t.colors.panel2 : "transparent",
+              })}
+            >
+              {item.icon ? (
+                <Icon name={item.icon} size={17} tone={item.danger ? "redText" : "muted"} />
+              ) : null}
+              <Text
+                weight={600}
+                size={15}
+                tone={item.danger ? "redText" : "text"}
+                style={{ flex: 1 }}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          </View>
         ))}
       </View>
     </Sheet>
   );
 }
 
-/** A plain dashed note (a hidden post, a hidden answer, "no longer for sale"). */
-export function DashedNote({ children, icon }: { children: ReactNode; icon?: IconName }) {
+/**
+ * A plain dashed note (a hidden post, a hidden answer, a deleted reply, "no longer in your feed"),
+ * with its one action when there is one ("Annuler le masquage", "Annuler") and a line under it.
+ */
+export function DashedNote({
+  children,
+  icon,
+  action,
+  below,
+  testID,
+}: {
+  children: ReactNode;
+  icon?: IconName;
+  action?: { label: string; onPress: () => void; testID?: string };
+  below?: string | null;
+  testID?: string;
+}) {
   const t = useTheme();
   return (
     <View
+      testID={testID}
       style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
+        gap: 4,
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: t.radii.md,
@@ -369,10 +415,30 @@ export function DashedNote({ children, icon }: { children: ReactNode; icon?: Ico
         borderColor: t.colors.line,
       }}
     >
-      {icon ? <Icon name={icon} size={14} tone="muted" /> : null}
-      <Text size={13} tone="muted" style={{ flex: 1 }}>
-        {children}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        {icon ? <Icon name={icon} size={14} tone="muted" /> : null}
+        <Text size={13} tone="muted" style={{ flex: 1 }}>
+          {children}
+        </Text>
+        {action ? (
+          <Pressable
+            testID={action.testID}
+            accessibilityRole="button"
+            onPress={action.onPress}
+            hitSlop={10}
+            style={{ minHeight: 32, justifyContent: "center" }}
+          >
+            <Text size={13} weight={700} style={{ textDecorationLine: "underline" }}>
+              {action.label}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {below ? (
+        <Text size={12.5} tone="muted" accessibilityRole="alert">
+          {below}
+        </Text>
+      ) : null}
     </View>
   );
 }

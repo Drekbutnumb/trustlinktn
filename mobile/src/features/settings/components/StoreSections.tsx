@@ -1,8 +1,9 @@
 /**
  * A store's own settings (website: StoreSections; build map ACC-8): "Boutique" (the business number
- * changed by an SMS code to the new one, the name that needs a new verification, what it sells, the
- * pause, its page, "L'enseigne et le magasin"), "Vente et livraison" (pick-up, its own delivery),
- * its privacy rows and the morning summary. Saved switch by switch.
+ * changed by an SMS code to the new one, or taken off, the name that needs a new verification, its
+ * verified accounts and their proofs, what it sells, the pause, its page, "L'enseigne et le
+ * magasin"), "Vente et livraison" (pick-up, its own delivery), its privacy rows and the morning
+ * summary. Saved switch by switch, with "Annuler" for five seconds.
  */
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -16,11 +17,14 @@ import { labelIn } from "../logic";
 import {
   getStoreSettings,
   pauseStore,
+  removeBusinessPhone,
   resumeStore,
   saveStoreSettings,
   type StoreSettings,
 } from "../web/api";
 import { IdentitySheet } from "./IdentityEditor";
+import { StoreAccounts } from "./StoreAccounts";
+import { useUndo } from "./undo";
 import {
   Block,
   GoLink,
@@ -37,9 +41,13 @@ import {
 type Switch =
   "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
 
-/** The store's own settings, loaded once per section, saved switch by switch (back on failure). */
+/**
+ * The store's own settings, loaded once per section, saved switch by switch (back on failure;
+ * "Annuler" for five seconds saves the switch as it was).
+ */
 export function useStoreSettings() {
   const { data: s, setData, reload } = useLoad(getStoreSettings);
+  const offerUndo = useUndo();
   const flip = useCallback(
     async (k: Switch) => {
       if (!s) return;
@@ -47,11 +55,12 @@ export function useStoreSettings() {
       setData({ ...s, [k]: !s[k] });
       try {
         setData(await saveStoreSettings({ [k]: !before[k] }));
+        offerUndo(async () => setData(await saveStoreSettings({ [k]: !!before[k] })));
       } catch {
         setData(before);
       }
     },
-    [s, setData],
+    [s, setData, offerUndo],
   );
   return { s, reload, flip };
 }
@@ -65,6 +74,7 @@ export function ShopSection() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [numberOpen, setNumberOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [identity, setIdentity] = useState(false);
   if (!s) return <Loading rows={6} />;
   const paused = s.status === "paused";
@@ -81,6 +91,15 @@ export function ShopSection() {
             label={t("number.change")}
             onPress={() => setNumberOpen(true)}
           />
+          {s.business_phone ? (
+            <Button
+              size="sm"
+              variant="subtle"
+              label={t("numberRemove.go")}
+              onPress={() => setRemoving(true)}
+              testID="business-number-remove"
+            />
+          ) : null}
         </Row>
         <Row
           k={t("name.k")}
@@ -91,6 +110,7 @@ export function ShopSection() {
           k={t("verified.k")}
           sub={t(s.verification_kind === "native" ? "verified.here" : "verified.social")}
         />
+        <StoreAccounts />
         <Row
           k={t("sells.k")}
           sub={
@@ -160,8 +180,75 @@ export function ShopSection() {
           reload();
         }}
       />
+      {removing && s.business_phone ? (
+        <RemoveNumberSheet
+          profileId={s.profile_id}
+          phone={s.business_phone}
+          onClose={() => setRemoving(false)}
+          onDone={() => {
+            setRemoving(false);
+            reload();
+          }}
+        />
+      ) : null}
       <IdentitySheet open={identity} onClose={() => setIdentity(false)} />
     </View>
+  );
+}
+
+/** "Retirer ce numéro": asks first; the number stops showing on its page (kept in history). */
+function RemoveNumberSheet({
+  profileId,
+  phone,
+  onClose,
+  onDone,
+}: {
+  profileId: string;
+  phone: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations("settings.shop.numberRemove");
+  const tn = useTranslations("settings.shop.number");
+  const errorText = useErrorText(tn("failed"));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await removeBusinessPhone(profileId);
+      onDone();
+    } catch (er) {
+      setError(errorText(er));
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={t("go")}
+      testID="business-number-confirm"
+      footer={
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button variant="outline" size="lg" label={t("no")} onPress={onClose} haptic={false} />
+          <Button
+            size="lg"
+            label={t("yes")}
+            loading={busy}
+            onPress={() => void remove()}
+            style={{ flex: 1 }}
+            testID="business-number-remove-yes"
+          />
+        </View>
+      }
+    >
+      <Text size={14.5} lineHeight={21}>
+        {t("confirm", { phone })}
+      </Text>
+      <Note text={error} bad />
+    </Sheet>
   );
 }
 

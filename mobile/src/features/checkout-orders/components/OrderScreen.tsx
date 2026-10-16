@@ -24,7 +24,14 @@ import {
 import { ApiError, ApiErrorCode, useCounters, useMe, type Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, productHref, ROUTES, storeHref } from "@/lib/routes";
+import {
+  dashboardHref,
+  orderHref,
+  productHref,
+  profileHref,
+  ROUTES,
+  storeHref,
+} from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -35,10 +42,20 @@ import {
   TRACKING_MAX,
   type ContactField,
 } from "../data";
-import { daysUntil, initials, likeOf, statusDot, stubOf, timesOf, tokenKey } from "../logic";
+import {
+  daysUntil,
+  initials,
+  likeOf,
+  receiptIssuable,
+  statusDot,
+  stubOf,
+  timesOf,
+  tokenKey,
+} from "../logic";
 import {
   asPictured,
   cancelMine,
+  confirmMine,
   contact,
   getMine,
   getStore,
@@ -57,7 +74,21 @@ import {
   type StoreOrder,
 } from "../orders/api";
 import { DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../orders/data";
-import { sentenceOf } from "../orders/rules";
+import {
+  claimFromOrder,
+  confirmedMoves,
+  sentenceOf,
+  timeLeft,
+  type ClaimAbout,
+} from "../orders/rules";
+import {
+  MyReceipt,
+  OrderNote,
+  SideKicker,
+  StoreReceipt,
+  useLeftWords,
+  useNow,
+} from "./extras";
 import {
   AnotherDaySheet,
   OtherDaySheet,
@@ -78,7 +109,8 @@ type SheetId =
  * tracking line, "what to do now" with its buttons fixed in the footer, how it went, the thread, then
  * the amount for the delivery person, the other side, the data of this order. The buyer by default;
  * `?as=store` for the store of the order (its buyer's phone and address shown only here, each display
- * logged and shown to the buyer).
+ * logged and shown to the buyer). An answer that says something went wrong continues into the claim
+ * window with the order (`/disputes/new?order=<id>&about=store|buyer|company`).
  */
 export function OrderScreen({ id }: { id: string }) {
   const { as } = useLocalSearchParams<{ as?: string }>();
@@ -145,6 +177,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
   const [reviewed, setReviewed] = useState<boolean | null>(null);
   const [today] = useState(() => new Date());
+  // the time left before an unconfirmed order cancels itself (`confirm_by`), live
+  const now = useNow();
+  const leftWords = useLeftWords();
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
 
   const load = useCallback(
@@ -200,6 +235,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       setBusy(false);
     }
   };
+  // An answer that says something went wrong continues into the claim window, which reads the
+  // order and fills the claim in; it opens only once the answer went through.
+  const toClaim = (run: () => Promise<unknown>, about: ClaimAbout) =>
+    void act(async () => {
+      await run();
+      router.push(claimFromOrder(id, about) as Href);
+    });
 
   const back = () => goBack(store ? dashboardHref("orders") : ROUTES.orders);
 
@@ -259,6 +301,10 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   const proposal =
     (o as { another_day?: { day: string; note: string | null } | null }).another_day ?? null;
+  // her record opens inside this order (the profile reads `?order=`; each display logged)
+  const buyerProfile = o.buyer?.nickname
+    ? `${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`
+    : null;
 
   const write = () =>
     void act(async () => {
@@ -369,9 +415,21 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               ))}
             </View>
             <Text size={13} tone="muted" numberOfLines={1}>
-              <Text size={13} weight={700}>
-                {store ? `@${o.buyer?.nickname ?? ""}` : o.store?.name}
-              </Text>
+              {store && buyerProfile ? (
+                <Text
+                  size={13}
+                  weight={700}
+                  accessibilityRole="link"
+                  onPress={() => router.push(buyerProfile as Href)}
+                  style={{ textDecorationLine: "underline" }}
+                >
+                  @{o.buyer?.nickname}
+                </Text>
+              ) : (
+                <Text size={13} weight={700}>
+                  {store ? "@" : o.store?.name}
+                </Text>
+              )}
               {!store && tierLabel ? ` · ${tierLabel}` : ""}
             </Text>
           </View>
@@ -602,14 +660,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             onPress={write}
           />
           <Button
+            testID="order-open-dispute"
             variant="outline"
             size="sm"
             icon="claims"
             iconEnd="chevronRight"
             label={t("one.openDispute")}
-            onPress={() =>
-              router.push(`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}` as Href)
-            }
+            onPress={() => router.push(claimFromOrder(o.id, store ? "buyer" : "store") as Href)}
           />
         </View>
       </Card>
@@ -717,11 +774,43 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   /* ---------------- the buyer */
 
   function buyerTodo(): { body: ReactNode; actions?: ReactNode } {
+    // an order a store typed for her number: she confirms it only if it is hers
+    if (o.next_action === "confirm")
+      return {
+        body: (
+          <View testID="confirm-mine-box" style={{ gap: 6 }}>
+            <TodoTitle>{t("todo.typed.title", { store: o.store?.name ?? "" })}</TodoTitle>
+            <TodoText>{t("todo.typed.text")}</TodoText>
+            <Text size={13} tone="muted">
+              {t("todo.typed.notMine")}
+            </Text>
+          </View>
+        ),
+        actions: (
+          <Button
+            testID="confirm-mine"
+            block
+            size="lg"
+            label={t("todo.typed.button")}
+            loading={busy}
+            disabled={busy}
+            onPress={() => void act(() => confirmMine(o.id))}
+          />
+        ),
+      };
+    const left = timeLeft(o.confirm_by, now);
     if (o.can_cancel)
       return {
         body: (
           <>
             <TodoTitle>{t("todo.cancelTitle")}</TodoTitle>
+            {left ? (
+              <LeftLine testID="confirm-left">
+                {left.past
+                  ? t("todo.left.storePast")
+                  : t("todo.left.storeHas", { left: leftWords(left) })}
+              </LeftLine>
+            ) : null}
             <TodoText>{t("todo.cancelText")}</TodoText>
           </>
         ),
@@ -760,12 +849,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             }
             second={
               <Button
+                testID="received-no"
                 variant="secondary"
                 block
                 size="lg"
                 label={t("todo.notReceived")}
                 disabled={busy}
-                onPress={() => void act(() => notReceived(o.id))}
+                onPress={() => toClaim(() => notReceived(o.id), "store")}
               />
             }
           />
@@ -788,12 +878,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             }
             second={
               <Button
+                testID="as-pictured-no"
                 variant="secondary"
                 block
                 size="lg"
                 label={t("todo.no")}
                 disabled={busy}
-                onPress={() => void act(() => asPictured(o.id, false))}
+                onPress={() => toClaim(() => asPictured(o.id, false), "store")}
               />
             }
           />
@@ -951,25 +1042,21 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           />
         ),
       };
-    if (o.status === "pending_confirmation")
+    if (o.status === "pending_confirmation") {
+      const left = timeLeft(o.confirm_by, now);
       return {
         body: (
           <>
             <TodoTitle>{t("todo.confirmTitle")}</TodoTitle>
-            <TodoText>{t("todo.confirmText")}</TodoText>
-            {o.confirm_by ? (
-              <Chip
-                icon="timer"
-                variant="warn"
-                label={tBoard("card.confirmBy", {
-                  time: format.dateTime(new Date(o.confirm_by), {
-                    weekday: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }),
-                })}
-              />
-            ) : null}
+            {left ? (
+              <LeftLine testID="confirm-left">
+                {left.past
+                  ? t("todo.left.youPast")
+                  : t("todo.left.youHave", { left: leftWords(left) })}
+              </LeftLine>
+            ) : (
+              <TodoText>{t("todo.confirmText")}</TodoText>
+            )}
           </>
         ),
         actions: (
@@ -997,43 +1084,88 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           />
         ),
       };
-    if (o.status === "confirmed")
+    }
+    if (o.status === "confirmed") {
+      // the buttons follow the moves the API allows and the delivery mode (open question 26):
+      // "Remis au livreur" only when a carrier takes the parcel
+      const mode = o.delivery?.mode ?? null;
+      const moves = confirmedMoves(o.actions ?? [], mode);
+      const kind = mode === "pickup" ? "pickup" : mode === "own" ? "own" : null;
+      const handOver = moves.handOver ? (
+        <Button
+          testID="store-handed-over"
+          variant={moves.ship ? "secondary" : "primary"}
+          block={!moves.ship}
+          size={moves.ship ? "sm" : "lg"}
+          label={moves.handOver === "to_buyer" ? t("todo.handedToBuyer") : t("todo.handedOver")}
+          disabled={busy}
+          onPress={() => void act(() => storeAction(o.id, "delivered"))}
+        />
+      ) : null;
+      const notPickedUp = moves.notPickedUp ? (
+        <Button
+          testID="store-not-picked-up"
+          variant="secondary"
+          block={!moves.ship}
+          size={moves.ship ? "sm" : "lg"}
+          label={t("todo.notPickedUp")}
+          disabled={busy}
+          onPress={() => void act(() => storeAction(o.id, "not-picked-up"))}
+        />
+      ) : null;
       return {
         body: (
           <>
-            <TodoTitle>{t("todo.shipTitle")}</TodoTitle>
-            <TodoText>{t("todo.shipText")}</TodoText>
-            <Input
-              testID="tracking-input"
-              value={tracking}
-              onChangeText={setTracking}
-              placeholder={t("todo.trackingPh")}
-              accessibilityLabel={t("todo.trackingPh")}
-              maxLength={TRACKING_MAX}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              mono
-            />
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t("todo.handedOver")}
-                disabled={busy}
-                onPress={() => void act(() => storeAction(o.id, "delivered"))}
-              />
-              <Button
-                testID="store-cancel"
-                variant="subtle"
-                size="sm"
-                label={t("todo.storeCancel")}
-                disabled={busy}
-                onPress={() => setSheet("cancel")}
-              />
-            </View>
+            <TodoTitle>{kind ? t(`todo.mode.${kind}.title`) : t("todo.shipTitle")}</TodoTitle>
+            <TodoText>{kind ? t(`todo.mode.${kind}.text`) : t("todo.shipText")}</TodoText>
+            {moves.ship ? (
+              <>
+                <Input
+                  testID="tracking-input"
+                  value={tracking}
+                  onChangeText={setTracking}
+                  placeholder={t("todo.trackingPh")}
+                  accessibilityLabel={t("todo.trackingPh")}
+                  maxLength={TRACKING_MAX}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  mono
+                />
+                {handOver ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
+                    {handOver}
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+            {moves.pickupWaits ? (
+              <Text size={12.5} tone="muted" testID="pickup-waits">
+                {t("todo.mode.pickup.wait")}
+              </Text>
+            ) : null}
+            {moves.cancel ? (
+              <View
+                style={{
+                  marginTop: 4,
+                  paddingTop: 8,
+                  borderTopWidth: 1,
+                  borderTopColor: theme.colors.line2,
+                }}
+              >
+                <Button
+                  testID="store-cancel"
+                  variant="subtle"
+                  size="sm"
+                  label={t("todo.storeCancel")}
+                  disabled={busy}
+                  onPress={() => setSheet("cancel")}
+                  style={{ alignSelf: "flex-start" }}
+                />
+              </View>
+            ) : null}
           </>
         ),
-        actions: (
+        actions: moves.ship ? (
           <Button
             testID="store-ship"
             block
@@ -1045,9 +1177,15 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
             }
           />
+        ) : handOver && notPickedUp ? (
+          <Pair first={handOver} second={notPickedUp} />
+        ) : (
+          (handOver ?? notPickedUp ?? undefined)
         ),
       };
-    if (o.next_action === "answer_how_it_went")
+    }
+    // the store's view: its own next actions (the buyer's and the store's codes differ)
+    if ((o.next_action as string | null | undefined) === "answer_how_it_went")
       return {
         body: <TodoTitle>{t("todo.wentTitle")}</TodoTitle>,
         actions: (
@@ -1064,15 +1202,49 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             }
             second={
               <Button
+                testID="went-well-no"
                 variant="secondary"
                 block
                 size="lg"
                 label={t("todo.aProblem")}
                 disabled={busy}
-                onPress={() => void act(() => wentWell(o.id, false))}
+                onPress={() => toClaim(() => wentWell(o.id, false), "buyer")}
               />
             }
           />
+        ),
+      };
+    if (o.status === "refused" || o.status === "returned")
+      // the parcel came back: a claim about the buyer, or about the delivery company that carried
+      // it, starts from this order (the claim window fills it in)
+      return {
+        body: (
+          <>
+            <Text size={14}>{t(`todo.waitStore.${sentence}`)}</Text>
+            <Text size={12.5} tone="muted">
+              {t("todo.reportNote")}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 }}>
+              <Button
+                testID="report-buyer"
+                variant="outline"
+                size="sm"
+                icon="flag"
+                label={t("todo.reportBuyer")}
+                onPress={() => router.push(claimFromOrder(o.id, "buyer") as Href)}
+              />
+              {o.tracking?.carrier_code ? (
+                <Button
+                  testID="report-company"
+                  variant="outline"
+                  size="sm"
+                  icon="truck"
+                  label={t("todo.reportCompany")}
+                  onPress={() => router.push(claimFromOrder(o.id, "company") as Href)}
+                />
+              ) : null}
+            </View>
+          </>
         ),
       };
     return {
@@ -1093,12 +1265,25 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     return (
       <Card testID="buyer-side" style={{ gap: 8 }}>
         <SideKicker>{t("one.buyerK")}</SideKicker>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable
+          accessibilityRole={buyerProfile ? "link" : undefined}
+          disabled={!buyerProfile}
+          onPress={() => buyerProfile && router.push(buyerProfile as Href)}
+          testID="buyer-profile-link"
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 44,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
           <Avatar name={o.buyer?.nickname ?? "?"} size={34} />
-          <Text weight={700} size={14}>
+          <Text weight={700} size={14} style={{ flex: 1 }}>
             @{o.buyer?.nickname ?? "—"}
           </Text>
-        </View>
+          {buyerProfile ? <Icon name="chevronRight" size={16} tone="faint" /> : null}
+        </Pressable>
         {o.buyer_record ? (
           <View>
             {RECORD_ROWS.map((r, i) => (
@@ -1176,6 +1361,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             })}
           </Text>
         ) : null}
+        {receiptIssuable(o.status) ? (
+          <View style={{ marginTop: 10 }}>
+            <StoreReceipt orderId={o.id} number={o.receipt_number ?? null} />
+          </View>
+        ) : null}
+        <View style={{ marginTop: 10 }}>
+          <OrderNote key={o.id} orderId={o.id} note={o.note ?? null} />
+        </View>
       </Card>
     );
   }
@@ -1229,6 +1422,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           </Pressable>
           {facts ? <StoreFactsLines facts={facts} /> : null}
         </Card>
+        {o.receipt_number ? (
+          <Card style={{ gap: 8 }}>
+            <MyReceipt orderId={o.id} number={o.receipt_number} store={o.store?.name ?? ""} />
+          </Card>
+        ) : null}
         <Card testID="my-data" style={{ gap: 8 }}>
           <SideKicker>{t("one.myDataK")}</SideKicker>
           {CONTACT_FIELDS.map((f) => (
@@ -1289,23 +1487,26 @@ function TodoText({ children }: { children: ReactNode }) {
   );
 }
 
+/** What is left before the order cancels itself, with the timer (website `confirm-left`). */
+function LeftLine({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+      <View style={{ paddingTop: 3 }}>
+        <Icon name="timer" size={15} tone="warnText" />
+      </View>
+      <Text size={14} tone="muted" lineHeight={21} style={{ flex: 1 }}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 /** Two buttons side by side in the footer (the main one first). */
 function Pair({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
       <View style={{ flex: 1 }}>{first}</View>
       <View style={{ flex: 1 }}>{second}</View>
-    </View>
-  );
-}
-
-/** A side section's kicker with its fading rule (drawing: `.dp-k` + `.dp-rule`). */
-function SideKicker({ children }: { children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Kicker header>{children}</Kicker>
-      <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />
     </View>
   );
 }

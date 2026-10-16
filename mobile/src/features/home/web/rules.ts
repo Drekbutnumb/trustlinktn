@@ -43,6 +43,92 @@ export function groupByDay<T>(
   return groups;
 }
 
+// ---------- the communities composer ----------
+
+/** One of her disputes in the "Litige" picker: public ones can be shared, private ones never. */
+export interface DisputeChoice {
+  /** The public case number (TL-2026-0143), or the claim id of a private one. */
+  key: string;
+  caseNumber: string | null;
+  title: string;
+  /** Who it is about (a store or a company); a person is never named. */
+  name: string | null;
+  state: "unverified" | "final_review" | "verified" | null;
+  /** Her side: she filed it, or it is about her store. */
+  role: "reporter" | "store";
+  shareable: boolean;
+}
+
+interface ClaimIn {
+  id: string;
+  title: string;
+  case_number?: string | null;
+  public_state?: "unverified" | "final_review" | "verified" | null;
+  content_hidden: boolean;
+  target: { kind: string; name: string | null };
+}
+
+/**
+ * The disputes she may share (drawing `compMine`): the ones she filed and the ones about her store,
+ * public first. A claim about a person, a number or a buyer stays private: listed, never shareable.
+ */
+export function disputeChoices(
+  mine: readonly ClaimIn[],
+  against: readonly ClaimIn[],
+): DisputeChoice[] {
+  const row = (c: ClaimIn, role: DisputeChoice["role"]): DisputeChoice => {
+    const shareable = Boolean(c.case_number && c.public_state && c.target.kind !== "person");
+    return {
+      key: c.case_number ?? c.id,
+      caseNumber: c.case_number ?? null,
+      title: c.content_hidden ? (c.case_number ?? "") : c.title,
+      name: c.target.kind === "person" ? null : c.target.name,
+      state: c.public_state ?? null,
+      role,
+      shareable,
+    };
+  };
+  const seen = new Set<string>();
+  const out: DisputeChoice[] = [];
+  for (const d of [
+    ...mine.map((c) => row(c, "reporter")),
+    ...against.map((c) => row(c, "store")),
+  ]) {
+    if (seen.has(d.key)) continue;
+    seen.add(d.key);
+    out.push(d);
+  }
+  return out.sort((a, b) => Number(b.shareable) - Number(a.shareable));
+}
+
+/** What the composer's button still waits for (drawing `compMissing`), or null when ready. */
+export function composeMissing(
+  mode: "question" | "discussion" | "store" | "dispute",
+  input: { title: string; body: string; picked: boolean },
+  titleMin: number,
+): "title" | "dispute" | "question" | null {
+  if (mode === "dispute") {
+    if (!input.picked) return "dispute";
+    return input.body.trim() ? null : "question";
+  }
+  return input.title.trim().length < titleMin ? "title" : null;
+}
+
+/** How many words a title has (similar questions are asked for from a few). */
+export function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/** A price as the API reads it ("12,500 DT" -> "12.500"); null when it is not a number. */
+export function priceOf(input: string): string | null {
+  const v = input
+    .trim()
+    .replace(/\s*(dt|tnd|د\.ت)\s*$/i, "")
+    .replace(/\s/g, "")
+    .replace(",", ".");
+  return /^\d{1,9}(\.\d{1,3})?$/.test(v) ? v : null;
+}
+
 /** "il y a 12 min" / "il y a 5 h" / "hier" / a date: a message key and its values. */
 export type AgoLine =
   | { key: "now" }

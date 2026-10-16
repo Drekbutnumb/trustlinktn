@@ -1,43 +1,67 @@
 /**
- * The phone's claim flow, as data and pure helpers (tested in `__tests__/data.test.ts`). The rules
- * themselves (the checklist "Avant l'envoi", `canSend`, the direction, the numbers to mask) are the
- * website's, synced into `./web/rules.ts`; this file only adds what the phone needs around them:
- * the four screens, which screen fixes which check, the draft's fields, the date sheet's month.
+ * The phone's claim flow, as data and pure helpers (tested in `__tests__/data.test.ts`). The
+ * website's rules, lists and start are synced into `./web/` (`rules.ts`: the checklist, `canSend`,
+ * the wanted proofs, the masks, the storyline, the daily limit; `data.ts`: who it is about, the
+ * wallets, who sees what; `start.ts`: the address and the draft read back). This file only adds what
+ * the phone needs around them: the four screens, which screen fixes which check, the proofs as the
+ * phone keeps them, the hour of a storyline line, the date sheet's month.
  */
 import type { IconName } from "@/components/ui";
 
-import type { About, Check, CheckKey, ProofState } from "./web/rules";
+import type { SuggestedMask } from "./web/api";
+import { ABOUT_KINDS, type AskField, type CompanyTarget, type PrivateSet } from "./web/data";
+import {
+  canSend,
+  type About,
+  type Box,
+  type Check,
+  type CheckKey,
+  type ProofState,
+} from "./web/rules";
 
-/** Who the claim is about, in the website's order (`ABOUT` of the claim window). */
-export const ABOUT: readonly About[] = ["store", "number", "company", "buyer"];
+/* ---------------------------------------------------------------- who */
 
 /** Only a verified store reports a buyer (hard rule): the others never see the choice. */
 export function aboutsFor(verifiedStore: boolean): About[] {
-  return ABOUT.filter((a) => a !== "buyer" || verifiedStore);
+  return ABOUT_KINDS.filter((k) => !k.storeOnly || verifiedStore).map((k) => k.about);
 }
 
-/** The icon of each choice (the phone shows them as big rows). */
-export const ABOUT_ICON: Record<About, IconName> = {
-  store: "storefront",
-  number: "phone",
-  company: "truck",
-  buyer: "user",
-};
+/** Where the flow starts: an `?about=` the account may not use falls back to a store. */
+export function allowedAbout(about: About, verifiedStore: boolean): About {
+  return aboutsFor(verifiedStore).includes(about) ? about : "store";
+}
 
-/** A store or a delivery company gets a public (masked) thread; the others stay private. */
-export function isPublicAbout(about: About): boolean {
-  return about === "store" || about === "company";
+/** The icon of each choice (the website's `ABOUT_KINDS`; the phone shows them as big rows). */
+export function aboutIcon(about: About): IconName {
+  return ABOUT_KINDS.find((k) => k.about === about)?.icon ?? "storefront";
+}
+
+/** "SIGNALEMENT PRIVÉ": which set of lines a private report shows (`claim.private.<set>`). */
+export function privateSetOf(about: About): PrivateSet {
+  return about === "buyer" ? "buyer" : about === "company" ? "agent" : "number";
+}
+
+/** How the public lines name the other side ("La boutique", "La société"). */
+export function partyOf(about: About): "store" | "company" {
+  return about === "company" ? "company" : "store";
+}
+
+/** The words of the target's note and fact (`claim.who.note.<key>`, `claim.who.fact.<key>`). */
+export function noteKeyOf(about: About, companyTarget: CompanyTarget): About | "agent" {
+  return about === "company" && companyTarget === "agent" ? "agent" : about;
 }
 
 /** The website's limits (claim window): the story and the title. */
 export const TEXT_MAX = 2000;
 export const TITLE_MAX = 120;
 
-/** One screen per step of the website's window, then the review (preview + checklist). */
+/* ---------------------------------------------------------------- the screens */
+
+/** One screen per part of the website's window; the last one is part 4 with the card and the list. */
 export type StepId = "who" | "story" | "proofs" | "review";
 export const STEPS: readonly StepId[] = ["who", "story", "proofs", "review"];
 
-/** Where a check of the list is fixed: tapping it on the review opens that screen. */
+/** Where a check of the list is fixed: tapping it on the last screen opens that screen. */
 export const CHECK_STEP: Record<CheckKey, StepId> = {
   target: "who",
   story: "story",
@@ -46,11 +70,22 @@ export const CHECK_STEP: Record<CheckKey, StepId> = {
   required: "proofs",
   photo: "proofs",
   masking: "proofs",
+  consent: "review",
+};
+
+/** Where a fact the helper could not find is filled in (the website focuses its field). */
+export const ASK_STEP: Record<AskField, StepId> = {
+  date: "story",
+  amount: "story",
+  story: "story",
+  target: "who",
+  carrier: "who",
+  proofs: "proofs",
 };
 
 const state = (checks: Check[], key: CheckKey) => checks.find((c) => c.key === key)?.state;
 
-/** A step's tick, as the website's window marks its sections (the review: ready to send). */
+/** A screen's tick, as the website's window marks its parts (the last one: ready to send). */
 export function stepDone(step: StepId, checks: Check[]): boolean {
   switch (step) {
     case "who":
@@ -58,51 +93,117 @@ export function stepDone(step: StepId, checks: Check[]): boolean {
     case "story":
       return state(checks, "story") === "ok" && state(checks, "date") === "ok";
     case "proofs":
-      return state(checks, "photo") === "ok";
+      return state(checks, "required") === "ok" && state(checks, "photo") === "ok";
     case "review":
-      return checks.every((c) => c.state === "ok" || c.key === "masking");
+      return canSend(checks);
   }
 }
 
+/* ---------------------------------------------------------------- what happened */
+
+interface TypeRef {
+  direction: string;
+  reporter_roles?: readonly string[] | null;
+}
+
+/**
+ * The claim types offered (the website's window): the direction's own and the "either" ones (not
+ * for a delivery report); a delivery report keeps the types of the reporter's role.
+ */
+export function claimTypesFor<T extends TypeRef>(
+  types: readonly T[],
+  direction: string,
+  reporterRole: "store" | "buyer",
+): T[] {
+  return types.filter(
+    (ty) =>
+      (ty.direction === direction || (ty.direction === "either" && direction !== "to_delivery")) &&
+      (direction !== "to_delivery" ||
+        !ty.reporter_roles ||
+        ty.reporter_roles.includes(reporterRole)),
+  );
+}
+
+/** The other side's days to answer: the type's, else the settings', else ten (the website's). */
+export function answerDays(typeDays: number | null | undefined, settingDays: unknown): number {
+  if (typeof typeDays === "number") return typeDays;
+  return typeof settingDays === "number" ? settingDays : 10;
+}
+
+/** The amount box keeps digits and one decimal point (the website's filter). */
+export function sanitizeAmount(value: string): string {
+  return value.replace(/[^\d.,]/g, "").replace(",", ".");
+}
+
+/**
+ * The text cut around the numbers it holds, each shown masked as the public reads it (the website's
+ * `splitNumbers` of the claim window's side panel).
+ */
+export function splitNumbers(
+  text: string,
+  numbers: readonly string[],
+): { text: string; masked: boolean }[] {
+  if (!text) return [];
+  const out: { text: string; masked: boolean }[] = [];
+  let rest = text;
+  while (rest) {
+    let at = -1;
+    let hit = "";
+    for (const n of numbers) {
+      const i = rest.indexOf(n);
+      if (i >= 0 && (at < 0 || i < at)) {
+        at = i;
+        hit = n;
+      }
+    }
+    if (at < 0) {
+      out.push({ text: rest, masked: false });
+      break;
+    }
+    if (at > 0) out.push({ text: rest.slice(0, at), masked: false });
+    out.push({ text: hit, masked: true });
+    rest = rest.slice(at + hit.length);
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------- the storyline */
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * The hour box of a storyline line while it is typed (the website's `<input type="time">`): digits
+ * only, a colon after the hour ("930" → "09:30", "1430" → "14:30"), the minutes up to 59. An hour
+ * that cannot have two digits (3 to 9, or above 23) is read as one.
+ */
+export function sanitizeTime(value: string): string {
+  const d = value.replace(/\D/g, "");
+  if (!d) return "";
+  const single = Number(d[0]) > 2 || (d.length >= 2 && Number(d.slice(0, 2)) > 23);
+  const from = single ? 1 : 2;
+  const hh = single ? `0${d[0]}` : d.slice(0, 2);
+  const mm = d.slice(from, from + 2);
+  if (!mm) return single ? d[0] : hh;
+  return `${hh}:${mm.length === 2 ? two(Math.min(59, Number(mm))) : mm}`;
+}
+
+/** The hour once the box is left: "9" → "09:00", "14" → "14:00", "14:3" → "14:30"; "" stays. */
+export function completeTime(value: string): string {
+  const s = sanitizeTime(value);
+  if (!s) return "";
+  const [h, m = "00"] = s.split(":");
+  const mm = m.length === 1 ? `${m}0` : m;
+  return `${two(Math.min(23, Number(h)))}:${two(Math.min(59, Number(mm)))}`;
+}
+
+/* ---------------------------------------------------------------- the daily limit */
+
+/** "dans N heures" (`limit_resets_in_seconds`), at least one; null says "demain". */
+export function hoursLeft(seconds: number | null | undefined): number | null {
+  return typeof seconds === "number" ? Math.max(1, Math.ceil(seconds / 3600)) : null;
+}
+
 /* ---------------------------------------------------------------- the draft */
-
-/** What the website keeps in a draft's `data` (`PUT /me/claim-drafts/{id}`). */
-export interface DraftFields {
-  about: About;
-  title: string;
-  text: string;
-  incidentDate: string;
-  amount: string;
-  targetInput: string;
-}
-
-export function draftData(f: DraftFields): Record<string, string> {
-  return {
-    about: f.about,
-    title: f.title,
-    text: f.text,
-    incidentDate: f.incidentDate,
-    amount: f.amount,
-    targetInput: f.targetInput,
-  };
-}
-
-/** A saved draft back into the fields (unknown or forbidden values fall back like the website). */
-export function readDraft(
-  data: Record<string, unknown> | null | undefined,
-  verifiedStore: boolean,
-): DraftFields {
-  const s = (k: string) => (typeof data?.[k] === "string" ? (data[k] as string) : "");
-  const about = s("about") as About;
-  return {
-    about: aboutsFor(verifiedStore).includes(about) ? about : "store",
-    title: s("title").slice(0, TITLE_MAX),
-    text: s("text").slice(0, TEXT_MAX),
-    incidentDate: /^\d{4}-\d{2}-\d{2}$/.test(s("incidentDate")) ? s("incidentDate") : "",
-    amount: sanitizeAmount(s("amount")),
-    targetInput: s("targetInput"),
-  };
-}
 
 /** A new draft's id (the website: `crypto.randomUUID()`; not every phone runtime has it). */
 export function newDraftId(random?: () => number): string {
@@ -115,136 +216,102 @@ export function newDraftId(random?: () => number): string {
   });
 }
 
-/* ---------------------------------------------------------------- fields */
-
-/** The amount box keeps digits and one decimal point (the website's filter). */
-export function sanitizeAmount(value: string): string {
-  return value.replace(/[^\d.,]/g, "").replace(",", ".");
-}
-
-/** The public preview's story: the numbers found are shown as `•••`. */
-export function maskNumbers(text: string, numbers: readonly string[]): string {
-  return numbers.reduce((acc, n) => acc.split(n).join("•••"), text);
-}
-
-const TUNISIA = "216";
-const NATIONAL_LENGTH = 8;
-
-/**
- * A complete Tunisian number (eight digits, `+216` / `00216` optional), as the website's
- * `parseTunisianPhone` (frontend/src/lib/scan/detect.ts: not shared with the phone yet).
- */
-export function parsePhone(raw: string): { e164: string; display: string } | null {
-  const text = raw.trim();
-  if (!/^[\d\s+().-]+$/.test(text)) return null;
-  const digits = text.replace(/\D/g, "");
-  const plus = text.startsWith("+");
-  let national: string | null;
-  if (digits.startsWith(`00${TUNISIA}`)) national = digits.slice(5);
-  else if (digits.startsWith("0")) national = null;
-  else if (digits.startsWith(TUNISIA) && (plus || digits.length > NATIONAL_LENGTH))
-    national = digits.slice(3);
-  else national = plus ? null : digits;
-  if (national === null || national.length !== NATIONAL_LENGTH) return null;
-  return {
-    e164: `+${TUNISIA}${national}`,
-    display: `+${TUNISIA} ${national.slice(0, 2)} ${national.slice(2, 5)} ${national.slice(5)}`,
-  };
-}
-
 /* ---------------------------------------------------------------- proofs */
 
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** A proof of the flow: the website's `ProofState` + what the phone shows of it. */
+/** A proof of the flow: the website's `Proof` (useProofs) as the phone keeps it. */
 export interface Proof extends ProofState {
-  /** The file's name ("" for a proof restored from a draft: the account does not keep it). */
+  /** Local key (the evidence id changes when the kind is changed: the file is sent again). */
+  key: string;
+  /** The file's name ("" when a draft did not keep it: its kind names it). */
   name: string;
   mime: string;
-  /** The zones the automatic check proposed, or the ones masked (0..1 of the picture). */
-  boxes: Box[];
-  /** The picture: on the phone, or a short-lived link for a proof restored from a draft. */
+  status: "uploading" | "ready";
+  /** The upload's progress, 0..1. */
+  ratio: number;
+  /** The picture: the phone's own file, or a short-lived link for a proof restored from a draft. */
   uri: string | null;
+  /** `uri` is the phone's own file (sent again as it is when the kind changes). */
+  local: boolean;
   width?: number;
   height?: number;
-}
-
-/** A file on its way up: a thumbnail with its progress. */
-export interface Pending {
-  key: string;
-  uri: string;
-  name: string;
-  image: boolean;
-  ratio: number;
-}
-
-/** The kind the website gives a file it uploads from the claim window. */
-export function evidenceKindFor(mime: string): string {
-  return mime.startsWith("image/") ? "chat_screenshot" : "other";
-}
-
-/**
- * A draft's evidence back as proofs (`MyClaimDraftOut.evidence`). The picture and the masks come
- * right after (`evidenceViewUrl`, `withMasks`): until then the tile shows the file's icon.
- */
-export function proofFromEvidence(ev: { id: string; kind: string; mime: string }): Proof {
-  return {
-    id: ev.id,
-    kind: ev.kind,
-    image: ev.mime.startsWith("image/"),
-    toMask: false,
-    masked: false,
-    name: "",
-    mime: ev.mime,
-    boxes: [],
-    uri: null,
-  };
-}
-
-/** A restored proof whose picture can be shown (an image the account still lets me open). */
-export function needsPicture(ev: { mime: string; viewable?: boolean }): boolean {
-  return ev.mime.startsWith("image/") && ev.viewable !== false;
-}
-
-/** What `GET /evidence/{id}/mask-suggestions` says of a proof (the parts the phone uses). */
-export interface MaskState {
-  /** The zones I masked myself (`POST /evidence/{id}/reporter-masks`). */
+  /** Zones the automatic check proposes (faces, lines with a number). */
+  suggestions: SuggestedMask[];
+  /** The zones the reporter keeps hidden (saved on the evidence). */
   boxes: Box[];
-  /** The zones the automatic check proposes. */
-  suggestions: Box[];
-  processing_status: string;
+  processing: string;
 }
 
 const box = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
 
-/**
- * A proof with its masks as the account keeps them: masked when I masked zones on it (they are
- * shown filled), else the zones the automatic check proposes (to mask), else unchanged.
- */
-export function withMasks(proof: Proof, s: MaskState | null): Proof {
-  if (!s) return proof;
-  if (s.boxes.length > 0) {
-    return { ...proof, toMask: true, masked: true, boxes: s.boxes.map(box) };
-  }
-  if (s.suggestions.length > 0) {
-    return { ...proof, toMask: true, masked: false, boxes: s.suggestions.map(box) };
-  }
-  return proof;
+/** The file is still being read: the proposed zones may come a moment later. */
+export function stillReading(status: string): boolean {
+  return status === "pending" || status === "processing";
 }
 
-/** The file is still being read: ask for the proposed zones again a moment later. */
-export function masksPending(s: MaskState | null): boolean {
-  return (
-    s !== null &&
-    s.boxes.length === 0 &&
-    s.suggestions.length === 0 &&
-    (s.processing_status === "pending" || s.processing_status === "processing")
-  );
+/** What `GET /evidence/{id}/mask-suggestions` says of a proof, put on it (the website's watch). */
+export function withSuggestions(
+  proof: Proof,
+  s: { suggestions: SuggestedMask[]; boxes: Box[]; processing_status: string },
+): Proof {
+  return {
+    ...proof,
+    suggestions: s.suggestions,
+    boxes: s.boxes.map(box),
+    processing: s.processing_status,
+    toMask: s.suggestions.length > 0,
+  };
+}
+
+/** A draft's evidence back as proofs: their names and the masking already done (`reviewed`). */
+export function proofsFromDraft(
+  evidence: readonly { id: string; kind: string; mime: string; processing_status: string }[],
+  names: Record<string, string>,
+  reviewed: readonly string[],
+): Proof[] {
+  return evidence.map((ev) => ({
+    key: ev.id,
+    id: ev.id,
+    kind: ev.kind,
+    name: names[ev.id] ?? "",
+    mime: ev.mime,
+    image: ev.mime.startsWith("image/"),
+    toMask: false,
+    masked: reviewed.includes(ev.id),
+    status: "ready",
+    ratio: 1,
+    uri: null,
+    local: false,
+    suggestions: [],
+    boxes: [],
+    processing: ev.processing_status,
+  }));
+}
+
+/** A restored proof whose picture can be shown again (an image the account still lets me open). */
+export function needsPicture(ev: { mime: string; viewable?: boolean }): boolean {
+  return ev.mime.startsWith("image/") && ev.viewable !== false;
+}
+
+/** The line under a proof (the website's card): its upload, its masking, or its reading. */
+export type ProofStatus =
+  | { key: "sending" }
+  | { key: "maskedN"; n: number }
+  | { key: "toMaskN"; n: number }
+  | { key: "reading" }
+  | { key: "nothing" };
+
+export function proofStatus(p: Proof): ProofStatus | null {
+  if (!p.image) return null;
+  if (p.status === "uploading") return { key: "sending" };
+  if (p.masked) return { key: "maskedN", n: p.boxes.length };
+  if (p.suggestions.length > 0) return { key: "toMaskN", n: p.suggestions.length };
+  if (stillReading(p.processing)) return { key: "reading" };
+  return { key: "nothing" };
+}
+
+/** The kinds a proof's picker offers: every active kind, its own first when it is not one. */
+export function kindOptions(kinds: readonly string[], own: string): string[] {
+  return kinds.includes(own) ? [...kinds] : [own, ...kinds];
 }
 
 /* ---------------------------------------------------------------- dates */

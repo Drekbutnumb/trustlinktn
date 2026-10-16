@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, SectionList, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
@@ -18,23 +18,33 @@ import {
   Skeleton,
   Text,
 } from "@/components/ui";
-import { useCounters } from "@/lib/api";
+import { ApiError, useCounters } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { orderHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { ORDER_FACTS, ORDER_GROUPS, ORDER_TABS, type OrderTab } from "../data";
-import { cashOnTheWay, countIn, filterOrders, likeOf } from "../logic";
-import { listMine, received, type MyOrderRow } from "../orders/api";
-import { groupOf, owes, sentenceOf, type Group } from "../orders/rules";
+import { ORDER_FACTS, ORDER_TABS, ORDERS_SEARCH_DEBOUNCE_MS, type OrderTab } from "../data";
+import { appendOlder, likeOf, sectionsOf } from "../logic";
+import {
+  confirmMine,
+  listMine,
+  mySummary,
+  received,
+  type MyOrderRow,
+  type MySummary,
+} from "../orders/api";
+import { LIST_TABS, ORDERS_PAGE } from "../orders/data";
+import { owes, sentenceOf, type Group } from "../orders/rules";
 import { DayStub, RouteDots, SignedIn } from "./parts";
 
 /**
  * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7), on the phone: the
  * four facts, the tabs, a search, the orders grouped (à vous, en route, terminées) as parcel labels in
  * one column (one plain sentence, the route line, the day, the amount for the delivery person), a
- * "reçu" answer right on the label, pull to refresh.
+ * "reçu" answer or "Confirmer ma commande" right on the label, pull to refresh. The facts and the
+ * counts are the API's (`/me/orders/summary`), the tab and the search are asked of the API, the older
+ * orders come at the end of the list (`before=`).
  */
 export function OrdersScreen() {
   return (
@@ -44,44 +54,112 @@ export function OrdersScreen() {
   );
 }
 
+type List = { key: string; rows: MyOrderRow[]; more: boolean };
+
 function Orders() {
   const t = useTranslations("orders");
   const tActions = useTranslations("common.actions");
   const tMarket = useTranslations("market");
   const locale = useLocale();
   const theme = useTheme();
-  const [rows, setRows] = useState<MyOrderRow[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<OrderTab>("all");
+  const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
+  const [round, setRound] = useState(0);
+  const key = `${tab}|${q}|${round}`;
+  const [list, setList] = useState<List | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [summary, setSummary] = useState<MySummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const firstFocus = useRef(true);
 
-  const load = useCallback(async () => {
-    try {
-      setRows(await listMine());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-  // Back from one order (an answer given there): the list reads the states again.
+  // the search follows what is typed, after a short pause
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(typed.trim()), ORDERS_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  // the first page of the tab and the search (a new one starts again from the top)
+  useEffect(() => {
+    const c = new AbortController();
+    listMine({ tab: LIST_TABS[tab], q, limit: ORDERS_PAGE }, c.signal).then(
+      (rows) => {
+        setList({ key, rows, more: rows.length === ORDERS_PAGE });
+        setFailed(false);
+      },
+      () => {
+        // the rows already shown stay; with none, the screen says it failed
+        if (!c.signal.aborted) setFailed(true);
+      },
+    );
+    return () => c.abort();
+  }, [tab, q, key]);
+
+  useEffect(() => {
+    const c = new AbortController();
+    mySummary(c.signal).then(setSummary, () => undefined);
+    return () => c.abort();
+  }, [round]);
+
+  // Back from one order (an answer given there): the list and the facts read the states again.
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load]),
+      if (firstFocus.current) firstFocus.current = false;
+      else setRound((n) => n + 1);
+    }, []),
   );
 
-  const all = useMemo(() => rows ?? [], [rows]);
-  const filtered = useMemo(() => filterOrders(all, tab, q), [all, tab, q]);
-  const sections = ORDER_GROUPS.map((g) => ({
-    key: g,
-    data: filtered.filter((o) => groupOf(likeOf(o)) === g),
-  })).filter((s) => s.data.length > 0);
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      const [rows, s] = await Promise.all([
+        listMine({ tab: LIST_TABS[tab], q, limit: ORDERS_PAGE }),
+        mySummary(),
+      ]);
+      setList({ key, rows, more: rows.length === ORDERS_PAGE });
+      setSummary(s);
+      setFailed(false);
+    } catch {
+      // keeps the rows it has
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const loadMore = async () => {
+    const last = list?.rows[list.rows.length - 1];
+    if (!list || !list.more || !last || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await listMine({
+        tab: LIST_TABS[tab],
+        q,
+        before: last.created_at,
+        limit: ORDERS_PAGE,
+      });
+      setList((l) =>
+        l && l.key === list.key
+          ? { key: l.key, rows: appendOlder(l.rows, next), more: next.length === ORDERS_PAGE }
+          : l,
+      );
+    } catch {
+      // the button stays: one more tap tries again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const rows = list?.rows ?? null;
+  const sections = sectionsOf(rows ?? [], tab);
+  const count = (k: OrderTab): number | undefined =>
+    summary ? summary[LIST_TABS[k]] : undefined;
   const facts: Record<(typeof ORDER_FACTS)[number], string> = {
-    toYou: String(countIn(all, "toYou")),
-    onTheWay: String(countIn(all, "onTheWay")),
-    cash: `${formatDinars(cashOnTheWay(all), locale)} ${t("dt")}`,
-    done: String(countIn(all, "done")),
+    toYou: summary ? String(summary.to_do) : "—",
+    onTheWay: summary ? String(summary.on_the_way) : "—",
+    cash: summary ? `${formatDinars(summary.to_pay_on_delivery, locale)} ${t("dt")}` : "—",
+    done: summary ? String(summary.done) : "—",
   };
 
   const header = (
@@ -111,10 +189,11 @@ function Orders() {
                 {t(`facts.${k}.k`)}
               </Text>
               <Text
+                testID={`fact-${k}`}
                 face="display"
                 weight={700}
                 size={22}
-                tone={k === "toYou" && facts.toYou !== "0" ? "redText" : "text"}
+                tone={k === "toYou" && summary && summary.to_do > 0 ? "redText" : "text"}
               >
                 {facts[k]}
               </Text>
@@ -127,17 +206,15 @@ function Orders() {
       </Card>
       <Segmented
         testID="orders-tabs"
-        options={ORDER_TABS.map((k) => ({
-          id: k,
-          label: t(`tabs.${k}`),
-          count: rows ? (k === "all" ? all.length : countIn(all, k)) : undefined,
-        }))}
+        options={ORDER_TABS.map((k) => ({ id: k, label: t(`tabs.${k}`), count: count(k) }))}
         value={tab}
         onChange={setTab}
       />
       <Input
-        value={q}
-        onChangeText={setQ}
+        testID="orders-search"
+        value={typed}
+        onChangeText={setTyped}
+        maxLength={80}
         placeholder={t("searchPh")}
         accessibilityLabel={t("searchPh")}
         returnKeyType="search"
@@ -158,15 +235,12 @@ function Orders() {
         keyExtractor={(o) => o.id}
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load();
-              setRefreshing(false);
-            }}
+            onRefresh={() => void refresh()}
             tintColor={theme.colors.red}
             colors={[theme.colors.red]}
             progressBackgroundColor={theme.colors.panel2}
@@ -193,9 +267,26 @@ function Orders() {
           </View>
         )}
         renderItem={({ item, section }) => (
-          <OrderLabel o={item} group={section.key} onChanged={load} />
+          <OrderLabel o={item} group={section.key} onChanged={reload} />
         )}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        onEndReached={() => void loadMore()}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          list?.more && list.rows.length ? (
+            <View style={{ paddingTop: 16 }}>
+              <Button
+                testID="orders-more"
+                variant="outline"
+                block
+                label={t("more")}
+                loading={loadingMore}
+                disabled={loadingMore}
+                onPress={() => void loadMore()}
+              />
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           rows === null ? (
             failed ? (
@@ -207,7 +298,7 @@ function Orders() {
                     style={{ alignSelf: "center" }}
                     label={tActions("retry")}
                     variant="outline"
-                    onPress={() => void load()}
+                    onPress={reload}
                   />
                 }
               />
@@ -258,14 +349,16 @@ function OrderLabel({
 }: {
   o: MyOrderRow;
   group: Group;
-  onChanged: () => Promise<void>;
+  onChanged: () => void;
 }) {
   const t = useTranslations("orders");
+  const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const format = useFormatter();
   const theme = useTheme();
   const counters = useCounters();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const like = likeOf(o);
   const sentence = sentenceOf(like);
   const open = () => router.push(orderHref(o.id) as Href);
@@ -317,8 +410,26 @@ function OrderLabel({
     setBusy(true);
     await received(o.id).catch(() => undefined);
     counters.reload().catch(() => undefined);
-    await onChanged();
     setBusy(false);
+    onChanged();
+  };
+  // "Confirmer ma commande": an order a store typed for this number
+  const confirm = async () => {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await confirmMine(o.id);
+      counters.reload().catch(() => undefined);
+      onChanged();
+    } catch (e) {
+      setFailed(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("quick.failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   const count = o.lines_summary?.count ?? 1;
 
@@ -465,7 +576,21 @@ function OrderLabel({
           </View>
         </View>
 
-        {o.next_action === "answer_received" ? (
+        {o.next_action === "confirm" ? (
+          <>
+            <Text size={12.5} tone="muted">
+              {t("quick.confirmNote")}
+            </Text>
+            <Button
+              testID="quick-confirm"
+              label={t("quick.confirm")}
+              loading={busy}
+              disabled={busy}
+              onPress={() => void confirm()}
+              block
+            />
+          </>
+        ) : o.next_action === "answer_received" ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button
               testID="quick-received"
@@ -497,6 +622,11 @@ function OrderLabel({
             haptic={false}
           />
         )}
+        {failed ? (
+          <Text size={12.5} tone="redText" accessibilityRole="alert">
+            {failed}
+          </Text>
+        ) : null}
       </View>
     </Card>
   );

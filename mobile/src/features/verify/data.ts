@@ -3,58 +3,61 @@
  * as data (a sample, a step or a section is one more item) and the pure rules of the screen.
  * Words live in the website's `verify` namespace; here only codes, icons and values.
  *
- * The website's data.ts reads `@/lib/demo` and `@/lib/scan`, which the app does not sync yet: the
- * demo inputs are spelled here (the same values as frontend/src/lib/demo.ts) and the classifier is
- * the copy in `./detect`.
+ * The website's own lists (`./web/data`: samples, steps, the proof of purchase, claim statuses...)
+ * and its suggestion list (`./web/suggest`) are synced from frontend/src/features/verify
+ * (`shared.json`, `pnpm sync`); the classifier is the synced `@/lib/scan`. What follows adapts them to
+ * the phone, plus the few pure helpers the website keeps inside its components (`receiptKinds` of
+ * ReceiptWindow.tsx, `whatsappShareHref` of ShareCard.tsx, the counts, photo and watermark lines).
  */
-import type { IconName } from "@/components/ui";
-import type { StoreLookup } from "@/lib/api";
+import type { StoreLookup, PhoneLookup, SideFacts } from "@/lib/api";
 import { scanReportHref } from "@/lib/routes";
+import { detect, parseTunisianPhone, type DetectedPlatform } from "@/lib/scan";
 
-import { detect, parseTunisianPhone, type DetectedPlatform } from "./detect";
+import {
+  CLAIM_STATUSES,
+  PRIVATE_ROWS,
+  RECEIPT_CRITERIA,
+  RECEIPT_ERRORS,
+  RECEIPT_KINDS_FALLBACK,
+  SUMMARY_CODES,
+  type ReceiptCriterion,
+} from "./web/data";
 
-/** The demo seed's inputs (frontend/src/lib/demo.ts `DEMO_STORES` / `DEMO_NUMBERS`). */
-export const DEMO_STORES = {
-  corroborated: "tiktok.com/@bestdeals.tn.demo",
-  resolved: "instagram.com/chic.store.demo",
-} as const;
-export const DEMO_NUMBERS = { anyTunisian: "+216 22 123 456" } as const;
-
-/** "Essayer :" (store links are public, the number is any number nobody reported). */
-export const SAMPLES: readonly { key: "store" | "number" | "verified"; value: string }[] = [
-  { key: "store", value: DEMO_STORES.corroborated },
-  { key: "number", value: DEMO_NUMBERS.anyTunisian },
-  { key: "verified", value: DEMO_STORES.resolved },
-];
-
-/** How it works (drawing: 01 COLLER, 02 RASSEMBLER, 03 DÉCIDER). */
-export const HOW: readonly { key: "paste" | "gather" | "decide"; icon: IconName }[] = [
-  { key: "paste", icon: "search" },
-  { key: "gather", icon: "sparkles" },
-  { key: "decide", icon: "verify" },
-];
-
-/** What the scan gathers, in order (the steps light up one after the other). */
-export const SCAN_STEPS = {
-  store: ["identity", "reports", "answers", "photos", "orders"],
-  phone: ["identity", "reports", "private"],
-} as const;
+export {
+  CLAIM_STATUSES,
+  HOW,
+  MARKS,
+  PRIVATE_ROWS,
+  RECEIPT_COMMENT_MAX,
+  RECEIPT_CRITERIA,
+  RECEIPT_ERRORS,
+  RECEIPT_KINDS_FALLBACK,
+  SAMPLES,
+  SCAN_STEPS,
+  SUMMARY_CODES,
+  WATERMARK_REPEAT,
+  type ReceiptCriterion,
+} from "./web/data";
+export {
+  matchCarriers,
+  recentStores,
+  suggest,
+  type CarrierName,
+  type RecentStore,
+  type Suggestion,
+  type SuggestionGroup,
+  type Suggestions,
+} from "./web/suggest";
 
 /** One step of the scan lights up every this many ms (the website's interval). */
 export const SCAN_STEP_MS = 220;
 /** The scan shows its steps at least this long, so the reader sees what is gathered. */
 export const MIN_SCAN_MS = 900;
+/** The suggestion list closes this long after the box loses the focus (a tap on a line lands first). */
+export const SUGGEST_CLOSE_MS = 180;
+/** "Lien copié" stays on the copy button this long. */
+export const COPIED_MS = 1600;
 
-/** The facts a check summarises (`GET /me/checks` `summary` codes), each with its own words. */
-export const SUMMARY_CODES = [
-  "reviewed_claims",
-  "under_review",
-  "public_disputes",
-  "answered",
-  "settled",
-  "confirmed_orders",
-  "photos_elsewhere",
-] as const;
 export type SummaryCode = (typeof SUMMARY_CODES)[number];
 
 export function isSummaryCode(code: string): code is SummaryCode {
@@ -120,6 +123,41 @@ export function detectedPlatform(raw: string): DetectedPlatform | null {
   return found && found.kind !== "unknown" ? found.platform : null;
 }
 
+/* ---------------------------------------------------------------- the scan strip */
+
+/** The steps of the screen the strip reads (VerifyScreen's state, without the results' bodies). */
+export type StripStep =
+  | { step: "idle" | "words" | "signIn" | "error" }
+  | { step: "scanning"; kind: "store" | "phone"; target: string }
+  | { step: "store" | "unresolved"; input: string }
+  | { step: "phone"; display: string };
+
+/**
+ * The strip over a report (website: "SCAN" / "RAPPORT PRIVÉ" / "RAPPORT ACHETEUR", what was
+ * checked, "Nouveau scan"): `null` while nothing is scanned. A number's strip says "buyer report"
+ * for a verified store. Word keys: `verify.strip.<title>`.
+ */
+export function stripOf(
+  state: StripStep,
+  verifiedStore: boolean,
+): { title: "scan" | "private" | "buyer"; target: string } | null {
+  if (state.step === "idle" || state.step === "words") return null;
+  const phone =
+    state.step === "phone" ||
+    state.step === "signIn" ||
+    (state.step === "scanning" && state.kind === "phone");
+  const title = phone ? (verifiedStore ? "buyer" : "private") : "scan";
+  const target =
+    state.step === "store" || state.step === "unresolved"
+      ? state.input
+      : state.step === "scanning"
+        ? state.target
+        : state.step === "phone"
+          ? state.display
+          : "";
+  return { title, target };
+}
+
 /* ---------------------------------------------------------------- the report */
 
 /** The counts every part of a store's report reads (never one score). */
@@ -171,6 +209,66 @@ export function briefLines(result: StoreLookup): BriefLine[] {
   return lines;
 }
 
+/**
+ * The facts line of the share card (the website's `shareFacts`): what the report counts, never a
+ * person. Each is a word of `verify.report.shareFacts.<key>`.
+ */
+export type ShareFact =
+  | { key: "reviewed"; values: { n: number } }
+  | { key: "answers"; values: { answered: number; n: number } }
+  | { key: "photos"; values: { n: number } }
+  | { key: "orders"; values: { n: number } };
+
+export function shareFacts(result: StoreLookup): ShareFact[] {
+  const { reviewed, answered } = reportCounts(result);
+  const photos = result.photos?.also_on_other_stores ?? 0;
+  const orders = result.commerce?.orders_delivered_confirmed ?? 0;
+  const facts: ShareFact[] = [{ key: "reviewed", values: { n: reviewed } }];
+  if (reviewed > 0) facts.push({ key: "answers", values: { answered, n: reviewed } });
+  if (photos > 0) facts.push({ key: "photos", values: { n: photos } });
+  if (orders > 0) facts.push({ key: "orders", values: { n: orders } });
+  return facts;
+}
+
+/** A count map's non-zero entries, the biggest first (the website's `countsOf`). */
+export function countsOf(map: Record<string, number> | null | undefined): [string, number][] {
+  return Object.entries(map ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+}
+
+/** One "{n} × {label}" chip of the reports: by type, then by status, then by outcome. */
+export type CountChip = {
+  key: string;
+  group: "type" | "status" | "outcome";
+  code: string;
+  n: number;
+};
+
+export function countChips(
+  side: Pick<SideFacts, "by_type" | "by_status" | "by_outcome">,
+): CountChip[] {
+  const of = (group: CountChip["group"], map: Record<string, number> | null | undefined) =>
+    countsOf(map).map(([code, n]) => ({ key: `${group}-${code}`, group, code, n }));
+  return [
+    ...of("type", side.by_type),
+    ...of("status", side.by_status),
+    ...of("outcome", side.by_outcome),
+  ];
+}
+
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+/** A claim status the website words (`verify.statuses.<code>`); any other code is humanized. */
+export function isClaimStatus(code: string): code is ClaimStatus {
+  return (CLAIM_STATUSES as readonly string[]).includes(code);
+}
+
+/** `closed_by_moderation` -> `closed by moderation` (a code the words do not know yet). */
+export function humanize(code: string): string {
+  return code.replace(/_/g, " ");
+}
+
 /** A report row opens its public dispute only once published with a case number. */
 export function rowOpens(row: StoreLookup["reports"][number]): boolean {
   return row.state !== "under_review" && !!row.case_number;
@@ -179,6 +277,49 @@ export function rowOpens(row: StoreLookup["reports"][number]): boolean {
 /** The middle of the incident's month (`YYYY-MM`), so a time zone never moves it a month. */
 export function monthDate(month: string): Date {
   return new Date(`${month}-15T12:00:00Z`);
+}
+
+/** A bar's share, 0 to 1 (a count of nothing is an empty bar, never a division by zero). */
+export function ratio(part: number, whole: number): number {
+  if (!(whole > 0)) return 0;
+  return Math.min(1, Math.max(0, part / whole));
+}
+
+/**
+ * The photos block's summary (drawing: "4 photos sur 12 vues sur d'autres boutiques"): which line
+ * (`verify.report.photos.line.<line>`), its sub-line (`sub.<sub>`) and the note on the right
+ * (`note.<note>`).
+ */
+export function photoSummary(photos: NonNullable<StoreLookup["photos"]>): {
+  line: "elsewhere" | "originals" | "indexed" | "none";
+  sub: "elsewhere" | "originals" | "indexed";
+  note: "originals" | "index";
+  values: { n: number; of: number; originals: number };
+} {
+  const indexed = photos.photos_indexed;
+  const elsewhere = photos.also_on_other_stores;
+  const originals = photos.originals_registered;
+  const values = {
+    n: elsewhere > 0 ? elsewhere : indexed,
+    of: indexed,
+    originals,
+  };
+  const note = originals > 0 ? "originals" : "index";
+  if (elsewhere > 0) return { line: "elsewhere", sub: "elsewhere", note, values };
+  if (originals > 0) return { line: "originals", sub: "originals", note, values };
+  if (indexed > 0) return { line: "indexed", sub: "indexed", note, values };
+  return { line: "none", sub: "indexed", note, values };
+}
+
+/** The criteria the ratings have an average for, in the window's order. */
+export function ratedCriteria(
+  averages: Record<string, number> | null | undefined,
+): { code: ReceiptCriterion; value: number }[] {
+  if (!averages) return [];
+  return RECEIPT_CRITERIA.filter((c) => typeof averages[c] === "number").map((c) => ({
+    code: c,
+    value: averages[c],
+  }));
 }
 
 /**
@@ -194,10 +335,140 @@ export function shareLinkOf(
   return shareUrl || `${web}${scanReportHref(input)}`;
 }
 
+/** The share card's link line without its scheme ("t.tn/check/s/AB12 · faits seulement"). */
+export function linkMeta(link: string | null | undefined): string {
+  return (link ?? "").replace(/^https?:\/\//, "");
+}
+
+/** `https://wa.me/?text=…`: WhatsApp opens with the text ready to send to a contact the reader picks. */
+export function whatsappShareHref(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 /** A photo served by the API: relative paths are prefixed with the API's origin. */
 export function absoluteUrl(url: string | null | undefined, origin: string): string | null {
   if (!url) return null;
   return url.startsWith("/") ? `${origin}${url}` : url;
+}
+
+/* ---------------------------------------------------------------- a number's report */
+
+/** One reviewed claim of a private report (`BuyerReportItemOut` / `AgentReportItemOut`). */
+export interface PrivateItem {
+  month: string;
+  type: string;
+  status: string;
+  outcome: string | null;
+  replied: boolean;
+}
+
+export function buyerItems(report: NonNullable<PhoneLookup["buyer_report"]>): PrivateItem[] {
+  return report.items.map((i) => ({ ...i, replied: i.buyer_replied }));
+}
+
+export function agentItems(
+  report: NonNullable<PhoneLookup["delivery_agent_report"]>,
+): PrivateItem[] {
+  return report.items.map((i) => ({ ...i, replied: i.agent_replied }));
+}
+
+/** The rows a private report shows: six, then all of them after "Tout afficher (n)". */
+export function shownRows<T>(items: readonly T[], all: boolean): readonly T[] {
+  return all ? items : items.slice(0, PRIVATE_ROWS);
+}
+
+/** The watermark of a private report: the lookup's code and the reader's @nickname. */
+export function watermarkText(code: string, nickname: string | null | undefined): string {
+  return nickname ? `${code} · @${nickname.replace(/^@/, "")}` : code;
+}
+
+/** The watermark of a number's report: the buyer report's, else the agent report's, else none. */
+export function watermarkOf(result: PhoneLookup): string | null {
+  return result.buyer_report?.watermark ?? result.delivery_agent_report?.watermark ?? null;
+}
+
+/**
+ * The action under a number's report (the website's sticky bar): none on one's own number; a
+ * verified store reports the buyer (`?about=buyer`), anyone else files about the number. Words:
+ * `verify.phone.actions.<line>` / `.<label>`.
+ */
+export function phoneAction(
+  result: Pick<PhoneLookup, "is_self" | "buyer_report">,
+  verifiedStore: boolean,
+): { about: "buyer" | "number"; line: "lineStore" | "line"; label: "reportBuyer" | "file" } | null {
+  if (result.is_self) return null;
+  const asStore = result.buyer_report !== null || verifiedStore;
+  return asStore
+    ? { about: "buyer", line: "lineStore", label: "reportBuyer" }
+    : { about: "number", line: "line", label: "file" };
+}
+
+/** One's own number (`is_self`): what is on file on every side the API gives. */
+export function ownSides(
+  result: PhoneLookup,
+): { key: "asSeller" | "asBuyer" | "asDelivery"; side: SideFacts }[] {
+  const sides = [
+    { key: "asSeller" as const, side: result.claims_by_buyers },
+    { key: "asBuyer" as const, side: result.claims_by_sellers },
+    { key: "asDelivery" as const, side: result.claims_as_delivery },
+  ];
+  return sides.filter((s): s is { key: typeof s.key; side: SideFacts } => s.side !== null);
+}
+
+/* ---------------------------------------------------------------- "Ajouter une preuve d'achat" */
+
+/** The kinds a proof of purchase may be: the reference's list (the backend's setting), active ones only. */
+export function receiptKinds(
+  reference: { rating_proof_kinds?: string[]; evidence_kinds: { code: string }[] } | null,
+): string[] {
+  if (!reference) return [...RECEIPT_KINDS_FALLBACK];
+  const active = new Set(reference.evidence_kinds.map((k) => k.code));
+  const listed = reference.rating_proof_kinds ?? [...RECEIPT_KINDS_FALLBACK];
+  return listed.filter((code) => active.has(code));
+}
+
+export type ReceiptMarks = Record<ReceiptCriterion, number | null>;
+
+export const NO_MARKS: ReceiptMarks = {
+  matches_photos: null,
+  delivery_time: null,
+  communication: null,
+  packaging: null,
+};
+
+/** The proof can be sent: a file, a kind, and the four marks. */
+export function receiptReady(d: {
+  hasFile: boolean;
+  kind: string | null;
+  marks: ReceiptMarks;
+}): boolean {
+  return d.hasFile && !!d.kind && RECEIPT_CRITERIA.every((c) => d.marks[c] !== null);
+}
+
+/** The kind the window shows as chosen: the reader's, while still offered, else the first one. */
+export function chosenKind(kind: string | null, kinds: readonly string[]): string | null {
+  return kind && kinds.includes(kind) ? kind : (kinds[0] ?? null);
+}
+
+export type ReceiptError = (typeof RECEIPT_ERRORS)[number];
+
+/**
+ * Where the words of an error of `POST /ratings` come from: the window's own
+ * (`verify.receipt.errors.<code>`), the shared `errors.codes`, else the generic line.
+ */
+export function receiptErrorWord(
+  code: string,
+  sharedHas: (code: string) => boolean,
+): { from: "receipt"; code: ReceiptError } | { from: "codes"; code: string } | { from: "generic" } {
+  if ((RECEIPT_ERRORS as readonly string[]).includes(code))
+    return { from: "receipt", code: code as ReceiptError };
+  if (sharedHas(code)) return { from: "codes", code };
+  return { from: "generic" };
+}
+
+/** After these errors the uploaded file can't back a rating again: a retry uploads afresh. */
+export function dropsUpload(code: string): boolean {
+  return code === "receipt_reused" || code === "already_rated";
 }
 
 /* ---------------------------------------------------------------- "Signaler une erreur" */
@@ -210,7 +481,7 @@ export const TICKET_MIN_TEXT = 20;
 /** The proof buttons of a ticket and the evidence kind each file is filed under (the website's `PROOFS`). */
 export const TICKET_PROOFS: readonly {
   key: "shot" | "photo" | "file";
-  icon: IconName;
+  icon: "image" | "picture" | "clipboard";
   kind: string;
   camera: boolean;
 }[] = [

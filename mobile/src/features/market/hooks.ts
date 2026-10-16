@@ -1,7 +1,7 @@
 /**
- * What the Marché and the product screen share: the catalogue's names (`GET /reference/catalogue`)
- * and the governorates (`GET /reference/stores`), loaded once per session; the reader's governorate
- * ("Livré à", kept on the phone and on the account); the basket's count.
+ * What the Marché and the product screen share: the catalogue (`GET /reference/catalogue`) and the
+ * governorates and store types (`GET /reference/stores`), loaded once per session; the reader's
+ * governorate ("Livré à", kept on the phone and on the account); the basket's count.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -10,24 +10,33 @@ import { useLocale } from "@/lib/i18n";
 import { getItem, removeItem, setItem } from "@/lib/storage";
 
 import {
+  clearGovernorate,
   getBasket,
-  getMyGovernorate,
+  getGovernorate,
   getReference,
   getStoreReference,
   setGovernorate,
+  type CatalogueReference,
 } from "./api";
 import { GOV_KEY } from "./data";
 import { labelsOf, type Labels } from "./web/components/labels";
 
-export type Governorate = { code: string; name: { fr: string; ar: string; en: string } };
+type Names = { fr: string; ar: string; en: string };
+export type Governorate = { code: string; name: Names };
+export type StoreType = { code: string; name: Names };
 
 const catalogueResource = createResource(() => getReference());
 const storesResource = createResource(() => getStoreReference());
 
 export interface MarketReference {
   labels: Labels;
+  /** The catalogue itself (types, option axes, sheet fields, conditions) for the filters. */
+  reference: CatalogueReference | null;
   governorates: Governorate[];
+  storeTypes: StoreType[];
   govName: (code: string) => string;
+  /** A name of a lookup row in the reader's language (the code when it has none). */
+  nameOf: (n: Names | null | undefined, code: string) => string;
   /** The catalogue's categories, in the reference's order. */
   categories: { code: string }[];
   /** Fetch again (pull to refresh after a failed load). */
@@ -43,12 +52,14 @@ export function useMarketReference(): MarketReference {
     () => (stores.data?.governorates ?? []) as Governorate[],
     [stores.data],
   );
+  const storeTypes = useMemo(() => (stores.data?.store_types ?? []) as StoreType[], [stores.data]);
+  const nameOf = useCallback(
+    (n: Names | null | undefined, code: string) => (n ? (n[locale as keyof Names] ?? n.fr) : code),
+    [locale],
+  );
   const govName = useCallback(
-    (code: string) => {
-      const g = governorates.find((x) => x.code === code);
-      return g ? (g.name[locale as "fr" | "ar" | "en"] ?? g.name.fr) : code;
-    },
-    [governorates, locale],
+    (code: string) => nameOf(governorates.find((x) => x.code === code)?.name, code),
+    [governorates, nameOf],
   );
   const reloadCatalogue = catalogue.reload;
   const reloadStores = stores.reload;
@@ -58,29 +69,39 @@ export function useMarketReference(): MarketReference {
     reloadCatalogue().catch(() => undefined);
     reloadStores().catch(() => undefined);
   }, [failed, reloadCatalogue, reloadStores]);
-  return { labels, governorates, govName, categories: catalogue.data?.categories ?? [], reload };
+  return {
+    labels,
+    reference: catalogue.data ?? null,
+    governorates,
+    storeTypes,
+    govName,
+    nameOf,
+    categories: catalogue.data?.categories ?? [],
+    reload,
+  };
 }
 
 /**
  * "Livré à": the governorate chosen on this phone (the website keeps it in the browser), else the
- * one the account chose on another device; a new choice goes to both.
+ * one the account chose on another device (read once, only when the phone has none); a new choice
+ * goes to both, and the empty choice makes both forget it.
  */
 export function useGovernorate(signedIn: boolean) {
   const [gov, setGov] = useState<string>(() => getItem(GOV_KEY) ?? "");
 
   useEffect(() => {
-    if (gov || !signedIn) return;
+    if (!signedIn || getItem(GOV_KEY) !== null) return;
     const c = new AbortController();
-    getMyGovernorate(c.signal).then(
+    getGovernorate(c.signal).then(
       (code) => {
-        if (!code) return;
+        if (!code || getItem(GOV_KEY) !== null) return;
         setItem(GOV_KEY, code);
         setGov(code);
       },
       () => undefined,
     );
     return () => c.abort();
-  }, [gov, signedIn]);
+  }, [signedIn]);
 
   /** Read again what another screen chose (the product screen has its own "Livré à"). */
   const sync = useCallback(() => {
@@ -93,7 +114,8 @@ export function useGovernorate(signedIn: boolean) {
       setGov(code);
       if (code) setItem(GOV_KEY, code);
       else removeItem(GOV_KEY);
-      if (signedIn && code) await setGovernorate(code).catch(() => undefined);
+      if (!signedIn) return;
+      await (code ? setGovernorate(code) : clearGovernorate()).catch(() => undefined);
     },
     [signedIn],
   );

@@ -1,0 +1,17 @@
+{
+  "fr": {
+    "delivery": {
+      "back": "Retour"
+    }
+  },
+  "ar": {
+    "delivery": {
+      "back": "رجوع"
+    }
+  },
+  "en": {
+    "delivery": {
+      "back": "Back"
+    }
+  }
+}

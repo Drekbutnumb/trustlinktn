@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
 import {
-  activeFilters,
   agoOf,
   cleanPrice,
   initials,
@@ -119,11 +118,6 @@ describe("urls", () => {
 });
 
 describe("filters", () => {
-  it("counts what is on", () => {
-    expect(activeFilters({ condition: "", priceMax: " ", inStock: false })).toBe(0);
-    expect(activeFilters({ condition: "new", priceMax: "100", inStock: true })).toBe(3);
-  });
-
   it("keeps a price a phone keyboard may have spoiled", () => {
     expect(cleanPrice("89,5")).toBe("89.5");
     expect(cleanPrice("1 250 DT")).toBe("1250");

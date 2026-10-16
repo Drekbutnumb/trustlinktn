@@ -1,26 +1,39 @@
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, TextInput, View } from "react-native";
 
-import { Button, Screen, Text } from "@/components/ui";
+import { Button, Icon, Screen, Text, useToast } from "@/components/ui";
 import { TitleActions } from "@/features/shell";
 import {
   ApiError,
   lookupPhone,
   lookupStore,
   useMe,
+  useReference,
   type PhoneLookup,
   type StoreLookup,
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, RECEIPT_PARAM, addReceiptHref, deliveryCompanyHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { MIN_SCAN_MS, pastedText, targetOf } from "../data";
+import {
+  MIN_SCAN_MS,
+  matchCarriers,
+  pastedText,
+  phoneAction,
+  recentStores,
+  storeName,
+  stripOf,
+  targetOf,
+  type StripStep,
+} from "../data";
 import { Idle } from "./Idle";
 import { useMyChecks } from "./MyChecks";
 import { PhoneReport } from "./PhoneReport";
+import { ReceiptSheet } from "./ReceiptSheet";
 import { ScanSteps } from "./ScanSteps";
 import { SearchBox } from "./SearchBox";
 import { StoreReport } from "./StoreReport";
@@ -28,32 +41,52 @@ import { StoreReport } from "./StoreReport";
 export type VerifyState =
   | { step: "idle" }
   | { step: "words" }
-  | { step: "scanning"; kind: "store" | "phone" }
+  | { step: "scanning"; kind: "store" | "phone"; target: string }
   | { step: "store"; result: StoreLookup; input: string }
   | { step: "phone"; result: PhoneLookup }
   | { step: "unresolved"; input: string }
   | { step: "signIn" }
   | { step: "error"; code: string };
 
+/** What the strip reads of the state (a number's report gives only its display). */
+function stripStep(state: VerifyState): StripStep {
+  return state.step === "phone"
+    ? { step: "phone", display: state.result.display }
+    : state.step === "store"
+      ? { step: "store", input: state.input }
+      : state;
+}
+
 /**
  * "Vérifier" (docs/design/verify-desktop.dc.html; website frontend/src/features/verify): a store
  * link or a number in the big box, the scan in place, then the report as cards. A store's report is
- * public (its link may come in `q`, from home's box or a shared link, and may be shared); a
- * number's report is private, signed in, and never travels in a link: a number that arrives in `q`
- * is taken out of the route at once.
+ * public (its link may come in `q`, from home's box or a shared link, and may be shared; `receipt=1`
+ * opens "Ajouter une preuve d'achat" over it once signed in); a number's report is private, signed
+ * in, and never travels in a link: a number that arrives in `q` is taken out of the route at once.
+ * The report's actions sit in the footer; "Nouveau scan" empties the box and starts again.
  */
 export function VerifyScreen() {
   const t = useTranslations("verify");
+  const tApp = useTranslations("app.verify");
   const theme = useTheme();
-  const { isSignedIn } = useMe();
-  const params = useLocalSearchParams<{ q?: string | string[] }>();
+  const toast = useToast();
+  const { me, isSignedIn } = useMe();
+  const reference = useReference();
+  const params = useLocalSearchParams<{ q?: string | string[]; receipt?: string | string[] }>();
   const q = Array.isArray(params.q) ? params.q[0] : params.q;
+  const receiptParam = Array.isArray(params.receipt) ? params.receipt[0] : params.receipt;
   const [state, setState] = useState<VerifyState>({ step: "idle" });
   const [input, setInput] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  // `receipt=1`: the proof-of-purchase sheet opens over the report of `q` (once, that store only).
+  const [receiptFor, setReceiptFor] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
+  const box = useRef<TextInput>(null);
   const lastRun = useRef("");
   const seq = useRef(0);
   const { checks, reload: reloadChecks, forget } = useMyChecks(isSignedIn);
+  const recent = useMemo(() => recentStores(checks), [checks]);
+  const verifiedStore = me?.verified_store ?? false;
 
   const run = useCallback(async (raw: string) => {
     const target = targetOf(raw);
@@ -64,7 +97,12 @@ export function VerifyScreen() {
     }
     const id = ++seq.current;
     lastRun.current = raw;
-    setState({ step: "scanning", kind: target.kind });
+    setReceipt("auto");
+    setState({
+      step: "scanning",
+      kind: target.kind,
+      target: target.kind === "store" ? target.value : "",
+    });
     const wait = new Promise((r) => setTimeout(r, MIN_SCAN_MS));
     let next: VerifyState;
     try {
@@ -94,18 +132,20 @@ export function VerifyScreen() {
     }
   }, []);
 
-  // `q` (home's box, a shared link) runs on arrival, then leaves the route: a number never stays
-  // in it, and the same link sent again runs again.
+  // `q` (home's box, a shared link, "Ajoutez votre reçu") runs on arrival, then leaves the route:
+  // a number never stays in it, and the same link sent again runs again.
   useEffect(() => {
     if (!q) return;
+    const withReceipt = receiptParam === "1";
     const timer = setTimeout(() => {
       const shown = pastedText(q);
       setInput(shown);
+      setReceiptFor(withReceipt ? shown.trim() : null);
       void run(shown);
-      router.setParams({ q: undefined });
+      router.setParams({ q: undefined, [RECEIPT_PARAM]: undefined });
     }, 0);
     return () => clearTimeout(timer);
-  }, [q, run]);
+  }, [q, receiptParam, run]);
 
   // back to the start: the reader's checks may have changed with the last report
   useEffect(() => {
@@ -122,6 +162,17 @@ export function VerifyScreen() {
     if (!value.trim() && state.step !== "scanning") setState({ step: "idle" });
   };
 
+  /** "Nouveau scan": the box empty and focused, the screen as it was before any check. */
+  const newScan = () => {
+    seq.current += 1;
+    lastRun.current = "";
+    setState({ step: "idle" });
+    setInput("");
+    setReceiptFor(null);
+    setReceipt("auto");
+    setTimeout(() => box.current?.focus(), 0);
+  };
+
   const refresh = async () => {
     setRefreshing(true);
     try {
@@ -132,12 +183,80 @@ export function VerifyScreen() {
     }
   };
 
-  const fileClaim = () =>
+  /** The claim window, about `about` (through sign-in for a guest). */
+  const fileClaim = (about: string, next: string = ROUTES.check) =>
     router.push(
       (isSignedIn
-        ? { pathname: "/claim", params: { about: "store" } }
-        : { pathname: ROUTES.signIn, params: { next: ROUTES.check } }) as Href,
+        ? { pathname: "/claim", params: { about } }
+        : { pathname: ROUTES.signIn, params: { next } }) as Href,
     );
+
+  /** A delivery company's public page (`/delivery?company=<code>`). */
+  const openCompany = (code: string) => router.push(deliveryCompanyHref(code) as Href);
+
+  /** "Coller l'adresse de la page": the clipboard in the box, ready to check. */
+  const pastePage = async () => {
+    const text = await Clipboard.getStringAsync().catch(() => "");
+    seq.current += 1;
+    setState({ step: "idle" });
+    setInput(text ? text.trim() : "");
+    if (!text.trim()) toast.show(tApp("clipboardEmpty"));
+    setTimeout(() => box.current?.focus(), 0);
+  };
+
+  const companies =
+    state.step === "words" ? matchCarriers(input, reference.data?.carriers ?? []) : [];
+  const strip = stripOf(stripStep(state), verifiedStore);
+  const action = state.step === "phone" ? phoneAction(state.result, verifiedStore) : null;
+  const receiptOpen =
+    state.step === "store" &&
+    isSignedIn &&
+    (receipt === "open" ||
+      (receipt === "auto" && receiptFor !== null && receiptFor === state.input.trim()));
+
+  const footer =
+    state.step === "store" ? (
+      <View style={{ gap: 8 }}>
+        <Text size={12.5} tone="muted" numberOfLines={3}>
+          {t("report.actionsLine")}
+        </Text>
+        <Button
+          testID="verify-file"
+          label={t("report.file")}
+          block
+          size="lg"
+          onPress={() => fileClaim("store")}
+        />
+        <Button
+          testID="add-receipt"
+          label={t("report.addReceipt")}
+          icon="picture"
+          variant="outline"
+          block
+          onPress={() =>
+            isSignedIn
+              ? setReceipt("open")
+              : router.push({
+                  pathname: ROUTES.signIn,
+                  params: { next: addReceiptHref(state.input) },
+                } as Href)
+          }
+        />
+      </View>
+    ) : action ? (
+      <View style={{ gap: 8 }} testID="phone-actions">
+        <Text size={12.5} tone="muted" numberOfLines={2}>
+          {t(`phone.actions.${action.line}`)}
+        </Text>
+        <Button
+          testID="phone-file"
+          label={t(`phone.actions.${action.label}`)}
+          block
+          size="lg"
+          onPress={() => fileClaim(action.about)}
+        />
+      </View>
+    ) : undefined;
 
   return (
     <Screen
@@ -147,22 +266,7 @@ export function VerifyScreen() {
       titleEnd={<TitleActions id="check" />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}
-      footer={
-        state.step === "store" ? (
-          <View style={{ gap: 8 }}>
-            <Text size={12.5} tone="muted" numberOfLines={2}>
-              {t("report.actionsLine")}
-            </Text>
-            <Button
-              testID="verify-file"
-              label={t("report.file")}
-              block
-              size="lg"
-              onPress={fileClaim}
-            />
-          </View>
-        ) : undefined
-      }
+      footer={footer}
     >
       <Text size={14} tone="muted" style={{ marginTop: -8 }}>
         {t("lead")}
@@ -174,18 +278,83 @@ export function VerifyScreen() {
           setInput(text);
           void run(text);
         }}
+        onPickStore={(url) => {
+          setInput(url);
+          void run(url);
+        }}
+        onCompany={openCompany}
+        recent={recent}
         busy={state.step === "scanning"}
+        inputRef={box}
       />
+      {strip ? (
+        <View
+          testID="scan-strip"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingVertical: 6,
+            paddingStart: 14,
+            paddingEnd: 6,
+            borderWidth: 1,
+            borderColor: theme.colors.line,
+            borderRadius: theme.radii.lg,
+            backgroundColor: theme.colors.panel,
+          }}
+        >
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text caps tone="faint" weight={600}>
+              {t(`strip.${strip.title}`)}
+            </Text>
+            {strip.target ? (
+              <Text face="mono" size={13.5} weight={600} numberOfLines={1}>
+                {strip.target}
+              </Text>
+            ) : null}
+          </View>
+          <Button
+            testID="verify-new-scan"
+            label={t("strip.new")}
+            icon="refresh"
+            variant="outline"
+            size="md"
+            onPress={newScan}
+          />
+        </View>
+      ) : null}
       {state.step === "scanning" ? <ScanSteps kind={state.kind} /> : null}
       {state.step === "words" ? (
-        <Text size={14} tone="muted" testID="verify-words">
-          {t("words")}
-        </Text>
+        companies.length > 0 ? (
+          <View style={{ gap: 6 }} testID="verify-company">
+            {companies.map((c) => (
+              <View key={c.code} style={{ gap: 2 }}>
+                <Text size={14} tone="textSoft">
+                  {t("company.line", { name: c.name })}
+                </Text>
+                <Button
+                  label={`${t("company.open")} ›`}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => openCompany(c.code)}
+                  style={{ paddingHorizontal: 0 }}
+                />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text size={14} tone="muted" testID="verify-words">
+            {t("words")}
+          </Text>
+        )
       ) : null}
       {state.step === "unresolved" ? (
         <View
           testID="verify-unresolved"
+          accessibilityRole="alert"
           style={{
+            flexDirection: "row",
+            gap: 12,
             borderWidth: 1,
             borderStyle: "dashed",
             borderColor: theme.colors.line,
@@ -194,9 +363,33 @@ export function VerifyScreen() {
             paddingVertical: 12,
           }}
         >
-          <Text size={14} tone="muted" lineHeight={21}>
-            {t("unresolved")}
-          </Text>
+          <Icon name="link" size={16} tone="muted" strokeWidth={2.2} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text weight={700} size={15}>
+              {t("unresolvedTitle")}
+            </Text>
+            <Text size={13.5} tone="muted" lineHeight={20}>
+              {t("unresolved")}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+              <Button
+                testID="verify-paste-page"
+                label={t("pastePage")}
+                icon="clipboard"
+                variant="outline"
+                size="md"
+                onPress={() => void pastePage()}
+              />
+              <Button
+                testID="verify-send-shot"
+                label={t("sendShot")}
+                icon="picture"
+                variant="subtle"
+                size="md"
+                onPress={() => fileClaim("store", `${ROUTES.newClaim}?about=store`)}
+              />
+            </View>
+          </View>
         </View>
       ) : null}
       {state.step === "error" ? (
@@ -217,6 +410,22 @@ export function VerifyScreen() {
             void run(link);
           }}
           onForget={(id) => void forget(id)}
+        />
+      ) : null}
+      {receiptOpen && state.step === "store" ? (
+        <ReceiptSheet
+          open
+          onClose={() => {
+            setReceipt("closed");
+            setReceiptFor(null);
+          }}
+          input={state.input}
+          storeName={storeName(state.result)}
+          known={!!state.result.store?.profile_id}
+          onFileInstead={() => {
+            setReceipt("closed");
+            fileClaim("store");
+          }}
         />
       ) : null}
     </Screen>

@@ -30,6 +30,7 @@ import type {
   SetupStep,
   StoreReference,
 } from "../web/components/steps/types";
+import { LATER_LINKS } from "../web/components/steps/data";
 import { OPEN_LINKS } from "../web/data";
 
 const L = (fr: string, ar = fr, en = fr) => ({ fr, ar, en });
@@ -313,11 +314,19 @@ describe("the set-up card's errors", () => {
   });
 });
 
-describe("'Publier un premier post'", () => {
-  it("opens the Communautés tab, not the website's /dashboard/posts that no screen has", () => {
-    expect(FIRST_POST_HREF).toBe(ROUTES.communities);
-    expect(FIRST_POST_HREF).toBe("/communities");
-    expect(OPEN_LINKS.firstPost).not.toBe(FIRST_POST_HREF);
+describe("'Publier ma première annonce'", () => {
+  it("opens the Communautés tab writing as the store, the phone's form of the website's feed", () => {
+    expect(OPEN_LINKS.firstPost).toBe("/home?feed=community&compose=store");
+    expect(FIRST_POST_HREF).toBe(`${ROUTES.communities}?compose=store`);
+    expect(FIRST_POST_HREF).toBe("/communities?compose=store");
+  });
+});
+
+describe("the set-up's later links", () => {
+  it("'Réponses toutes prêtes' opens the ready replies of Ma boutique › Réglages", () => {
+    expect(LATER_LINKS.find((l) => l.id === "replies")?.href).toBe(
+      "/dashboard/settings?sub=replies",
+    );
   });
 });
 

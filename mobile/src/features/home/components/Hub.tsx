@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 
 import { Icon, OutlineChip, tap, Text, type IconName } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
-import { ROUTES, scanReportHref } from "@/lib/routes";
+import { postHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
@@ -413,7 +413,22 @@ function Results({
         </Pressable>
       ))}
       {results.communities.map((c) => (
-        <View key={`c-${c.id}`} style={row}>
+        <Pressable
+          key={`c-${c.id}`}
+          testID="hub-community"
+          accessibilityRole="link"
+          // the Communautés tab on that community (the website's `?feed=community&community=`)
+          onPress={() =>
+            router.push(`${ROUTES.communities}?community=${encodeURIComponent(c.slug)}` as Href)
+          }
+          style={({ pressed }) => [
+            row,
+            {
+              borderRadius: theme.radii.md,
+              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+            },
+          ]}
+        >
           <Icon name="users" size={15} tone="muted" strokeWidth={2.2} />
           <Text weight={700} size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
             {c.name}
@@ -421,17 +436,30 @@ function Results({
           <Text size={12.5} tone="muted">
             {t("community")}
           </Text>
-        </View>
+        </Pressable>
       ))}
       {results.posts.map((p) => (
-        <View key={`p-${p.id}`} style={{ paddingHorizontal: 6, paddingVertical: 6 }}>
+        <Pressable
+          key={`p-${p.id}`}
+          testID="hub-post"
+          accessibilityRole="link"
+          onPress={() => router.push(postHref(p.id) as Href)}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            justifyContent: "center",
+            paddingHorizontal: 6,
+            paddingVertical: 6,
+            borderRadius: theme.radii.md,
+            backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+          })}
+        >
           <Text weight={700} size={14}>
             {p.title}
           </Text>
           <Text size={12.5} tone="muted">
             {p.community}
           </Text>
-        </View>
+        </Pressable>
       ))}
       <Text size={12} tone="faint">
         {t("note")}

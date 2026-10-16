@@ -1,6 +1,7 @@
 [
   "../dashboard/api.ts",
   "../dashboard/data.ts",
+  "../dashboard/tools.ts",
   "../shell/dashboard/data.ts",
   "../setup/api.ts",
   "../setup/data.ts",

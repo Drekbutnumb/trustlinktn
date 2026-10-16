@@ -1,27 +1,31 @@
 import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import {
   Button,
+  Divider,
   EmptyState,
   Header,
   Icon,
   IconButton,
+  ListRow,
   Screen,
   Segmented,
+  Sheet,
   Skeleton,
   Text,
   useToast,
   type IconName,
 } from "@/components/ui";
+import { TicketSheet, type TicketPreset } from "@/features/settings";
 import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
-import { orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { orderHref, ROUTES, settingsHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
@@ -35,16 +39,18 @@ import {
   viewOf,
 } from "../phone";
 import {
+  hideAccount,
   myProfile,
   myRecord,
   publicProfile,
   recordViews,
+  unhideAccount,
   type MyProfile,
   type PublicProfile,
   type Record_,
   type RecordView,
 } from "../web/api";
-import { EYES, TABS, type Eye, type Tab, type Tint } from "../web/data";
+import { EYES, TABS, type AnyTab, type Eye, type Tint } from "../web/data";
 import { showsRecord, tintOf } from "../web/rules";
 import { EditSheet } from "./EditSheet";
 import { OwnerSide, StoreOrderSide } from "./ProfileSide";
@@ -77,9 +83,10 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
   const [mine, setMine] = useState<MyProfile | null>(null);
   const [record, setRecord] = useState<Record_ | null>(null);
   const [views, setViews] = useState<RecordView[]>([]);
+  const [viewsCursor, setViewsCursor] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [eye, setEye] = useState<Eye>("me");
-  const [tab, setTab] = useState<Tab>(TABS[0]);
+  const [tab, setTab] = useState<AnyTab>(TABS[0]);
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -114,7 +121,11 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
         () => undefined,
       ),
       recordViews(signal).then(
-        (v) => !signal?.aborted && setViews(v.items),
+        (v) => {
+          if (signal?.aborted) return;
+          setViews(v.items);
+          setViewsCursor(v.next_cursor ?? null);
+        },
         () => undefined,
       ),
     ]);
@@ -134,6 +145,18 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
     void loadMine(c.signal);
     return () => c.abort();
   }, [isMe, loadMine]);
+
+  // "Qui a regardé" goes on, a page at a time (the whole list is hers)
+  const moreViews = async () => {
+    if (!viewsCursor) return;
+    try {
+      const v = await recordViews(undefined, viewsCursor);
+      setViews((old) => [...old, ...v.items.filter((x) => !old.some((o) => o.id === x.id))]);
+      setViewsCursor(v.next_cursor ?? null);
+    } catch {
+      // the link stays: one more tap tries again
+    }
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -177,6 +200,9 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
       onSaved={setMine}
       record={rec}
       views={views}
+      viewsMore={!!viewsCursor}
+      onMoreViews={moreViews}
+      signedIn={signedIn}
       storeOrder={pub.order ?? null}
       watermark={pub.watermark ?? null}
       tab={tab}
@@ -197,6 +223,9 @@ function Profile({
   onSaved,
   record,
   views,
+  viewsMore,
+  onMoreViews,
+  signedIn,
   storeOrder,
   watermark,
   tab,
@@ -213,10 +242,13 @@ function Profile({
   onSaved: (m: MyProfile) => void;
   record: Record_ | null;
   views: RecordView[];
+  viewsMore: boolean;
+  onMoreViews: () => Promise<void>;
+  signedIn: boolean;
   storeOrder: StoreOrder | null;
   watermark: string | null;
-  tab: Tab;
-  onTab: (t: Tab) => void;
+  tab: AnyTab;
+  onTab: (t: AnyTab) => void;
   reloadKey: number;
   refreshing: boolean;
   onRefresh: () => void;
@@ -229,6 +261,22 @@ function Profile({
   const toast = useToast();
   const [edit, setEdit] = useState(false);
   const [editKey, setEditKey] = useState(0);
+  const tMenu = useTranslations("profile.menu");
+  const [menu, setMenu] = useState(false);
+  const [report, setReport] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (later.current) clearTimeout(later.current);
+    },
+    [],
+  );
+  /** Open a sheet once the one closing has slid away (two sheets never stack). */
+  const afterSheet = (fn: () => void) => {
+    if (later.current) clearTimeout(later.current);
+    later.current = setTimeout(fn, theme.reducedMotion ? 0 : theme.durations.slow);
+  };
   const source = isMe && mine ? mine : p;
   const tint = tintOf((source as { tint_code?: string | null }).tint_code);
   const stx = tintTextToken(tint, theme.mode);
@@ -243,6 +291,26 @@ function Profile({
   const counts = p.counts as { posts?: number; reviews?: number; communities?: number };
   const inOrder = !!shownRecord && !isMe && !!storeOrder;
   const bio = (source as { bio?: string | null }).bio;
+
+  // "Ne plus voir ses publications": it changes only what you read (Paramètres › Confidentialité)
+  const hide = async () => {
+    setMenu(false);
+    try {
+      await hideAccount(p.nickname);
+      setHidden(true);
+      toast.show(tMenu("hidden", { nick }), "success");
+    } catch {
+      toast.show(tMenu("hideFailed"), "error");
+    }
+  };
+  const undoHide = async () => {
+    try {
+      await unhideAccount(p.nickname);
+      setHidden(false);
+    } catch {
+      toast.show(tMenu("hideFailed"), "error");
+    }
+  };
 
   const share = async () => {
     const url = profileLink(webOrigin(), p.nickname);
@@ -300,7 +368,12 @@ function Profile({
       footer={footer}
       testID="profile"
     >
-      <TopBar title={nick} onShare={() => void share()} />
+      <TopBar
+        title={nick}
+        onShare={() => void share()}
+        onMore={!isMe && signedIn ? () => setMenu(true) : undefined}
+      />
+      {hidden ? <HiddenNote nick={nick} onUndo={() => void undoHide()} /> : null}
 
       {isMe ? (
         <View accessibilityLabel={t("eyesAria")}>
@@ -437,7 +510,17 @@ function Profile({
       )}
 
       {inOrder && storeOrder ? <StoreOrderSide reference={storeOrder.reference} /> : null}
-      {isMe ? <OwnerSide eye={eye} mine={mine} onSaved={onSaved} views={views} stx={stx} /> : null}
+      {isMe ? (
+        <OwnerSide
+          eye={eye}
+          mine={mine}
+          onSaved={onSaved}
+          views={views}
+          viewsMore={viewsMore}
+          onMoreViews={onMoreViews}
+          stx={stx}
+        />
+      ) : null}
 
       <ProfileTabs
         nickname={p.nickname}
@@ -446,6 +529,8 @@ function Profile({
         onTab={onTab}
         tint={tint}
         reloadKey={reloadKey}
+        isMe={isMe}
+        eye={eye}
       />
 
       {isMe ? (
@@ -455,15 +540,84 @@ function Profile({
           onClose={() => setEdit(false)}
           mine={mine}
           onSaved={onSaved}
+          nickname={p.nickname}
         />
+      ) : null}
+
+      {!isMe && signedIn ? (
+        <>
+          {/* another member's "⋯" (drawing profile-desktop, public view), as a sheet */}
+          <Sheet
+            open={menu}
+            onClose={() => setMenu(false)}
+            title={nick}
+            testID="profile-menu-sheet"
+          >
+            <View
+              style={{
+                borderRadius: theme.radii.lg,
+                borderWidth: 1,
+                borderColor: theme.colors.line,
+                overflow: "hidden",
+              }}
+            >
+              <ListRow
+                testID="profile-report"
+                icon="flag"
+                title={tMenu("report")}
+                onPress={() => {
+                  setMenu(false);
+                  afterSheet(() => setReport(true));
+                }}
+              />
+              <Divider inset={44} />
+              {hidden ? (
+                <ListRow icon="check" title={tMenu("hiddenShort")} chevron={false} />
+              ) : (
+                <ListRow
+                  testID="profile-hide"
+                  icon="eyeOff"
+                  title={tMenu("hide")}
+                  onPress={() => void hide()}
+                  chevron={false}
+                />
+              )}
+              <Divider inset={44} />
+              <ListRow
+                icon="sliders"
+                title={tMenu("privacy")}
+                onPress={() => {
+                  setMenu(false);
+                  router.push(settingsHref("privacy") as Href);
+                }}
+              />
+            </View>
+          </Sheet>
+          {/* a ticket: a member, named by her profile's link; she never learns who wrote */}
+          <TicketSheet
+            open={report}
+            onClose={() => setReport(false)}
+            preset={memberTicket(p.nickname, nick)}
+          />
+        </>
       ) : null}
     </Screen>
   );
 }
 
 /** The screen's own bar: back, the nickname, share. */
-function TopBar({ title, onShare }: { title: string; onShare?: () => void }) {
+function TopBar({
+  title,
+  onShare,
+  onMore,
+}: {
+  title: string;
+  onShare?: () => void;
+  /** Another member's "⋯" (signed in only). */
+  onMore?: () => void;
+}) {
   const t = useTranslations("profile");
+  const tMenu = useTranslations("profile.menu");
   return (
     <Header
       back
@@ -472,19 +626,89 @@ function TopBar({ title, onShare }: { title: string; onShare?: () => void }) {
       title={title}
       titleSize={19}
       end={
-        onShare ? (
-          <IconButton
-            icon="share"
-            variant="outline"
-            iconSize={17}
-            label={t("share")}
-            onPress={onShare}
-            testID="profile-share"
-          />
+        onShare || onMore ? (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {onShare ? (
+              <IconButton
+                icon="share"
+                variant="outline"
+                iconSize={17}
+                label={t("share")}
+                onPress={onShare}
+                testID="profile-share"
+              />
+            ) : null}
+            {onMore ? (
+              <IconButton
+                icon="more"
+                variant="outline"
+                iconSize={17}
+                label={tMenu("more")}
+                onPress={onMore}
+                testID="profile-menu"
+              />
+            ) : null}
+          </View>
         ) : null
       }
     />
   );
+}
+
+/**
+ * After "Ne plus voir ses publications": what changed, where to see her again, and "Annuler" (the
+ * website's undo toast, kept on the screen: a phone's toast goes too fast to undo).
+ */
+function HiddenNote({ nick, onUndo }: { nick: string; onUndo: () => void }) {
+  const t = useTranslations("profile.menu");
+  const theme = useTheme();
+  return (
+    <View
+      testID="profile-hidden"
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        padding: 12,
+        borderRadius: theme.radii.lg,
+        borderWidth: 1,
+        borderColor: theme.colors.lineHi,
+        backgroundColor: theme.colors.panel,
+      }}
+    >
+      <Icon name="eyeOff" size={15} tone="muted" />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text size={13} weight={700}>
+          {t("hidden", { nick })}
+        </Text>
+        <Text size={12} tone="muted" lineHeight={17}>
+          {t("hiddenSub")}
+        </Text>
+      </View>
+      <Button
+        testID="profile-unhide"
+        label={t("undo")}
+        size="sm"
+        variant="outline"
+        onPress={onUndo}
+      />
+    </View>
+  );
+}
+
+/**
+ * "Signaler ce profil": a ticket about a member (subject buyer, type user), named by her
+ * profile's link as on the website (the public profile has no user id).
+ */
+function memberTicket(nickname: string, nick: string): TicketPreset {
+  // `targetUrl` is the website's preset; the phone's ticket window takes it once it knows it
+  return {
+    subject: "buyer",
+    targetType: "user",
+    targetLabel: nick,
+    targetUrl: profileLink(webOrigin(), nickname),
+  } as TicketPreset;
 }
 
 /** The band in her colour (light to deep), a soft light on top, and whose eyes read the page. */

@@ -256,6 +256,9 @@ export function formOf(p: Product): ProductPatch {
     warranty_by: p.warranty_by as ProductPatch["warranty_by"],
     parcel_size_code: p.parcel_size_code,
     facts: p.facts,
+    free_option: p.free_option ?? null,
+    extra_lines: p.extra_lines,
+    size_guide: p.size_guide ?? null,
     hashtags: p.hashtags,
     excluded_governorates: p.excluded_governorates,
     preparation_code: p.preparation_code,
@@ -263,6 +266,93 @@ export function formOf(p: Product): ProductPatch {
     exchange: p.exchange,
     own_delivery: p.own_delivery,
     shop_pickup: p.shop_pickup,
+  };
+}
+
+/* ---------------------------------------------------------------- Produits: holes 2026-10-16 */
+
+/**
+ * "Créer ce produit" (Marché › La demande): the product window on a new draft with the search's
+ * words (`?product=new&name=&tags=`, the website's link; the words come from `prefillOf`).
+ */
+export function newProductHref(fill: { name: string; hashtags: readonly string[] }): string {
+  return (
+    `${dashboardHref("products")}?product=new&name=${encodeURIComponent(fill.name)}` +
+    `&tags=${encodeURIComponent(fill.hashtags.join(","))}`
+  );
+}
+
+/** What a new product starts with when the address carries `name` / `tags` (else nothing). */
+export function prefillFromParams(
+  editing: string | null,
+  name: string | null | undefined,
+  tags: string | null | undefined,
+): { name?: string; hashtags?: string[] } | undefined {
+  if (editing !== "new" || !(name || tags)) return undefined;
+  return {
+    name: name || undefined,
+    hashtags: (tags ?? "").split(",").filter(Boolean),
+  };
+}
+
+/** The fields a prefilled new product is saved with at once (only the words given). */
+export function givenFields(
+  id: string,
+  prefill: { name?: string; hashtags?: string[] } | undefined,
+): ProductPatch {
+  if (id !== "new" || !prefill) return {};
+  return {
+    ...(prefill.name ? { name: prefill.name } : {}),
+    ...(prefill.hashtags?.length ? { hashtags: prefill.hashtags } : {}),
+  };
+}
+
+/** The products whose switch "en vente" can flip (pause / resume over the existing routes). */
+export const SWITCHABLE: readonly string[] = ["published", "paused"];
+
+/** The ids ticked for the bulk bar, with one added or taken out. */
+export function toggled(selected: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(selected);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+/** The bulk bar's report: how many changed, how many could not (each part only when not 0). */
+export function bulkReport(done: number, all: number): { done: number; failed: number } {
+  return { done, failed: Math.max(0, all - done) };
+}
+
+/* ---------------------------------------------------------------- Aujourd'hui: holes 2026-10-16 */
+
+/** The queue without the tasks whose action waits for its "Annuler" time (shown done already). */
+export function visibleGroups<G extends { tasks: readonly { key: string }[] }>(
+  groups: readonly G[],
+  waiting: ReadonlySet<string>,
+): G[] {
+  return groups
+    .map((g) => ({ ...g, tasks: g.tasks.filter((x) => !waiting.has(x.key)) }))
+    .filter((g) => g.tasks.length);
+}
+
+/**
+ * "Ce que le public voit": the public disputes (all, resolved with the buyer, still open) and how
+ * many wait for the store's answer, as the store's page says them (never a score).
+ */
+export function publicSide(rep: {
+  public?: { facts?: unknown } | null;
+  disputes?: readonly { answered?: boolean | null }[] | null;
+}): { all: number; resolved: number; open: number; toAnswer: number } {
+  const d = (
+    (rep.public?.facts ?? {}) as {
+      disputes?: { public: number; answered: number; resolved: number };
+    }
+  ).disputes ?? { public: 0, answered: 0, resolved: 0 };
+  return {
+    all: d.public,
+    resolved: d.resolved,
+    open: Math.max(0, d.public - d.resolved),
+    toAnswer: (rep.disputes ?? []).filter((x) => !x.answered).length,
   };
 }
 

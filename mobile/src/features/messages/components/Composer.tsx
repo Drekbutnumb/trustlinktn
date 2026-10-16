@@ -7,7 +7,7 @@
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import {
   Button,
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 import { ApiError, pickFiles, type PickedAsset } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
-import { ROUTES } from "@/lib/routes";
+import { dashboardHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
@@ -32,8 +32,8 @@ import {
   type ConversationStream,
   type StreamItem,
 } from "../api";
-import { CHECK_DEBOUNCE_MS, PHOTO_SOURCES } from "../data";
-import { canSendDraft, composerHeight, guardsOf, linesOf } from "../logic";
+import { CHECK_DEBOUNCE_MS, PHOTO_SOURCES, READY_MAX_HEIGHT } from "../data";
+import { canSendDraft, composerHeight, disputeFrom, guardsOf, linesOf } from "../logic";
 import { MAX_CHARS } from "../web/data";
 import { fillReply } from "../web/rules";
 
@@ -113,7 +113,8 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
         })
       : null,
   };
-  const ready = store ? (conv.ready_replies ?? []).slice(0, 3) : [];
+  // every ready reply of the store (they scroll past about two rows), and "Gérer" to change them
+  const ready = store ? (conv.ready_replies ?? []) : [];
 
   return (
     <View
@@ -129,7 +130,19 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
       testID="composer"
     >
       {ready.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 }}>
+        <ScrollView
+          testID="ready-replies"
+          style={{ maxHeight: READY_MAX_HEIGHT }}
+          contentContainerStyle={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 7,
+            paddingVertical: 2,
+          }}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+        >
           <Text caps size={10.5} tone="muted">
             {t("composer.ready")}
           </Text>
@@ -156,7 +169,18 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
               <Text size={12.5}>{r.title}</Text>
             </Pressable>
           ))}
-        </View>
+          <Pressable
+            testID="ready-replies-manage"
+            accessibilityRole="link"
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            onPress={() => router.push(`${dashboardHref("settings")}?sub=replies` as Href)}
+            style={{ height: 32, justifyContent: "center", paddingHorizontal: 4 }}
+          >
+            <Text size={12} weight={700} style={{ textDecorationLine: "underline" }}>
+              {t("composer.manage")}
+            </Text>
+          </Pressable>
+        </ScrollView>
       ) : null}
       {guards.map((g) => (
         <View
@@ -365,11 +389,7 @@ export function Closed({ conv }: { conv: Conv }) {
           variant="outline"
           size="sm"
           icon="claims"
-          onPress={() =>
-            router.push(
-              `${ROUTES.newClaim}?about=${conv.side === "store" ? "buyer" : "store"}` as Href,
-            )
-          }
+          onPress={() => router.push(disputeFrom(conv) as Href)}
         />
       </View>
     </View>

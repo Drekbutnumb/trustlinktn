@@ -8,7 +8,8 @@ import { apiOrigin } from "@/lib/config";
 import { dashboardHref, disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
-import type { TodoItem } from "./web/api";
+import type { Deadlines, StoreNews, TodoItem } from "./web/api";
+import { HOME_TOUR, WELCOME_STEPS } from "./web/litiges-data";
 import { groupByDay, type DayKey } from "./web/rules";
 import type { CardStatus, FeedCard, PublicState } from "./web/types";
 
@@ -119,18 +120,123 @@ export const MINE_TILES = [
   ["drafts", "drafts"],
 ] as const;
 
-/** The dot before what moved at a followed store (the dispute's edge colours). */
-export const NEWS_TONE: Record<
-  "dispute_new" | "dispute_answered" | "dispute_resolved" | "dispute_decided",
-  Tone
-> = {
+/** The dot before what moved at a followed store (the website's `NEWS_DOT`, as theme tokens). */
+export const NEWS_TONE: Record<StoreNews["items"][number]["kind"], Tone> = {
   dispute_new: "amber",
   dispute_answered: "blue",
   dispute_resolved: "green",
   dispute_decided: "blue",
+  product_new: "stepReview",
+  product_price: "stepReview",
+  product_back: "stepReview",
+  order_milestone: "stepReview",
 };
 
 /** A bar's height in the week's chart (the website's 38 px scale, never below 2). */
 export function barHeight(value: number, top: number, full = 38): number {
   return Math.max(2, Math.round((value / Math.max(1, top)) * full));
+}
+
+/* ---------------------------------------------------------------- VOS ÉCHÉANCES */
+
+export type DeadlineItem = Deadlines["days"][number]["items"][number];
+
+/**
+ * The line under an agenda item (the website's `subOf`): a dispute's « title »; an order's first
+ * item, its number and, for the buyer (or the parcels to hand over), the store.
+ */
+export function agendaSub(
+  it: Pick<DeadlineItem, "claim_id" | "title" | "order_reference" | "side" | "kind" | "store">,
+): string | null {
+  if (it.claim_id) return it.title ? `« ${it.title} »` : null;
+  const parts = [
+    it.title,
+    it.order_reference ? `#${it.order_reference}` : null,
+    it.side === "buyer" || it.kind === "orders_to_hand_over" ? it.store?.name : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/* ---------------------------------------------------------------- BIENVENUE and the tour */
+
+/** The parts of the phone's home a tour step or a welcome tile points at (measured on screen). */
+export type HomePart = "hub" | "agenda" | "news" | "feed";
+
+/**
+ * The home tour on the phone: the website's steps (`HOME_TOUR`), each on the part of the phone's
+ * one column that holds it ("Lire un litige" and "Réclamation" sit in the feed's head).
+ */
+export const TOUR_PART: Record<(typeof HOME_TOUR)[number]["key"], HomePart> = {
+  hub: "hub",
+  feed: "feed",
+  states: "feed",
+  agenda: "agenda",
+  claim: "feed",
+};
+
+/** The tour's steps whose part is on screen, in the website's order (others are skipped). */
+export function tourSteps(shown: ReadonlySet<HomePart>): (typeof HOME_TOUR)[number]["key"][] {
+  return HOME_TOUR.map((s) => s.key).filter((k) => shown.has(TOUR_PART[k]));
+}
+
+/** Where a welcome tile goes on the phone: a part of this screen, or a screen. */
+export type WelcomeTarget = { kind: "part"; part: HomePart } | { kind: "screen"; href: string };
+
+/** The welcome tiles' links (`WELCOME_STEPS`) read on the phone: "#side-news" is a part here. */
+export function welcomeTarget(href: string): WelcomeTarget {
+  if (href === "#side-news") return { kind: "part", part: "news" };
+  return { kind: "screen", href: communitiesTarget(href) ?? href };
+}
+
+/** The welcome tiles of an account: a store's (verify, first order) or a buyer's. */
+export function welcomeSteps(accountType: string | null | undefined) {
+  return WELCOME_STEPS[accountType === "store" ? "store" : "buyer"];
+}
+
+/* ---------------------------------------------------------------- links into the home */
+
+/** The words a link to the communities view carries on (the website's home reads the same). */
+const COMMUNITY_PARAMS = ["community", "subject", "compose", "share_dispute", "share"] as const;
+
+/**
+ * A link to the website's home that opens its Communautés view (`/home?feed=community`, or one of
+ * the composer's openers `?compose=`, `?share_dispute=`, `&community=<slug>`): on the phone it is
+ * the Communautés tab, with the same words. Null for the Litiges view.
+ */
+export function communitiesTarget(
+  href: string | { pathname?: string; params: Record<string, string | string[] | undefined> },
+): string | null {
+  let path: string;
+  let query: URLSearchParams;
+  if (typeof href === "string") {
+    const at = href.indexOf("?");
+    path = at < 0 ? href : href.slice(0, at);
+    query = new URLSearchParams(at < 0 ? "" : href.slice(at + 1));
+  } else {
+    path = href.pathname ?? ROUTES.home;
+    query = new URLSearchParams();
+    for (const [k, v] of Object.entries(href.params)) {
+      const one = Array.isArray(v) ? v[0] : v;
+      if (typeof one === "string") query.set(k, one);
+    }
+  }
+  if (path !== ROUTES.home && path !== "/(tabs)/home") return null;
+  const opens =
+    query.get("feed") === "community" ||
+    query.has("compose") ||
+    query.has("share_dispute") ||
+    query.has("community");
+  if (!opens) return null;
+  const out = new URLSearchParams();
+  for (const k of COMMUNITY_PARAMS) {
+    const v = query.get(k);
+    if (v) out.set(k, v);
+  }
+  const rest = out.toString();
+  return rest ? `${ROUTES.communities}?${rest}` : ROUTES.communities;
+}
+
+/** "Dans une communauté" on a card: the Communautés tab's composer, with this dispute. */
+export function shareDisputeHref(caseNumber: string): string {
+  return `${ROUTES.communities}?share_dispute=${encodeURIComponent(caseNumber)}`;
 }

@@ -1,123 +1,171 @@
 /**
  * The claim window's state and actions (frontend/src/features/claim/components/ClaimWindow.tsx), for
- * the phone's four screens: who it is about, what happened (with the helper), the proofs (uploaded
- * from the camera or the gallery, with progress; the zones the automatic check proposes), the draft
- * kept on the account while writing, and filing. Same calls (`../web/api`), same rules (`../web/rules`).
+ * the phone's four screens: who it is about (a store, a number or a wallet, a delivery company or one
+ * of its agents, a buyer), what happened (the helper keeps the person's own words, the storyline of a
+ * delivery report), the proofs (each with its kind, masked on the phone), who will see what and the
+ * consent; started from an order (`?order=`), a draft (`?draft=`) or another claim (`?related=`), kept
+ * as a draft on the account while writing, the daily limit, filing and the sent state. Same calls
+ * (`../web/api`), same rules (`../web/rules`), same address and draft (`../web/start`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useToast } from "@/components/ui";
 import {
-  checkEvidenceFile,
-  fileMime,
   lookupStore,
   toApiError,
-  toUploadSource,
-  uploadEvidence,
   useReference,
   type components,
   type PickedAsset,
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { useLookupWords } from "@/lib/lookups";
+import { parseTunisianPhone } from "@/lib/scan";
 
 import {
   aboutsFor,
-  draftData,
-  evidenceKindFor,
+  allowedAbout,
+  answerDays,
+  claimTypesFor,
   isoToday,
-  masksPending,
-  needsPicture,
   newDraftId,
-  parsePhone,
-  proofFromEvidence,
-  readDraft,
+  noteKeyOf,
+  partyOf,
+  privateSetOf,
   sanitizeAmount,
   TEXT_MAX,
   TITLE_MAX,
-  withMasks,
-  type Pending,
-  type Proof,
 } from "../data";
-import { evidenceViewUrl } from "../api";
 import {
+  deleteDraft,
   fileClaim,
   getCarriers,
+  getCounts,
+  getDeliveryReportDraft,
   getDraft,
+  getMyOrder,
+  getOrderClaimDraft,
   helper,
-  maskSuggestions,
   openCheck,
   saveDraft,
-  setMasks,
+  type ClaimCounts,
+  type Filed,
+  type OpenDispute,
+  type OrderDraft,
   type TargetIn,
 } from "../web/api";
-import { canSend, checklist, directionOf, numbersIn, type About } from "../web/rules";
+import {
+  FREE_KIND,
+  NUMBER_PROVIDERS,
+  RECOMMENDED_KINDS,
+  type CompanyTarget,
+  type NumberProvider,
+} from "../web/data";
+import {
+  aboutOf,
+  canSend,
+  checklist,
+  directionOf,
+  isPrivateTarget,
+  kindForFile,
+  limitReached,
+  maskNational,
+  numbersIn,
+  orderDay,
+  timelineOf,
+  wantedRows,
+  type About,
+  type StoryLine,
+} from "../web/rules";
+import { hasContent, readDraftData, readStart, type DraftData } from "../web/start";
+import { useProofs } from "./useProofs";
 
 export type Carrier = components["schemas"]["CarrierOut"];
 export type ClaimType = components["schemas"]["ClaimTypeRef"];
+type MyOrder = components["schemas"]["MyOrderDetailOut"];
+export type Missing = { field: string; code: string };
+type Who = Pick<DraftData, "about" | "provider" | "companyTarget" | "carrier" | "targetInput">;
 
+/** The confirmed target: what is sent, and how the flow names it. */
 export interface Target {
   api: TargetIn;
   label: string;
+  /** A delivery report: the company (also for one of its agents). */
+  carrierCode: string | null;
+  /** It came from an order (`?order=`): not typed, so never shown in full. */
+  fromOrder: boolean;
 }
 
+/** "Vous avez déjà un litige ouvert avec eux" (said, never blocked); `duplicate` said louder. */
 export interface OpenNotice {
-  caseNumber: string;
-  claimId: string;
+  dispute: OpenDispute;
+  duplicate: boolean;
 }
 
 export interface UseClaimFormOptions {
   verifiedStore: boolean;
-  /** `?about=` (the website's claim window reads it too). */
-  startAbout: string | null;
-  /** `?draft=<id>`: a draft to resume (Mes litiges links to it). */
-  resumeId: string | null;
+  /** The address the flow opened with (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`). */
+  params: Readonly<Record<string, string | null | undefined>>;
 }
 
 const AUTOSAVE_MS = 1500;
-const MASK_POLL_MS = 2500;
-const MASK_POLL_TRIES = 4;
+const NOTICE_MS = 350;
 
-export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFormOptions) {
+export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptions) {
   const t = useTranslations("claim");
   const errors = useTranslations("errors.codes");
   const toast = useToast();
-  const { data: reference } = useReference();
+  const lookups = useLookupWords();
+  const { data: ref } = useReference();
+  const [start] = useState(() => {
+    const s = readStart((key) => params[key] ?? null);
+    return { ...s, about: allowedAbout(s.about, store) };
+  });
+  const abouts = useMemo(() => aboutsFor(store), [store]);
 
-  const abouts = useMemo(() => aboutsFor(verifiedStore), [verifiedStore]);
-  const firstAbout: About = abouts.includes(startAbout as About) ? (startAbout as About) : "store";
-
-  const [about, setAbout] = useState<About>(firstAbout);
+  // 1 · who
+  const [about, setAbout] = useState<About>(start.about);
+  const [provider, setProviderState] = useState<NumberProvider>("phone");
+  const [companyTarget, setCompanyTargetState] = useState<CompanyTarget>("company");
+  const [carrier, setCarrier] = useState("");
   const [targetInput, setTargetInput] = useState("");
   const [target, setTarget] = useState<Target | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
-  const [openNotice, setOpenNotice] = useState<OpenNotice | null>(null);
+  const [order, setOrder] = useState<{ id: string; reference: string | null } | null>(null);
+  const [orderFailed, setOrderFailed] = useState(false);
+  const [related, setRelated] = useState<string | null>(start.related);
+  const [notice, setNotice] = useState<OpenNotice | null>(null);
   const [carriers, setCarriers] = useState<Carrier[]>([]);
+  // 2 · what happened
   const [title, setTitleState] = useState("");
   const [text, setTextState] = useState("");
+  const [original, setOriginal] = useState<string | null>(null);
   const [incidentDate, setIncidentDate] = useState("");
   const [amount, setAmountState] = useState("");
   const [type, setType] = useState<string | null>(null);
   const [labels, setLabels] = useState<string[]>([]);
-  const [missing, setMissing] = useState<string[]>([]);
+  const [missing, setMissing] = useState<Missing[]>([]);
+  const [helperRan, setHelperRan] = useState(false);
   const [helperBusy, setHelperBusy] = useState(false);
-  const [proofs, setProofs] = useState<Proof[]>([]);
-  const [pending, setPending] = useState<Pending[]>([]);
-  const [draftId, setDraftId] = useState<string | null>(resumeId);
+  const [timeline, setTimeline] = useState<StoryLine[]>([]);
+  // 3 · proofs
+  const limits = ref?.limits ?? null;
+  const proofs = useProofs(limits);
+  // 4 · before sending
+  const [consent, setConsent] = useState(false);
+  // the flow
+  const [draftId, setDraftId] = useState<string | null>(start.draft);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [counts, setCounts] = useState<ClaimCounts | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [sent, setSent] = useState<Filed | null>(null);
   const [today] = useState(() => isoToday());
 
   const loaded = useRef(false);
   const live = useRef(true);
   const resolveSeq = useRef(0);
-  const carriersRef = useRef<Carrier[]>([]);
-  const dateRef = useRef("");
-
-  useEffect(() => {
-    dateRef.current = incidentDate;
-  }, [incidentDate]);
 
   useEffect(() => {
     live.current = true;
@@ -126,205 +174,436 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
     };
   }, []);
 
-  const errorText = useCallback(
-    (code: string, fallback: string) => (code && errors.has(code) ? errors(code) : fallback),
-    [errors],
-  );
+  const direction = directionOf(about);
+  const isPrivate = isPrivateTarget(about, companyTarget);
+  const privateSet = privateSetOf(about);
+  const party = partyOf(about);
+  const noteKey = noteKeyOf(about, companyTarget);
 
-  /* ---- who it is about ---- */
+  /* ---------- who: confirming a target ---------- */
 
-  const resolveTarget = useCallback(
-    async (a: About, input: string): Promise<boolean> => {
+  const resolve = useCallback(
+    async (w: Who, quiet = false): Promise<boolean> => {
       const seq = ++resolveSeq.current;
       setTargetError(null);
-      setTarget(null);
-      setOpenNotice(null);
-      const value = input.trim();
-      if (!value) return false;
       setResolving(true);
       let next: Target | null = null;
       try {
-        if (a === "store") {
-          const r = await lookupStore(value).catch(() => null);
+        if (w.about === "store") {
+          const value = w.targetInput.trim();
+          const r = value ? await lookupStore(value).catch(() => null) : null;
           if (r && !r.link_unresolved) {
-            next = { api: { type: "profile", value }, label: r.store?.name ?? r.display };
+            next = {
+              api: { type: "profile", value },
+              label: r.store?.name ?? r.display,
+              carrierCode: null,
+              fromOrder: false,
+            };
           }
-        } else if (a === "company") {
-          const list = carriersRef.current.length
-            ? carriersRef.current
-            : await getCarriers().catch(() => [] as Carrier[]);
-          const c = list.find((x) => x.code === value);
-          if (c) next = { api: { type: "carrier", value: c.code }, label: c.name };
+        } else if (w.about === "company") {
+          if (w.carrier && w.companyTarget === "company") {
+            next = {
+              api: { type: "carrier", value: w.carrier },
+              label: "",
+              carrierCode: w.carrier,
+              fromOrder: false,
+            };
+          } else if (w.carrier) {
+            // one of its agents (a verified store): by number, never public
+            const phone = parseTunisianPhone(w.targetInput);
+            if (phone) {
+              next = {
+                api: { type: "phone", value: phone.e164 },
+                label: maskNational(phone.national),
+                carrierCode: w.carrier,
+                fromOrder: false,
+              };
+            }
+          }
         } else {
-          const phone = parsePhone(value);
-          if (phone) next = { api: { type: "phone", value: phone.e164 }, label: phone.display };
+          const phone = parseTunisianPhone(w.targetInput);
+          const wallet = w.about === "number" && w.provider !== "phone";
+          if (phone) {
+            next = {
+              api: wallet
+                ? { type: "payment_handle", value: phone.e164, provider: w.provider }
+                : { type: "phone", value: phone.e164 },
+              label: maskNational(phone.national),
+              carrierCode: null,
+              fromOrder: false,
+            };
+          }
         }
       } finally {
         if (live.current && seq === resolveSeq.current) setResolving(false);
       }
       if (!live.current || seq !== resolveSeq.current) return false;
-      if (!next) {
-        setTargetError(t("who.notRecognised"));
-        return false;
-      }
       setTarget(next);
-      // Another open dispute with them is said, never blocking (another order, another day).
-      const check = await openCheck(next.api, dateRef.current || null).catch(() => null);
-      if (live.current && seq === resolveSeq.current && check?.open_dispute) {
-        setOpenNotice({
-          caseNumber: check.open_dispute.case_number ?? "",
-          claimId: check.open_dispute.claim_id,
-        });
-      }
-      return true;
+      if (!next && !quiet) setTargetError(t("who.notRecognised"));
+      return next !== null;
     },
     [t],
   );
 
-  const chooseAbout = useCallback(
-    (a: About) => {
-      resolveSeq.current += 1;
-      if (directionOf(a) !== directionOf(about)) setType(null);
-      setAbout(a);
-      setTarget(null);
-      setTargetInput("");
-      setTargetError(null);
-      setOpenNotice(null);
-      setResolving(false);
-    },
-    [about],
-  );
+  /* ---------- starting from an order ---------- */
 
-  const editTarget = useCallback((value: string) => {
-    resolveSeq.current += 1;
-    setTargetInput(value);
-    setTarget(null);
-    setTargetError(null);
-    setOpenNotice(null);
-    setResolving(false);
-  }, []);
-
-  /* ---- the zones to mask, and a draft's files shown again ---- */
-
-  const pollMasks = useCallback(async (evidenceId: string) => {
-    for (let attempt = 0; attempt < MASK_POLL_TRIES; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, MASK_POLL_MS));
-      if (!live.current) return;
-      const s = await maskSuggestions(evidenceId).catch(() => null);
-      if (!live.current || !s) return;
-      if (s.suggestions.length > 0) {
-        const boxes = s.suggestions.map(({ x, y, w, h }) => ({ x, y, w, h }));
-        setProofs((prev) =>
-          prev.map((p) => (p.id === evidenceId ? { ...p, toMask: true, boxes } : p)),
-        );
-        return;
-      }
-      // Still being processed: ask again a moment later (the website asks once).
-      if (s.processing_status !== "pending" && s.processing_status !== "processing") return;
+  const applyOrderDraft = useCallback((d: OrderDraft, fill: boolean) => {
+    const a = aboutOf(d.direction) ?? "store";
+    setAbout(a);
+    const agent = a === "company" && d.target.type === "phone";
+    if (a === "company") {
+      setCompanyTargetState(agent ? "agent" : "company");
+      setCarrier(d.carrier_code ?? d.target.value);
     }
+    setTarget({
+      api: { type: d.target.type as TargetIn["type"], value: d.target.value },
+      label: d.target_display ?? "",
+      carrierCode: a === "company" ? (d.carrier_code ?? d.target.value) : null,
+      fromOrder: true,
+    });
+    setOrder({ id: d.order_id, reference: d.order_reference ?? null });
+    if (!fill) return;
+    setTitleState((v) => v || d.title.slice(0, TITLE_MAX));
+    setTextState((v) => v || d.text.slice(0, TEXT_MAX));
+    setIncidentDate((v) => v || d.incident_date);
+    setAmountState((v) => v || d.amount);
+    if (d.type) setType((v) => v ?? d.type);
   }, []);
 
-  /**
-   * A draft's pictures: the view link for the thumbnail and the full view, and the masks the
-   * account keeps (masked by me, or the zones proposed). The website's window starts its files over.
-   */
-  const restorePictures = useCallback(
-    async (evidence: { id: string; mime: string; viewable?: boolean }[], signal: AbortSignal) => {
-      await Promise.all(
-        evidence.filter(needsPicture).map(async (ev) => {
-          const [view, masks] = await Promise.all([
-            evidenceViewUrl(ev.id, signal).catch(() => null),
-            maskSuggestions(ev.id).catch(() => null),
-          ]);
-          if (!live.current || signal.aborted) return;
-          setProofs((prev) =>
-            prev.map((p) => (p.id === ev.id ? withMasks({ ...p, uri: view ?? p.uri }, masks) : p)),
-          );
-          if (masksPending(masks)) void pollMasks(ev.id);
-        }),
-      );
+  const applyBuyerOrder = useCallback(
+    (o: MyOrder, fill: boolean) => {
+      setAbout("store");
+      setTarget({
+        api: { type: "profile", value: o.store.url },
+        label: o.store.name,
+        carrierCode: null,
+        fromOrder: true,
+      });
+      setOrder({ id: o.id, reference: o.reference });
+      if (!fill) return;
+      setAmountState((v) => v || String(o.total));
+      setIncidentDate((v) => v || orderDay(o.last_event?.at, o.created_at, today));
     },
-    [pollMasks],
+    [today],
   );
 
-  /* ---- the lists, and a draft to resume ---- */
+  const fromOrder = useCallback(
+    async (orderId: string, a: About, fill: boolean, signal: AbortSignal) => {
+      try {
+        if (a === "buyer" || a === "company") {
+          // the store's own order: refused / returned parcel (a buyer), or its delivery company
+          const d =
+            a === "buyer"
+              ? await getOrderClaimDraft(orderId, signal)
+              : await getDeliveryReportDraft(orderId, signal);
+          if (!signal.aborted) applyOrderDraft(d, fill);
+        } else {
+          const o = await getMyOrder(orderId, signal);
+          if (!signal.aborted) applyBuyerOrder(o, fill);
+        }
+      } catch {
+        if (!signal.aborted) setOrderFailed(true);
+      }
+    },
+    [applyBuyerOrder, applyOrderDraft],
+  );
 
+  // What the flow needs, and where it starts: a draft, an order, or nothing.
+  const restoreProofs = proofs.restore;
   useEffect(() => {
     const controller = new AbortController();
-    getCarriers(controller.signal).then(
+    const { signal } = controller;
+    getCarriers(signal).then(
       (list) => {
-        carriersRef.current = list;
         if (live.current) setCarriers(list);
       },
       () => undefined,
     );
-    if (resumeId) {
-      getDraft(resumeId, controller.signal).then(
-        (d) => {
-          if (!live.current) return;
-          if (d) {
-            const f = readDraft(d.data, verifiedStore);
-            setAbout(f.about);
-            setTitleState(f.title);
-            setTextState(f.text);
-            setIncidentDate(f.incidentDate);
-            setAmountState(f.amount);
-            setTargetInput(f.targetInput);
-            // The phone keeps the draft's files too (the website's window starts them over).
-            setProofs(d.evidence.map((ev) => proofFromEvidence(ev)));
-            void restorePictures(d.evidence, controller.signal);
-            if (f.targetInput) void resolveTarget(f.about, f.targetInput);
+    getCounts(signal).then(
+      (c) => {
+        if (!live.current) return;
+        setCounts(c);
+        setBlocked(limitReached(c));
+      },
+      () => undefined,
+    );
+    const begin = async () => {
+      if (start.draft) {
+        const d = await getDraft(start.draft, signal).catch(() => null);
+        if (signal.aborted) return;
+        if (d) {
+          const data = readDraftData(d.data as Record<string, unknown>);
+          const a = allowedAbout(data.about, store);
+          setAbout(a);
+          setProviderState(data.provider);
+          setCompanyTargetState(data.companyTarget);
+          setCarrier(data.carrier);
+          setTargetInput(data.targetInput);
+          setTitleState(data.title.slice(0, TITLE_MAX));
+          setTextState(data.text.slice(0, TEXT_MAX));
+          setOriginal(data.original);
+          setIncidentDate(data.incidentDate);
+          setAmountState(sanitizeAmount(data.amount));
+          setType(data.type);
+          setTimeline(data.timeline);
+          if (data.related) setRelated(data.related);
+          restoreProofs(d.evidence, data.names, data.reviewed);
+          // the target is confirmed again (an order's buyer comes back from the order)
+          if (data.orderId) await fromOrder(data.orderId, a, false, signal);
+          else if (data.targetInput.trim() || (a === "company" && data.carrier))
+            await resolve({ ...data, about: a }, true);
+        }
+      } else if (start.order) {
+        await fromOrder(start.order, start.about, true, signal);
+      }
+      if (!signal.aborted) loaded.current = true;
+    };
+    void begin();
+    return () => controller.abort();
+    // once, for the address the flow opened with
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The open-dispute notice follows the target, the day and the order (said, never blocked).
+  useEffect(() => {
+    // a company report: several may be open at once, nothing to say (cleared with the target)
+    if (!target || target.api.type === "carrier") return;
+    let current = true;
+    const timer = setTimeout(() => {
+      openCheck(target.api, incidentDate || null, order?.id ?? null).then(
+        (c) => {
+          if (current && live.current) {
+            setNotice(c.open_dispute ? { dispute: c.open_dispute, duplicate: c.duplicate } : null);
           }
-          loaded.current = true;
         },
         () => undefined,
       );
-    } else loaded.current = true;
-    return () => controller.abort();
-    // The draft is read once per opening (as the website reads `?draft=` once).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resumeId]);
+    }, NOTICE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [target, incidentDate, order]);
 
-  /* ---- autosave on the account, a moment after the last change (CLM-2) ---- */
+  /* ---------- the draft on the account ---------- */
 
+  const all = proofs.proofs;
+  const ready = useMemo(() => all.filter((p) => p.status === "ready" && p.id), [all]);
+  const draftData = useMemo<DraftData>(
+    () => ({
+      about,
+      provider,
+      companyTarget,
+      carrier,
+      targetInput: target?.fromOrder ? "" : targetInput,
+      title,
+      text,
+      original,
+      incidentDate,
+      amount,
+      type,
+      timeline,
+      orderId: order?.id ?? null,
+      related,
+      names: Object.fromEntries(ready.map((p) => [p.id, p.name])),
+      reviewed: ready.filter((p) => p.masked).map((p) => p.id),
+    }),
+    [
+      about,
+      provider,
+      companyTarget,
+      carrier,
+      target,
+      targetInput,
+      title,
+      text,
+      original,
+      incidentDate,
+      amount,
+      type,
+      timeline,
+      order,
+      related,
+      ready,
+    ],
+  );
+  const evidenceIds = useMemo(() => ready.map((p) => p.id), [ready]);
+  const evidenceKey = evidenceIds.join(",");
+  const worthKeeping = hasContent(draftData, ready.length);
+
+  const saveNow = useCallback(async () => {
+    const id = draftId ?? newDraftId();
+    if (!draftId) setDraftId(id);
+    await saveDraft(id, draftData as unknown as Record<string, unknown>, evidenceIds);
+    if (live.current) setSaved(true);
+  }, [draftData, draftId, evidenceIds]);
+
+  // Autosave (CLM-2), a moment after the last change; never after sending.
   useEffect(() => {
-    if (!loaded.current || (!title && !text && !targetInput)) return;
+    if (!loaded.current || sent || !worthKeeping) return;
     const timer = setTimeout(() => {
-      const id = draftId ?? newDraftId();
-      if (!draftId) setDraftId(id);
-      saveDraft(
-        id,
-        draftData({ about, title, text, incidentDate, amount, targetInput }),
-        proofs.map((p) => p.id),
-      ).then(
-        () => {
-          if (live.current) setSaved(true);
-        },
-        (e: unknown) => {
-          if (!live.current) return;
-          setSaved(false);
-          // Sent or deleted meanwhile: the next change starts a new draft.
-          if (toApiError(e).code === "draft_closed") setDraftId(null);
-        },
-      );
+      saveNow().catch((e: unknown) => {
+        if (!live.current) return;
+        setSaved(false);
+        // Sent or deleted meanwhile: the next change starts a new draft.
+        if (toApiError(e).code === "draft_closed") setDraftId(null);
+      });
     }, AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [about, title, text, incidentDate, amount, targetInput, proofs, draftId]);
+    // the evidence list is followed through its key
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftData, evidenceKey, sent, worthKeeping]);
 
-  /* ---- what happened ---- */
+  /* ---------- what is ready ---------- */
+
+  const reporterRole = store && about === "company" ? "store" : "buyer";
+  const claimTypes = useMemo(
+    () => claimTypesFor(ref?.claim_types ?? [], direction, reporterRole),
+    [ref, direction, reporterRole],
+  );
+  const chosen = claimTypes.find((ty) => ty.code === type) ?? null;
+  const required = chosen?.required_evidence ?? [];
+  const minLimit = limits?.claim_min_photos;
+  const minPhotos = typeof minLimit === "number" ? minLimit : 1;
+  const activeKinds = useMemo(
+    () => (ref ? new Set(ref.evidence_kinds.map((k) => k.code)) : undefined),
+    [ref],
+  );
+  const kinds = useMemo(() => ref?.evidence_kinds.map((k) => k.code) ?? [], [ref]);
+  const checks = checklist(
+    {
+      about,
+      targetOk: target !== null,
+      title,
+      text,
+      incidentDate,
+      labels,
+      required,
+      // nothing of a private report is ever public: no masking is asked for
+      proofs: ready.map((p) => ({ ...p, toMask: isPrivate ? false : p.toMask })),
+      minPhotos,
+      consent,
+    },
+    today,
+  );
+  const okChecks = checks.filter((c) => c.state === "ok").length;
+  const uploading = all.some((p) => p.status !== "ready");
+  const sendable = canSend(checks) && !blocked && !uploading;
+  const numbers = useMemo(() => numbersIn(text), [text]);
+  const wanted = wantedRows(
+    required,
+    RECOMMENDED_KINDS[about],
+    ready.map((p) => p.kind),
+    activeKinds,
+  );
+  const checkState = (key: string) => checks.find((c) => c.key === key)?.state;
+  const toMask = isPrivate ? 0 : (checks.find((c) => c.key === "masking")?.n ?? 0);
+  const days = answerDays(chosen?.response_window_days, limits?.default_response_window_days);
+
+  const carrierName = useCallback(
+    (code: string | null) => carriers.find((c) => c.code === code)?.name ?? code ?? "",
+    [carriers],
+  );
+  const targetName = !target
+    ? null
+    : target.carrierCode && target.api.type === "carrier"
+      ? carrierName(target.carrierCode)
+      : target.carrierCode
+        ? t("who.agentLabel", { number: target.label, company: carrierName(target.carrierCode) })
+        : target.api.type === "payment_handle"
+          ? t("who.walletLabel", {
+              provider: NUMBER_PROVIDERS.includes(target.api.provider as NumberProvider)
+                ? t(`who.provider.${target.api.provider as NumberProvider}`)
+                : (target.api.provider ?? ""),
+              number: target.label,
+            })
+          : target.label;
+
+  const typeName = chosen ? (lookups.type(chosen.code) ?? chosen.code) : null;
+  const facts = [
+    amount ? { k: t("preview.facts.amount"), v: t("preview.amountValue", { amount }) } : null,
+    incidentDate ? { k: t("preview.facts.date"), v: incidentDate } : null,
+    typeName ? { k: t("preview.facts.type"), v: typeName } : null,
+  ].filter((f): f is { k: string; v: string } => f !== null);
+
+  /* ---------- actions: who ---------- */
+
+  const clearTarget = useCallback(() => {
+    resolveSeq.current += 1;
+    setTarget(null);
+    setOrder(null);
+    setNotice(null);
+    setTargetError(null);
+    setResolving(false);
+  }, []);
+
+  const chooseAbout = useCallback(
+    (a: About) => {
+      if (directionOf(a) !== directionOf(about)) setType(null);
+      setAbout(a);
+      setTargetInput("");
+      setCompanyTargetState("company");
+      clearTarget();
+    },
+    [about, clearTarget],
+  );
+
+  const setProvider = useCallback(
+    (v: NumberProvider) => {
+      setProviderState(v);
+      clearTarget();
+    },
+    [clearTarget],
+  );
+
+  const setCompanyTarget = useCallback(
+    (c: CompanyTarget) => {
+      setCompanyTargetState(c);
+      clearTarget();
+      // the company itself needs nothing typed: it is confirmed at once
+      if (c === "company" && carrier) {
+        void resolve({ about, provider, companyTarget: c, carrier, targetInput: "" });
+      }
+    },
+    [about, provider, carrier, clearTarget, resolve],
+  );
+
+  /** A company picked (a row): the company itself is confirmed at once, an agent waits for its number. */
+  const pickCarrier = useCallback(
+    (code: string) => {
+      setCarrier(code);
+      clearTarget();
+      if (companyTarget === "company") {
+        void resolve({ about, provider, companyTarget, carrier: code, targetInput });
+      }
+    },
+    [about, provider, companyTarget, targetInput, clearTarget, resolve],
+  );
+
+  const editTarget = useCallback(
+    (value: string) => {
+      setTargetInput(value);
+      clearTarget();
+    },
+    [clearTarget],
+  );
+
+  const confirmTarget = useCallback(
+    (input?: string) =>
+      resolve({ about, provider, companyTarget, carrier, targetInput: input ?? targetInput }),
+    [about, provider, companyTarget, carrier, targetInput, resolve],
+  );
+
+  /* ---------- actions: what happened ---------- */
 
   const setTitle = useCallback((v: string) => setTitleState(v.slice(0, TITLE_MAX)), []);
   const setText = useCallback((v: string) => setTextState(v.slice(0, TEXT_MAX)), []);
   const setAmount = useCallback((v: string) => setAmountState(sanitizeAmount(v)), []);
 
-  const direction = directionOf(about);
-  const claimTypes = useMemo(
-    () => (reference?.claim_types ?? []).filter((ty) => ty.direction === direction),
-    [reference, direction],
-  );
-  const required = claimTypes.find((ty) => ty.code === type)?.required_evidence ?? [];
-  const limits = (reference?.limits ?? {}) as Record<string, unknown>;
-  const minPhotos = typeof limits.claim_min_photos === "number" ? limits.claim_min_photos : 1;
+  const restoreOriginal = useCallback(() => {
+    if (original !== null) setTextState(original);
+    setOriginal(null);
+  }, [original]);
 
   const runHelper = useCallback(async () => {
     if (helperBusy) return;
@@ -335,194 +614,168 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
       type,
       incident_date: incidentDate || null,
       amount: amount || null,
-      evidence_kinds: proofs.map((p) => p.kind),
-      photos: proofs.filter((p) => p.image).length,
+      carrier_code: about === "company" ? carrier || null : null,
+      evidence_kinds: ready.map((p) => p.kind),
+      photos: ready.filter((p) => p.image).length,
     }).catch(() => null);
     if (!live.current) return;
     setHelperBusy(false);
-    if (!out) return;
+    if (!out) {
+      toast.show(t("story.helperFailed"), "error");
+      return;
+    }
     if (!title && out.draft.title) setTitleState(out.draft.title.slice(0, TITLE_MAX));
-    if (out.draft.text) setTextState(out.draft.text.slice(0, TEXT_MAX));
+    if (out.draft.text && out.draft.text.trim() !== text.trim()) {
+      // the person's own words stay: one tap brings them back
+      setOriginal((o) => o ?? text);
+      setTextState(out.draft.text.slice(0, TEXT_MAX));
+    }
     setLabels(out.draft.label_words_found);
-    setMissing((out.missing ?? []).map((m) => m.code));
-  }, [helperBusy, text, direction, type, incidentDate, amount, proofs, title]);
+    setMissing(out.missing ?? []);
+    setHelperRan(true);
+  }, [
+    helperBusy,
+    text,
+    direction,
+    type,
+    incidentDate,
+    amount,
+    about,
+    carrier,
+    ready,
+    title,
+    toast,
+    t,
+  ]);
 
-  /* ---- the proofs ---- */
+  /* ---------- actions: proofs ---------- */
 
-  const addAssets = useCallback(
-    async (assets: PickedAsset[]) => {
-      for (const asset of assets) {
-        const key = `${asset.uri}#${Date.now()}`;
-        const name = asset.fileName ?? asset.uri.split("/").pop() ?? "file";
-        setPending((prev) => [
-          ...prev,
-          { key, uri: asset.uri, name, image: asset.type !== "video", ratio: 0 },
-        ]);
-        try {
-          const file = await toUploadSource(asset);
-          const refused = checkEvidenceFile(file, reference?.limits);
-          if (refused) throw refused;
-          const mime = fileMime(file);
-          const ev = await uploadEvidence(file, {
-            kind: evidenceKindFor(mime),
-            mime,
-            onProgress: (p) => {
-              if (live.current) {
-                setPending((prev) =>
-                  prev.map((x) => (x.key === key ? { ...x, ratio: p.ratio } : x)),
-                );
-              }
-            },
-          });
-          if (!live.current) return;
-          const image = mime.startsWith("image/");
-          setProofs((prev) => [
-            ...prev,
-            {
-              id: ev.id,
-              kind: ev.kind,
-              image,
-              toMask: false,
-              masked: false,
-              name,
-              mime,
-              boxes: [],
-              uri: asset.uri,
-              width: asset.width,
-              height: asset.height,
-            },
-          ]);
-          // The automatic check proposes zones (a number, a face) once the file is processed.
-          if (image) void pollMasks(ev.id);
-        } catch (e) {
-          if (live.current) toast.show(errorText(toApiError(e).code, t("proofs.failed")), "error");
-        } finally {
-          if (live.current) setPending((prev) => prev.filter((x) => x.key !== key));
-        }
-      }
-    },
-    [reference, pollMasks, toast, errorText, t],
+  /** Picked files: with a wanted row's kinds ("Ajouter"), else as free files (`other`). */
+  const addProofs = proofs.add;
+  const addFiles = useCallback(
+    (assets: readonly PickedAsset[], rowKinds: readonly string[] | null) =>
+      addProofs(assets, (mime) => (rowKinds ? kindForFile(rowKinds, mime) : FREE_KIND)),
+    [addProofs],
   );
 
-  const removeProof = useCallback((id: string) => {
-    setProofs((prev) => prev.filter((p) => p.id !== id));
-  }, []);
-
-  const maskProof = useCallback(
-    async (id: string) => {
-      const proof = proofs.find((p) => p.id === id);
-      if (!proof) return;
-      await setMasks(id, proof.boxes).catch(() => undefined);
-      if (live.current)
-        setProofs((prev) => prev.map((x) => (x.id === id ? { ...x, masked: true } : x)));
+  const changeProofKind = proofs.changeKind;
+  const changeKind = useCallback(
+    (key: string, kind: string) => {
+      void changeProofKind(key, kind).then((ok) => {
+        if (!ok && live.current) toast.show(t("proofs.kindFailed"), "error");
+      });
     },
-    [proofs],
+    [changeProofKind, toast, t],
   );
 
-  /* ---- the checklist, and filing ---- */
+  /* ---------- actions: sending, closing ---------- */
 
-  const checks = checklist(
-    {
-      about,
-      targetOk: target !== null,
-      title,
-      text,
-      incidentDate,
-      labels,
-      required,
-      proofs,
-      minPhotos,
-    },
-    today,
-  );
-  const ready = canSend(checks) && pending.length === 0;
-  const numbers = useMemo(() => numbersIn(text), [text]);
-
-  /** Files the claim; the new dispute's id, or null (the error is in `error`). */
-  const send = useCallback(async (): Promise<string | null> => {
-    if (!target || !ready || busy) return null;
+  /** Files the claim; the answer (the sent state), or null (the error is in `error`). */
+  const send = useCallback(async (): Promise<Filed | null> => {
+    if (!target || !sendable || busy || sent) return null;
     setBusy(true);
     setError(null);
     try {
       const out = await fileClaim({
         title: title.trim(),
-        type,
+        type: chosen?.code ?? null,
         direction,
         target: target.api,
         incident_date: incidentDate,
         amount: amount || null,
         text: text.trim(),
-        evidence_ids: proofs.map((p) => p.id),
-        carrier_code: about === "company" ? target.api.value : null,
-        as_store: about === "company" && verifiedStore,
+        evidence_ids: ready.map((p) => p.id),
+        order_id: order?.id ?? null,
+        carrier_code: about === "company" ? target.carrierCode : null,
+        as_store: about === "company" && store,
+        timeline: about === "company" ? timelineOf(timeline) : null,
+        related_claim_id: related,
         draft_id: draftId,
       });
-      return out.id;
+      if (live.current) setSent(out);
+      return out;
     } catch (e) {
       if (live.current) {
-        setError(errorText(toApiError(e).code, t("failed")));
-        setBusy(false);
+        const code = toApiError(e).code;
+        if (code === "rate_limited") {
+          setBlocked(true);
+          getCounts().then(
+            (c) => {
+              if (live.current) setCounts(c);
+            },
+            () => undefined,
+          );
+        }
+        setError(code && errors.has(code) ? errors(code) : t("failed"));
       }
       return null;
+    } finally {
+      if (live.current) setBusy(false);
     }
   }, [
     target,
-    ready,
+    sendable,
     busy,
+    sent,
     title,
-    type,
+    chosen,
     direction,
     incidentDate,
     amount,
     text,
-    proofs,
+    ready,
+    order,
     about,
-    verifiedStore,
+    store,
+    timeline,
+    related,
     draftId,
-    errorText,
+    errors,
     t,
   ]);
 
-  /** A fresh window after a claim was sent (the tab stays mounted). */
-  const reset = useCallback(() => {
-    resolveSeq.current += 1;
-    loaded.current = true;
-    setAbout(firstAbout);
-    setTargetInput("");
-    setTarget(null);
-    setTargetError(null);
-    setOpenNotice(null);
-    setTitleState("");
-    setTextState("");
-    setIncidentDate("");
-    setAmountState("");
-    setType(null);
-    setLabels([]);
-    setMissing([]);
-    setProofs([]);
-    setPending([]);
-    setDraftId(null);
-    setSaved(false);
-    setBusy(false);
-    setError(null);
-  }, [firstAbout]);
+  /** "Garder et fermer": the draft is saved now (it stays in Mes litiges). */
+  const keepDraft = useCallback(() => saveNow().catch(() => undefined), [saveNow]);
+
+  /** "Supprimer": the draft goes (twice is fine). */
+  const dropDraft = useCallback(async () => {
+    if (draftId) await deleteDraft(draftId).catch(() => undefined);
+  }, [draftId]);
 
   return {
+    store,
     abouts,
     about,
     chooseAbout,
+    provider,
+    setProvider,
+    companyTarget,
+    setCompanyTarget,
+    carrier,
+    pickCarrier,
+    carriers,
     targetInput,
     editTarget,
+    confirmTarget,
     target,
+    targetName,
     targetError,
     resolving,
-    resolveTarget: (input?: string) => resolveTarget(about, input ?? targetInput),
-    openNotice,
-    carriers,
+    clearTarget,
+    order,
+    orderFailed,
+    related,
+    notice: target && target.api.type !== "carrier" ? notice : null,
+    isPrivate,
+    privateSet,
+    party,
+    noteKey,
     title,
     setTitle,
     text,
     setText,
+    original,
+    restoreOriginal,
     incidentDate,
     setIncidentDate,
     amount,
@@ -530,24 +783,48 @@ export function useClaimForm({ verifiedStore, startAbout, resumeId }: UseClaimFo
     type,
     setType,
     claimTypes,
+    typeName,
     labels,
     missing,
-    numbers,
+    helperRan,
     helperBusy,
     runHelper,
+    numbers,
+    timeline,
+    setTimeline,
+    storyline: about === "company",
     minPhotos,
-    proofs,
-    pending,
-    addAssets,
-    removeProof,
-    maskProof,
+    limits,
+    kinds,
+    kindName: (code: string) => lookups.kind(code) ?? code,
+    wanted,
+    toMask,
+    proofs: all,
+    refused: proofs.refused,
+    addFiles,
+    removeProof: proofs.remove,
+    changeKind,
+    saveMasks: proofs.saveMasks,
+    dismissRefused: proofs.dismissRefused,
+    consent,
+    setConsent,
+    days,
+    facts,
     checks,
-    ready,
+    checkState,
+    okChecks,
+    sendable,
+    uploading,
     saved,
     busy,
     error,
+    counts,
+    blocked,
     send,
-    reset,
+    sent,
+    worthKeeping,
+    keepDraft,
+    dropDraft,
     today,
   };
 }

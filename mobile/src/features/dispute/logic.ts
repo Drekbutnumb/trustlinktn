@@ -4,9 +4,11 @@
  * the bits the website keeps inside its components (composer kind, kicker, the wait line) plus what
  * only the phone needs (token alpha, absolute image links, the footer's action).
  */
+import type { PickedAsset } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
-import { LOOKUP_KEY, MIN_TEXT, STATUS_TOKEN, type LookupList } from "./data";
+import { LOOKUP_KEY, MIN_TEXT, PROOF_TYPES, STATUS_TOKEN, type LookupList } from "./data";
 import type { EntryType } from "./web/api";
 import type { NextPlan } from "./web/rules";
 import type { Side, ThreadView, Turn, Viewer } from "./web/types";
@@ -257,3 +259,51 @@ export function lookupName(
 
 /** ISO date-times among a message's values (they are written as dates before the message reads them). */
 export const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T/;
+
+/** Signing in first, then back to `path` (the website's `signInHref`). */
+export function signInNext(path: string): string {
+  return `${ROUTES.signIn}?next=${encodeURIComponent(path)}`;
+}
+
+/** What the clipboard gives for an image (expo-clipboard `getImageAsync`: a `data:` URI and its size). */
+export interface ClipboardShot {
+  data: string;
+  size: { width: number; height: number };
+}
+
+/**
+ * A screenshot pasted from the clipboard as a picked proof (the website's Ctrl V in the composer):
+ * only the proof types (website `proofFiles`); null for anything else. `n` numbers its file name.
+ */
+export function pastedAsset(shot: ClipboardShot, n: number): PickedAsset | null {
+  const mime = /^data:([^;,]+)[;,]/i.exec(shot.data)?.[1]?.toLowerCase() ?? "";
+  if (!(PROOF_TYPES as readonly string[]).includes(mime) || !mime.startsWith("image/")) return null;
+  const ext = mime === "image/jpeg" ? "jpg" : mime.slice("image/".length);
+  return {
+    uri: shot.data,
+    width: shot.size.width,
+    height: shot.size.height,
+    type: "image",
+    mimeType: mime,
+    fileName: `capture-${n}.${ext}`,
+  };
+}
+
+/**
+ * Whether the composer offers "Coller la capture" on this platform. The upload reads the picked
+ * file with `fetch(uri)`, and Android's networking cannot read a `data:` URI (a pasted image):
+ * there the gallery and the camera stay the ways in.
+ */
+export function canPasteShots(os: string): boolean {
+  return os !== "android";
+}
+
+/** The store's public level for the outside reader's card: the tier's words, or null (unknown code). */
+export function levelWords(
+  code: string | null,
+  tiers: { has: (key: never) => boolean; (key: never): string },
+): string | null {
+  if (!code) return null;
+  const key = `${code}.label` as never;
+  return tiers.has(key) ? tiers(key) : null;
+}

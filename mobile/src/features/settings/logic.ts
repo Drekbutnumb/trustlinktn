@@ -6,7 +6,9 @@
  */
 import type { ThemeColors } from "@/theme";
 
-import { sectionsFor, type Audience, type SectionKey } from "./web/data";
+import { sectionsFor, type Audience, type Channel, type SectionKey } from "./web/data";
+
+export type { Channel };
 
 export type Any = Record<string, unknown>;
 
@@ -130,25 +132,31 @@ export function labelIn(v: unknown, locale: string): string {
 
 /* ---------------------------------------------------------------- notifications */
 
-export type Channel = "app" | "whatsapp" | "email";
+/** A notification group's switches: the bell, WhatsApp, e-mail and the phone app (`push`). */
 export type NotifGroup = { code: string; locked?: string[] } & Partial<Record<Channel, boolean>>;
+export type NotifBody = Record<string, Partial<Record<Channel, boolean>>>;
 
 /** Whether any group has this channel on (the strip's "tout" switch). */
 export function channelOn(groups: NotifGroup[], ch: Channel): boolean {
   return groups.some((g) => !!g[ch]);
 }
 
-/** The body that turns a whole channel on or off (locked switches stay as they are). */
-export function channelBody(
-  groups: NotifGroup[],
-  ch: Channel,
-): Record<string, Partial<Record<Channel, boolean>>> {
+/** The groups a whole-channel switch changes (locked switches stay as they are). */
+function channelChanges(groups: NotifGroup[], ch: Channel): { on: boolean; changed: NotifGroup[] } {
   const on = !channelOn(groups, ch);
-  return Object.fromEntries(
-    groups
-      .filter((g) => !g.locked?.includes(ch) && !!g[ch] !== on)
-      .map((g) => [g.code, { [ch]: on }]),
-  );
+  return { on, changed: groups.filter((g) => !g.locked?.includes(ch) && !!g[ch] !== on) };
+}
+
+/** The body that turns a whole channel on or off. */
+export function channelBody(groups: NotifGroup[], ch: Channel): NotifBody {
+  const { on, changed } = channelChanges(groups, ch);
+  return Object.fromEntries(changed.map((g) => [g.code, { [ch]: on }]));
+}
+
+/** The body "Annuler" sends after a whole-channel switch: each changed group as it was. */
+export function channelBack(groups: NotifGroup[], ch: Channel): NotifBody {
+  const { on, changed } = channelChanges(groups, ch);
+  return Object.fromEntries(changed.map((g) => [g.code, { [ch]: !on }]));
 }
 
 /** One hour earlier or later, around the clock. */
@@ -198,4 +206,103 @@ export function nameMatches(typed: string, name: string): boolean {
 /** A link from the API on the phone: a relative one is on the API's origin. */
 export function absoluteUrl(url: string, origin: string): string {
   return /^https?:\/\//i.test(url) ? url : `${origin}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+/* ---------------------------------------------------------------- addresses */
+
+/** The address form's fields, as typed. */
+export interface AddressFields {
+  label: string;
+  governorate_code: string;
+  city: string;
+  address: string;
+  recipient: string;
+  phone2: string;
+}
+
+/** The form's start: an address she has ("Modifier"), or a new one (Sfax first, as on the website). */
+export function addressStart(a?: {
+  label?: string | null;
+  governorate?: { code: string } | null;
+  city?: string | null;
+  address?: string;
+  recipient?: string;
+  phone2?: string | null;
+}): AddressFields {
+  return {
+    label: a?.label ?? "",
+    governorate_code: a?.governorate?.code ?? "sfax",
+    city: a?.city ?? "",
+    address: a?.address ?? "",
+    recipient: a?.recipient ?? "",
+    phone2: a?.phone2 ?? "",
+  };
+}
+
+/**
+ * "Modifier" an address (`PATCH /me/addresses/{id}`): only the fields that changed are sent; an
+ * emptied label, town or second number is sent as null (cleared). Nothing changed: an empty body.
+ */
+export function addressChanges(
+  start: AddressFields,
+  f: AddressFields,
+): {
+  label?: string | null;
+  governorate_code?: string;
+  city?: string | null;
+  address?: string;
+  recipient?: string;
+  phone2?: string | null;
+} {
+  const changed = (k: keyof AddressFields) => f[k].trim() !== start[k].trim();
+  return {
+    ...(changed("label") ? { label: f.label.trim() || null } : {}),
+    ...(changed("governorate_code") ? { governorate_code: f.governorate_code } : {}),
+    ...(changed("city") ? { city: f.city.trim() || null } : {}),
+    ...(changed("address") ? { address: f.address.trim() } : {}),
+    ...(changed("recipient") ? { recipient: f.recipient.trim() } : {}),
+    ...(changed("phone2") ? { phone2: f.phone2.trim() || null } : {}),
+  };
+}
+
+/* ---------------------------------------------------------------- help */
+
+/** The help centre answers in the app's language (Arabic, English, else French). */
+export function helpLang(locale: string): "fr" | "ar" | "en" {
+  return locale === "ar" || locale === "en" ? locale : "fr";
+}
+
+/* ---------------------------------------------------------------- restrictions and appeals */
+
+/** A restriction's state stamp: in force, lifted by a moderator, or ended by its date. */
+export function sanctionState(s: {
+  active: boolean;
+  lifted_at: string | null;
+}): "active" | "lifted" | "ended" {
+  return s.active ? "active" : s.lifted_at ? "lifted" : "ended";
+}
+
+/** An appeal that can be sent: 20 characters at least once trimmed (`AppealIn.text`). */
+export function appealReady(text: string, min: number): boolean {
+  return text.trim().length >= min;
+}
+
+/** "Ajouter un compte": a link that looks like a page (the website's check before sending). */
+export function pageLinkOk(url: string): boolean {
+  const v = url.trim();
+  return v.length >= 9 && v.includes(".");
+}
+
+/** The name a new page's proof shows before the platform is known: its host ("instagram.com"). */
+export function pageHost(url: string): string {
+  const v = url.trim();
+  return v.replace(/^https?:\/\//i, "").split("/")[0] || v;
+}
+
+/* ---------------------------------------------------------------- pages ("Voir plus") */
+
+/** The next page added under the rows shown, the same row never twice (a row moved meanwhile). */
+export function appendPage<T extends { id: string }>(rows: readonly T[], more: readonly T[]): T[] {
+  const seen = new Set(rows.map((r) => r.id));
+  return [...rows, ...more.filter((r) => !seen.has(r.id))];
 }

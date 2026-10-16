@@ -148,7 +148,13 @@ function VerifyContent({
       );
       break;
     default:
-      body = <StatusScreen view={view as StatusView} reason={verification.refused_reason} />;
+      body = (
+        <StatusScreen
+          view={view as StatusView}
+          reason={verification.refused_reason}
+          challengeId={verification.state === "refused" ? verification.challenge_id : null}
+        />
+      );
   }
 
   return (

@@ -37,14 +37,29 @@ export interface CardActions {
   /** "Même problème ?": the claim window about a store. */
   sameProblem: () => void;
   outcome: (code: string) => string;
+  /** "Dans une communauté": the screen where the community composer opens with this dispute. */
+  shareTo?: ((caseNumber: string) => string) | null;
+  /** "Signaler": the ticket window, with this dispute as what is reported. */
+  report?: ((card: Card) => void) | null;
 }
 
 /**
  * One public dispute (drawing "public disputes" card): its case strip, the reported store, its
  * state, the claim (masked), the store's voice, where it stands, then share / same problem /
  * see more / open. A tap opens the dispute; a long press (or ⋯) opens its options in a sheet.
+ * `followed`: the reader follows the reported store (the home's one list of follows).
  */
-export function FeedCard({ card, now, actions }: { card: Card; now: Date; actions: CardActions }) {
+export function FeedCard({
+  card,
+  now,
+  actions,
+  followed = false,
+}: {
+  card: Card;
+  now: Date;
+  actions: CardActions;
+  followed?: boolean;
+}) {
   const t = useTranslations("home.card");
   const format = useFormatter();
   const theme = useTheme();
@@ -53,7 +68,6 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
   const [open, setOpen] = useState(false);
   const [gone, setGone] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
-  const [followed, setFollowed] = useState(false);
 
   const look = STATE_TONE[card.state];
   const date = (iso: string) =>
@@ -110,7 +124,14 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
     );
   }
 
-  const menu: { key: string; icon: IconName; label: string; run: () => void }[] = [
+  const menu: {
+    key: string;
+    icon: IconName;
+    label: string;
+    /** A second line under the label ("Dans une communauté" says under which name). */
+    sub?: string;
+    run: () => void;
+  }[] = [
     ...(actions.why
       ? [
           {
@@ -129,11 +150,9 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
             key: "follow",
             icon: (followed ? "check" : "plus") as IconName,
             label: followed ? t("menu.unfollow") : t("menu.follow"),
-            run: async () => {
-              const next = !followed;
-              setFollowed(next);
-              await actions.follow!(card.target.profileId!, next).catch(() => setFollowed(!next));
-            },
+            // the home's list of follows changes at once, and comes back on a failure
+            run: () =>
+              void actions.follow!(card.target.profileId!, !followed).catch(() => undefined),
           },
         ]
       : []),
@@ -147,6 +166,27 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
               setGone(true);
               void actions.notInterested!(card.caseNumber, true);
             },
+          },
+        ]
+      : []),
+    ...(actions.report
+      ? [
+          {
+            key: "report",
+            icon: "flag" as const,
+            label: t("menu.report"),
+            run: () => actions.report!(card),
+          },
+        ]
+      : []),
+    ...(actions.shareTo
+      ? [
+          {
+            key: "community",
+            icon: "users" as const,
+            label: t("menu.community"),
+            sub: card.mine ? t("menu.communityMine") : t("menu.communityNote"),
+            run: () => router.push(actions.shareTo!(card.caseNumber) as Href),
           },
         ]
       : []),
@@ -637,6 +677,7 @@ export function FeedCard({ card, now, actions }: { card: Card; now: Date; action
               testID={`feed-card-menu-${m.key}`}
               icon={m.icon}
               title={m.label}
+              subtitle={m.sub}
               chevron={false}
               onPress={() => {
                 setMenuOpen(false);

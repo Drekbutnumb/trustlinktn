@@ -1,25 +1,32 @@
 /**
  * The phone home's pure rules: the hub's detection, the feed's filter and rows, "À vous"'s links
- * and clock, the reading of lookup words, the bell's sentences and links. (The website's own
- * rules synced in `web/` are tested in frontend/.)
+ * and clock, the reading of lookup words, the agenda's lines, the welcome card, the tour and the
+ * links into the home. (The website's own rules synced in `web/` are tested in frontend/.)
  */
 import { describe, expect, it } from "@jest/globals";
 
 import {
   absoluteUrl,
+  agendaSub,
   barHeight,
   clockOf,
+  communitiesTarget,
   feedRows,
   filterCards,
+  NEWS_TONE,
   NO_FILTER,
   proofPath,
+  shareDisputeHref,
   todoHref,
+  tourSteps,
+  welcomeSteps,
+  welcomeTarget,
 } from "../data";
 import { detect, hubKindOf, parseTunisianPhone } from "../detect";
 import { nameIn } from "../names";
-import { dayGroup, markRead, notificationHref, notificationRows, viewOf } from "../notifications";
 import { cardOf } from "../web/adapters";
 import type { DisputeCard } from "../web/api";
+import { draftDay, newerThan, newestOf } from "../web/litiges-rules";
 import type { FeedCard } from "../web/types";
 
 const NOW = new Date("2026-10-05T13:00:00Z");
@@ -236,57 +243,127 @@ describe("lookup words", () => {
   });
 });
 
-describe("the bell", () => {
-  const note = (
-    kind: string,
-    payload: Record<string, unknown> = {},
-    read = false,
-    at = "2026-10-05T09:00:00Z",
-  ) => ({
-    id: `n-${kind}-${at}`,
-    kind,
-    payload,
-    read,
-    created_at: at,
-  });
-
-  it("words a kind, marks a fast-tracked approval, and falls back for an unknown kind", () => {
-    expect(viewOf(note("claim.response", { claim_id: "c-1" }))).toMatchObject({
-      key: "claimResponse",
-      icon: "message",
-      href: "/disputes/c-1",
-      read: false,
-    });
-    expect(viewOf(note("claim.approved", { fast_tracked: true })).key).toBe("claimApprovedFast");
-    expect(viewOf(note("something.new")).key).toBe("unknown");
-  });
-
-  it("links by the ids the payload carries, in the website's order", () => {
-    expect(notificationHref({ profile_id: "p", claim_id: "c" })).toBe("/setup");
-    expect(notificationHref({ conversation_id: "a b" })).toBe("/messages?c=a%20b");
-    expect(notificationHref({ search_id: "s" })).toBe("/saved");
-    expect(notificationHref({ post_id: "p-1" })).toBe("/posts/p-1");
-    expect(notificationHref({ case_number: "TL-1" })).toBe("/disputes/TL-1");
-    expect(notificationHref({ order_id: "o-1" })).toBe("/orders/o-1");
-    expect(notificationHref({ product_id: "x" })).toBe("/products/x");
-    expect(notificationHref({ claim_id: "" })).toBeNull();
-  });
-
-  it("groups by the Tunisian day and marks as read", () => {
-    expect(dayGroup(new Date("2026-10-05T00:30:00Z"), NOW)).toBe("today");
-    expect(dayGroup(new Date("2026-10-04T23:30:00Z"), NOW)).toBe("today"); // 00:30 on the 5th in Tunis (UTC+1)
-    expect(dayGroup(new Date("2026-10-04T22:30:00Z"), NOW)).toBe("yesterday"); // 23:30 on the 4th in Tunis
-    expect(dayGroup(new Date("2026-10-04T10:00:00Z"), NOW)).toBe("yesterday");
-    expect(dayGroup(new Date("2026-09-01T10:00:00Z"), NOW)).toBe("earlier");
-    const items = [
-      viewOf(note("claim.response", {}, false, "2026-10-05T10:00:00Z")),
-      viewOf(note("order.shipped", {}, false, "2026-10-04T10:00:00Z")),
-      viewOf(note("order.placed", {}, true, "2026-10-04T09:00:00Z")),
-    ];
+describe("the agenda and the followed stores' news", () => {
+  const item = {
+    claim_id: null,
+    title: "Robe d'été",
+    order_reference: "CS-1048",
+    side: "buyer" as const,
+    kind: "order_received" as const,
+    store: { name: "Dar Lella", verified: true } as never,
+  };
+  it("writes the line under an item: a dispute's title, an order's item, number and store", () => {
+    expect(agendaSub({ ...item, claim_id: "c-1", title: "Colis vide" })).toBe("« Colis vide »");
+    expect(agendaSub({ ...item, claim_id: "c-1", title: null })).toBeNull();
+    expect(agendaSub(item)).toBe("Robe d'été · #CS-1048 · Dar Lella");
+    // the store's own order: no store name; the parcels to hand over: a count and the store
+    expect(agendaSub({ ...item, side: "store" })).toBe("Robe d'été · #CS-1048");
     expect(
-      notificationRows(items, NOW).map((r) => (r.type === "group" ? r.group : "item")),
-    ).toEqual(["today", "item", "yesterday", "item", "item"]);
-    expect(markRead(items, [items[0].id]).map((n) => n.read)).toEqual([true, false, true]);
-    expect(markRead(items, "all").every((n) => n.read)).toBe(true);
+      agendaSub({
+        ...item,
+        side: "store",
+        kind: "orders_to_hand_over",
+        title: null,
+        order_reference: null,
+      }),
+    ).toBe("Dar Lella");
+  });
+
+  it("has a dot for every kind of news", () => {
+    for (const kind of [
+      "dispute_new",
+      "dispute_answered",
+      "dispute_resolved",
+      "dispute_decided",
+      "product_new",
+      "product_price",
+      "product_back",
+      "order_milestone",
+    ] as const) {
+      expect(NEWS_TONE[kind]).toBeTruthy();
+    }
+  });
+});
+
+describe("the welcome card, the tour and the links in", () => {
+  it("skips the tour's steps whose part is not on screen", () => {
+    expect(tourSteps(new Set(["hub", "feed", "agenda", "news"] as const))).toEqual([
+      "hub",
+      "feed",
+      "states",
+      "agenda",
+      "claim",
+    ]);
+    // nothing due: no agenda; the reading guide and the claim button sit in the feed's head
+    expect(tourSteps(new Set(["hub", "feed"] as const))).toEqual([
+      "hub",
+      "feed",
+      "states",
+      "claim",
+    ]);
+    expect(tourSteps(new Set())).toEqual([]);
+  });
+
+  it("reads the welcome tiles on the phone", () => {
+    expect(welcomeTarget("#side-news")).toEqual({ kind: "part", part: "news" });
+    expect(welcomeTarget("/check")).toEqual({ kind: "screen", href: "/check" });
+    expect(welcomeTarget("/home?feed=community")).toEqual({
+      kind: "screen",
+      href: "/communities",
+    });
+    expect(welcomeSteps("store").map((s) => s.key)).toEqual(["verify", "firstOrder", "community"]);
+    expect(welcomeSteps("buyer").map((s) => s.key)).toEqual(["check", "follow", "community"]);
+    expect(welcomeSteps(null).map((s) => s.key)).toEqual(["check", "follow", "community"]);
+  });
+
+  it("sends the website's communities view to the Communautés tab, with its words", () => {
+    expect(communitiesTarget("/home?feed=community")).toBe("/communities");
+    expect(communitiesTarget("/home?feed=community&community=mode-tunis")).toBe(
+      "/communities?community=mode-tunis",
+    );
+    expect(communitiesTarget("/home?share_dispute=TL-2026-0143")).toBe(
+      "/communities?share_dispute=TL-2026-0143",
+    );
+    expect(
+      communitiesTarget({ pathname: "/home", params: { compose: "store", tour: "home" } }),
+    ).toBe("/communities?compose=store");
+    expect(communitiesTarget({ pathname: "/home", params: { community: ["a", "b"] } })).toBe(
+      "/communities?community=a",
+    );
+    expect(communitiesTarget("/home")).toBeNull();
+    expect(communitiesTarget("/home?tour=home")).toBeNull();
+    expect(communitiesTarget("/check?feed=community")).toBeNull();
+    expect(shareDisputeHref("TL-2026-0143")).toBe("/communities?share_dispute=TL-2026-0143");
+  });
+});
+
+describe("newer disputes and the claim draft (the website's rules, as the phone uses them)", () => {
+  it("counts the first page's disputes not on screen that moved after the newest card", () => {
+    const onScreen = [
+      { case_number: "TL-1", activity_at: "2026-10-05T10:00:00Z" },
+      { case_number: "TL-2", activity_at: "2026-10-05T12:00:00Z" },
+    ];
+    const shown = {
+      cases: new Set(onScreen.map((c) => c.case_number)),
+      newest: newestOf(onScreen.map((c) => ({ at: c.activity_at }))),
+    };
+    expect(shown.newest).toBe("2026-10-05T12:00:00Z");
+    expect(
+      newerThan(
+        [
+          { caseNumber: "TL-3", at: "2026-10-05T12:30:00Z" }, // new
+          { caseNumber: "TL-2", at: "2026-10-05T12:40:00Z" }, // on screen already
+          { caseNumber: "TL-0", at: "2026-10-05T09:00:00Z" }, // older than the newest card
+        ],
+        shown,
+      ),
+    ).toBe(1);
+    expect(newestOf([])).toBeNull();
+  });
+
+  it("says which day her newest draft was saved, in Tunis", () => {
+    expect(draftDay("2026-10-05T08:00:00Z", NOW)).toBe("today");
+    expect(draftDay("2026-10-04T08:00:00Z", NOW)).toBe("yesterday");
+    expect(draftDay("2026-10-01T08:00:00Z", NOW)).toBe("date");
   });
 });

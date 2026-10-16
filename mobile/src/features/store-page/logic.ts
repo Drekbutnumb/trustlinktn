@@ -1,14 +1,25 @@
 /**
  * The phone's own pure rules of the store page (tested in `__tests__/logic.test.ts`). The website's
- * rules come synced in `./store/rules.ts` (block order, pins, out of ten, reply dial...); these add
- * what the phone needs on top: reading the API's loose shapes, the layouts as drawn, the tint
- * tokens, the blocks' hidden state, the hours of a day, links.
+ * rules come synced in `./store/rules.ts` (block order, pins, out of ten, the layouts and their
+ * tabs, price bands, the products' months, the reply bars, the delivery table...); these add what
+ * the phone needs on top: reading the API's loose shapes, the tint tokens, the blocks' hidden
+ * state, the hours of a day, links, the products' columns, the disputes' counts and the words of
+ * an owner's failed change.
  */
 import { categoryIcon } from "@/components/brand/product";
 import type { IconName } from "@/components/ui";
+import { toSegments, type MaskedTextIn } from "@/lib/masked-text";
 import type { ThemeColors } from "@/theme";
 
-import { BLOCKS, TABS, TINTS, type Block, type Tab } from "./store/data";
+import {
+  BLOCKS,
+  DISPUTE_STATES,
+  TINTS,
+  type Block,
+  type CardSize,
+  type ProductView,
+  type Tab,
+} from "./store/data";
 import { blockOrder } from "./store/rules";
 
 /* ---------------------------------------------------------------- reading the API's shapes */
@@ -20,68 +31,13 @@ export const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 export const list = (v: unknown): Any[] => (Array.isArray(v) ? (v as Any[]) : []);
 
-/* ---------------------------------------------------------------- layouts (drawing store-desktop) */
-
-/** The three layouts of a store page (lookup `store_layouts`), as drawn. */
-export const LAYOUTS = ["vitrine", "journal", "catalogue"] as const;
-export type Layout = (typeof LAYOUTS)[number];
-
-export function layoutOf(code: unknown): Layout {
-  return (LAYOUTS as readonly unknown[]).includes(code) ? (code as Layout) : "vitrine";
-}
-
-/**
- * The tabs in the layout's order. As drawn, "Journal" opens on the posts and "Catalogue" on the
- * products; the Vitrine stays one tab away in both, so nothing of the website's page is lost.
- */
-export function tabsFor(layout: Layout): Tab[] {
-  if (layout === "journal") return ["posts", "showcase", "products", "buyers", "disputes", "infos"];
-  if (layout === "catalogue")
-    return ["products", "showcase", "posts", "buyers", "disputes", "infos"];
-  return [...TABS];
-}
-
-/** The tab whose name the layout gives (Journal / Catalogue), else null (the store's words). */
-export function layoutTabName(layout: Layout, tab: Tab): Layout | null {
-  if (layout === "journal" && tab === "posts") return "journal";
-  if (layout === "catalogue" && tab === "products") return "catalogue";
-  return null;
-}
+/* ---------------------------------------------------------------- the tabs */
 
 /** The count beside a tab (the website's: the reviews count on "Acheteurs"; none on Vitrine/Infos). */
 export function tabCount(tab: Tab, counts: Any): number {
   if (tab === "showcase" || tab === "infos") return 0;
   return num(counts[tab === "buyers" ? "reviews" : tab]);
 }
-
-/**
- * The layouts' small drawings in the display sheet (drawing `WIRE`): boxes in a 100 x 100 frame,
- * `[x, y, w, h, kind]` (1 = the cover, 2 = the logo).
- */
-export const WIRES: Record<Layout, readonly (readonly number[])[]> = {
-  vitrine: [
-    [6, 8, 88, 30, 1],
-    [6, 46, 40, 46],
-    [50, 46, 44, 21],
-    [50, 71, 44, 21],
-  ],
-  journal: [
-    [6, 8, 88, 20, 1],
-    [43, 20, 14, 26, 2],
-    [22, 54, 56, 14],
-    [22, 72, 56, 22],
-  ],
-  catalogue: [
-    [6, 8, 88, 11, 1],
-    [6, 25, 20, 67],
-    [30, 25, 19, 31],
-    [52, 25, 19, 31],
-    [74, 25, 20, 31],
-    [30, 61, 19, 31],
-    [52, 61, 19, 31],
-    [74, 61, 20, 31],
-  ],
-};
 
 /* ---------------------------------------------------------------- the store's tint */
 
@@ -183,6 +139,11 @@ export function todayKey(now: Date = new Date()): string {
   return keys.includes(day) ? day : keys[now.getDay()]!;
 }
 
+/** "12 rue de Marseille, Tunis": the shop's declared address with its governorate. */
+export function fullAddress(address: string, governorate: string): string {
+  return [address.trim(), governorate.trim()].filter(Boolean).join(", ");
+}
+
 /* ---------------------------------------------------------------- links */
 
 /** "#robes" for a hashtag the API gives with or without its sign. */
@@ -197,6 +158,9 @@ export const telLink = (phone: string): string => `tel:${phone.replace(/\s+/g, "
 /** A month "2026-10" as a date in the middle of it (the products' timeline). */
 export const monthDate = (month: string): Date => new Date(`${month}-15T12:00:00`);
 
+/** Is it a month the API gives ("2026-10"), not the "—" of an undated product? */
+export const isMonth = (month: string): boolean => /^\d{4}-\d{2}$/.test(month);
+
 /** The rating's fill, 0..100, for the stars drawn over grey ones. */
 export const starsFill = (avg: number): number =>
   Math.max(0, Math.min(100, Math.round((avg / 5) * 100)));
@@ -206,4 +170,129 @@ export function productIds(d: unknown): string[] {
   const o = obj(d);
   const items = [...list(o.items), ...list(o.groups).flatMap((g) => list(g.items))];
   return items.map((x) => x.id).filter((id): id is string => typeof id === "string");
+}
+
+/* ---------------------------------------------------------------- the products tab */
+
+/**
+ * The columns of the products on a phone (the website's grid shrunk to its narrow widths): the
+ * grid shows 2 large or 3 small cards a row, the lookbook 1 large or 2 small; the list and the
+ * "Fil" one.
+ */
+export function columnsOf(view: ProductView, size: CardSize): number {
+  if (view === "grid") return size === "small" ? 3 : 2;
+  if (view === "look") return size === "small" ? 2 : 1;
+  return 1;
+}
+
+/** Cut a list into rows of `n` (the grid's rows; the last one may be shorter). */
+export function rowsOf<T>(items: readonly T[], n: number): T[][] {
+  const size = Math.max(1, Math.floor(n));
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+  return rows;
+}
+
+/** The word over a product in "Fil": its price came down, it is sold out, or it went online. */
+export function timelineWord(p: Any): "priceDrop" | "soldOut" | "online" {
+  if (p.price_drop) return "priceDrop";
+  if (p.sold_out) return "soldOut";
+  return "online";
+}
+
+/** Does any filter narrow the products (then an empty list offers "Tout afficher")? */
+export function isFiltered(
+  q: string,
+  category: string | null,
+  inStock: boolean,
+  band: string | null,
+): boolean {
+  return !!(q || category || inStock || band);
+}
+
+/* ---------------------------------------------------------------- the disputes tab */
+
+/** A public text as the API gives it (`{text, masks}`) or a plain string; null for anything else. */
+export function maskedIn(v: unknown): MaskedTextIn | null {
+  if (typeof v === "string") return { text: v, masks: [] };
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    const o = v as Partial<MaskedTextIn>;
+    return {
+      text: typeof o.text === "string" ? o.text : null,
+      masks: Array.isArray(o.masks) ? o.masks : [],
+      withheld: o.withheld,
+    };
+  }
+  return null;
+}
+
+/** Does a public text have something to show (not empty, not withheld)? */
+export const hasMaskedText = (v: unknown): boolean => toSegments(maskedIn(v)).length > 0;
+
+/** A public text withheld because it used a label word (it shows a note instead). */
+export const isWithheld = (v: unknown): boolean => obj(v).withheld === true;
+
+export type DisputeState = keyof typeof DISPUTE_STATES;
+
+/** A dispute's public state (the evidence's state); anything unknown reads as "Non vérifié". */
+export function disputeState(code: unknown): DisputeState {
+  const c = str(code);
+  return c in DISPUTE_STATES ? (c as DisputeState) : "unverified";
+}
+
+/** The state chip's look as drawn: the dot's colour token and a dashed border for "Non vérifié". */
+export function disputeLook(state: DisputeState): { dot: keyof ThemeColors; dashed: boolean } {
+  if (state === "verified") return { dot: "green", dashed: false };
+  if (state === "final_review") return { dot: "warnText", dashed: false };
+  return { dot: "muted", dashed: true };
+}
+
+/** A dispute without an outcome yet: where it stands (the API's status codes). */
+export function disputeStatusKey(status: unknown): "waiting" | "disputed" | "unanswered" | "open" {
+  const s = str(status);
+  if (s === "awaiting_response") return "waiting";
+  if (s === "disputed") return "disputed";
+  if (s === "unanswered") return "unanswered";
+  return "open";
+}
+
+/**
+ * The three counts over the disputes, exact facts of the facts record kept by TrustLinkTN:
+ * resolved with the buyer, answered by the store, and the public ones it did not answer.
+ */
+export function disputeStats(
+  record: Any,
+): { key: "resolved" | "answered" | "unanswered"; n: number; dot: keyof ThemeColors }[] {
+  return [
+    { key: "resolved", n: num(record.resolved), dot: "green" },
+    { key: "answered", n: num(record.answered), dot: "blue" },
+    {
+      key: "unanswered",
+      n: Math.max(0, num(record.public) - num(record.answered)),
+      dot: "muted",
+    },
+  ];
+}
+
+/* ---------------------------------------------------------------- the owner's changes */
+
+/** What went wrong with a cover or a logo, in words (a visible number, not a picture, else). */
+export function pictureProblem(code: unknown): "flagged" | "notPicture" | "failed" {
+  const c = str(code);
+  if (c === "media_flagged") return "flagged";
+  if (c === "media_not_found" || c === "invalid_input") return "notPicture";
+  return "failed";
+}
+
+/** What went wrong with her words (a number or a label word is refused, as in communities). */
+export function wordsProblem(code: unknown): "badWords" | "failed" {
+  const c = str(code);
+  return c === "phone_number_not_allowed" || c === "accusation_not_allowed" ? "badWords" : "failed";
+}
+
+/** Does a picked file look like a picture the page takes (PNG, JPEG, WebP; the server judges)? */
+export function isPicture(mime: string | null | undefined, name: string | null | undefined) {
+  const type = (mime ?? "").toLowerCase();
+  if (type) return type === "image/png" || type === "image/jpeg" || type === "image/webp";
+  return /\.(png|jpe?g|webp)$/i.test(name ?? "");
 }

@@ -13,7 +13,6 @@ import { Button, Icon, Input, Kicker, Sheet, Text, useToast } from "@/components
 import { logout, useMe } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { profileHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { absoluteUrl, nameMatches } from "../logic";
@@ -31,8 +30,10 @@ import {
   unhideAccount,
   type StoreSettings,
 } from "../web/api";
-import { Block, GoLink, Loading, Note, Row, Toggle, useErrorText, useLoad } from "./parts";
+import { Block, Loading, Note, Row, Toggle, useErrorText, useLoad } from "./parts";
 import { storePrivacyRows, useStoreSettings } from "./StoreSections";
+import { useUndo } from "./undo";
+import { WhoLooked } from "./WhoLooked";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 
@@ -69,12 +70,18 @@ function BuyerPrivacy() {
   const switchesOf = (p: unknown) =>
     ((p as { switches?: Switches } | null)?.switches ?? {}) as Switches;
   const sw: Switches | null = profile.data ? switchesOf(profile.data) : profile.error ? {} : null;
+  const offerUndo = useUndo();
   const flip = async (k: keyof Switches) => {
     const before = profile.data;
-    const next = { ...sw, [k]: !sw?.[k] };
+    const was = !!sw?.[k];
+    const next = { ...sw, [k]: !was };
     profile.setData({ ...(before ?? {}), switches: next } as unknown as Profile);
     try {
       profile.setData((await saveProfileSwitches({ [k]: next[k] })) as unknown as Profile);
+      // "Annuler" saves the switch as it was
+      offerUndo(async () =>
+        profile.setData((await saveProfileSwitches({ [k]: was })) as unknown as Profile),
+      );
     } catch {
       profile.setData(before);
     }
@@ -98,9 +105,7 @@ function BuyerPrivacy() {
             }
           />
         ))}
-        <Row k={t("looked.k")} sub={t("looked.sub")}>
-          {me?.nickname ? <GoLink label={t("looked.go")} href={profileHref(me.nickname)} /> : null}
-        </Row>
+        <WhoLooked nickname={me?.nickname ?? null} />
       </Block>
       <Block>
         <HiddenAccounts />

@@ -1,15 +1,27 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, Input, SwitchRow, Text, useToast } from "@/components/ui";
+import {
+  addDays,
+  Button,
+  Card,
+  DateSheet,
+  Icon,
+  Input,
+  SwitchRow,
+  Text,
+  useToast,
+} from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { useLocale, useTranslations } from "@/lib/i18n";
+import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { formatDinars } from "@/lib/money";
 import { ROUTES, settingsHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
   acceptFaq,
   addReply,
+  cancelHolidays,
   dismissFaq,
   faqProposals,
   getDetails,
@@ -17,24 +29,32 @@ import {
   getStoreSettings,
   listChallenges,
   listReplies,
+  pauseStore,
+  planHolidays,
   preparationDelays,
   removeReply,
+  resumeStore,
   saveDetails,
   saveRules,
   storeReference,
+  updateReply,
+  weeklyPreview,
   type Rules,
+  type StoreSettings,
 } from "../dashboard/api";
-import { initials, nameOf, onePerPage, toggleCode } from "../logic";
-import { Choice, go, LinkText, ListCard, LoadState, StateTag, useLoad } from "./parts";
+import { dayOf } from "../dashboard/tools";
+import { holidayDraft, initials, mondayLines, nameOf, onePerPage, toggleCode } from "../logic";
+import { CardHead, Choice, go, LinkText, ListCard, LoadState, StateTag, useLoad } from "./parts";
 
 type Any = Record<string, unknown>;
 
 /**
  * "Ma boutique › Réglages" (drawing dashboard-desktop, tab settings; website SettingsTab): the
- * shop's words (the name is locked), the preparation delay, the pages and the number; the automatic
- * rules (they apply: confirm by itself, a message at shipping, a reminder to call, a photo before
- * sending, the weekly summary); the alerts (Paramètres › Notifications); the ready replies and the
- * questions that come back.
+ * shop's words (the name is locked), the preparation delay, the pages and the number; "Ouverture"
+ * (the pause, the night reply, planned holidays) and the automatic rules (they apply: confirm by
+ * itself, a message at shipping, a reminder to call, a photo before sending, the weekly summary);
+ * the alerts (Paramètres › Notifications) and the Monday summary's preview; the ready replies
+ * (edited in place) and the questions that come back.
  */
 export function SettingsTab({ sub }: { sub: string | null }) {
   return (
@@ -42,13 +62,336 @@ export function SettingsTab({ sub }: { sub: string | null }) {
       {sub === "shop" ? (
         <Shop />
       ) : sub === "rules" ? (
-        <RulesBox />
+        <View style={{ gap: 14 }}>
+          <OpeningBox />
+          <RulesBox />
+        </View>
       ) : sub === "alerts" ? (
-        <Alerts />
+        <View style={{ gap: 14 }}>
+          <Alerts />
+          <MondayBox />
+        </View>
       ) : (
         <Replies />
       )}
     </View>
+  );
+}
+
+/** The tab's colour group (running: mint, the green token). */
+const TINT = "green" as const;
+
+/* ---------------------------------------------------------------- Ouverture */
+
+/**
+ * "Ouverture" (drawing dashboard-desktop, Réglages › Règles; the website's OpeningBox): the pause
+ * switch, the night reply (one automatic answer per conversation and night, never counted as the
+ * store's answer) and "Congés prévus": the store pauses itself on the first day and reopens after
+ * the last; the orders already placed go on. The days are picked in the calendar sheet.
+ */
+function OpeningBox() {
+  const t = useTranslations("dashboard.settings.opening");
+  const tApp = useTranslations("app.dashboardB");
+  const errors = useTranslations("errors.codes");
+  const format = useFormatter();
+  const theme = useTheme();
+  const settings = useLoad((signal) => getStoreSettings(signal));
+  const loadedRules = useLoad((signal) => getRules(signal));
+  // what the card shows: the server's answer, or the one an action just gave
+  const [s, setS] = useState<StoreSettings | null>(null);
+  const [seenS, setSeenS] = useState<StoreSettings | null>(null);
+  if (settings.data !== seenS) {
+    setSeenS(settings.data);
+    setS(settings.data);
+  }
+  const [rules, setRules] = useState<Rules | null>(null);
+  const [seenRules, setSeenRules] = useState<Rules | null>(null);
+  if (loadedRules.data !== seenRules) {
+    setSeenRules(loadedRules.data);
+    setRules(loadedRules.data);
+  }
+  const [today] = useState(() => dayOf(new Date()));
+  const [days, setDays] = useState<{ first: string; last: string } | null>(null);
+  const [picking, setPicking] = useState<"first" | "last" | null>(null);
+  const [say, setSay] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!s) return <LoadState failed={settings.failed} onRetry={() => void settings.reload()} />;
+  const range = days ?? holidayDraft(s.holidays, today, addDays(today, 3));
+
+  const run = async (work: () => Promise<StoreSettings>) => {
+    setBusy(true);
+    setSay(null);
+    try {
+      setS(await work());
+    } catch (e) {
+      setSay(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const date = (d: string) =>
+    format.dateTime(new Date(`${d}T12:00:00`), { day: "numeric", month: "long" });
+  const paused = s.status === "paused";
+  const canPause = s.status === "open" || s.status === "paused";
+  const pick = (iso: string) => {
+    if (picking === "first")
+      setDays({ first: iso, last: range.last < iso ? addDays(iso, 3) : range.last });
+    else if (picking === "last") setDays({ ...range, last: iso });
+  };
+
+  return (
+    <Card testID="settings-opening">
+      <CardHead tint={TINT}>{t("k")}</CardHead>
+      <View testID="opening-pause">
+        <SwitchRow
+          label={t("pause.k")}
+          hint={
+            paused && s.paused_by === "holiday" && s.holidays
+              ? t("pause.holiday", { last: date(s.holidays.last_day) })
+              : t("pause.sub")
+          }
+          value={paused}
+          disabled={!canPause || busy}
+          onChange={() => void run(paused ? resumeStore : pauseStore)}
+        />
+      </View>
+      <View
+        testID="opening-night"
+        style={{ borderTopWidth: 1, borderTopColor: theme.colors.line2 }}
+      >
+        <SwitchRow
+          label={t("night.k")}
+          hint={t("night.sub")}
+          value={!!rules?.night_reply}
+          disabled={!rules}
+          onChange={(on) => {
+            const before = rules;
+            if (rules) setRules({ ...rules, night_reply: on });
+            void saveRules({ night_reply: on }).then(setRules, () => setRules(before));
+          }}
+        />
+      </View>
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.line2,
+          paddingTop: 12,
+          gap: 10,
+        }}
+      >
+        <Text caps size={10.5} tone="muted">
+          {t("holidays.k")}
+        </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} testID="opening-holidays">
+          <Choice
+            label={t("holidays.none")}
+            on={!s.holidays}
+            onPress={() => {
+              if (s.holidays && !busy) void run(cancelHolidays);
+            }}
+          />
+          {s.holidays ? (
+            <View testID="opening-holidays-planned">
+              <Choice
+                label={t("holidays.range", {
+                  first: date(s.holidays.first_day),
+                  last: date(s.holidays.last_day),
+                })}
+                on
+                onPress={() => undefined}
+              />
+            </View>
+          ) : null}
+        </View>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <DayField
+            label={t("holidays.from")}
+            shown={date(range.first)}
+            onPress={() => setPicking("first")}
+            testID="holidays-first"
+          />
+          <DayField
+            label={t("holidays.to")}
+            shown={date(range.last)}
+            onPress={() => setPicking("last")}
+            testID="holidays-last"
+          />
+        </View>
+        <Button
+          label={t("holidays.save")}
+          variant="secondary"
+          block
+          loading={busy}
+          disabled={!canPause || busy}
+          testID="holidays-save"
+          onPress={() => void run(() => planHolidays(range.first, range.last))}
+        />
+        {say ? (
+          <Text size={12.5} tone="redText" accessibilityRole="alert">
+            {say}
+          </Text>
+        ) : null}
+        <Text size={12} tone="faint">
+          {t("holidays.note")}
+        </Text>
+      </View>
+      {picking ? (
+        <DateSheet
+          open
+          onClose={() => setPicking(null)}
+          value={picking === "first" ? range.first : range.last}
+          today={today}
+          min={picking === "first" ? today : range.first}
+          max={addDays(today, 365)}
+          onPick={(iso) => {
+            pick(iso);
+            setPicking(null);
+          }}
+          title={picking === "first" ? t("holidays.from") : t("holidays.to")}
+          labels={{ prevMonth: tApp("prevMonth"), nextMonth: tApp("nextMonth") }}
+          quick={[]}
+          testID="holidays-sheet"
+          dayTestIDPrefix="holiday-day"
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+/** A day of "Congés prévus" as a field that opens the calendar sheet. */
+function DayField({
+  label,
+  shown,
+  onPress,
+  testID,
+}: {
+  label: string;
+  shown: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, gap: 4 }}>
+      <Text size={12} tone="muted">
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${shown}`}
+        onPress={onPress}
+        testID={testID}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 46,
+          paddingHorizontal: 12,
+          borderRadius: theme.radii.md,
+          borderWidth: 1,
+          borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
+          backgroundColor: theme.colors.input,
+        })}
+      >
+        <Icon name="calendar" size={16} tone="muted" />
+        <Text size={14} numberOfLines={1} style={{ flex: 1 }}>
+          {shown}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------------- Le résumé du lundi */
+
+/**
+ * "Le résumé du lundi" (drawing dashboard-desktop, Réglages › Alertes; the website's MondayBox):
+ * the switch and "Ce que vous recevrez lundi à 9 h", the five lines as the summary words them,
+ * with the numbers of the last whole week. Facts only.
+ */
+function MondayBox() {
+  const t = useTranslations("dashboard.settings.monday");
+  const tr = useTranslations("dashboard.settings.rules");
+  const format = useFormatter();
+  const locale = useLocale();
+  const theme = useTheme();
+  const preview = useLoad((signal) => weeklyPreview(signal));
+  const loadedRules = useLoad((signal) => getRules(signal));
+  const [rules, setRules] = useState<Rules | null>(null);
+  const [seen, setSeen] = useState<Rules | null>(null);
+  if (loadedRules.data !== seen) {
+    setSeen(loadedRules.data);
+    setRules(loadedRules.data);
+  }
+  const p = preview.data;
+  const day = (d: string) =>
+    format.dateTime(new Date(`${d}T12:00:00`), { day: "numeric", month: "long" });
+  const lines = p
+    ? mondayLines(p, locale).map((l) =>
+        t(
+          `lines.${l.key}` as "lines.ordersSame",
+          l.key === "cash" && l.values
+            ? { ...l.values, v: formatDinars(String(l.values.v), locale) }
+            : l.values,
+        ),
+      )
+    : [];
+  return (
+    <Card testID="settings-monday">
+      <CardHead tint={TINT}>{t("k")}</CardHead>
+      <View testID="monday-switch">
+        <SwitchRow
+          label={tr("weekly_summary.k")}
+          hint={tr("weekly_summary.sub")}
+          value={!!rules?.weekly_summary}
+          disabled={!rules}
+          onChange={(on) => {
+            const before = rules;
+            if (rules) setRules({ ...rules, weekly_summary: on });
+            void saveRules({ weekly_summary: on }).then(setRules, () => setRules(before));
+          }}
+        />
+      </View>
+      {p ? (
+        <View
+          testID="monday-preview"
+          style={{
+            marginTop: 6,
+            borderRadius: theme.radii.md,
+            borderWidth: 1,
+            borderColor: theme.colors.line2,
+            backgroundColor: theme.colors.input,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            gap: 8,
+          }}
+        >
+          <Text caps size={10.5} tone="muted">
+            {t("previewK")}
+          </Text>
+          {lines.map((line, i) => (
+            <View key={i} style={{ flexDirection: "row", gap: 10 }}>
+              <Text face="mono" size={11.5} weight={700} tone={TINT}>
+                {i + 1}
+              </Text>
+              <Text size={13.5} style={{ flex: 1 }}>
+                {line}
+              </Text>
+            </View>
+          ))}
+          <Text size={12} tone="faint">
+            {t("week", { from: day(p.week_start), to: day(p.week_end) })}{" "}
+            {!rules?.weekly_summary ? t("off") : !p.would_send ? t("nothing") : ""}
+          </Text>
+        </View>
+      ) : (
+        <LoadState failed={preview.failed} onRetry={() => void preview.reload()} blocks={1} />
+      )}
+    </Card>
   );
 }
 
@@ -439,31 +782,13 @@ function Replies() {
       ) : items.length ? (
         <ListCard>
           {items.map((r) => (
-            <View
+            <ReplyRow
               key={r.id}
-              style={{
-                flexDirection: "row",
-                alignItems: "flex-start",
-                gap: 12,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-              }}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text size={14.5} weight={700}>
-                  {r.title}
-                </Text>
-                <Text size={14} tone="muted">
-                  {r.body}
-                </Text>
-              </View>
-              <Button
-                label={t("remove")}
-                variant="secondary"
-                loading={busy === r.id}
-                onPress={() => void run(r.id, () => removeReply(r.id))}
-              />
-            </View>
+              reply={r}
+              removing={busy === r.id}
+              onRemove={() => void run(r.id, () => removeReply(r.id))}
+              onChanged={() => void list.reload()}
+            />
           ))}
         </ListCard>
       ) : null}
@@ -497,6 +822,121 @@ function Replies() {
           />
         </View>
       </Card>
+    </View>
+  );
+}
+
+/** One ready reply: "Modifier" in place (the same guards as a new one), "Retirer". */
+function ReplyRow({
+  reply,
+  removing,
+  onRemove,
+  onChanged,
+}: {
+  reply: { id: string; title: string; body: string };
+  removing: boolean;
+  onRemove: () => void;
+  onChanged: () => void;
+}) {
+  const t = useTranslations("dashboard.settings.replies");
+  const te = useTranslations("dashboard.settings.replyEdit");
+  const errors = useTranslations("errors.codes");
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(reply.title);
+  const [body, setBody] = useState(reply.body);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!editing)
+    return (
+      <View testID="ready-reply" style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
+        <View style={{ gap: 2 }}>
+          <Text size={14.5} weight={700}>
+            {reply.title}
+          </Text>
+          <Text size={14} tone="muted">
+            {reply.body}
+          </Text>
+        </View>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button
+            label={te("edit")}
+            icon="pencil"
+            variant="outline"
+            size="sm"
+            haptic={false}
+            testID="ready-reply-edit"
+            onPress={() => {
+              setTitle(reply.title);
+              setBody(reply.body);
+              setError(null);
+              setEditing(true);
+            }}
+          />
+          <Button
+            label={t("remove")}
+            variant="secondary"
+            size="sm"
+            loading={removing}
+            onPress={onRemove}
+          />
+        </View>
+      </View>
+    );
+  const save = async () => {
+    if (!title.trim() || !body.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await updateReply(reply.id, { title: title.trim(), body: body.trim() });
+      setEditing(false);
+      onChanged();
+    } catch (er) {
+      setError(
+        er instanceof ApiError && errors.has(er.code as never)
+          ? errors(er.code as never)
+          : te("failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View testID="ready-reply" style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
+      <Input
+        value={title}
+        onChangeText={(v) => setTitle(v.slice(0, 64))}
+        accessibilityLabel={t("titlePh")}
+        placeholder={t("titlePh")}
+      />
+      <Input
+        value={body}
+        onChangeText={setBody}
+        accessibilityLabel={t("bodyPh")}
+        placeholder={t("bodyPh")}
+        multiline
+      />
+      {error ? (
+        <Text size={12.5} tone="redText" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Button
+          label={te("save")}
+          size="sm"
+          loading={busy}
+          disabled={busy || !title.trim() || !body.trim()}
+          testID="ready-reply-save"
+          onPress={() => void save()}
+        />
+        <Button
+          label={te("cancel")}
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onPress={() => setEditing(false)}
+        />
+      </View>
     </View>
   );
 }

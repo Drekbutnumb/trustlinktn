@@ -7,8 +7,8 @@
 import type { ThemeColors } from "@/theme";
 import { profileHref, ROUTES } from "@/lib/routes";
 
-import { MATRIX, type Eye, type Tint } from "./web/data";
-import { delay, dialFill, parcels } from "./web/rules";
+import { MATRIX, type AnyTab, type Eye, type Tint } from "./web/data";
+import { delay, dialFill, nickProblem, parcels } from "./web/rules";
 
 /* ---------------------------------------------------------------- the tint */
 
@@ -286,4 +286,60 @@ export function communityRow(r: Row): CommunityRowData {
 /** Two letters of a store's name (the side's "Qui a regardé" and the reviews' squares). */
 export function initials(name: string | null | undefined, n = 2): string {
   return (name || "?").slice(0, n).toUpperCase();
+}
+
+/* ---------------------------------------------------------------- the tabs */
+
+/** The tab shown: the one picked when these eyes have it (her own lists are hers), else posts. */
+export function shownTab(tabs: readonly AnyTab[], picked: AnyTab): AnyTab {
+  return tabs.includes(picked) ? picked : "posts";
+}
+
+/** Her own lists ("Mes publications", "Mes commentaires"): only she sees them. */
+export const isOwnTab = (tab: AnyTab): boolean => tab === "myPosts" || tab === "myComments";
+
+/* ---------------------------------------------------------------- the nickname */
+
+export type NickState =
+  | "same"
+  | "short"
+  | "digits"
+  | "checking"
+  | "free"
+  | "nickname_taken"
+  | "nickname_invalid"
+  | "nickname_reserved"
+  | "nickname_not_allowed"
+  | "failed";
+
+const NICK_REFUSALS: readonly NickState[] = [
+  "nickname_taken",
+  "nickname_invalid",
+  "nickname_reserved",
+  "nickname_not_allowed",
+];
+
+/** A refusal (the availability answer's reason, or a save's error code) as the field's state. */
+export function nickRefusal(code: string | null | undefined, fallback: NickState): NickState {
+  return NICK_REFUSALS.includes(code as NickState) ? (code as NickState) : fallback;
+}
+
+/**
+ * What the nickname field says now (the website's NickField): unchanged, then its own rules (3
+ * letters, no number), then the server's answer for this very draft, else "checking".
+ */
+export function nickStateOf(
+  draft: string,
+  current: string,
+  checked: { nick: string; state: NickState } | null,
+): NickState {
+  if (draft === current) return "same";
+  const local = nickProblem(draft);
+  if (local) return local;
+  return checked?.nick === draft ? checked.state : "checking";
+}
+
+/** A state that says something is wrong (the warning colour; no "Changer"). */
+export function nickBad(state: NickState): boolean {
+  return state !== "same" && state !== "free" && state !== "checking";
 }

@@ -1,34 +1,65 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
 
 import { Button, Card, Divider, Icon, SectionLabel, Text } from "@/components/ui";
+import type { Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
+import { dashboardHref } from "@/lib/routes";
+import { getItem, setItem } from "@/lib/storage";
+import { tierLook } from "@/lib/tiers";
 import { useTheme } from "@/theme";
 
 import { DashboardFrame } from "../frame/DashboardFrame";
 import { refreshDashboardCounts } from "../frame/head";
 import { useErrorText, useLoad } from "../hooks";
-import { barHeight, deltaKey, sameDay, taskHref, taskValues, tokenOfVar } from "../logic";
+import {
+  barHeight,
+  deltaKey,
+  publicSide,
+  sameDay,
+  taskHref,
+  taskValues,
+  tokenOfVar,
+  visibleGroups,
+} from "../logic";
 import {
   confirmOrder,
   declineOutOfStock,
   getBench,
   getGlance,
+  getReputation,
   getToday,
+  getWatch,
+  restoreTasks,
+  snoozeTask,
   wentWell,
   type Glance,
   type Task,
 } from "../web/api";
-import { GROUP_COLOR, GROUPS, TASK_LOOK, TILES } from "../web/data";
+import { GROUP_COLOR, GROUPS, TASK_LOOK, TILES, UNDO_MS, WATCH_MINI } from "../web/data";
+import { doneKey, readDone, type DoneRow } from "../web/tools";
 import { LoadBlock } from "./parts";
+
+/** What a task's first action gives in "Fait aujourd'hui" (each with its words). */
+type Result = "confirmed" | "declined" | "wentWell";
+
+/** An action waiting for its "Annuler" time before it is sent. */
+interface Pending {
+  timer: ReturnType<typeof setTimeout>;
+  work: () => Promise<unknown>;
+}
 
 /**
  * "Ma boutique › Aujourd'hui" (drawing dashboard-desktop, tab today; the website's TodayScreen): what
  * waits and the most urgent, what moved since yesterday, the four tiles, then the queue of the day by
- * deadline (before tonight, before tomorrow night, when you can), each task done on the spot, and
- * the last seven days. Pull to refresh.
+ * deadline (before tonight, before tomorrow night, when you can), each task done on the spot. A task
+ * without a hard deadline can wait until tomorrow ("Rappeler demain"; "Les remettre" brings them
+ * back). A task done here goes to "Fait aujourd'hui" with "Annuler" for a few seconds before it is
+ * sent (the list is kept on this phone for the day). Under the queue: the last seven days, the
+ * stores followed, what the public sees. Pull to refresh. The website's J / K keys have no phone
+ * form (a tap does the same).
  */
 export function TodayScreen() {
   const [round, setRound] = useState(0);
@@ -41,22 +72,99 @@ export function TodayScreen() {
 
 function Today({ round }: { round: number }) {
   const t = useTranslations("dashboard.today");
+  const td = useTranslations("dashboard.today.later");
   const locale = useLocale();
   const format = useFormatter();
   const errorText = useErrorText();
-  const key = String(round);
+  const [again, setAgain] = useState(0);
+  const key = `${round}-${again}`;
   const today = useLoad((s) => getToday(s), key);
   const glance = useLoad((s) => getGlance(s), key);
   // the reply tile also says the category's median ("médiane du Marché", drawn), when known
   const bench = useLoad((s) => getBench(s), key);
   const median = bench.data?.rows.find((r) => r.key === "reply_time")?.median ?? null;
+  // "Fait aujourd'hui": this phone's list of the day, and the actions still in their undo time
+  const [done, setDone] = useState<DoneRow[]>(() => readDone(getItem(doneKey(new Date()))));
+  const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
+  const pending = useRef<Map<string, Pending>>(new Map());
+  const [note, setNote] = useState<string | null>(null);
 
-  const reload = async () => {
-    await Promise.all([today.reload(), glance.reload(), refreshDashboardCounts()]);
+  const reload = useCallback(() => {
+    setAgain((n) => n + 1);
+    void refreshDashboardCounts();
+  }, []);
+  const keep = useCallback((update: (rows: DoneRow[]) => DoneRow[]) => {
+    setDone((rows) => {
+      const next = update(rows);
+      // a per-phone convenience, never a fact (a locked store keeps it for this visit only)
+      setItem(doneKey(new Date()), JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const unwait = (k: string) =>
+    setWaiting((w) => {
+      const next = new Set(w);
+      next.delete(k);
+      return next;
+    });
+
+  // leaving the page sends what still waits for its "Annuler" time
+  useEffect(() => {
+    const map = pending.current;
+    return () => {
+      for (const p of map.values()) {
+        clearTimeout(p.timer);
+        void p.work().catch(() => undefined);
+      }
+      map.clear();
+    };
+  }, []);
+
+  /** A task's action: shown done at once, sent after the "Annuler" time. */
+  const perform = (task: Task, result: Result, work: () => Promise<unknown>) => {
+    if (pending.current.has(task.key)) return;
+    setNote(null);
+    const row: DoneRow = {
+      key: task.key,
+      title: t(`kinds.${task.kind}.title`, taskValues(task, locale)),
+      result: td(`results.${result}`),
+      at: new Date().toISOString(),
+    };
+    const timer = setTimeout(async () => {
+      pending.current.delete(task.key);
+      try {
+        await work();
+      } catch {
+        setNote(td("failed"));
+        keep((rows) => rows.filter((r) => r.key !== task.key));
+      }
+      unwait(task.key);
+      reload();
+    }, UNDO_MS);
+    pending.current.set(task.key, { timer, work });
+    setWaiting((w) => new Set(w).add(task.key));
+    keep((rows) => [...rows.filter((r) => r.key !== task.key), row]);
   };
+  const undo = (k: string) => {
+    const p = pending.current.get(k);
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current.delete(k);
+    unwait(k);
+    keep((rows) => rows.filter((r) => r.key !== k));
+  };
+  const snooze = (task: Task) => {
+    setNote(null);
+    void snoozeTask(task.key).then(reload, (e: unknown) => setNote(errorText(e)));
+  };
+  const putBack = () => void restoreTasks().then(reload, () => setNote(td("failed")));
 
-  const groups = (today.data?.groups ?? []).filter((g) => g.tasks.length);
+  const groups = useMemo(
+    () => visibleGroups(today.data?.groups ?? [], waiting),
+    [today.data, waiting],
+  );
   const count = groups.reduce((n, g) => n + g.tasks.length, 0);
+  const snoozed = today.data?.snoozed ?? 0;
   const g = glance.data;
   const first = g?.most_urgent as Task | null | undefined;
   const dt = t("dt");
@@ -164,7 +272,7 @@ function Today({ round }: { round: number }) {
                   {group.tasks.map((task, i) => (
                     <View key={task.key}>
                       {i > 0 ? <Divider /> : null}
-                      <TaskRow task={task} onDone={reload} />
+                      <TaskRow task={task} onAct={perform} onSnooze={snooze} />
                     </View>
                   ))}
                 </Card>
@@ -172,9 +280,38 @@ function Today({ round }: { round: number }) {
             );
           })
         )}
+        {snoozed > 0 ? (
+          <View
+            testID="today-snoozed"
+            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+          >
+            <Icon name="clock" size={13} tone="muted" />
+            <Text size={12.5} tone="muted">
+              {td("snoozed", { n: snoozed })}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={putBack}
+              testID="today-restore"
+              hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+            >
+              <Text size={12.5} weight={700} style={{ textDecorationLine: "underline" }}>
+                {td("restore")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {note ? (
+          <Text size={12.5} tone="redText" accessibilityRole="alert">
+            {note}
+          </Text>
+        ) : null}
+        {done.length ? <DoneList rows={done} waiting={waiting} onUndo={undo} /> : null}
       </View>
 
       {g ? <Week glance={g} /> : null}
+      <WatchMini round={String(round)} />
+      <PublicState round={String(round)} />
     </View>
   );
 }
@@ -182,6 +319,71 @@ function Today({ round }: { round: number }) {
 function Dot({ tone }: { tone: ReturnType<typeof tokenOfVar> }) {
   const t = useTheme();
   return <View style={{ flex: 1, borderRadius: 4, backgroundColor: t.colors[tone] }} />;
+}
+
+/** "Fait aujourd'hui · N": the stamp, the task, what was done; "Annuler" while it is not sent. */
+function DoneList({
+  rows,
+  waiting,
+  onUndo,
+}: {
+  rows: DoneRow[];
+  waiting: ReadonlySet<string>;
+  onUndo: (key: string) => void;
+}) {
+  const td = useTranslations("dashboard.today.later");
+  const theme = useTheme();
+  return (
+    <View style={{ gap: 6, marginTop: 6 }} testID="today-done">
+      <SectionLabel dot="redText">{td("doneK", { n: rows.length })}</SectionLabel>
+      {[...rows].reverse().map((d) => (
+        <View
+          key={d.key}
+          testID="today-done-row"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 44,
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.line2,
+          }}
+        >
+          <View
+            style={{
+              borderWidth: 2,
+              borderColor: theme.colors.green,
+              borderRadius: theme.radii.xs,
+              paddingHorizontal: 5,
+              transform: [{ rotate: "-3deg" }],
+            }}
+          >
+            <Text caps face="mono" size={10} weight={700} tone="green">
+              {td("stamp")}
+            </Text>
+          </View>
+          <Text size={13} tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            {d.title}
+          </Text>
+          <Text size={13} weight={700}>
+            {d.result}
+          </Text>
+          {waiting.has(d.key) ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onUndo(d.key)}
+              testID="today-undo"
+              hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+            >
+              <Text size={12.5} weight={700} style={{ textDecorationLine: "underline" }}>
+                {td("undo")}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /** "Depuis hier 14:05 · 3 commandes · 1 question · 0 avis · 2 colis livrés". */
@@ -271,9 +473,30 @@ function Tiles({ tiles }: { tiles: { k: (typeof TILES)[number]; v: string; sub: 
   );
 }
 
+/** A side box's link ("Analyse ›", "Veille ›", "Réputation ›"), a 44 px tap target. */
+function SideLink({ label, href }: { label: string; href: string }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push(href as Href)}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: "center",
+        alignSelf: "flex-start",
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Text size={13} weight={600} tone="muted">
+        {label} ›
+      </Text>
+    </Pressable>
+  );
+}
+
 /** "7 derniers jours": orders per day, today last in red, and the week against the one before. */
 function Week({ glance }: { glance: Glance }) {
   const t = useTranslations("dashboard.today");
+  const ts = useTranslations("dashboard.today.side");
   const format = useFormatter();
   const theme = useTheme();
   const most = Math.max(1, ...glance.week.map((d) => d.orders));
@@ -310,34 +533,149 @@ function Week({ glance }: { glance: Glance }) {
       <Text size={13} tone="muted">
         {t("week.total", { n: glance.week_total })} {t(`week.${diff.key}`, { n: diff.n })}
       </Text>
+      <SideLink label={ts("analysis")} href={dashboardHref("analysis")} />
     </View>
   );
 }
 
-function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) {
+/** "Chez les boutiques suivies" (drawn on the side): the watch's latest events, with Veille. */
+function WatchMini({ round }: { round: string }) {
+  const t = useTranslations("dashboard.today.side");
+  const tm = useTranslations("dashboard.market");
+  const format = useFormatter();
+  const locale = useLocale();
+  const theme = useTheme();
+  const w = useLoad((s) => getWatch(s), round);
+  const [now] = useState(() => Date.now());
+  if (!w.data) return null;
+  const events = w.data.events.slice(0, WATCH_MINI);
+  return (
+    <View style={{ gap: 4 }} testID="today-watch">
+      <SectionLabel dot="redText">{t("watchK")}</SectionLabel>
+      {events.length === 0 ? (
+        <Text size={12.5} tone="muted" style={{ marginTop: 4 }}>
+          {w.data.stores.length ? tm("watchNone") : t("watchNoStore")}
+        </Text>
+      ) : (
+        events.map((e, i) => (
+          <View
+            key={`${e.product.id}-${e.at}-${i}`}
+            style={{
+              flexDirection: "row",
+              gap: 10,
+              paddingVertical: 9,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.colors.line2,
+            }}
+          >
+            <View
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 13,
+                backgroundColor: theme.colors.panel2,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text face="mono" size={10} weight={700}>
+                {e.store.name.slice(0, 2).toUpperCase()}
+              </Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text size={13} lineHeight={18}>
+                <Text size={13} weight={700}>
+                  {e.store.name}
+                </Text>{" "}
+                {tm(`event.${e.kind}`, {
+                  product: e.product.name,
+                  from: e.from != null ? formatDinars(e.from, locale) : "",
+                  to: e.to != null ? formatDinars(e.to, locale) : "",
+                })}
+              </Text>
+              <Text face="mono" size={10.5} tone="faint">
+                {format.relativeTime(new Date(e.at), now)}
+              </Text>
+            </View>
+          </View>
+        ))
+      )}
+      <SideLink label={t("watch")} href={`${dashboardHref("market")}?sub=watch`} />
+    </View>
+  );
+}
+
+/** "Ce que le public voit" (drawn on the side): the evidence-state tier and the disputes, as on
+ * the store's page (never a score), with Réputation. */
+function PublicState({ round }: { round: string }) {
+  const t = useTranslations("dashboard.today.side");
+  const tiers = useTranslations("tiers");
+  const theme = useTheme();
+  const rep = useLoad((s) => getReputation(s), round);
+  if (!rep.data) return null;
+  const raw = rep.data.public?.tier;
+  const code = (typeof raw === "string" ? raw : (raw as { code?: string } | null)?.code) as
+    Tier | undefined;
+  const d = publicSide(rep.data);
+  return (
+    <View
+      testID="today-public"
+      style={{
+        borderRadius: theme.radii.md,
+        borderWidth: 1,
+        borderColor: theme.colors.line2,
+        backgroundColor: theme.colors.input,
+        paddingHorizontal: 14,
+        paddingTop: 12,
+        gap: 6,
+      }}
+    >
+      <Text caps size={10.5} tone="muted">
+        {t("publicK")}
+      </Text>
+      {code ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: theme.colors[tokenOfVar(`var(${tierLook(code).color})`)],
+            }}
+          />
+          <Text size={14} weight={700}>
+            {tiers(`${code}.label` as "resolved.label")}
+          </Text>
+        </View>
+      ) : null}
+      <Text size={12.5} tone="muted" lineHeight={18}>
+        {d.all ? t("publicSay", { n: d.all, resolved: d.resolved, open: d.open }) : t("publicNone")}
+        {d.toAnswer ? ` ${t("publicAnswer", { n: d.toAnswer })}` : ""}
+      </Text>
+      <SideLink label={t("reputation")} href={dashboardHref("reputation")} />
+    </View>
+  );
+}
+
+function TaskRow({
+  task,
+  onAct,
+  onSnooze,
+}: {
+  task: Task;
+  onAct: (task: Task, result: Result, work: () => Promise<unknown>) => void;
+  onSnooze: (task: Task) => void;
+}) {
   const t = useTranslations("dashboard.today");
+  const td = useTranslations("dashboard.today.later");
   const locale = useLocale();
   const format = useFormatter();
   const theme = useTheme();
-  const errorText = useErrorText();
   const look = TASK_LOOK[task.kind] ?? { icon: "clock" as const, color: "var(--muted)" };
   const tone = tokenOfVar(look.color);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const o = task.order;
   const values = taskValues(task, locale);
   const href = taskHref(task);
-  const act = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-      await onDone();
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
-  };
   const due = task.deadline
     ? sameDay(new Date(task.deadline), new Date())
       ? format.dateTime(new Date(task.deadline), { hour: "2-digit", minute: "2-digit" })
@@ -392,8 +730,7 @@ function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) 
             <Button
               label={t("wentWell")}
               size="sm"
-              disabled={busy}
-              onPress={() => void act(() => wentWell(o.id))}
+              onPress={() => onAct(task, "wentWell", () => wentWell(o.id))}
             />
           ) : null}
           {task.kind === "order_to_confirm" && o ? (
@@ -401,16 +738,14 @@ function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) 
               <Button
                 label={t("confirm")}
                 size="sm"
-                disabled={busy}
                 testID="today-confirm"
-                onPress={() => void act(() => confirmOrder(o.id))}
+                onPress={() => onAct(task, "confirmed", () => confirmOrder(o.id))}
               />
               <Button
                 label={t("declineStock")}
                 size="sm"
                 variant="secondary"
-                disabled={busy}
-                onPress={() => void act(() => declineOutOfStock(o.id))}
+                onPress={() => onAct(task, "declined", () => declineOutOfStock(o.id))}
               />
             </>
           ) : null}
@@ -425,12 +760,18 @@ function TaskRow({ task, onDone }: { task: Task; onDone: () => Promise<void> }) 
               onPress={open}
             />
           )}
+          {task.snoozable ? (
+            <Button
+              label={td("snooze")}
+              size="sm"
+              variant="subtle"
+              icon="clock"
+              haptic={false}
+              testID="today-snooze"
+              onPress={() => onSnooze(task)}
+            />
+          ) : null}
         </View>
-        {error ? (
-          <Text size={12.5} tone="redText" accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
       </View>
     </View>
   );

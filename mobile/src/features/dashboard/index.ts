@@ -12,6 +12,8 @@
 export { DashboardFrame, type DashboardFrameProps } from "./frame/DashboardFrame";
 export { refreshDashboardCounts } from "./frame/head";
 export { useDashSub } from "./hooks";
+/** "Créer ce produit" (Marché › La demande): the product window on a draft with the search's words. */
+export { newProductHref } from "./logic";
 export type { DashTabId } from "./shell/dashboard/data";
 
 export { TodayScreen } from "./components/TodayScreen";

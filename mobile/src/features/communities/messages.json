@@ -4,7 +4,8 @@
       "composerTitle": "Nouvelle publication",
       "choosePhoto": "Choisir une photo",
       "takePhoto": "Prendre une photo",
-      "removePhoto": "Retirer la photo",
+      "paste": "Coller une capture",
+      "pasteEmpty": "Aucune image dans le presse-papiers : copiez une capture, puis réessayez.",
       "posted": "C'est publié."
     }
   },
@@ -13,7 +14,8 @@
       "composerTitle": "منشور جديد",
       "choosePhoto": "اختيار صورة",
       "takePhoto": "التقاط صورة",
-      "removePhoto": "إزالة الصورة",
+      "paste": "لصق لقطة شاشة",
+      "pasteEmpty": "لا توجد صورة في الحافظة: انسخ لقطة شاشة ثم أعد المحاولة.",
       "posted": "تم النشر."
     }
   },
@@ -22,7 +24,8 @@
       "composerTitle": "New post",
       "choosePhoto": "Choose a photo",
       "takePhoto": "Take a photo",
-      "removePhoto": "Remove the photo",
+      "paste": "Paste a screenshot",
+      "pasteEmpty": "No picture on the clipboard: copy a screenshot, then try again.",
       "posted": "It's posted."
     }
   }

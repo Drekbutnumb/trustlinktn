@@ -12,6 +12,8 @@ export const CONVERSATION_POLL_MS = 10_000;
 export const SEARCH_DEBOUNCE_MS = 250;
 /** Label words are checked this long after typing stops (website: 400 ms). */
 export const CHECK_DEBOUNCE_MS = 400;
+/** A store's ready replies scroll past about two rows (website: 76 px). */
+export const READY_MAX_HEIGHT = 76;
 
 /** Where a photo comes from: the camera or the gallery (`pickFiles`). */
 export const PHOTO_SOURCES: { key: "camera" | "library"; icon: IconName; camera: boolean }[] = [

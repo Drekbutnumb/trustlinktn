@@ -1,36 +1,59 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, View, type TextInput } from "react-native";
 
-import { Button, DateSheet, Icon, Input, Text } from "@/components/ui";
-import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { Button, DateSheet, Icon, Input, Pill, SectionLabel, Text } from "@/components/ui";
+import { useFormatter, useTranslations } from "@/lib/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { useTheme } from "@/theme";
 
-import { dayDate, TEXT_MAX, TITLE_MAX } from "../data";
-import type { ClaimForm, ClaimType } from "../hooks/useClaimForm";
+import { ASK_STEP, dayDate, TEXT_MAX, TITLE_MAX, type StepId } from "../data";
+import type { ClaimForm } from "../hooks/useClaimForm";
+import { ASK_FIELDS, isAskCode, type AskField } from "../web/data";
 import { FieldLabel, Notice } from "./parts";
+import { Storyline } from "./Storyline";
 
-/** Step 2 · Ce qui s'est passé: the story (and the helper), the title, the date, the amount, the type. */
-export function StoryStep({ form }: { form: ClaimForm }) {
+/**
+ * Step 2 · Ce qui s'est passé (the website's part 2): the story with the helper (the person's own
+ * words kept: "Voir mon texte d'origine" / "Reprendre mon texte"; what it could not find, each one
+ * opening its field), the title, the date, the amount, the type; for a delivery report the facts
+ * day by day.
+ */
+export function StoryStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepId) => void }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");
+  const tTypes = useTranslations("claimTypes");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const theme = useTheme();
   const [dateOpen, setDateOpen] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const textRef = useRef<TextInput>(null);
+  const amountRef = useRef<TextInput>(null);
+  const asks = form.missing.filter((m, i, all) => all.findIndex((x) => x.code === m.code) === i);
+
+  const ask = (field: AskField) => {
+    if (field === "date") setDateOpen(true);
+    else if (field === "amount") amountRef.current?.focus();
+    else if (field === "story") textRef.current?.focus();
+    else onGo(ASK_STEP[field]);
+  };
 
   return (
     <View style={{ gap: 18 }}>
       <View style={{ gap: 8 }}>
         <FieldLabel label={t("story.label")} hint={t("story.langs")} />
         <Input
+          ref={textRef}
           testID="claim-text"
           value={form.text}
           onChangeText={form.setText}
           multiline
           maxLength={TEXT_MAX}
+          placeholder={t("story.placeholder")}
           style={{ minHeight: 150, fontSize: 15, lineHeight: 24 }}
           accessibilityLabel={t("story.label")}
         />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
           <Button
             testID="claim-helper"
             label={t("story.helper")}
@@ -41,18 +64,84 @@ export function StoryStep({ form }: { form: ClaimForm }) {
             disabled={form.text.trim().length < 10}
             onPress={() => void form.runHelper()}
           />
+          {form.original !== null ? (
+            <Button
+              testID="original-toggle"
+              label={showOriginal ? t("story.hideOriginal") : t("story.showOriginal")}
+              variant="ghost"
+              size="sm"
+              haptic={false}
+              aria-expanded={showOriginal}
+              onPress={() => setShowOriginal((v) => !v)}
+            />
+          ) : null}
           <View style={{ flex: 1 }} />
           <Text face="mono" size={12} tone="muted">
             {`${form.text.length} / ${TEXT_MAX}`}
           </Text>
         </View>
         <Text size={12.5} tone="muted">
-          {t("story.helperNote")}
+          {form.helperRan ? t("story.helperDone") : t("story.helperNote")}
         </Text>
+
+        {form.original !== null && showOriginal ? (
+          <View
+            testID="claim-original"
+            style={{
+              gap: 8,
+              padding: 12,
+              borderRadius: theme.radii.lg,
+              borderWidth: 1,
+              borderColor: theme.colors.line2,
+              backgroundColor: theme.colors.input,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <SectionLabel tone="faint">{t("story.originalK")}</SectionLabel>
+              </View>
+              <Button
+                testID="original-restore"
+                label={t("story.restore")}
+                variant="ghost"
+                size="sm"
+                haptic={false}
+                onPress={() => {
+                  form.restoreOriginal();
+                  setShowOriginal(false);
+                }}
+              />
+            </View>
+            <Text size={13.5} tone="textSoft">
+              {form.original}
+            </Text>
+          </View>
+        ) : null}
+
+        {asks.length > 0 ? (
+          <View
+            testID="helper-asks"
+            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+          >
+            <Text size={12.5} tone="muted">
+              {t("story.asksK")}
+            </Text>
+            {asks.map((m) => (
+              <Pill
+                key={m.code}
+                size="sm"
+                label={isAskCode(m.code) ? t(`story.ask.${m.code}`) : t("story.ask.other")}
+                onPress={() => ask(ASK_FIELDS.get(m.code) ?? "story")}
+                testID={`claim-ask-${m.code}`}
+              />
+            ))}
+          </View>
+        ) : null}
+
         {form.numbers.length > 0 ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
             <Text size={12.5} tone="muted">
-              {t("story.willMask")}
+              {form.isPrivate ? t("story.staysPrivate") : t("story.willMask")}
             </Text>
             {form.numbers.map((n) => (
               <View
@@ -74,15 +163,10 @@ export function StoryStep({ form }: { form: ClaimForm }) {
         ) : null}
         {form.labels.length > 0 ? (
           <Notice tone="redText" testID="claim-labels">
-            <Text size={13} tone="redText">
+            <Text size={13} tone="redText" accessibilityRole="alert">
               {t("story.labels", { words: form.labels.join(", ") })}
             </Text>
           </Notice>
-        ) : null}
-        {form.missing.length > 0 ? (
-          <Text size={12.5} tone="muted">
-            {t("story.missing", { n: form.missing.length })}
-          </Text>
         ) : null}
       </View>
 
@@ -136,6 +220,7 @@ export function StoryStep({ form }: { form: ClaimForm }) {
       <View style={{ gap: 8 }}>
         <FieldLabel label={t("story.amount")} hint={t("story.optional")} />
         <Input
+          ref={amountRef}
           testID="claim-amount"
           value={form.amount}
           onChangeText={form.setAmount}
@@ -151,15 +236,20 @@ export function StoryStep({ form }: { form: ClaimForm }) {
           <FieldLabel label={t("story.type")} hint={t("story.typeHint")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {form.claimTypes.map((ty) => (
-              <TypeChip
+              <Pill
                 key={ty.code}
-                type={ty}
+                testID={`claim-type-${ty.code}`}
+                label={lookups.type(ty.code) ?? tTypes("other")}
                 on={form.type === ty.code}
                 onPress={() => form.setType(form.type === ty.code ? null : ty.code)}
               />
             ))}
           </View>
         </View>
+      ) : null}
+
+      {form.storyline ? (
+        <Storyline lines={form.timeline} onLines={form.setTimeline} today={form.today} />
       ) : null}
 
       {dateOpen ? (
@@ -181,35 +271,5 @@ export function StoryStep({ form }: { form: ClaimForm }) {
         />
       ) : null}
     </View>
-  );
-}
-
-/** A claim type's name in the reader's locale (the database's words, else the website's). */
-function TypeChip({ type, on, onPress }: { type: ClaimType; on: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  const locale = useLocale() as "fr" | "ar" | "en";
-  const tTypes = useTranslations("claimTypes");
-  const own = type.name?.[locale]?.trim();
-  const label = own || (tTypes.has(type.code) ? tTypes(type.code) : tTypes("other"));
-  return (
-    <Pressable
-      testID={`claim-type-${type.code}`}
-      accessibilityRole="button"
-      aria-selected={on}
-      onPress={onPress}
-      style={{
-        minHeight: 44,
-        justifyContent: "center",
-        paddingHorizontal: 14,
-        borderRadius: theme.radii.pill * 4,
-        borderWidth: 1,
-        borderColor: on ? theme.colors.text : theme.colors.line,
-        backgroundColor: on ? theme.colors.text : "transparent",
-      }}
-    >
-      <Text size={13} weight={700} tone={on ? "bg" : "text"}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }

@@ -19,6 +19,10 @@
     "soon": {
       "title": "Bientôt dans l'application",
       "text": "Cet écran arrive : en attendant, il est sur le site."
+    },
+    "notificationsPage": {
+      "back": "Retour",
+      "guest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
     }
   },
   "ar": {
@@ -41,6 +45,10 @@
     "soon": {
       "title": "قريبًا في التطبيق",
       "text": "هذه الشاشة قادمة: إلى ذلك الحين، هي متاحة على الموقع."
+    },
+    "notificationsPage": {
+      "back": "رجوع",
+      "guest": "سجّل الدخول لترى إشعاراتك: الردود على نزاعاتك، الطلبات، الرسائل."
     }
   },
   "en": {
@@ -63,6 +71,10 @@
     "soon": {
       "title": "Coming to the app",
       "text": "This screen is on its way: meanwhile it is on the website."
+    },
+    "notificationsPage": {
+      "back": "Back",
+      "guest": "Sign in to see your notifications: answers to your disputes, orders, messages."
     }
   }
 }

@@ -29,7 +29,10 @@
       "clearDate": "Retirer la date",
       "typeDate": "Écrire la date au clavier",
       "useCalendar": "Choisir dans le calendrier",
-      "pickRelease": "Choisissez un jour et une heure à venir pour la sortie."
+      "pickRelease": "Choisissez un jour et une heure à venir pour la sortie.",
+      "photoEarlier": "Avancer la photo {n}",
+      "photoLater": "Reculer la photo {n}",
+      "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture."
     }
   },
   "ar": {
@@ -62,7 +65,10 @@
       "clearDate": "إزالة التاريخ",
       "typeDate": "كتابة التاريخ بلوحة المفاتيح",
       "useCalendar": "الاختيار من التقويم",
-      "pickRelease": "اختر يومًا وساعة قادمين لموعد الصدور."
+      "pickRelease": "اختر يومًا وساعة قادمين لموعد الصدور.",
+      "photoEarlier": "تقديم الصورة {n}",
+      "photoLater": "تأخير الصورة {n}",
+      "orderHint": "الأسهم تغيّر ترتيب الصور. الصورة الأولى هي الغلاف."
     }
   },
   "en": {
@@ -95,7 +101,10 @@
       "clearDate": "Remove the date",
       "typeDate": "Type the date instead",
       "useCalendar": "Pick from the calendar",
-      "pickRelease": "Pick a day and time ahead for the release."
+      "pickRelease": "Pick a day and time ahead for the release.",
+      "photoEarlier": "Move photo {n} earlier",
+      "photoLater": "Move photo {n} later",
+      "orderHint": "The arrows change the order of the photos. The first one is the cover."
     }
   }
 }

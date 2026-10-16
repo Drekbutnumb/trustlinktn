@@ -59,6 +59,37 @@ export function slipFilled(s: CheckoutState): number {
   );
 }
 
+/* ---- the shop's hours, for a pick-up ---- */
+
+export const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type Day = (typeof WEEK)[number];
+
+export interface HoursGroup {
+  from: Day;
+  to: Day;
+  /** "10:00–18:00", one per range of the day */
+  ranges: string[];
+}
+
+/** The week's hours as runs of days with the same ranges ("lun.–sam. 10:00–18:00"); days without
+ * hours are left out (closed). */
+export function hoursGroups(
+  days: Partial<Record<Day, string[][]>> | null | undefined,
+): HoursGroup[] {
+  const out: HoursGroup[] = [];
+  for (const day of WEEK) {
+    const ranges = (days?.[day] ?? [])
+      .filter((r) => Array.isArray(r) && r.length === 2)
+      .map((r) => `${r[0]}–${r[1]}`);
+    if (ranges.length === 0) continue;
+    const last = out[out.length - 1];
+    const previous = WEEK[WEEK.indexOf(day) - 1];
+    if (last && last.to === previous && last.ranges.join() === ranges.join()) last.to = day;
+    else out.push({ from: day, to: day, ranges });
+  }
+  return out;
+}
+
 /** The first step that is not ready (the one the page opens), or "confirm". */
 export function currentStep(s: CheckoutState): Step {
   return STEPS.find((x) => x !== "confirm" && !stepReady(x, s)) ?? "confirm";

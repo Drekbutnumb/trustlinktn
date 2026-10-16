@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Icon, Label, Sheet, Text, useToast } from "@/components/ui";
+import { Button, Icon, Label, Sheet, Text, useToast } from "@/components/ui";
 import { toApiError } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
-import { useTheme } from "@/theme";
+import { useTheme, type ThemeColors } from "@/theme";
 
 import {
   blocksState,
-  layoutOf,
-  LAYOUTS,
   list,
   obj,
   shownBlocks,
@@ -17,41 +15,49 @@ import {
   tintOfStore,
   tintTokens,
   toggleHidden,
-  WIRES,
   type Any,
-  type Layout,
 } from "../logic";
 import { saveDisplay, storeProducts } from "../store/api";
-import { BLOCKS, PINS_MAX, TINTS, type Block } from "../store/data";
-import { moveBlock, togglePin } from "../store/rules";
+import {
+  BLOCKS,
+  LAYOUT_WIRES,
+  LAYOUTS,
+  PINS_MAX,
+  TINTS,
+  type Block,
+  type Layout,
+} from "../store/data";
+import { layoutOf, moveBlock, togglePin } from "../store/rules";
 import { Gradient } from "./bits";
 import { ProductCard } from "./ProductCard";
 
 /**
  * "Affichage de la page" (drawing store-desktop, the owner's display panel) as a sheet: the layout
- * (as drawn: Vitrine, Journal, Catalogue), the tint, the showcase's blocks in order (up / hide),
- * "À la une" (5 products at most). The facts record is not here: the store can never touch it.
- * Every change saves at once.
+ * (Vitrine, Journal, Catalogue: the shop front and the first tab), the tint, the showcase's blocks
+ * in order (up / hide), "À la une" (5 products at most), and "Voir comme un acheteur". The facts
+ * record is not here: the store can never touch it. Every change saves at once.
  */
 export function DisplaySheet({
   page,
   open,
   onClose,
   onSaved,
+  onPreview,
 }: {
   page: Any;
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** "Voir comme un acheteur": the page without her tools. */
+  onPreview: () => void;
 }) {
   const t = useTranslations("store.display");
-  const tApp = useTranslations("app.storePage");
   const errors = useTranslations("errors.codes");
   const theme = useTheme();
   const toast = useToast();
   const names = Object.fromEntries(list(page.categories).map((c) => [str(c.code), c.name]));
   const start = blocksState(list(obj(page.showcase).blocks).map(String));
-  const [layout, setLayout] = useState<Layout>(layoutOf(page.layout_code));
+  const [layout, setLayout] = useState<Layout>(layoutOf(str(page.layout_code)));
   const [tint, setTint] = useState(tintOfStore(page.tint_code));
   const [order, setOrder] = useState<Block[]>(start.order);
   const [hidden, setHidden] = useState<Block[]>(start.hidden);
@@ -91,15 +97,38 @@ export function DisplaySheet({
   });
 
   return (
-    <Sheet open={open} onClose={onClose} title={t("k")} testID="store-display">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("k")}
+      testID="store-display"
+      footer={
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Icon name="check" size={13} tone="green" />
+            <Text size={12} tone="muted" style={{ flex: 1 }}>
+              {t("savedNote")}
+            </Text>
+          </View>
+          <Button
+            testID="store-preview-buyer"
+            label={t("preview")}
+            icon="eye"
+            variant="outline"
+            block
+            onPress={onPreview}
+          />
+        </View>
+      }
+    >
       <Text size={13} tone="muted">
         {t("note")}
       </Text>
 
-      {/* the layout, as drawn */}
+      {/* the layout: the shop front and the first tab */}
       <View style={{ gap: 8 }}>
-        <Label>{tApp("layouts.k")}</Label>
-        <View style={{ flexDirection: "row", gap: 10 }} accessibilityRole="radiogroup">
+        <Label>{t("layout")}</Label>
+        <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("layout")}>
           {LAYOUTS.map((k) => {
             const on = layout === k;
             return (
@@ -108,26 +137,34 @@ export function DisplaySheet({
                 testID={`store-layout-${k}`}
                 accessibilityRole="radio"
                 aria-checked={on}
-                accessibilityLabel={tApp(`layouts.${k}`)}
+                accessibilityLabel={`${t(`layouts.${k}.k`)}, ${t(`layouts.${k}.sub`)}`}
                 onPress={() => {
                   if (on) return;
                   setLayout(k);
                   void save({ layout_code: k });
                 }}
                 style={{
-                  flex: 1,
-                  gap: 6,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
                   padding: 8,
-                  borderRadius: theme.radii.md,
+                  borderRadius: theme.radii.strip,
                   borderWidth: on ? 2 : 1,
                   borderColor: on ? theme.colors.text : theme.colors.line,
                   backgroundColor: on ? theme.colors.panel2 : "transparent",
                 }}
               >
-                <Wire layout={k} />
-                <Text size={12.5} weight={700} align="center">
-                  {tApp(`layouts.${k}`)}
-                </Text>
+                <View style={{ width: 84 }}>
+                  <Wire layout={k} tint={tintTokens(tint).deep} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text size={14} weight={700}>
+                    {t(`layouts.${k}.k`)}
+                  </Text>
+                  <Text size={12} tone="muted" lineHeight={16}>
+                    {t(`layouts.${k}.sub`)}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -261,8 +298,8 @@ export function DisplaySheet({
   );
 }
 
-/** A layout's small drawing (drawing `WIRE`): the cover, the logo, the blocks. */
-function Wire({ layout }: { layout: Layout }) {
+/** A layout's small drawing (drawing `WIRE`): the cover and a round logo in the store's tint. */
+function Wire({ layout, tint }: { layout: Layout; tint: keyof ThemeColors }) {
   const theme = useTheme();
   return (
     <View
@@ -276,23 +313,19 @@ function Wire({ layout }: { layout: Layout }) {
       }}
       aria-hidden
     >
-      {WIRES[layout].map((r, i) => (
+      {LAYOUT_WIRES[layout].map(([x, y, w, h, kind], i) => (
         <View
           key={i}
           style={{
             position: "absolute",
-            start: `${r[0]}%`,
-            top: `${r[1]}%`,
-            width: `${r[2]}%`,
-            height: `${r[3]}%`,
-            borderRadius: r[4] === 2 ? 99 : 2,
-            backgroundColor:
-              r[4] === 1
-                ? theme.colors.lineHi
-                : r[4] === 2
-                  ? theme.colors.muted
-                  : theme.colors.line,
-            borderWidth: r[4] === 2 ? 1.5 : 0,
+            start: `${x}%`,
+            top: `${y}%`,
+            width: `${w}%`,
+            height: `${h}%`,
+            borderRadius: kind === 2 ? 99 : theme.radii.bar - 1,
+            backgroundColor: kind ? theme.colors[tint] : theme.colors.line,
+            opacity: kind === 1 ? 0.75 : 1,
+            borderWidth: kind === 2 ? 1.5 : 0,
             borderColor: theme.colors.input,
           }}
         />

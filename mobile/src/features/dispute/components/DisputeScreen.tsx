@@ -3,7 +3,7 @@
  * by the parties' claim id (originals) or by its public case number (masked, readable signed out).
  * The band, the thread as a timeline with the reader's turn, the ending, the outside reader's
  * cards; the reader's next step sits in the sticky footer; windows are sheets (composer, proof
- * viewer, share, appeal, the "⋯" menu); pull to refresh reloads the thread.
+ * viewer, share, appeal, the "⋯" menu, the ticket window); pull to refresh reloads the thread.
  */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -11,22 +11,25 @@ import { View } from "react-native";
 
 import { Button, EmptyState, Header, Screen, Skeleton, Text, useToast } from "@/components/ui";
 import { HOW_WE_VERIFY } from "@/features/journey";
-import type { PickedAsset } from "@/lib/api";
+import { TicketSheet, type TicketPreset } from "@/features/settings";
+import { ApiError, type PickedAsset } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiOrigin, webOrigin } from "@/lib/config";
-import { useFormatter, useNow, useTranslations } from "@/lib/i18n";
-import { disputeHref, ROUTES, scanReportHref, settingsHref } from "@/lib/routes";
+import { useFormatter, useLocale, useNow, useTranslations } from "@/lib/i18n";
+import { disputeHref, ROUTES, scanReportHref, settingsHref, storeHref } from "@/lib/routes";
 
 import {
   answerSettlement,
   appealOutcome,
   draftReply,
+  getStoreLevel,
   isFollowing,
   previewPublicText,
   proposeSettlement,
   publicProofUrl,
   publishEntry,
   setFollowing,
+  translateText,
 } from "../api";
 import { NEXT_TOKEN } from "../data";
 import {
@@ -37,12 +40,23 @@ import {
   entryTypeFor,
   footerAction,
   inlineComposerKind,
+  levelWords,
   partyOf,
+  signInNext,
   type ComposerKind,
 } from "../logic";
 import { fromClaim, fromPublic, otherOf, toSegments } from "../web/adapters";
-import { deadlineOf, flatProofs, nextPlan, sideOf, type NextPlan } from "../web/rules";
-import type { ThreadView } from "../web/types";
+import {
+  communityShareHref,
+  deadlineOf,
+  deliveryReportHref,
+  flatProofs,
+  nextPlan,
+  sideOf,
+  translatableText,
+  type NextPlan,
+} from "../web/rules";
+import type { Entry, ThreadView, Translation } from "../web/types";
 import { useDispute, type DisputeData, type DisputeState } from "../web/useDispute";
 import { useLabels, useOutcomeWords } from "../words";
 import { ActionBar } from "./ActionBar";
@@ -91,9 +105,7 @@ export function DisputeScreen({ id }: { id: string }) {
           action={
             <Button
               label={t("signIn.cta")}
-              onPress={() =>
-                router.push(`${ROUTES.signIn}?next=${encodeURIComponent(disputeHref(id))}` as Href)
-              }
+              onPress={() => router.push(signInNext(disputeHref(id)) as Href)}
             />
           }
         />
@@ -134,8 +146,20 @@ interface DisputeActions {
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
   appeal: (() => void) | null;
+  /** "Traduire" an entry: its text in the reader's language (null when the AI module is off). */
+  translate: ((entry: Entry) => Promise<Translation | null>) | null;
   follow: (() => void) | null;
   save: (() => void) | null;
+  /** "Signaler une info personnelle visible": the ticket window on this public dispute. */
+  reportPersonal: (() => void) | null;
+}
+
+/** The outside reader's card (website `outside`): the store's other disputes, its level, its pages. */
+interface OutsideCard {
+  others: OtherDispute[];
+  level: string | null;
+  reportHref: string | null;
+  storeHref: string | null;
 }
 
 function Loaded({
@@ -150,12 +174,15 @@ function Loaded({
   onRefresh: () => void;
 }) {
   const t = useTranslations("dispute");
+  const tiers = useTranslations("tiers");
   const format = useFormatter();
+  const locale = useLocale();
   const labels = useLabels();
   const auth = useAuth();
   const [publicWanted, setPublicWanted] = useState(false);
   const [appealOpen, setAppealOpen] = useState(false);
   const [appealed, setAppealed] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
   const { claim, pub } = data;
 
   // A signed-in reader who is not a party can follow (and so keep) the public dispute.
@@ -174,6 +201,30 @@ function Loaded({
     setFollowingState(on);
     setFollowing(caseNumber, on).catch(() => setFollowingState(!on));
   };
+
+  // "Traduire": the AI module answers 404 when it is off, then the page stops offering it
+  const [translateOff, setTranslateOff] = useState(false);
+  const translate = async (entry: Entry): Promise<Translation | null> => {
+    const text = translatableText(entry);
+    if (!text) return null;
+    try {
+      return await translateText(text, locale);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) setTranslateOff(true);
+      return null;
+    }
+  };
+
+  // The outside reader's card: the store's public level (its facts' evidence state) and its page
+  const slug = pub?.respondent.slug ?? null;
+  const outsideReader = !claim && pub !== null;
+  const [levelCode, setLevelCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outsideReader || !slug) return;
+    const c = new AbortController();
+    getStoreLevel(slug, c.signal).then(setLevelCode, () => undefined);
+    return () => c.abort();
+  }, [outsideReader, slug]);
 
   // A party without its originals (or a reader who isn't one) sees the public version.
   const asPublic = !claim || (publicWanted && pub !== null);
@@ -201,6 +252,28 @@ function Loaded({
     reload();
   };
 
+  // "Signaler une info personnelle visible": the ticket window on this public dispute, named by
+  // its public link (no claim id is public; a party's claim id names it too), signing in first
+  const reportPersonal = caseNumber
+    ? () => {
+        if (!auth.isSignedIn) {
+          router.push(signInNext(disputeHref(caseNumber)) as Href);
+          return;
+        }
+        setTicketOpen(true);
+      }
+    : null;
+  // `targetUrl` (website `TicketPreset.targetUrl`): a non-party has only the public link
+  const ticketPreset: TicketPreset & { targetUrl?: string } = caseNumber
+    ? {
+        subject: "personal_info",
+        targetType: "dispute",
+        ...(claimId ? { targetId: claimId } : null),
+        targetUrl: `${webOrigin()}${disputeHref(caseNumber)}`,
+        targetLabel: t("screen.ticketLabel", { case: caseNumber }),
+      }
+    : {};
+
   const actions: DisputeActions = {
     preview: async (text) => {
       const out = await previewPublicText(text, claimId);
@@ -224,14 +297,24 @@ function Loaded({
         ? (accept) => after(answerSettlement(claimId, claim.open_resolution!.id, accept))
         : null,
     appeal: claimId ? () => setAppealOpen(true) : null,
+    translate: translateOff ? null : translate,
     follow: canFollow ? toggleFollow : null,
     save: canFollow ? toggleFollow : null,
+    reportPersonal,
   };
 
   const name = view.target?.name ?? "";
   const crumb = t(`screen.crumb.${crumbKey(view.viewer)}`, { name });
   const shareUrl = pub ? `${webOrigin()}${disputeHref(pub.case_number)}` : null;
-  const outside = pub
+  // "Dans une communauté" needs an account: a guest signs in first and lands on the composer
+  const communityHref = pub
+    ? auth.isSignedIn
+      ? communityShareHref(pub.case_number)
+      : signInNext(communityShareHref(pub.case_number))
+    : null;
+  // "Copier le lien": the public link, or (a private claim) the parties' own page
+  const copyUrl = shareUrl ?? (claimId ? `${webOrigin()}${disputeHref(claimId)}` : null);
+  const outside: OutsideCard | null = pub
     ? {
         others: data.others.map(otherOf).map((o): OtherDispute => ({
           href: disputeHref(o.caseNumber),
@@ -239,8 +322,9 @@ function Loaded({
           status: o.status,
           when: format.dateTime(new Date(o.at), { month: "short", year: "numeric" }),
         })),
-        level: null,
+        level: levelWords(levelCode, tiers),
         reportHref: pub.respondent.url ? scanReportHref(pub.respondent.url) : null,
+        storeHref: slug ? storeHref(slug) : null,
       }
     : null;
 
@@ -252,6 +336,8 @@ function Loaded({
         onAsPublic={setPublicWanted}
         actions={actions}
         shareUrl={shareUrl}
+        communityHref={communityHref}
+        copyUrl={copyUrl}
         followed={following}
         saved={following}
         outside={outside}
@@ -270,6 +356,9 @@ function Loaded({
           }}
         />
       ) : null}
+      {caseNumber ? (
+        <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} preset={ticketPreset} />
+      ) : null}
     </>
   );
 }
@@ -280,9 +369,13 @@ function DisputePage(props: {
   onAsPublic: (asPublic: boolean) => void;
   actions: DisputeActions;
   shareUrl: string | null;
+  /** Where "Dans une communauté" goes (null: not offered). */
+  communityHref: string | null;
+  /** The link "Copier le lien" of the thread's menu copies. */
+  copyUrl: string | null;
   followed: boolean;
   saved: boolean;
-  outside: { others: OtherDispute[]; level: string | null; reportHref: string | null } | null;
+  outside: OutsideCard | null;
   crumb: string;
   refreshing: boolean;
   onRefresh: () => void;
@@ -310,6 +403,7 @@ function DisputePage(props: {
   const edge = edgeToken(view, asPublic);
   const inlineKind = inlineComposerKind(view, plan, side);
   const srcOf = (src: string | null) => absoluteSrc(src, apiOrigin());
+  const communityHref = props.communityHref;
 
   const openComposer = (kind: ComposerKind) => {
     setFolded(false);
@@ -410,6 +504,8 @@ function DisputePage(props: {
             setViewerAt(proofs.findIndex((p) => p.proof.number === proof.number))
           }
           onAnswerProposal={answer ? (accept) => void answer(accept) : null}
+          onTranslate={actions.translate}
+          deliveryHref={deliveryReportHref(view, asPublic)}
           onMore={() => setMoreOpen(true)}
           composer={
             inlineKind && side ? (
@@ -432,6 +528,7 @@ function DisputePage(props: {
           others={props.outside.others}
           level={props.outside.level}
           reportHref={props.outside.reportHref}
+          storeHref={props.outside.storeHref}
           onFile={() => router.push(ROUTES.newClaim as Href)}
         />
       ) : null}
@@ -494,12 +591,20 @@ function DisputePage(props: {
         />
       ) : null}
       {props.shareUrl ? (
-        <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} url={props.shareUrl} />
+        <ShareSheet
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          url={props.shareUrl}
+          community={
+            communityHref ? { onOpen: () => router.push(communityHref as Href), party } : null
+          }
+        />
       ) : null}
       <MoreSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
-        onPersonal={() => router.push(settingsHref("tickets") as Href)}
+        copyUrl={props.copyUrl}
+        onPersonal={actions.reportPersonal}
         onHow={() => router.push(HOW_WE_VERIFY as Href)}
         onReport={
           view.target?.reportHref ? () => router.push(view.target!.reportHref as Href) : null

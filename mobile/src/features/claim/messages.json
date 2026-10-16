@@ -2,7 +2,6 @@
   "fr": {
     "claim": {
       "step": "Étape {n} sur {of}",
-      "reviewTitle": "Avant d'envoyer",
       "next": "Continuer",
       "back": "Retour",
       "camera": "Appareil photo",
@@ -15,18 +14,13 @@
       "yesterday": "Hier",
       "prevMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
-      "openDispute": "Ouvrir ce litige",
-      "privateK": "SIGNALEMENT PRIVÉ",
-      "privateText": "Pas de version publique",
-      "maskHint": "Les zones en pointillé sont proposées automatiquement. L'autre partie et les modérateurs gardent l'original ; le public ne voit que la version masquée.",
       "proofOpen": "Ouvrir la preuve {n}",
-      "sent": "Réclamation envoyée"
+      "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer"
     }
   },
   "ar": {
     "claim": {
       "step": "الخطوة {n} من {of}",
-      "reviewTitle": "قبل الإرسال",
       "next": "متابعة",
       "back": "رجوع",
       "camera": "الكاميرا",
@@ -39,18 +33,13 @@
       "yesterday": "أمس",
       "prevMonth": "الشهر السابق",
       "nextMonth": "الشهر التالي",
-      "openDispute": "فتح هذا النزاع",
-      "privateK": "بلاغ خاص",
-      "privateText": "لا توجد نسخة عامة",
-      "maskHint": "المناطق المنقّطة مقترحة تلقائيًا. الطرف الآخر والمشرفون يحتفظون بالأصل؛ الجمهور لا يرى إلا النسخة المُخفاة.",
       "proofOpen": "فتح الدليل {n}",
-      "sent": "أُرسلت الشكوى"
+      "drawnAria": "المنطقة المرسومة {n}: اسحبها لتحريكها"
     }
   },
   "en": {
     "claim": {
       "step": "Step {n} of {of}",
-      "reviewTitle": "Before sending",
       "next": "Continue",
       "back": "Back",
       "camera": "Camera",
@@ -63,12 +52,8 @@
       "yesterday": "Yesterday",
       "prevMonth": "Previous month",
       "nextMonth": "Next month",
-      "openDispute": "Open this dispute",
-      "privateK": "PRIVATE REPORT",
-      "privateText": "No public version",
-      "maskHint": "The dotted areas are proposed automatically. The other side and the moderators keep the original; the public only sees the masked version.",
       "proofOpen": "Open proof {n}",
-      "sent": "Claim sent"
+      "drawnAria": "Drawn zone {n}: drag it to move it"
     }
   }
 }

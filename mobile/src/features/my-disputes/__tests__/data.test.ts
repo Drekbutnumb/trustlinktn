@@ -3,14 +3,19 @@ import { describe, expect, it } from "@jest/globals";
 import {
   buildItems,
   buildRows,
-  draftTitle,
+  draftView,
   eventKey,
   filterFollowed,
   filterRows,
+  followedKey,
   groupOf,
   groupRows,
   initialsOf,
+  isUnread,
   lastEvents,
+  minPhotosOf,
+  nextStepOf,
+  nextWords,
   otherRole,
   sideCounts,
   statusKey,
@@ -49,15 +54,15 @@ const todo = (claimId: string, deadline: string | null = "2026-10-20T12:00:00Z")
     at: "2026-10-10T00:00:00Z",
   }) as Todo;
 
-const draft = (id: string, title?: unknown): ClaimDraft =>
+const draft = (id: string, data: Record<string, unknown> = {}, images = 0): ClaimDraft =>
   ({
     id,
-    data: title === undefined ? {} : { title },
+    data,
     evidence_ids: [],
-    evidence: [],
+    evidence: Array.from({ length: images }, (_, i) => ({ id: `e${i}`, mime: "image/png" })),
     created_at: "",
     updated_at: "2026-10-01T10:00:00Z",
-  }) as ClaimDraft;
+  }) as unknown as ClaimDraft;
 
 const followed = (case_number: string, name = "BestDeals TN"): FollowedDispute =>
   ({
@@ -68,15 +73,19 @@ const followed = (case_number: string, name = "BestDeals TN"): FollowedDispute =
     title: { text: "Montre jamais arrivée" },
   }) as unknown as FollowedDispute;
 
-const counts = (over: Partial<ClaimCounts> = {}): ClaimCounts => ({
-  to_answer: 1,
-  open: 2,
-  finished: 3,
-  drafts: 4,
-  moved_since_visit: 0,
-  followed: 5,
-  ...over,
-});
+const counts = (over: Partial<ClaimCounts> = {}): ClaimCounts =>
+  ({
+    to_answer: 1,
+    open: 2,
+    finished: 3,
+    drafts: 4,
+    moved_since_visit: 0,
+    followed: 5,
+    filed_today: 0,
+    claims_per_user_per_day: 5,
+    limit_resets_in_seconds: null,
+    ...over,
+  }) as ClaimCounts;
 
 describe("rows", () => {
   it("puts my claims first, then the ones about me, each with what waits for me", () => {
@@ -89,16 +98,19 @@ describe("rows", () => {
     expect(rows[1]!.todo?.deadline).toBe("2026-10-20T12:00:00Z");
   });
 
-  it("filters by tab and by the title or the case number", () => {
+  it("filters by tab and by the store's name, the title or the case number", () => {
     const rows = buildRows(
       [claim("a", { case_number: "TL-4F2K" })],
-      [claim("b", { title: "Colis jamais reçu" })],
+      [claim("b", { title: "Colis jamais reçu", target: { kind: "store", name: "Mode Sfax" } })],
       [],
     );
     expect(filterRows(rows, "filed", "").map((r) => r.claim.id)).toEqual(["a"]);
     expect(filterRows(rows, "about", "").map((r) => r.claim.id)).toEqual(["b"]);
     expect(filterRows(rows, "all", "tl-4f").map((r) => r.claim.id)).toEqual(["a"]);
     expect(filterRows(rows, "all", "  COLIS ").map((r) => r.claim.id)).toEqual(["b"]);
+    // the store's name on my own claims only (a claim about me never names its filer)
+    expect(filterRows(rows, "all", "chic").map((r) => r.claim.id)).toEqual(["a"]);
+    expect(filterRows(rows, "all", "sfax")).toEqual([]);
     expect(filterRows(rows, "followed", "")).toEqual([]);
   });
 
@@ -142,6 +154,15 @@ describe("rows", () => {
     const person = buildRows([claim("p", { target: { kind: "person", name: null } })], [], [])[0]!;
     expect(whoOf(person)).toBe("");
   });
+
+  it("drops the moved dot once opened here or all marked as seen", () => {
+    const seen = new Set(["a", followedKey("TL-1")]);
+    expect(isUnread(true, "b", seen, false)).toBe(true);
+    expect(isUnread(true, "a", seen, false)).toBe(false);
+    expect(isUnread(true, followedKey("TL-1"), seen, false)).toBe(false);
+    expect(isUnread(true, "b", seen, true)).toBe(false);
+    expect(isUnread(false, "b", seen, false)).toBe(false);
+  });
 });
 
 describe("an unfolded row", () => {
@@ -174,14 +195,126 @@ describe("an unfolded row", () => {
     expect(turnsUsed({ turns_used: { claimant: 2 } }, "claimant")).toBe(2);
     expect(turnsUsed({ turns_used: { claimant: 2 } }, "respondent")).toBe(0);
   });
+
+  const turn = (over: Record<string, unknown> = {}) => ({
+    state: "open",
+    holder: null,
+    deadline: null,
+    can_write: false,
+    late_reply: false,
+    ...over,
+  });
+
+  it("says what comes next with its words, button and look", () => {
+    const reply = nextWords(
+      nextStepOf({
+        status: "disputed",
+        viewer_role: "claimant",
+        turn: turn({ can_write: true, deadline: "2026-10-20T00:00:00Z" }),
+      }),
+    );
+    expect(reply).toMatchObject({
+      kicker: "yourTurn",
+      text: "replyBefore",
+      cta: "reply",
+      tone: "redText",
+      icon: "clock",
+    });
+    const answer = nextWords(
+      nextStepOf({
+        status: "awaiting_response",
+        viewer_role: "respondent",
+        turn: turn({ can_write: true }),
+      }),
+    );
+    expect(answer).toMatchObject({ text: "next.yourAnswerOpen", cta: "cta.answer" });
+    const deal = nextStepOf({
+      status: "disputed",
+      viewer_role: "claimant",
+      open_resolution: { proposed_role: "respondent", outcome: "refunded", can_answer: true },
+      turn: turn(),
+    });
+    expect(deal.deal).toBe(true);
+    expect(nextWords(deal)).toMatchObject({ icon: "deal", cta: null, kicker: "yourTurn" });
+    const decided = nextWords(
+      nextStepOf({
+        status: "closed_by_moderation",
+        viewer_role: "claimant",
+        outcome: "refunded",
+        turn: turn(),
+      }),
+    );
+    expect(decided).toMatchObject({
+      kicker: "next.k.ending",
+      text: "next.decided",
+      tone: "stepBlue",
+      icon: "scale",
+    });
+    const resolved = nextWords(
+      nextStepOf({ status: "resolved_by_agreement", viewer_role: "claimant", turn: turn() }),
+    );
+    expect(resolved).toMatchObject({ tone: "green", icon: "check" });
+    const review = nextWords(
+      nextStepOf({ status: "submitted", viewer_role: "claimant", turn: turn() }),
+    );
+    expect(review).toMatchObject({ kicker: "next.k.waiting", tone: "muted", icon: "scale" });
+  });
 });
 
 describe("drafts, followed, numbers", () => {
-  it("reads a draft's title", () => {
-    expect(draftTitle(draft("d", "Robe"))).toBe("Robe");
-    expect(draftTitle(draft("d", "  "))).toBeNull();
-    expect(draftTitle(draft("d", 3))).toBeNull();
-    expect(draftTitle(draft("d"))).toBeNull();
+  const today = "2026-10-16";
+
+  it("reads a draft: its title, the store it names, never a number", () => {
+    expect(draftView(draft("d", { title: "Robe" }), 1, today)).toMatchObject({
+      title: "Robe",
+      named: "",
+    });
+    expect(draftView(draft("d", { title: "  " }), 1, today).title).toBeNull();
+    expect(draftView(draft("d", { title: 3 }), 1, today).title).toBeNull();
+    const store = draftView(draft("d", { about: "store", targetInput: " @chic.store " }), 1, today);
+    expect(store).toMatchObject({ title: null, named: "@chic.store", about: "store" });
+    const number = draftView(
+      draft("d", { about: "number", targetInput: "+216 22 123 456" }),
+      1,
+      today,
+    );
+    expect(number).toMatchObject({ named: "", about: "number" });
+  });
+
+  it("lists what a draft still misses (CE QUI MANQUE ENCORE)", () => {
+    const empty = draftView(draft("d"), 1, today);
+    expect(empty.checks.map((c) => [c.key, c.ok])).toEqual([
+      ["target", false],
+      ["story", false],
+      ["date", false],
+      ["photo", false],
+    ]);
+    expect(empty.done).toBe(0);
+    const full = draftView(
+      draft(
+        "d",
+        {
+          targetInput: "@chic.store",
+          title: "Robe jamais livrée",
+          text: "J'ai payé à la livraison et le colis était vide, voici les captures.",
+          incidentDate: "2026-10-10",
+        },
+        2,
+      ),
+      2,
+      today,
+    );
+    expect(full.done).toBe(4);
+    // a date after today does not count, and the photos follow claim_min_photos
+    const later = draftView(draft("d", { incidentDate: "2026-12-01" }, 1), 2, today);
+    expect(later.checks.find((c) => c.key === "date")?.ok).toBe(false);
+    expect(later.checks.find((c) => c.key === "photo")?.ok).toBe(false);
+  });
+
+  it("reads claim_min_photos, at least one", () => {
+    expect(minPhotosOf({ claim_min_photos: 2 })).toBe(2);
+    expect(minPhotosOf({ claim_min_photos: 0 })).toBe(1);
+    expect(minPhotosOf(undefined)).toBe(1);
   });
 
   it("searches the followed disputes by case number, store or title", () => {
@@ -193,19 +326,25 @@ describe("drafts, followed, numbers", () => {
     expect(filterFollowed(list, "", title)).toHaveLength(2);
   });
 
-  it("reads the four numbers; the drafts follow the list once loaded", () => {
-    expect(tileCount("toAnswer", counts(), null)).toBe(1);
+  it("reads the four numbers; the drafts tile reads the counts first", () => {
+    expect(tileCount("to_answer", counts(), null)).toBe(1);
     expect(tileCount("open", counts(), null)).toBe(2);
     expect(tileCount("finished", counts(), null)).toBe(3);
-    expect(tileCount("drafts", counts(), null)).toBe(4);
-    expect(tileCount("drafts", counts(), [draft("x")])).toBe(1);
+    expect(tileCount("drafts", counts(), [draft("x")])).toBe(4);
+    expect(tileCount("drafts", null, [draft("x")])).toBe(1);
     expect(tileCount("open", null, null)).toBeNull();
   });
 
-  it("counts the tabs", () => {
+  it("counts the tabs, unknown while loading", () => {
     const rows = buildRows([claim("a"), claim("b")], [claim("c")], []);
-    expect(tabCounts(rows, counts())).toEqual({ all: 3, filed: 2, about: 1, followed: 5 });
-    expect(tabCounts(null, null)).toEqual({ all: 0, filed: 0, about: 0, followed: 0 });
+    expect(tabCounts(rows, counts(), null)).toEqual({ all: 3, filed: 2, about: 1, followed: 5 });
+    expect(tabCounts(null, null, null)).toEqual({
+      all: null,
+      filed: null,
+      about: null,
+      followed: null,
+    });
+    expect(tabCounts(null, null, [followed("TL-1")]).followed).toBe(1);
   });
 });
 
@@ -220,12 +359,15 @@ describe("the list", () => {
       [],
       [todo("due")],
     ),
-    drafts: [draft("d1", "Brouillon")],
+    drafts: [draft("d1", { title: "Brouillon" })],
     followed: null,
+    followedMore: false,
+    counts: counts(),
     tab: "all",
     q: "",
     filter: "all",
     doneOpen: false,
+    store: false,
     followedTitle: () => "",
     ...over,
   });
@@ -235,7 +377,9 @@ describe("the list", () => {
         ? `head:${i.group}`
         : i.kind === "claim"
           ? `claim:${i.row.claim.id}`
-          : i.kind,
+          : i.kind === "empty"
+            ? `empty:${i.which}`
+            : i.kind,
     );
 
   it("shows the groups in order, folds Terminés, then the drafts", () => {
@@ -251,35 +395,46 @@ describe("the list", () => {
     expect(kinds(buildItems(base({ doneOpen: true })))).toContain("claim:done");
   });
 
+  it("shows the drafts only on Tout, without a search", () => {
+    expect(kinds(buildItems(base({ tab: "filed" })))).not.toContain("draft");
+    expect(kinds(buildItems(base({ q: "titre" })))).not.toContain("draft");
+  });
+
   it("narrows to one group from a tile; Terminés is unfolded there", () => {
     expect(kinds(buildItems(base({ filter: "done" })))).toEqual(["head:done", "claim:done"]);
     expect(kinds(buildItems(base({ filter: "drafts" })))).toEqual(["head:drafts", "draft"]);
-    expect(kinds(buildItems(base({ filter: "due", rows: [] })))).toEqual(["empty"]);
+    expect(kinds(buildItems(base({ filter: "drafts", drafts: [] })))).toEqual(["empty:drafts"]);
   });
 
-  it("says when there is nothing at all, or nothing for this choice", () => {
-    const none = buildItems(base({ rows: [], drafts: [] }));
-    expect(none).toEqual([{ kind: "empty", key: "empty", reason: "none" }]);
-    const filtered = buildItems(base({ filter: "open", q: "zzz" }));
-    expect(filtered).toEqual([{ kind: "empty", key: "empty", reason: "filter" }]);
+  it("says why it is empty, each case in its own words", () => {
+    const nothing = base({ rows: [], drafts: [], counts: counts({ followed: 0 }) });
+    expect(kinds(buildItems(nothing))).toEqual(["empty:newAccount"]);
+    expect(kinds(buildItems(base({ q: "zzz" })))).toEqual(["empty:query"]);
+    const onlyMine = base({ rows: buildRows([claim("a")], [], []), drafts: [] });
+    expect(kinds(buildItems({ ...onlyMine, tab: "about" }))).toEqual(["empty:about"]);
+    expect(kinds(buildItems({ ...onlyMine, tab: "about", store: true }))).toEqual([
+      "empty:aboutStore",
+    ]);
+    const onlyAbout = base({ rows: buildRows([], [claim("b")], []), drafts: [] });
+    expect(kinds(buildItems({ ...onlyAbout, tab: "filed" }))).toEqual(["empty:filed"]);
+    expect(kinds(buildItems({ ...onlyAbout, filter: "due" }))).toEqual(["empty:due"]);
+    expect(kinds(buildItems({ ...onlyAbout, filter: "done" }))).toEqual(["empty:other"]);
   });
 
-  it("waits while loading, and lists Suivis on its own", () => {
+  it("waits while loading, and lists Suivis on its own with Voir plus", () => {
     expect(kinds(buildItems(base({ rows: null })))).toEqual(["loading"]);
     expect(kinds(buildItems(base({ tab: "followed" })))).toEqual(["loading"]);
-    expect(buildItems(base({ tab: "followed", followed: [] }))[0]).toMatchObject({
-      kind: "empty",
-      reason: "followed",
-    });
+    expect(kinds(buildItems(base({ tab: "followed", followed: [] })))).toEqual(["empty:followed"]);
     expect(
-      buildItems(base({ tab: "followed", followed: [followed("TL-1")], q: "nope" }))[0],
-    ).toMatchObject({
-      kind: "empty",
-      reason: "filter",
-    });
+      kinds(buildItems(base({ tab: "followed", followed: [followed("TL-1")], q: "nope" }))),
+    ).toEqual(["empty:query"]);
     expect(kinds(buildItems(base({ tab: "followed", followed: [followed("TL-1")] })))).toEqual([
       "followed",
     ]);
+    const more = base({ tab: "followed", followed: [followed("TL-1")], followedMore: true });
+    expect(kinds(buildItems(more))).toEqual(["followed", "more"]);
+    // a search reads the page on screen only
+    expect(kinds(buildItems({ ...more, q: "TL" }))).toEqual(["followed"]);
   });
 
   it("unfolds the first row that waits for me until the reader chooses", () => {

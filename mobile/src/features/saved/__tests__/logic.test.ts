@@ -1,5 +1,6 @@
 import {
   absolute,
+  appendItems,
   barHeight,
   barsOf,
   deltaText,
@@ -9,19 +10,24 @@ import {
   itemTitle,
   lookOf,
   newsOf,
+  pageKey,
+  pageLimit,
   parseLayout,
   photoOf,
   priceOf,
+  restoreBody,
+  searchAgain,
   shareUrl,
   sinceOf,
   subLine,
   swatchesOf,
   tokenOf,
   watchRows,
+  weekChange,
   type Any,
   type Tr,
 } from "../logic";
-import { KINDS } from "../web/data";
+import { KINDS, kindOf, PAGE_MAX, PAGE_SIZE } from "../web/data";
 
 /** A translator that shows the key and its values, so the tests read what was asked. */
 const t: Tr = (key, values) =>
@@ -321,5 +327,74 @@ describe("Prix à suivre", () => {
     });
     expect(rows[1].own).toBeNull();
     expect(watchRows(null, "fr")).toEqual([]);
+  });
+});
+
+describe("the open tab from the address", () => {
+  it("opens the tab a link names (the Marché's ?kind=search), else Tout", () => {
+    expect(kindOf("search")).toBe("search");
+    expect(kindOf("product")).toBe("product");
+    expect(kindOf("nope")).toBe("all");
+    expect(kindOf(undefined)).toBe("all");
+  });
+});
+
+describe("'Voir plus'", () => {
+  it("reads as many cards as were shown after a change, one page otherwise, 60 at most", () => {
+    const key = pageKey("all", null, "");
+    expect(key).toBe("all||");
+    expect(pageLimit({ key: "", count: 0 }, key, PAGE_SIZE, PAGE_MAX)).toBe(20);
+    expect(pageLimit({ key, count: 40 }, key, PAGE_SIZE, PAGE_MAX)).toBe(40);
+    expect(pageLimit({ key, count: 7 }, key, PAGE_SIZE, PAGE_MAX)).toBe(20);
+    expect(pageLimit({ key, count: 95 }, key, PAGE_SIZE, PAGE_MAX)).toBe(60);
+    // another tab, list or words starts from the top
+    expect(pageLimit({ key, count: 40 }, pageKey("product", "l1", ""), PAGE_SIZE, PAGE_MAX)).toBe(
+      20,
+    );
+  });
+
+  it("adds the next page under the cards, never one twice", () => {
+    const a: Any = { key: "product:1" };
+    const b: Any = { key: "post:2" };
+    const c: Any = { key: "store:3" };
+    expect(appendItems([a, b], [b, c]).map((i) => i.key)).toEqual([
+      "product:1",
+      "post:2",
+      "store:3",
+    ]);
+  });
+});
+
+describe("'Annuler' after a removal", () => {
+  it("puts back her note, its list and a product's price alert", () => {
+    expect(
+      restoreBody({ type: "product", note: "pour l'été", list_id: "l1", alert_price: true }),
+    ).toEqual({ note: "pour l'été", list_id: "l1", alert_price: true });
+    expect(restoreBody({ type: "post", note: "", list_id: null, alert_price: true })).toEqual({});
+    expect(restoreBody({ type: "store", list_id: "l2" })).toEqual({ list_id: "l2" });
+  });
+
+  it("makes a saved search again with its words, name and alert", () => {
+    expect(
+      searchAgain({
+        type: "search",
+        alert_new: false,
+        item: { id: "s1", name: "Robes", query: { q: "robe", price_max: 80 } },
+      }),
+    ).toEqual({ query: { q: "robe", price_max: 80 }, name: "Robes", alert_new: false });
+    // a search saved before the alert existed keeps the default (on)
+    expect(searchAgain({ type: "search", item: { query: { q: "sac" } } })).toEqual({
+      query: { q: "sac" },
+      name: null,
+      alert_new: true,
+    });
+  });
+});
+
+describe("Chez vous", () => {
+  it("says the change from the week before", () => {
+    expect(weekChange(12, 3)).toEqual({ dir: "up", n: 9 });
+    expect(weekChange(1, 3)).toEqual({ dir: "down", n: 2 });
+    expect(weekChange(4, 4)).toEqual({ dir: "same", n: 0 });
   });
 });

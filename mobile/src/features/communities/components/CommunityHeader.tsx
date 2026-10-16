@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Card, Text, Title } from "@/components/ui";
+import { isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
@@ -10,17 +11,20 @@ import {
   followCommunity,
   getCommunityWeek,
   getHiddenPosts,
+  undoHidePost,
   visitCommunity,
   type Community,
   type CommunityWeek,
   type HiddenPost,
 } from "../api";
+import { RESTORE_GONE } from "../data";
 import { DashedNote } from "./parts";
 
 /**
  * One community open in the feed (website `CommunityHeader`, drawing "one community picked"): what
  * it is, who animates it, its week in numbers and what is new since the last visit; then a line per
- * post hidden while a moderator decides (no text, no author). Opening it counts as a visit. The
+ * post hidden while a moderator decides (no text, no author), which the animateur who hid it may
+ * take back ("Annuler le masquage") until a moderator decided. Opening it counts as a visit. The
  * phone adds "Rejoindre" / "Membre" here (the website has it on the post page and in "À découvrir").
  */
 export function CommunityHeader({
@@ -135,10 +139,46 @@ export function CommunityHeader({
         ) : null}
       </Card>
       {hidden.map((h) => (
-        <DashedNote key={h.post_id} icon="eyeOff">
-          {t(`hidden.${h.hidden_by as "reports" | "animateur"}`)}
-        </DashedNote>
+        <HiddenLine
+          key={h.post_id}
+          line={h}
+          onRestored={() => setHidden((prev) => prev.filter((x) => x.post_id !== h.post_id))}
+        />
       ))}
     </View>
+  );
+}
+
+/** A post hidden while a moderator decides: one line, no text, no author; its animateur may undo. */
+function HiddenLine({ line, onRestored }: { line: HiddenPost; onRestored: () => void }) {
+  const t = useTranslations("home.community.open");
+  const [canRestore, setCanRestore] = useState(line.can_restore);
+  const [failed, setFailed] = useState(false);
+  return (
+    <DashedNote
+      testID="community-hidden-line"
+      icon="eyeOff"
+      below={failed ? t("restoreFailed") : null}
+      action={
+        canRestore
+          ? {
+              label: t("restore"),
+              testID: "community-restore",
+              onPress: async () => {
+                setFailed(false);
+                try {
+                  await undoHidePost(line.post_id);
+                  onRestored();
+                } catch (e) {
+                  if (isApiError(e) && RESTORE_GONE.includes(e.code)) setCanRestore(false);
+                  setFailed(true);
+                }
+              },
+            }
+          : undefined
+      }
+    >
+      {t(`hidden.${line.hidden_by}`)}
+    </DashedNote>
   );
 }

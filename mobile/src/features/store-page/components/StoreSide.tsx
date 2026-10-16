@@ -16,7 +16,7 @@ import { storeReference } from "../store/api";
 import { DAYS } from "../store/data";
 import { label } from "../store/rules";
 import { Box } from "./bits";
-import { FaqRow } from "./StoreTabs";
+import { FaqRow } from "./tabs/parts";
 
 /** The reader's governorate for delivery fees, per phone (the website's localStorage key). */
 const GOV_KEY = "tl_market_gov";

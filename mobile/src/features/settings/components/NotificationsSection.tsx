@@ -1,8 +1,10 @@
 /**
  * Notifications (website: NotificationsSection; drawing: a mixing desk, one strip per channel;
- * quiet hours on a 24-hour dial). A dispute always shows in the app: that switch is locked on.
- * During quiet hours WhatsApp and e-mail wait until the morning; the app does not. A store also
- * gets "Un résumé chaque matin". Each tap saves at once ("enregistré").
+ * quiet hours on a 24-hour dial). The channels: the bell, WhatsApp, e-mail and the phone app's
+ * notifications (`push`). A dispute always shows in the app: that switch is locked on. During
+ * quiet hours WhatsApp, e-mail and the phone's notifications wait until the morning; the bell does
+ * not. A store also gets "Un résumé chaque matin". Each tap saves at once ("enregistré"), and
+ * "Annuler" puts it back for five seconds.
  */
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -13,6 +15,7 @@ import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import {
+  channelBack,
   channelBody,
   channelOn,
   stepHour,
@@ -25,12 +28,18 @@ import { CHANNELS, NOTIFICATION_GROUPS, QUIET_PRESETS } from "../web/data";
 import { dialPoint, quietLength } from "../web/rules";
 import { Block, Fact, Loading, Toggle, useLoad } from "./parts";
 import { DailySummaryRow } from "./StoreSections";
+import { useUndo } from "./undo";
 
-const COL = 54;
+/** One channel's column: four fit next to the group's name on a 375 px phone (44 px touch). */
+const COL = 46;
+
+type Body = Parameters<typeof saveNotifications>[0];
 
 export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const t = useTranslations("settings.notifications");
+  const tn = useTranslations("settings.notifications2");
   const theme = useTheme();
+  const offerUndo = useUndo();
   const { data, setData } = useLoad(getNotifications);
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,16 +54,22 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const available = (c: Channel) => d.channels?.find((x) => x.code === c)?.available !== false;
   const quiet = d.quiet_hours ?? null;
   const store = d.audience === "store";
-  const save = async (body: Parameters<typeof saveNotifications>[0]) => {
+  // `undo`: the body that puts back what was there (offered for five seconds)
+  const save = async (body: Body, undo?: Body) => {
     try {
       setData((await saveNotifications(body)) as NotificationSettings);
       setSaved(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setSaved(false), 1500);
+      if (undo) {
+        offerUndo(async () => setData((await saveNotifications(undo)) as NotificationSettings));
+      }
     } catch {
       // the switch goes back with the next read
     }
   };
+  const saveQuiet = (next: { start: number; end: number } | null) =>
+    void save({ quiet_hours: next }, { quiet_hours: quiet });
   const known = (code: string) =>
     (NOTIFICATION_GROUPS[store ? "store" : "buyer"] as readonly string[]).includes(code);
   const groupName = (code: string) =>
@@ -92,10 +107,12 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                 <Icon name={c.icon} size={14} tone={tokenOfVar(c.color)} />
                 <Text
                   face="mono"
-                  size={9}
+                  size={8}
                   tone="muted"
-                  style={{ textTransform: "uppercase", letterSpacing: 0.6 }}
+                  style={{ textTransform: "uppercase", letterSpacing: 0 }}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                 >
                   {t(`channels.${c.key}`)}
                 </Text>
@@ -110,7 +127,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       const body = channelBody(groups, c.key);
                       if (Object.keys(body).length) {
                         tick();
-                        void save({ groups: body });
+                        void save({ groups: body }, { groups: channelBack(groups, c.key) });
                       }
                     }}
                     style={{
@@ -180,7 +197,10 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       onPress={() => {
                         if (locked || off) return;
                         tick();
-                        void save({ groups: { [g.code]: { [c.key]: !on } } });
+                        void save(
+                          { groups: { [g.code]: { [c.key]: !on } } },
+                          { groups: { [g.code]: { [c.key]: on } } },
+                        );
                       }}
                       style={{
                         width: 44,
@@ -228,6 +248,11 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
             {t("emailNeeded")}
           </Text>
         ) : null}
+        {d.channels && !available("push") ? (
+          <Text size={12} tone="muted" style={{ marginTop: 6 }} testID="push-needed">
+            {tn("pushNeeded")}
+          </Text>
+        ) : null}
       </Card>
 
       <Card>
@@ -239,7 +264,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
             on={!!quiet}
             label={t("quiet.k")}
             testID="quiet-switch"
-            onFlip={() => void save({ quiet_hours: quiet ? null : { start: 22, end: 7 } })}
+            onFlip={() => saveQuiet(quiet ? null : { start: 22, end: 7 })}
           />
         </View>
         {quiet ? (
@@ -282,7 +307,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                     accessibilityLabel={`${t(`quiet.${k}`)} · ${t("quiet.minus")}`}
                     onPress={() => {
                       tick();
-                      void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], -1) } });
+                      saveQuiet({ ...quiet, [k]: stepHour(quiet[k], -1) });
                     }}
                     hitSlop={2}
                     style={{
@@ -307,7 +332,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                     accessibilityLabel={`${t(`quiet.${k}`)} · ${t("quiet.plus")}`}
                     onPress={() => {
                       tick();
-                      void save({ quiet_hours: { ...quiet, [k]: stepHour(quiet[k], 1) } });
+                      saveQuiet({ ...quiet, [k]: stepHour(quiet[k], 1) });
                     }}
                     hitSlop={2}
                     style={{
@@ -331,8 +356,9 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                     accessibilityRole="button"
                     aria-selected={on}
                     onPress={() => {
+                      if (on) return;
                       tick();
-                      void save({ quiet_hours: { start: s, end: e } });
+                      saveQuiet({ start: s, end: e });
                     }}
                     // 36 px high pills; the touch reaches 44 px
                     hitSlop={{ top: 4, bottom: 4 }}

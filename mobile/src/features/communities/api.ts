@@ -1,20 +1,28 @@
 /**
- * The communities' calls: the website's own (synced, `./home/api.ts` for the feed and its side
- * parts, `./post/api.ts` for the post page), plus what the phone's composer adds: pictures in a post
- * (`media_ids`, which `POST /posts` takes) and the live text check (`POST /content-check`, the same
- * check the website's Messages runs while typing).
+ * The communities' calls: the website's own (synced, `./home/api.ts` for the feed, the composer and
+ * the side parts, `./post/api.ts` for the post page and the composers' shared helpers), plus the one
+ * call the phone makes its own way: the private claim draft of "déposez une réclamation avec ce
+ * texte" (the website's id comes from `crypto.randomUUID()`, which not every phone runtime has).
  */
 import { api, unwrap, type components } from "@/lib/api";
 
-import type { PostCard } from "./home/api";
+import { newDraftId } from "./data";
 
 export {
+  createPost,
+  draftCaption,
+  explainPost,
   getCommunities,
   getCommunityFeed,
   getCommunityWeek,
+  getComposerHints,
   getForYou,
   getHiddenPosts,
   getMyCommunities,
+  getMyDisputes,
+  getMyProposals,
+  getMyStore,
+  getPostTargets,
   getSharedPreview,
   getSubjects,
   getSuggestedCommunities,
@@ -23,25 +31,38 @@ export {
   proposeCommunity,
   reactToPost,
   recordSharedViews,
+  setPostNotInterested,
   visitCommunity,
   type Community,
   type CommunityTab,
   type CommunityWeek,
+  type ComposerHints,
+  type FeedReason,
   type ForYou,
   type HiddenPost,
+  type MyClaim,
   type MyCommunity,
   type PostCard,
+  type PostTarget,
+  type Proposal,
   type Subject,
 } from "./home/api";
 export {
   acceptAnswer,
   addComment,
+  checkText,
+  deleteComment,
+  deletePost,
+  editComment,
+  editPost,
   followCommunity,
   followPost,
   getComment,
   getComments,
   getCommunity,
+  getCommunityReference,
   getPost,
+  getPostingLimits,
   getRelated,
   hideComment,
   maskPicture,
@@ -49,33 +70,39 @@ export {
   reactComment,
   reactPost,
   report,
+  storeSlugOf,
   translate,
+  undoHideComment,
+  undoHidePost,
   uploadPicture,
+  type Author,
   type Comment,
+  type CommunityReference,
   type DisputeCard,
   type Media,
+  type MemberMention,
+  type Mention,
   type Post,
+  type PostingLimits,
   type Sort,
+  type TextCheck,
 } from "./post/api";
 
-export type TextCheck = components["schemas"]["TextCheckOut"];
 export type SharedProductShape = components["schemas"]["SharedProductOut"];
 export type ProductCard = components["schemas"]["MarketCardOut"];
 
-/** A new post (website composer), with the pictures the phone adds (`media_ids`). */
-export function publishPost(body: {
-  community: string;
-  kind: string;
-  title: string;
-  body: string;
-  media_ids?: string[];
-  product_id?: string;
-  product_card?: "big" | "mini";
-}): Promise<PostCard> {
-  return unwrap(api.POST("/api/v1/posts", { body }));
-}
-
-/** Label words and numbers in a draft: a hint while typing, the server decides on publishing. */
-export function checkText(text: string, signal?: AbortSignal): Promise<TextCheck> {
-  return unwrap(api.POST("/api/v1/content-check", { body: { text }, signal }));
+/**
+ * "Déposez une réclamation avec ce texte": the words become a private claim draft on her account
+ * (stored encrypted, never in a link); the claim screen opens it with `?draft=` (website
+ * `claimDraftFrom`, the same call).
+ */
+export async function claimDraftFrom(title: string, text: string): Promise<string> {
+  const id = newDraftId();
+  await unwrap(
+    api.PUT("/api/v1/me/claim-drafts/{draft_id}", {
+      params: { path: { draft_id: id } },
+      body: { data: { about: "store", title, text }, evidence_ids: [] },
+    }),
+  );
+  return id;
 }

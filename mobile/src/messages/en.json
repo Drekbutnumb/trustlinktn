@@ -17,7 +17,6 @@
   },
   "claim": {
     "step": "Step {n} of {of}",
-    "reviewTitle": "Before sending",
     "next": "Continue",
     "back": "Back",
     "camera": "Camera",
@@ -30,18 +29,15 @@
     "yesterday": "Yesterday",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
-    "openDispute": "Open this dispute",
-    "privateK": "PRIVATE REPORT",
-    "privateText": "No public version",
-    "maskHint": "The dotted areas are proposed automatically. The other side and the moderators keep the original; the public only sees the masked version.",
     "proofOpen": "Open proof {n}",
-    "sent": "Claim sent"
+    "drawnAria": "Drawn zone {n}: drag it to move it"
   },
   "communities": {
     "composerTitle": "New post",
     "choosePhoto": "Choose a photo",
     "takePhoto": "Take a photo",
-    "removePhoto": "Remove the photo",
+    "paste": "Paste a screenshot",
+    "pasteEmpty": "No picture on the clipboard: copy a screenshot, then try again.",
     "posted": "It's posted."
   },
   "dashboard": {
@@ -73,7 +69,10 @@
     "clearDate": "Remove the date",
     "typeDate": "Type the date instead",
     "useCalendar": "Pick from the calendar",
-    "pickRelease": "Pick a day and time ahead for the release."
+    "pickRelease": "Pick a day and time ahead for the release.",
+    "photoEarlier": "Move photo {n} earlier",
+    "photoLater": "Move photo {n} later",
+    "orderHint": "The arrows change the order of the photos. The first one is the cover."
   },
   "dashboardB": {
     "failed": "This part could not be shown. Try again.",
@@ -86,7 +85,12 @@
     "copied": "Link copied.",
     "monthHint": "Tap a month to see its figures.",
     "searchTag": "Search #{tag} on the Marché",
-    "openThread": "Open the thread"
+    "openThread": "Open the thread",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "delivery": {
+    "back": "Back"
   },
   "demo": {
     "title": "Demo accounts",
@@ -101,7 +105,9 @@
     "proposalSent": "Settlement proposal sent.",
     "zoomHint": "Pinch or double-tap to zoom in.",
     "swipeHint": "Swipe sideways for the previous or next proof.",
-    "zoomReset": "Back to normal size"
+    "zoomReset": "Back to normal size",
+    "paste": "Paste the copied screenshot",
+    "pasteNone": "No copied image. Copy a screenshot first, then paste it here."
   },
   "frame": {
     "camera": {
@@ -111,8 +117,8 @@
     }
   },
   "home": {
-    "back": "Back",
-    "notificationsGuest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+    "tourFeed": "Claims against stores and delivery companies, evidence masked, with the store's answer. Sorted by date, never recommended. Tap a card to open it.",
+    "tourStates": "Not verified: automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this one counts in a store's level. Tap “Reading a dispute” to filter the feed."
   },
   "journey": {
     "back": "Back",
@@ -130,6 +136,7 @@
   "market": {
     "back": "Back",
     "share": "Share",
+    "shareApps": "Share with another app",
     "loadFailed": "The Market couldn't be shown. Try again.",
     "photoFrom": {
       "camera": "Take a photo",
@@ -145,9 +152,13 @@
     "call": "Call this number"
   },
   "myDisputes": {
-    "unfollow": "Unfollow",
-    "unfollowFailed": "Could not stop following right now. Try again.",
-    "emptyFilter": "No disputes for this choice."
+    "unfollowFailed": "Could not stop following right now. Try again."
+  },
+  "publicLinks": {
+    "back": "Back",
+    "paste": "Paste",
+    "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
+    "imageHint": "The image opens in the browser: press and hold it to save it."
   },
   "saved": {
     "back": "Back",
@@ -158,7 +169,6 @@
     "priceAlert": "Tell me if the price drops",
     "addNote": "Add a note",
     "editNote": "Edit the note",
-    "removed": "Removed from your saved things",
     "goneRemoved": "{n, plural, =0 {Nothing to remove: a sold-out product can come back in stock.} one {# product removed} other {# products removed}}",
     "signInText": "Sign in to see what you saved.",
     "signIn": "Sign in",
@@ -214,6 +224,10 @@
     "title": "Coming to the app",
     "text": "This screen is on its way: meanwhile it is on the website."
   },
+  "notificationsPage": {
+    "back": "Back",
+    "guest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+  },
   "signin": {
     "language": "Language"
   },
@@ -231,23 +245,25 @@
     }
   },
   "storePage": {
-    "layouts": {
-      "k": "Page layout",
-      "vitrine": "Showcase",
-      "journal": "Journal",
-      "catalogue": "Catalogue"
-    },
     "shareTitle": "{name} on TrustLinkTN",
     "notifyOn": "You will hear about its new products.",
     "notifyOff": "You will no longer hear about its new products.",
-    "search": "Search the store"
+    "search": "Search the store",
+    "pick": {
+      "gallery": "Choose from the gallery",
+      "camera": "Take a photo"
+    }
   },
   "verify": {
     "clear": "Clear",
     "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
-    "shared": {
-      "opening": "Opening the shared report…",
-      "gone": "This share link no longer leads to a report: the store has nothing public any more."
+    "share": {
+      "more": "Other apps"
+    },
+    "receipt": {
+      "camera": "Take a photo",
+      "library": "Choose a photo",
+      "photoOnly": "A photo of the receipt, the delivery slip or the parcel label, taken now or picked from the gallery."
     }
   }
 }

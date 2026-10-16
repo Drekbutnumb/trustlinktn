@@ -11,10 +11,46 @@ const id = (orderId: string) => ({ path: { order_id: orderId } });
 
 /* ---- the buyer ---- */
 
-export function listMine(signal?: AbortSignal) {
-  return unwrap(api.GET("/api/v1/me/orders", { signal }));
+/** One page of "Mes commandes": a group (`tab`), a search (`q`), older than `before`. */
+export type MineQuery = {
+  tab?: "all" | "to_do" | "on_the_way" | "done";
+  q?: string;
+  before?: string;
+  limit?: number;
+};
+
+export function listMine(query: MineQuery = {}, signal?: AbortSignal) {
+  return unwrap(
+    api.GET("/api/v1/me/orders", {
+      params: {
+        query: {
+          tab: query.tab,
+          q: query.q?.trim() || undefined,
+          before: query.before,
+          limit: query.limit,
+        },
+      },
+      signal,
+    }),
+  );
 }
 export type MyOrderRow = Awaited<ReturnType<typeof listMine>>[number];
+
+/** The four facts above "Mes commandes" (every order, whatever the page shows). */
+export function mySummary(signal?: AbortSignal) {
+  return unwrap(api.GET("/api/v1/me/orders/summary", { signal }));
+}
+export type MySummary = Awaited<ReturnType<typeof mySummary>>;
+
+/** "Confirmer ma commande": an order a store typed for my number. */
+export function confirmMine(orderId: string) {
+  return unwrap(api.POST("/api/v1/me/orders/{order_id}/confirm", { params: id(orderId) }));
+}
+
+/** "Mon reçu": the receipt the store issued (its number, the PDF link, its public check). */
+export function myReceipt(orderId: string) {
+  return unwrap(api.GET("/api/v1/me/orders/{order_id}/receipt", { params: id(orderId) }));
+}
 
 export function getMine(orderId: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/orders/{order_id}", { params: id(orderId), signal }));
@@ -76,6 +112,18 @@ export function storeAction(orderId: string, action: Action, body: Record<string
         body: body as never,
       },
     ),
+  );
+}
+
+/** "Reçu PDF": the store issues (or renders again) the numbered receipt of a confirmed order. */
+export function issueReceipt(orderId: string) {
+  return unwrap(api.POST("/api/v1/orders/{order_id}/receipt", { params: id(orderId) }));
+}
+
+/** "Note pour vous": the store's private note on the order (empty clears it). */
+export function setNote(orderId: string, text: string) {
+  return unwrap(
+    api.PUT("/api/v1/me/store/orders/{order_id}/note", { params: id(orderId), body: { text } }),
   );
 }
 

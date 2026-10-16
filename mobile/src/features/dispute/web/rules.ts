@@ -2,9 +2,44 @@
 // Do not edit here: change the website's file, then run `pnpm sync`.
 /**
  * The dispute page's small rules, pure (tested in `__tests__/rules.test.ts`): text from masked
- * segments, counts per side, what the band says about time.
+ * segments, counts per side, what the band says about time, the links the page offers.
  */
-import type { Proof, Proposal, Segment, Side, ThreadView } from "./types";
+import { ROUTES } from "@/lib/routes";
+
+import { DELIVERY_PROBLEM_TYPES } from "./data";
+import type { Entry, Proof, Proposal, Segment, Side, ThreadView } from "./types";
+
+/**
+ * "Dans une communauté": the home's community composer, opened on this public dispute (its card
+ * is embedded in the post and stays live). Only a public dispute has a case number to share.
+ */
+export function communityShareHref(caseNumber: string): string {
+  return `${ROUTES.home}?feed=community&share_dispute=${encodeURIComponent(caseNumber)}`;
+}
+
+/**
+ * "Signaler la société de livraison": the claim window about a delivery company, linked to this
+ * dispute (`related`), for a party of a dispute against a store about a parcel on its way
+ * (`DELIVERY_PROBLEM_TYPES`). Null when not offered: not a party, the public view, a dispute
+ * already about a company, another kind of problem, or no claim id.
+ */
+export function deliveryReportHref(view: ThreadView, asPublic: boolean): string | null {
+  const party = view.viewer === "reporter" || view.viewer === "store";
+  if (!party || asPublic || !view.claimId || view.target?.kind === "company") return null;
+  if (!view.typeCode || !DELIVERY_PROBLEM_TYPES.includes(view.typeCode)) return null;
+  return `${ROUTES.newClaim}?about=company&related=${encodeURIComponent(view.claimId)}`;
+}
+
+/**
+ * What "Traduire" sends for an entry: the claim's title and its text, as the reader sees them (a
+ * masked part stays "•••": the public text never leaves masked parts in clear).
+ */
+export function translatableText(entry: Pick<Entry, "title" | "text">): string {
+  return [entry.title ? segmentsText(entry.title, "•••") : "", segmentsText(entry.text, "•••")]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
 
 /** A text as one string; a masked span becomes the given word ("•••"). */
 export function segmentsText(segments: Segment[], mask: string): string {

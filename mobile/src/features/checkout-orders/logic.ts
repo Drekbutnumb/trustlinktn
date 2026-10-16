@@ -6,8 +6,8 @@
  */
 import type { Basket, BasketGroup } from "./checkout/api";
 import { STEPS as CHECKOUT_STEPS, type Step as CheckoutStep } from "./checkout/rules";
+import { ORDER_GROUPS, RECEIPT_STATES, type OrderTab } from "./data";
 import { dayParts, groupOf, type Group, type OrderLike, type Sentence } from "./orders/rules";
-import type { OrderTab } from "./data";
 
 const DAY = 86_400_000;
 
@@ -59,6 +59,15 @@ export function expectedDay(now: number, delayDays: number | null | undefined): 
   return delayDays === null || delayDays === undefined ? null : new Date(now + delayDays * DAY);
 }
 
+/** "Ajouter un autre produit de <boutique>": the store's products one can still add (website
+ * `addable`): not in this order yet, in stock, orderable. */
+export function addableProducts<
+  P extends { id: string; sold_out?: boolean | null; orderable?: boolean | null },
+>(list: readonly P[], inOrder: readonly string[]): P[] {
+  const already = new Set(inOrder);
+  return list.filter((p) => !already.has(p.id) && !p.sold_out && p.orderable !== false);
+}
+
 /* ---------------------------------------------------------------- the orders */
 
 interface OrderFacts {
@@ -76,40 +85,24 @@ export function likeOf(o: OrderFacts): OrderLike {
   };
 }
 
-interface ListedOrder extends OrderFacts {
-  reference: string;
-  total?: string | null;
-  store?: { name?: string | null } | null;
-  lines_summary?: { first_name?: string | null } | null;
-}
-
-/** "Mes commandes": the tab and the search (a product, a store's name or an order number). */
-export function filterOrders<T extends ListedOrder>(
+/** "Mes commandes" as sections: on "Toutes" the orders grouped (à vous, en route, terminées); a
+ * group's tab shows the server's rows for that tab in one section, so a row never lands in another
+ * group's section (website choice). Empty sections are left out. */
+export function sectionsOf<T extends OrderFacts>(
   rows: readonly T[],
   tab: OrderTab,
-  q: string,
-): T[] {
-  const needle = q.trim().toLowerCase();
-  return rows.filter(
-    (o) =>
-      (tab === "all" || groupOf(likeOf(o)) === tab) &&
-      (!needle ||
-        `${o.reference} ${o.store?.name ?? ""} ${o.lines_summary?.first_name ?? ""}`
-          .toLowerCase()
-          .includes(needle)),
-  );
+): { key: Group; data: T[] }[] {
+  const out =
+    tab === "all"
+      ? ORDER_GROUPS.map((g) => ({ key: g, data: rows.filter((o) => groupOf(likeOf(o)) === g) }))
+      : [{ key: tab, data: [...rows] }];
+  return out.filter((s) => s.data.length > 0);
 }
 
-/** How many orders a group holds. */
-export function countIn(rows: readonly OrderFacts[], group: Group): number {
-  return rows.filter((o) => groupOf(likeOf(o)) === group).length;
-}
-
-/** The cash to prepare for the delivery people (orders on their way). */
-export function cashOnTheWay(rows: readonly ListedOrder[]): number {
-  return rows
-    .filter((o) => groupOf(likeOf(o)) === "onTheWay")
-    .reduce((sum, o) => sum + Number(o.total ?? 0), 0);
+/** "Voir plus": the older page under the rows shown, without an order twice. */
+export function appendOlder<T extends { id: string }>(rows: readonly T[], next: readonly T[]): T[] {
+  const seen = new Set(rows.map((r) => r.id));
+  return [...rows, ...next.filter((n) => !seen.has(n.id))];
 }
 
 /** When each step happened (status -> ISO), and "received" when the buyer said so. */
@@ -166,12 +159,19 @@ export function nextDays(base: number, count: number): string[] {
   );
 }
 
-/** Hours left before an order cancels itself (the store's 24 h to confirm), never below 0. */
-export function hoursLeft(iso: string | null | undefined, now: number): number | null {
-  if (!iso) return null;
-  const at = new Date(iso).getTime();
-  if (Number.isNaN(at)) return null;
-  return Math.max(0, Math.ceil((at - now) / 3_600_000));
+/** "14 h", "2 h 05 min", "35 min" (words `orders.left.<key>`, website `useLeftWords`). */
+export function leftWordsOf(left: { hours: number; minutes: number }): {
+  key: "h" | "m" | "hm";
+  values: { h?: number; m?: number | string };
+} {
+  if (left.hours === 0) return { key: "m", values: { m: left.minutes } };
+  if (left.minutes === 0) return { key: "h", values: { h: left.hours } };
+  return { key: "hm", values: { h: left.hours, m: String(left.minutes).padStart(2, "0") } };
+}
+
+/** The store can issue the numbered receipt of a confirmed, shipped or delivered order. */
+export function receiptIssuable(status: string): boolean {
+  return (RECEIPT_STATES as readonly string[]).includes(status);
 }
 
 /** Two letters for a name's avatar ("Atelier Bois Sousse" -> "AB"). */

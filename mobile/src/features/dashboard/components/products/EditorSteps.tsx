@@ -5,7 +5,7 @@
  */
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { mediaUrl, ProductPhoto } from "@/components/brand";
 import {
@@ -19,24 +19,17 @@ import {
   SwitchRow,
   Text,
 } from "@/components/ui";
-import {
-  clockOf,
-  dayDate,
-  localDay,
-  splitDateTime,
-  withTime,
-} from "@/components/ui/calendar";
+import { clockOf, dayDate, localDay, splitDateTime, withTime } from "@/components/ui/calendar";
 import { groupGovernorates } from "@/lib/governorates";
-import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { useTheme } from "@/theme";
-import { fontFamily } from "@/theme/fonts";
 
 import { limitOf, type Product, type ProductPatch, type Reference } from "../../catalogue/api";
 import { DELIVERY_TERMS, TIPS, WARRANTIES, type ProductStatus } from "../../catalogue/data";
 import { gridOf, keepChosen, setCell, totalStock, type Cell } from "../../catalogue/rules";
+import type { Guide, Line } from "../../catalogue/tools";
 import {
-  digits,
   photoSlots,
   priceText,
   promoEndsOf,
@@ -49,6 +42,15 @@ import {
   tagFrom,
 } from "../../logic";
 import { PillRow, Spinner } from "../parts";
+import {
+  DraftButton,
+  ExtraLinesEditor,
+  FreeOptionEditor,
+  NumberBox,
+  PhotoTiles,
+  SizeGuideEditor,
+  UsedNote,
+} from "./EditorExtras";
 
 export type Names = { fr: string; ar: string; en: string };
 export type Governorate = { code: string; name: Names };
@@ -72,13 +74,18 @@ export interface StepCtx {
 export function PhotosStep({
   product,
   uploading,
+  used,
   onPick,
-  onRemove,
+  onProduct,
+  onFail,
 }: {
   product: Product | null;
   uploading: number;
+  /** A used item: the note about photos of the item itself. */
+  used: boolean;
   onPick: (camera: boolean) => void;
-  onRemove: (mediaId: string) => void;
+  onProduct: (p: Product) => void;
+  onFail: (e: unknown) => void;
 }) {
   const t = useTranslations("catalogue.editor");
   const tApp = useTranslations("app.dashboard");
@@ -87,82 +94,15 @@ export function PhotosStep({
   const free = slots.some((s) => s === null);
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {slots.map((p, i) =>
-          p ? (
-            <View key={p.id} style={{ width: 100, height: 128 }}>
-              <ProductPhoto
-                url={p.thumb_url ?? p.url}
-                seed={p.id}
-                category={null}
-                width={100}
-                height={128}
-                iconSize={43}
-              />
-              {i === 0 ? (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: 6,
-                    start: 6,
-                    borderRadius: theme.radii.xs,
-                    backgroundColor: theme.colors.mask,
-                    opacity: 0.75,
-                    paddingHorizontal: 6,
-                    paddingVertical: 1,
-                  }}
-                >
-                  <Text caps size={9.5} tone="onPhoto">
-                    {t("cover")}
-                  </Text>
-                </View>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("removePhoto")}
-                onPress={() => onRemove(p.id)}
-                hitSlop={8}
-                style={{
-                  position: "absolute",
-                  top: 4,
-                  end: 4,
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  backgroundColor: theme.colors.paper,
-                  borderWidth: 1,
-                  borderColor: theme.colors.lineHi,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Icon name="close" size={13} />
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable
-              key={`empty-${i}`}
-              accessibilityRole="button"
-              accessibilityLabel={t("addPhoto")}
-              testID="photo-input"
-              onPress={() => onPick(false)}
-              style={({ pressed }) => ({
-                width: 100,
-                height: 128,
-                borderRadius: theme.radii.md,
-                borderWidth: 1,
-                borderStyle: "dashed",
-                borderColor: theme.colors.lineHi,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-              })}
-            >
-              <Icon name="plus" size={22} tone="muted" />
-            </Pressable>
-          ),
-        )}
-      </View>
+      <PhotoTiles
+        productId={product?.id ?? null}
+        photos={product?.photos ?? []}
+        slots={PHOTO_SLOTS}
+        onProduct={onProduct}
+        onFail={onFail}
+        onAdd={() => onPick(false)}
+      />
+      {used ? <UsedNote /> : null}
       {uploading > 0 ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Spinner />
@@ -302,6 +242,7 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
 
 export function VariantsStep({
   ctx,
+  productKey,
   axes,
   rows,
   cols,
@@ -311,6 +252,8 @@ export function VariantsStep({
   editCells,
 }: {
   ctx: StepCtx;
+  /** The product shown (the free option's editor starts again on another one). */
+  productKey: string;
   axes: string[];
   rows: string[];
   cols: string[];
@@ -321,18 +264,29 @@ export function VariantsStep({
 }) {
   const t = useTranslations("catalogue.editor");
   const theme = useTheme();
-  const { reference, name } = ctx;
+  const { reference, name, form, change } = ctx;
   const axisRef = (code: string) => reference.option_axes.find((a) => a.code === code);
   if (axes.length === 0)
     return (
-      <View style={{ gap: 8 }}>
-        <Label>{t("fields.stock")}</Label>
-        <NumberBox
-          value={String(cells.at(-1)?.stock ?? 0)}
-          label={t("fields.stock")}
-          testID="editor-stock"
-          wide
-          onChange={(v) => editCells([{ options: {}, stock: Number(v || 0) }])}
+      <View style={{ gap: 14 }}>
+        {form.free_option ? null : (
+          <View style={{ gap: 8 }}>
+            <Label>{t("fields.stock")}</Label>
+            <NumberBox
+              value={String(cells.at(-1)?.stock ?? 0)}
+              label={t("fields.stock")}
+              testID="editor-stock"
+              wide
+              onChange={(v) => editCells([{ options: {}, stock: Number(v || 0) }])}
+            />
+          </View>
+        )}
+        <FreeOptionEditor
+          key={productKey}
+          value={(form.free_option as { name: string; values: string[] } | null) ?? null}
+          cells={cells}
+          onOption={(next) => change({ free_option: next })}
+          onCells={editCells}
         />
       </View>
     );
@@ -447,48 +401,6 @@ export function VariantsStep({
         {t("total", { n: totalStock(cells) })}
       </Text>
     </View>
-  );
-}
-
-/** A number field for the stock (digits only, the phone's number pad). */
-function NumberBox({
-  value,
-  onChange,
-  label,
-  testID,
-  wide = false,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  label: string;
-  testID?: string;
-  wide?: boolean;
-}) {
-  const theme = useTheme();
-  const { rtl } = useAppLocale();
-  return (
-    <TextInput
-      value={value}
-      onChangeText={(v) => onChange(digits(v))}
-      keyboardType="number-pad"
-      inputMode="numeric"
-      selectTextOnFocus
-      accessibilityLabel={label}
-      testID={testID}
-      selectionColor={theme.colors.red}
-      style={{
-        width: wide ? 128 : 66,
-        height: 46,
-        borderRadius: theme.radii.md,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-        backgroundColor: theme.colors.input,
-        color: theme.colors.text,
-        textAlign: "center",
-        fontFamily: fontFamily("mono", 400, rtl),
-        fontSize: 16,
-      }}
-    />
   );
 }
 
@@ -715,8 +627,29 @@ function TypeLink({ typing, onToggle }: { typing: boolean; onToggle: () => void 
 
 /* ---------------------------------------------------------------- 5. description and sheet */
 
-export function DescStep({ ctx }: { ctx: StepCtx }) {
+export interface DescExtras {
+  /** The product shown (the size guide's editor starts again on another one). */
+  productKey: string;
+  /** The store's own lines as typed (only complete ones are sent). */
+  lines: Line[];
+  onLines: (next: Line[]) => void;
+  /** What the assistant writes from (the sheet the store filled, never a buyer's data). */
+  draftNotes: string;
+  /** The assistant's draft is shown and not kept yet. */
+  aiDraft: boolean;
+  onDraft: (text: string) => void;
+  onKeepDraft: () => void;
+  /** Typing in the description drops the draft's note (the text is then the store's). */
+  onTyped: () => void;
+  /** A fashion product: the size guide, starting from its chosen sizes. */
+  fashion: boolean;
+  sizeNames: string[];
+}
+
+export function DescStep({ ctx, extras }: { ctx: StepCtx; extras: DescExtras }) {
   const t = useTranslations("catalogue.editor");
+  const tx = useTranslations("catalogue.editor.extras");
+  const theme = useTheme();
   const { reference, form, change, name, category } = ctx;
   const facts = (form.facts ?? []) as Fact[];
   const fields = reference.fields.filter(
@@ -724,17 +657,44 @@ export function DescStep({ ctx }: { ctx: StepCtx }) {
   );
   return (
     <View style={{ gap: 16 }}>
-      <Input
-        label={t("fields.description")}
-        value={form.description ?? ""}
-        onChangeText={(v) =>
-          change({ description: v.slice(0, limitOf(reference, "description_max", 4000)) })
-        }
-        placeholder={t("fields.descriptionPh")}
-        multiline
-        style={{ minHeight: 130 }}
-        testID="editor-description"
-      />
+      <View style={{ gap: 8 }}>
+        <DraftButton name={form.name ?? ""} notes={extras.draftNotes} onDraft={extras.onDraft} />
+        <Input
+          label={t("fields.description")}
+          value={form.description ?? ""}
+          onChangeText={(v) => {
+            extras.onTyped();
+            change({ description: v.slice(0, limitOf(reference, "description_max", 4000)) });
+          }}
+          placeholder={t("fields.descriptionPh")}
+          multiline
+          style={{ minHeight: 130 }}
+          testID="editor-description"
+        />
+        {extras.aiDraft ? (
+          <View
+            testID="draft-note"
+            style={{
+              gap: 8,
+              borderRadius: theme.radii.md,
+              backgroundColor: theme.colors.bg,
+              padding: 10,
+            }}
+          >
+            <Text size={12.5} tone="faint">
+              {tx("draft.note")}
+            </Text>
+            <Button
+              label={tx("draft.keep")}
+              variant="secondary"
+              size="sm"
+              style={{ alignSelf: "flex-start" }}
+              testID="draft-keep"
+              onPress={extras.onKeepDraft}
+            />
+          </View>
+        ) : null}
+      </View>
       <View style={{ gap: 10 }}>
         <Label>{t("sheet", { category: name(category?.name, form.category_code ?? "") })}</Label>
         {facts.map((f, i) => (
@@ -767,11 +727,28 @@ export function DescStep({ ctx }: { ctx: StepCtx }) {
                 }
               />
             ))}
+          <Pill
+            size="sm"
+            icon="plus"
+            label={tx("lines.other")}
+            on={false}
+            testID="extra-line-add"
+            onPress={() => extras.onLines([...extras.lines, { label: "", value: "" }])}
+          />
         </PillRow>
+        <ExtraLinesEditor lines={extras.lines} onLines={extras.onLines} />
         <Text size={12} tone="muted">
           {t("factsNote")}
         </Text>
       </View>
+      {extras.fashion ? (
+        <SizeGuideEditor
+          key={extras.productKey}
+          value={(form.size_guide as Guide | null | undefined) ?? null}
+          sizes={extras.sizeNames}
+          onChange={(g) => change({ size_guide: g })}
+        />
+      ) : null}
     </View>
   );
 }
@@ -985,10 +962,7 @@ export function PublishStep({
       ? { day: picked.day, hour: picked.hour, minute: picked.minute }
       : null;
   const bounds = sheetNow
-    ? releaseBounds(
-        sheetNow,
-        limitOf(ctx.reference, "release_max_days", RELEASE_MAX_DAYS),
-      )
+    ? releaseBounds(sheetNow, limitOf(ctx.reference, "release_max_days", RELEASE_MAX_DAYS))
     : null;
   const sheetToday = sheetNow ? localDay(sheetNow) : null;
   return (

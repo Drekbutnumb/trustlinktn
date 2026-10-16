@@ -94,6 +94,9 @@ export const SETTLE_OPTIONS = [
   { key: "partial", outcome: "partially_compensated" },
 ] as const;
 
+/** The files a proof can be (website composer `PROOF_TYPES`: the picker, a paste, a drop). */
+export const PROOF_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"] as const;
+
 /** A text needs this many characters before it can be previewed (website `MIN_TEXT`). */
 export const MIN_TEXT = 10;
 /** An appeal needs this many characters (website `APPEAL_MIN`). */

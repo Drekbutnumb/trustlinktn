@@ -4,7 +4,7 @@
  * the website keeps inside its components: the row's time, the other side's tint, the composer's
  * guards, the stream as list rows, the report's rules.
  */
-import { dashboardHref, productHref } from "@/lib/routes";
+import { dashboardHref, productHref, ROUTES } from "@/lib/routes";
 import type { ThemeColors } from "@/theme";
 
 import type { StreamItem } from "./web/api";
@@ -115,6 +115,19 @@ export function mergeStream(older: StreamItem[], latest: StreamItem[]): StreamIt
     out.push(item);
   }
   return out;
+}
+
+/**
+ * "Ouvrir un litige" from a conversation: the claim window about the other side (the store files
+ * about the buyer, the buyer about the store), with the order when there is one, so the claim
+ * window reads it and fills the claim in (website Closed: `?order=<id>&about=...`).
+ */
+export function disputeFrom(conv: {
+  side: string;
+  order?: { id: string } | null;
+}): string {
+  const order = conv.order ? `order=${encodeURIComponent(conv.order.id)}&` : "";
+  return `${ROUTES.newClaim}?${order}about=${conv.side === "store" ? "buyer" : "store"}`;
 }
 
 /** The text box grows with its words, between one line and six (website: 44 to 132 px). */

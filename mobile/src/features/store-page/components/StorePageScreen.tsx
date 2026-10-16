@@ -26,41 +26,37 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { TicketSheet, type TicketPreset } from "@/features/settings";
 import { toApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
-import { ROUTES, scanReportHref, storeHref } from "@/lib/routes";
+import { dashboardHref, ROUTES, scanReportHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import {
-  layoutOf,
-  layoutTabName,
-  list,
-  obj,
-  str,
-  tabCount,
-  tabsFor,
-  tintTextToken,
-  tintTokens,
-  type Any,
-} from "../logic";
+import { list, obj, str, tabCount, tintTextToken, tintTokens, type Any } from "../logic";
 import { follow, storePage, unfollow, type StorePage } from "../store/api";
-import type { Tab } from "../store/data";
+import { LAYOUT_FIRST_NAME, LAYOUT_TABS, type OwnerMode, type Tab } from "../store/data";
+import { layoutOf, shownTab } from "../store/rules";
 import { DisplaySheet } from "./DisplaySheet";
 import { FactsRecord } from "./FactsRecord";
 import { Hero } from "./Hero";
+import { BuyerViewBar, OwnerModes } from "./OwnerTools";
 import { Showcase } from "./Showcase";
 import { StoreSide } from "./StoreSide";
 import { StoreTabs } from "./StoreTabs";
+import { COMPOSE_STORE_HREF } from "./tabs/PostsTab";
 
 type Load = "loading" | "ready" | "missing" | "error";
 
 /**
  * A store's page on the phone (docs/design/store-desktop.dc.html; the website's
  * features/store): public, no sign-in. The shop front, the facts record kept by TrustLinkTN
- * (never the score), the tabs (sticky while scrolling), the side cards under them, and the main
- * actions fixed at the bottom: follow (and "me prévenir"), share; the owner gets "Affichage".
+ * (never the score), the tabs of its layout (sticky while scrolling; Journal opens on the posts,
+ * Catalogue on the products), the side cards under them, and the main actions fixed at the
+ * bottom: follow (and "me prévenir"), share. Its owner sees the same page with her three ways to
+ * look at it ("Ma vue" with her tools, "Modifier": the cover, the logo and her words in place,
+ * "Vue acheteur": what a buyer sees, with "Revenir à ma vue"), and "Affichage".
  */
 export function StorePageScreen({ slug }: { slug: string }) {
   const t = useTranslations("store");
@@ -194,8 +190,13 @@ function Store({
   const p = page as unknown as Any;
   const viewer = obj(p.viewer);
   const isOwner = viewer.is_owner === true;
-  const layout = layoutOf(p.layout_code);
-  const tabs = tabsFor(layout);
+  const [mode, setMode] = useState<OwnerMode>("mine");
+  const ownTools = isOwner && mode !== "buyer";
+  const editing = isOwner && mode === "edit";
+  const layout = layoutOf(str(p.layout_code));
+  const tabs = LAYOUT_TABS[layout];
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const tab = shownTab(picked, layout);
   const tint = tintTokens(p.tint_code);
   const tintText = tintTextToken(p.tint_code, theme.mode);
   const name = str(p.name);
@@ -203,10 +204,10 @@ function Store({
   const link = `${webOrigin()}${storeHref(slug)}`;
   const accounts = list(obj(p.verification).accounts);
 
-  const [tab, setTab] = useState<Tab>(tabs[0]!);
   const [q, setQ] = useState("");
   const [display, setDisplay] = useState(false);
   const [more, setMore] = useState(false);
+  const [report, setReport] = useState(false);
   const [follows, setFollows] = useState(viewer.follows === true);
   const [notify, setNotify] = useState(viewer.notify_products === true);
   // a reloaded page brings the server's answer back (derived during render, not in an effect)
@@ -225,9 +226,21 @@ function Store({
   const tabsY = useRef(0);
   const scrollY = useRef(0);
   const tabX = useRef<Partial<Record<Tab, number>>>({});
+  const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (later.current) clearTimeout(later.current);
+    },
+    [],
+  );
+  /** Open a sheet once the one closing has slid away (two sheets never stack). */
+  const afterSheet = (fn: () => void) => {
+    if (later.current) clearTimeout(later.current);
+    later.current = setTimeout(fn, theme.reducedMotion ? 0 : theme.durations.slow);
+  };
 
   const goTab = (k: Tab) => {
-    setTab(k);
+    setPicked(k);
     if (scrollY.current > tabsY.current)
       scrollRef.current?.scrollTo({ y: tabsY.current, animated: !theme.reducedMotion });
     const x = tabX.current[k];
@@ -240,7 +253,11 @@ function Store({
   };
   const onQ = (v: string) => {
     setQ(v);
-    if (v && tab !== "products") setTab("products");
+    if (v && tab !== "products") setPicked("products");
+  };
+  const onMode = (m: OwnerMode) => {
+    setMode(m);
+    if (m === "buyer") setDisplay(false);
   };
 
   const copyLink = async () => {
@@ -268,7 +285,7 @@ function Store({
 
   const toggleFollow = async () => {
     if (!viewer.signed_in) {
-      router.push("/sign-in" as Href);
+      router.push(ROUTES.signIn as Href);
       return;
     }
     const next = !follows;
@@ -292,26 +309,73 @@ function Store({
     }
   };
 
+  // a ticket (not a dispute): the page, its words or its pictures; a guest signs in first
+  const openReport = () => {
+    setMore(false);
+    if (!viewer.signed_in) {
+      router.push(ROUTES.signIn as Href);
+      return;
+    }
+    afterSheet(() => setReport(true));
+  };
+  const ticket: TicketPreset = {
+    subject: "store",
+    targetType: "store",
+    targetId: str(p.profile_id),
+    targetLabel: name,
+  };
+
   const iconButton = { width: 48, paddingHorizontal: 0 } as const;
-  const footer = isOwner ? (
-    <View style={{ flexDirection: "row", gap: 10 }}>
+  const shareButton = (
+    <Button
+      icon="share"
+      variant="outline"
+      size="lg"
+      accessibilityLabel={t("share")}
+      style={iconButton}
+      onPress={() => void share()}
+    />
+  );
+  const footer = ownTools ? (
+    // her own view: add a product, write as the store, the display panel, share
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      <Button
+        testID="store-owner-add"
+        label={t("owner.product")}
+        icon="plus"
+        size="lg"
+        style={{ flex: 1, paddingHorizontal: 10 }}
+        onPress={() => router.push(`${dashboardHref("products")}?product=new` as Href)}
+      />
+      <Button
+        testID="store-owner-write"
+        label={t("owner.write")}
+        icon="pencil"
+        variant="outline"
+        size="lg"
+        style={{ flex: 1, paddingHorizontal: 10 }}
+        onPress={() => router.push(COMPOSE_STORE_HREF as Href)}
+      />
       <Button
         testID="store-display-toggle"
-        label={t("display.button")}
         icon="sliders"
         variant="secondary"
         size="lg"
-        style={{ flex: 1 }}
+        accessibilityLabel={t("display.button")}
+        aria-selected={display}
+        style={iconButton}
         onPress={() => setDisplay(true)}
       />
-      <Button
-        icon="share"
-        variant="outline"
-        size="lg"
-        accessibilityLabel={t("share")}
-        style={iconButton}
-        onPress={() => void share()}
-      />
+      {shareButton}
+    </View>
+  ) : isOwner ? (
+    // her page as a buyer sees it: the button is there, she cannot follow herself
+    <View style={{ gap: 10 }}>
+      <BuyerViewBar onBack={() => setMode("mine")} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Button label={t("follow")} icon="plus" size="lg" disabled style={{ flex: 1 }} />
+        {shareButton}
+      </View>
     </View>
   ) : (
     <View style={{ flexDirection: "row", gap: 10 }}>
@@ -337,14 +401,7 @@ function Store({
           onPress={() => void toggleNotify()}
         />
       ) : null}
-      <Button
-        icon="share"
-        variant="outline"
-        size="lg"
-        accessibilityLabel={t("share")}
-        style={iconButton}
-        onPress={() => void share()}
-      />
+      {shareButton}
     </View>
   );
 
@@ -374,13 +431,16 @@ function Store({
           />
         }
       >
-        {/* 0: the shop front, the notices, the facts record */}
+        {/* 0: her three views, the shop front, the notices, the facts record */}
         <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
+          {isOwner ? <OwnerModes mode={mode} onMode={onMode} /> : null}
           <Hero
             page={p}
             layout={layout}
             tint={{ ...tint, text: tintText }}
             isOwner={isOwner}
+            editing={editing}
+            onSaved={onChanged}
             onMore={() => setMore(true)}
           />
           {viewer.preview === true ? (
@@ -440,7 +500,7 @@ function Store({
           <FactsRecord facts={obj(p.facts)} tint={tint.deep} tintText={tintText} />
         </View>
 
-        {/* 1: the tabs (sticky) */}
+        {/* 1: the tabs of its layout (sticky) */}
         <View
           onLayout={(e: LayoutChangeEvent) => {
             tabsY.current = e.nativeEvent.layout.y;
@@ -465,7 +525,6 @@ function Store({
             {tabs.map((k) => {
               const on = tab === k;
               const n = tabCount(k, obj(p.counts));
-              const own = layoutTabName(layout, k);
               return (
                 <Pressable
                   key={k}
@@ -485,7 +544,9 @@ function Store({
                   }}
                 >
                   <Text face="display" weight={700} size={15.5} tone={on ? "text" : "muted"}>
-                    {own ? tApp(`layouts.${own}`) : t(`tabs.${k}`)}
+                    {LAYOUT_FIRST_NAME[layout] === k
+                      ? t(`layoutTab.${layout as "journal" | "catalogue"}`)
+                      : t(`tabs.${k}`)}
                   </Text>
                   {n > 0 ? (
                     <View
@@ -551,8 +612,11 @@ function Store({
               q={q}
               onQ={onQ}
               searchRef={searchRef}
-              owner={isOwner}
+              owner={ownTools}
+              editing={editing}
+              layout={layout}
               refreshKey={refreshKey}
+              onSaved={onChanged}
             />
           )}
           <StoreSide page={p} onInfos={() => goTab("infos")} />
@@ -597,6 +661,17 @@ function Store({
             }}
           />
           <Divider inset={44} />
+          {isOwner ? null : (
+            <>
+              <ListRow
+                testID="store-report"
+                icon="flag"
+                title={t("menu.report")}
+                onPress={openReport}
+              />
+              <Divider inset={44} />
+            </>
+          )}
           <ListRow
             icon="tag"
             title={t("menu.products")}
@@ -617,14 +692,21 @@ function Store({
         </View>
       </Sheet>
 
-      {isOwner ? (
+      {ownTools ? (
         <DisplaySheet
           page={p}
           open={display}
           onClose={() => setDisplay(false)}
           onSaved={onChanged}
+          onPreview={() => {
+            setDisplay(false);
+            setMode("buyer");
+          }}
         />
       ) : null}
+      {isOwner ? null : (
+        <TicketSheet open={report} onClose={() => setReport(false)} preset={ticket} />
+      )}
     </Screen>
   );
 }

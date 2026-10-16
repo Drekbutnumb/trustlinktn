@@ -1,13 +1,24 @@
 /**
  * The Marché on the phone (the website's MarketScreen, drawing home-desktop feed = market): neutral
  * sorts (newest, price, followed stores; never "recommended"), the search that turns words into
- * filters (a hashtag is a search key), the photo search, "Enregistrer la recherche", the filters,
- * the categories, "Livré à" for the totals, "Arrivés récemment" by date, feed or grid, "Voir plus"
- * (never endless), the basket. A product opens as its own screen.
+ * filters with its answers while typing (a hashtag is a search key), the stores it found, the photo
+ * search (and whose photo it is), the filters with their removable chips, "Enregistrer la
+ * recherche" / "Me prévenir quand ça arrive", the categories, "Livré à" for the totals, "Arrivés
+ * récemment" by date, feed or grid, "Comparer" (three products of the grid, facts side by side),
+ * "Voir plus" (never endless), the basket; at the end, my order on its way and a store's "À vous".
+ * A product opens as its own screen and walks this list.
  */
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FlatList,
+  Keyboard,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  TextInput,
+  View,
+} from "react-native";
 
 import {
   Button,
@@ -15,6 +26,7 @@ import {
   Header,
   Icon,
   IconButton,
+  Kicker,
   Label,
   Pill,
   Screen,
@@ -22,14 +34,16 @@ import {
   Skeleton,
   Text,
   Title,
+  useToast,
 } from "@/components/ui";
 import { pickFiles, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
-import { productHref } from "@/lib/routes";
+import { productHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 import { fontFamily } from "@/theme/fonts";
 
 import {
+  followStore,
   getProducts,
   getRecent,
   recordViews,
@@ -37,7 +51,7 @@ import {
   search,
   searchByPhotoAsset,
   type Card,
-  type ListQuery,
+  type SearchOut,
 } from "../api";
 import {
   CATEGORIES_SHOWN,
@@ -49,22 +63,34 @@ import {
   type View as HomeView,
 } from "../data";
 import { useBasketCount, useGovernorate, useMarketReference } from "../hooks";
-import { activeFilters, agoOf } from "../logic";
-import { chipsOf, SIGNED_IN_SORTS, SORTS, type Sort, type UnderstoodChip } from "../web/rules";
-import { BasketSheet } from "./BasketSheet";
-import { FeedCard, GridCard, RecentTile } from "./cards";
-import { Toggle } from "./parts";
+import { agoOf, canSaveSearch, listQueryOf, savedQueryOf } from "../logic";
+import { setWalk, WALK_PARAM, WALK_VALUE } from "../walk";
 import {
-  CategoriesSheet,
-  FiltersSheet,
-  GovernorateSheet,
-  PhotoSourceSheet,
-  type Filters,
-} from "./sheets";
+  activeChips,
+  chipsOf,
+  NO_FILTERS,
+  SIGNED_IN_SORTS,
+  SORTS,
+  toggleCompare,
+  type FilterState,
+  type Sort,
+  type UnderstoodChip,
+} from "../web/rules";
+import { BasketSheet } from "./BasketSheet";
+import { CardMenuSheet } from "./CardMenu";
+import { FeedCard, GridCard, RecentTile } from "./cards";
+import { CompareSheet, CompareTray } from "./Compare";
+import { ActiveFilters, FiltersSheet } from "./Filters";
+import { Toggle } from "./parts";
+import { SearchPanel } from "./SearchPanel";
+import { OrderBox, StoreTodoBox } from "./SideBoxes";
+import { CategoriesSheet, GovernorateSheet, PhotoSourceSheet } from "./sheets";
 import { BuyFacts, SideLists } from "./SideLists";
+import { StoreMark } from "./StoreLine";
 
-type PhotoState = "busy" | number | "failed" | null;
-const NO_FILTERS: Filters = { condition: "", priceMax: "", inStock: false };
+type PhotoState =
+  { state: "busy" } | { state: "failed" } | { state: "done"; n: number; best: Card | null };
+type SheetName = "filters" | "gov" | "cats" | "photo" | "basket" | "compare";
 
 export function MarketScreen() {
   const t = useTranslations("market");
@@ -73,27 +99,32 @@ export function MarketScreen() {
   const common = useTranslations("common.actions");
   const format = useFormatter();
   const theme = useTheme();
+  const toast = useToast();
   const { rtl } = useAppLocale();
   const params = useLocalSearchParams<{ q?: string }>();
   const { me } = useMe();
   const signedIn = me !== null;
-  const ref = useMarketReference();
-  const { labels } = ref;
+  const market = useMarketReference();
+  const { labels } = market;
   const { gov, pick, sync } = useGovernorate(signedIn);
   const basket = useBasketCount(signedIn, gov);
   const refreshBasket = basket.refresh;
+  const input = useRef<TextInput>(null);
 
   const [now, setNow] = useState(() => Date.now());
   const [sort, setSort] = useState<Sort>("newest");
   const [category, setCategory] = useState("");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
   const [layout, setLayout] = useState<Layout>("feed");
   // A hashtag tapped on a product arrives as ?q=<hashtag>.
   const [q, setQ] = useState(() => (typeof params.q === "string" ? params.q : ""));
   const [asked, setAsked] = useState(() => (typeof params.q === "string" ? params.q : ""));
+  const [focused, setFocused] = useState(false);
   const [chips, setChips] = useState<UnderstoodChip[]>([]);
+  const [stores, setStores] = useState<SearchOut["stores"]>([]);
   const [cards, setCards] = useState<Card[]>([]);
-  const [photo, setPhoto] = useState<PhotoState>(null);
+  // "Chercher avec une photo": the results replace the list until the next search or filter
+  const [photo, setPhoto] = useState<PhotoState | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [failedKey, setFailedKey] = useState("");
@@ -101,9 +132,13 @@ export function MarketScreen() {
   const [round, setRound] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
-  // the search last saved from here ("Enregistrer la recherche"), so its button shows it is done
-  const [savedAsked, setSavedAsked] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"filters" | "gov" | "cats" | "photo" | "basket" | null>(null);
+  // the search last saved from here ("Enregistrer la recherche", "Me prévenir quand ça arrive")
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [menuFor, setMenuFor] = useState<Card | null>(null);
+  const [follows, setFollows] = useState<Record<string, boolean>>({});
+  const [reported, setReported] = useState<string[]>([]);
+  const [compare, setCompare] = useState<Card[]>([]);
 
   // A new ?q= (a hashtag tapped on a product while the Marché stays open) runs that search.
   const paramQ = typeof params.q === "string" ? params.q : "";
@@ -124,15 +159,8 @@ export function MarketScreen() {
     }, [sync, refreshBasket]),
   );
 
-  const query: ListQuery = useMemo(
-    () => ({
-      sort,
-      category: category || undefined,
-      condition: filters.condition || undefined,
-      in_stock: filters.inStock || undefined,
-      price_max: filters.priceMax ? Number(filters.priceMax) : undefined,
-      governorate: gov || undefined,
-    }),
+  const query = useMemo(
+    () => listQueryOf({ sort, category, filters, gov }),
     [sort, category, filters, gov],
   );
   const key = JSON.stringify([query, asked]);
@@ -142,9 +170,13 @@ export function MarketScreen() {
     const run = asked
       ? search(asked, query, c.signal).then((out) => {
           setChips(chipsOf(out.understood));
+          setStores(out.stores);
           return out.products;
         })
-      : getProducts(query, c.signal);
+      : getProducts(query, c.signal).then((page) => {
+          setStores([]);
+          return page;
+        });
     run.then(
       (page) => {
         setPhoto(null);
@@ -195,12 +227,26 @@ export function MarketScreen() {
     setNow(Date.now());
     setRound((n) => n + 1);
     refreshBasket();
-    ref.reload();
+    market.reload();
   };
 
-  const openProduct = useCallback((id: string, focus?: "thread") => {
-    router.push(`${productHref(id)}${focus ? "?focus=thread" : ""}` as Href);
+  const letGo = useCallback(() => {
+    setFocused(false);
+    input.current?.blur();
+    Keyboard.dismiss();
   }, []);
+
+  /** A product of the Marché: its screen walks the list shown here (‹ ›, a swipe). */
+  const openProduct = useCallback(
+    (id: string, focus?: "thread") => {
+      letGo();
+      setWalk(cards.map((c) => c.id));
+      router.push(
+        `${productHref(id)}?${WALK_PARAM}=${WALK_VALUE}${focus ? "&focus=thread" : ""}` as Href,
+      );
+    },
+    [cards, letGo],
+  );
 
   const ago = useCallback(
     (at: string) => {
@@ -212,16 +258,28 @@ export function MarketScreen() {
     [now, t, format],
   );
 
-  const submit = (text = q) => {
+  const run = (text: string) => {
     const next = text.trim();
+    setQ(text);
     setAsked(next);
-    if (!next) setChips([]);
+    if (!next) {
+      setChips([]);
+      setStores([]);
+    }
+    letGo();
   };
 
   const clearSearch = () => {
     setQ("");
     setAsked("");
     setChips([]);
+    setStores([]);
+  };
+
+  /** A category: the rows of another category (type, options, sheet lines) do not apply any more. */
+  const pickCategory = (code: string) => {
+    setCategory(code);
+    setFilters((f) => ({ ...f, type: "", options: [], facts: [] }));
   };
 
   const showAll = () => {
@@ -236,17 +294,49 @@ export function MarketScreen() {
     const picked = await pickFiles({ camera: source === "camera" }).catch(() => []);
     const asset = picked[0];
     if (!asset) return;
-    setPhoto("busy");
+    setPhoto({ state: "busy" });
     try {
       const out = await searchByPhotoAsset(asset);
       setCards(out.items.map((m) => m.product));
       setCursor(null);
+      setStores([]);
       setLoadedKey(key);
       setFailedKey("");
-      setPhoto(out.items.length);
+      setPhoto({ state: "done", n: out.items.length, best: out.items[0]?.product ?? null });
     } catch {
-      setPhoto("failed");
+      setPhoto({ state: "failed" });
     }
+  };
+
+  const nFilters = activeChips(filters).length;
+  const canSave = canSaveSearch(signedIn, asked, category, nFilters);
+  const saveThis = async () => {
+    const stamp = key;
+    await saveSearch(savedQueryOf(query, asked)).then(
+      () => setSavedKey(stamp),
+      () => undefined,
+    );
+  };
+
+  const follow = async (storeId: string, on: boolean) => {
+    setFollows((f) => ({ ...f, [storeId]: on }));
+    await followStore(storeId, on).catch(() => setFollows((f) => ({ ...f, [storeId]: !on })));
+  };
+
+  const toggleCompared = (card: Card) => {
+    const next = toggleCompare(
+      compare.map((c) => c.id),
+      card.id,
+    );
+    if (next.full) {
+      toast.show(t("compare.full"), "info");
+      return;
+    }
+    setCompare(
+      next.ids
+        .map((id) => compare.find((c) => c.id === id) ?? (id === card.id ? card : null))
+        .filter((c): c is Card => c !== null),
+    );
   };
 
   const viewSwitch = (
@@ -261,12 +351,14 @@ export function MarketScreen() {
   );
 
   // Four categories in sight, the others in "Toutes les catégories"; a chosen one stays in sight.
-  const allCategories = ref.categories;
+  const allCategories = market.categories;
   const categories = allCategories.filter((c, i) => i < CATEGORIES_SHOWN || c.code === category);
-  const filterCount = activeFilters(filters);
   const ready = loadedKey === key;
   const failed = failedKey === key && photo === null;
   const data = ready && !failed ? cards : [];
+  const shopTags = chips.filter((c) => c.kind === "hashtag").map((c) => `#${c.value}`);
+  const foundStores = stores.filter((s) => s.slug);
+  const comparing = layout === "grid" && compare.length > 0;
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 4 }}>
@@ -302,23 +394,29 @@ export function MarketScreen() {
           paddingEnd: 6,
           paddingVertical: 6,
           borderWidth: 1,
-          borderColor: theme.colors.lineHi,
+          borderColor: focused ? theme.colors.text : theme.colors.lineHi,
           borderRadius: theme.radii.lg,
           backgroundColor: theme.colors.panel,
         }}
       >
         <Icon name="search" size={16} tone="muted" />
         <TextInput
+          ref={input}
           testID="market-search"
           value={q}
-          onChangeText={setQ}
+          onChangeText={(s) => {
+            setQ(s);
+            setFocused(true);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setTimeout(() => setFocused(false), 150)}
           placeholder={SAMPLES[0]}
           placeholderTextColor={theme.colors.faint}
           selectionColor={theme.colors.red}
           accessibilityLabel={t("searchAria")}
           returnKeyType="search"
           autoCorrect={false}
-          onSubmitEditing={() => submit()}
+          onSubmitEditing={() => run(q)}
           style={{
             flex: 1,
             minWidth: 0,
@@ -334,45 +432,93 @@ export function MarketScreen() {
           iconSize={20}
           label={t("photo.aria")}
           testID="market-photo"
-          disabled={photo === "busy"}
-          onPress={() => setSheet("photo")}
+          disabled={photo?.state === "busy"}
+          onPress={() => {
+            letGo();
+            setSheet("photo");
+          }}
         />
         <Button
           label={t("search")}
           variant="secondary"
           size="sm"
           disabled={!q.trim() && !asked}
-          onPress={() => submit()}
+          onPress={() => run(q)}
         />
       </View>
+      {focused ? (
+        <SearchPanel
+          q={q}
+          query={query}
+          signedIn={signedIn}
+          labels={labels}
+          onPick={(words) => run(words)}
+          onOpen={(id) => openProduct(id)}
+          onLeave={letGo}
+        />
+      ) : null}
       {photo !== null ? (
         <View
           testID="photo-results"
-          style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: 10,
+            borderWidth: 1,
+            borderColor: theme.colors.lineHi,
+            borderRadius: theme.radii.lg,
+            backgroundColor: theme.colors.panel,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
         >
-          <Icon name="image" size={14} tone="muted" />
-          <Text size={13} style={{ flexShrink: 1 }}>
-            {photo === "busy"
-              ? t("photo.busy")
-              : photo === "failed"
-                ? t("photo.failed")
-                : t("photo.found", { n: photo })}
-          </Text>
-          {photo !== "busy" ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                setPhoto(null);
-                setLoadedKey("");
-                setRound((n) => n + 1);
-              }}
-            >
-              <Text size={13} weight={700} style={{ textDecorationLine: "underline" }}>
-                {t("photo.clear")}
+          <View style={{ paddingTop: 2 }}>
+            <Icon name="image" size={15} tone="muted" />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text size={13} weight={700}>
+              {photo.state === "busy"
+                ? t("photo.busy")
+                : photo.state === "failed"
+                  ? t("photo.failed")
+                  : t("photo.found", { n: photo.n })}
+            </Text>
+            {photo.state === "done" && photo.best ? (
+              <Text size={12.5} tone="muted" testID="photo-owner">
+                {photo.best.originals
+                  ? t("photo.original", { store: photo.best.store.name })
+                  : t("photo.same", { store: photo.best.store.name })}
               </Text>
-            </Pressable>
-          ) : null}
+            ) : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+              {photo.state === "done" && photo.best?.store.slug ? (
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={{ top: 12, bottom: 12 }}
+                  onPress={() => router.push(storeHref(photo.best?.store.slug ?? "") as Href)}
+                >
+                  <Text size={13} weight={700} style={{ textDecorationLine: "underline" }}>
+                    {t("photo.where")}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {photo.state !== "busy" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={{ top: 12, bottom: 12 }}
+                  onPress={() => {
+                    setPhoto(null);
+                    setLoadedKey("");
+                    setRound((n) => n + 1);
+                  }}
+                >
+                  <Text size={13} weight={700} style={{ textDecorationLine: "underline" }}>
+                    {t("photo.clear")}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
         </View>
       ) : null}
 
@@ -411,26 +557,6 @@ export function MarketScreen() {
               </View>
             ))}
             <Pill label={t("clear")} icon="close" onPress={clearSearch} />
-            {signedIn && asked ? (
-              <Pill
-                testID="save-search"
-                icon="bookmark"
-                label={savedAsked === asked ? t("searchSaved") : t("saveSearch")}
-                on={savedAsked === asked}
-                onPress={() => {
-                  if (savedAsked === asked) return;
-                  void saveSearch({
-                    q: asked,
-                    category: query.category,
-                    price_max: query.price_max,
-                    governorate: query.governorate,
-                  }).then(
-                    () => setSavedAsked(asked),
-                    () => undefined,
-                  );
-                }}
-              />
-            ) : null}
           </>
         ) : (
           <>
@@ -438,15 +564,7 @@ export function MarketScreen() {
               {t("try")}
             </Text>
             {SAMPLES.map((s) => (
-              <Pill
-                key={s}
-                label={s}
-                mono
-                onPress={() => {
-                  setQ(s);
-                  submit(s);
-                }}
-              />
+              <Pill key={s} label={s} mono onPress={() => run(s)} />
             ))}
           </>
         )}
@@ -470,13 +588,13 @@ export function MarketScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 6 }}
       >
-        <Pill label={t("all")} on={category === ""} onPress={() => setCategory("")} />
+        <Pill label={t("all")} on={category === ""} onPress={() => pickCategory("")} />
         {categories.map((c) => (
           <Pill
             key={c.code}
             label={labels.category(c.code)}
             on={category === c.code}
-            onPress={() => setCategory(category === c.code ? "" : c.code)}
+            onPress={() => pickCategory(category === c.code ? "" : c.code)}
           />
         ))}
         {allCategories.length > CATEGORIES_SHOWN ? (
@@ -492,18 +610,77 @@ export function MarketScreen() {
         <Pill
           testID="market-governorate"
           icon="mapPin"
-          label={`${t("deliveredTo")} : ${gov ? ref.govName(gov) : t("pickGov")}`}
+          label={`${t("deliveredTo")} : ${gov ? market.govName(gov) : t("pickGov")}`}
           onPress={() => setSheet("gov")}
         />
         <Pill
-          testID="market-filters-button"
+          testID="filters-button"
           icon="sliders"
-          label={t("filters")}
-          badge={filterCount}
-          on={filterCount > 0}
+          label={nFilters ? t("filtersN", { n: nFilters }) : t("filters")}
+          on={nFilters > 0}
           onPress={() => setSheet("filters")}
         />
+        {canSave && (asked || nFilters > 0) ? (
+          <Pill
+            testID="save-search"
+            icon="bookmark"
+            label={savedKey === key ? t("searchSaved") : t("saveSearch")}
+            on={savedKey === key}
+            disabled={savedKey === key}
+            onPress={() => void saveThis()}
+          />
+        ) : null}
       </View>
+      <ActiveFilters value={filters} onChange={setFilters} market={market} />
+
+      {foundStores.length > 0 ? (
+        <View
+          testID="search-stores"
+          style={{
+            gap: 8,
+            borderWidth: 1,
+            borderStyle: "dashed",
+            borderColor: theme.colors.lineHi,
+            borderRadius: theme.radii.lg,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
+        >
+          <Kicker tone="muted">
+            {shopTags.length ? t("storesWith", { tags: shopTags.join(" ") }) : t("storesRow")}
+          </Kicker>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {foundStores.map((s) => (
+              <Pressable
+                key={s.profile_id}
+                accessibilityRole="link"
+                onPress={() => router.push(storeHref(s.slug as string) as Href)}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  height: 44,
+                  paddingStart: 6,
+                  paddingEnd: 12,
+                  borderWidth: 1,
+                  borderColor: theme.colors.line,
+                  borderRadius: theme.radii.pill,
+                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                })}
+              >
+                <StoreMark name={s.name} size={30} />
+                <Text size={13.5} weight={700}>
+                  {s.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       {recent.length > 0 && photo === null ? (
         <View style={{ gap: 8 }}>
@@ -569,7 +746,22 @@ export function MarketScreen() {
         icon="search"
         title={t("empty.title")}
         text={t("empty.text")}
-        action={<Button label={t("empty.all")} variant="secondary" onPress={showAll} />}
+        action={
+          <View style={{ gap: 8, alignItems: "center" }}>
+            <Button label={t("empty.all")} variant="secondary" onPress={showAll} />
+            {canSave ? (
+              <Button
+                testID="empty-alert"
+                icon="bell"
+                variant="secondary"
+                aria-selected={savedKey === key}
+                disabled={savedKey === key}
+                label={savedKey === key ? t("empty.alertOn") : t("empty.alert")}
+                onPress={() => void saveThis()}
+              />
+            ) : null}
+          </View>
+        }
       />
     </View>
   );
@@ -586,6 +778,12 @@ export function MarketScreen() {
           testID="market-more"
         />
       ) : null}
+      {signedIn ? (
+        <View style={{ gap: 12 }}>
+          {me?.verified_store ? <StoreTodoBox round={round} /> : null}
+          <OrderBox round={round} />
+        </View>
+      ) : null}
       {signedIn ? <SideLists onOpen={openProduct} round={round} /> : null}
       <BuyFacts />
     </View>
@@ -595,6 +793,16 @@ export function MarketScreen() {
     <Screen
       scroll={false}
       testID="market"
+      footer={
+        comparing ? (
+          <CompareTray
+            cards={compare}
+            onRemove={(id) => setCompare((list) => list.filter((c) => c.id !== id))}
+            onClear={() => setCompare([])}
+            onOpen={() => setSheet("compare")}
+          />
+        ) : undefined
+      }
       contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}
     >
       <FlatList
@@ -629,6 +837,8 @@ export function MarketScreen() {
               signedIn={signedIn}
               onOpen={openProduct}
               ago={ago}
+              onMenu={setMenuFor}
+              reported={reported.includes(item.id)}
             />
           ) : (
             <GridCard
@@ -637,6 +847,12 @@ export function MarketScreen() {
               signedIn={signedIn}
               onOpen={openProduct}
               ago={ago}
+              onMenu={setMenuFor}
+              reported={reported.includes(item.id)}
+              compare={{
+                on: compare.some((c) => c.id === item.id),
+                toggle: () => toggleCompared(item),
+              }}
             />
           )
         }
@@ -647,14 +863,16 @@ export function MarketScreen() {
         onClose={() => setSheet(null)}
         value={filters}
         onChange={setFilters}
-        labels={labels}
+        category={category}
+        market={market}
+        hasGovernorate={!!gov}
       />
       <GovernorateSheet
         open={sheet === "gov"}
         onClose={() => setSheet(null)}
-        governorates={ref.governorates}
+        governorates={market.governorates}
         value={gov}
-        govName={ref.govName}
+        govName={market.govName}
         onPick={(code) => void pick(code)}
       />
       <CategoriesSheet
@@ -663,12 +881,30 @@ export function MarketScreen() {
         categories={allCategories}
         value={category}
         labels={labels}
-        onPick={setCategory}
+        onPick={pickCategory}
       />
       <PhotoSourceSheet
         open={sheet === "photo"}
         onClose={() => setSheet(null)}
         onPick={(s) => void searchPhoto(s)}
+      />
+      <CompareSheet
+        open={sheet === "compare" && compare.length > 1}
+        cards={compare}
+        labels={labels}
+        onClose={() => setSheet(null)}
+        onOpen={(id) => {
+          setSheet(null);
+          openProduct(id);
+        }}
+      />
+      <CardMenuSheet
+        card={menuFor}
+        signedIn={signedIn}
+        follows={menuFor ? (follows[menuFor.store.profile_id] ?? false) : false}
+        onFollow={(id, on) => void follow(id, on)}
+        onReported={(id) => setReported((list) => (list.includes(id) ? list : [...list, id]))}
+        onClose={() => setMenuFor(null)}
       />
       {signedIn ? (
         <BasketSheet
@@ -677,6 +913,7 @@ export function MarketScreen() {
           governorate={gov || null}
           labels={labels}
           onChange={basket.setCount}
+          onOpenProduct={(id) => openProduct(id)}
         />
       ) : null}
     </Screen>

@@ -1,32 +1,44 @@
+import { router, type Href } from "expo-router";
 import { useEffect, useId, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Button, Input, Sheet, Text, tick } from "@/components/ui";
-import { ApiError } from "@/lib/api";
-import { useTranslations } from "@/lib/i18n";
+import { ApiError, toApiError, useMe } from "@/lib/api";
+import { useFormatter, useTranslations } from "@/lib/i18n";
+import { profileHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { tintTokens } from "../phone";
-import { saveProfile, type MyProfile } from "../web/api";
-import { BIO_MAX, TINTS, type Tint } from "../web/data";
-import { tintOf } from "../web/rules";
+import { nickBad, nickRefusal, nickStateOf, tintTokens, type NickState } from "../phone";
+import {
+  mySettings,
+  nicknameAvailable,
+  saveNickname,
+  saveProfile,
+  type MyProfile,
+} from "../web/api";
+import { BIO_MAX, NICK_MAX, TINTS, type Tint } from "../web/data";
+import { cleanNick, nickChangeOpen, tintOf } from "../web/rules";
 
 /**
- * "Modifier le profil" (the website's edit box, as a sheet): one line about her and her colour.
- * Everything saves by itself, as on the website: the colour on a tap, the line when she leaves the
- * field or closes the sheet. The screen mounts it afresh (a new `key`) each time it opens.
+ * "Modifier le profil" (the website's edit box, as a sheet): her nickname (changed once every 30
+ * days, its own button), one line about her and her colour. The line and the colour save by
+ * themselves, as on the website: the colour on a tap, the line when she leaves the field or closes
+ * the sheet. The screen mounts it afresh (a new `key`) each time it opens.
  */
 export function EditSheet({
   open,
   onClose,
   mine,
   onSaved,
+  nickname,
 }: {
   open: boolean;
   onClose: () => void;
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
+  /** Her nickname now (her profile's address). */
+  nickname: string;
 }) {
   const t = useTranslations("profile");
   const errors = useTranslations("errors.codes");
@@ -84,6 +96,7 @@ export function EditSheet({
         />
       }
     >
+      {open ? <NickField current={nickname} onRenamed={onClose} /> : null}
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text caps size={10.5} weight={700} tone="muted" style={{ flex: 1 }}>
@@ -138,6 +151,144 @@ export function EditSheet({
       </Text>
       <View style={{ height: theme.radii.xs }} />
     </Sheet>
+  );
+}
+
+/**
+ * "PSEUDO" (drawing profile-desktop, edit view): her public, unique name, the sign-up's rules,
+ * checked as she types (`GET /auth/nickname-available`), changed once every 30 days (the
+ * settings' change: `PATCH /me/settings`). Her profile then lives at its new address.
+ */
+function NickField({ current, onRenamed }: { current: string; onRenamed: () => void }) {
+  const t = useTranslations("profile.nick");
+  const format = useFormatter();
+  const theme = useTheme();
+  const { reload } = useMe();
+  const [draft, setDraft] = useState(current);
+  const [after, setAfter] = useState<string | null | undefined>(undefined);
+  const [checked, setChecked] = useState<{ nick: string; state: NickState } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [now] = useState(() => Date.now());
+
+  useEffect(() => {
+    const c = new AbortController();
+    mySettings(c.signal).then(
+      (s) => setAfter(s.nickname_change_after ?? null),
+      () => {
+        if (!c.signal.aborted) setAfter(null);
+      },
+    );
+    return () => c.abort();
+  }, []);
+
+  const state = nickStateOf(draft, current, checked);
+  // ask the server only for a draft its own rules let through, a little after typing stops
+  const ask = state === "checking";
+  useEffect(() => {
+    if (!ask) return;
+    const c = new AbortController();
+    const timer = setTimeout(() => {
+      nicknameAvailable(draft, { signal: c.signal }).then(
+        (r) =>
+          setChecked({
+            nick: draft,
+            state: r.available ? "free" : nickRefusal(r.reason, "nickname_taken"),
+          }),
+        () => {
+          if (!c.signal.aborted) setChecked({ nick: draft, state: "failed" });
+        },
+      );
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      c.abort();
+    };
+  }, [draft, ask]);
+  const open = after !== undefined && nickChangeOpen(after, now);
+
+  const submit = async () => {
+    if (state !== "free" || !open || saving) return;
+    setSaving(true);
+    try {
+      await saveNickname(draft);
+      void reload().catch(() => undefined);
+      onRenamed();
+      router.replace(profileHref(draft) as Href);
+    } catch (e) {
+      const err = toApiError(e);
+      if (err.code === "nickname_too_soon") {
+        const next = (err.details as { next_at?: string } | undefined)?.next_at;
+        setAfter(next ?? new Date(now + 86_400_000).toISOString());
+      } else setChecked({ nick: draft, state: nickRefusal(err.code, "failed") });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const bad = nickBad(state);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text caps size={10.5} weight={700} tone="muted">
+        {t("k")}
+      </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 4,
+          minHeight: 48,
+          paddingStart: 12,
+          paddingEnd: 4,
+          borderRadius: theme.radii.md,
+          borderWidth: 1,
+          borderColor: bad ? theme.colors.warnText : theme.colors.line,
+          backgroundColor: theme.colors.input,
+        }}
+      >
+        <Text face="mono" size={14} tone="faint">
+          @
+        </Text>
+        <View style={{ flex: 1 }}>
+          <Input
+            testID="profile-nick"
+            value={draft}
+            maxLength={NICK_MAX}
+            editable={open}
+            autoCapitalize="none"
+            autoCorrect={false}
+            mono
+            onChangeText={(v) => setDraft(cleanNick(v))}
+            onSubmitEditing={() => void submit()}
+            returnKeyType="done"
+            accessibilityLabel={t("aria")}
+            aria-invalid={bad}
+            style={{ borderWidth: 0, backgroundColor: "transparent", paddingHorizontal: 0 }}
+          />
+        </View>
+        {state === "free" && open ? (
+          <Button
+            testID="profile-nick-save"
+            label={t(saving ? "saving" : "save")}
+            size="sm"
+            variant="secondary"
+            loading={saving}
+            onPress={() => void submit()}
+          />
+        ) : null}
+      </View>
+      <Text
+        testID="profile-nick-note"
+        size={12}
+        lineHeight={17}
+        tone={bad ? "warnText" : state === "free" ? "green" : "faint"}
+        accessibilityRole={bad ? "alert" : undefined}
+        accessibilityLiveRegion="polite"
+      >
+        {!open && after
+          ? t("after", { date: format.dateTime(new Date(after), { dateStyle: "medium" }) })
+          : t(`state.${state}`)}
+      </Text>
+    </View>
   );
 }
 

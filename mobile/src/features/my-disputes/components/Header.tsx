@@ -8,7 +8,10 @@ import { useTheme } from "@/theme";
 import { TABS, TILES, tileCount, type Filter, type Tab } from "../data";
 import type { ClaimCounts, ClaimDraft } from "../web/api";
 
-/** The four numbers (the website's tiles); a tap shows only that part of the list (as drawn). */
+/**
+ * The four numbers (the website's tiles); each is a button that shows only that part of the list
+ * (as drawn), a second tap shows everything again.
+ */
 export function Tiles({
   counts,
   drafts,
@@ -18,22 +21,27 @@ export function Tiles({
   counts: ClaimCounts | null;
   drafts: readonly ClaimDraft[] | null;
   filter: Filter;
-  onPick: (filter: Filter) => void;
+  onPick: (filter: Exclude<Filter, "all">) => void;
 }) {
-  const t = useTranslations("myDisputes.tiles");
+  const t = useTranslations("myDisputes");
   const theme = useTheme();
-  const tiles = TILES.map((tile) => ({ ...tile, n: tileCount(tile.id, counts, drafts) }));
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} testID="my-counts">
-      {tiles.map((tile) => {
+    <View
+      style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+      accessibilityLabel={t("tilesAria")}
+      testID="my-counts"
+    >
+      {TILES.map((tile) => {
+        const n = tileCount(tile.count, counts, drafts);
         const on = filter === tile.filter;
-        const hot = tile.hot && !!tile.n;
+        const hot = tile.hot && !!n;
         return (
           <Pressable
-            key={tile.id}
+            key={tile.key}
             accessibilityRole="button"
             aria-selected={on}
-            onPress={() => onPick(on ? "all" : tile.filter)}
+            onPress={() => onPick(tile.filter)}
+            testID={`my-tile-${tile.key}`}
             style={({ pressed }) => ({
               flexBasis: "47%",
               flexGrow: 1,
@@ -54,14 +62,14 @@ export function Tiles({
           >
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
               <Text face="display" weight={700} size={26} tone={hot ? "redText" : "text"}>
-                {tile.n ?? "—"}
+                {n ?? "—"}
               </Text>
               <Text weight={700} size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
-                {t(`${tile.id}.k`)}
+                {t(`tiles.${tile.key}.k`)}
               </Text>
             </View>
             <Text size={12} tone="muted" numberOfLines={2}>
-              {t(`${tile.id}.sub`)}
+              {t(`tiles.${tile.key}.sub`)}
             </Text>
           </Pressable>
         );
@@ -117,17 +125,24 @@ export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }
 export function TabSwitch({
   tab,
   counts,
+  store,
   onChange,
 }: {
   tab: Tab;
-  counts: Record<Tab, number>;
+  counts: Record<Tab, number | null>;
+  /** A verified store: "Sur moi" reads "Sur ma boutique" (drawing). */
+  store: boolean;
   onChange: (tab: Tab) => void;
 }) {
   const t = useTranslations("myDisputes.tabs");
   return (
     <Segmented
       testID="my-tabs"
-      options={TABS.map((id) => ({ id, label: t(id), count: counts[id] }))}
+      options={TABS.map((id) => ({
+        id,
+        label: id === "about" && store ? t("aboutStore") : t(id),
+        count: counts[id] ?? undefined,
+      }))}
       value={tab}
       onChange={onChange}
     />

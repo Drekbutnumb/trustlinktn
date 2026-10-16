@@ -1,9 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { SharedCheck } from "@/features/verify";
+import { SharedReportScreen } from "@/features/public-links";
 
-/** A shared store report (`/check/s/<code>`): opens the store's report in "Vérifier". */
+/**
+ * A shared store report (`/check/s/<code>`, what "Partager" on a store's report copies): its
+ * neutral preview, open to guests, as on the website (frontend/src/app/[locale]/(app)/check/s).
+ */
 export default function SharedCheckRoute() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  return <SharedCheck code={String(code ?? "")} />;
+  return <SharedReportScreen code={String(code ?? "")} />;
 }

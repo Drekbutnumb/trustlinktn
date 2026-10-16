@@ -21,11 +21,15 @@ import {
   str,
   telLink,
   type Any,
-  type Layout,
 } from "../logic";
 import { showBusinessPhone } from "../store/api";
+import type { Layout } from "../store/data";
 import { label } from "../store/rules";
 import { Gradient } from "./bits";
+import { CoverTools, LogoChange, Words } from "./OwnerTools";
+
+/** The one line under the name (as on the website). */
+const TAGLINE_MAX = 160;
 
 /** The cover's line drawings (drawing `.sp-art`): sizes, strength and turn. */
 const ART = [
@@ -49,18 +53,25 @@ const FRONT: Record<
  * tint with what it sells drawn on it, the back and "more" buttons on it, the logo over its foot,
  * the name with the verified tag of its kind, where and since when, the counts, its words, its
  * hashtags (a search on the Marché), its chips, and "Afficher le numéro" (the business number).
+ * In "Modifier" its owner changes the cover, the logo and the one line under the name in place.
  */
 export function Hero({
   page,
   layout,
   tint,
   isOwner,
+  editing = false,
+  onSaved = () => undefined,
   onMore,
 }: {
   page: Any;
   layout: Layout;
   tint: { hi: keyof ThemeColors; deep: keyof ThemeColors; text: keyof ThemeColors };
   isOwner: boolean;
+  /** "Modifier": the cover, the logo and the tagline edited in place. */
+  editing?: boolean;
+  /** Something of hers changed: read the page again. */
+  onSaved?: () => void;
   onMore: () => void;
 }) {
   const t = useTranslations("store");
@@ -128,7 +139,8 @@ export function Hero({
       {/* the cover */}
       <View
         style={{
-          height: front.cover,
+          // the cover tools need room under the top bar (the Catalogue's cover is low)
+          height: editing ? Math.max(front.cover, 160) : front.cover,
           overflow: "hidden",
           borderRadius: theme.radii.xl + 6,
           borderWidth: 1,
@@ -189,7 +201,7 @@ export function Hero({
             router.canGoBack() ? router.back() : router.replace("/home" as Href),
           )}
           <View style={{ flex: 1 }} />
-          {facts.reply_hours != null ? (
+          {facts.reply_hours != null && !editing ? (
             <View
               style={{
                 flexDirection: "row",
@@ -216,6 +228,7 @@ export function Hero({
           ) : null}
           {round("more", t("more"), onMore, "store-more")}
         </View>
+        {editing ? <CoverTools hasCover={!!cover} onSaved={onSaved} /> : null}
       </View>
 
       {/* the logo over the cover's foot, the name, the counts */}
@@ -270,6 +283,7 @@ export function Hero({
                 </>
               )}
             </View>
+            {editing ? <LogoChange onSaved={onSaved} /> : null}
           </View>
           {centred ? null : <Counts counts={counts} />}
         </View>
@@ -296,7 +310,21 @@ export function Hero({
 
         {centred ? <Counts counts={counts} centred /> : null}
 
-        {str(page.tagline) || str(page.description) ? (
+        {editing ? (
+          <View style={{ alignSelf: "stretch" }}>
+            <Words
+              field="tagline"
+              value={str(page.tagline)}
+              max={TAGLINE_MAX}
+              label={t("edit.bioAria")}
+              placeholder={t("edit.bioPlaceholder")}
+              hint={t("edit.bioHint")}
+              counter
+              minHeight={64}
+              onSaved={onSaved}
+            />
+          </View>
+        ) : str(page.tagline) || str(page.description) ? (
           <Text
             size={15}
             tone="muted"

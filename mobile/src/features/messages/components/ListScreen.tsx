@@ -22,15 +22,16 @@ import { listConversations, type ConversationPage, type ConversationRow } from "
 import { LIST_POLL_MS, SEARCH_DEBOUNCE_MS } from "../data";
 import { kindTone, partySeed, whenOf } from "../logic";
 import { FILTERS, type Filter } from "../web/data";
-import { otherName, railOf } from "../web/rules";
+import { otherName, railOf, withMore } from "../web/rules";
 import { MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
 
 /**
  * "Messages" on the phone (drawing messages-desktop, the list column; website `MessagesScreen` +
  * `ConversationList`): conversations exist only around a product (a question) or an order. The
  * head counts the unread ones (and, for a store, those to answer), a search, the filters with their
- * counts, one row per conversation with its kind as a coloured edge. Pull to refresh, more rows at
- * the end, a new look every 30 s while on screen. A row opens the conversation (`/messages/<id>`).
+ * counts, one row per conversation with its kind as a coloured edge. Pull to refresh, older rows at
+ * the end ("Voir plus", kept under the first page), a new look at the first page every 30 s while on
+ * screen. A row opens the conversation (`/messages/<id>`).
  */
 export function MessagesListScreen() {
   const { me, isSignedIn, loading } = useMe();
@@ -88,9 +89,15 @@ function Messages({ isStore }: { isStore: boolean }) {
   const [page, setPage] = useState<ConversationPage | null>(null);
   const [tick, setTick] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const [more, setMore] = useState(false);
-  // more pages loaded: the 30 s look stops (it would cut the list back to its first page)
-  const paged = useRef(false);
+  // "Voir plus": the older conversations, page by page, kept under the first page that the 30 s
+  // look refreshes (a new filter or search starts again from the first page)
+  const listKey = `${filter}|${query}`;
+  const [more, setMore] = useState<{
+    key: string;
+    items: ConversationRow[];
+    cursor: string | null;
+  } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const firstFocus = useRef(true);
 
   // the search waits a little after the last letter (website: 250 ms)
@@ -102,10 +109,7 @@ function Messages({ isStore }: { isStore: boolean }) {
   useEffect(() => {
     const c = new AbortController();
     listConversations({ filter, q: query }, c.signal).then(
-      (p) => {
-        paged.current = false;
-        setPage(p);
-      },
+      (p) => setPage(p),
       () => {
         if (!c.signal.aborted)
           setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
@@ -120,7 +124,7 @@ function Messages({ isStore }: { isStore: boolean }) {
       if (firstFocus.current) firstFocus.current = false;
       else setTick((n) => n + 1);
       const id = setInterval(() => {
-        if (AppState.currentState === "active" && !paged.current) setTick((n) => n + 1);
+        if (AppState.currentState === "active") setTick((n) => n + 1);
       }, LIST_POLL_MS);
       return () => clearInterval(id);
     }, []),
@@ -130,7 +134,8 @@ function Messages({ isStore }: { isStore: boolean }) {
     setRefreshing(true);
     try {
       const p = await listConversations({ filter, q: query });
-      paged.current = false;
+      // pulled down: the list starts again from its first page
+      setMore(null);
       setPage(p);
       void reloadCounters().catch(() => undefined);
     } catch {
@@ -140,26 +145,26 @@ function Messages({ isStore }: { isStore: boolean }) {
     }
   };
 
+  const extra = more?.key === listKey ? more : null;
+  const cursor = extra ? extra.cursor : (page?.next_cursor ?? null);
   const loadMore = async () => {
-    const cursor = page?.next_cursor;
-    if (!cursor || more) return;
-    setMore(true);
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
     try {
       const next = await listConversations({ filter, q: query, cursor });
-      paged.current = true;
-      setPage((p) => {
-        if (!p) return next;
-        const have = new Set(p.items.map((x) => x.id));
-        return { ...next, items: [...p.items, ...next.items.filter((x) => !have.has(x.id))] };
+      setMore({
+        key: listKey,
+        items: [...(extra?.items ?? []), ...next.items],
+        cursor: next.next_cursor,
       });
     } catch {
-      // the end of the list stays where it is; scrolling again retries
+      // the button stays: one more tap (or scroll) tries again
     } finally {
-      setMore(false);
+      setLoadingMore(false);
     }
   };
 
-  const items = page?.items ?? [];
+  const items = withMore(page?.items ?? [], extra?.items ?? []);
   const counts = (page?.counts ?? emptyCounts()) as Record<string, number>;
   const unread = page?.counts.unread ?? 0;
   const todo = page?.counts.todo ?? 0;
@@ -265,9 +270,17 @@ function Messages({ isStore }: { isStore: boolean }) {
           )
         }
         ListFooterComponent={
-          more ? (
-            <View style={{ padding: 16 }}>
-              <Skeleton height={42} />
+          cursor && items.length ? (
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              <Button
+                testID="conversations-more"
+                variant="outline"
+                block
+                label={t("more")}
+                loading={loadingMore}
+                disabled={loadingMore}
+                onPress={() => void loadMore()}
+              />
             </View>
           ) : null
         }

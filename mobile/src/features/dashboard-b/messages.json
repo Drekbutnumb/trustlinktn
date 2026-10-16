@@ -11,7 +11,9 @@
       "copied": "Lien copié.",
       "monthHint": "Touchez un mois pour voir ses chiffres.",
       "searchTag": "Chercher #{tag} sur le Marché",
-      "openThread": "Ouvrir le fil"
+      "openThread": "Ouvrir le fil",
+      "prevMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
     }
   },
   "ar": {
@@ -26,7 +28,9 @@
       "copied": "تم نسخ الرابط.",
       "monthHint": "المس شهرًا لترى أرقامه.",
       "searchTag": "ابحث عن #{tag} في السوق",
-      "openThread": "فتح المحادثة"
+      "openThread": "فتح المحادثة",
+      "prevMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي"
     }
   },
   "en": {
@@ -41,7 +45,9 @@
       "copied": "Link copied.",
       "monthHint": "Tap a month to see its figures.",
       "searchTag": "Search #{tag} on the Marché",
-      "openThread": "Open the thread"
+      "openThread": "Open the thread",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month"
     }
   }
 }

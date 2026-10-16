@@ -122,78 +122,93 @@ function Group({
         return (
           <View key={c.id ?? `${c.store.url}-${i}`}>
             {i > 0 ? <Divider inset={64} /> : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint={t("again")}
-              testID="my-check-row"
-              onPress={() => onOpen(c.store.url)}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                minHeight: 64,
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-              })}
-            >
-              <Mark text={initialsOf(name)} size={38} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    columnGap: 8,
-                    rowGap: 2,
-                  }}
-                >
-                  <Text weight={700} size={14.5} numberOfLines={1} style={{ flexShrink: 1 }}>
-                    {name}
-                  </Text>
-                  {followed ? <OutlineChip size="lg" label={t("followedTag")} /> : null}
-                </View>
-                {c.store.handle ? (
-                  <Text face="mono" size={12} tone="muted" numberOfLines={1}>
-                    {c.store.handle}
-                  </Text>
-                ) : null}
-                <Text size={12.5} tone="muted">
-                  {tiers(`${c.tier}.label`)}
-                  {facts ? ` · ${facts}` : ""}
-                </Text>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    columnGap: 10,
-                  }}
-                >
-                  <Text face="mono" size={11.5} tone="faint">
-                    {c.checked_at
-                      ? format.dateTime(new Date(c.checked_at), { day: "numeric", month: "short" })
-                      : t("never")}
-                  </Text>
-                  <Text
-                    size={12.5}
-                    weight={700}
-                    tone={changed ? "redText" : "muted"}
-                    style={{ flexShrink: 1 }}
+            {/* "Revoir" and "Oublier" sit beside the row, never inside it (a button holds no button) */}
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint={t("again")}
+                testID="my-check-row"
+                onPress={() => onOpen(c.store.url)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  minHeight: 64,
+                  paddingStart: 14,
+                  paddingEnd: 8,
+                  paddingVertical: 10,
+                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                })}
+              >
+                <Mark text={initialsOf(name)} size={38} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      columnGap: 8,
+                      rowGap: 2,
+                    }}
                   >
-                    {changed || t("nothingNew")}
+                    <Text weight={700} size={14.5} numberOfLines={1} style={{ flexShrink: 1 }}>
+                      {name}
+                    </Text>
+                    {followed ? <OutlineChip size="lg" label={t("followedTag")} /> : null}
+                  </View>
+                  {c.store.handle ? (
+                    <Text face="mono" size={12} tone="muted" numberOfLines={1}>
+                      {c.store.handle}
+                    </Text>
+                  ) : null}
+                  <Text size={12.5} tone="muted">
+                    {tiers(`${c.tier}.label`)}
+                    {facts ? ` · ${facts}` : ""}
                   </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      columnGap: 10,
+                    }}
+                  >
+                    <Text face="mono" size={11.5} tone="faint">
+                      {c.checked_at
+                        ? format.dateTime(new Date(c.checked_at), {
+                            day: "numeric",
+                            month: "short",
+                          })
+                        : t("never")}
+                    </Text>
+                    <Text
+                      size={12.5}
+                      weight={700}
+                      tone={changed ? "redText" : "muted"}
+                      style={{ flexShrink: 1 }}
+                    >
+                      {changed || t("nothingNew")}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              <View style={{ alignItems: "flex-end", gap: 6 }}>
-                <Text size={13} weight={700}>
-                  {t("again")} ›
-                </Text>
+              </Pressable>
+              <View style={{ alignItems: "flex-end", gap: 6, paddingEnd: 14 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onOpen(c.store.url)}
+                  hitSlop={{ top: 12, bottom: 6, left: 8, right: 8 }}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4 })}
+                >
+                  <Text size={13} weight={700}>
+                    {t("again")} ›
+                  </Text>
+                </Pressable>
                 {onForget && c.id ? (
                   <TextAction label={t("forget")} tone="muted" onPress={() => onForget(c.id!)} />
                 ) : null}
               </View>
-            </Pressable>
+            </View>
           </View>
         );
       })}

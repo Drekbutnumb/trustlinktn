@@ -18,11 +18,20 @@ import {
   type CommunityTab,
   type PostCard as Post,
 } from "../api";
-import { effectiveTab, mergePosts, prependPost, tabsFor } from "../data";
+import { effectiveTab, emptyKey, linkMode, mergePosts, prependPost, tabsFor } from "../data";
 import { CommunityHeader } from "./CommunityHeader";
-import { ComposerSheet } from "./ComposerSheet";
+import { ComposerSheet, type ComposerLink } from "./ComposerSheet";
 import { PostCard } from "./PostCard";
 import { DiscoverRow, ForYouCard, ProposeCard, PulseRow, SubjectsRow } from "./SideParts";
+
+/** The composer's mode from a link: `?compose=store`, `?share_dispute=<case>` (null: none). */
+function linkOf(p: { compose?: string; share_dispute?: string }): ComposerLink | null {
+  if (p.compose !== "store" && !p.share_dispute) return null;
+  return {
+    mode: linkMode({ compose: p.compose, shareDispute: p.share_dispute }),
+    caseNumber: p.share_dispute ?? null,
+  };
+}
 
 interface Page {
   key: string;
@@ -40,8 +49,11 @@ interface Page {
  * subjects, then the posts (pull to refresh, more on reaching the end). "Poser une question" stays at
  * the bottom and opens the composer sheet. Sorting is the feed's own: never paid, never a ranking.
  *
- * Links in: `/communities?community=<slug>`, `?subject=<key>`, `?share=<product id>` (the product
- * to share in a post, as from "Ma boutique" or the Marché: the composer opens with it).
+ * Links in: `/communities?community=<slug>` (a search result, a proposal, a notice), `?subject=<key>`,
+ * `?share=<product id>` (the product to share in a post, as from "Ma boutique" or the Marché),
+ * `?compose=store` (a verified store writes as its store: "Publier depuis votre page", the set-up's
+ * first post) and `?share_dispute=<case>` ("Dans une communauté" on a dispute): the composer opens
+ * with it, in that mode.
  */
 export function CommunitiesScreen() {
   const t = useTranslations("home.community");
@@ -50,7 +62,13 @@ export function CommunitiesScreen() {
   const theme = useTheme();
   const auth = useAuth();
   const signedIn = auth.isSignedIn;
-  const params = useLocalSearchParams<{ community?: string; subject?: string; share?: string }>();
+  const params = useLocalSearchParams<{
+    community?: string;
+    subject?: string;
+    share?: string;
+    compose?: string;
+    share_dispute?: string;
+  }>();
 
   const [chosenTab, setChosenTab] = useState<CommunityTab | null>(null);
   const tab = effectiveTab(chosenTab, signedIn);
@@ -62,21 +80,31 @@ export function CommunitiesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState<Page | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [composer, setComposer] = useState(Boolean(params.share));
+  const [link, setLink] = useState<ComposerLink | null>(() => linkOf(params));
+  const [composer, setComposer] = useState(Boolean(params.share) || link !== null);
   const [shareId, setShareId] = useState<string | null>(params.share ?? null);
   const [now, setNow] = useState(() => new Date());
   const list = useRef<FlatList<Post>>(null);
 
-  // links in (a shared product, a community, a subject) while the tab is already open
+  // links in (a shared product, a mode, a dispute, a community, a subject) while the tab is open
   const [linked, setLinked] = useState(params);
   if (
     params.share !== linked.share ||
     params.community !== linked.community ||
-    params.subject !== linked.subject
+    params.subject !== linked.subject ||
+    params.compose !== linked.compose ||
+    params.share_dispute !== linked.share_dispute
   ) {
     setLinked(params);
     if (params.share && params.share !== linked.share) {
       setShareId(params.share);
+      setComposer(true);
+    }
+    if (
+      (params.compose && params.compose !== linked.compose) ||
+      (params.share_dispute && params.share_dispute !== linked.share_dispute)
+    ) {
+      setLink(linkOf(params));
       setComposer(true);
     }
     if (params.community && params.community !== linked.community) setCommunity(params.community);
@@ -140,6 +168,11 @@ export function CommunitiesScreen() {
 
   const pick = (slug: string | null) => {
     setCommunity((prev) => (slug !== null && prev === slug ? null : slug));
+    list.current?.scrollToOffset({ offset: 0, animated: !theme.reducedMotion });
+  };
+  /** "Ouvrir #…" (a decided proposal): that community, never a toggle. */
+  const openCommunity = (slug: string) => {
+    setCommunity(slug);
     list.current?.scrollToOffset({ offset: 0, animated: !theme.reducedMotion });
   };
 
@@ -232,7 +265,7 @@ export function CommunitiesScreen() {
     </View>
   ) : (
     <Text size={14} tone="muted" style={{ paddingVertical: 12 }}>
-      {t("empty")}
+      {t(emptyKey(tab))}
     </Text>
   );
 
@@ -250,7 +283,7 @@ export function CommunitiesScreen() {
           />
         )
       ) : null}
-      <ProposeCard />
+      <ProposeCard refreshKey={refreshKey} onOpen={openCommunity} />
     </View>
   );
 
@@ -326,6 +359,11 @@ export function CommunitiesScreen() {
           onShareRemoved={() => {
             setShareId(null);
             router.setParams({ share: undefined });
+          }}
+          link={link}
+          onLinkUsed={() => {
+            if (!params.compose && !params.share_dispute) return;
+            router.setParams({ compose: undefined, share_dispute: undefined });
           }}
           onPosted={(post) =>
             setPage((prev) =>

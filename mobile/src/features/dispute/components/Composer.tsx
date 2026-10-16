@@ -1,12 +1,14 @@
 /**
  * The reader's own block (website `Composer`, drawing "the composer"), on the phone: the thread
  * ends on a short "your turn" row, and writing happens in a sheet — text and at least one proof
- * (camera or gallery), numbers shown as "sera masqué", the public preview before publishing (label
- * words stop it), "Aidez-moi à rédiger", and the settlement proposal on a reply turn.
+ * (camera, gallery, or a screenshot pasted from the clipboard: the website's Ctrl V), numbers shown
+ * as "sera masqué", the public preview before publishing (label words stop it), "Aidez-moi à
+ * rédiger", and the settlement proposal on a reply turn.
  */
+import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Platform, Pressable, View } from "react-native";
 
 import { Button, buzz, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
 import { pickFiles, toApiError, type PickedAsset } from "@/lib/api";
@@ -15,12 +17,14 @@ import { useTheme } from "@/theme";
 
 import { SETTLE_OPTIONS } from "../data";
 import {
+  canPasteShots,
   canSend,
   composerVoice,
   ctaKey,
   kickerKey,
   missingKey,
   numbersIn,
+  pastedAsset,
   type ComposerKind,
 } from "../logic";
 import type { Segment, Side } from "../web/types";
@@ -161,15 +165,59 @@ export function ComposerSheet(props: ComposerSheetProps) {
     setPreview(null); // the preview is of the text as it was
   };
 
+  const addFiles = (picked: PickedAsset[]) => {
+    if (!picked.length) return;
+    setFiles((list) => [...list, ...picked]);
+    setPreview(null); // the preview is of the proofs as they were
+  };
+
   const pick = async (camera: boolean) => {
     try {
-      const picked = await pickFiles(camera ? { camera: true } : { multiple: true });
-      if (picked.length) {
-        setFiles((list) => [...list, ...picked]);
-        setPreview(null);
-      }
+      addFiles(await pickFiles(camera ? { camera: true } : { multiple: true }));
     } catch {
       setError(t("error"));
+    }
+  };
+
+  // "ou collez une capture": the phone's Ctrl V is a button, shown while the clipboard holds an
+  // image (checked when the sheet opens and when the app comes back to the front). A browser
+  // asks a permission to look, so the preview shows the button and reads only on a tap.
+  const pasteOn = canPasteShots(Platform.OS);
+  const probe = Platform.OS !== "web";
+  const [clipImage, setClipImage] = useState(!probe);
+  useEffect(() => {
+    if (!pasteOn || !probe || !props.open) return;
+    let live = true;
+    const look = () =>
+      void Clipboard.hasImageAsync().then(
+        (has) => {
+          if (live) setClipImage(has);
+        },
+        () => undefined,
+      );
+    look();
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") look();
+    });
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, [pasteOn, probe, props.open]);
+  const paste = async () => {
+    setError(null);
+    try {
+      const shot = await Clipboard.getImageAsync({ format: "png" });
+      const asset = shot ? pastedAsset(shot, files.length + 1) : null;
+      if (!asset) {
+        if (probe) setClipImage(false);
+        setError(tApp("pasteNone"));
+        return;
+      }
+      buzz("success");
+      addFiles([asset]);
+    } catch {
+      setError(tApp("pasteNone"));
     }
   };
 
@@ -426,6 +474,17 @@ export function ComposerSheet(props: ComposerSheetProps) {
           onPress={() => void pick(false)}
         />
       </View>
+      {pasteOn && clipImage ? (
+        <Button
+          testID="composer-paste"
+          label={tApp("paste")}
+          icon="clipboard"
+          variant="ghost"
+          size="sm"
+          onPress={() => void paste()}
+          style={{ alignSelf: "flex-start" }}
+        />
+      ) : null}
 
       {preview && labels.length === 0 ? (
         <View

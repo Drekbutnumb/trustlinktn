@@ -1,9 +1,10 @@
 import { router, type Href } from "expo-router";
-import { useEffect } from "react";
-import { LayoutAnimation, Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { LayoutAnimation, View, Pressable } from "react-native";
 
 import { Button, Card, Icon, Label, Skeleton, Text, tick } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
+import { useLookupWords } from "@/lib/lookups";
 import { disputeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -12,6 +13,8 @@ import {
   FACTS,
   initialsOf,
   lastEvents,
+  nextStepOf,
+  nextWords,
   otherRole,
   proofsOf,
   sideCounts,
@@ -22,6 +25,7 @@ import {
   turnsUsed,
   whoOf,
   type FactId,
+  type NextStep,
   type Row,
 } from "../data";
 import type { DetailState } from "../hooks";
@@ -48,36 +52,38 @@ export function useFoldMotion() {
 /**
  * One of my disputes (the website's `DisputeRow`): who it is about, its type, its case number,
  * the time left when it waits for me, its title and where it stands. A tap unfolds it (as drawn):
- * its state and turn, the facts, both sides, the last events, the proofs and what to do now.
+ * its state and turn, the facts, both sides, the last events, the proofs and what comes next with
+ * its buttons (Répliquer / Répondre / Ajouter la preuve, Accepter / Refuser).
  */
 export function ClaimCard({
   row,
   open,
+  unread,
   onToggle,
   detail,
   loadDetail,
+  onAnswer,
   now,
-  seenAll,
-  typeWord,
 }: {
   row: Row;
   open: boolean;
+  /** Its "moved" dot. */
+  unread: boolean;
   onToggle: () => void;
   detail: DetailState | undefined;
   loadDetail: (claimId: string) => void;
+  onAnswer: (claimId: string, resolutionId: string, accept: boolean) => Promise<void>;
   now: number;
-  seenAll: boolean;
-  typeWord: (code: string | null | undefined) => string | null;
 }) {
   const t = useTranslations("myDisputes");
   const format = useFormatter();
+  const lookups = useLookupWords();
   const theme = useTheme();
   const { claim, todo } = row;
   const due = todo?.deadline ?? null;
   const left = timeLeft(due, now);
   const who = whoOf(row);
-  const moved = claim.moved && !seenAll;
-  const where = todo ? t(`todo.${todo.kind}`) : t(`status.${statusKey(claim.status)}`);
+  const where = todo ? t(`todo.${todo.kind}` as never) : t(`status.${statusKey(claim.status)}`);
   const before = due
     ? ` · ${t("before", { date: format.dateTime(new Date(due), { weekday: "short", day: "numeric", month: "short" }) })}`
     : "";
@@ -131,14 +137,15 @@ export function ClaimCard({
               rowGap: 2,
             }}
           >
-            {moved ? (
+            {unread ? (
               <View
                 accessibilityLabel={t("movedDot")}
+                testID="my-dispute-dot"
                 style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.red }}
               />
             ) : null}
             <Text size={12.5} tone="muted">
-              {claim.type ? typeWord(claim.type) : t("untyped")}
+              {claim.type ? (lookups.type(claim.type) ?? claim.type) : t("untyped")}
             </Text>
             <Text size={12.5} tone="muted">
               · {row.mine ? t("byMe") : t("aboutMe")}
@@ -193,9 +200,9 @@ export function ClaimCard({
           mine={row.mine}
           detail={detail}
           loadDetail={loadDetail}
+          onAnswer={onAnswer}
           now={now}
           format={format}
-          typeWord={typeWord}
         />
       ) : null}
     </Card>
@@ -208,20 +215,21 @@ function ClaimDetails({
   mine,
   detail,
   loadDetail,
+  onAnswer,
   now,
   format,
-  typeWord,
 }: {
   claimId: string;
   mine: boolean;
   detail: DetailState | undefined;
   loadDetail: (claimId: string) => void;
+  onAnswer: (claimId: string, resolutionId: string, accept: boolean) => Promise<void>;
   now: number;
   format: Format;
-  typeWord: (code: string | null | undefined) => string | null;
 }) {
   const t = useTranslations("myDisputes.row");
   const tiers = useTranslations("myDisputes.followed.state");
+  const lookups = useLookupWords();
   const theme = useTheme();
 
   useEffect(() => {
@@ -264,7 +272,7 @@ function ClaimDetails({
   const facts: Record<FactId, string> = {
     amount: d.amount ? `${d.amount} ${d.currency ?? "DT"}` : "—",
     date: d.incident_date ? date(d.incident_date) : "—",
-    type: d.type ? (typeWord(d.type) ?? d.type) : "—",
+    type: d.type ? (lookups.type(d.type) ?? d.type) : "—",
     number: d.case_number ?? "—",
   };
   const cell = {
@@ -272,6 +280,7 @@ function ClaimDetails({
     paddingHorizontal: 12,
     paddingVertical: 8,
   } as const;
+  const resolution = d.open_resolution;
 
   return (
     <View style={box} testID="my-dispute-details">
@@ -420,46 +429,153 @@ function ClaimDetails({
         </View>
       ) : null}
 
-      {turn?.can_write && turn.deadline ? (
-        <View
-          style={{
-            gap: 8,
-            padding: 12,
-            borderRadius: theme.radii.md,
-            borderWidth: 1,
-            borderColor: theme.colors.accLine,
-            backgroundColor: theme.colors.accBg,
-          }}
-        >
-          <Text caps weight={700} tone="redText">
-            {t("yourTurn")}
-          </Text>
-          <Text size={13.5}>
-            {t("replyBefore", {
-              date: format.dateTime(new Date(turn.deadline), {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            })}
-          </Text>
-          <Button label={t("reply")} block onPress={open} testID="my-dispute-reply" />
-        </View>
-      ) : (
-        <Button
-          label={t("openDispute")}
-          variant="outline"
-          block
-          onPress={open}
-          testID="my-dispute-open"
-        />
-      )}
+      <NextBox
+        step={nextStepOf(d)}
+        format={format}
+        onOpen={open}
+        onAnswer={
+          resolution?.can_answer ? (accept) => onAnswer(claimId, resolution.id, accept) : null
+        }
+      />
       {mine ? null : (
         <Text size={12} tone="muted">
           {t("aboutYouNote")}
         </Text>
+      )}
+    </View>
+  );
+}
+
+/**
+ * "What comes next" (drawing disputes-desktop, website `NextBox`): who acts and until when, with
+ * its buttons. The button opens the dispute on what to write; without one, "Ouvrir le litige".
+ */
+function NextBox({
+  step,
+  format,
+  onOpen,
+  onAnswer,
+}: {
+  step: NextStep;
+  format: Format;
+  onOpen: () => void;
+  onAnswer: ((accept: boolean) => Promise<void>) | null;
+}) {
+  const t = useTranslations("myDisputes.row");
+  const lookups = useLookupWords();
+  const theme = useTheme();
+  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+  const [failed, setFailed] = useState(false);
+  const words = nextWords(step);
+  const values = {
+    date: step.until
+      ? format.dateTime(new Date(step.until), {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "",
+    outcome: lookups.outcome(step.outcome) ?? step.outcome ?? "",
+  };
+  const answer = async (accept: boolean) => {
+    if (!onAnswer || busy) return;
+    setBusy(accept ? "accept" : "decline");
+    setFailed(false);
+    try {
+      await onAnswer(accept);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const deal = step.deal && onAnswer;
+  return (
+    <View style={{ gap: 10 }}>
+      <View
+        testID="my-dispute-next"
+        style={{
+          gap: 10,
+          padding: 12,
+          borderRadius: theme.radii.lg,
+          borderWidth: 1,
+          borderColor: step.tone === "yours" ? theme.colors.accLine : theme.colors.line,
+          backgroundColor: theme.colors.input,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              borderWidth: 1.5,
+              borderColor: theme.colors[words.tone],
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name={words.icon} size={16} tone={words.tone} strokeWidth={2.3} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text face="mono" weight={600} size={10.5} tone={words.tone} caps>
+              {t(words.kicker)}
+            </Text>
+            {step.tone === "ending" ? (
+              <Text face="display" weight={700} size={18}>
+                {t(words.text as never, values as never)}
+              </Text>
+            ) : (
+              <Text size={13.5} lineHeight={20} tone="textSoft">
+                {t(words.text as never, values as never)}
+              </Text>
+            )}
+          </View>
+        </View>
+        {deal ? (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                label={t("accept")}
+                block
+                loading={busy === "accept"}
+                disabled={busy !== null}
+                onPress={() => void answer(true)}
+                testID="my-dispute-accept"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label={t("decline")}
+                variant="outline"
+                block
+                loading={busy === "decline"}
+                disabled={busy !== null}
+                onPress={() => void answer(false)}
+                testID="my-dispute-decline"
+              />
+            </View>
+          </View>
+        ) : null}
+        {words.cta ? (
+          <Button label={t(words.cta)} block onPress={onOpen} testID="my-dispute-reply" />
+        ) : null}
+        {failed ? (
+          <Text size={12.5} tone="redText" accessibilityRole="alert">
+            {t("failed")}
+          </Text>
+        ) : null}
+      </View>
+      {words.cta ? null : (
+        <Button
+          label={t("openDispute")}
+          variant="outline"
+          block
+          onPress={onOpen}
+          testID="my-dispute-open"
+        />
       )}
     </View>
   );

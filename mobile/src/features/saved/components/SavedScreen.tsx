@@ -6,9 +6,13 @@
  * Phone touch: one column, pull to refresh, rows by default (or a two-column grid, remembered on
  * this phone), each thing's tools in a sheet ("..." or a long press), "Tout marquer comme vu" as
  * the sticky main action while something is new, the website's link shared from the sheet.
+ * The open tab is `?kind=` in the address (the Marché's "Enregistrer la recherche" opens
+ * `?kind=search`); "Voir plus" brings the next page; "Annuler" rides in the footer five seconds
+ * after something was taken off; a list is renamed or deleted from its sheet; a verified store
+ * sees "Chez vous" (its products' saves this week, counts only).
  */
-import { router, type Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import {
@@ -38,15 +42,20 @@ import {
   removeGone,
   savedItems,
   updateSaved,
+  updateSearch,
   watchList,
   type SavedKind,
 } from "../web/api";
+import { kindOf, PAGE_MAX, PAGE_SIZE } from "../web/data";
 import {
+  appendItems,
   itemId,
   LAYOUT_KEY,
   list,
   num,
   obj,
+  pageKey,
+  pageLimit,
   parseLayout,
   sinceOf,
   str,
@@ -56,9 +65,12 @@ import {
   type Layout,
   type WatchRow,
 } from "../logic";
+import { AtYourStore } from "./AtYourStore";
 import { ItemSheet, useFailToast } from "./ItemSheet";
+import { ListSheet } from "./ListSheet";
 import { KindTabs, LayoutSwitch, ListsRow, SinceStrip, type ListChip } from "./parts";
 import { SavedItem } from "./SavedItem";
+import { useRemove } from "./undo";
 
 const GUTTER = 16;
 const GAP = 12;
@@ -102,6 +114,7 @@ function Saved() {
   const t = useTheme();
   const tr = useTranslations("saved");
   const ta = useTranslations("app.saved");
+  const th = useTranslations("saved.holes");
   const tErr = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");
   const locale = useLocale();
@@ -112,10 +125,19 @@ function Saved() {
   const { width } = useWindowDimensions();
   const isStore = me?.verified_store === true;
 
-  const [kind, setKind] = useState<SavedKind>("all");
+  // the open tab is in the address (`/saved?kind=search` from the Marché), so a link can open it
+  const params = useLocalSearchParams<{ kind?: string }>();
+  const kind = kindOf(typeof params.kind === "string" ? params.kind : null);
+  const setKind = (k: SavedKind) => router.setParams({ kind: k === "all" ? undefined : k });
   const [listId, setListId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState<Any | null>(null);
+  // the cards shown: the first page, then each "Voir plus" (tab, list and words kept)
+  const [items, setItems] = useState<Any[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // after a change, the same filters bring back as many cards as were shown (up to the API's most)
+  const shown = useRef({ key: "", count: 0 });
   // the unfiltered page, kept for the lists' little photo stacks
   const [everything, setEverything] = useState<Any[]>([]);
   const [failed, setFailed] = useState(false);
@@ -124,21 +146,28 @@ function Saved() {
   const [layout, setLayoutState] = useState<Layout>(() => parseLayout(getItem(LAYOUT_KEY)));
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [newList, setNewList] = useState<string | null>(null);
+  const [managing, setManaging] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [watch, setWatch] = useState<WatchRow[]>([]);
 
   useEffect(() => {
     const c = new AbortController();
     const whole = kind === "all" && !listId && !q;
+    const key = pageKey(kind, listId, q);
+    const limit = pageLimit(shown.current, key, PAGE_SIZE, PAGE_MAX);
     const timer = setTimeout(
       () =>
-        savedItems({ kind, list: listId, q }, c.signal)
+        savedItems({ kind, list: listId, q, limit }, c.signal)
           .then(
             (r) => {
               const res = r as unknown as Any;
+              const got = list(res.items);
+              shown.current = { key, count: got.length };
               setPage(res);
+              setItems(got);
+              setNext(str(res.next_cursor) || null);
               setFailed(false);
-              if (whole) setEverything(list(res.items));
+              if (whole) setEverything(got);
             },
             () => {
               if (!c.signal.aborted) setFailed(true);
@@ -153,6 +182,22 @@ function Saved() {
     };
   }, [kind, listId, q, tick]);
 
+  const loadMore = async () => {
+    if (!next || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = (await savedItems({ kind, list: listId, q, cursor: next })) as unknown as Any;
+      const all = appendItems(items, list(r.items));
+      shown.current = { ...shown.current, count: all.length };
+      setItems(all);
+      setNext(str(r.next_cursor) || null);
+    } catch {
+      // the button stays: she can try again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     if (!isStore) return;
     const c = new AbortController();
@@ -163,12 +208,12 @@ function Saved() {
     return () => c.abort();
   }, [isStore, locale, tick]);
 
-  const reload = () => {
+  const reload = useCallback(() => {
     setTick((n) => n + 1);
     void reloadCounters().catch(() => undefined);
-  };
+  }, [reloadCounters]);
+  const removal = useRemove(reload);
 
-  const items = useMemo(() => list(page?.items), [page]);
   const counts = obj(page?.counts);
   const lists = useMemo(() => list(page?.lists), [page]);
   const since = useMemo(() => sinceOf(items), [items]);
@@ -246,6 +291,7 @@ function Saved() {
         placeholder={tr("searchPh")}
         clearLabel={ta("clearSearch")}
       />
+      {isStore ? <AtYourStore version={tick} /> : null}
       <SinceStrip
         since={since}
         busy={busy === "gone"}
@@ -256,7 +302,13 @@ function Saved() {
         }
       />
       <KindTabs value={kind} counts={counts} onChange={setKind} />
-      <ListsRow chips={chips} value={listId} onChange={setListId} onNew={() => setNewList("")} />
+      <ListsRow
+        chips={chips}
+        value={listId}
+        onChange={setListId}
+        onNew={() => setNewList("")}
+        onManage={setManaging}
+      />
     </View>
   );
 
@@ -292,6 +344,17 @@ function Saved() {
 
   const footer = (
     <View style={{ gap: 18, paddingTop: 18 }}>
+      {next && items.length ? (
+        <Button
+          variant="outline"
+          size="sm"
+          label={th("more")}
+          loading={loadingMore}
+          onPress={() => void loadMore()}
+          testID="saved-more-page"
+          style={{ alignSelf: "center" }}
+        />
+      ) : null}
       {isStore && watch.length ? <Watch rows={watch} /> : null}
       <Text
         size={12}
@@ -315,17 +378,22 @@ function Saved() {
       contentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}
       testID="saved"
       footer={
-        since.changed ? (
-          <Button
-            testID="mark-seen"
-            label={tr("since.markSeen")}
-            icon="check"
-            variant="secondary"
-            size="lg"
-            block
-            loading={busy === "seen"}
-            onPress={() => void act("seen", () => markSeen())}
-          />
+        since.changed || removal.bar ? (
+          <View style={{ gap: 8 }}>
+            {removal.bar}
+            {since.changed ? (
+              <Button
+                testID="mark-seen"
+                label={tr("since.markSeen")}
+                icon="check"
+                variant="secondary"
+                size="lg"
+                block
+                loading={busy === "seen"}
+                onPress={() => void act("seen", () => markSeen())}
+              />
+            ) : null}
+          </View>
         ) : undefined
       }
     >
@@ -355,6 +423,11 @@ function Saved() {
                 updateSaved("product", itemId(it), { alert_price: !(it.alert_price === true) }),
               )
             }
+            onAlertNew={(it) =>
+              void act("alertNew", () =>
+                updateSearch(itemId(it), { alert_new: !(it.alert_new === true) }),
+              )
+            }
           />
         )}
         refreshControl={
@@ -376,9 +449,19 @@ function Saved() {
         lists={lists}
         onClose={() => setSheetKey(null)}
         onChanged={reload}
-        onRemoved={() => {
-          setSheetKey(null);
-          toast.show(ta("removed"), "success");
+        onRemove={async (it) => {
+          const gone = await removal.remove(it);
+          if (gone) setSheetKey(null);
+          return gone;
+        }}
+      />
+
+      <ListSheet
+        list={managing}
+        onClose={() => setManaging(null)}
+        onChanged={reload}
+        onDeleted={(id) => {
+          if (listId === id) setListId(null);
           reload();
         }}
       />

@@ -1,33 +1,32 @@
 /**
  * The website's right column of the Litiges view, as sections of the phone's one column: what is
  * due ("VOS ÉCHÉANCES"), "MES LITIGES", the followed stores (a horizontal strip), the platform's
- * week, the first visit's card and the footer links. Parts that need the reader appear only when
- * signed in.
+ * week and the footer links. Parts that need the reader appear only when signed in. The welcome
+ * card and the tour are in `Welcome.tsx`.
  */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { DateTimeFormatOptions } from "use-intl";
 
-import { Button, Card, Icon, Text, tick } from "@/components/ui";
+import { Card, Icon, Text, tick } from "@/components/ui";
 import { HOW_WE_VERIFY } from "@/features/journey";
 import { useCounters, useMe } from "@/lib/api";
 import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
-import { disputeHref, ROUTES, scanReportHref } from "@/lib/routes";
+import { ROUTES, scanReportHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { barHeight, MINE_TILES, NEWS_TONE } from "../data";
+import { agendaSub, barHeight, MINE_TILES, NEWS_TONE, type DeadlineItem } from "../data";
 import { initialsOf } from "../web/adapters";
 import {
-  followStore,
   getClaimCounts,
   getDeadlines,
   getStoreNews,
   getSuggestedStores,
-  getToursSeen,
   getWeekStats,
-  markTourSeen,
+  type StoreNews as StoreNewsOut,
 } from "../web/api";
+import { useFollowedStores } from "../web/components/FollowedStores";
 import { Dot, Section, useLoad } from "./parts";
 
 /* ---------------------------------------------------------------- VOS ÉCHÉANCES */
@@ -46,14 +45,15 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
   const items = data.days
     .filter((d) => picked === null || d.date === picked)
     .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
-  const when = (date: string, deadline: string) =>
-    `${date === data.from ? t("today") : day(date, { weekday: "short" })} ${format.dateTime(
-      new Date(deadline),
-      {
-        hour: "2-digit",
-        minute: "2-digit",
-      },
-    )}`;
+  // a whole-day item (the parcels to hand over today) shows its day without an hour
+  const when = (date: string, it: DeadlineItem) => {
+    const dayWord = date === data.from ? t("today") : day(date, { weekday: "short" });
+    if (it.all_day) return dayWord;
+    return `${dayWord} ${format.dateTime(new Date(it.deadline), {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}`;
+  };
 
   return (
     <Card testID="agenda">
@@ -126,37 +126,42 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
         </View>
         <View style={{ borderTopWidth: 1, borderTopColor: theme.colors.line2, paddingTop: 6 }}>
           {items.length > 0 ? (
-            items.map((it, i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="link"
-                onPress={() => router.push(disputeHref(it.claim_id) as Href)}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 9,
-                  minHeight: 44,
-                  paddingHorizontal: 6,
-                  borderRadius: theme.radii.pill,
-                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-                })}
-              >
-                <Dot tone={it.mine ? "red" : "lineHi"} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text weight={700} size={13} numberOfLines={1}>
-                    {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no" })}
-                  </Text>
-                  {it.title ? (
-                    <Text size={11.5} tone="muted" numberOfLines={1}>
-                      « {it.title} »
+            items.map((it, i) => {
+              const sub = agendaSub(it);
+              return (
+                <Pressable
+                  key={i}
+                  accessibilityRole="link"
+                  testID={`agenda-item-${it.kind}`}
+                  // the page where it is done: a dispute, an order, "Ma boutique › Commandes"
+                  onPress={() => router.push(it.link as Href)}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 9,
+                    minHeight: 44,
+                    paddingHorizontal: 6,
+                    borderRadius: theme.radii.pill,
+                    backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                  })}
+                >
+                  <Dot tone={it.mine ? "red" : "lineHi"} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text weight={700} size={13} numberOfLines={1}>
+                      {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no", n: it.count ?? 0 })}
                     </Text>
-                  ) : null}
-                </View>
-                <Text face="mono" size={11} weight={600} tone={it.mine ? "warnText" : "faint"}>
-                  {when(it.date, it.deadline)}
-                </Text>
-              </Pressable>
-            ))
+                    {sub ? (
+                      <Text size={11.5} tone="muted" numberOfLines={1}>
+                        {sub}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text face="mono" size={11} weight={600} tone={it.mine ? "warnText" : "faint"}>
+                    {when(it.date, it)}
+                  </Text>
+                </Pressable>
+              );
+            })
           ) : (
             <Text size={12.5} tone="muted" style={{ paddingVertical: 6 }}>
               {picked === null ? t("nothingWeek") : t("nothing")}
@@ -285,24 +290,40 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
 
 /* ---------------------------------------------------------------- BOUTIQUES SUIVIES */
 
+type NewsItem = StoreNewsOut["items"][number];
+
 /**
- * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows, as a strip, and
- * under it verified stores to follow (the opt-in directory: never a ranking, never paid). With
- * nothing followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory only; a guest
- * opens a store's report instead of following it.
+ * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows, as a strip (their
+ * public disputes, their products put online, a new price, back in stock, their finished orders:
+ * facts only), and under it verified stores to follow (the opt-in directory: never a ranking,
+ * never paid). With nothing followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory
+ * only; a guest opens a store's report instead of following it. A follow here is the cards' follow
+ * too (one list for the home).
  */
 export function StoreNews({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.news");
   const sug = useTranslations("home.side.suggested");
+  const card = useTranslations("home.card");
   const format = useFormatter();
   const theme = useTheme();
   const { isSignedIn } = useMe();
   const news = useLoad(getStoreNews, isSignedIn, refreshKey);
   const stores = useLoad(getSuggestedStores, true, refreshKey);
-  const [followed, setFollowed] = useState<ReadonlySet<string>>(new Set());
+  const { ids: followed, follow } = useFollowedStores();
   const items = news?.items ?? [];
   const directory = stores ?? [];
   if (items.length === 0 && directory.length === 0) return null;
+  const price = (v: string | null | undefined) =>
+    v == null
+      ? ""
+      : `${format.number(Number(v), { maximumFractionDigits: 3 })} ${card("currency")}`;
+  const fact = (n: NewsItem) =>
+    t(`kind.${n.kind}`, {
+      n: n.count ?? 0,
+      name: n.product?.name ?? "",
+      old: price(n.price_old),
+      new: price(n.price_new),
+    });
   return (
     <Section title={items.length ? t("title") : sug("title")} testID="side-news">
       {items.length ? (
@@ -310,12 +331,16 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 8 }}
+          testID="store-news"
         >
           {items.slice(0, 6).map((n, i) => (
             <Pressable
               key={i}
-              accessibilityRole="link"
-              onPress={() => router.push(disputeHref(n.case_number) as Href)}
+              testID={`store-news-${n.kind}`}
+              // a fact without a page (a store without a page here) is a plain row
+              accessibilityRole={n.link ? "link" : "text"}
+              disabled={!n.link}
+              onPress={() => (n.link ? router.push(n.link as Href) : undefined)}
               style={({ pressed }) => ({
                 width: 236,
                 flexDirection: "row",
@@ -354,7 +379,7 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Dot size={6} tone={NEWS_TONE[n.kind]} />
                   <Text size={12} tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                    {t(`kind.${n.kind}`)}
+                    {fact(n)}
                   </Text>
                 </View>
               </View>
@@ -379,21 +404,17 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
             return (
               <Pressable
                 key={s.profile_id}
-                accessibilityRole={isSignedIn ? "button" : "link"}
-                aria-selected={isSignedIn ? on : undefined}
-                onPress={async () => {
-                  if (!isSignedIn) {
+                testID={`side-store-${s.profile_id}`}
+                accessibilityRole={follow ? "button" : "link"}
+                aria-selected={follow ? on : undefined}
+                onPress={() => {
+                  if (!follow) {
                     router.push(scanReportHref(s.url) as Href);
                     return;
                   }
                   tick();
-                  setFollowed((prev) => {
-                    const copy = new Set(prev);
-                    if (on) copy.delete(s.profile_id);
-                    else copy.add(s.profile_id);
-                    return copy;
-                  });
-                  await followStore(s.profile_id, !on).catch(() => undefined);
+                  // the home's list of follows changes at once, and comes back on a failure
+                  void follow(s.profile_id, !on).catch(() => undefined);
                 }}
                 style={({ pressed }) => ({
                   height: 36,
@@ -410,7 +431,7 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                 <Text size={12.5} weight={700} tone={on ? "muted" : "text"}>
                   {s.display_name}
                 </Text>
-                {isSignedIn ? (
+                {follow ? (
                   <Text face="mono" size={12} tone={on ? "muted" : "text"}>
                     {on ? "✓" : "+"}
                   </Text>
@@ -560,44 +581,6 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
         </View>
       </View>
     </Section>
-  );
-}
-
-/* ---------------------------------------------------------------- first visit */
-
-const TOUR_KEY = "home";
-
-/** A first visit: the three states in one card, until the reader says "Compris". */
-export function FirstVisit() {
-  const t = useTranslations("home.tour");
-  const { isSignedIn } = useMe();
-  const seen = useLoad(getToursSeen, isSignedIn);
-  const [closed, setClosed] = useState(false);
-  if (!seen || seen.includes(TOUR_KEY) || closed) return null;
-  return (
-    <Card testID="first-visit">
-      <View style={{ gap: 6 }}>
-        <Text caps tone="faint" size={10.5}>
-          {t("k")}
-        </Text>
-        <Text face="display" weight={700} size={17}>
-          {t("title")}
-        </Text>
-        <Text size={13.5} tone="textSoft" lineHeight={21}>
-          {t("text")}
-        </Text>
-        <Button
-          label={t("ok")}
-          size="sm"
-          variant="secondary"
-          style={{ marginTop: 4 }}
-          onPress={() => {
-            setClosed(true);
-            void markTourSeen(TOUR_KEY).catch(() => undefined);
-          }}
-        />
-      </View>
-    </Card>
   );
 }
 

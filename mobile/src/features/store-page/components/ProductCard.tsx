@@ -1,4 +1,5 @@
 import { router, type Href } from "expo-router";
+import type { ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
@@ -11,12 +12,13 @@ import { useTheme } from "@/theme";
 import { num, obj, photoOf, str, type Any } from "../logic";
 import { label } from "../store/rules";
 
-export type CardSize = "md" | "lg" | "row" | "wide" | "post";
+export type CardSize = "md" | "sm" | "lg" | "look" | "row" | "wide" | "post";
 
 /**
  * One product as the Marché shows it (photo, price tag, name, category, how many ordered), the
- * website's store ProductCard. The whole card opens the product; `onPin` (the owner's display
- * sheet) adds the "À la une" toggle.
+ * website's store ProductCard. The card opens the product; `onPin` (the owner's display sheet)
+ * adds the "À la une" toggle; `actions` (the owner's tools: who waits for it, "Modifier",
+ * "Publier") sit under it. `sm` is the small card of three a row, `look` the lookbook's tall one.
  */
 export function ProductCard({
   p,
@@ -25,6 +27,7 @@ export function ProductCard({
   names,
   pinned,
   onPin,
+  actions,
   style,
 }: {
   p: Any;
@@ -34,6 +37,7 @@ export function ProductCard({
   names?: Record<string, unknown>;
   pinned?: boolean;
   onPin?: () => void;
+  actions?: ReactNode;
   style?: ViewStyle;
 }) {
   const t = useTranslations("store");
@@ -48,6 +52,7 @@ export function ProductCard({
   const sub = [category, ordered ? t("ordered", { n: ordered }) : ""].filter(Boolean).join(" · ");
   const open = () => router.push(productHref(id) as Href);
   const horizontal = size === "row" || size === "wide" || size === "post";
+  const small = size === "sm";
 
   const photo = (
     <View
@@ -58,7 +63,7 @@ export function ProductCard({
             ? { width: "44%", aspectRatio: 1 }
             : size === "post"
               ? { width: 104, aspectRatio: 4 / 5 }
-              : { width: "100%", aspectRatio: size === "lg" ? 5 / 4 : 1 }
+              : { width: "100%", aspectRatio: size === "lg" ? 5 / 4 : size === "look" ? 4 / 5 : 1 }
       }
     >
       <ProductPhoto
@@ -66,7 +71,7 @@ export function ProductCard({
         seed={id}
         category={code || null}
         dim={p.sold_out === true}
-        iconSize={size === "row" ? 22 : size === "lg" ? 48 : 34}
+        iconSize={size === "row" ? 22 : size === "lg" || size === "look" ? 48 : small ? 24 : 34}
         style={{ width: "100%", height: "100%" }}
       />
       {badge ? (
@@ -89,7 +94,7 @@ export function ProductCard({
         </View>
       ) : null}
       {size !== "row" && priceText ? (
-        <View style={{ position: "absolute", start: 0, bottom: 10 }}>
+        <View style={{ position: "absolute", start: 0, bottom: small ? 6 : 10 }}>
           <PriceTag amount={priceText} unit={t("dt")} size="sm" />
         </View>
       ) : null}
@@ -97,46 +102,72 @@ export function ProductCard({
   );
 
   return (
-    <Pressable
+    <View
       testID="store-product"
-      accessibilityRole="link"
-      accessibilityLabel={t("openProduct", { name: str(p.name) })}
-      onPress={open}
-      style={({ pressed }) => [
+      style={[
         {
-          flexDirection: horizontal ? "row" : "column",
-          alignItems: size === "row" ? "center" : "stretch",
-          gap: size === "row" ? 12 : 0,
-          padding: size === "row" ? 10 : 0,
           overflow: "hidden",
           borderRadius: theme.radii.lg,
           borderWidth: 1,
-          borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
+          borderColor: theme.colors.line,
           backgroundColor: theme.colors.panel,
         },
         style,
       ]}
     >
-      {photo}
-      <View
-        style={{
-          flex: horizontal ? 1 : undefined,
-          minWidth: 0,
-          padding: size === "row" ? 0 : 12,
-          gap: 2,
-        }}
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={t("openProduct", { name: str(p.name) })}
+        onPress={open}
+        style={({ pressed }) => ({
+          flexDirection: horizontal ? "row" : "column",
+          alignItems: size === "row" ? "center" : "stretch",
+          gap: size === "row" ? 12 : 0,
+          padding: size === "row" ? 10 : 0,
+          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+        })}
       >
-        <Text size={size === "lg" ? 16 : 14.5} weight={700} numberOfLines={size === "md" ? 1 : 2}>
-          {str(p.name)}
-        </Text>
-        {sub ? (
-          <Text size={12} tone="muted" numberOfLines={1}>
-            {sub}
+        {photo}
+        <View
+          style={{
+            flex: horizontal ? 1 : undefined,
+            minWidth: 0,
+            padding: size === "row" ? 0 : small ? 8 : 12,
+            gap: 2,
+          }}
+        >
+          <Text
+            size={size === "lg" || size === "look" ? 16 : small ? 12.5 : 14.5}
+            weight={700}
+            numberOfLines={size === "md" || small ? 1 : 2}
+          >
+            {str(p.name)}
           </Text>
+          {sub ? (
+            <Text size={small ? 11 : 12} tone="muted" numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+        {size === "row" && priceText ? (
+          <PriceTag amount={priceText} unit={t("dt")} size="sm" />
         ) : null}
-      </View>
-      {size === "row" && priceText ? (
-        <PriceTag amount={priceText} unit={t("dt")} size="sm" />
+      </Pressable>
+      {actions ? (
+        <View
+          testID="store-product-tools"
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: small ? 8 : 10,
+            paddingBottom: 10,
+            paddingTop: size === "row" ? 0 : 2,
+          }}
+        >
+          {actions}
+        </View>
       ) : null}
       {onPin ? (
         <Pressable
@@ -163,6 +194,6 @@ export function ProductCard({
           </Text>
         </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }

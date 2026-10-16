@@ -1,15 +1,17 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { ProductScreen } from "@/features/market";
+import { ProductScreen, WALK_PARAM, WALK_VALUE } from "@/features/market";
 
-/** One product (`/products/<id>`, a shared link opens it too); `?focus=thread` opens at its questions. */
+/** One product (`/products/<id>`, a shared link opens it too); `?focus=thread` opens at its
+ * questions; `?from=market` (opened from the Marché) walks the Marché's list. */
 export default function ProductRoute() {
-  const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>();
+  const params = useLocalSearchParams<{ id: string; focus?: string; [WALK_PARAM]?: string }>();
   return (
     <ProductScreen
-      key={id}
-      id={decodeURIComponent(String(id))}
-      focus={focus === "thread" ? "thread" : null}
+      key={params.id}
+      id={decodeURIComponent(String(params.id))}
+      focus={params.focus === "thread" ? "thread" : null}
+      walk={params[WALK_PARAM] === WALK_VALUE}
     />
   );
 }

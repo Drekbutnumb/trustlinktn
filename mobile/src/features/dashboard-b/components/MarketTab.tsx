@@ -2,13 +2,25 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
 
-import { Card, Icon, Text } from "@/components/ui";
+import { Button, Card, Icon, Input, Text } from "@/components/ui";
+import { newProductHref } from "@/features/dashboard";
+import { ApiError } from "@/lib/api";
 import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { getBench, getMarketBoard, getWatch, type MarketBoard } from "../dashboard/api";
+import {
+  findStores,
+  followStore,
+  getBench,
+  getMarketBoard,
+  getWatch,
+  unfollowStore,
+  type DirectoryStore,
+  type MarketBoard,
+} from "../dashboard/api";
+import { prefillOf } from "../dashboard/tools";
 import {
   benchGap,
   benchPlaces,
@@ -361,11 +373,7 @@ function Demand({ board }: { board: MarketBoard }) {
   return (
     <View style={{ gap: 14 }} testID="market-demand">
       <List title={t("searchesK")} rows={d.searches.map((s) => ({ k: s.q, v: String(s.n) }))} />
-      <List
-        title={t("emptyK")}
-        note={t("emptyNote")}
-        rows={d.empty.map((s) => ({ k: s.q, v: String(s.n) }))}
-      />
+      <EmptySearches rows={d.empty} />
       <List
         title={t("soldOutK")}
         rows={d.sold_out.map((s) => ({
@@ -379,6 +387,61 @@ function Demand({ board }: { board: MarketBoard }) {
         rows={d.saves.map((s) => ({ k: nameOf(s.category.name, locale), v: String(s.n) }))}
       />
     </View>
+  );
+}
+
+/** "Ce qui ne trouve rien" (drawn: "Cherché, mais introuvable"): each search with "Créer ce
+ * produit", which opens the product window with the search's words as a draft. */
+function EmptySearches({ rows }: { rows: MarketBoard["demand"]["empty"] }) {
+  const t = useTranslations("dashboard.market");
+  const theme = useTheme();
+  return (
+    <Card testID="market-empty">
+      <Text caps size={10.5} tone="muted">
+        {t("emptyK")}
+      </Text>
+      <Text size={12.5} tone="muted" style={{ marginTop: 3 }}>
+        {t("emptyNote")}
+      </Text>
+      <View style={{ marginTop: 6 }}>
+        {rows.length === 0 ? (
+          <Text size={13.5} tone="muted" style={{ paddingVertical: 6 }}>
+            —
+          </Text>
+        ) : null}
+        {rows.map((r) => (
+          <View
+            key={r.q}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              minHeight: 52,
+              paddingVertical: 4,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.colors.line2,
+            }}
+          >
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text size={14} numberOfLines={2}>
+                {r.q}
+              </Text>
+              <Text face="mono" size={12} tone="muted">
+                {t("searchesN", { n: r.n })}
+              </Text>
+            </View>
+            <Button
+              label={t("createProduct")}
+              size="sm"
+              variant="secondary"
+              haptic={false}
+              testID="create-from-search"
+              onPress={() => go(newProductHref(prefillOf(r.q)))}
+            />
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }
 
@@ -579,45 +642,175 @@ function WatchBox() {
         <Text caps size={10.5} tone="muted">
           {t("followedK")}
         </Text>
-        <View style={{ marginTop: 4 }}>
-          {w.data.stores.map((s) =>
-            s.slug ? (
-              <Pressable
-                key={s.profile_id}
-                accessibilityRole="link"
-                onPress={() => go(storeHref(s.slug!))}
-                style={{
-                  minHeight: 44,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  borderBottomWidth: 1,
-                  borderBottomColor: theme.colors.line2,
-                }}
-              >
-                <Text size={14} weight={700} style={{ flex: 1 }}>
+        <View style={{ marginTop: 4 }} testID="watch-followed">
+          {w.data.stores.map((s) => (
+            <View
+              key={s.profile_id}
+              style={{
+                minHeight: 44,
+                flexDirection: "row",
+                alignItems: "center",
+                borderBottomWidth: 1,
+                borderBottomColor: theme.colors.line2,
+              }}
+            >
+              {s.slug ? (
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => go(storeHref(s.slug!))}
+                  style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
+                >
+                  <Text size={14} weight={700} numberOfLines={1}>
+                    {s.name}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Text size={14} numberOfLines={1} style={{ flex: 1 }}>
                   {s.name}
                 </Text>
-                <Icon name="chevronRight" size={15} tone="faint" />
-              </Pressable>
-            ) : (
-              <View
-                key={s.profile_id}
-                style={{
-                  minHeight: 44,
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("watch.unfollow", { name: s.name })}
+                testID="watch-unfollow"
+                onPress={() =>
+                  void unfollowStore(s.profile_id).then(
+                    () => w.reload(),
+                    () => undefined,
+                  )
+                }
+                style={({ pressed }) => ({
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
                   justifyContent: "center",
-                  borderBottomWidth: 1,
-                  borderBottomColor: theme.colors.line2,
-                }}
+                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                  borderRadius: theme.radii.md,
+                })}
               >
-                <Text size={14}>{s.name}</Text>
-              </View>
-            ),
-          )}
+                <Icon name="close" size={13} tone="muted" />
+              </Pressable>
+            </View>
+          ))}
         </View>
+        <FollowSearch
+          following={new Set(w.data.stores.map((s) => s.profile_id))}
+          onFollowed={() => void w.reload()}
+        />
         <Text size={12.5} tone="muted" style={{ marginTop: 8 }}>
           {t("followNote")}
         </Text>
       </Card>
+    </View>
+  );
+}
+
+/** "Suivre une boutique": a verified store found by its name or link (the opt-in directory), then
+ * followed; its products then show in the watch. Never a person, never ranked. */
+function FollowSearch({
+  following,
+  onFollowed,
+}: {
+  following: ReadonlySet<string>;
+  onFollowed: () => void;
+}) {
+  const t = useTranslations("dashboard.market.watch");
+  const errors = useTranslations("errors.codes");
+  const theme = useTheme();
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<DirectoryStore[] | null>(null);
+  const [say, setSay] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const search = async () => {
+    const text = q.trim();
+    setSay(null);
+    if (text.length < 2) return;
+    setBusy(true);
+    const page = await findStores(text).catch(() => null);
+    setBusy(false);
+    setFound(page ? page.items.filter((s) => s.verified && !s.viewer.is_owner) : []);
+  };
+  const follow = async (s: DirectoryStore) => {
+    setSay(null);
+    try {
+      await followStore(s.profile_id);
+      setFound((list) => (list ?? []).filter((x) => x.profile_id !== s.profile_id));
+      onFollowed();
+    } catch (e) {
+      setSay(
+        e instanceof ApiError && errors.has(e.code as never)
+          ? errors(e.code as never)
+          : t("failed"),
+      );
+    }
+  };
+  return (
+    <View style={{ marginTop: 14, gap: 8 }} testID="watch-follow">
+      <Text caps size={10.5} tone="muted">
+        {t("followK")}
+      </Text>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+        <View style={{ flex: 1 }}>
+          <Input
+            value={q}
+            onChangeText={setQ}
+            onSubmitEditing={() => void search()}
+            placeholder={t("searchPh")}
+            accessibilityLabel={t("searchPh")}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
+            testID="watch-search"
+          />
+        </View>
+        <Button
+          label={t("find")}
+          variant="secondary"
+          size="lg"
+          loading={busy}
+          disabled={busy || q.trim().length < 2}
+          onPress={() => void search()}
+        />
+      </View>
+      {found && found.length === 0 ? (
+        <Text size={12.5} tone="muted">
+          {t("none")}
+        </Text>
+      ) : null}
+      {found?.map((s) => (
+        <View
+          key={s.profile_id}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 48,
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.line2,
+          }}
+        >
+          <Text size={14} weight={700} numberOfLines={1} style={{ flex: 1 }}>
+            {s.display_name}
+          </Text>
+          {following.has(s.profile_id) || s.viewer.following ? (
+            <Text size={12.5} tone="muted">
+              {t("following")}
+            </Text>
+          ) : (
+            <Button
+              label={t("follow")}
+              size="sm"
+              testID="watch-follow-store"
+              onPress={() => void follow(s)}
+            />
+          )}
+        </View>
+      ))}
+      {say ? (
+        <Text size={12.5} tone="redText" accessibilityRole="alert">
+          {say}
+        </Text>
+      ) : null}
     </View>
   );
 }

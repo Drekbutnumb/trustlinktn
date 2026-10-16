@@ -10,5 +10,6 @@
   "components/window/api.ts",
   "components/window/data.ts",
   "components/window/view.ts",
-  "components/window/useNow.ts"
+  "components/window/useNow.ts",
+  "appeal.ts"
 ]

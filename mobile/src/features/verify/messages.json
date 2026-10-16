@@ -3,9 +3,13 @@
     "verify": {
       "clear": "Effacer",
       "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
-      "shared": {
-        "opening": "Ouverture du rapport partagé…",
-        "gone": "Ce lien de partage ne mène plus à un rapport : la boutique n'a plus rien de public."
+      "share": {
+        "more": "Autres applications"
+      },
+      "receipt": {
+        "camera": "Prendre une photo",
+        "library": "Choisir une photo",
+        "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis, prise maintenant ou choisie dans la galerie."
       }
     }
   },
@@ -13,9 +17,13 @@
     "verify": {
       "clear": "مسح",
       "clipboardEmpty": "لا شيء للصق: الحافظة فارغة.",
-      "shared": {
-        "opening": "جارٍ فتح التقرير المشارَك…",
-        "gone": "رابط المشاركة هذا لم يعد يؤدي إلى تقرير: لم يعد لدى المتجر أي شيء علني."
+      "share": {
+        "more": "تطبيقات أخرى"
+      },
+      "receipt": {
+        "camera": "التقاط صورة",
+        "library": "اختيار صورة",
+        "photoOnly": "صورة للوصل أو لوصل التسليم أو لملصق الطرد، تلتقطها الآن أو تختارها من المعرض."
       }
     }
   },
@@ -23,9 +31,13 @@
     "verify": {
       "clear": "Clear",
       "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
-      "shared": {
-        "opening": "Opening the shared report…",
-        "gone": "This share link no longer leads to a report: the store has nothing public any more."
+      "share": {
+        "more": "Other apps"
+      },
+      "receipt": {
+        "camera": "Take a photo",
+        "library": "Choose a photo",
+        "photoOnly": "A photo of the receipt, the delivery slip or the parcel label, taken now or picked from the gallery."
       }
     }
   }

@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -9,9 +9,11 @@ import {
   EmptyState,
   Header,
   Icon,
+  Input,
   Pill,
   Screen,
   SectionLabel,
+  Sheet,
   Skeleton,
   Text,
   tick,
@@ -21,12 +23,13 @@ import {
 import { isApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { toSegments, type Segment } from "@/lib/masked-text";
-import { disputeHref, postHref, ROUTES } from "@/lib/routes";
+import { postHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
   acceptAnswer,
+  deletePost,
+  editPost,
   followCommunity,
   followPost,
   getComments,
@@ -43,8 +46,10 @@ import {
 } from "../api";
 import {
   addReply,
+  citableOf,
   COUNT_LINES,
   countWith,
+  editChanges,
   GOOD_LINES,
   markAccepted,
   nameOf,
@@ -55,9 +60,10 @@ import {
   SORTS,
   splitPinned,
 } from "../data";
-import { peopleOf, REPORT_REASONS } from "../post/rules";
+import { useReportReasons, useTextCheck } from "../hooks";
+import { peopleOf } from "../post/rules";
 import { CommentItem, type PostCtx } from "./CommentItem";
-import { CLAIM_TAB } from "./ComposerSheet";
+import { AuthorName, EditedMark, StoreMentions, TextCheckLine } from "./community-parts";
 import {
   copyPostLink,
   FlatAction,
@@ -67,14 +73,17 @@ import {
   sharePost,
   Tag,
   usePageAgo,
+  type MenuItem,
 } from "./parts";
 import { ReplySheet } from "./ReplySheet";
+import { SharedDispute } from "./SharedDispute";
 
 /**
  * One community post (website `PostScreen`, drawing post-desktop) on the phone: the post, its
  * answers (best or newest first, replies under each), then what counts, the community and its
  * rules, and the posts around it. "Répondre" stays at the bottom and opens the reply sheet; the "…"
- * of the post reports it (a reason, never free blame), copies or shares its link.
+ * of the post reports it (a reason, never free blame), copies or shares its link; its author edits
+ * it (a sheet, also opened by `?edit=1` from the feed's "Modifier") or deletes it.
  */
 export function PostScreen({ id }: { id: string }) {
   const t = useTranslations("post");
@@ -84,6 +93,10 @@ export function PostScreen({ id }: { id: string }) {
   const auth = useAuth();
   const ready = !auth.isRestoring;
   const who = auth.isSignedIn;
+  // "Modifier" in the feed's menu opens the page with `?edit=1` (only the author gets the sheet)
+  const params = useLocalSearchParams<{ edit?: string }>();
+  const [editing, setEditing] = useState(params.edit === "1");
+  const [deleted, setDeleted] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [post, setPost] = useState<Post | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -206,6 +219,46 @@ export function PostScreen({ id }: { id: string }) {
   const animateurs = (community?.animateurs ?? []).map((a) => a.nickname.replace(/^@/, ""));
   const { pinned, rest } = splitPinned(comments);
   const people = peopleOf(post.author.display_name, namesOf(comments));
+  // the "@" of the reply sheet cites names already on the page, never a suggestion of anyone else
+  const citable = citableOf(post, animateurs, me?.nickname ?? "");
+
+  if (deleted) {
+    return (
+      <Screen edges={["top", "bottom"]} testID="post-screen">
+        <Header
+          back
+          backLabel={t("back")}
+          fallback="/communities"
+          title={t("title")}
+          titleSize={22}
+        />
+        <View
+          testID="post-deleted"
+          accessibilityRole="alert"
+          style={{
+            gap: 12,
+            paddingHorizontal: 18,
+            paddingVertical: 22,
+            borderRadius: theme.radii.xl,
+            borderWidth: 1,
+            borderStyle: "dashed",
+            borderColor: theme.colors.lineHi,
+          }}
+        >
+          <Text size={14} tone="muted">
+            {t("own.deleted")}
+          </Text>
+          <Button
+            variant="secondary"
+            label={`${t("own.back")} ›`}
+            style={{ alignSelf: "flex-start" }}
+            onPress={() => router.replace(ROUTES.communities as Href)}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
   const ctx: PostCtx = {
     post,
     animateurs,
@@ -300,7 +353,13 @@ export function PostScreen({ id }: { id: string }) {
       />
 
       <Card padded={false} testID="post">
-        <PostHead post={post} now={now} signedIn={signedIn} />
+        <PostHead
+          post={post}
+          now={now}
+          signedIn={signedIn}
+          onEdit={() => setEditing(true)}
+          onDeleted={() => setDeleted(true)}
+        />
         <View style={{ paddingHorizontal: 14, paddingBottom: 6, gap: 10 }}>
           {post.title ? (
             <Title size={23} style={{ marginTop: 14 }}>
@@ -316,6 +375,7 @@ export function PostScreen({ id }: { id: string }) {
               {post.body}
             </Text>
           ) : null}
+          <StoreMentions mentions={post.mentions} />
           {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
           {post.price ? (
             <Text face="mono" weight={700} size={15}>
@@ -409,23 +469,139 @@ export function PostScreen({ id }: { id: string }) {
           postId={post.id}
           parent={replyTo?.parent ?? null}
           me={myName}
+          citable={citable}
           onPosted={onPosted}
+        />
+      ) : null}
+      {post.viewer.is_author && post.status === "visible" ? (
+        <PostEditSheet
+          open={editing}
+          post={post}
+          onClose={() => setEditing(false)}
+          onSaved={(next) => {
+            setPost(next);
+            setEditing(false);
+          }}
         />
       ) : null}
     </Screen>
   );
 }
 
-function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: boolean }) {
+function PostHead({
+  post,
+  now,
+  signedIn,
+  onEdit,
+  onDeleted,
+}: {
+  post: Post;
+  now: number;
+  signedIn: boolean;
+  onEdit: () => void;
+  onDeleted: () => void;
+}) {
   const t = useTranslations("post");
   const tc = useTranslations("post.comment");
   const theme = useTheme();
   const toast = useToast();
   const ago = usePageAgo();
-  const [menu, setMenu] = useState<null | "menu" | "report">(null);
+  const reasons = useReportReasons();
+  const [menu, setMenu] = useState<null | "menu" | "report" | "delete">(null);
   const isStore = post.author.kind === "store";
   const badge = postBadge(post);
   const role = post.shared_dispute?.poster_role;
+  const mine = signedIn && post.viewer.is_author;
+  const items: MenuItem[] =
+    menu === "report"
+      ? reasons.map((r) => ({
+          key: `reason-${r.code}`,
+          label: r.label,
+          onPress: async () => {
+            setMenu(null);
+            await report("post", post.id, r.code).then(
+              () => toast.show(tc("reported"), "success"),
+              () => toast.show(tc("failed"), "error"),
+            );
+          },
+        }))
+      : menu === "delete"
+        ? [
+            {
+              key: "delete-confirm",
+              testID: "post-delete-confirm",
+              icon: "close" as const,
+              danger: true,
+              label: t("own.deleteConfirm"),
+              onPress: async () => {
+                setMenu(null);
+                await deletePost(post.id).then(onDeleted, () => toast.show(tc("failed"), "error"));
+              },
+            },
+            {
+              key: "keep",
+              icon: "arrowLeft" as const,
+              label: t("own.keep"),
+              onPress: () => setMenu("menu"),
+            },
+          ]
+        : [
+            ...(mine && post.status === "visible"
+              ? [
+                  {
+                    key: "edit",
+                    icon: "pencil" as const,
+                    label: t("own.edit"),
+                    onPress: () => {
+                      setMenu(null);
+                      onEdit();
+                    },
+                  },
+                ]
+              : []),
+            ...(mine
+              ? [
+                  {
+                    key: "delete",
+                    icon: "close" as const,
+                    label: t("own.delete"),
+                    onPress: () => setMenu("delete"),
+                  },
+                ]
+              : []),
+            ...(signedIn && !post.viewer.is_author
+              ? [
+                  {
+                    key: "report",
+                    icon: "flag" as const,
+                    label: tc("report"),
+                    onPress: () => setMenu("report"),
+                  },
+                ]
+              : []),
+            {
+              key: "copy",
+              icon: "copy" as const,
+              label: t("copyLink"),
+              onPress: async () => {
+                setMenu(null);
+                await copyPostLink(post.id).then(
+                  () => toast.show(t("linkCopied"), "success"),
+                  () => undefined,
+                );
+              },
+            },
+            {
+              key: "share",
+              icon: "share" as const,
+              label: t("actions.share"),
+              onPress: async () => {
+                setMenu(null);
+                const out = await sharePost(post.id, post.title || post.body_preview);
+                if (out === "copied") toast.show(t("linkCopied"), "success");
+              },
+            },
+          ];
   return (
     <View>
       <View
@@ -450,6 +626,7 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
         <Text face="mono" size={11.5} tone="faint">
           · {ago(post.created_at, now)}
         </Text>
+        <EditedMark at={post.edited_at} />
         <View style={{ flex: 1 }} />
         {badge ? (
           <View
@@ -502,9 +679,12 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
         />
         <View style={{ flex: 1, gap: 3 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            <Text weight={700} size={15.5} tone={isStore ? "seller" : "buyer"}>
-              {nameOf(post.author)}
-            </Text>
+            <AuthorName
+              author={post.author}
+              label={nameOf(post.author)}
+              size={15.5}
+              tone={isStore ? "seller" : "buyer"}
+            />
             {role === "reporter" ? <Tag tone="warn" label={t("role.reporter")} /> : null}
             {role === "store" ? <Tag tone="seller" label={t("role.store")} /> : null}
             {post.viewer.is_author ? <Tag tone="red" label={t("yours")} /> : null}
@@ -516,13 +696,14 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
           ) : null}
         </View>
         <Pressable
+          testID="post-menu"
           accessibilityRole="button"
           accessibilityLabel={tc("menu")}
           onPress={() => setMenu("menu")}
-          hitSlop={6}
+          hitSlop={4}
           style={{
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             alignItems: "center",
             justifyContent: "center",
             alignSelf: "flex-start",
@@ -534,58 +715,126 @@ function PostHead({ post, now, signedIn }: { post: Post; now: number; signedIn: 
       <MenuSheet
         open={menu !== null}
         onClose={() => setMenu(null)}
-        title={menu === "report" ? tc("report") : tc("menu")}
-        note={menu === "report" ? tc("reportWhy") : undefined}
-        items={
-          menu === "report"
-            ? REPORT_REASONS.map((r) => ({
-                key: `reason-${r}`,
-                label: tc(`reasons.${r}`),
-                onPress: async () => {
-                  setMenu(null);
-                  await report("post", post.id, r).then(
-                    () => toast.show(tc("reported"), "success"),
-                    () => toast.show(tc("failed"), "error"),
-                  );
-                },
-              }))
-            : [
-                ...(signedIn && !post.viewer.is_author
-                  ? [
-                      {
-                        key: "report",
-                        icon: "flag" as const,
-                        label: tc("report"),
-                        onPress: () => setMenu("report"),
-                      },
-                    ]
-                  : []),
-                {
-                  key: "copy",
-                  icon: "copy" as const,
-                  label: t("copyLink"),
-                  onPress: async () => {
-                    setMenu(null);
-                    await copyPostLink(post.id).then(
-                      () => toast.show(t("linkCopied"), "success"),
-                      () => undefined,
-                    );
-                  },
-                },
-                {
-                  key: "share",
-                  icon: "share" as const,
-                  label: t("actions.share"),
-                  onPress: async () => {
-                    setMenu(null);
-                    const out = await sharePost(post.id, post.title);
-                    if (out === "copied") toast.show(t("linkCopied"), "success");
-                  },
-                },
-              ]
+        title={menu === "report" ? tc("report") : menu === "delete" ? t("own.delete") : tc("menu")}
+        note={
+          menu === "report" ? tc("reportWhy") : menu === "delete" ? t("own.deleteWhy") : undefined
         }
+        items={items}
       />
     </View>
+  );
+}
+
+/**
+ * The author edits her post (website `PostEdit`, a sheet on the phone): the title, the text, the
+ * price of a store post; same rules as publishing, checked live. A post hidden by moderators can't
+ * be edited (`post_not_editable`).
+ */
+function PostEditSheet({
+  open,
+  post,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  post: Post;
+  onClose: () => void;
+  onSaved: (p: Post) => void;
+}) {
+  const t = useTranslations("post.edit");
+  const errors = useTranslations("errors.codes");
+  const [title, setTitle] = useState(post.title);
+  const [body, setBody] = useState(post.body);
+  const [price, setPrice] = useState(post.price ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // the sheet opens on the post as it is now
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setTitle(post.title);
+      setBody(post.body);
+      setPrice(post.price ?? "");
+      setError(null);
+    }
+  }
+  const isStorePost = post.kind === "store_post";
+  const check = useTextCheck(`${title}\n${body}`, open);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(await editPost(post.id, editChanges(post, { title, body, price })));
+    } catch (e) {
+      setError(
+        isApiError(e) && errors.has(e.code as never) ? errors(e.code as never) : t("failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("title")}
+      testID="post-edit"
+      footer={
+        <View style={{ gap: 6 }}>
+          <Text size={12} tone="faint">
+            {t("note")}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button variant="subtle" label={t("cancel")} onPress={onClose} />
+            <Button
+              testID="post-edit-save"
+              style={{ flex: 1 }}
+              block
+              label={t("save")}
+              loading={busy}
+              disabled={busy || (check !== null && !check.allowed)}
+              onPress={() => void save()}
+            />
+          </View>
+        </View>
+      }
+    >
+      {post.title || !post.shared_dispute ? (
+        <Input
+          testID="post-edit-title"
+          label={t("title")}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={200}
+          style={{ fontSize: 17 }}
+        />
+      ) : null}
+      <Input
+        testID="post-edit-body"
+        label={t("body")}
+        value={body}
+        onChangeText={setBody}
+        multiline
+      />
+      {isStorePost ? (
+        <Input
+          testID="post-edit-price"
+          label={t("price")}
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="decimal-pad"
+          mono
+        />
+      ) : null}
+      <TextCheckLine check={check} title={title} text={`${title}\n${body}`} onLeave={onClose} />
+      {error ? (
+        <Text size={13} tone="redText" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+    </Sheet>
   );
 }
 
@@ -664,99 +913,6 @@ function PostActions({
           : t("countAnswers", { comments: post.counts.comments, people })}
       </Text>
     </View>
-  );
-}
-
-function Masked({ segments }: { segments: Segment[] }) {
-  const t = useTranslations("post.mask");
-  const theme = useTheme();
-  return (
-    <>
-      {segments.map((s, i) =>
-        s.kind === "text" ? (
-          s.text
-        ) : (
-          <Text
-            key={i}
-            accessibilityLabel={t(s.what)}
-            style={{ backgroundColor: theme.colors.mask, color: theme.colors.mask }}
-          >
-            {" ".repeat(8)}
-          </Text>
-        ),
-      )}
-    </>
-  );
-}
-
-/** The public dispute a post shares: its masked card, never the originals (website `SharedDispute`). */
-function SharedDispute({ shared }: { shared: NonNullable<Post["shared_dispute"]> }) {
-  const t = useTranslations("post.dispute");
-  const theme = useTheme();
-  if (!shared.available || !shared.card) {
-    return (
-      <View
-        style={{
-          padding: 12,
-          borderRadius: theme.radii.lg,
-          borderWidth: 1,
-          borderStyle: "dashed",
-          borderColor: theme.colors.line,
-        }}
-      >
-        <Text size={13.5} tone="muted">
-          {t("unavailable")}
-        </Text>
-      </View>
-    );
-  }
-  const card = shared.card;
-  const state = card.public_state as "unverified" | "final_review" | "verified";
-  return (
-    <Pressable
-      testID="shared-dispute"
-      accessibilityRole="link"
-      onPress={() => router.push(disputeHref(card.case_number) as Href)}
-      style={({ pressed }) => ({
-        gap: 6,
-        padding: 12,
-        borderRadius: theme.radii.lg,
-        borderWidth: 1,
-        borderStartWidth: 3,
-        borderColor: pressed ? theme.colors.lineHi : theme.colors.line,
-        borderStartColor: theme.colors.seller,
-        backgroundColor: theme.colors.bg,
-      })}
-    >
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <Text weight={700} size={13}>
-          {card.respondent.name}
-        </Text>
-        <Text face="mono" size={11.5} tone="muted">
-          {card.case_number}
-        </Text>
-        <View style={{ flex: 1 }} />
-        <Tag tone={state === "verified" ? "ok" : "plain"} label={t(`state.${state}`)} />
-      </View>
-      <Text weight={700} size={15.5}>
-        <Masked segments={toSegments(card.title)} />
-      </Text>
-      <Text size={12.5} tone="muted">
-        <Text size={12.5} weight={700} tone="warnText">
-          {t("buyer")}
-        </Text>{" "}
-        {t("side", { entries: card.claimant_side.entries, proofs: card.claimant_side.proofs })}
-      </Text>
-      <Text size={12.5} tone="muted">
-        <Text size={12.5} weight={700} tone="seller">
-          {t("store")}
-        </Text>{" "}
-        {t("side", { entries: card.respondent_side.entries, proofs: card.respondent_side.proofs })}
-      </Text>
-      <Text size={12.5} weight={700}>
-        {t("open")} ›
-      </Text>
-    </Pressable>
   );
 }
 
@@ -903,7 +1059,7 @@ function Aside({
             icon="plus"
             label={t("file")}
             style={{ marginTop: 12, borderColor: theme.colors.redLine }}
-            onPress={() => router.push(CLAIM_TAB as Href)}
+            onPress={() => router.push(ROUTES.newClaim as Href)}
           />
         ) : null}
       </View>

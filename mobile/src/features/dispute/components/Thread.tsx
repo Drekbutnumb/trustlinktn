@@ -2,22 +2,32 @@
  * The thread as a timeline (website `Thread`, drawing "the thread"): the reported store, who is who
  * on the line, then every block in order on one rail — the parts' rules (VÉRIFICATION, TOUR n,
  * ISSUE), the small system lines, the two parties' entries with their proofs (P1, P2…), the
- * proposals — then the reader's turn, the wait line, the ending and the card's footer.
+ * proposals — then the reader's turn, the wait line, the ending and the card's footer. The claim's
+ * entry carries the dated storyline and, for a parcel problem, the way to the delivery company;
+ * every entry can be read in the reader's language ("Traduire").
  */
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Button, Card, Icon, OutlineChip, Text } from "@/components/ui";
-import { useFormatter, useTranslations } from "@/lib/i18n";
+import { Button, Card, Icon, OutlineChip, Text, tick } from "@/components/ui";
+import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { SIDE_TOKEN, SYSTEM_LOOK, SYSTEM_TAG } from "../data";
 import { waitTail, waitWords, withAlpha } from "../logic";
 import { useOutcomeWords } from "../words";
 import { CHECK_CODES } from "../web/data";
-import type { Entry, Proof, Proposal, SystemLine, ThreadView } from "../web/types";
+import type {
+  Entry,
+  Proof,
+  Proposal,
+  StoryEvent,
+  SystemLine,
+  ThreadView,
+  Translation,
+} from "../web/types";
 import { Facts, Fade, K, Node, Rail, Segments } from "./bits";
 
 export interface ThreadProps {
@@ -28,7 +38,11 @@ export interface ThreadProps {
   now: number;
   onOpenProof: (proof: Proof) => void;
   onAnswerProposal: ((accept: boolean) => void) | null;
-  /** The "⋯" menu (report personal info, how we verify, the store's report). */
+  /** "Traduire" an entry (null when the AI module is off: not offered). */
+  onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
+  /** "Signaler la société de livraison" under the claim (null: not offered). */
+  deliveryHref: string | null;
+  /** The "⋯" menu (copy the link, report personal info, how we verify, the store's report). */
   onMore: () => void;
   /** The reader's turn at the end of the thread (null when the reader can't write now). */
   composer: ReactNode;
@@ -228,6 +242,8 @@ export function Thread(props: ThreadProps) {
                     view={view}
                     asPublic={asPublic}
                     onOpenProof={props.onOpenProof}
+                    onTranslate={props.onTranslate}
+                    deliveryHref={block.entry.kind === "claim" ? props.deliveryHref : null}
                     srcOf={props.srcOf}
                     last={last}
                   />
@@ -465,12 +481,17 @@ function WaitRow({ view }: { view: ThreadView }) {
   );
 }
 
-/** A party's entry: who, the turn, the text (masked spans for the public), the proofs. */
+/**
+ * A party's entry: who, the turn, the text (masked spans for the public), its translation when
+ * asked, the claim's storyline, the proofs, and the delivery company's own claim for a parcel.
+ */
 function EntryRow(props: {
   entry: Entry;
   view: ThreadView;
   asPublic: boolean;
   onOpenProof: (proof: Proof) => void;
+  onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
+  deliveryHref: string | null;
   srcOf: (src: string | null) => string | null;
   last: boolean;
 }) {
@@ -481,6 +502,24 @@ function EntryRow(props: {
   const c = theme.colors;
   const toneKey = SIDE_TOKEN[entry.side];
   const tone = c[toneKey];
+  // "Traduire": read once, then shown or hidden under the original (null = being read)
+  const [translation, setTranslation] = useState<Translation | null | undefined>(undefined);
+  const [shown, setShown] = useState(false);
+  const translate = props.onTranslate;
+  const flipTranslation = () => {
+    if (!translate) return;
+    tick();
+    if (translation !== undefined) {
+      setShown((open) => !open);
+      return;
+    }
+    setShown(true);
+    setTranslation(null);
+    void translate(entry).then(
+      (out) => setTranslation(out ?? { text: null, simple: false }),
+      () => setTranslation({ text: null, simple: false }),
+    );
+  };
   const mine =
     !asPublic &&
     ((view.viewer === "reporter" && entry.side === "buyer") ||
@@ -544,6 +583,32 @@ function EntryRow(props: {
               {t("thread.since", { year: view.claimantSince })}
             </Text>
           ) : null}
+          {translate ? (
+            <>
+              <View style={{ flex: 1 }} />
+              <Pressable
+                testID="entry-translate"
+                accessibilityRole="button"
+                aria-expanded={shown}
+                accessibilityHint={t("thread.translateTitle")}
+                onPress={flipTranslation}
+                // a small text link drawn, 44 px to the thumb
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                style={{ minHeight: 24, justifyContent: "center" }}
+              >
+                {({ pressed }) => (
+                  <Text
+                    size={12.5}
+                    weight={600}
+                    tone={pressed ? "text" : "muted"}
+                    style={{ textDecorationLine: "underline", textDecorationColor: c.lineHi }}
+                  >
+                    {shown ? t("thread.translateHide") : t("thread.translate")}
+                  </Text>
+                )}
+              </Pressable>
+            </>
+          ) : null}
         </View>
         {entry.title ? (
           <Text
@@ -571,10 +636,172 @@ function EntryRow(props: {
         >
           <Segments segments={entry.text} />
         </Text>
+        {translate && shown ? <TranslationBox translation={translation ?? null} /> : null}
+        {entry.kind === "claim" && view.timeline?.length ? (
+          <Storyline events={view.timeline} />
+        ) : null}
         {entry.proofs.length > 0 ? (
           <ProofRail proofs={entry.proofs} onOpen={props.onOpenProof} srcOf={props.srcOf} />
         ) : null}
+        {props.deliveryHref ? <DeliveryReport href={props.deliveryHref} /> : null}
       </View>
+    </View>
+  );
+}
+
+/** An entry read in the reader's language, under the original (never instead of it). */
+function TranslationBox({ translation }: { translation: Translation | null }) {
+  const t = useTranslations("dispute.thread");
+  const theme = useTheme();
+  return (
+    <View
+      testID="entry-translation"
+      aria-live="polite"
+      style={{
+        marginTop: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 4,
+        borderRadius: theme.radii.strip,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: theme.colors.lineHi,
+      }}
+    >
+      <K>{t("translationK")}</K>
+      <Text size={14} lineHeight={22} tone="textSoft" selectable>
+        {translation === null ? t("translating") : (translation.text ?? t("translationNone"))}
+      </Text>
+      {translation?.text && translation.simple ? (
+        <Text size={12} tone="faint">
+          {t("translationSimple")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The reporter's dated storyline (claims.timeline), read-only: masked for the public. */
+function Storyline({ events }: { events: StoryEvent[] }) {
+  const t = useTranslations("dispute.thread.story");
+  const format = useFormatter();
+  const theme = useTheme();
+  const when = (at: string) => {
+    const date = new Date(at);
+    return Number.isNaN(date.getTime())
+      ? at
+      : format.dateTime(date, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+  };
+  return (
+    <View
+      testID="dispute-storyline"
+      accessibilityLabel={t("aria")}
+      style={{
+        marginTop: 12,
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 12,
+        gap: 8,
+        borderRadius: theme.radii.tile,
+        borderWidth: 1,
+        borderColor: theme.colors.line2,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <K>{t("k", { n: events.length })}</K>
+        <Fade />
+      </View>
+      {events.map((event, i) => (
+        <View
+          key={`${event.at}-${i}`}
+          style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}
+        >
+          <View
+            style={{
+              width: 7,
+              height: 7,
+              marginTop: 7,
+              borderRadius: 4,
+              backgroundColor: theme.colors.lineHi,
+            }}
+          />
+          <Text face="mono" size={11.5} tone="faint" style={{ width: 84, paddingTop: 1 }}>
+            {when(event.at)}
+          </Text>
+          <Text
+            size={13.5}
+            lineHeight={20}
+            tone={event.withheld ? "muted" : "textSoft"}
+            style={{ flex: 1 }}
+          >
+            {event.withheld ? (
+              <Text size={13.5} tone="muted" style={{ fontStyle: "italic" }}>
+                {t("withheld")}
+              </Text>
+            ) : (
+              <Segments segments={event.text} />
+            )}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A party of a dispute about a parcel on its way: the delivery company is reported apart. */
+function DeliveryReport({ href }: { href: string }) {
+  const t = useTranslations("dispute.thread.delivery");
+  const theme = useTheme();
+  const { rtl } = useAppLocale();
+  return (
+    <View
+      style={{
+        marginTop: 12,
+        padding: 12,
+        gap: 8,
+        borderRadius: theme.radii.tile,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: theme.colors.lineHi,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+        <View style={{ marginTop: 2 }}>
+          <Icon name="truck" size={16} tone="muted" strokeWidth={2.2} />
+        </View>
+        <Text size={13} lineHeight={19} tone="textSoft" style={{ flex: 1 }}>
+          {t("text")}
+        </Text>
+      </View>
+      <Pressable
+        testID="dispute-delivery-report"
+        accessibilityRole="link"
+        onPress={() => router.push(href as Href)}
+        style={({ pressed }) => ({
+          alignSelf: "flex-start",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 4,
+          minHeight: 44,
+          paddingHorizontal: 10,
+          borderRadius: theme.radii.sm,
+          borderWidth: 1,
+          borderColor: pressed ? theme.colors.line : "transparent",
+          backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+        })}
+      >
+        <Text size={13} weight={600}>
+          {t("cta")}
+        </Text>
+        <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
+          <Icon name="chevronRight" size={13} strokeWidth={2.6} />
+        </View>
+      </Pressable>
     </View>
   );
 }

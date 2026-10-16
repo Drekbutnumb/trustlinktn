@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "publicLinks": {
+      "back": "Retour",
+      "paste": "Coller",
+      "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
+      "imageHint": "L'image s'ouvre dans le navigateur : appuyez longuement dessus pour l'enregistrer."
+    }
+  },
+  "ar": {
+    "publicLinks": {
+      "back": "رجوع",
+      "paste": "لصق",
+      "clipboardEmpty": "لا شيء للصق: الحافظة فارغة.",
+      "imageHint": "تُفتح الصورة في المتصفح: اضغط عليها مطوّلًا لحفظها."
+    }
+  },
+  "en": {
+    "publicLinks": {
+      "back": "Back",
+      "paste": "Paste",
+      "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
+      "imageHint": "The image opens in the browser: press and hold it to save it."
+    }
+  }
+}

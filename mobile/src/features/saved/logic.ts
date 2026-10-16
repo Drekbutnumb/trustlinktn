@@ -336,6 +336,77 @@ export function watchRows(page: unknown, locale: string): WatchRow[] {
   });
 }
 
+/* ---------------------------------------------------------------- pages ("Voir plus") */
+
+/**
+ * How many cards a read brings: the first page, or, after a change with the same tab, list and
+ * words, as many as were shown (so "Voir plus" is not lost), never more than the API gives at once.
+ */
+export function pageLimit(
+  shown: { key: string; count: number },
+  key: string,
+  size: number,
+  most: number,
+): number {
+  const keep = shown.key === key ? shown.count : 0;
+  return Math.min(most, Math.max(size, keep));
+}
+
+/** What a read is about: the tab, the list and the words (another one starts from the top). */
+export const pageKey = (kind: string, list: string | null, q: string) =>
+  `${kind}|${list ?? ""}|${q}`;
+
+/** The next page added under the cards shown, the same card never twice. */
+export function appendItems(items: Any[], more: Any[]): Any[] {
+  const seen = new Set(items.map((i) => str(i.key)));
+  return [...items, ...more.filter((i) => !seen.has(str(i.key)))];
+}
+
+/* ---------------------------------------------------------------- "Annuler" after a removal */
+
+/**
+ * What "Annuler" puts back once the thing is saved again through its own path: her note, its
+ * list and a product's price alert (only what it had).
+ */
+export function restoreBody(it: Any): {
+  note?: string;
+  list_id?: string;
+  alert_price?: boolean;
+} {
+  const note = str(it.note);
+  const list = str(it.list_id);
+  return {
+    ...(note ? { note } : {}),
+    ...(list ? { list_id: list } : {}),
+    ...(str(it.type) === "product" && it.alert_price === true ? { alert_price: true } : {}),
+  };
+}
+
+/** A saved search made again: the same words and filters, its name and its alert. */
+export function searchAgain(it: Any): {
+  query: Record<string, unknown>;
+  name: string | null;
+  alert_new: boolean;
+} {
+  const item = obj(it.item);
+  return {
+    query: obj(item.query),
+    name: str(item.name) || null,
+    alert_new: it.alert_new !== false,
+  };
+}
+
+/* ---------------------------------------------------------------- "Chez vous" */
+
+/** This week's saves of the store's products against the week before ("+9", "−2", "="). */
+export function weekChange(
+  saves: number,
+  before: number,
+): { dir: "up" | "down" | "same"; n: number } {
+  const d = saves - before;
+  return d > 0 ? { dir: "up", n: d } : d < 0 ? { dir: "down", n: -d } : { dir: "same", n: 0 };
+}
+
 /* ---------------------------------------------------------------- sharing */
 
 /** The website's address of a saved thing (shared from the phone, it opens the same page). */

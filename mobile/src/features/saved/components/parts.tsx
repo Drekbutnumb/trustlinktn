@@ -158,23 +158,32 @@ export function NewsChips({ news }: { news: { tone: NewsTone; text: string }[] }
   );
 }
 
-/** The price alert on a product's card: "🔔 prix", underlined when on (the website's tool button). */
+/**
+ * An alert on a card, underlined when on (the website's tool button): a product's price alert
+ * ("🔔 prix"), a saved search's "Alerte nouveautés".
+ */
 export function AlertToggle({
   on,
   onPress,
   label,
+  a11y,
+  testID,
 }: {
   on: boolean;
   onPress: () => void;
   label: string;
+  /** Its spoken name (a product's: "Me prévenir si le prix baisse"). */
+  a11y?: string;
+  testID?: string;
 }) {
   const t = useTheme();
   const tr = useTranslations("app.saved");
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="switch"
       aria-checked={on}
-      accessibilityLabel={tr("priceAlert")}
+      accessibilityLabel={a11y ?? tr("priceAlert")}
       onPress={() => {
         tick();
         onPress();
@@ -404,20 +413,26 @@ export interface ListChip {
   swatches: { seed: string; url: string | null; category: string | null }[];
 }
 
-/** "Vos listes": "Tout" and her lists, each with its first products' photos; "+ Nouvelle liste". */
+/**
+ * "Vos listes": "Tout" and her lists, each with its first products' photos; "+ Nouvelle liste".
+ * A list is managed (renamed, deleted) by a long press, or the "…" next to the list chosen.
+ */
 export function ListsRow({
   chips,
   value,
   onChange,
   onNew,
+  onManage,
 }: {
   chips: ListChip[];
   value: string | null;
   onChange: (id: string | null) => void;
   onNew: () => void;
+  onManage: (list: { id: string; name: string }) => void;
 }) {
   const t = useTheme();
   const tr = useTranslations("saved");
+  const th = useTranslations("saved.holes.lists");
   return (
     <View style={{ gap: 6 }}>
       <Label>{tr("lists.k")}</Label>
@@ -430,42 +445,65 @@ export function ListsRow({
       >
         {chips.map((l) => {
           const on = value === l.id;
+          const id = l.id;
           return (
-            <Pressable
-              key={l.id ?? "all"}
-              accessibilityRole="button"
-              aria-selected={on}
-              onPress={() => {
-                if (!on) tick();
-                onChange(l.id);
-              }}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 9,
-                minHeight: 48,
-                paddingStart: 8,
-                paddingEnd: 12,
-                borderRadius: t.radii.strip,
-                borderWidth: 1,
-                borderColor: on ? t.colors.lineHi : t.colors.line,
-                backgroundColor: on ? t.colors.panel2 : pressed ? t.colors.panel : "transparent",
-              })}
-            >
-              <Swatches items={l.swatches} />
-              <Text
-                size={14}
-                weight={on ? 700 : 600}
-                tone={on ? "text" : "muted"}
-                numberOfLines={1}
-                style={{ maxWidth: 150 }}
+            <View key={id ?? "all"} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+              <Pressable
+                testID={id ? "saved-list" : undefined}
+                accessibilityRole="button"
+                aria-selected={on}
+                accessibilityHint={id ? th("manage", { name: l.name }) : undefined}
+                onPress={() => {
+                  if (!on) tick();
+                  onChange(l.id);
+                }}
+                onLongPress={id ? () => onManage({ id, name: l.name }) : undefined}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 9,
+                  minHeight: 48,
+                  paddingStart: 8,
+                  paddingEnd: 12,
+                  borderRadius: t.radii.strip,
+                  borderWidth: 1,
+                  borderColor: on ? t.colors.lineHi : t.colors.line,
+                  backgroundColor: on ? t.colors.panel2 : pressed ? t.colors.panel : "transparent",
+                })}
               >
-                {l.name}
-              </Text>
-              <Text face="mono" size={11} tone="faint">
-                {String(l.count)}
-              </Text>
-            </Pressable>
+                <Swatches items={l.swatches} />
+                <Text
+                  size={14}
+                  weight={on ? 700 : 600}
+                  tone={on ? "text" : "muted"}
+                  numberOfLines={1}
+                  style={{ maxWidth: 150 }}
+                >
+                  {l.name}
+                </Text>
+                <Text face="mono" size={11} tone="faint">
+                  {String(l.count)}
+                </Text>
+              </Pressable>
+              {on && id ? (
+                <Pressable
+                  testID="saved-list-manage"
+                  accessibilityRole="button"
+                  accessibilityLabel={th("manage", { name: l.name })}
+                  onPress={() => onManage({ id, name: l.name })}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    height: 48,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: t.radii.md,
+                    backgroundColor: pressed ? t.colors.panel2 : "transparent",
+                  })}
+                >
+                  <Icon name="more" size={16} tone="muted" />
+                </Pressable>
+              ) : null}
+            </View>
           );
         })}
         <Pressable

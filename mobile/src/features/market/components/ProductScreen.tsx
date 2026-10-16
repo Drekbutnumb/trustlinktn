@@ -1,38 +1,44 @@
 /**
  * One product, full screen (the website's product window `?p=<id>` and its page `/products/<id>`):
- * photos on black, the store with its evidence-state tier, the price on its tag and its history,
+ * photos on black ("La boutique" or "Les acheteurs"), the store with its level, numbers, follow,
+ * full report and public disputes, the price on its tag and its history, "Reçu comme sur la photo",
  * options that know the stock, the delivery to the reader's governorate and the total for the
- * delivery person, the description, hashtags (a tap searches), the sheet, the thread, the store's
- * other products. The main actions stay at the bottom: add to the basket, order.
+ * delivery person, the description, hashtags (a tap searches), the sheet, the size guide, the
+ * thread, the store's other products. The top bar shares (a community, the link, another app),
+ * saves and reports; opened from the Marché, it walks its list (‹ › or a swipe). The main actions
+ * stay at the bottom: add to the basket, order.
  */
 import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PanResponder, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import {
   Button,
   Card,
   Chip,
+  Divider,
   EmptyState,
   Header,
   Icon,
   IconButton,
   Label,
+  ListRow,
   Screen,
   SectionLabel,
+  Sheet,
   Skeleton,
   Text,
-  TierChip,
   Title,
+  tick,
   useToast,
 } from "@/components/ui";
-import { ApiError, asTier, useMe } from "@/lib/api";
+import { ApiError, useMe } from "@/lib/api";
 import { webOrigin } from "@/lib/config";
-import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { useAppLocale, useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars, totalOf } from "@/lib/money";
-import { checkoutHref, productHref, ROUTES, storeHref } from "@/lib/routes";
+import { checkoutHref, productHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
@@ -44,32 +50,49 @@ import {
   setAlert,
   type Product,
 } from "../api";
-import { PROMISES } from "../data";
+import { PROMISES, SWIPE, type GalleryKind } from "../data";
 import { useBasketCount, useGovernorate, useMarketReference } from "../hooks";
 import {
-  initials,
+  communityShareHref,
   isAvailable,
   priceStory,
   productUrl,
+  swipeStep,
   termParts,
   type VariantCell,
 } from "../logic";
+import { WALK_PARAM, WALK_VALUE, walkList } from "../walk";
+import { neighbours } from "../web/rules";
+import { AsPicturedMeter } from "./AsPictured";
 import { BasketSheet } from "./BasketSheet";
 import { Gallery } from "./Gallery";
 import { ColourDot, usePriceTag } from "./parts";
+import { ReportSheet } from "./Report";
 import { GovernorateSheet } from "./sheets";
+import { SizeGuide } from "./SizeGuide";
+import { StoreBlock } from "./StoreBlock";
 import { Thread } from "./Thread";
 
 type Busy = "basket" | "order" | "ask" | null;
+type Open = "gov" | "basket" | "share" | "report" | null;
 
-export function ProductScreen({ id, focus = null }: { id: string; focus?: "thread" | null }) {
+export function ProductScreen({
+  id,
+  focus = null,
+  walk = false,
+}: {
+  id: string;
+  focus?: "thread" | null;
+  /** Opened from the Marché: previous / next over its list. */
+  walk?: boolean;
+}) {
   const t = useTranslations("market.window");
   const tm = useTranslations("market");
   const app = useTranslations("app.market");
   const common = useTranslations("common.actions");
   const errorWords = useTranslations("errors.codes");
-  const shareFacts = useTranslations("console.report.shareFacts");
   const locale = useLocale();
+  const { rtl } = useAppLocale();
   const price = usePriceTag();
   const format = useFormatter();
   const theme = useTheme();
@@ -85,20 +108,47 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   const [round, setRound] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [photo, setPhoto] = useState(0);
+  const [gallery, setGallery] = useState<GalleryKind>("shop");
   const [saved, setSaved] = useState(false);
   const [alertOn, setAlertOn] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [copied, setCopied] = useState(false);
   // The options chosen here go to the basket; what is left empty is chosen on the ordering page.
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [inBasket, setInBasket] = useState(false);
   const [basketError, setBasketError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
-  const [govOpen, setGovOpen] = useState(false);
-  const [basketOpen, setBasketOpen] = useState(false);
+  const [open, setOpen] = useState<Open>(null);
   const scroll = useRef<ScrollView>(null);
   const threadY = useRef<number | null>(null);
   const bodyY = useRef(0);
   const focused = useRef(false);
   const loadedFor = useRef<string | null>(null);
+
+  // the Marché's list behind (decision "Marché v2"): ‹ › and a swipe go to its neighbours
+  const near = neighbours(walk ? walkList() : [], id);
+  const walking = walk && near.pos > 0 && near.total > 1;
+  const goTo = useCallback((to: string | null) => {
+    if (!to) return;
+    router.replace(`${productHref(to)}?${WALK_PARAM}=${WALK_VALUE}` as Href);
+  }, []);
+  const { prev, next } = near;
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dx) > 24 && Math.abs(g.dx) > SWIPE.slope * Math.abs(g.dy),
+        onPanResponderTerminationRequest: () => true,
+        onPanResponderRelease: (_, g) => {
+          const step = swipeStep(g.dx, g.dy, rtl);
+          const to = step === 1 ? next : step === -1 ? prev : null;
+          if (!to) return;
+          tick();
+          goTo(to);
+        },
+      }),
+    [prev, next, rtl, goTo],
+  );
 
   useEffect(() => {
     const c = new AbortController();
@@ -111,7 +161,10 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
         }
         setSaved(p.viewer.saved);
         setAlertOn(p.viewer.alert);
-        if (loadedFor.current !== p.id) setPhoto(0);
+        if (loadedFor.current !== p.id) {
+          setPhoto(0);
+          setGallery("shop");
+        }
         loadedFor.current = p.id;
         setRefreshing(false);
       },
@@ -173,33 +226,24 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   };
 
   const url = productUrl(webOrigin(), id);
+  const copyLink = async () => {
+    try {
+      await Clipboard.setStringAsync(url);
+      setCopied(true);
+      toast.show(t("copied"), "success");
+    } catch {
+      // the clipboard refused: nothing copied, nothing said
+    }
+  };
+
   const topEnd = (
     <View style={{ flexDirection: "row" }}>
       <IconButton
         icon="share"
         iconSize={20}
-        label={app("share")}
+        label={t("share")}
         testID="product-share"
-        onPress={() =>
-          void Share.share({
-            message: product ? `${product.name}\n${url}` : url,
-            url,
-            title: product?.name,
-          })
-        }
-      />
-      <IconButton
-        icon="copy"
-        iconSize={20}
-        label={t("copy")}
-        onPress={async () => {
-          try {
-            await Clipboard.setStringAsync(url);
-            toast.show(t("copied"), "success");
-          } catch {
-            // the clipboard refused: nothing copied, nothing said
-          }
-        }}
+        onPress={() => setOpen("share")}
       />
       {signedIn && product ? (
         <IconButton
@@ -215,6 +259,17 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           }}
         />
       ) : null}
+      {signedIn && product && !product.viewer.is_owner ? (
+        <IconButton
+          icon="flag"
+          iconSize={19}
+          testID="product-report"
+          label={t("report")}
+          disabled={reported}
+          tone={reported ? "muted" : "text"}
+          onPress={() => setOpen("report")}
+        />
+      ) : null}
       {signedIn ? (
         <IconButton
           icon="bag"
@@ -222,7 +277,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           label={tm("basketButton")}
           count={basketCount.count}
           testID="basket-button"
-          onPress={() => setBasketOpen(true)}
+          onPress={() => setOpen("basket")}
         />
       ) : null}
     </View>
@@ -237,6 +292,47 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
       titleSize={22}
       end={topEnd}
     />
+  );
+
+  const shareSheet = (
+    <Sheet
+      open={open === "share"}
+      onClose={() => setOpen(null)}
+      title={t("share")}
+      testID="product-share-sheet"
+    >
+      <View>
+        <ListRow
+          icon="users"
+          title={t("shareCommunity")}
+          chevron={false}
+          onPress={() => {
+            setOpen(null);
+            router.push(communityShareHref(id) as Href);
+          }}
+        />
+        <Divider inset={44} />
+        <ListRow
+          icon={copied ? "check" : "copy"}
+          title={copied ? t("copied") : t("copy")}
+          chevron={false}
+          onPress={() => void copyLink()}
+        />
+        <Divider inset={44} />
+        <ListRow
+          icon="share"
+          title={app("shareApps")}
+          chevron={false}
+          onPress={() =>
+            void Share.share({
+              message: product ? `${product.name}\n${url}` : url,
+              url,
+              title: product?.name,
+            })
+          }
+        />
+      </View>
+    </Sheet>
   );
 
   if (failed && !product) {
@@ -264,6 +360,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
             }
           />
         </View>
+        {shareSheet}
       </Screen>
     );
   }
@@ -278,6 +375,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           <Skeleton height={32} width="40%" />
           <Skeleton height={90} />
         </View>
+        {shareSheet}
       </Screen>
     );
   }
@@ -293,6 +391,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
   const store = product.store;
   const terms = termParts(product.terms);
   const sheet = [...product.facts, ...product.extra_lines];
+  const buyerPhotos = product.buyer_photos ?? [];
 
   const footer = (
     <View style={{ gap: 8 }}>
@@ -373,76 +472,60 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
           />
         }
       >
-        <Gallery product={product} index={photo} onIndex={setPhoto} />
+        {walking ? (
+          <View
+            testID="product-walk"
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              paddingHorizontal: 16,
+            }}
+          >
+            <IconButton
+              testID="product-prev"
+              icon="arrowLeft"
+              iconSize={18}
+              variant="outline"
+              label={t("prev")}
+              disabled={!near.prev}
+              onPress={() => goTo(near.prev)}
+            />
+            <Text face="mono" size={12.5} tone="muted" style={{ minWidth: 64 }} align="center">
+              {t("pos", { pos: near.pos, total: near.total })}
+            </Text>
+            <IconButton
+              testID="product-next"
+              icon="arrowRight"
+              iconSize={18}
+              variant="outline"
+              label={t("next")}
+              disabled={!near.next}
+              onPress={() => goTo(near.next)}
+            />
+          </View>
+        ) : null}
+        <Gallery
+          product={product}
+          index={photo}
+          onIndex={setPhoto}
+          kind={gallery}
+          onKind={setGallery}
+        />
 
         <View
           style={{ paddingHorizontal: 16, gap: 14 }}
           onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}
+          {...(walking ? pan.panHandlers : null)}
         >
-          {/* the store: its name, how it was verified, its evidence-state tier, its page */}
-          <Card testID="product-store">
-            <View style={{ gap: 10 }}>
-              <Pressable
-                accessibilityRole={store.slug ? "link" : undefined}
-                accessibilityLabel={store.name}
-                disabled={!store.slug}
-                onPress={() => store.slug && router.push(storeHref(store.slug) as Href)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 20,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: theme.colors.panel2,
-                  }}
-                >
-                  <Text size={13} weight={700}>
-                    {initials(store.name)}
-                  </Text>
-                </View>
-                <View style={{ flex: 1, gap: 1 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                    <Text weight={700} size={15} numberOfLines={1} style={{ flexShrink: 1 }}>
-                      {store.name}
-                    </Text>
-                    {store.verification_kind ? (
-                      <Icon name="verify" size={14} tone="redText" />
-                    ) : null}
-                  </View>
-                  {store.verification_kind ? (
-                    <Text size={12.5} tone="muted">
-                      {store.verification_kind === "native" ? t("verifiedHere") : t("verified")}
-                    </Text>
-                  ) : null}
-                </View>
-                {store.slug ? <Icon name="chevronRight" size={16} tone="faint" /> : null}
-              </Pressable>
-              <View
-                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
-              >
-                <TierChip tier={asTier(store.tier)} size="sm" />
-                {store.numbers.orders_confirmed > 0 ? (
-                  <Text size={12.5} tone="muted">
-                    {shareFacts("orders", { count: store.numbers.orders_confirmed })}
-                  </Text>
-                ) : null}
-              </View>
-              {signedIn && !product.viewer.is_owner ? (
-                <Button
-                  testID="ask-store"
-                  variant="outline"
-                  size="sm"
-                  icon="chat"
-                  label={t("askStore")}
-                  loading={busy === "ask"}
-                  onPress={() => void askStore()}
-                />
-              ) : null}
-            </View>
-          </Card>
+          {/* the store: its page, how it was verified, its level and numbers, its disputes */}
+          <StoreBlock
+            product={product}
+            signedIn={signedIn}
+            busyAsk={busy === "ask"}
+            onAsk={() => void askStore()}
+          />
 
           <View style={{ gap: 8 }}>
             <Title size={23} accessibilityRole="header">
@@ -481,6 +564,22 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
               ) : null}
               {product.sold_out ? <Chip label={tm("soldOut")} variant="neutral" size="sm" /> : null}
             </View>
+            <AsPicturedMeter
+              data={product.as_pictured}
+              size="md"
+              why="link"
+              onBuyers={() => {
+                setGallery("buyers");
+                setPhoto(0);
+                scroll.current?.scrollTo({ y: 0, animated: !theme.reducedMotion });
+              }}
+              buyersLabel={buyerPhotos.length ? t("buyersLink") : t("buyersNone")}
+            />
+            {reported ? (
+              <Text size={12.5} tone="muted" accessibilityRole="alert">
+                {t("reported")}
+              </Text>
+            ) : null}
             <Text size={12.5} tone="muted">
               {labels.category(product.category_code)} · {labels.condition(product.condition_code)}
               {product.warranty_months ? ` · ${t("warranty", { n: product.warranty_months })}` : ""}
@@ -634,7 +733,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
                 size="sm"
                 icon="mapPin"
                 label={`${tm("deliveredTo")} : ${gov ? govName(gov) : tm("pickGov")}`}
-                onPress={() => setGovOpen(true)}
+                onPress={() => setOpen("gov")}
               />
               {terms.length ? (
                 <Text
@@ -728,6 +827,7 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
               ))}
             </View>
           ) : null}
+          <SizeGuide product={product} chosen={chosen} />
 
           <View
             onLayout={(e) => {
@@ -803,20 +903,32 @@ export function ProductScreen({ id, focus = null }: { id: string; focus?: "threa
       </ScrollView>
 
       <GovernorateSheet
-        open={govOpen}
-        onClose={() => setGovOpen(false)}
+        open={open === "gov"}
+        onClose={() => setOpen(null)}
         governorates={governorates}
         value={gov}
         govName={govName}
         onPick={(code) => void pick(code)}
       />
+      {shareSheet}
+      <ReportSheet
+        open={open === "report"}
+        title={t("report")}
+        targetType="product"
+        targetId={product.id}
+        onClose={() => setOpen(null)}
+        onDone={() => setReported(true)}
+      />
       {signedIn ? (
         <BasketSheet
-          open={basketOpen}
-          onClose={() => setBasketOpen(false)}
+          open={open === "basket"}
+          onClose={() => setOpen(null)}
           governorate={gov || null}
           labels={labels}
           onChange={basketCount.setCount}
+          onOpenProduct={(pid) => {
+            if (pid !== product.id) router.push(productHref(pid) as Href);
+          }}
         />
       ) : null}
     </Screen>

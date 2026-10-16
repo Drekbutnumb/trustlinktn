@@ -5,16 +5,25 @@
  */
 import type { IconName } from "@/components/ui";
 
+import { LIST_TABS, type ListTab } from "./orders/data";
+import type { Group } from "./orders/rules";
+
 /** Where the Marché keeps the reader's "Livré à" (the website's key, so both read the same value). */
 export const GOV_KEY = "tl_market_gov";
 
-/** "Mes commandes": the tabs (words `orders.tabs.<id>`) and the groups in their order. */
-export const ORDER_TABS = ["all", "toYou", "onTheWay", "done"] as const;
-export type OrderTab = (typeof ORDER_TABS)[number];
-export const ORDER_GROUPS = ["toYou", "onTheWay", "done"] as const;
+/** "Mes commandes": the tabs (words `orders.tabs.<id>`, each asks the API for its group, the
+ * website's `LIST_TABS`) and the groups of "Toutes" in their order. */
+export const ORDER_TABS = Object.keys(LIST_TABS) as ListTab[];
+export type OrderTab = ListTab;
+export const ORDER_GROUPS: readonly Group[] = ["toYou", "onTheWay", "done"];
 
-/** The four facts above the list (words `orders.facts.<id>`). */
+/** The four facts above the list (words `orders.facts.<id>`), from `GET /me/orders/summary`. */
 export const ORDER_FACTS = ["toYou", "onTheWay", "cash", "done"] as const;
+
+/** The search of "Mes commandes" waits this long after the last letter (website: 250 ms). */
+export const ORDERS_SEARCH_DEBOUNCE_MS = 250;
+/** A deadline (`confirm_by`) counts down on screen, read again this often (website: 30 s). */
+export const COUNTDOWN_MS = 30_000;
 
 /** The route line's icon for a step not reached yet (drawing orders-desktop), in `STEPS` order. */
 export const STEP_ICONS: readonly IconName[] = ["orders", "verify", "orders", "truck", "home"];
@@ -38,6 +47,9 @@ export const RECORD_ROWS = [
   { key: "notPickedUp", field: "not_picked_up" },
 ] as const;
 
+/** The states of an order whose store can issue its numbered receipt ("Reçu PDF"). */
+export const RECEIPT_STATES = ["confirmed", "shipped", "delivered"] as const;
+
 /** The days a store can set when it answers a proposed day (the website: a free date field). */
 export const STORE_DAY_CHOICES = 14;
 
@@ -47,3 +59,7 @@ export const REVIEW_TEXT_MAX = 1000;
 export const NOTE_MAX = 160;
 export const ANOTHER_DAY_NOTE_MAX = 300;
 export const TRACKING_MAX = 64;
+/** The store's private note on an order ("Note pour vous", website: 1000 characters). */
+export const PRIVATE_NOTE_MAX = 1000;
+/** The most of one basket line (the API's own limit). */
+export const QUANTITY_MAX = 99;

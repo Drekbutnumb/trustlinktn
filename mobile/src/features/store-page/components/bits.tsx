@@ -1,15 +1,14 @@
 /**
- * Small pieces of the store page: a tint gradient, stars, a public masked text, a section box, a
- * dashed empty line. The seal, the price tag, the product photo, the dashed rule, the section
- * label, the pills and the search field come from the kit and the brand pieces.
+ * Small pieces of the store page: a tint gradient, stars, a section box, a dashed empty line (the
+ * public masked text is in tabs/parts.tsx). The seal, the price tag, the product photo, the dashed
+ * rule, the section label, the pills and the search field come from the kit and the brand pieces.
  */
 import { useId, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { Icon, Text } from "@/components/ui";
-import { useAppLocale, useTranslations } from "@/lib/i18n";
-import { toSegments, type MaskedTextIn } from "@/lib/masked-text";
+import { useAppLocale } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
 const svgId = (raw: string) => raw.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -104,55 +103,6 @@ export function ReviewStars({ n, label }: { n: number; label: string }) {
         </View>
       ))}
     </View>
-  );
-}
-
-/* ---------------------------------------------------------------- MaskedText */
-
-/**
- * A public dispute text with its masked parts (`{text, masks}`): plain parts as text, each masked
- * part as a bar nobody sees through, read aloud as what it was ("Numéro masqué").
- */
-export function MaskedText({
-  text,
-  size = 14,
-  weight = 400,
-  tone = "text",
-  lines,
-}: {
-  text: unknown;
-  size?: number;
-  weight?: 400 | 500 | 600 | 700;
-  tone?: keyof ThemeColors;
-  lines?: number;
-}) {
-  const t = useTheme();
-  const tm = useTranslations("dispute.mask");
-  const value: MaskedTextIn | null =
-    typeof text === "string"
-      ? { text, masks: [] }
-      : text && typeof text === "object"
-        ? (text as MaskedTextIn)
-        : null;
-  const segments = toSegments(value);
-  if (!segments.length) return null;
-  return (
-    <Text size={size} weight={weight} tone={tone} numberOfLines={lines}>
-      {segments.map((s, i) =>
-        s.kind === "text" ? (
-          s.text
-        ) : (
-          <Text
-            key={i}
-            size={size}
-            accessibilityLabel={tm(s.what)}
-            style={{ backgroundColor: t.colors.mask2, color: t.colors.mask2, borderRadius: 3 }}
-          >
-            {" ▇▇▇▇ "}
-          </Text>
-        ),
-      )}
-    </Text>
   );
 }
 

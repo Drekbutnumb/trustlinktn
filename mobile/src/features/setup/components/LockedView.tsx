@@ -8,6 +8,7 @@ import { useTheme } from "@/theme";
 import { heroToneOf } from "../logic";
 import type { StoreSetup } from "../web/api";
 import { CANS, heroStateOf, HOW, isTakenPage, LOCKS } from "../web/data";
+import { RefusalAppeal } from "./RefusalAppeal";
 import { ShopFront } from "./ShopFront";
 
 export interface LockedViewProps {
@@ -21,7 +22,8 @@ export interface LockedViewProps {
  * Before verification (drawing start-desktop, stage 1): the hero with what to do next (three
  * versions: waiting for the owner, a moderator looking at a screenshot, a refusal), the closed shop
  * front, the locked tiles (each opens the verification sheet) and what the account can already do
- * as a buyer. The hero's buttons sit in the screen's sticky footer (`LockedFooter`).
+ * as a buyer. The hero's buttons sit in the screen's sticky footer (`LockedFooter`); a moderator's
+ * refusal also gets "Faire appel" in the hero, then the appeal's state and answer.
  */
 export function LockedView({ store, name, onVerify }: LockedViewProps) {
   const t = useTheme();
@@ -92,6 +94,10 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
             <Text size={12.5} tone="faint">
               {tr("hero.locked.foot")}
             </Text>
+          ) : null}
+          {/* "Faire appel" next to the footer's "Contacter un modérateur" (a moderator's refusal) */}
+          {state === "refused" && store.verification.state === "refused" ? (
+            <RefusalAppeal challengeId={store.verification.challenge_id} place="hero" />
           ) : null}
         </View>
       </Card>

@@ -24,6 +24,13 @@ export function railOf(status: string | null | undefined, received: boolean): nu
   }
 }
 
+/** The list as shown: the first page (refreshed by the polling), then the older pages read with
+ * "Voir plus", without the conversations the first page already has (one moved up). */
+export function withMore<T extends { id: string }>(first: readonly T[], more: readonly T[]): T[] {
+  const seen = new Set(first.map((c) => c.id));
+  return [...first, ...more.filter((c) => !seen.has(c.id))];
+}
+
 /** A step's look: 2 done, 1 current, 0 to come. */
 export function stepState(current: number, i: number): 0 | 1 | 2 {
   if (current < 0) return 0;

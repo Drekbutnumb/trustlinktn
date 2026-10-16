@@ -2,23 +2,36 @@ import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Button, Card, Icon, Input, Label, Pill, Sheet, Text, tick } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Icon,
+  Input,
+  Label,
+  OutlineChip,
+  Pill,
+  Sheet,
+  Text,
+  tick,
+} from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useTranslations } from "@/lib/i18n";
-import { postHref } from "@/lib/routes";
+import { useFormatter, useTranslations } from "@/lib/i18n";
+import { postHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
   followCommunity,
   getForYou,
   getMyCommunities,
+  getMyProposals,
   getSubjects,
   getSuggestedCommunities,
   proposeCommunity,
   type Community,
   type ForYou,
   type MyCommunity,
+  type Proposal,
   type Subject,
 } from "../api";
 import { forYouRows, pulseOf, subjectLevel } from "../data";
@@ -361,8 +374,18 @@ export function SubjectsRow({
   );
 }
 
-/** "Il manque une communauté ?": a member proposes, an admin decides with a reason (COM-1). */
-export function ProposeCard() {
+/**
+ * "Il manque une communauté ?": a member proposes, an admin decides with a reason (COM-1); under
+ * it, "Mes propositions" (read again after a new one, and on pull to refresh).
+ */
+export function ProposeCard({
+  refreshKey = 0,
+  onOpen,
+}: {
+  refreshKey?: number;
+  /** "Ouvrir #…": the created community, in the feed. */
+  onOpen?: (slug: string) => void;
+}) {
   const t = useTranslations("home.side.propose");
   const errors = useTranslations("errors.codes");
   const theme = useTheme();
@@ -373,6 +396,7 @@ export function ProposeCard() {
   const [reason, setReason] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   if (!isSignedIn) return null;
 
   const submit = async () => {
@@ -386,6 +410,7 @@ export function ProposeCard() {
       });
       setState("sent");
       setOpen(false);
+      setRound((n) => n + 1);
     } catch (e) {
       const code = isApiError(e) ? e.code : "";
       setError(errors.has(code as never) ? errors(code as never) : t("error"));
@@ -482,6 +507,97 @@ export function ProposeCard() {
           </Text>
         ) : null}
       </Sheet>
+      <MyProposals key={`${round}:${refreshKey}`} onOpen={onOpen} />
+    </View>
+  );
+}
+
+const PROPOSAL_LOOK = {
+  pending: { tone: "muted", border: "line" },
+  accepted: { tone: "green", border: "okLine" },
+  refused: { tone: "text", border: "lineHi" },
+} as const;
+
+/**
+ * "Mes propositions": what she proposed, where it stands, and once decided the admin's written
+ * reason and the community that was created (decisions "Communities proposed by members").
+ */
+function MyProposals({ onOpen }: { onOpen?: (slug: string) => void }) {
+  const t = useTranslations("home.side.propose.mine");
+  const theme = useTheme();
+  const format = useFormatter();
+  const [items, setItems] = useState<Proposal[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    getMyProposals(controller.signal).then(setItems, () => undefined);
+    return () => controller.abort();
+  }, []);
+  if (items.length === 0) return null;
+  const date = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "short" });
+  return (
+    <View testID="my-proposals" style={{ gap: 8 }}>
+      <Text size={11.5} tone="faint">
+        {t("title")}
+      </Text>
+      {items.map((p) => {
+        const created = p.community;
+        return (
+          <View
+            key={p.id}
+            style={{
+              gap: 3,
+              paddingHorizontal: 12,
+              paddingVertical: 9,
+              borderRadius: theme.radii.tile,
+              borderWidth: 1,
+              borderColor: theme.colors.line2,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text weight={700} size={13} numberOfLines={1} style={{ flex: 1 }}>
+                #{p.name}
+              </Text>
+              <OutlineChip
+                size="sm"
+                label={t(`status.${p.status}`)}
+                tone={PROPOSAL_LOOK[p.status].tone}
+                border={PROPOSAL_LOOK[p.status].border}
+              />
+            </View>
+            <Text face="mono" size={11} tone="faint">
+              {p.decided_at
+                ? t("decidedOn", { sent: date(p.created_at), decided: date(p.decided_at) })
+                : t("sentOn", { date: date(p.created_at) })}
+            </Text>
+            {p.decision_reason ? (
+              <Text size={12} tone="textSoft" lineHeight={17}>
+                <Text size={12} tone="muted">
+                  {t("reason")}
+                </Text>{" "}
+                {p.decision_reason}
+              </Text>
+            ) : null}
+            {created ? (
+              <Pressable
+                accessibilityRole="link"
+                onPress={() =>
+                  onOpen
+                    ? onOpen(created.slug)
+                    : router.push(
+                        `${ROUTES.communities}?community=${encodeURIComponent(created.slug)}` as Href,
+                      )
+                }
+                hitSlop={{ top: 12, bottom: 12 }}
+                style={{ alignSelf: "flex-start", minHeight: 24, justifyContent: "center" }}
+              >
+                <Text size={12} weight={700}>
+                  {t("open", { name: created.name })} ›
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }

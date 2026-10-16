@@ -20,7 +20,7 @@ import {
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { filterTickets, isOpenTicket, labelIn, type TicketFilter } from "../logic";
+import { appendPage, filterTickets, isOpenTicket, labelIn, type TicketFilter } from "../logic";
 import { myTicket, myTickets, readTicket, writeOnTicket, type TicketRow } from "../web/api";
 import { TICKET_FILTERS } from "../web/data";
 import { Fact, Loading, useLoad } from "./parts";
@@ -29,9 +29,28 @@ type Ticket = TicketRow & Record<string, unknown>;
 
 export function TicketsSection() {
   const t = useTranslations("settings.tickets");
+  const tm = useTranslations("settings.tickets2");
   const { data, setData } = useLoad(myTickets);
   const [filter, setFilter] = useState<TicketFilter>("all");
   const [open, setOpen] = useState<Ticket | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // "Voir plus": the next page of older tickets, added under the ones shown
+  const more = async () => {
+    if (!data?.next_cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await myTickets(undefined, data.next_cursor);
+      setData({
+        ...data,
+        items: appendPage(data.items, r.items),
+        next_cursor: r.next_cursor,
+      });
+    } catch {
+      // the button stays: she can try again
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   if (!data) return <Loading rows={3} />;
   const rows = data.items as Ticket[];
   const shown = filterTickets(rows, filter);
@@ -67,6 +86,17 @@ export function TicketsSection() {
           <TicketCard key={String(r.id)} r={r} onOpen={() => openTicket(r)} />
         ))}
       </View>
+      {data.next_cursor ? (
+        <Button
+          variant="outline"
+          size="sm"
+          label={tm("more")}
+          loading={loadingMore}
+          onPress={() => void more()}
+          testID="tickets-more"
+          style={{ alignSelf: "center" }}
+        />
+      ) : null}
       <ThreadSheet ticket={open} onClose={() => setOpen(null)} />
     </View>
   );

@@ -10,13 +10,23 @@
  */
 import type { IconName } from "@/components/ui";
 import type { Me } from "@/lib/api";
-import { ROUTES } from "@/lib/routes";
+import { profileHref, ROUTES, settingsHref } from "@/lib/routes";
 
 export type Audience = "guest" | "buyer" | "store";
 
 export function audienceOf(me: Me | null | undefined): Audience {
   if (!me) return "guest";
   return me.account_type === "store" || me.verified_store === true ? "store" : "buyer";
+}
+
+/**
+ * Where "Profil" (her own profile) goes, as the website's `hrefFor`: her public page by her
+ * nickname; an account without one opens Paramètres > Compte, where she picks it. A path is never
+ * built from a display name or a phone. A guest has none.
+ */
+export function ownProfileHref(me: Pick<Me, "nickname"> | null | undefined): string | null {
+  if (!me) return null;
+  return me.nickname ? profileHref(me.nickname) : settingsHref("account");
 }
 
 export type TabId = "home" | "check" | "claim" | "communities" | "profile";

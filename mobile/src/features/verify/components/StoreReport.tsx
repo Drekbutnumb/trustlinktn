@@ -1,52 +1,54 @@
-import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
-import { useState } from "react";
-import { Platform, Pressable, Share, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
-import { Button, Icon, OutlineChip, Sheet, Text, TierChip, useToast } from "@/components/ui";
-import { TIERS, asTier, useMe, useReference, type StoreLookup } from "@/lib/api";
-import { apiOrigin, webOrigin } from "@/lib/config";
-import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
-import { disputeHref } from "@/lib/routes";
+import { Button, Icon, OutlineChip, Sheet, Text, TierChip } from "@/components/ui";
+import { TIERS, asTier, useMe, type StoreLookup } from "@/lib/api";
+import { apiOrigin } from "@/lib/config";
+import { useFormatter, useTranslations } from "@/lib/i18n";
+import { useLookupWords } from "@/lib/lookups";
+import { disputeHref, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
-import { useTheme, type ThemeColors } from "@/theme";
+import { useTheme } from "@/theme";
 
-import { followStore, shareStore } from "../api";
+import { followStore, storeByProfile } from "../api";
 import {
   absoluteUrl,
   briefLines,
+  countChips,
+  humanize,
   initialsOf,
   isChangeKind,
+  isClaimStatus,
   isTimelineKind,
   monthDate,
+  photoSummary,
+  ratedCriteria,
   reportCounts,
   rowOpens,
-  shareLinkOf,
+  shareFacts,
   storeName,
   type BriefLine,
 } from "../data";
-import { Block, Bullet, Fact, Mark, TextAction, TileGrid } from "./parts";
+import { BarRow, Block, Bullet, Counts, Fact, Mark, TextAction, TileGrid, tokenKey } from "./parts";
 import { ReportErrorSheet } from "./ReportErrorSheet";
-
-/** "--tier-one" -> "tierOne" (the synced token names). */
-const tokenKey = (token: string) =>
-  token
-    .replace(/^--/, "")
-    .replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
+import { ShareSheet } from "./ShareSheet";
 
 /**
  * A store's report as cards (drawing "3 · the report: the page itself"): the state of the evidence
- * and why, the timeline, the reviewed reports (each public one opens its thread), identity and
- * answers, photos, orders and ratings, never mixed into one score. Facts only.
+ * and why, the timeline, the reviewed reports (each public one opens its thread) and their counts by
+ * type, status and outcome, identity, the store's answers, photos, orders and ratings — never mixed
+ * into one score. Facts only. Its actions ("Déposer une réclamation", "Ajouter une preuve d'achat")
+ * sit in the screen's footer.
  */
 export function StoreReport({ result, input }: { result: StoreLookup; input: string }) {
   const t = useTranslations("verify.report");
   const tiers = useTranslations("tiers");
+  const statuses = useTranslations("verify.statuses");
+  const lookups = useLookupWords();
   const format = useFormatter();
   const theme = useTheme();
-  const toast = useToast();
-  const typeWord = useClaimTypeWord();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
   const [followed, setFollowed] = useState(false);
@@ -56,6 +58,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
   const tier = asTier(result.claims_by_buyers.tier);
   const { reviewed, under, answered, settled } = reportCounts(result);
   const name = storeName(result);
+  const initials = initialsOf(name);
   const month = (iso: string) => format.dateTime(new Date(iso), { month: "long", year: "numeric" });
 
   const brief = (line: BriefLine): string => {
@@ -70,25 +73,25 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
     }
   };
 
-  const share = async () => {
-    setSharing(true);
-    const code = await shareStore(input).catch(() => null);
-    const link = shareLinkOf(code?.url, input, webOrigin());
-    const line = `${name} · ${tiers(`${tier}.label`)}`;
-    try {
-      await Share.share(
-        Platform.OS === "ios"
-          ? { message: line, url: link, title: name }
-          : { message: `${line}\n${link}`, title: name },
-      );
-    } catch {
-      // no share sheet (the browser preview): the link goes to the clipboard, as on the website
-      await Clipboard.setStringAsync(link).catch(() => undefined);
-      toast.show(t("copied"), "success");
-    } finally {
-      setSharing(false);
-    }
-  };
+  const facts = shareFacts(result)
+    .map((f) => t(`shareFacts.${f.key}`, f.values))
+    .join(" · ");
+
+  const statusName = (code: string) => (isClaimStatus(code) ? statuses(code) : humanize(code));
+  const counts = countChips(result.claims_by_buyers).map((c) => ({
+    key: c.key,
+    text: t("countLine", {
+      n: c.n,
+      label:
+        c.group === "type"
+          ? c.code === "unclassified"
+            ? t("untyped")
+            : (lookups.type(c.code) ?? c.code)
+          : c.group === "status"
+            ? statusName(c.code)
+            : (lookups.outcome(c.code) ?? humanize(c.code)),
+    }),
+  }));
 
   const follow = async () => {
     if (!store?.profile_id) return;
@@ -102,7 +105,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
       {/* header */}
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <Mark text={initialsOf(name)} />
+          <Mark text={initials} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text face="display" weight={700} size={22} accessibilityRole="header">
               {name}
@@ -140,8 +143,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
             variant="outline"
             icon="share"
             label={t("share")}
-            loading={sharing}
-            onPress={() => void share()}
+            onPress={() => setSharing(true)}
           />
           {isSignedIn ? (
             <Button
@@ -290,7 +292,7 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
                 >
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text weight={700} size={14}>
-                      {r.type ? (typeWord(r.type) ?? r.type) : t("untyped")}
+                      {r.type ? (lookups.type(r.type) ?? r.type) : t("untyped")}
                     </Text>
                     <Text size={12.5} tone="muted">
                       {`${t(`rowState.${r.state}`)} · ${format.dateTime(monthDate(r.month), {
@@ -316,42 +318,64 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
             {t("noReports")}
           </Text>
         ) : null}
+        <Counts items={counts} label={t("countsAria")} testID="report-counts" />
         <Text size={12.5} tone="muted" lineHeight={19}>
           {t("reportsNote")}
         </Text>
       </Block>
 
-      {/* d · identity + answers */}
+      {/* d · identity, then the store's answers */}
       {store ? (
-        <Block k={t("identityK")} sub="Esm el boutique tbaddel ?">
-          <View>
-            <Fact k={t("identity.handle")} v={store.current_handle ?? result.display} mono />
-            <Fact
-              k={t("identity.previous")}
-              v={
-                store.previous_handles.length > 0
-                  ? store.previous_handles.map((h) => `@${h}`).join(", ")
-                  : t("identity.none")
-              }
-            />
-            <Fact
-              k={t("identity.phone")}
-              v={store.business_phone ? t("identity.phoneConfirmed") : "—"}
-            />
-            <Fact
-              k={t("identity.owner")}
-              v={
-                store.owner_verified
-                  ? t("identity.ownerSince", {
-                      since: store.verified_since ? month(store.verified_since) : "—",
-                    })
-                  : t("identity.ownerNot")
-              }
-            />
-            <Fact k={t("identity.answered")} v={reviewed > 0 ? `${answered}/${reviewed}` : "—"} />
-            <Fact k={t("identity.settled")} v={String(settled)} />
-          </View>
-        </Block>
+        <>
+          <Block k={t("identityK")} sub="Esm el boutique tbaddel ?">
+            <View>
+              <Fact k={t("identity.handle")} v={store.current_handle ?? result.display} mono />
+              <Fact
+                k={t("identity.previous")}
+                v={
+                  store.previous_handles.length > 0
+                    ? store.previous_handles.map((h) => `@${h}`).join(", ")
+                    : t("identity.none")
+                }
+              />
+              <Fact
+                k={t("identity.phone")}
+                v={store.business_phone ? t("identity.phoneConfirmed") : "—"}
+              />
+              <Fact
+                k={t("identity.owner")}
+                v={
+                  store.owner_verified
+                    ? t("identity.ownerSince", {
+                        since: store.verified_since ? month(store.verified_since) : "—",
+                      })
+                    : t("identity.ownerNot")
+                }
+              />
+            </View>
+          </Block>
+          <Block k={t("answersK")} sub="Jewbet wala la ?" testID="report-answers">
+            <View style={{ gap: 10 }}>
+              <BarRow
+                k={t("identity.answered")}
+                v={reviewed > 0 ? `${answered}/${reviewed}` : "—"}
+                part={answered}
+                whole={reviewed}
+                color={answered > 0 ? "green" : "faint"}
+              />
+              <BarRow
+                k={t("identity.settled")}
+                v={reviewed > 0 ? String(settled) : "—"}
+                part={settled}
+                whole={reviewed}
+                color="green"
+              />
+            </View>
+            <Text size={12} tone="faint" lineHeight={18}>
+              {t("answersNote")}
+            </Text>
+          </Block>
+        </>
       ) : null}
 
       {/* e · photos */}
@@ -359,56 +383,125 @@ export function StoreReport({ result, input }: { result: StoreLookup; input: str
 
       {/* f · orders and ratings */}
       {result.commerce ? (
-        <Block k={t("ordersK")} sub="Chkoun chra w wsel ?">
-          <TileGrid
-            columns={3}
-            tiles={[
-              { v: String(result.commerce.orders_delivered_confirmed), l: t("orders.confirmed") },
-              { v: String(result.commerce.distinct_buyers), l: t("orders.buyers") },
-              { v: String(result.commerce.ratings.count), l: t("orders.ratings") },
-            ]}
-          />
-          <Text size={12.5} tone="muted" lineHeight={19}>
-            {t("ordersNote")}
-          </Text>
-        </Block>
+        <Commerce commerce={result.commerce} profileId={store?.profile_id} />
       ) : null}
 
       <Text size={13} tone="muted">
         {t("footer")}
       </Text>
 
+      <ShareSheet
+        open={sharing}
+        onClose={() => setSharing(false)}
+        input={input}
+        initials={initials}
+        name={name}
+        level={tiers(`${tier}.label`)}
+        facts={facts}
+      />
       {ticket ? <ReportErrorSheet open onClose={() => setTicket(false)} link={input} /> : null}
     </View>
   );
 }
 
-/** The word of a claim type: the database's for the reader's language, else the app's own. */
-function useClaimTypeWord(): (code: string) => string | null {
-  const { data } = useReference();
-  const locale = useLocale();
-  const types = useTranslations("claimTypes");
-  return (code) => {
-    const names = (
-      data?.names as
-        | Record<string, Record<string, Record<string, string | null> | undefined> | undefined>
-        | undefined
-    )?.claim_types?.[code];
-    const word = names?.[locale];
-    if (word && word.trim()) return word;
-    return types.has(code) ? types(code) : null;
-  };
+/** Orders and ratings (drawing block f): confirmed orders, buyers, ratings by criterion, "Voir les avis". */
+function Commerce({
+  commerce,
+  profileId,
+}: {
+  commerce: NonNullable<StoreLookup["commerce"]>;
+  profileId: string | null | undefined;
+}) {
+  const t = useTranslations("verify.report");
+  const criteria = useTranslations("verify.criteria");
+  const format = useFormatter();
+  const [slug, setSlug] = useState<string | null>(null);
+  const rated = ratedCriteria(commerce.ratings.averages);
+
+  // Its page shows the reviews: only a store with a page (verified, open) has a short name.
+  useEffect(() => {
+    if (!profileId || commerce.ratings.count === 0) return;
+    const c = new AbortController();
+    storeByProfile(profileId, c.signal).then(
+      (out) => {
+        if (!c.signal.aborted) setSlug(out.slug);
+      },
+      () => undefined,
+    );
+    return () => c.abort();
+  }, [profileId, commerce.ratings.count]);
+
+  return (
+    <Block
+      k={t("ordersK")}
+      sub="Chkoun chra w wsel ?"
+      testID="report-orders"
+      end={
+        slug ? (
+          <TextAction
+            testID="see-reviews"
+            label={`${t("seeReviews")} ›`}
+            onPress={() => router.push(storeHref(slug) as Href)}
+          />
+        ) : null
+      }
+    >
+      <TileGrid
+        columns={3}
+        tiles={[
+          { v: String(commerce.orders_delivered_confirmed), l: t("orders.confirmed") },
+          { v: String(commerce.distinct_buyers), l: t("orders.buyers") },
+          { v: String(commerce.ratings.count), l: t("orders.ratings") },
+        ]}
+      />
+      {rated.length > 0 ? (
+        <View style={{ gap: 8 }} testID="report-criteria">
+          {rated.map((c) => (
+            <BarRow
+              key={c.code}
+              k={criteria(c.code)}
+              v={format.number(c.value, { maximumFractionDigits: 1 })}
+              part={c.value}
+              whole={5}
+              color="text"
+            />
+          ))}
+        </View>
+      ) : null}
+      <Text size={12.5} tone="muted" lineHeight={19}>
+        {t("ordersNote")}
+      </Text>
+    </Block>
+  );
 }
 
-/** Photos: indexed, also elsewhere, originals; each example opens side by side in a sheet. */
+/** Photos: the summary line, indexed / also elsewhere / originals; each example opens side by side. */
 function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
   const t = useTranslations("verify.report.photos");
   const theme = useTheme();
   const [open, setOpen] = useState<number | null>(null);
   const example = open !== null ? photos.examples[open] : null;
   const origin = apiOrigin();
+  const summary = photoSummary(photos);
   return (
-    <Block k={t("k")} sub="Taswira mte3hom wala mta3 ghirhom ?">
+    <Block
+      k={t("k")}
+      sub="Taswira mte3hom wala mta3 ghirhom ?"
+      testID="report-photos"
+      end={
+        <Text size={11.5} tone="faint">
+          {t(`note.${summary.note}`)}
+        </Text>
+      }
+    >
+      <View style={{ gap: 2 }} testID="photos-line">
+        <Text size={15} weight={700}>
+          {t(`line.${summary.line}`, summary.values)}
+        </Text>
+        <Text size={12.5} tone="muted" lineHeight={18}>
+          {t(`sub.${summary.sub}`)}
+        </Text>
+      </View>
       <TileGrid
         columns={3}
         tiles={[
@@ -474,6 +567,9 @@ function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
             </View>
             <Text size={12.5} tone="muted">
               {t.has(`match.${example.match}`) ? t(`match.${example.match}`) : ""}
+            </Text>
+            <Text size={12} tone="faint" lineHeight={18} testID="photos-not-copy">
+              {t("notCopy")}
             </Text>
           </>
         ) : null}

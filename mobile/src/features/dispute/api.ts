@@ -1,7 +1,8 @@
 /**
  * The dispute's calls on the phone: the website's calls are shared whole (`web/api.ts`); this adds
- * the one step only the phone has, files picked on the phone (camera or gallery) turned into the
- * upload sources the shared `postEntry` sends (`uploadEvidence` for each, then the entry).
+ * the one step only the phone has, files picked on the phone (camera, gallery or a screenshot
+ * pasted from the clipboard) turned into the upload sources the shared `postEntry` sends
+ * (`uploadEvidence` for each, then the entry).
  */
 import { toUploadSource, type PickedAsset } from "@/lib/api";
 
@@ -11,11 +12,13 @@ export {
   answerSettlement,
   appealOutcome,
   draftReply,
+  getStoreLevel,
   isFollowing,
   previewPublicText,
   proposeSettlement,
   publicProofUrl,
   setFollowing,
+  translateText,
   type EntryType,
 } from "./web/api";
 

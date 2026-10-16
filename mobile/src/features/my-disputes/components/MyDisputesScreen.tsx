@@ -12,28 +12,48 @@ import {
   Skeleton,
   useToast,
 } from "@/components/ui";
-import { useMe } from "@/lib/api";
+import { useMe, useReference } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-import { buildItems, tabCounts, unfoldedId, type Filter, type ListItem, type Tab } from "../data";
-import { useMyDisputes, useTypeWord } from "../hooks";
-import type { FollowedDispute } from "../web/api";
+import {
+  buildItems,
+  followedKey,
+  isUnread,
+  minPhotosOf,
+  nextFilter,
+  tabCounts,
+  unfoldedId,
+  type Filter,
+  type ListItem,
+  type Tab,
+} from "../data";
+import { useMyDisputes } from "../hooks";
+import { markFollowedSeen, markSeen, type FollowedDispute } from "../web/api";
 
 import { ClaimCard, useFoldMotion } from "./ClaimCard";
 import { MovedBanner, TabSwitch, Tiles } from "./Header";
-import { DraftCard, EmptyBox, FollowedCard, GroupHead, ListSkeleton } from "./OtherRows";
+import {
+  DraftCard,
+  EmptyCard,
+  FollowedCard,
+  GroupHead,
+  ListSkeleton,
+  MoreButton,
+} from "./OtherRows";
 
 const followedTitle = (d: FollowedDispute) => segmentsText(toSegments(d.title));
 
 /**
  * "Mes litiges" on the phone (the website's MyDisputesScreen, drawing disputes-desktop): the four
- * numbers, what moved since the last visit, the tabs with their counts and the search, then my
- * disputes grouped (À vous, En cours, Terminés) and my drafts, or "Suivis". One list with pull to
- * refresh; a row unfolds in place; "Déposer une réclamation" stays at the bottom.
- * A private claim stays private here too: only its parties see it.
+ * numbers (each one filters the list), what moved since the last visit, the tabs with their counts
+ * and the search (a store's name, a title, a case number), then my disputes grouped (À vous, En
+ * cours, Terminés) and my drafts with what they still miss, or "Suivis". One list with pull to
+ * refresh; a row unfolds in place with what comes next, and opening it marks it as seen;
+ * "Déposer une réclamation" stays at the bottom. A private claim stays private here too: only its
+ * parties see it.
  */
 export function MyDisputesScreen() {
   const t = useTranslations("myDisputes");
@@ -73,10 +93,10 @@ export function MyDisputesScreen() {
       </Screen>
     );
   }
-  return <Loaded />;
+  return <Loaded store={me.verified_store ?? false} />;
 }
 
-function Loaded() {
+function Loaded({ store }: { store: boolean }) {
   const t = useTranslations("myDisputes");
   const tApp = useTranslations("app.myDisputes");
   const tBack = useTranslations("dispute.screen");
@@ -84,7 +104,9 @@ function Loaded() {
   const theme = useTheme();
   const toast = useToast();
   const fold = useFoldMotion();
-  const typeWord = useTypeWord();
+  const reference = useReference();
+  const minPhotos = minPhotosOf(reference.data?.limits);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [tab, setTab] = useState<Tab>("all");
   const [filter, setFilter] = useState<Filter>("all");
@@ -92,31 +114,44 @@ function Loaded() {
   const [doneOpen, setDoneOpen] = useState(false);
   // the row the reader unfolded; null = not chosen yet (the first one that waits for me), "none" = all folded
   const [choice, setChoice] = useState<string | null>(null);
+  // drafts and followed disputes unfold on their own (their key)
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const data = useMyDisputes(tab === "followed");
-  const { rows, counts, drafts, followed, details, seenAll, now } = data;
+  const { rows, counts, drafts, followed, details, seenAll, seen, now } = data;
 
   const items = useMemo(
     () =>
-      buildItems({ rows, drafts: drafts ?? [], followed, tab, q, filter, doneOpen, followedTitle }),
-    [rows, drafts, followed, tab, q, filter, doneOpen],
+      buildItems({
+        rows,
+        drafts: drafts ?? [],
+        followed,
+        followedMore: data.followedNext !== null,
+        counts,
+        tab,
+        q,
+        filter,
+        doneOpen,
+        store,
+        followedTitle,
+      }),
+    [rows, drafts, followed, data.followedNext, counts, tab, q, filter, doneOpen, store],
   );
   const unfolded = unfoldedId(choice, items);
-  const moved = seenAll ? 0 : (counts?.moved_since_visit ?? 0);
 
   const pickTab = useCallback((next: Tab) => {
     setTab(next);
     setChoice(null);
+    setOpenKey(null);
   }, []);
-  const pickFilter = useCallback(
-    (next: Filter) => {
-      fold();
-      setFilter(next);
-      setChoice(null);
-      if (next !== "all") setTab((prev) => (prev === "followed" ? "all" : prev));
-    },
-    [fold],
-  );
+  const pickTile = (picked: Exclude<Filter, "all">) => {
+    fold();
+    const next = nextFilter(filter, picked);
+    setFilter(next);
+    setChoice(null);
+    // the numbers are about my own disputes (and the drafts belong to no tab)
+    if (next !== "all" && (tab === "followed" || next === "drafts")) setTab("all");
+  };
   const search = useCallback((next: string) => {
     setQ(next);
     setChoice(null);
@@ -138,47 +173,71 @@ function Loaded() {
           />
         );
       case "claim": {
-        const id = item.row.claim.id;
+        const claim = item.row.claim;
+        const id = claim.id;
         return (
           <ClaimCard
             row={item.row}
             open={unfolded === id}
+            unread={isUnread(claim.moved, id, seen, seenAll)}
             onToggle={() => {
               fold();
-              setChoice(unfolded === id ? "none" : id);
+              const opening = unfolded !== id;
+              setChoice(opening ? id : "none");
+              if (opening) data.markOpened(id, claim.moved, () => markSeen(id));
             }}
             detail={details[id]}
             loadDetail={data.loadDetail}
+            onAnswer={data.answer}
             now={now}
-            seenAll={seenAll}
-            typeWord={typeWord}
           />
         );
       }
-      case "draft":
+      case "draft": {
+        const key = `d-${item.draft.id}`;
         return (
           <DraftCard
             draft={item.draft}
+            open={openKey === key}
+            onToggle={() => {
+              fold();
+              setOpenKey((k) => (k === key ? null : key));
+            }}
+            minPhotos={minPhotos}
+            today={today}
             onDelete={() => {
               fold();
               data.removeDraft(item.draft.id);
             }}
           />
         );
-      case "followed":
+      }
+      case "followed": {
+        const d = item.dispute;
+        const key = followedKey(d.case_number);
         return (
           <FollowedCard
-            dispute={item.dispute}
-            seenAll={seenAll}
+            dispute={d}
+            open={openKey === key}
+            unread={isUnread(d.moved, key, seen, seenAll)}
+            onToggle={() => {
+              fold();
+              const opening = openKey !== key;
+              setOpenKey(opening ? key : null);
+              if (opening) data.markOpened(key, d.moved, () => markFollowedSeen(d.case_number));
+            }}
             onUnfollow={async () => {
               fold();
-              const ok = await data.unfollow(item.dispute.case_number);
+              const ok = await data.unfollow(d.case_number);
               if (!ok) toast.show(tApp("unfollowFailed"), "error");
             }}
           />
         );
+      }
+      case "more":
+        return <MoreButton loading={data.loadingMore} onPress={data.moreFollowed} />;
       case "empty":
-        return <EmptyBox reason={item.reason} />;
+        return <EmptyCard which={item.which} query={q} />;
       case "loading":
         return <ListSkeleton />;
     }
@@ -213,7 +272,7 @@ function Loaded() {
         data={items}
         keyExtractor={(i) => i.key}
         renderItem={renderItem}
-        extraData={[unfolded, details, seenAll, now]}
+        extraData={[unfolded, openKey, details, seen, seenAll, now, data.loadingMore, minPhotos]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 28 }}
@@ -228,9 +287,14 @@ function Loaded() {
         }
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
-            <Tiles counts={counts} drafts={drafts} filter={filter} onPick={pickFilter} />
-            {moved > 0 ? <MovedBanner n={moved} onSeeAll={data.seeAll} /> : null}
-            <TabSwitch tab={tab} counts={tabCounts(rows, counts)} onChange={pickTab} />
+            <Tiles counts={counts} drafts={drafts} filter={filter} onPick={pickTile} />
+            {data.moved > 0 ? <MovedBanner n={data.moved} onSeeAll={data.seeAll} /> : null}
+            <TabSwitch
+              tab={tab}
+              counts={tabCounts(rows, counts, followed)}
+              store={store}
+              onChange={pickTab}
+            />
             <SearchField
               testID="my-search"
               value={q}

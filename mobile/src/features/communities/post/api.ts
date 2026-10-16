@@ -160,3 +160,111 @@ export const uploadPicture = uploadMedia;
 export function maskPicture(id: string): Promise<Media> {
   return unwrap(api.POST("/api/v1/media/{media_id}/mask", { params: { path: { media_id: id } } }));
 }
+
+// ---------- the author's own post and replies (COM-6) ----------
+
+/** The author edits the title, the text or (a store post) the price; `price: null` clears it. */
+export function editPost(
+  id: string,
+  body: { title?: string; body?: string; price?: string | null },
+): Promise<Post> {
+  return unwrap(api.PATCH("/api/v1/posts/{post_id}", { params: { path: { post_id: id } }, body }));
+}
+
+/** The author deletes her post (kept as removed, history over overwrite). */
+export async function deletePost(id: string): Promise<void> {
+  await unwrap(api.DELETE("/api/v1/posts/{post_id}", { params: { path: { post_id: id } } }));
+}
+
+export function editComment(id: string, body: string): Promise<Comment> {
+  return unwrap(
+    api.PATCH("/api/v1/comments/{comment_id}", {
+      params: { path: { comment_id: id } },
+      body: { body },
+    }),
+  );
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  await unwrap(
+    api.DELETE("/api/v1/comments/{comment_id}", { params: { path: { comment_id: id } } }),
+  );
+}
+
+/** The animateur takes her own hide of a reply back, while no moderator has decided. */
+export async function undoHideComment(id: string): Promise<void> {
+  await unwrap(
+    api.DELETE("/api/v1/comments/{comment_id}/animateur-hide", {
+      params: { path: { comment_id: id } },
+    }),
+  );
+}
+
+/** The animateur takes her own hide of a post back, while no moderator has decided. */
+export async function undoHidePost(id: string): Promise<void> {
+  await unwrap(
+    api.DELETE("/api/v1/posts/{post_id}/animateur-hide", { params: { path: { post_id: id } } }),
+  );
+}
+
+// ---------- what every composer of the communities needs ----------
+
+export type TextCheck = Schemas["TextCheckOut"];
+export type PostingLimits = Schemas["PostingLimitsOut"];
+export type CommunityReference = Schemas["CommunityReferenceOut"];
+export type Mention = Schemas["MentionOut"];
+export type MemberMention = Schemas["MemberMentionOut"];
+export type Author = Schemas["AuthorOut"];
+
+/** The live rule check while typing (same rules as publishing; always 200, verdict in `allowed`). */
+export function checkText(text: string, signal?: AbortSignal): Promise<TextCheck> {
+  return unwrap(api.POST("/api/v1/content-check", { body: { text }, signal }));
+}
+
+/** Can I post / reply now, what is left today, until when a posting pause lasts. */
+export function getPostingLimits(signal?: AbortSignal): Promise<PostingLimits> {
+  return unwrap(api.GET("/api/v1/me/posting-limits", { signal }));
+}
+
+let reference: Promise<CommunityReference | null> | null = null;
+
+/**
+ * Post kinds, report reasons and limits (lookup tables and settings, never hard-coded). Read once
+ * per page load; null when the communities module is off (404) or the call failed.
+ */
+export function getCommunityReference(): Promise<CommunityReference | null> {
+  reference ??= unwrap(api.GET("/api/v1/community/reference")).catch(() => {
+    reference = null;
+    return null;
+  });
+  return reference;
+}
+
+/** The short name of a store's page, or null (not verified, not open, no page). */
+export async function storeSlugOf(profileId: string): Promise<string | null> {
+  try {
+    const out = await unwrap(
+      api.GET("/api/v1/public/stores/by-profile/{profile_id}", {
+        params: { path: { profile_id: profileId } },
+      }),
+    );
+    return out.slug;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * "Déposez une réclamation avec ce texte": the words become a private claim draft on her account
+ * (stored encrypted, never in a URL); the claim window opens it with `?draft=`.
+ */
+export async function claimDraftFrom(title: string, text: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await unwrap(
+    api.PUT("/api/v1/me/claim-drafts/{draft_id}", {
+      params: { path: { draft_id: id } },
+      body: { data: { about: "store", title, text }, evidence_ids: [] },
+    }),
+  );
+  return id;
+}

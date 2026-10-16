@@ -349,8 +349,8 @@ export function storePathOf(pageUrl: string | null | undefined): string | null {
 }
 
 /**
- * "Publier un premier post": the Communautés tab, where a verified store posts (as the store page's
- * "Publier depuis votre page"). The website's `OPEN_LINKS.firstPost` points to /dashboard/posts, a
- * page neither the app nor the website has, so the phone does not use it.
+ * "Publier ma première annonce": the communities feed, writing as the store (the website's
+ * `OPEN_LINKS.firstPost` is `/home?feed=community&compose=store`). On the phone that feed is the
+ * Communautés tab, so the same ask is `/communities?compose=store` (the tab opens its composer).
  */
-export const FIRST_POST_HREF = ROUTES.communities;
+export const FIRST_POST_HREF = `${ROUTES.communities}?compose=store`;

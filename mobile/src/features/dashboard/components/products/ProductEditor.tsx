@@ -12,20 +12,22 @@ import {
   createProduct,
   getProduct,
   getStoreReference,
+  limitOf,
   patchProduct,
   pause,
   publish,
   putVariants,
-  removePhoto,
   type Product,
   type ProductPatch,
   type Reference,
 } from "../../catalogue/api";
 import { MISSING, STATUSES, type ProductStatus } from "../../catalogue/data";
 import { axesFor, stepDone, STEPS, type Cell, type Step } from "../../catalogue/rules";
+import { completeLines, isUsed, type Line } from "../../catalogue/tools";
 import { useErrorText } from "../../hooks";
-import { formOf, releaseCheck, unique } from "../../logic";
+import { formOf, givenFields, releaseCheck, unique } from "../../logic";
 import { Bar } from "../parts";
+import { HistoryPanel } from "./EditorExtras";
 import {
   BaseStep,
   BuyerPreview,
@@ -48,23 +50,29 @@ const SAVE_DELAY = 800;
 /**
  * The product window on the phone (drawing dashboard-desktop, view product; the website's
  * ProductEditor), as a whole screen: the sheet's state and completeness with what is missing, the
- * eight steps in a strip, the step, "what the buyer will see" behind the eye. Everything saves
- * itself as a draft (PATCH 0.8 s after the last change, the stock grid with one PUT); nothing is
- * visible until "Publier". A sensitive category waits for a moderator. Photos come from the camera
- * or the gallery.
+ * eight steps in a strip, the step, "what the buyer will see" behind the eye, "Historique" behind
+ * the clock (it replaces the step while open). Everything saves itself as a draft (PATCH 0.8 s
+ * after the last change, the stock grid with one PUT); nothing is visible until "Publier". A
+ * sensitive category waits for a moderator. Photos come from the camera or the gallery. A new
+ * product can start from words (`prefill`: "Créer ce produit" of the Marché tab), saved at once as
+ * a draft.
  */
 export function ProductEditor({
   id,
   reference,
   onClose,
   onCreated,
+  prefill,
 }: {
   id: string;
   reference: Reference;
   onClose: () => void;
   onCreated: (id: string) => void;
+  /** A new product's first words ("Créer ce produit" of the Marché tab): saved as a draft. */
+  prefill?: { name?: string; hashtags?: string[] };
 }) {
   const t = useTranslations("catalogue.editor");
+  const tx = useTranslations("catalogue.editor.extras");
   const tApp = useTranslations("app.dashboard");
   const locale = useLocale();
   const theme = useTheme();
@@ -73,10 +81,18 @@ export function ProductEditor({
     (n: Names | undefined, code: string) => (n ? (n[locale as keyof Names] ?? n.fr) : code),
     [locale],
   );
+  const [given] = useState<ProductPatch>(() => givenFields(id, prefill));
 
   const [product, setProduct] = useState<Product | null>(null);
-  const [step, setStep] = useState<Step>("photos");
-  const [form, setForm] = useState<ProductPatch>({ category_code: reference.categories[0]?.code });
+  const [step, setStep] = useState<Step>(Object.keys(given).length ? "base" : "photos");
+  const [history, setHistory] = useState(false);
+  // the store's own lines as typed (only complete ones are sent), the assistant's draft shown
+  const [extras, setExtras] = useState<Line[]>([]);
+  const [aiDraft, setAiDraft] = useState(false);
+  const [form, setForm] = useState<ProductPatch>(() => ({
+    category_code: reference.categories[0]?.code,
+    ...given,
+  }));
   const [cells, setCells] = useState<Cell[]>([]);
   const [rows, setRows] = useState<string[]>([]);
   const [cols, setCols] = useState<string[]>([]);
@@ -89,7 +105,10 @@ export function ProductEditor({
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
-  const dirty = useRef<Set<keyof ProductPatch>>(new Set());
+  // a prefilled new product is sent at once (the draft is made with its words)
+  const dirty = useRef<Set<keyof ProductPatch>>(
+    new Set(Object.keys(given) as (keyof ProductPatch)[]),
+  );
   const gridDirty = useRef(false);
   const creating = useRef<Promise<string> | null>(null);
   // The draft this window made itself: the address then names it, but it is not loaded again
@@ -121,6 +140,7 @@ export function ProductEditor({
           setRows(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[0]])));
           setCols(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[1]])));
           setMissing(p.missing);
+          setExtras(p.extra_lines.map((l) => ({ label: l.label, value: l.value })));
         },
         (e: unknown) => {
           if (!c.signal.aborted) fail(e);
@@ -190,7 +210,10 @@ export function ProductEditor({
   const saveGrid = useCallback(async () => {
     if (!gridDirty.current) return;
     gridDirty.current = false;
+    // the free option first: its values are the grid's (the server drops cells that do not fit)
+    if (dirty.current.has("free_option")) await saveFields();
     const {
+      form: now,
       cells: next,
       axes: gridAxes,
       savedAxes: saved,
@@ -203,7 +226,7 @@ export function ProductEditor({
         await patchProduct(pid, { option_axes: gridAxes });
       const out = await putVariants(
         pid,
-        (gridAxes.length ? next : next.slice(-1)).map((c) => ({
+        (gridAxes.length || now.free_option ? next : next.slice(-1)).map((c) => ({
           options: c.options,
           stock: c.stock,
         })),
@@ -213,7 +236,7 @@ export function ProductEditor({
     } catch (e) {
       oops(e);
     }
-  }, []);
+  }, [saveFields]);
 
   // Autosave: the fields 0.8 s after the last change, the grid 0.7 s after.
   useEffect(() => {
@@ -315,7 +338,7 @@ export function ProductEditor({
     name: form.name ?? "",
     typeCode: form.type_code ?? null,
     axes,
-    cells: axes.length ? cells : cells.slice(-1),
+    cells: axes.length || form.free_option ? cells : cells.slice(-1),
     price: String(form.price ?? ""),
     description: form.description ?? "",
     hashtags: form.hashtags ?? [],
@@ -327,6 +350,33 @@ export function ProductEditor({
   const ctx: StepCtx = { reference, form, change, name, category };
   const completeness = product?.completeness ?? 0;
   const publishLabel = when === "draft" ? t("keepDraft") : t("publish");
+  // the history replaces the step in the middle while it is open
+  const showHistory = history && !!productId && !preview;
+  const productKey = product?.id ?? "new";
+
+  /** The store's own lines: kept as typed, the complete ones sent with the autosave. */
+  const editExtras = (next: Line[]) => {
+    const before = JSON.stringify(completeLines(extras));
+    setExtras(next);
+    const now = completeLines(next);
+    if (JSON.stringify(now) !== before) change({ extra_lines: now });
+  };
+  /** What the assistant writes from (never the buyer's data: the sheet the store filled). */
+  const typeName = reference.types.find((ty) => ty.code === form.type_code)?.name;
+  const facts = (form.facts ?? []) as { label: string; value: string }[];
+  const draftNotes = [
+    name(category?.name, form.category_code ?? ""),
+    typeName ? name(typeName, "") : "",
+    name(reference.conditions.find((c) => c.code === (form.condition_code ?? "new"))?.name, ""),
+    ...facts.filter((f) => f.value.trim()).map((f) => `${f.label}: ${f.value}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const axisRef = (code: string) => reference.option_axes.find((a) => a.code === code);
+  const sizeNames =
+    formKind === "fashion" && axes[1]
+      ? cols.map((c) => name(axisRef(axes[1]!)?.values.find((v) => v.code === c)?.name, c))
+      : [];
 
   return (
     <Modal
@@ -366,11 +416,26 @@ export function ProductEditor({
                   {form.name || t("newTitle")}
                 </Text>
               </View>
+              {productId ? (
+                <HeadButton
+                  icon="clock"
+                  label={history ? tx("history.close") : tx("history.open")}
+                  on={showHistory}
+                  testID="editor-history"
+                  onPress={() => {
+                    setPreview(false);
+                    setHistory((h) => !h);
+                  }}
+                />
+              ) : null}
               <HeadButton
                 icon={preview ? "pencil" : "eye"}
                 label={t("previewK")}
                 on={preview}
-                onPress={() => setPreview((p) => !p)}
+                onPress={() => {
+                  setHistory(false);
+                  setPreview((p) => !p);
+                }}
               />
             </View>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
@@ -406,7 +471,7 @@ export function ProductEditor({
               accessibilityLabel={t("stepsAria")}
             >
               {STEPS.map((s, i) => {
-                const on = step === s;
+                const on = step === s && !showHistory && !preview;
                 const done = stepDone(s, editorState);
                 return (
                   <Pressable
@@ -415,6 +480,7 @@ export function ProductEditor({
                     aria-selected={on}
                     onPress={() => {
                       setPreview(false);
+                      setHistory(false);
                       setStep(s);
                     }}
                     hitSlop={{ top: 2, bottom: 2 }}
@@ -465,6 +531,13 @@ export function ProductEditor({
           >
             {preview ? (
               <BuyerPreview ctx={ctx} product={product} />
+            ) : showHistory && productId ? (
+              <>
+                <Text face="display" weight={700} size={19} accessibilityRole="header">
+                  {tx("history.open")}
+                </Text>
+                <HistoryPanel productId={productId} />
+              </>
             ) : (
               <>
                 <View style={{ gap: 3 }}>
@@ -482,26 +555,22 @@ export function ProductEditor({
                   <PhotosStep
                     product={product}
                     uploading={uploading}
+                    used={isUsed(form.condition_code)}
                     onPick={(camera) =>
                       void pickFiles({ camera, multiple: !camera }).then(addAssets)
                     }
-                    onRemove={async (mediaId) => {
-                      if (!productId) return;
-                      const out = await removePhoto(productId, mediaId).catch((e: unknown) => {
-                        fail(e);
-                        return null;
-                      });
-                      if (out) {
-                        setProduct(out);
-                        setMissing(out.missing);
-                      }
+                    onProduct={(out) => {
+                      setProduct(out);
+                      setMissing(out.missing);
                     }}
+                    onFail={fail}
                   />
                 ) : null}
                 {step === "base" ? <BaseStep ctx={ctx} /> : null}
                 {step === "variants" ? (
                   <VariantsStep
                     ctx={ctx}
+                    productKey={productKey}
                     axes={axes}
                     rows={rows}
                     cols={cols}
@@ -512,7 +581,33 @@ export function ProductEditor({
                   />
                 ) : null}
                 {step === "price" ? <PriceStep ctx={ctx} /> : null}
-                {step === "desc" ? <DescStep ctx={ctx} /> : null}
+                {step === "desc" ? (
+                  <DescStep
+                    ctx={ctx}
+                    extras={{
+                      productKey,
+                      lines: extras,
+                      onLines: editExtras,
+                      draftNotes,
+                      aiDraft,
+                      onDraft: (text) => {
+                        // shown, not sent: the store keeps it or changes it (then it saves)
+                        setForm((f) => ({
+                          ...f,
+                          description: text.slice(0, limitOf(reference, "description_max", 4000)),
+                        }));
+                        setAiDraft(true);
+                      },
+                      onKeepDraft: () => {
+                        setAiDraft(false);
+                        change({ description: form.description ?? "" });
+                      },
+                      onTyped: () => setAiDraft(false),
+                      fashion: formKind === "fashion",
+                      sizeNames,
+                    }}
+                  />
+                ) : null}
                 {step === "tags" ? <TagsStep ctx={ctx} /> : null}
                 {step === "delivery" ? (
                   <DeliveryStep ctx={ctx} governorates={governorates} />
@@ -552,31 +647,40 @@ export function ProductEditor({
             <Text size={12} tone="muted" align="center" accessibilityLiveRegion="polite">
               {saving ? t("saving") : t("autosave")}
             </Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            {showHistory ? (
               <Button
-                label={t("prev")}
+                label={tx("history.close")}
                 variant="secondary"
-                disabled={si === 0}
-                onPress={() => setStep(STEPS[si - 1]!)}
+                block
+                onPress={() => setHistory(false)}
               />
-              {step === "publish" || preview ? (
+            ) : (
+              <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button
-                  label={publishLabel}
-                  style={{ flex: 1 }}
-                  loading={busy}
-                  disabled={busy}
-                  testID="editor-publish"
-                  onPress={() => void doPublish()}
+                  label={t("prev")}
+                  variant="secondary"
+                  disabled={si === 0}
+                  onPress={() => setStep(STEPS[si - 1]!)}
                 />
-              ) : (
-                <Button
-                  label={t("next", { step: t(`steps.${STEPS[si + 1]!}.nav`) })}
-                  style={{ flex: 1 }}
-                  iconEnd="chevronRight"
-                  onPress={() => setStep(STEPS[si + 1]!)}
-                />
-              )}
-            </View>
+                {step === "publish" || preview ? (
+                  <Button
+                    label={publishLabel}
+                    style={{ flex: 1 }}
+                    loading={busy}
+                    disabled={busy}
+                    testID="editor-publish"
+                    onPress={() => void doPublish()}
+                  />
+                ) : (
+                  <Button
+                    label={t("next", { step: t(`steps.${STEPS[si + 1]!}.nav`) })}
+                    style={{ flex: 1 }}
+                    iconEnd="chevronRight"
+                    onPress={() => setStep(STEPS[si + 1]!)}
+                  />
+                )}
+              </View>
+            )}
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -589,11 +693,13 @@ function HeadButton({
   label,
   onPress,
   on = false,
+  testID,
 }: {
-  icon: "close" | "eye" | "pencil";
+  icon: "close" | "eye" | "pencil" | "clock";
   label: string;
   onPress: () => void;
   on?: boolean;
+  testID?: string;
 }) {
   const theme = useTheme();
   return (
@@ -603,6 +709,7 @@ function HeadButton({
       aria-selected={on}
       onPress={onPress}
       hitSlop={4}
+      testID={testID}
       style={({ pressed }) => ({
         width: 44,
         height: 44,

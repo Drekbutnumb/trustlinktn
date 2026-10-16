@@ -1,11 +1,11 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { Icon, ListRow, OutlineChip, Pill, Segmented, Sheet, Text, tick } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
-import { useTranslations } from "@/lib/i18n";
+import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import {
@@ -17,6 +17,8 @@ import {
   type FeedFilter,
 } from "../data";
 import { CLAIM_KINDS, FEED_TABS, PLATFORMS } from "../web/data";
+import { getNewestDraft } from "../web/feed-api";
+import { draftDay } from "../web/litiges-rules";
 import type { FeedCard, FeedTab, PlatformFilter } from "../web/types";
 import { Flat } from "./parts";
 
@@ -345,7 +347,10 @@ function ReadingGuide({
   );
 }
 
-/** "Réclamation": who the claim is about, each to the claim window (drawing `claimKinds`). */
+/**
+ * "Réclamation": who the claim is about, each to the claim window (drawing `claimKinds`), and her
+ * newest draft to take up again (drawing `claimHasDraft`, `GET /me/claim-drafts`).
+ */
 function ClaimSheet({
   open,
   onClose,
@@ -356,7 +361,26 @@ function ClaimSheet({
   store: boolean;
 }) {
   const t = useTranslations("home.claim");
+  const format = useFormatter();
+  const theme = useTheme();
+  const { isSignedIn } = useMe();
   const kinds = CLAIM_KINDS.filter((k) => !k.storeOnly || store);
+  // asked each time the sheet opens (a draft saved meanwhile shows); null: no draft
+  const [draft, setDraft] = useState<{
+    id: string;
+    savedAt: string;
+    when: ReturnType<typeof draftDay>;
+  } | null>(null);
+  useEffect(() => {
+    if (!open || !isSignedIn) return;
+    const controller = new AbortController();
+    getNewestDraft(controller.signal).then(
+      (d) => setDraft(d ? { ...d, when: draftDay(d.savedAt, new Date()) } : null),
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [open, isSignedIn]);
+  const shownDraft = isSignedIn ? draft : null;
   return (
     <Sheet
       open={open}
@@ -387,6 +411,42 @@ function ClaimSheet({
           />
         ))}
       </View>
+      {shownDraft ? (
+        <Pressable
+          testID="claim-draft"
+          accessibilityRole="link"
+          onPress={() => {
+            onClose();
+            router.push(`${ROUTES.newClaim}?draft=${encodeURIComponent(shownDraft.id)}` as Href);
+          }}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 48,
+            marginHorizontal: -16,
+            paddingHorizontal: 16,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.line2,
+            backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+          })}
+        >
+          <View
+            style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.amber }}
+          />
+          <Text size={13.5} weight={600} style={{ flex: 1 }}>
+            {shownDraft.when === "date"
+              ? t("draftOn", {
+                  date: format.dateTime(new Date(shownDraft.savedAt), {
+                    day: "numeric",
+                    month: "short",
+                  }),
+                })
+              : t("draft", { when: shownDraft.when })}
+          </Text>
+          <Icon name="chevronRight" size={15} tone="faint" />
+        </Pressable>
+      ) : null}
     </Sheet>
   );
 }

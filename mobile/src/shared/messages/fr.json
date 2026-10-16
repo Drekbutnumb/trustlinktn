@@ -444,7 +444,7 @@
       },
       "review": {
         "title": "Une personne examine",
-        "text": "Le modérateur confirme que la boutique ou le numéro apparaît dans les preuves. Voie rapide ≥ 90 % : « en examen final », toujours confirmé."
+        "text": "Le modérateur confirme que la boutique ou le numéro apparaît dans les preuves. Voie rapide ≥ {fastTrack} % : « en examen final », toujours confirmé."
       },
       "reply": {
         "title": "Droit de réponse",
@@ -528,12 +528,12 @@
         "text": "1 signalement indépendant, examiné par un modérateur"
       },
       "multiple_reports": {
-        "count": "≥ 2 indépendants",
-        "text": "≥ 2 signalements indépendants, sous le seuil"
+        "count": "≥ {minReporters} indépendants",
+        "text": "≥ {minReporters} signalements indépendants, sous le seuil"
       },
       "corroborated": {
-        "count": "≥ 2 · confirmés",
-        "text": "≥ 2 signalements indépendants, confirmés par un modérateur"
+        "count": "≥ {minReporters} · confirmés",
+        "text": "≥ {minReporters} signalements indépendants, confirmés par un modérateur"
       },
       "disputed": {
         "hint": "réponse avec preuves",
@@ -752,7 +752,60 @@
       "store_not_paused": "La boutique n'est pas en pause.",
       "public_questions_off": "Cette boutique reçoit les questions en privé.",
       "phone_account_deleted": "Ce numéro appartenait à un compte supprimé. Contactez un modérateur.",
-      "delivery_not_set": "Réglez d'abord la livraison dans « Ma boutique »."
+      "delivery_not_set": "Réglez d'abord la livraison dans « Ma boutique ».",
+      "phone_number_not_allowed": "Pas de numéro de téléphone ici : retirez-le pour publier.",
+      "accusation_not_allowed": "Pas d'étiquette sur une personne : décrivez les faits, ou déposez une réclamation avec vos preuves.",
+      "post_not_editable": "Cette publication est masquée en attendant un modérateur : elle ne peut pas être modifiée.",
+      "already_shared": "Ce litige est déjà partagé dans cette communauté : une seule discussion par litige.",
+      "not_a_party": "Seules les deux parties d'un litige peuvent le partager.",
+      "dispute_not_found": "Ce litige n'est pas public, ou n'existe pas.",
+      "case_number_required": "Choisissez le litige à partager.",
+      "store_product_post_limit": "Votre boutique a déjà partagé ses produits ici aujourd'hui.",
+      "not_a_category_community": "Une boutique partage ses produits dans les communautés de catégorie seulement.",
+      "not_your_store": "Cette boutique n'est pas à vous.",
+      "price_not_allowed": "Seule une publication de boutique peut avoir un prix.",
+      "too_many_media": "Trop de photos pour une publication.",
+      "too_many_files": "Un seul fichier par réponse.",
+      "media_flagged": "Une photo montre un numéro ou un visage : masquez-la avant de publier.",
+      "media_invalid": "Une photo n'est plus disponible : retirez-la et ajoutez-la de nouveau.",
+      "media_in_use": "Cette photo est déjà utilisée ailleurs.",
+      "media_not_allowed": "Un litige partagé n'a pas de photo à lui : ses preuves masquées sont dans sa carte.",
+      "file_not_allowed": "Ce fichier n'est pas accepté ici.",
+      "store_not_allowed": "Ceci se publie sous votre pseudo, pas au nom d'une boutique.",
+      "invalid_title": "Le titre doit faire entre 3 et 200 caractères.",
+      "body_too_long": "Le texte est trop long.",
+      "invalid_body": "Écrivez quelques mots.",
+      "thread_too_deep": "Cette conversation est trop longue : répondez plus haut.",
+      "community_archived": "Cette communauté est archivée.",
+      "post_not_found": "Cette publication n'existe plus.",
+      "comment_not_found": "Cette réponse n'existe plus.",
+      "not_hidden_by_you": "Ce masquage n'est plus le vôtre : un modérateur a décidé, ou un autre animateur l'a fait.",
+      "not_visible": "Ce contenu n'est plus visible.",
+      "own_content": "Vous ne pouvez pas faire cela sur votre propre contenu.",
+      "not_animateur": "Réservé aux animateurs de cette communauté.",
+      "account_suspended": "Votre compte est suspendu.",
+      "no_store": "Vous n'avez pas encore de boutique.",
+      "store_not_verified": "Votre boutique n'est pas encore vérifiée.",
+      "order_cancelled": "Cette commande a été annulée par la boutique.",
+      "not_the_buyer": "Cette commande a été notée pour un autre numéro.",
+      "order_not_confirmed": "Le reçu s'émet une fois la commande confirmée.",
+      "pickup_hold_not_over": "La commande reste à retirer jusqu'à la fin du délai de retrait.",
+      "no_receipt": "La boutique n'a pas encore émis de reçu.",
+      "invalid_transition": "Cette étape n'est plus possible : la commande a changé entre-temps.",
+      "already_registered": "Cette photo est déjà enregistrée comme la vôtre.",
+      "photo_already_registered": "Une autre boutique a déjà enregistré cette photo comme la sienne.",
+      "not_processed": "La photo n'est pas encore prête. Réessayez dans un instant.",
+      "photos_invalid": "L'ordre des photos n'a pas pu être enregistré.",
+      "size_guide_invalid": "Le guide des tailles : chaque colonne a un nom, chaque ligne une case par colonne.",
+      "extra_lines_invalid": "Chaque ligne a un nom et une valeur.",
+      "free_option_invalid": "L'option a un nom et au moins une valeur.",
+      "task_not_snoozable": "Cette tâche a une heure limite : elle reste dans la file.",
+      "task_not_found": "Cette tâche n'est plus dans la file.",
+      "holidays_invalid": "Des congés à partir d'aujourd'hui, le dernier jour après le premier, 60 jours au plus.",
+      "invalid_ready_reply": "Une réponse prête a un nom court et un texte.",
+      "ready_replies_full": "Vous avez déjà le nombre maximum de réponses prêtes.",
+      "own_store": "C'est votre propre boutique.",
+      "store_page_not_found": "Cette boutique est introuvable."
     }
   },
   "signup": {
@@ -1456,7 +1509,25 @@
       "ticketAnswered": "Un modérateur a répondu à votre ticket.",
       "ticketStatus": "Votre ticket a changé d'état.",
       "savedPriceDrop": "Un produit enregistré a baissé de prix.",
-      "savedSearchNew": "Une recherche enregistrée a de nouveaux résultats."
+      "savedSearchNew": "Une recherche enregistrée a de nouveaux résultats.",
+      "accountNewSignIn": "Nouvelle connexion à votre compte depuis un appareil que nous ne connaissions pas.",
+      "dataExportReady": "La copie de vos données est prête à télécharger.",
+      "animateurNamed": "Vous êtes maintenant animateur d'une communauté.",
+      "animateurRemoved": "Vous n'êtes plus animateur d'une communauté.",
+      "proposalDecided": "Une décision a été prise sur votre proposition de communauté.",
+      "closeCheaper": "Un produit proche d'un des vôtres coûte maintenant moins cher.",
+      "orderAnotherDay": "L'acheteur propose un autre jour de livraison pour une commande.",
+      "orderCancelledByStore": "La boutique a annulé une de vos commandes avant de l'envoyer.",
+      "orderExpectedChanged": "La boutique a fixé un nouveau jour de livraison prévu pour une commande.",
+      "orderRefused": "La boutique indique que le colis a été refusé à la livraison.",
+      "reviewPhotoHidden": "Un modérateur a masqué une photo de votre avis.",
+      "storeDailySummary": "Votre résumé du matin est prêt.",
+      "storeNewProduct": "Une boutique que vous suivez a mis un nouveau produit en ligne.",
+      "storeWeeklySummary": "Le résumé de votre semaine est prêt.",
+      "productLowStock": "Un de vos produits arrive bientôt au bout de son stock.",
+      "storeCashWaiting": "L'argent de colis livrés attend toujours le reversement du livreur.",
+      "storeVerificationEnding": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
+      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau."
     },
     "pages": {
       "home": "Accueil"
@@ -1773,6 +1844,23 @@
         "open": "Ouvrir",
         "none": "Aucun compte"
       }
+    },
+    "notificationsPage": {
+      "title": "Notifications",
+      "unread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
+      "allRead": "Tout est lu.",
+      "markAll": "Tout marquer comme lu",
+      "markAllError": "Les notifications n'ont pas pu être marquées comme lues. Réessayez.",
+      "choose": "Choisir ce que je reçois",
+      "loading": "Chargement des notifications",
+      "error": "Les notifications n'ont pas pu être chargées.",
+      "retry": "Réessayer",
+      "empty": "Aucune notification pour l'instant.",
+      "emptyText": "Les réponses à vos litiges, vos commandes et vos messages arriveront ici.",
+      "more": "Charger plus",
+      "moreError": "Les notifications plus anciennes n'ont pas pu être chargées.",
+      "end": "Vous avez tout vu.",
+      "unreadOne": "non lue"
     }
   },
   "setup": {
@@ -2465,6 +2553,23 @@
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "error": "Pas enregistré : vérifiez le champ en rouge."
+    },
+    "appeal": {
+      "go": "Faire appel",
+      "label": "Pourquoi ce refus ne correspond pas aux faits",
+      "ph": "Les faits, et ce qui les montre (au moins 20 caractères).",
+      "send": "Envoyer le recours",
+      "cancel": "Annuler",
+      "enough": "assez détaillé",
+      "count": "{n} / {min} caractères",
+      "who": "Un autre modérateur que celui qui a refusé lit votre recours. Une seule fois par décision ; il est aussi dans Paramètres › Restrictions et recours.",
+      "failed": "Le recours n'a pas été envoyé. Réessayez.",
+      "state": {
+        "open": "Recours envoyé le {date} : un autre modérateur le lit.",
+        "upheld": "Recours du {date} : le refus reste.",
+        "overturned": "Recours du {date} : le refus est annulé."
+      },
+      "answer": "Sa réponse : « {reason} »"
     }
   },
   "dispute": {
@@ -2535,7 +2640,10 @@
         "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
         "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée."
       },
-      "countdown": "{d} j {h} h"
+      "countdown": "{d} j {h} h",
+      "community": "Dans une communauté",
+      "communityNote": "avec votre question, sous votre pseudo",
+      "communityMine": "avec votre pseudo : on saura que c'est le vôtre"
     },
     "folded": {
       "type": "TYPE",
@@ -2643,6 +2751,20 @@
           "store": "Vous serez prévenu dès qu'il réplique. Sans réplique, un modérateur tranche.",
           "buyerPublic": "Sans réplique, un modérateur tranche."
         }
+      },
+      "translateHide": "Masquer la traduction",
+      "translating": "Traduction en cours…",
+      "translationK": "TRADUCTION",
+      "translationSimple": "Lecture simple, sans IA : l'orthographe unifiée et les mots expliqués, pas une traduction.",
+      "translationNone": "Rien n'a pu être traduit pour l'instant. Réessayez plus tard.",
+      "story": {
+        "k": "LE DÉROULÉ · {n, plural, one {# ÉTAPE DATÉE} other {# ÉTAPES DATÉES}}",
+        "aria": "Le déroulé daté de la réclamation",
+        "withheld": "Étape retenue : elle contient une étiquette. Seuls les faits sont publics."
+      },
+      "delivery": {
+        "text": "Le colis a posé problème en route ? La société de livraison se signale à part : elle répond de son côté, avec ses preuves.",
+        "cta": "Signaler la société de livraison"
       }
     },
     "system": {
@@ -2751,7 +2873,9 @@
         "buyer": "La boutique accepte ou refuse. Une seule partie ne peut jamais clore un litige.",
         "seller": "L'acheteur accepte ou refuse. Une seule partie ne peut jamais clore un litige."
       },
-      "error": "Ça n'a pas marché. Réessayez."
+      "error": "Ça n'a pas marché. Réessayez.",
+      "paste": "ou collez une capture",
+      "drop": "Lâchez la capture ici"
     },
     "ending": {
       "aria": "Issue du litige",
@@ -2806,7 +2930,8 @@
       "othersK": "LES AUTRES LITIGES DE CETTE BOUTIQUE",
       "none": "Aucun autre litige public pour l'instant.",
       "level": "Niveau public : {level}",
-      "report": "Rapport de la boutique"
+      "report": "Rapport de la boutique",
+      "page": "Page de la boutique"
     },
     "viewer": {
       "k": "PREUVE · P{n}",
@@ -2895,7 +3020,8 @@
         "send": "Envoyer l'appel",
         "cancel": "Annuler",
         "error": "L'appel n'a pas pu être envoyé. Réessayez."
-      }
+      },
+      "ticketLabel": "Litige {case}"
     },
     "checks": {
       "who": "Vérifications automatiques",
@@ -3001,6 +3127,11 @@
         "latest": "Litiges publics · les plus récents",
         "open": "Litiges publics · en cours",
         "resolved": "Litiges publics · résolus"
+      },
+      "newer": "{n, plural, one {# nouveau litige} other {# nouveaux litiges}}",
+      "keys": {
+        "walk": "parcourir",
+        "open": "ouvrir"
       }
     },
     "claim": {
@@ -3026,7 +3157,9 @@
           "sub": "privé : boutiques vérifiées et l'acheteur"
         }
       },
-      "foot": "Quatre parties : qui, les faits, les preuves, l'envoi. Vos preuves restent privées."
+      "foot": "Quatre parties : qui, les faits, les preuves, l'envoi. Vos preuves restent privées.",
+      "draft": "{when, select, today {Reprendre le brouillon d'aujourd'hui} other {Reprendre le brouillon d'hier}}",
+      "draftOn": "Reprendre le brouillon du {date}"
     },
     "card": {
       "aria": "Litige {case}",
@@ -3062,7 +3195,11 @@
         "why": "Pourquoi je vois ça",
         "follow": "Suivre la boutique",
         "unfollow": "Ne plus suivre la boutique",
-        "gone": "Pas intéressé"
+        "gone": "Pas intéressé",
+        "report": "Signaler",
+        "community": "Dans une communauté",
+        "communityNote": "avec votre question, sous votre pseudo",
+        "communityMine": "avec votre pseudo : on saura que c'est le vôtre"
       },
       "whyLine": "<strong>Pourquoi ce litige :</strong> {why}. Jamais parce qu'une boutique est « mal notée » : rien n'est classé.",
       "buyer": "Acheteur",
@@ -3107,7 +3244,8 @@
       "less": "Voir moins",
       "open": "Ouvrir",
       "goneLine": "Ce litige ne vous sera plus proposé. Il reste public.",
-      "undo": "Annuler"
+      "undo": "Annuler",
+      "reportLabel": "Le litige {case}"
     },
     "mask": {
       "phone": "Numéro masqué",
@@ -3170,7 +3308,8 @@
         "for_you": "Pour vous",
         "latest": "Récents",
         "unanswered": "Sans réponse",
-        "following": "Suivis"
+        "following": "Suivis",
+        "shared": "Litiges partagés"
       },
       "title": "Communautés · {tab}",
       "loading": "chargement…",
@@ -3192,8 +3331,11 @@
         "hidden": {
           "reports": "Une publication est masquée : signalée par des membres, un modérateur décide.",
           "animateur": "Une publication est masquée par l'animateur : un modérateur décide."
-        }
-      }
+        },
+        "restore": "Annuler le masquage",
+        "restoreFailed": "Le masquage n'a pas pu être annulé."
+      },
+      "emptyShared": "Aucun litige partagé ici pour l'instant. Une partie à un litige public peut le partager pour en parler."
     },
     "post": {
       "ago": {
@@ -3224,7 +3366,53 @@
           "accusation": "Masquer : accuse quelqu'un",
           "spam": "Masquer : publicité ou spam"
         },
-        "hiddenLine": "Masquée en attendant la décision d'un modérateur."
+        "hiddenLine": "Masquée en attendant la décision d'un modérateur.",
+        "hideMenu": "Masquer en attendant un modérateur",
+        "restore": "Annuler le masquage"
+      },
+      "shared": "Litige partagé",
+      "morePhotos": "{n, plural, one {+ # photo} other {+ # photos}}",
+      "role": {
+        "reporter": "partie au litige · acheteur",
+        "store": "partie au litige · boutique"
+      },
+      "own": {
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteWhy": "Supprimer cette publication ? Elle disparaît pour tout le monde, ses réponses avec elle.",
+        "deleteConfirm": "Oui, supprimer",
+        "keep": "Garder",
+        "deleted": "Vous avez supprimé cette publication."
+      },
+      "reader": {
+        "menu": "Plus d'options",
+        "report": "Signaler",
+        "reported": "Déjà signalée",
+        "reportWhy": "Qu'est-ce qui ne va pas ?",
+        "notInterested": "Pas intéressé",
+        "why": "Pourquoi je vois ça",
+        "whyFailed": "la raison n'a pas pu être lue",
+        "whyLine": "<strong>Pourquoi cette publication :</strong> {why}.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "goneLine": "Cette publication ne s'affichera plus dans votre fil.",
+        "undo": "Annuler",
+        "reportedLine": "Signalé. Un modérateur regarde ; vous serez prévenu de sa décision."
+      },
+      "why": {
+        "thisStore": "cette boutique",
+        "not_interested": "vous l'avez marquée « pas intéressé » : elle ne s'affiche plus dans votre fil",
+        "your_post": "vous l'avez publiée",
+        "follow_community": "vous suivez #{community}",
+        "follow_store": "vous suivez {store}",
+        "interest_community": "vous lisez et participez souvent dans #{community}",
+        "less_from_community": "vous avez masqué des publications de #{community} : elles descendent dans votre fil",
+        "interest_store": "vous avez lu et réagi aux publications de {store}",
+        "personalization_off": "la personnalisation est coupée : votre fil suit l'activité de tous, pas la vôtre",
+        "popular_in_community": "beaucoup lue dans #{community} cette semaine",
+        "new_in_community": "nouvelle dans #{community}",
+        "unanswered_question": "une question qui attend encore des réponses",
+        "verified_store_post": "publiée par une boutique vérifiée",
+        "trending": "beaucoup lue sur TrustLinkTN en ce moment"
       }
     },
     "composer": {
@@ -3234,13 +3422,16 @@
       "kindAria": "Type de publication",
       "kind": {
         "question": "Question",
-        "discussion": "Discussion"
+        "discussion": "Discussion",
+        "store": "Publication",
+        "dispute": "Litige"
       },
       "asWho": "Vous publiez en tant que <strong>{who}</strong>",
       "titleLabel": "Titre",
       "titlePh": {
         "question": "Ex. : Quelqu'un a déjà commandé chez… ?",
-        "discussion": "Ex. : Ce que j'ai appris en commandant en ligne"
+        "discussion": "Ex. : Ce que j'ai appris en commandant en ligne",
+        "store": "Produit"
       },
       "bodyLabel": "Détails",
       "bodyPh": "Les détails : ce que vous savez déjà, ce que vous hésitez à faire.",
@@ -3264,6 +3455,89 @@
         },
         "remove": "Retirer le produit",
         "send": "Partager"
+      },
+      "asStore": "Publier en tant que <strong>{who}</strong>",
+      "bodyPhStore": "Description : prix, délai de livraison, paiement, entretien…",
+      "bodyPhDispute": "Ce que vous voulez savoir ou faire savoir. Des faits, pas d'étiquette.",
+      "languageLabel": "Langue de la publication",
+      "language": {
+        "auto": "Langue : détectée",
+        "fr": "Français",
+        "ar": "العربية",
+        "derja": "Derja",
+        "en": "English"
+      },
+      "cancel": "Annuler",
+      "missingWhat": {
+        "dispute": "il manque : un litige",
+        "question": "il manque : votre question"
+      },
+      "quality": {
+        "all": "Bonne question : titre, détails, photo",
+        "some": "Bonne question : {n}/{max} (titre clair · détails · photo)"
+      },
+      "photos": {
+        "add": "Photo",
+        "note": "Photos du produit ou de l'annonce seulement. Pas de capture avec un numéro ou un visage.",
+        "noteStore": "Vos propres photos : enregistrées comme originales, elles servent à la vérification des copies.",
+        "tooMany": "{n, plural, one {Une photo au plus par publication.} other {# photos au plus par publication.}}",
+        "uploading": "envoi…",
+        "toMask": "Un numéro ou un visage est visible sur une photo : masquez-le, rien de personnel ne sort ici.",
+        "mask": "Masquer"
+      },
+      "preview": {
+        "toggle": "Aperçu",
+        "now": "à l'instant",
+        "noTitle": "(titre)",
+        "noBody": "(description)"
+      },
+      "similar": {
+        "title": "{n, plural, one {# question proche} other {# questions proches}} · peut-être déjà répondu",
+        "close": "Fermer",
+        "accepted": "{n, plural, one {# réponse} other {# réponses}} · acceptée",
+        "answers": "{n, plural, one {# réponse} other {# réponses}}",
+        "none": "sans réponse",
+        "see": "Voir",
+        "elsewhere": "Des publications proches sont dans #{community}.",
+        "move": "Publier là"
+      },
+      "store": {
+        "left": "Partages de produits restants aujourd'hui dans #{community} : {n} sur {max}.",
+        "price": "Prix",
+        "caption": "Rédiger la légende",
+        "captionBusy": "rédaction…",
+        "captionTitle": "L'assistant propose une légende avec des faits, à partir du titre et de vos notes. Vous la relisez.",
+        "captionFailed": "L'assistant n'a pas pu rédiger la légende pour l'instant.",
+        "send": "Publier"
+      },
+      "dispute": {
+        "pick": "Choisir un litige",
+        "listAria": "Vos litiges",
+        "loading": "chargement…",
+        "none": "Aucun litige à partager : seuls vos litiges publics se partagent.",
+        "clear": "Retirer ce litige",
+        "seeIt": "Voir la discussion",
+        "send": "Partager avec mon pseudo",
+        "ownB": "Publié avec votre pseudo, {who}.",
+        "ownBuyer": "Dans le litige vous restez « Acheteur » ; ici, tout le monde saura que c'est le vôtre. L'autre partie est prévenue et sa réponse est épinglée.",
+        "ownStore": "Ici, tout le monde saura que ce litige concerne votre boutique ; l'acheteur reste « Acheteur ». Il est prévenu.",
+        "meta": {
+          "reporter": "votre réclamation · {state}",
+          "store": "sur votre boutique · {state}",
+          "private": "privé : un signalement de personne, de numéro ou d'acheteur ne se partage jamais"
+        },
+        "tag": {
+          "public": "public",
+          "private": "privé"
+        },
+        "state": {
+          "unverified": "non vérifié",
+          "final_review": "revue finale",
+          "verified": "vérifié par un modérateur"
+        },
+        "notHersB": "Ce litige n'est pas le vôtre.",
+        "notHers": "Seules ses deux parties peuvent le partager. Vous pouvez poser une question, et le litige reste lisible sur sa page.",
+        "askInstead": "Poser une question à la place"
       }
     },
     "side": {
@@ -3346,7 +3620,19 @@
         "reason": "Pourquoi elle manque",
         "send": "Envoyer la proposition",
         "sent": "Proposition envoyée : un admin décide et vous dit pourquoi.",
-        "error": "La proposition n'est pas partie. Réessayez."
+        "error": "La proposition n'est pas partie. Réessayez.",
+        "mine": {
+          "title": "Mes propositions",
+          "status": {
+            "pending": "En attente",
+            "accepted": "Acceptée",
+            "refused": "Refusée"
+          },
+          "sentOn": "envoyée le {date}",
+          "decidedOn": "envoyée le {sent} · décidée le {decided}",
+          "reason": "Raison de l'équipe :",
+          "open": "Ouvrir #{name}"
+        }
       },
       "subjects": {
         "title": "SUJETS DE LA SEMAINE",
@@ -3422,7 +3708,12 @@
       "theirs": "vous attendez l'autre partie",
       "kind": {
         "dispute_first_answer": "{mine, select, yes {Répondre à la réclamation} other {Réponse attendue}}",
-        "dispute_turn": "{mine, select, yes {À vous d'écrire} other {L'autre partie écrit}}"
+        "dispute_turn": "{mine, select, yes {À vous d'écrire} other {L'autre partie écrit}}",
+        "order_confirm": "{mine, select, yes {Confirmer la commande} other {La boutique confirme la commande}}",
+        "orders_to_hand_over": "{n, plural, one {# commande à expédier} other {# commandes à expédier}}",
+        "order_pickup": "Retirer la commande à la boutique",
+        "order_received": "{mine, select, yes {Confirmer la réception} other {L'acheteur confirme la réception}}",
+        "order_how_it_went": "{mine, select, yes {Dire comment ça s'est passé} other {Les deux réponses s'affichent}}"
       },
       "nothingWeek": "Rien cette semaine.",
       "today": "auj."
@@ -3442,14 +3733,70 @@
         "dispute_new": "nouveau litige public",
         "dispute_answered": "a répondu à un litige",
         "dispute_resolved": "litige résolu avec l'acheteur",
-        "dispute_decided": "issue d'un modérateur"
+        "dispute_decided": "issue d'un modérateur",
+        "product_new": "{n, plural, one {nouveau produit} other {# nouveaux produits}} : {name}",
+        "product_price": "{name} : {old} → {new}",
+        "product_back": "{name} : de nouveau en stock",
+        "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande confirmée par un acheteur"
       }
     },
     "tour": {
-      "k": "PREMIÈRE VISITE",
-      "title": "Ici, des litiges racontés avec des preuves.",
-      "text": "Chaque litige a un état : Non vérifié (contrôles automatiques passés), Revue finale, Vérifié par un modérateur. Seul un litige vérifié compte dans le niveau d'une boutique. Noms et numéros sont masqués.",
-      "ok": "Compris"
+      "k": "BIENVENUE",
+      "title": "{name, select, none {Bienvenue sur TrustLinkTN.} other {Bienvenue sur TrustLinkTN, {name}.}}",
+      "text": "{kind, select, store {Votre compte est prêt. Pour recevoir des commandes et répondre aux litiges, commencez par vérifier votre boutique.} other {Votre compte est prêt. Rien ne vous attend pour l'instant : voici trois façons de commencer.}}",
+      "ok": "Compris",
+      "close": "Fermer",
+      "launch": "Lancer la visite guidée",
+      "launchNote": "2 minutes · vous pouvez la relancer depuis le profil",
+      "steps": {
+        "check": {
+          "title": "Vérifier une boutique",
+          "text": "Collez son lien avant de payer."
+        },
+        "follow": {
+          "title": "Suivre des boutiques",
+          "text": "Leurs litiges et réponses arrivent ici."
+        },
+        "community": {
+          "title": "Rejoindre une communauté",
+          "text": "Posez vos questions avant d'acheter."
+        },
+        "verify": {
+          "title": "Vérifier ma boutique",
+          "text": "Un code dans la bio prouve qu'elle est à vous."
+        },
+        "firstOrder": {
+          "title": "Ma première commande",
+          "text": "L'acheteur la confirme par WhatsApp."
+        }
+      },
+      "aria": "Visite guidée de l'accueil",
+      "stepK": "VISITE GUIDÉE · {n} SUR {total}",
+      "quit": "Quitter la visite",
+      "prev": "Retour",
+      "next": "Suivant",
+      "tourSteps": {
+        "hub": {
+          "title": "Vérifier avant de payer",
+          "text": "Collez le lien d'une boutique ou un numéro. Une boutique connue répond ici en une ligne ; un numéro ouvre Vérifier, sa fiche reste privée."
+        },
+        "feed": {
+          "title": "Les litiges publics",
+          "text": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Classées par date, jamais recommandées. J et K pour parcourir, O pour ouvrir."
+        },
+        "states": {
+          "title": "Lire un litige",
+          "text": "Non vérifié : contrôles automatiques passés. Revue finale : dernière revue en cours. Vérifié par un modérateur : seul celui-ci compte dans le niveau d'une boutique. Un clic filtre le fil."
+        },
+        "agenda": {
+          "title": "Vos échéances",
+          "text": "Les sept prochains jours : vos réponses à écrire, vos commandes à confirmer ou à recevoir. Un point rouge : c'est à vous."
+        },
+        "claim": {
+          "title": "Déposer une réclamation",
+          "text": "Quatre parties : qui, les faits, les preuves, l'envoi. Il faut au moins une photo ou une capture ; vos preuves restent privées."
+        }
+      }
     },
     "why": {
       "recent_activity": "il a bougé récemment",
@@ -3457,13 +3804,19 @@
       "same_platform": "il est sur la plateforme que vous filtrez",
       "unanswered": "la boutique n'a pas encore répondu",
       "resolved": "il est résolu"
+    },
+    "mini": {
+      "aria": "Vérifier ou chercher",
+      "placeholder": "Vérifier une boutique, un numéro…",
+      "paste": "Coller",
+      "top": "Revenir en haut"
     }
   },
   "verify": {
     "title": "Vérifier",
     "lead": "Une boutique avant de payer, un numéro avant de répondre. Des faits, jamais une étiquette.",
     "words": "Les mots ne sont pas vérifiés ici. Pour un produit ou une question, cherchez depuis l'accueil.",
-    "unresolved": "Ce lien ne mène pas à une page reconnue. Collez l'adresse de la page de la boutique (Facebook, Instagram, TikTok ou Tayara).",
+    "unresolved": "Les liens courts (fb.me, vm.tiktok.com, une annonce Tayara) ne portent pas l'identifiant du vendeur. Collez l'adresse de la page ou du profil, ou envoyez une capture d'écran de la boutique.",
     "errors": {
       "rateLimited": "Trop de vérifications d'affilée. Réessayez dans une minute.",
       "generic": "La vérification n'a pas abouti. Réessayez."
@@ -3612,7 +3965,23 @@
           "identical": "Photo identique.",
           "same_photo": "La même photo, recadrée ou retouchée.",
           "similar": "Photo très proche."
-        }
+        },
+        "line": {
+          "elsewhere": "{n, plural, one {# photo} other {# photos}} sur {of} {n, plural, one {vue} other {vues}} sur d'autres boutiques",
+          "originals": "0 photo sur {of} vue ailleurs · {originals, plural, one {# originale enregistrée} other {# originales enregistrées}}",
+          "indexed": "{n, plural, one {# photo indexée} other {# photos indexées}}",
+          "none": "Aucune photo indexée pour l'instant"
+        },
+        "sub": {
+          "elsewhere": "identiques ou même photo · d'abord vues ailleurs",
+          "originals": "les copies de ces photos chez d'autres boutiques apparaîtront ici",
+          "indexed": "comparées avec l'index à chaque vérification : si l'une apparaît ailleurs, ce rapport le dira"
+        },
+        "note": {
+          "originals": "originales enregistrées par la boutique",
+          "index": "comparées avec l'index des boutiques"
+        },
+        "notCopy": "Une photo vue d'abord ailleurs n'est pas une preuve de copie : elle peut venir d'un fournisseur commun. C'est un fait à mettre à côté des autres."
       },
       "ordersK": "COMMANDES ET NOTES",
       "orders": {
@@ -3622,11 +3991,23 @@
       },
       "ordersNote": "Les commandes et les notes sont des faits séparés des signalements : ils ne se mélangent jamais dans une note globale.",
       "footer": "Rapport public : il décrit l'état des preuves, il ne juge personne.",
-      "actionsLine": "Un problème avec cette boutique ? Racontez-le avec vos preuves.",
+      "actionsLine": "Une commande ici ? Un reçu, un bordereau ou l'étiquette du colis ajoute un fait au dossier. Un problème ? Racontez-le avec vos preuves.",
       "file": "Déposer une réclamation",
       "follow": "Suivre",
       "followed": "Suivie",
-      "reportError": "Signaler une erreur dans ce rapport"
+      "reportError": "Signaler une erreur dans ce rapport",
+      "shareFacts": {
+        "reviewed": "{n, plural, =0 {aucun signalement examiné} one {# signalement examiné} other {# signalements examinés}}",
+        "answers": "{answered}/{n} réponses de la boutique",
+        "photos": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}",
+        "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}"
+      },
+      "countsAria": "Signalements par type, par état et par issue",
+      "countLine": "{n} × {label}",
+      "answersK": "RÉPONSES DE LA BOUTIQUE",
+      "answersNote": "Une réponse compte quand elle apporte des preuves ; un règlement à l'amiable est confirmé par les deux parties.",
+      "seeReviews": "Voir les avis",
+      "addReceipt": "Ajouter une preuve d'achat"
     },
     "phone": {
       "gateTitle": "Un numéro se vérifie avec un compte",
@@ -3639,7 +4020,50 @@
       "buyerClean": "Aucun signalement examiné.",
       "buyerOrders": "{n, plural, =0 {Aucune commande finie} one {# commande finie} other {# commandes finies}} chez {stores, plural, one {# boutique} other {# boutiques}}.",
       "watermark": "Filigrane {code}",
-      "note": "Jamais l'identité des personnes qui ont signalé, jamais leurs preuves, jamais un signalement classé sans suite."
+      "note": "Jamais l'identité des personnes qui ont signalé, jamais leurs preuves, jamais un signalement classé sans suite.",
+      "typesAria": "Signalements examinés par type",
+      "countLine": "{n} × {label}",
+      "untyped": "Type pas encore classé",
+      "tiles": {
+        "reviewed": "signalements examinés",
+        "reviewedMeaning": "par un modérateur",
+        "stores": "boutiques différentes",
+        "storesMeaning": "qui ont signalé ce numéro",
+        "lastMonth": "dernier mois",
+        "lastMonthMeaning": "du dernier signalement",
+        "finished": "commandes finies",
+        "finishedMeaning": "{stores, plural, =0 {aucune boutique} one {chez # boutique} other {chez # boutiques}}",
+        "sources": "sources différentes",
+        "sourcesMeaning": "qui ont signalé ce numéro"
+      },
+      "reviewedOnly": "signalements examinés seulement · jamais les preuves ni leurs auteurs",
+      "rows": {
+        "buyerReplied": "l'acheteur a répondu",
+        "buyerSilent": "pas de réponse de l'acheteur",
+        "agentReplied": "le livreur a répondu",
+        "agentSilent": "pas de réponse du livreur",
+        "all": "Tout afficher ({n})",
+        "less": "Réduire"
+      },
+      "agentK": "RAPPORT LIVREUR",
+      "agentText": "{n, plural, one {# signalement examiné} other {# signalements examinés}} sur ce numéro comme livreur, {sources, plural, one {d'une source} other {de # sources différentes}}.",
+      "footer": "Rapport privé : visible par vous seulement, consultation journalisée.",
+      "footerWatermarked": "Rapport privé : visible par vous seulement, filigrané à votre nom, consultation journalisée.",
+      "actions": {
+        "line": "Un problème avec ce numéro ? Racontez les faits, preuves à l'appui.",
+        "lineStore": "Un problème avec cet acheteur ? Racontez les faits, preuves à l'appui.",
+        "file": "Déposer une réclamation",
+        "reportBuyer": "Signaler cet acheteur"
+      },
+      "self": {
+        "k": "VOTRE NUMÉRO",
+        "asSeller": "Signalé par des acheteurs",
+        "asBuyer": "Signalé par des boutiques",
+        "asDelivery": "Signalé comme livreur",
+        "counts": "{reviewed} examinés · {under} sous examen",
+        "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
+        "answer": "Répondre dans Mes litiges"
+      }
     },
     "checks": {
       "title": "Vos vérifications récentes",
@@ -3660,6 +4084,136 @@
         "settled": "{n} réglés",
         "confirmed_orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}",
         "photos_elsewhere": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}"
+      }
+    },
+    "strip": {
+      "scan": "SCAN",
+      "private": "RAPPORT PRIVÉ",
+      "buyer": "RAPPORT ACHETEUR",
+      "new": "Nouveau scan"
+    },
+    "company": {
+      "line": "« {name} » est une société de livraison.",
+      "open": "Voir ses litiges publics"
+    },
+    "unresolvedTitle": "Ce lien de partage n'a pas pu être relié à une boutique.",
+    "pastePage": "Coller l'adresse de la page",
+    "sendShot": "Envoyer une capture",
+    "suggest": {
+      "aria": "Suggestions",
+      "groups": {
+        "check": "VÉRIFIER",
+        "company": "SOCIÉTÉ DE LIVRAISON",
+        "notHere": "PAS ICI",
+        "recent": "VOS VÉRIFICATIONS RÉCENTES · privées",
+        "tip": "ASTUCE"
+      },
+      "store": {
+        "sub": "{platform} · scanner maintenant",
+        "kind": "boutique"
+      },
+      "phone": {
+        "sub": "Rapport privé, lié à votre compte · jamais public",
+        "subStore": "Rapport acheteur privé : filigrané, journalisé, jamais public",
+        "kind": "numéro · privé",
+        "kindStore": "acheteur · rapport privé"
+      },
+      "company": {
+        "sub": "Société de livraison · ses litiges publics et ses chiffres",
+        "kind": "livraison"
+      },
+      "notHere": {
+        "text": "« {q} » n'est ni un lien ni un numéro",
+        "sub": "Pour un produit ou une question : les communautés"
+      },
+      "tip": {
+        "text": "Collez un lien de partage : fb.me, vm.tiktok.com, une annonce Tayara…",
+        "sub": "Le lien est résolu vers la vraie page quand c'est possible"
+      },
+      "keys": {
+        "move": "naviguer",
+        "run": "lancer",
+        "close": "fermer",
+        "enterKey": "Entrée",
+        "escKey": "Échap"
+      },
+      "platforms": {
+        "instagram": "Boutique Instagram",
+        "tiktok": "Boutique TikTok",
+        "tiktokShare": "Lien de partage TikTok",
+        "facebook": "Boutique Facebook",
+        "facebookShare": "Lien de partage Facebook",
+        "tayara": "Boutique ou annonce Tayara",
+        "link": "Page d'une boutique"
+      }
+    },
+    "share": {
+      "aria": "Partager le rapport",
+      "message": "{name} · {level}\n{facts}\nLes faits, sur TrustLinkTN : {link}",
+      "meta": "{link} · faits seulement",
+      "making": "lien en préparation…",
+      "whatsapp": "WhatsApp",
+      "copy": "Copier le lien",
+      "note": "La carte partagée montre les faits et le niveau, jamais une preuve ni un nom de personne."
+    },
+    "statuses": {
+      "submitted": "sous examen",
+      "awaiting_response": "en attente d'une réponse",
+      "disputed": "les deux parties ont répondu",
+      "resolved_by_agreement": "réglé à l'amiable",
+      "unanswered": "sans réponse",
+      "closed_by_moderation": "issue enregistrée par un modérateur"
+    },
+    "criteria": {
+      "matches_photos": "Conforme à l'annonce",
+      "delivery_time": "Délai de livraison",
+      "communication": "Communication",
+      "packaging": "Emballage"
+    },
+    "receipt": {
+      "k": "PREUVE D'ACHAT",
+      "title": "Ajouter une preuve d'achat",
+      "lead": "Une commande chez {store} en dehors du Marché ? Une photo du reçu, du bordereau ou de l'étiquette du colis ajoute un fait au dossier.",
+      "close": "Fermer",
+      "proofK": "1 · LA PREUVE",
+      "kindAria": "Ce que montre le fichier",
+      "kinds": {
+        "purchase_receipt": "Reçu d'achat",
+        "delivery_slip": "Bordereau de livraison",
+        "parcel_label": "Étiquette du colis",
+        "payment_receipt": "Reçu de paiement"
+      },
+      "drop": {
+        "title": "Choisir une photo ou un PDF",
+        "text": "Glissez le fichier ici · une photo ou un PDF",
+        "size": "{size} Mo",
+        "change": "Changer",
+        "choose": "Parcourir"
+      },
+      "private": "Le fichier reste privé : seuls vous et les modérateurs le voient. Un même fichier ne sert qu'une fois.",
+      "marksK": "2 · COMMENT ÇA S'EST PASSÉ",
+      "markAria": "{n} sur 5",
+      "marksHint": "1 = pas du tout, 5 = tout à fait. Des notes sur la commande, jamais sur une personne.",
+      "commentK": "EN QUELQUES MOTS (FACULTATIF)",
+      "commentPlaceholder": "Des faits sur la commande : ce qui est arrivé, quand, dans quel état.",
+      "send": "Envoyer la preuve",
+      "sending": "Envoi…",
+      "pending": {
+        "title": "En attente d'un modérateur",
+        "text": "Un modérateur vérifie que la boutique, le montant et la date de votre preuve correspondent. Votre note compte ensuite dans « Commandes et notes » ; le fichier reste privé."
+      },
+      "published": "Votre note est publiée.",
+      "unknownStore": "Cette boutique n'est pas encore au dossier : une preuve d'achat s'ajoute à une boutique déjà connue de TrustLinkTN. Un problème avec elle ? Déposez une réclamation, preuves à l'appui.",
+      "fileInstead": "Déposer une réclamation",
+      "errors": {
+        "receipt_reused": "Ce fichier a déjà servi pour une note. Un même reçu ne compte qu'une fois : choisissez un autre fichier.",
+        "already_rated": "Cette preuve a déjà servi pour une note.",
+        "own_store": "Vous ne pouvez pas noter votre propre boutique.",
+        "evidence_invalid": "Le fichier n'a pas été reçu comme preuve d'achat. Choisissez-le à nouveau.",
+        "not_found": "Cette boutique n'est pas encore au dossier.",
+        "store_required": "Indiquez la boutique de cette commande.",
+        "not_a_store": "Ce lien n'est pas celui d'une boutique.",
+        "generic": "L'envoi n'a pas abouti. Réessayez."
       }
     }
   },
@@ -3693,10 +4247,11 @@
       "all": "Tout",
       "filed": "Déposés par moi",
       "about": "Sur moi",
-      "followed": "Suivis"
+      "followed": "Suivis",
+      "aboutStore": "Sur ma boutique"
     },
-    "search": "Un titre, un numéro de litige…",
-    "empty": "Aucun litige pour l'instant.",
+    "search": "Une boutique, un titre…",
+    "empty": "Rien pour l'instant",
     "file": "Déposer une réclamation",
     "groups": {
       "due": "À VOUS · {n}",
@@ -3732,13 +4287,28 @@
       "closed": "Terminé"
     },
     "followed": {
-      "empty": "Vous ne suivez aucun litige. Sur la page d'un litige public, « Suivre » vous prévient quand il bouge.",
+      "empty": "Sur un litige public, « Suivre » vous prévient à chaque nouvelle entrée.",
       "moved": "a bougé depuis votre dernière visite",
       "withheld": "Titre retenu",
       "state": {
         "unverified": "Non vérifié",
         "final_review": "Revue finale",
         "verified": "Vérifié par un modérateur"
+      },
+      "unfollow": "Ne plus suivre",
+      "more": "Voir plus",
+      "status": {
+        "awaiting_response": "Réponse attendue",
+        "disputed": "Contesté",
+        "unanswered": "Sans réponse dans le délai",
+        "resolved_by_agreement": "Résolu à l'amiable",
+        "closed_by_moderation": "Décidé par un modérateur"
+      },
+      "event": {
+        "outcome": "Issue : {outcome}",
+        "respondent": "{who, select, store {La boutique a répondu} company {La société de livraison a répondu} other {L'autre partie a répondu}} · {entries, plural, one {# entrée} other {# entrées}}, {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+        "claimant": "{who, select, store {La boutique qui signale a écrit} other {L'acheteur a écrit}} · {entries, plural, one {# entrée} other {# entrées}}, {proofs, plural, =0 {sans preuve} one {# preuve} other {# preuves}}",
+        "published": "Publié"
       }
     },
     "row": {
@@ -3767,7 +4337,98 @@
       "replyBefore": "Répliquez avec vos preuves avant {date}. Sans réplique, un modérateur tranche.",
       "reply": "Répliquer",
       "openDispute": "Ouvrir le litige",
-      "aboutYouNote": "Un litige sur vous : répondez avec des faits et des preuves."
+      "aboutYouNote": "Un litige sur vous : répondez avec des faits et des preuves.",
+      "next": {
+        "k": {
+          "waiting": "En attente",
+          "ending": "Issue"
+        },
+        "resolved": "Résolu : {outcome}",
+        "decided": "Décidé par un modérateur : {outcome}",
+        "removed": "Retiré par un modérateur",
+        "deal": "L'autre partie propose un accord : {outcome}. N'acceptez qu'après l'avoir reçu : accepter clôt le litige.",
+        "dealMine": "Vous avez proposé un accord : {outcome}. L'autre partie l'accepte ou le refuse.",
+        "proof": "Un modérateur demande une preuve de plus. Sans elle, la réclamation reste privée.",
+        "late": "Le délai est passé. Une réponse reste possible : elle rouvre le litige.",
+        "yourAnswer": "Répondez avec vos preuves avant {date}. Passé ce délai, une réponse reste possible : elle rouvre le litige.",
+        "yourAnswerOpen": "Répondez avec vos preuves : votre réponse se lit avec la réclamation.",
+        "yourReplyOpen": "Répliquez avec vos preuves. Sans réplique, un modérateur tranche.",
+        "review": "Un modérateur examine cette réclamation. Rien n'est public d'ici là.",
+        "limit": "Les deux parties ont utilisé leurs tours : un modérateur décide.",
+        "unanswered": "L'autre partie n'a pas répondu dans le délai. Elle peut encore répondre : le litige serait rouvert.",
+        "awaitOther": "L'autre partie a jusqu'au {date} pour répondre avec ses preuves.",
+        "waiting": "En attente de l'autre partie ou d'un modérateur."
+      },
+      "cta": {
+        "answer": "Répondre",
+        "proof": "Ajouter la preuve"
+      },
+      "accept": "Accepter",
+      "decline": "Refuser",
+      "failed": "Ça n'a pas marché. Réessayez."
+    },
+    "tilesAria": "Filtrer par état",
+    "check": "Vérifier une boutique",
+    "emptyStates": {
+      "newAccount": {
+        "k": "AUCUN LITIGE",
+        "text": "Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre. Vous retrouverez ici tous vos litiges, avec ce qui vous attend."
+      },
+      "query": {
+        "k": "AUCUN RÉSULTAT",
+        "title": "Rien pour « {q} »",
+        "text": "Essayez le nom de la boutique ou un mot du titre."
+      },
+      "drafts": {
+        "k": "AUCUN BROUILLON",
+        "title": "Pas de brouillon en attente",
+        "text": "Une réclamation commencée puis fermée est gardée ici, sur votre compte."
+      },
+      "about": {
+        "k": "RIEN SUR VOUS",
+        "title": "Aucune réclamation ne vous concerne",
+        "text": "C'est une bonne nouvelle. Si une boutique vérifiée signale votre numéro, vous le verrez ici et vous pourrez répondre avec vos preuves."
+      },
+      "aboutStore": {
+        "k": "AUCUN LITIGE",
+        "title": "Aucune réclamation sur votre boutique",
+        "text": "Quand un acheteur en dépose une, elle arrive ici avec votre délai pour répondre."
+      },
+      "followed": {
+        "k": "AUCUN SUIVI",
+        "title": "Vous ne suivez aucun litige"
+      },
+      "filed": {
+        "k": "AUCUNE RÉCLAMATION",
+        "title": "Vous n'avez rien déposé",
+        "text": "Si une commande tourne mal, racontez les faits avec vos preuves : l'autre partie pourra répondre."
+      },
+      "due": {
+        "k": "RIEN À FAIRE",
+        "title": "Rien ne vous attend",
+        "text": "Vous serez prévenu dès qu'une réponse, une proposition ou une décision arrive."
+      },
+      "other": {
+        "k": "RIEN ICI",
+        "title": "Aucun litige pour ce choix",
+        "text": "Changez le filtre, la portée ou la recherche."
+      }
+    },
+    "draft": {
+      "missing": "CE QUI MANQUE ENCORE",
+      "ready": "Tout y est : il reste à l'envoyer.",
+      "untitledOf": "{target} · sans titre",
+      "checks": {
+        "target": {
+          "store": "La boutique est indiquée",
+          "number": "Le numéro est indiqué",
+          "company": "La société de livraison est choisie",
+          "buyer": "L'acheteur est indiqué"
+        },
+        "story": "Un titre et un récit",
+        "date": "La date de l'incident",
+        "photo": "{n, plural, one {Une photo ou une capture} other {# photos ou captures}}"
+      }
     }
   },
   "claim": {
@@ -3788,18 +4449,60 @@
       "placeholder": {
         "store": "Lien de la boutique (Facebook, Instagram, TikTok, Tayara)",
         "number": "Numéro de téléphone",
-        "buyer": "Numéro de l'acheteur"
+        "buyer": "Numéro de l'acheteur",
+        "agent": "Numéro du livreur",
+        "wallet": "Numéro lié au portefeuille"
       },
       "confirm": "Valider",
       "note": {
         "store": "Public, masqué : les noms et numéros sont cachés, vos preuves restent privées.",
         "number": "Reste privé, jamais public.",
         "company": "La société est publique, jamais le livreur.",
-        "buyer": "Privé : visible par les boutiques vérifiées et par l'acheteur seulement."
+        "buyer": "Privé : visible par les boutiques vérifiées et par l'acheteur seulement.",
+        "agent": "Un livreur n'est jamais public : ce signalement reste privé. Les boutiques vérifiées en voient un rapport ; le livreur et les modérateurs voient les faits."
       },
       "notRecognised": "Pas reconnu. Vérifiez le lien ou le numéro.",
-      "open": "Vous avez déjà un litige ouvert avec eux. Une autre commande ou un autre jour : déposez quand même.",
-      "openWithCase": "Vous avez déjà un litige ouvert avec eux ({case}). Une autre commande ou un autre jour : déposez quand même."
+      "provider": {
+        "phone": "Numéro",
+        "d17": "D17",
+        "flouci": "Flouci"
+      },
+      "providerAria": "Le type de numéro",
+      "companyTarget": {
+        "company": "La société",
+        "agent": "Un de ses livreurs"
+      },
+      "companyTargetAria": "Qui, dans la société",
+      "fact": {
+        "store": "Elle pourra répondre avec ses preuves",
+        "number": "Jamais affiché en entier · signalement privé",
+        "company": "Son représentant répond · les livreurs ne sont jamais nommés publiquement",
+        "buyer": "Jamais affiché en entier · signalement privé",
+        "agent": "Un livreur de cette société · signalement privé"
+      },
+      "agentLabel": "Livreur {company} · {number}",
+      "walletLabel": "{provider} · {number}",
+      "fromOrder": "La commande {ref} et ses messages seront joints.",
+      "fromOrderNoRef": "La commande et ses messages seront joints.",
+      "fromOrderTarget": "Repris de la commande.",
+      "change": "Changer",
+      "orderFailed": "Cette commande ne peut pas être jointe ici : déposez sans elle, ou depuis la page de la commande.",
+      "related": "Liée à une autre réclamation sur le même incident.",
+      "relatedOpen": "Ouvrir",
+      "openTitle": "Vous avez déjà un litige ouvert avec eux.",
+      "openDuplicateTitle": "Même jour, même commande : ce serait un doublon.",
+      "openLine": "« {title} » · {status}.",
+      "openLineCase": "« {title} » · {status} · {case}.",
+      "openAdvice": "Même commande ? Ajoutez plutôt une entrée dans ce litige. Autre commande ou autre problème ? Continuez ici : ce sera une réclamation séparée.",
+      "openDuplicate": "Cette réclamation serait refusée : ajoutez plutôt une entrée dans ce litige, ou corrigez la date si c'est un autre incident.",
+      "openLink": "Ouvrir ce litige",
+      "openStatus": {
+        "submitted": "en examen",
+        "awaiting_response": "en attente de réponse",
+        "disputed": "contesté",
+        "unanswered": "sans réponse",
+        "other": "ouvert"
+      }
     },
     "story": {
       "title": "Ce qui s'est passé",
@@ -3809,7 +4512,6 @@
       "helperNote": "L'aide en tire un récit factuel, un titre, la date. Vous relisez tout.",
       "willMask": "Sera masqué au public :",
       "labels": "Pas d'étiquette : {words}. Décrivez les faits.",
-      "missing": "{n, plural, one {Il manque un fait utile : l'aide l'indique.} other {Il manque # faits utiles : l'aide les indique.}}",
       "titleLabel": "Titre",
       "titleHint": "le fait, en une ligne",
       "titlePh": "Ex. : Robe reçue dans une autre couleur que la photo",
@@ -3817,23 +4519,84 @@
       "amount": "Montant (DT)",
       "optional": "facultatif",
       "type": "Type",
-      "typeHint": "facultatif ; il choisit les preuves demandées"
+      "typeHint": "facultatif ; il choisit les preuves demandées",
+      "placeholder": "Ce que vous avez commandé, ce que vous avez reçu, ce qu'on vous a répondu. Les dates si vous les avez.",
+      "helperDone": "Proposé à partir de votre récit. Corrigez ce qui est faux.",
+      "helperFailed": "L'aide n'a pas répondu. Réessayez, ou écrivez vous-même.",
+      "showOriginal": "Voir mon texte d'origine",
+      "hideOriginal": "Cacher mon texte d'origine",
+      "originalK": "VOTRE TEXTE D'ORIGINE",
+      "restore": "Reprendre mon texte",
+      "asksK": "L'aide n'a pas trouvé :",
+      "ask": {
+        "date": "Quel jour ?",
+        "date_in_future": "La date est dans le futur",
+        "amount": "Quel montant ?",
+        "payment_method": "Comment avez-vous payé ?",
+        "product": "Quel article ?",
+        "other_side_answer": "Qu'ont-ils répondu ?",
+        "returned_parcel": "Qu'est-ce qui est revenu ?",
+        "platform": "Sur quelle plateforme ?",
+        "delivery_company": "Quelle société de livraison ?",
+        "chat_confirmation": "La conversation de la commande",
+        "received_item": "Une photo de ce que vous avez reçu",
+        "tracking": "Le suivi ou le bon de livraison",
+        "call_logs": "Le journal d'appels",
+        "photo_required": "Une photo ou une capture",
+        "required_evidence": "Les preuves demandées pour ce type",
+        "other": "Un autre fait"
+      },
+      "staysPrivate": "Restera privé :"
     },
     "proofs": {
       "title": "Les preuves",
       "summary": "{n, plural, =0 {aucune preuve} one {# preuve} other {# preuves}}",
       "note": "{n, plural, one {Au moins une photo ou une capture d'écran.} other {Au moins # photos ou captures d'écran.}} Un PDF ou une vidéo seuls ne suffisent pas.",
-      "mask": "Masquer les zones proposées",
-      "masked": "masquée",
-      "add": "Ajouter une preuve",
-      "failed": "Le fichier n'a pas pu être envoyé."
+      "mask": "Masquer",
+      "wanted": "CE QUI EST DEMANDÉ",
+      "wantedFor": "DEMANDÉ POUR « {type} »",
+      "or": " ou ",
+      "required": "requis",
+      "advised": "recommandé",
+      "addKind": "Ajouter",
+      "addKindAria": "Ajouter : {kind}",
+      "drop": "Glissez vos captures ici, ou cliquez",
+      "paste": "pour coller",
+      "sending": "Envoi en cours…",
+      "reading": "Lecture de la capture…",
+      "nothing": "Rien de sensible détecté",
+      "toMaskN": "{n, plural, one {# zone à masquer} other {# zones à masquer}}",
+      "maskedN": "{n, plural, =0 {Rien de masqué} one {# zone masquée} other {# zones masquées}}",
+      "maskAgain": "Revoir le masquage",
+      "removeAria": "Retirer P{n}",
+      "kindAria": "Ce que montre P{n}",
+      "kindFailed": "Le type de preuve n'a pas pu être changé. Réessayez.",
+      "refusedFormat": "n'a pas été ajoutée : format non accepté. {limits}",
+      "refusedSize": "n'a pas été ajoutée : trop lourde, {mb} Mo au plus pour ce type de fichier.",
+      "refusedSizeAny": "n'a pas été ajoutée : trop lourde. {limits}",
+      "refusedOther": "n'a pas été ajoutée : l'envoi a échoué. Réessayez.",
+      "dismissAria": "Fermer ce message",
+      "limits": "Images (JPG, PNG, WEBP, HEIC) {image} Mo, vidéos (MP4, MOV) {video} Mo, PDF {pdf} Mo au plus.",
+      "toMaskSummary": "{n, plural, one {# capture à masquer} other {# captures à masquer}}",
+      "missingSummary": "il en manque une requise"
     },
     "preview": {
       "k": "APERÇU PUBLIC · LA CARTE DU LITIGE",
       "noTarget": "La boutique ou la société",
       "state": "Non vérifié",
       "buyer": "Acheteur",
-      "foot": "En attente de réponse · ne compte pas encore dans le niveau"
+      "foot": "En attente de réponse · ne compte pas encore dans le niveau",
+      "aria": "Aperçu",
+      "kPrivate": "QUI VERRA QUOI",
+      "live": "en direct",
+      "facts": {
+        "amount": "MONTANT",
+        "date": "DATE",
+        "type": "TYPE"
+      },
+      "amountValue": "{amount} DT",
+      "maskedNumber": "Numéro masqué",
+      "proofs": "{n, plural, one {# preuve · publique seulement en copie masquée} other {# preuves · publiques seulement en copie masquée}}"
     },
     "checks": {
       "k": "AVANT L'ENVOI · {n} SUR {of}",
@@ -3843,13 +4606,227 @@
       "facts": "Des faits, pas d'étiquette",
       "required": "Les preuves requises",
       "photo": "Au moins une photo ou une capture",
-      "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}"
+      "masking": "{n, plural, =0 {Infos personnelles masquées} one {Infos personnelles à masquer : # capture} other {Infos personnelles à masquer : # captures}}",
+      "consent": "Qui verra quoi : compris"
     },
     "send": "Envoyer la réclamation",
     "sendNote": "Un modérateur vérifiera le masquage d'abord. Vos preuves originales restent privées.",
     "about": "à propos de {name}",
-    "close": "Fermer : le brouillon reste enregistré",
-    "ready": "{n} sur {of} prêts"
+    "close": "Fermer",
+    "ready": "{n} sur {of} prêts",
+    "storyline": {
+      "k": "LES FAITS, JOUR PAR JOUR",
+      "note": "Facultatif : une ligne par étape (colis remis, appels, retour…), avec son jour.",
+      "dayAria": "Jour de l'étape {n}",
+      "timeAria": "Heure de l'étape {n}",
+      "lineAria": "Ce qui s'est passé, étape {n}",
+      "linePh": "Ex. : colis remis au livreur",
+      "removeAria": "Retirer l'étape {n}",
+      "add": "Ajouter une étape"
+    },
+    "mask": {
+      "back": "Retour au formulaire",
+      "k": "MASQUER · P{n}",
+      "note": "Les zones en pointillé sont proposées automatiquement. Cliquez sur une zone pour la masquer ou la laisser, ou dessinez-en une. La partie signalée (après l'accord d'un modérateur) et les modérateurs voient l'original ; le public ne voit qu'une copie masquée, vérifiée par un modérateur.",
+      "notePrivate": "Ce signalement reste privé : aucune copie n'est publiée, même masquée. Vous pouvez quand même masquer des zones.",
+      "imageAlt": "Votre capture P{n}",
+      "zoneShown": "Zone {n} ({kind}) proposée : cliquer pour la masquer",
+      "zoneHidden": "Zone {n} ({kind}) masquée : cliquer pour l'afficher",
+      "kind": {
+        "face": "un visage",
+        "phone": "un numéro",
+        "name": "un nom",
+        "address": "une adresse",
+        "rib": "un RIB",
+        "plate": "une plaque",
+        "other": "autre"
+      },
+      "drawnAria": "Zone dessinée {n} : glisser pour la déplacer, flèches pour l'ajuster, Suppr pour la retirer",
+      "removeAria": "Retirer la zone {n}",
+      "unreadable": "La capture n'a pas pu être affichée. Réessayez plus tard.",
+      "all": "Tout masquer",
+      "draw": "Dessiner une zone",
+      "drawing": "Tracez un rectangle sur la capture",
+      "none": "Aucune zone : dessinez-en une si besoin",
+      "count": "{n} sur {of} {of, plural, one {zone masquée} other {zones masquées}}",
+      "failed": "Le masquage n'a pas été enregistré. Réessayez.",
+      "done": "Terminé",
+      "reading": "La capture est encore en lecture : d'autres zones peuvent être proposées dans un instant."
+    },
+    "private": {
+      "k": "SIGNALEMENT PRIVÉ",
+      "title": "Pas de version publique",
+      "number": {
+        "you": {
+          "k": "Vous et les modérateurs",
+          "v": "voyez tout, avec les originaux."
+        },
+        "party": {
+          "k": "La personne signalée",
+          "v": "voit la réclamation après l'examen d'un modérateur, et peut répondre."
+        },
+        "checkers": {
+          "k": "Ceux qui vérifient ce numéro",
+          "v": "voient un compte et un type. Jamais le détail."
+        }
+      },
+      "buyer": {
+        "you": {
+          "k": "Vous et les modérateurs",
+          "v": "voyez tout, avec les originaux."
+        },
+        "party": {
+          "k": "L'acheteur",
+          "v": "voit la réclamation après l'examen d'un modérateur, et peut répondre."
+        },
+        "stores": {
+          "k": "Les boutiques vérifiées",
+          "v": "qui vérifient ce numéro avant d'expédier voient un résumé : nombre, type, mois, issue. Jamais vos preuves ni votre nom."
+        }
+      },
+      "agent": {
+        "you": {
+          "k": "Vous et les modérateurs",
+          "v": "voyez tout, avec les originaux."
+        },
+        "party": {
+          "k": "Le livreur",
+          "v": "voit les faits après l'examen d'un modérateur, et peut répondre."
+        },
+        "stores": {
+          "k": "Les boutiques vérifiées",
+          "v": "voient un rapport privé. Jamais public, jamais dans une liste."
+        }
+      }
+    },
+    "party": {
+      "store": "La boutique",
+      "company": "La société"
+    },
+    "before": {
+      "title": "Avant d'envoyer",
+      "done": "compris",
+      "todo": "qui verra quoi, et la suite",
+      "seesK": "QUI VERRA QUOI",
+      "nextK": "CE QUI SE PASSE ENSUITE",
+      "consent": "J'ai compris qui verra quoi"
+    },
+    "sees": {
+      "public": {
+        "party": {
+          "k": "{party} voit votre réclamation et vos originaux",
+          "v": "une fois qu'un modérateur l'a approuvée, pour retrouver la commande."
+        },
+        "public": {
+          "k": "Le public voit la version masquée.",
+          "v": "Les noms, les numéros, les adresses et les visages y sont cachés."
+        },
+        "forever": {
+          "k": "Une réclamation ne se supprime pas.",
+          "v": "On la clôt à deux, par un accord, ou un modérateur la clôt avec une raison écrite."
+        }
+      },
+      "private": {
+        "never": {
+          "k": "Jamais public.",
+          "v": "{who, select, buyer {Les boutiques vérifiées qui vérifient ce numéro voient un résumé : nombre, type, mois, issue.} agent {Les boutiques vérifiées en voient un rapport privé, jamais une liste.} other {Ceux qui vérifient ce numéro voient un compte, jamais le détail.}}"
+        },
+        "party": {
+          "k": "La personne signalée voit la réclamation",
+          "v": "une fois examinée par un modérateur, et peut répondre avec ses preuves."
+        },
+        "forever": {
+          "k": "Une réclamation ne se supprime pas.",
+          "v": "On la clôt à deux, par un accord, ou un modérateur la clôt avec une raison écrite."
+        }
+      }
+    },
+    "nexts": {
+      "public": {
+        "checks": {
+          "k": "Vérifications automatiques, tout de suite.",
+          "v": "Preuves non réutilisées, faits uniquement."
+        },
+        "online": {
+          "k": "En ligne, marquée « Non vérifié », si elles passent.",
+          "v": "Le texte est masqué ; vos captures n'y sont ajoutées qu'en copie masquée, vérifiée par un modérateur."
+        },
+        "answer": {
+          "k": "{party} a {days} jours pour répondre.",
+          "v": "Avec ses preuves. Vous êtes prévenu à chaque étape."
+        }
+      },
+      "private": {
+        "checks": {
+          "k": "Vérifications automatiques, tout de suite.",
+          "v": "Preuves non réutilisées, faits uniquement."
+        },
+        "review": {
+          "k": "Un modérateur l'examine.",
+          "v": "Elle reste privée : jamais de version publique."
+        },
+        "answer": {
+          "k": "La personne signalée peut répondre.",
+          "v": "Après l'examen, avec ses preuves. Vous êtes prévenu."
+        }
+      }
+    },
+    "sent": {
+      "k": "RÉCLAMATION ENVOYÉE",
+      "kCase": "RÉCLAMATION ENVOYÉE · N° {case}",
+      "kPrivate": "RÉCLAMATION ENVOYÉE · PRIVÉE",
+      "titlePrivate": "Privée : elle ne sera jamais publique",
+      "titleOnline": "En ligne, marquée « Non vérifié »",
+      "titleChecking": "Envoyée : les vérifications automatiques sont en cours",
+      "nextK": "ENSUITE",
+      "open": "Voir le litige",
+      "close": "Fermer",
+      "steps": {
+        "public": {
+          "checks": {
+            "k": "Vérifications automatiques :",
+            "v": "{online, select, yes {réussies, elle est en ligne, masquée.} other {en cours. Si elles passent, elle est mise en ligne, masquée ; sinon un modérateur l'examine.}}"
+          },
+          "files": {
+            "k": "Vos captures :",
+            "v": "publiques seulement en copie masquée, après la vérification d'un modérateur. Vos originaux restent privés."
+          },
+          "answer": {
+            "k": "{party} est prévenue :",
+            "v": "{days} jours pour répondre avec ses preuves. Vous serez prévenu à chaque étape."
+          }
+        },
+        "private": {
+          "checks": {
+            "k": "Vérifications automatiques :",
+            "v": "en cours. Un modérateur l'examine ensuite."
+          },
+          "party": {
+            "k": "Après l'examen :",
+            "v": "la personne signalée la voit et peut répondre avec ses preuves."
+          },
+          "others": {
+            "k": "Pour les autres :",
+            "v": "{who, select, buyer {un résumé, visible seulement par les boutiques vérifiées qui vérifient ce numéro.} agent {un rapport privé pour les boutiques vérifiées, jamais public.} other {un compte sur ce numéro, jamais le détail.}}"
+          }
+        }
+      }
+    },
+    "closing": {
+      "title": "Garder le brouillon ?",
+      "note": "Il reste dans « Mes litiges », sur votre compte.",
+      "keep": "Garder et fermer",
+      "drop": "Supprimer",
+      "stay": "Continuer"
+    },
+    "limit": {
+      "title": "{n, plural, one {Limite du jour atteinte : # réclamation déposée aujourd'hui.} other {Limite du jour atteinte : # réclamations déposées aujourd'hui.}}",
+      "note": "Votre brouillon est gardé ; vous pourrez l'envoyer demain.",
+      "noteHours": "{h, plural, one {Votre brouillon est gardé ; vous pourrez l'envoyer dans # heure.} other {Votre brouillon est gardé ; vous pourrez l'envoyer dans # heures.}}",
+      "short": "Limite du jour atteinte"
+    },
+    "sendNotePrivate": "Restera privée : jamais de version publique.",
+    "allReady": "Tout est prêt"
   },
   "post": {
     "title": "Discussion",
@@ -3952,7 +4929,16 @@
         "offensive": "Insultant"
       },
       "reported": "Merci, un modérateur va regarder.",
-      "moreReplies": "{n, plural, one {Voir # réponse de plus} other {Voir # réponses de plus}}"
+      "moreReplies": "{n, plural, one {Voir # réponse de plus} other {Voir # réponses de plus}}",
+      "removed": "Cette réponse a été supprimée.",
+      "restore": "Annuler le masquage",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteWhy": "Supprimer cette réponse ? Elle disparaît pour tout le monde.",
+      "deleteConfirm": "Oui, supprimer",
+      "keep": "Garder",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
     },
     "composer": {
       "placeholder": "Répondre en tant que {me}…",
@@ -3964,7 +4950,19 @@
       "failed": "La réponse n'est pas partie. Réessayez.",
       "placeholderOpen": "Votre réponse : ce que vous avez constaté, et quand.",
       "as": "Vous répondez en tant que <b>{me}</b>",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "file": "Fichier joint",
+      "remove": "Retirer",
+      "addPictureTitle": "Photo : des faits, sans visage ni numéro. Vous pouvez aussi la glisser ici ou la coller.",
+      "addFile": "Joindre un fichier",
+      "addFileTitle": "Fichier : un PDF, {mb} Mo au plus",
+      "cite": "Citer un membre ou une boutique",
+      "citeOther": "Taper un autre pseudo après @",
+      "notAllowed": "Ce type de fichier n'est pas accepté ici.",
+      "tooManyPictures": "{n, plural, one {Une photo au plus par réponse.} other {# photos au plus par réponse.}}",
+      "oneFile": "Un seul fichier par réponse (PDF, {mb} Mo au plus).",
+      "fileTooBig": "Ce fichier dépasse {mb} Mo.",
+      "uploading": "envoi…"
     },
     "aside": {
       "this": "Cette discussion",
@@ -4031,7 +5029,50 @@
     "member": "Membre",
     "join": "Rejoindre",
     "copyLink": "Copier le lien",
-    "linkCopied": "Lien copié."
+    "linkCopied": "Lien copié.",
+    "own": {
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteWhy": "Supprimer cette publication ? Elle disparaît pour tout le monde, ses réponses avec elle.",
+      "deleteConfirm": "Oui, supprimer",
+      "keep": "Garder",
+      "deleted": "Vous avez supprimé cette publication.",
+      "back": "Retour aux communautés"
+    },
+    "edit": {
+      "title": "Titre",
+      "body": "Texte",
+      "price": "Prix (DT)",
+      "note": "Mêmes règles qu'à la publication. La publication portera la mention « modifié ».",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "failed": "La modification n'est pas passée. Réessayez."
+    },
+    "parts": {
+      "edited": "modifié",
+      "check": {
+        "refused": "Pas de numéro ni d'étiquette ici :",
+        "removePhone": "Retirez le numéro pour publier.",
+        "withProof": "Un problème avec une boutique se raconte avec des preuves —",
+        "fileClaim": "déposez une réclamation avec ce texte"
+      },
+      "limits": {
+        "suspended": "Votre compte est suspendu : vous ne pouvez pas publier pour le moment.",
+        "paused": "Publication en pause pour le moment.",
+        "pausedUntil": "Publication en pause jusqu'au {date}.",
+        "rate": "Limite atteinte : réessayez dans {n} min.",
+        "leftPosts": "{n, plural, =0 {Plus de publication possible aujourd'hui} one {Il vous reste # publication aujourd'hui} other {Il vous reste # publications aujourd'hui}}",
+        "leftReplies": "{n, plural, =0 {Plus de réponse possible aujourd'hui} one {Il vous reste # réponse aujourd'hui} other {Il vous reste # réponses aujourd'hui}}",
+        "newAccount": "compte récent : limites plus strictes jusqu'au {date}"
+      },
+      "mention": {
+        "verified": "propriétaire vérifié",
+        "verifiedHere": "vérifiée sur TrustLinkTN",
+        "unverified": "propriétaire non vérifié",
+        "page": "Sa page",
+        "check": "Vérifier"
+      }
+    }
   },
   "catalogue": {
     "title": "Ma boutique",
@@ -4262,9 +5303,123 @@
           "sub": "L'acheteur paie sur place, au retrait."
         },
         "note": "Par défaut, les réglages de votre boutique. « Je livre moi-même » et « Retrait en boutique » demandent ce mode dans vos réglages."
+      },
+      "extras": {
+        "cover": "Mettre en couverture",
+        "coverAria": "Mettre la photo {n} en couverture",
+        "dragHint": "Faites glisser une photo pour changer l'ordre. La première est la couverture.",
+        "used": {
+          "b": "Article d'occasion : des photos de l'article lui-même.",
+          "text": "Pas la photo du fabricant. Montrez les traces d'usage, s'il y en a."
+        },
+        "history": {
+          "open": "Historique",
+          "close": "Retour à la fiche",
+          "k": "CE QUI EST ARRIVÉ À CE PRODUIT",
+          "none": "Rien pour l'instant.",
+          "more": "Voir plus",
+          "kinds": {
+            "added": "Ajouté",
+            "submitted": "Envoyé à un modérateur",
+            "published": "Mis en ligne",
+            "price_changed": "Prix changé : {old} → {new} DT",
+            "promo_started": "Promotion commencée",
+            "promo_ended": "Promotion terminée",
+            "sold_out": "Épuisé",
+            "back_in_stock": "De nouveau en stock",
+            "paused": "Mis en pause",
+            "resumed": "Remis en vente",
+            "removed": "Supprimé",
+            "approved": "Accepté par un modérateur",
+            "refused": "Refusé par un modérateur"
+          },
+          "reason": "Raison : {reason}"
+        },
+        "guide": {
+          "k": "Ajouter le guide des tailles",
+          "sub": "Un tableau des mesures, sous la description. Moins de questions, moins de retours.",
+          "col0": "Taille",
+          "col1": "Poitrine",
+          "col2": "Tour de taille",
+          "col3": "Longueur",
+          "newColumn": "Mesure",
+          "unit": "cm",
+          "unitAria": "Unité des mesures",
+          "addRow": "+ Une ligne",
+          "addColumn": "+ Une colonne",
+          "dropRow": "Retirer la ligne {n}",
+          "dropColumn": "Retirer la colonne {n}",
+          "cellAria": "Ligne {row}, colonne {col}",
+          "columnAria": "Nom de la colonne {n}",
+          "notReady": "Chaque colonne a un nom : le guide est enregistré quand il est complet."
+        },
+        "free": {
+          "k": "UNE OPTION À VOUS",
+          "sub": "Parfum, contenance, pointure… : une option avec ses valeurs, chacune avec son stock.",
+          "on": "Ajouter une option",
+          "namePh": "Le nom de l'option : Parfum, Contenance, Pointure…",
+          "nameAria": "Nom de l'option",
+          "valuePh": "Une valeur : 50 ml",
+          "valueAria": "Valeur de l'option",
+          "add": "Ajouter",
+          "remove": "Retirer {v}",
+          "drop": "Retirer l'option",
+          "stockK": "LE STOCK DE CHAQUE VALEUR",
+          "stockAria": "Stock, {v}"
+        },
+        "lines": {
+          "other": "une autre ligne",
+          "namePh": "Nom",
+          "valuePh": "Valeur",
+          "nameAria": "Nom de la caractéristique",
+          "valueAria": "Valeur de la caractéristique",
+          "drop": "Retirer cette ligne"
+        },
+        "draft": {
+          "write": "Écrire un brouillon",
+          "writing": "Écriture…",
+          "note": "Brouillon de l'assistant, écrit d'après le nom, la catégorie et l'état. Relisez-le et corrigez-le : c'est votre texte. Rien n'est enregistré tant que vous ne le gardez pas.",
+          "keep": "Garder ce texte",
+          "needName": "Donnez d'abord un nom au produit.",
+          "failed": "Pas de brouillon pour l'instant. Écrivez le vôtre."
+        }
       }
     },
-    "shareCommunity": "Dans une communauté"
+    "shareCommunity": "Dans une communauté",
+    "list": {
+      "select": "Sélectionner {name}",
+      "selected": "{n, plural, one {# produit sélectionné} other {# produits sélectionnés}}",
+      "bulkAria": "Actions sur la sélection",
+      "bulk": {
+        "priceCut": "Prix −10 %",
+        "publish": "Publier",
+        "pause": "Mettre en pause"
+      },
+      "clear": "Tout désélectionner",
+      "bulkDone": "{n, plural, one {# produit changé.} other {# produits changés.}}",
+      "bulkFailed": "{n, plural, one {# produit n'a pas changé : sa fiche n'est pas complète, ou son état ne le permet pas.} other {# produits n'ont pas changé : leur fiche n'est pas complète, ou leur état ne le permet pas.}}",
+      "duplicate": "Dupliquer",
+      "copyName": "{name} (copie)",
+      "remove": "Supprimer",
+      "removeAsk": "Supprimer ce produit ? Il quitte le Marché ; les commandes en cours le gardent.",
+      "removeYes": "Oui, supprimer",
+      "cancel": "Annuler",
+      "onSale": "{name} : en vente",
+      "failed": "Ça n'a pas marché. Réessayez."
+    },
+    "originals": {
+      "k": "MES PHOTOS D'ORIGINE",
+      "lead": "Enregistrez les photos que vous avez prises vous-même : la date montre que vous les aviez en premier. Une copie utilisée par une autre boutique vous est signalée, et à un modérateur ; elle n'est jamais bloquée.",
+      "add": "Ajouter une photo d'origine",
+      "sending": "Envoi de la photo…",
+      "waiting": "Vérification de la photo…",
+      "done": "Photo enregistrée.",
+      "seen": "{n, plural, =0 {Personne d'autre ne l'avait montrée.} one {Elle était déjà sur # autre boutique avant vous.} other {Elle était déjà sur # autres boutiques avant vous.}}",
+      "none": "Aucune photo d'origine pour l'instant.",
+      "row": "Enregistrée le {date}",
+      "size": "{w} × {h}",
+      "failed": "L'envoi n'a pas marché. Réessayez."
+    }
   },
   "market": {
     "pageTitle": "Marché",
@@ -4329,7 +5484,9 @@
     "empty": {
       "title": "Rien pour ces filtres.",
       "text": "Essayez un autre mot, retirez un filtre : les boutiques publient tous les jours.",
-      "all": "Tout afficher"
+      "all": "Tout afficher",
+      "alert": "Me prévenir quand ça arrive",
+      "alertOn": "Vous serez prévenu"
     },
     "more": "Voir plus",
     "ago": {
@@ -4411,6 +5568,46 @@
         "exchange": "échange sous {n} jours",
         "pickup": "retrait en boutique possible",
         "own": "livré par la boutique elle-même"
+      },
+      "share": "Partager",
+      "shareCommunity": "En parler dans une communauté",
+      "report": "Signaler ce produit",
+      "reported": "Produit signalé. Un modérateur regarde ; vous serez prévenu de sa décision.",
+      "pos": "{pos} / {total}",
+      "prev": "Produit précédent",
+      "next": "Produit suivant",
+      "prevKey": "Produit précédent (←)",
+      "nextKey": "Produit suivant (→)",
+      "prevPhoto": "Photo précédente",
+      "nextPhoto": "Photo suivante",
+      "follow": "Suivre",
+      "followed": "Suivie",
+      "storeNumbers": "{orders, plural, =0 {aucune commande confirmée} one {# commande confirmée} other {# commandes confirmées}} · {buyers, plural, =0 {aucun acheteur} one {# acheteur} other {# acheteurs}} · {ratings, plural, =0 {aucun avis} one {# avis} other {# avis}}",
+      "storeReport": "Son rapport complet",
+      "storePage": "Voir la page de la boutique",
+      "storeDisputes": "Ses litiges publics",
+      "storeNoDisputes": "Aucun litige public",
+      "buyersLink": "leurs photos",
+      "buyersNone": "aucune photo",
+      "gallery": {
+        "aria": "Quelles photos",
+        "shop": "La boutique · {n}",
+        "buyers": "Les acheteurs · {n}",
+        "announced": "annoncé",
+        "received": "reçu",
+        "asDescribed": "comme annoncé",
+        "notAsDescribed": "pas comme annoncé",
+        "noBuyer": "Pas encore de photo d'acheteur",
+        "buyerN": "{n} / {total} · photo d'un acheteur",
+        "factShop": "Photos enregistrées comme originales par la boutique",
+        "factOriginalOf": "Photo enregistrée comme originale par {store}",
+        "factSeenEarlier": "Photo vue plus tôt chez {store}",
+        "factBuyer": "Photo de l'acheteur à la réception, vérifiée par un modérateur"
+      },
+      "guide": {
+        "title": "Guide des tailles",
+        "shoes": "Guide des pointures",
+        "note": "Mesures en {unit}."
       }
     },
     "thread": {
@@ -4442,7 +5639,19 @@
       "payFirst": "Ce message demande de payer avant la livraison. Ici, on paie seulement au livreur.",
       "useful": "Utile · {n}",
       "reply": "Répondre",
-      "private": "Cette boutique reçoit les questions en privé : « Écrire à la boutique »."
+      "private": "Cette boutique reçoit les questions en privé : « Écrire à la boutique ».",
+      "removed": "Message supprimé par son auteur.",
+      "ordered": "a commandé · reçue le {date}",
+      "orderedPlain": "a commandé",
+      "edited": "modifié",
+      "editAria": "Modifier votre message",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer ce message ? Les réponses restent.",
+      "report": "Signaler",
+      "reported": "Signalé",
+      "reportedNote": "Signalé. Un modérateur regarde."
     },
     "allCategories": "Toutes les catégories · {n}",
     "fewerCategories": "Moins de catégories",
@@ -4460,7 +5669,12 @@
       "firstOrder": "Une commande à la fois pour commencer : celle-ci attend la fin de la première.",
       "orderAt": "Commander chez {store}",
       "note": "Une boutique = une commande : chaque boutique a son bouton, son livreur et son total. Vous ne payez rien ici.",
-      "gone": "plus en vente"
+      "gone": "plus en vente",
+      "quantity": "Quantité",
+      "less": "Un de moins",
+      "more": "Un de plus",
+      "open": "Ouvrir le produit",
+      "failed": "Ça n'a pas marché. Réessayez."
     },
     "saveSearch": "Enregistrer la recherche",
     "searchSaved": "Recherche enregistrée",
@@ -4470,7 +5684,11 @@
       "busy": "On cherche les produits qui ressemblent à votre photo…",
       "found": "{n, plural, =0 {Aucun produit ne ressemble à votre photo.} one {# produit ressemble à votre photo.} other {# produits ressemblent à votre photo.}}",
       "failed": "La photo n'a pas pu être lue. Essayez une autre image.",
-      "clear": "Revenir au Marché"
+      "clear": "Revenir au Marché",
+      "original": "Cette photo est enregistrée comme originale par {store}.",
+      "same": "La même photo est en vente chez {store}.",
+      "where": "Voir où",
+      "dropHint": "Chercher avec une photo : cliquez, collez ou glissez une image"
     },
     "side": {
       "questions": "Vos questions aux boutiques",
@@ -4479,6 +5697,157 @@
       "recent": "Vus récemment",
       "saved": "Enregistrés",
       "searches": "Recherches enregistrées"
+    },
+    "originals": "originales",
+    "originalsTitle": "Photos enregistrées comme originales par la boutique",
+    "excerptMore": "… plus",
+    "firstWords": "a commandé :",
+    "firstWordsOn": "a commandé · reçue le {date} :",
+    "askOwn": "Questions reçues",
+    "totalShort": "{total} DT au livreur",
+    "filtersN": "Filtres · {n}",
+    "storesWith": "Boutiques avec {tags}",
+    "storesRow": "Boutiques",
+    "store": {
+      "page": "Voir la page de la boutique"
+    },
+    "cta": {
+      "order": "Commander",
+      "soldOut": "Épuisé",
+      "notify": "Me prévenir quand il revient",
+      "notifyShort": "Me prévenir",
+      "notified": "Vous serez prévenu ✓",
+      "edit": "Modifier",
+      "own": "Votre produit"
+    },
+    "pictured": {
+      "label": "Reçu comme sur la photo :",
+      "sub": "{yes} acheteurs sur {answered}",
+      "none": "Pas encore assez de commandes",
+      "noneSub": "pour dire si c'est comme sur la photo",
+      "noneShort": "pour le dire",
+      "aria": "{yes} acheteurs sur {answered} l'ont reçu comme sur la photo",
+      "short": "{yes} sur {answered} l'ont reçu comme sur la photo",
+      "shortNone": "pas encore d'avis",
+      "why": "D'où vient ce chiffre ?",
+      "whyHide": "Masquer l'explication",
+      "whyB": "D'où vient ce chiffre.",
+      "whyText": "Quand un acheteur confirme qu'il a reçu sa commande, on lui pose une seule question : « Est-ce comme sur la photo ? ». Il répond oui ou non, et peut ajouter sa photo. Le chiffre s'affiche à partir de {n} réponses. La boutique ne peut ni le modifier ni retirer une réponse."
+    },
+    "menu": {
+      "aria": "Plus d'options",
+      "community": "En parler dans une communauté",
+      "copy": "Copier le lien",
+      "copied": "Lien copié ✓",
+      "follow": "Suivre {store}",
+      "unfollow": "Ne plus suivre {store}",
+      "report": "Signaler ce produit"
+    },
+    "report": {
+      "title": "Pourquoi signaler ?",
+      "note": "Dites en quelques mots ce qui ne va pas",
+      "send": "Envoyer",
+      "cancel": "Annuler",
+      "failed": "Le signalement n'est pas parti. Réessayez.",
+      "done": "Signalé. Un modérateur regarde ; vous serez prévenu de sa décision.",
+      "doneShort": "Signalé. Un modérateur regarde."
+    },
+    "compare": {
+      "toggle": "Comparer ce produit",
+      "untoggle": "Retirer de la comparaison",
+      "full": "Trois produits au plus à comparer",
+      "k": "Comparer",
+      "title": "Comparer des produits",
+      "sub": "des faits, côte à côte. Rien n'est classé.",
+      "hint": "{n} sur {max}",
+      "remove": "Retirer {name} de la comparaison",
+      "clear": "Vider",
+      "open": "Comparer",
+      "close": "Fermer",
+      "see": "Voir le produit",
+      "dt": "DT",
+      "noGov": "choisissez « Livré à »",
+      "notDelivered": "pas livré chez vous",
+      "days": "{n, plural, =0 {délai à confirmer} one {# jour} other {# jours}}",
+      "pictured": "{yes} sur {answered}",
+      "noPictured": "pas encore d'avis",
+      "oneSize": "taille unique",
+      "soldOut": "épuisé",
+      "rows": {
+        "price": "Prix",
+        "toCourier": "Au livreur",
+        "delivery": "Livraison",
+        "store": "Boutique",
+        "level": "Niveau",
+        "asPictured": "Comme sur la photo",
+        "sizes": "Tailles en stock",
+        "condition": "État",
+        "preparation": "Préparation"
+      }
+    },
+    "filterPanel": {
+      "type": "Type",
+      "storeType": "Boutique",
+      "price": "Prix",
+      "priceMin": "Prix min",
+      "delivery": "Livraison",
+      "fast": "en 48 h ou moins",
+      "delivers": "livré chez moi",
+      "needGov": "choisissez d'abord « Livré à »",
+      "remove": "Retirer ce filtre",
+      "clearAll": "Tout effacer",
+      "active": {
+        "condition": "état : {value}",
+        "storeType": "boutique : {value}",
+        "size": "taille {value}",
+        "colour": "couleur {value}",
+        "priceMin": "plus de {value} DT",
+        "priceMax": "moins de {value} DT",
+        "inStock": "en stock",
+        "delivers": "livré chez moi",
+        "fast": "livraison en 48 h"
+      }
+    },
+    "panel": {
+      "understood": "Compris",
+      "searches": "Vos recherches",
+      "savedAlert": "enregistrée · alerte activée",
+      "saved": "enregistrée",
+      "products": "Produits · {n}",
+      "stores": "Boutiques",
+      "empty": "Rien pour ces mots. Essayez un autre mot, ou cherchez avec une photo.",
+      "hint": "Écrivez comme vous parlez : « moins de 100 », « taille M », « kattan », « sabbat »",
+      "enter": "Entrée",
+      "enterText": "tout voir",
+      "esc": "Échap",
+      "escText": "fermer"
+    },
+    "order": {
+      "k": "Votre commande",
+      "arrives": "Elle arrive {day}.",
+      "onTheWay": "Elle est en route.",
+      "arrived": "Elle est chez vous.",
+      "line": "{product} · {store} · {total} DT au livreur",
+      "journeyAria": "{done} étapes sur {total}",
+      "steps": {
+        "placed": "Passée",
+        "confirmed": "Confirmée",
+        "shipped": "Remise au livreur",
+        "home": "Chez vous"
+      },
+      "follow": "Suivre la commande",
+      "all": "Mes commandes"
+    },
+    "todo": {
+      "k": "À vous · {n}",
+      "dashboard": "Tableau de bord",
+      "empty": "Rien ne vous attend pour le moment.",
+      "kinds": {
+        "order_confirm": "Une commande à confirmer",
+        "orders_to_ship": "{n, plural, one {# commande à remettre au livreur} other {# commandes à remettre au livreur}}",
+        "rating_unanswered": "{n, plural, one {# avis sans réponse} other {# avis sans réponse}}",
+        "photo_elsewhere": "Une de vos photos vue ailleurs"
+      }
     }
   },
   "checkout": {
@@ -4683,6 +6052,18 @@
       },
       "phone": "Gardez votre téléphone près de vous {day}. Un empêchement ? Écrivez à {store} dans la commande : c'est sans conséquence.",
       "follow": "Suivre la commande"
+    },
+    "storePage": "Voir la page de la boutique (nouvel onglet)",
+    "addOther": "Ajouter un autre produit de {store}",
+    "addNone": "Pas d'autre produit de {store} à ajouter pour l'instant.",
+    "pickup": {
+      "at": "Retrait à {address}",
+      "atShop": "Retrait à la boutique {store}",
+      "hours": "Horaires : {hours}",
+      "appointment": "sur rendez-vous",
+      "ready": "La boutique vous écrit quand c'est prêt. Vous payez sur place, au retrait : rien avant.",
+      "map": "Voir sur la carte",
+      "recipient": "Le nom de la personne qui vient"
     }
   },
   "orders": {
@@ -4900,7 +6281,35 @@
       "cameBack": "Le colis est revenu",
       "refused": "Refusé par l'acheteur",
       "storeCancel": "Annuler la commande",
-      "cancelWhy": "Pourquoi annuler"
+      "cancelWhy": "Pourquoi annuler",
+      "typed": {
+        "title": "{store} a noté cette commande pour votre numéro.",
+        "text": "Confirmez seulement si c'est bien votre commande. Votre confirmation est gardée avec elle : une commande confirmée des deux côtés sert de preuve, pour vous comme pour la boutique.",
+        "button": "Confirmer ma commande",
+        "notMine": "Ce n'est pas la vôtre ? Ne confirmez pas."
+      },
+      "left": {
+        "storeHas": "La boutique a encore {left} pour confirmer. Sans réponse, la commande s'annule toute seule.",
+        "storePast": "Le délai de la boutique est passé : la commande va s'annuler toute seule.",
+        "youHave": "Il vous reste {left}. Sans réponse, elle s'annule toute seule et l'acheteur est prévenu.",
+        "youPast": "Le délai est passé : la commande va s'annuler toute seule."
+      },
+      "mode": {
+        "own": {
+          "title": "Préparez le colis et livrez-le vous-même.",
+          "text": "Quand l'acheteur l'a reçu de vos mains, dites-le ici : il confirme ensuite la réception."
+        },
+        "pickup": {
+          "title": "Préparez la commande : l'acheteur vient la retirer.",
+          "text": "Quand l'acheteur l'a retirée, dites-le ici.",
+          "wait": "S'il ne vient pas, « Non retiré » devient possible à la fin du délai de retrait."
+        }
+      },
+      "handedToBuyer": "Remis à l'acheteur",
+      "notPickedUp": "Non retiré",
+      "reportBuyer": "Signaler cet acheteur",
+      "reportCompany": "Signaler la société de livraison",
+      "reportNote": "Le litige part avec la commande et son suivi déjà joints ; ajoutez vos preuves."
     },
     "store": {
       "title": "Ma boutique",
@@ -4928,7 +6337,8 @@
         "ship": "À remettre",
         "hand_over": "À remettre",
         "answer_how_it_went": "Comment ça s'est passé ?"
-      }
+      },
+      "more": "Voir plus"
     },
     "decline": {
       "out_of_stock": "Plus en stock",
@@ -4941,7 +6351,10 @@
     "track": "Suivi",
     "quick": {
       "yes": "Oui, je l'ai reçu",
-      "no": "Non, pas reçu"
+      "no": "Non, pas reçu",
+      "confirm": "Confirmer ma commande",
+      "confirmNote": "Une boutique a noté cette commande pour votre numéro. Confirmez-la si c'est bien la vôtre.",
+      "failed": "Ça n'a pas marché. Réessayez."
     },
     "hint": {
       "toYou": "une réponse de votre part",
@@ -5022,7 +6435,10 @@
         "awaitBuyer": "réponse sous 3 jours",
         "confirm": "Confirmer",
         "ship": "Créer l'expédition",
-        "whatsappAgain": "Relancer sur WhatsApp"
+        "whatsappAgain": "Relancer sur WhatsApp",
+        "handOver": "Remis en main propre",
+        "note": "Note privée sur la commande",
+        "dragHint": "Ou glissez la carte vers « {col} »."
       },
       "done": {
         "both": "bien passé, des deux côtés ✓",
@@ -5070,7 +6486,6 @@
         "phoneAria": "Numéro de l'acheteur",
         "check": "Vérifier",
         "checkClean": "Aucun signalement revu sur ce numéro",
-        "checkReported": "Des signalements revus existent sur ce numéro : voyez le détail dans Vérifier.",
         "checkFailed": "La vérification n'a pas abouti.",
         "checkNote": "On montre seulement les litiges revus par un modérateur. Cette consultation est enregistrée à votre nom.",
         "productK": "Le produit",
@@ -5080,7 +6495,25 @@
         "needPhone": "entrez le numéro",
         "sent": "Commande ajoutée au carnet.",
         "openWhatsapp": "Ouvrir WhatsApp",
-        "failed": "La commande n'a pas pu être ajoutée."
+        "failed": "La commande n'a pas pu être ajoutée.",
+        "report": {
+          "count": "{n, plural, one {# signalement revu} other {# signalements revus}} · {stores, plural, one {# boutique} other {# boutiques différentes}}",
+          "aria": "Les signalements revus, du plus récent au plus ancien",
+          "orders": "Commandes reçues et confirmées : {n} · {stores, plural, one {# boutique} other {# boutiques}}",
+          "unclassified": "type à classer",
+          "outcome": "issue : {name}",
+          "replied": "l'acheteur a répondu",
+          "notReplied": "sans réponse de l'acheteur",
+          "watermark": "Copie n° {code} · consultation enregistrée à votre nom",
+          "status": {
+            "submitted": "en examen",
+            "awaiting_response": "attend la réponse de l'acheteur",
+            "disputed": "l'acheteur a répondu avec d'autres preuves",
+            "resolved_by_agreement": "réglé entre les deux parties",
+            "unanswered": "resté sans réponse",
+            "closed_by_moderation": "clos par un modérateur"
+          }
+        }
       }
     },
     "lastMine": "Vous :",
@@ -5119,6 +6552,30 @@
       "note": "Vos photos apparaissent une fois vérifiées par un modérateur (adresses et visages masqués).",
       "send": "Publier mon avis",
       "failed": "L'avis n'a pas pu être publié."
+    },
+    "more": "Voir plus",
+    "left": {
+      "hm": "{h} h {m} min",
+      "h": "{h} h",
+      "m": "{m} min"
+    },
+    "receipt": {
+      "k": "Reçu",
+      "issue": "Reçu PDF",
+      "again": "Ouvrir le PDF",
+      "number": "Reçu n° {n}",
+      "storeText": "Un reçu numéroté, avec un code QR pour le vérifier. L'acheteur le retrouve dans sa commande.",
+      "mineK": "Mon reçu",
+      "mineText": "Émis par {store}. Son numéro se vérifie sur TrustLinkTN.",
+      "open": "Ouvrir mon reçu",
+      "failed": "Le reçu n'a pas pu s'ouvrir."
+    },
+    "note": {
+      "k": "Note pour vous",
+      "ph": "Vue par vous seulement. Ex. : appeler avant 17 h, emballage cadeau.",
+      "aria": "Note privée sur la commande",
+      "saved": "Note enregistrée.",
+      "failed": "La note n'a pas été enregistrée."
     }
   },
   "messages": {
@@ -5220,7 +6677,8 @@
       "failed": "Le message n'est pas parti. Réessayez.",
       "closedK": "Conversation fermée le {date}.",
       "closedV": "Elle se ferme 7 jours après la fin de la commande et reste lisible. Un problème avec cette commande ?",
-      "openDispute": "Ouvrir un litige"
+      "openDispute": "Ouvrir un litige",
+      "manage": "Gérer"
     },
     "none": {
       "k": "Aucune conversation pour l'instant",
@@ -5273,7 +6731,8 @@
       "dispute": "Un litige ouvert depuis une commande emporte sa conversation comme preuve.",
       "report": "Un message signalé est lu par un modérateur. Rien d'autre."
     },
-    "simpleReading": "lecture simple, sans IA"
+    "simpleReading": "lecture simple, sans IA",
+    "more": "Voir plus"
   },
   "profile": {
     "title": "Profil",
@@ -5335,12 +6794,16 @@
     "tabs": {
       "posts": "Publications",
       "reviews": "Avis",
-      "communities": "Communautés"
+      "communities": "Communautés",
+      "myPosts": "Mes publications",
+      "myComments": "Mes commentaires"
     },
     "empty": {
       "posts": "Pas encore de publication.",
       "reviews": "Pas encore d'avis.",
-      "communities": "Pas encore de communauté."
+      "communities": "Pas encore de communauté.",
+      "myPosts": "Vous n'avez encore rien publié.",
+      "myComments": "Vous n'avez encore rien commenté."
     },
     "inCommunity": "dans <b>{name}</b>",
     "useful": "Utile · {n}",
@@ -5449,11 +6912,69 @@
       "seeOrder": "Voir la commande",
       "problemK": "Un problème avec cette commande ?",
       "problemText": "Un colis refusé, une fausse commande : déposez un signalement avec vos preuves. Un modérateur le revoit.",
-      "reportWithProof": "Signaler avec preuve"
+      "reportWithProof": "Signaler avec preuve",
+      "lookedMore": "Voir plus",
+      "lookedLoading": "Chargement…",
+      "tour": {
+        "k": "Relancer la visite",
+        "sub": "La visite guidée de l'accueil, encore une fois.",
+        "failed": "La visite n'a pas pu être relancée. Réessayez."
+      }
     },
     "reviewsIntroK": "achats vérifiés",
     "reviewsIntro": "Un avis ne s'écrit qu'après une commande terminée. Il ne peut pas être supprimé par la boutique.",
-    "reviewUseful": "{n, plural, one {# personne a trouvé cet avis utile} other {# personnes ont trouvé cet avis utile}}"
+    "reviewUseful": "{n, plural, one {# personne a trouvé cet avis utile} other {# personnes ont trouvé cet avis utile}}",
+    "more": "Voir plus",
+    "loading": "Chargement…",
+    "moreFailed": "La suite n'a pas pu être chargée.",
+    "retry": "Réessayer",
+    "own": {
+      "onlyYou": "vous seule",
+      "note": {
+        "myPosts": "Vous seule voyez cette liste : toutes vos publications, avec ce qu'un modérateur en a fait.",
+        "myComments": "Vous seule voyez cette liste : tous vos commentaires, avec ce qu'un modérateur en a fait."
+      },
+      "status": {
+        "hidden": "masqué",
+        "removed": "retiré"
+      },
+      "statusSub": {
+        "hidden": "Un modérateur l'a masqué : vous seule le voyez encore.",
+        "removed": "Un modérateur l'a retiré : il n'est plus public."
+      },
+      "reason": "Motif du modérateur : {reason}",
+      "onPost": "Sur <b>{title}</b> · {community}"
+    },
+    "nick": {
+      "k": "Pseudo",
+      "aria": "Votre pseudo",
+      "save": "Changer",
+      "saving": "…",
+      "after": "Vous pourrez le changer à nouveau le {date}.",
+      "state": {
+        "same": "Public et unique. Vous pouvez le changer une fois tous les 30 jours.",
+        "short": "Trois lettres au moins.",
+        "digits": "Pas de numéro dans un pseudo.",
+        "checking": "Vérification…",
+        "free": "Libre. « Changer » le prend, pour 30 jours.",
+        "nickname_taken": "Ce pseudo est déjà pris.",
+        "nickname_invalid": "Lettres, chiffres, point et tiret bas seulement : 3 à 20.",
+        "nickname_reserved": "Ce pseudo est réservé.",
+        "nickname_not_allowed": "Ce pseudo n'est pas permis : un numéro ou un mot qui désigne quelqu'un.",
+        "failed": "La vérification n'a pas marché. Réessayez."
+      }
+    },
+    "menu": {
+      "more": "Plus",
+      "report": "Signaler ce profil",
+      "hide": "Ne plus voir ses publications",
+      "hidden": "Vous ne verrez plus les publications de {nick}.",
+      "hiddenSub": "Cela change seulement ce que vous lisez. Paramètres › Confidentialité pour les revoir.",
+      "hiddenShort": "Ses publications sont masquées pour vous",
+      "undo": "Annuler",
+      "hideFailed": "Ce n'a pas marché. Réessayez.",
+      "privacy": "Les comptes que je masque"
+    }
   },
   "store": {
     "title": "Boutique",
@@ -5609,14 +7130,115 @@
       "sortAria": "Trier les avis"
     },
     "disputes": {
-      "none": "Aucun litige public sur cette boutique."
+      "none": "Aucun litige public sur cette boutique.",
+      "stats": {
+        "resolved": {
+          "k": "Résolus avec l'acheteur",
+          "sub": "{n, plural, =0 {aucun pour l'instant} other {les deux ont accepté l'issue}}"
+        },
+        "answered": {
+          "k": "La boutique a répondu",
+          "sub": "{n, plural, =0 {pas encore de réponse dans un fil} other {dans le fil, avec ses preuves}}"
+        },
+        "unanswered": {
+          "k": "Sans réponse de la boutique",
+          "sub": "{n, plural, =0 {rien qui attende sa réponse} one {un fil attend sa réponse} other {des fils attendent sa réponse}}"
+        }
+      },
+      "note": "Chaque litige est un fil public : le récit, les captures masquées, la réponse de la boutique et l'issue. Les noms, numéros et visages sont masqués.",
+      "noteOwner": "Vous ne pouvez pas retirer un litige de votre page. Vous pouvez y répondre avec vos preuves, dans le fil.",
+      "file": "Déposer un litige avec preuve",
+      "noneSub": "S'il y en avait un, il serait ici, avec la réponse de la boutique.",
+      "noneNative": "Cette boutique ne vend que sur TrustLinkTN : s'il y avait un litige, il serait ici.",
+      "states": {
+        "unverified": "Non vérifié",
+        "final_review": "Revue finale",
+        "verified": "Vérifié par un modérateur"
+      },
+      "rows": {
+        "said": "Ce que dit l'acheteur",
+        "answer": "La boutique a répondu",
+        "outcome": "Issue"
+      },
+      "withheld": "Texte non public : il emploie un mot qui désigne quelqu'un.",
+      "withProofs": "{n, plural, one {avec # preuve} other {avec # preuves}}",
+      "answered": "oui, dans le fil",
+      "notYet": "pas encore",
+      "by": {
+        "both": "Résolu : {outcome}",
+        "other": "{outcome}"
+      },
+      "status": {
+        "waiting": "en attente de la réponse de la boutique",
+        "disputed": "en cours : chacun a donné ses preuves",
+        "unanswered": "sans réponse dans le délai",
+        "open": "en cours"
+      },
+      "foot": "L'acheteur apparaît comme « Acheteur ». Les originaux des preuves restent privés.",
+      "read": "Lire le fil"
     },
     "infos": {
       "about": "À propos",
       "verification": "Vérification",
       "nativeProof": "Née sur TrustLinkTN : numéro professionnel et e-mail confirmés",
       "returns": "Retours et échanges",
-      "faq": "Ce qu'on lui demande le plus"
+      "faq": "Ce qu'on lui demande le plus",
+      "aboutAria": "Description de la boutique",
+      "returnsAria": "Retours et échanges",
+      "returnsReady": "Vous suivez une règle toute prête : écrire vos propres mots la remplace.",
+      "shop": {
+        "k": "Le magasin",
+        "open": "ouvert maintenant",
+        "closed": "fermé maintenant",
+        "online": "Boutique en ligne seulement : pas de magasin où venir.",
+        "days": "Les jours d'ouverture",
+        "closedDay": "fermé",
+        "copy": "Copier l'adresse",
+        "copied": "Adresse copiée ✓",
+        "maps": "Ouvrir dans Maps",
+        "declared": "Adresse déclarée par la boutique.",
+        "edit": "Modifier"
+      },
+      "delivery": {
+        "k": "Livraison",
+        "kFrom": "Livraison · depuis {gov}",
+        "none": "La boutique n'a pas encore donné ses zones de livraison.",
+        "regions": {
+          "north": "Nord",
+          "centre": "Centre",
+          "south": "Sud"
+        },
+        "fee": "{fee} DT",
+        "days": "{days} j",
+        "notServed": "pas livré",
+        "off": "Non livré : {govs}.",
+        "note": "Ces frais sont ceux de la boutique ; vous payez au livreur, jamais avant."
+      },
+      "reply": {
+        "k": "Quand elle répond",
+        "average": "en moyenne ~{h} h",
+        "noneThatDay": "personne n'a attendu de réponse ce jour-là",
+        "thatDay": "~{h} h, sur {n, plural, one {# réponse} other {# réponses}}",
+        "note": "Une barre haute = une réponse rapide. Les messages passent toujours par une commande ou par les commentaires d'un produit.",
+        "notEnough": "Pas encore assez de réponses pour le dire.",
+        "days": {
+          "mon": "lun",
+          "tue": "mar",
+          "wed": "mer",
+          "thu": "jeu",
+          "fri": "ven",
+          "sat": "sam",
+          "sun": "dim"
+        }
+      },
+      "contact": {
+        "k": "Contact",
+        "confirmed": "confirmé par SMS",
+        "noNumber": "Pas de numéro professionnel à montrer.",
+        "show": "Afficher le numéro",
+        "pickup": "retrait possible",
+        "note": "Seul le numéro professionnel de la boutique, confirmé par SMS, s'affiche. Chaque affichage est enregistré."
+      }
     },
     "side": {
       "dt": "DT",
@@ -5686,7 +7308,24 @@
       "hide": "Cacher ce bloc",
       "pins": "À la une · {n} sur {max}",
       "pin": "Mettre à la une",
-      "pinned": "À la une ✓"
+      "pinned": "À la une ✓",
+      "layout": "Mise en page",
+      "layouts": {
+        "vitrine": {
+          "k": "Vitrine",
+          "sub": "grande couverture, vos produits d'abord"
+        },
+        "journal": {
+          "k": "Journal",
+          "sub": "comme un profil : vos publications d'abord"
+        },
+        "catalogue": {
+          "k": "Catalogue",
+          "sub": "dense, avec filtres : pour un grand choix"
+        }
+      },
+      "savedNote": "Enregistré. Les acheteurs voient déjà ce réglage.",
+      "preview": "Voir comme un acheteur"
     },
     "state": {
       "paused": "Boutique en pause : ses produits restent visibles, on ne peut pas commander pour l'instant.",
@@ -5703,7 +7342,90 @@
     "menu": {
       "check": "Vérifier cette boutique",
       "claim": "Signaler avec preuve",
-      "products": "Tous ses produits"
+      "products": "Tous ses produits",
+      "report": "Signaler la page"
+    },
+    "layoutTab": {
+      "journal": "Journal",
+      "catalogue": "Catalogue"
+    },
+    "mask": {
+      "phone": "Numéro masqué",
+      "email": "E-mail masqué",
+      "address": "Adresse masquée",
+      "name": "Nom masqué",
+      "other": "Info masquée"
+    },
+    "owner": {
+      "modesAria": "Votre page : comment vous la voyez",
+      "modes": {
+        "mine": "Ma vue",
+        "edit": "Modifier",
+        "buyer": "Vue acheteur"
+      },
+      "asBuyer": "Vous voyez votre page comme un acheteur",
+      "backToMine": "Revenir à ma vue",
+      "dashboard": "Tableau de bord",
+      "product": "Produit",
+      "write": "Publier",
+      "waiting": "{n, plural, one {# attend son retour} other {# attendent son retour}}",
+      "edit": "Modifier",
+      "publish": "Publier"
+    },
+    "edit": {
+      "saved": "Enregistré.",
+      "failed": "Le changement n'a pas été enregistré.",
+      "badWords": "Retirez le numéro ou le mot signalé : seul votre numéro professionnel confirmé s'affiche sur la page.",
+      "hint": "{n} / {max} · s'enregistre quand vous sortez du champ",
+      "sending": "Envoi…",
+      "coverChange": "Changer l'image",
+      "coverRemove": "Retirer",
+      "coverHint": "1600 × 500 px · vérifiée comme vos photos de produit",
+      "logoChange": "Changer",
+      "logoRetry": "Réessayer",
+      "picture": {
+        "flagged": "Un numéro est visible sur cette image : envoyez-en une autre. Seul votre numéro professionnel s'affiche sur la page.",
+        "notPicture": "Ce fichier n'est pas une image (PNG, JPEG ou WebP).",
+        "failed": "L'image n'a pas été enregistrée. Réessayez."
+      },
+      "bioAria": "Votre boutique en une phrase",
+      "bioPlaceholder": "Votre boutique en une phrase",
+      "bioHint": "Une phrase sous votre nom. Pas de numéro, pas de mot sur quelqu'un."
+    },
+    "view": {
+      "aria": "Affichage des produits",
+      "views": {
+        "grid": "Grille",
+        "time": "Fil",
+        "list": "Liste",
+        "look": "Lookbook"
+      },
+      "sizeAria": "Taille des cartes",
+      "sizes": {
+        "large": "Grandes",
+        "small": "Petites"
+      },
+      "inStock": "En stock",
+      "clearQ": "Effacer la recherche",
+      "showAll": "Tout afficher",
+      "count": "{n, plural, one {# produit} other {# produits}}",
+      "undated": "Sans date",
+      "priceDrop": "Prix baissé",
+      "soldOut": "Épuisé",
+      "online": "En ligne",
+      "rail": {
+        "categories": "Catégories",
+        "prices": "Prix"
+      },
+      "bands": {
+        "under50": "Moins de 50 DT",
+        "50to100": "50 à 100 DT",
+        "over100": "Plus de 100 DT"
+      }
+    },
+    "moreList": {
+      "label": "Voir plus",
+      "loading": "Chargement…"
     }
   },
   "settings": {
@@ -5750,6 +7472,10 @@
       "selling": {
         "title": "Vente et livraison",
         "sub": "Vos adresses de boutique, et ce qui se règle dans « Ma boutique »."
+      },
+      "restrictions": {
+        "title": "Restrictions et recours",
+        "sub": "Ce qui limite votre compte, et vos recours."
       }
     },
     "lines": {
@@ -5800,12 +7526,17 @@
         "name": "Nom de la boutique",
         "sells": "Ce que vous vendez",
         "pause": "Mettre la boutique en pause",
-        "page": "La page de la boutique"
+        "page": "La page de la boutique",
+        "accounts": "Mes comptes vérifiés"
       },
       "selling": {
         "pickup": "Retrait en boutique",
         "ownDelivery": "Je livre moi-même dans ma région",
         "dashboard": "Transporteur, zones, délai"
+      },
+      "restrictions": {
+        "sanctions": "Restrictions de mon compte",
+        "appeals": "Mes recours"
       }
     },
     "card": {
@@ -5938,9 +7669,18 @@
         "sub": "À côté de votre pseudo."
       },
       "looked": {
-        "k": "Qui a regardé votre fiche",
+        "k": "Qui a regardé vos informations",
         "sub": "Chaque boutique qui a vu votre fiche, votre numéro ou votre adresse.",
-        "go": "Voir sur mon profil"
+        "go": "Voir sur mon profil",
+        "all": "tout est enregistré",
+        "none": "Aucune boutique n'a regardé votre fiche, votre numéro ou votre adresse.",
+        "more": "Voir plus",
+        "what": {
+          "record": "a regardé votre fiche de fiabilité",
+          "phone": "a regardé votre numéro",
+          "address": "a regardé votre adresse",
+          "buyer_report": "a vérifié votre numéro"
+        }
       },
       "never": "Votre nom complet, votre e-mail et vos litiges en détail ne sont jamais montrés au public.",
       "hidden": {
@@ -6022,7 +7762,8 @@
       "channels": {
         "app": "Appli",
         "whatsapp": "WhatsApp",
-        "email": "E-mail"
+        "email": "E-mail",
+        "push": "Téléphone"
       },
       "groups": {
         "buyer": {
@@ -6133,7 +7874,8 @@
           "after_17": "Livrer après 17 h, s'il vous plaît.",
           "call_first": "Appelez-moi avant de passer, s'il vous plaît."
         }
-      }
+      },
+      "edit": "Modifier"
     },
     "security": {
       "devices": "Appareils connectés",
@@ -6224,6 +7966,12 @@
         "sub": "Le type, les catégories, les hashtags, le magasin, ses horaires et son lien Maps : ce que montre votre page.",
         "open": "Modifier",
         "close": "Fermer"
+      },
+      "numberRemove": {
+        "go": "Retirer ce numéro",
+        "confirm": "Retirer {phone} ? Il ne s'affichera plus sur votre page. Vous pourrez en confirmer un autre.",
+        "yes": "Retirer",
+        "no": "Garder"
       }
     },
     "selling": {
@@ -6244,6 +7992,151 @@
     "hints": {
       "todo": "{n} à faire",
       "tickets": "{n} en cours"
+    },
+    "hints2": {
+      "restrictions": "{n} en cours"
+    },
+    "undo": {
+      "saved": "Enregistré",
+      "go": "Annuler",
+      "failed": "L'annulation n'a pas marché. Changez-le de nouveau."
+    },
+    "email2": {
+      "resend": "Renvoyer le message",
+      "resent": "Un nouveau message est parti. Son code remplace l'ancien."
+    },
+    "notifications2": {
+      "pushNeeded": "Téléphone : les notifications de l'application TrustLinkTN, quand elle est installée et connectée sur votre téléphone. Vos choix comptent dès ce moment-là."
+    },
+    "help2": {
+      "none": "L'aide n'est pas disponible pour l'instant."
+    },
+    "tickets2": {
+      "more": "Voir plus"
+    },
+    "appeal": {
+      "label": "Pourquoi cette décision ne correspond pas aux faits",
+      "ph": "Les faits, et ce qui les montre (au moins 20 caractères).",
+      "send": "Envoyer le recours",
+      "cancel": "Annuler",
+      "enough": "assez détaillé",
+      "count": "{n} / {min} caractères",
+      "who": "Un autre modérateur que celui qui a décidé lit votre recours. Une seule fois par décision.",
+      "failed": "Le recours n'a pas été envoyé. Réessayez."
+    },
+    "restrictions": {
+      "limited": {
+        "k": "Votre compte est limité en ce moment",
+        "still": "Vous pouvez toujours lire, suivre vos commandes, répondre aux litiges qui vous concernent, écrire aux modérateurs et faire appel ci-dessous."
+      },
+      "none": "Aucune restriction sur votre compte en ce moment.",
+      "listK": "Restrictions de votre compte",
+      "listNone": "Aucune restriction, ni maintenant ni avant.",
+      "window": "Une restriction en cours peut être contestée tant qu'elle dure. Une décision sur un litige ou une vérification refusée : dans les {n, plural, one {# jour} other {# jours}} qui suivent.",
+      "windowSanction": "Une restriction en cours peut être contestée tant qu'elle dure.",
+      "appealsK": "Mes recours",
+      "appealsNone": "Aucun recours pour l'instant.",
+      "kinds": {
+        "filing_suspended": {
+          "k": "Dépôt de réclamations suspendu",
+          "stops": "Vous ne pouvez plus déposer de réclamation. Vous pouvez toujours répondre à celles qui vous concernent."
+        },
+        "lookups_suspended": {
+          "k": "Vérifications suspendues",
+          "stops": "Vous ne pouvez plus vérifier un numéro ou une boutique."
+        },
+        "account_suspended": {
+          "k": "Compte suspendu",
+          "stops": "Votre compte ne peut plus agir sur le site. Vous pouvez faire appel."
+        }
+      },
+      "state": {
+        "active": "en cours",
+        "lifted": "levée",
+        "ended": "terminée"
+      },
+      "reason": "Raison",
+      "since": "Depuis le",
+      "until": "Jusqu'au",
+      "liftedOn": "levée le {date}",
+      "untilLifted": "jusqu'à ce qu'elle soit levée",
+      "source": "Origine",
+      "sources": {
+        "staff": "Décision de l'équipe de modération",
+        "strikes": "Automatique : plusieurs de vos réclamations ont été écartées"
+      },
+      "appealState": {
+        "open": "recours en cours",
+        "upheld": "recours : décision maintenue",
+        "overturned": "recours : décision annulée"
+      },
+      "appeal": "Faire appel",
+      "targets": {
+        "claim_outcome": "Décision sur un litige",
+        "ownership_rejection": "Vérification de boutique refusée",
+        "sanction": "Restriction de votre compte"
+      },
+      "sent": "Envoyé le {date}",
+      "answer": "Réponse du modérateur",
+      "waiting": "Un autre modérateur le lit. Sa réponse arrivera ici et dans vos notifications.",
+      "openDispute": "Ouvrir le litige",
+      "openSetup": "Ouvrir ma boutique"
+    },
+    "accounts": {
+      "k": "Vérification de la boutique",
+      "kept": "tenu par TrustLinkTN",
+      "here": "Sur TrustLinkTN",
+      "never": "Vérifiée par votre numéro et votre e-mail. Elle ne se termine pas.",
+      "until": "Vérifiée jusqu'au {date}",
+      "since": "Vérifiée depuis le {date}",
+      "lapsedOn": "Vérification terminée le {date}",
+      "lapsed": "Vérification terminée",
+      "state": {
+        "native": "vérifiée sur TrustLinkTN",
+        "valid": "propriété confirmée",
+        "soon": "se termine bientôt",
+        "lapsed": "à revérifier"
+      },
+      "reverify": "Revérifier",
+      "attempt": {
+        "pending": "défi en cours",
+        "review": "chez un modérateur",
+        "rejected": "refusée"
+      },
+      "resume": "Reprendre",
+      "appeal": "Faire appel",
+      "reason": "Raison du modérateur : {reason}",
+      "appealed": "Vous avez fait appel : la réponse arrive dans « Restrictions et recours ».",
+      "add": "Ajouter un compte",
+      "addPage": "Ajouter une page ailleurs",
+      "linkPh": "Le lien de votre page : facebook.com/…, instagram.com/…, tiktok.com/@…, tayara.tn/…",
+      "linkLabel": "Le lien de votre page",
+      "prove": "Prouver que c'est à moi",
+      "proveNote": "Vous recevrez un code à publier sur cette page. C'est la seule preuve acceptée.",
+      "failed": "Ça n'a pas marché. Réessayez.",
+      "flow": {
+        "title": "{name} : prouver que c'est à vous",
+        "close": "Fermer",
+        "done": "C'est fait : ce compte est vérifié.",
+        "review": "Votre capture est chez un modérateur. Réponse sous 24 heures.",
+        "how": "Mettez ce code dans la bio (ou la description) de la page, enregistrez, puis lancez la vérification.",
+        "copy": "Copier",
+        "copied": "Copié",
+        "valid": "Valable jusqu'au {date}",
+        "check": "Vérifier maintenant",
+        "checking": "Lecture de la page…",
+        "screenshot": "Importer une capture de la bio",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "results": {
+          "code_found": "Code trouvé : la page est vérifiée.",
+          "code_not_found": "Page ouverte, mais le code n'y est pas. Vérifiez que la bio est enregistrée et publique, puis relancez.",
+          "blocked": "La plateforme ne nous laisse pas voir la page. Importez une capture de la bio avec le code : un modérateur la regarde.",
+          "not_found": "Cette page n'existe pas ou n'est pas publique. Vérifiez le lien.",
+          "error": "La vérification n'a pas pu finir. Réessayez dans une minute.",
+          "other_account": "Ce lien ouvre maintenant un autre compte. Un modérateur doit regarder cette boutique.",
+          "store_already_verified": "Cette page est déjà vérifiée par un autre compte. Les modérateurs s'occupent des changements de propriétaire."
+        }
+      }
     }
   },
   "saved": {
@@ -6327,7 +8220,39 @@
       "storeNative": "vérifiée sur TrustLinkTN"
     },
     "notePh": "Une note, pour vous seul",
-    "ok": "OK"
+    "ok": "OK",
+    "holes": {
+      "more": "Voir plus",
+      "alertNew": "Alerte nouveautés",
+      "rename": "Renommer",
+      "renameLabel": "Nom de la recherche",
+      "undo": {
+        "removed": "Retiré de vos enregistrés",
+        "go": "Annuler",
+        "failed": "Il n'a pas pu revenir. Enregistrez-le de nouveau.",
+        "removeFailed": "Il n'a pas pu être retiré. Réessayez."
+      },
+      "lists": {
+        "manage": "Gérer la liste « {name} »",
+        "renameLabel": "Nom de la liste",
+        "rename": "Renommer",
+        "delete": "Supprimer la liste",
+        "deleteNote": "Ce qu'elle contient revient hors liste. Rien de ce que vous avez enregistré n'est perdu.",
+        "deleteYes": "Supprimer",
+        "keep": "Garder",
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "home": {
+        "k": "Chez vous",
+        "count": "{n, plural, =0 {Aucun enregistrement de vos produits cette semaine} one {# enregistrement de vos produits cette semaine} other {# enregistrements de vos produits cette semaine}}",
+        "up": "+{n}",
+        "down": "−{n}",
+        "same": "=",
+        "vs": "par rapport à la semaine d'avant",
+        "never": "le nombre seulement, jamais qui",
+        "go": "Voir dans Ma boutique"
+      }
+    }
   },
   "dashboard": {
     "title": "Ma boutique",
@@ -6436,6 +8361,32 @@
       "groupWhen": {
         "tonight": "aujourd'hui",
         "anytime": "sans heure limite"
+      },
+      "later": {
+        "results": {
+          "confirmed": "confirmée",
+          "declined": "refusée",
+          "wentWell": "bien passé"
+        },
+        "failed": "Ça n'a pas marché : la tâche est revenue dans la file.",
+        "keys": "J / K · Entrée",
+        "snoozed": "{n, plural, one {# rappel prévu demain matin.} other {# rappels prévus demain matin.}}",
+        "restore": "Les remettre",
+        "doneK": "FAIT AUJOURD'HUI · {n}",
+        "stamp": "fait",
+        "undo": "Annuler",
+        "snooze": "Rappeler demain"
+      },
+      "side": {
+        "analysis": "Analyse",
+        "watchK": "CHEZ LES BOUTIQUES SUIVIES",
+        "watchNoStore": "Suivez une boutique dans Marché › Veille : ses nouveautés s'affichent ici.",
+        "watch": "Veille",
+        "publicK": "CE QUE LE PUBLIC VOIT",
+        "publicSay": "{n, plural, one {# litige} other {# litiges}} : {resolved} résolus avec l'acheteur, {open} en cours.",
+        "publicAnswer": "{n, plural, one {# attend votre réponse.} other {# attendent votre réponse.}}",
+        "reputation": "Réputation",
+        "publicNone": "Aucun litige sur votre boutique."
       }
     },
     "delivery": {
@@ -6476,6 +8427,21 @@
         "notUsed": "pas utilisé ces 90 jours",
         "notEnough": "Pas encore assez de colis pour des chiffres.",
         "note": "Ces chiffres sont publics : ils comptent les colis de toutes les boutiques. Le numéro de suivi se tape à la main sur la commande."
+      },
+      "report": {
+        "company": "Signaler cette société"
+      },
+      "export": {
+        "go": "Exporter la liste",
+        "done": "Liste exportée ✓",
+        "file": "argent-chez-les-transporteurs.csv",
+        "columns": {
+          "reference": "Commande",
+          "carrier": "Transporteur",
+          "amount": "Montant (DT)",
+          "delivered_at": "Livré le",
+          "days": "Jours d'attente"
+        }
       }
     },
     "reputation": {
@@ -6546,7 +8512,38 @@
         "newest": "Les plus récents",
         "useful": "Les plus utiles"
       },
-      "sortAria": "Trier les avis"
+      "sortAria": "Trier les avis",
+      "card": {
+        "formatsAria": "Le format de la carte",
+        "formats": {
+          "card": "Carte",
+          "post": "Publication",
+          "story": "Story"
+        },
+        "tagSocial": "Vérifiée",
+        "tagNative": "Vérifiée sur TrustLinkTN",
+        "noLink": "le lien de votre carte",
+        "footer": "{link} · mis à jour le {date}",
+        "k": "VOTRE CARTE DE CONFIANCE",
+        "hero": "À partager là où vous vendez.",
+        "text": "La carte montre des faits, mis à jour tout seuls. Le code mène à votre carte publique : un acheteur peut vérifier avant de commander, même s'il vous a trouvé sur Facebook.",
+        "copy": "Copier le lien",
+        "copied": "Lien copié ✓",
+        "download": {
+          "qr": "Télécharger le code",
+          "post": "Télécharger la publication",
+          "story": "Télécharger la story"
+        },
+        "revoke": "Retirer",
+        "revokeAsk": "Retirer la carte ? Son lien et son code ne marchent plus, et votre boutique quitte les suggestions et la recherche des communautés.",
+        "revokeYes": "Oui, retirer",
+        "cancel": "Annuler",
+        "create": "Créer ma carte",
+        "listedNote": "Une carte active fait aussi apparaître votre boutique dans les suggestions et la recherche des communautés.",
+        "failed": "Ça n'a pas marché. Réessayez.",
+        "formatsK": "Trois formats :",
+        "formatsText": "la carte pour votre bio (son code QR), la publication carrée pour votre page, la story verticale. Les chiffres sont les mêmes partout."
+      }
     },
     "settings": {
       "shop": {
@@ -6609,6 +8606,55 @@
         "answerPh": "Votre réponse",
         "add": "Ajouter à ma FAQ",
         "dismiss": "Ignorer"
+      },
+      "replyEdit": {
+        "edit": "Modifier",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "opening": {
+        "k": "OUVERTURE",
+        "pause": {
+          "k": "Boutique en pause",
+          "sub": "Vos produits restent visibles, mais on ne peut plus commander.",
+          "holiday": "En pause pour vos congés, jusqu'au {last} inclus. Les commandes déjà passées continuent."
+        },
+        "night": {
+          "k": "Réponse automatique la nuit",
+          "sub": "De 22 h à 8 h : « Nous répondons demain matin. » Une fois par conversation ; jamais comptée comme votre réponse."
+        },
+        "holidays": {
+          "k": "CONGÉS PRÉVUS",
+          "none": "Aucun",
+          "range": "du {first} au {last}",
+          "from": "Du",
+          "to": "Au",
+          "save": "Prévoir ces congés",
+          "note": "La boutique se met en pause toute seule à cette date, puis rouvre. Les commandes déjà passées continuent."
+        },
+        "failed": "Ça n'a pas marché. Réessayez."
+      },
+      "monday": {
+        "k": "LE RÉSUMÉ DU LUNDI",
+        "previewK": "CE QUE VOUS RECEVREZ LUNDI À 9 H",
+        "lines": {
+          "ordersMore": "{n, plural, one {# commande} other {# commandes}}, {diff} de plus que la semaine d'avant.",
+          "ordersLess": "{n, plural, one {# commande} other {# commandes}}, {diff} de moins que la semaine d'avant.",
+          "ordersSame": "{n, plural, one {# commande} other {# commandes}}, autant que la semaine d'avant.",
+          "returnedFrom": "{n, plural, one {# colis revenu} other {# colis revenus}}, surtout de {place}.",
+          "returned": "{n, plural, one {# colis revenu.} other {# colis revenus.}}",
+          "returnedNone": "Aucun colis revenu.",
+          "best": "{product} se vend le mieux.",
+          "bestNone": "Pas de vente sur le Marché cette semaine-là.",
+          "answer": "Vous avez répondu en {h} h en moyenne.",
+          "answerNone": "Aucun message d'acheteur à répondre.",
+          "cash": "{v} DT attendent chez les transporteurs.",
+          "cashNone": "Rien n'attend chez les transporteurs."
+        },
+        "week": "Avec les chiffres de la semaine du {from} au {to}.",
+        "off": "Le résumé est coupé : rien n'est envoyé.",
+        "nothing": "Une semaine sans rien : aucun résumé n'est envoyé."
       }
     },
     "analysis": {
@@ -6805,6 +8851,18 @@
           }
         },
         "note": "{n, plural, =0 {Aucune boutique de votre catégorie n'a encore de chiffres.} one {Comparé à # boutique de votre catégorie, sans nom.} other {Comparé à # boutiques de votre catégorie, sans nom.}}"
+      },
+      "searchesN": "{n, plural, one {# recherche} other {# recherches}}",
+      "createProduct": "Créer ce produit",
+      "watch": {
+        "unfollow": "Ne plus suivre {name}",
+        "followK": "Suivre une boutique",
+        "searchPh": "Une boutique vérifiée : son nom ou son lien",
+        "find": "Chercher",
+        "none": "Aucune boutique vérifiée de ce nom dans l'annuaire. Une boutique sans carte de confiance se suit depuis sa page.",
+        "following": "suivie",
+        "follow": "Suivre",
+        "failed": "Ça n'a pas marché. Réessayez."
       }
     },
     "stock": {
@@ -6865,6 +8923,9 @@
       "productK": "Le produit",
       "orderK": "La commande",
       "closed": "Ce fil est fermé : on ne peut plus y répondre."
+    },
+    "paging": {
+      "more": "Voir plus"
     }
   },
   "modReviews": {
@@ -12190,6 +14251,310 @@
       "refresh": "Nouveau lien",
       "expired": "Le lien a expiré : demandez-en un nouveau.",
       "alt": "Capture envoyée pour la vérification"
+    }
+  },
+  "publicLinks": {
+    "meta": {
+      "verifyEmail": "Confirmer l'adresse e-mail",
+      "shared": "Rapport partagé",
+      "card": "Carte de confiance",
+      "receipt": "Vérifier un reçu",
+      "order": "Votre commande"
+    },
+    "common": {
+      "loading": "Chargement…",
+      "retry": "Réessayer",
+      "failed": "La page n'a pas pu se charger. Réessayez.",
+      "network_error": "Le service ne répond pas pour l'instant. Réessayez dans un instant.",
+      "rate_limited": "Trop d'ouvertures depuis votre connexion. Réessayez plus tard.",
+      "rateLimitedIn": "Trop d'ouvertures depuis votre connexion. Réessayez dans {minutes} min.",
+      "verified": "Vérifiée",
+      "verifiedNative": "Vérifiée sur TrustLinkTN",
+      "fullReport": "Voir le rapport complet",
+      "seeStore": "Voir la boutique",
+      "checkStore": "Vérifier une boutique",
+      "amount": "{amount} DT",
+      "facts": "Des faits, jamais une étiquette : vous décidez."
+    },
+    "tierText": {
+      "no_reports": "Aucun signalement examiné pour l'instant.",
+      "under_review": "Des signalements attendent un modérateur.",
+      "under_final_review": "Publié après les contrôles automatiques, un modérateur fait la revue finale.",
+      "disputed": "La boutique a répondu avec des preuves contraires.",
+      "single_report": "Un signalement examiné par un modérateur.",
+      "multiple_reports": "Plusieurs signalements examinés par un modérateur.",
+      "corroborated": "Plusieurs acheteurs indépendants, avec des preuves différentes.",
+      "resolved": "Réglé à l'amiable avec les acheteurs."
+    },
+    "status": {
+      "pending_confirmation": "En attente de confirmation",
+      "confirmed": "Confirmée",
+      "shipped": "Expédiée",
+      "delivered": "Livrée",
+      "refused": "Refusée à la livraison",
+      "returned": "Retournée à la boutique",
+      "cancelled": "Annulée par la boutique",
+      "declined": "Refusée par la boutique",
+      "not_picked_up": "Pas retirée"
+    },
+    "email": {
+      "eyebrow": "Confirmation de l'adresse e-mail",
+      "checking": "Nous confirmons votre adresse…",
+      "doneTitle": "Adresse e-mail confirmée",
+      "doneText": "Merci. Votre adresse reste privée : elle sert à retrouver votre compte et à recevoir nos messages.",
+      "storeTitle": "Votre boutique est « Vérifiée sur TrustLinkTN »",
+      "storeText": "Son numéro et son e-mail sont confirmés. Ce badge vaut pour TrustLinkTN seulement. Continuez la mise en route pour ouvrir la boutique.",
+      "seal": "VÉRIFIÉE SUR TRUSTLINKTN · NUMÉRO ET E-MAIL CONFIRMÉS ·",
+      "toSetup": "Continuer la mise en route",
+      "toHome": "Aller à mon espace",
+      "toSignIn": "Se connecter",
+      "invalidTitle": "Ce lien ne marche plus",
+      "invalidText": "Il a déjà servi, il a expiré, ou un e-mail plus récent l'a remplacé.",
+      "missingTitle": "Ce lien est incomplet",
+      "missingText": "Ouvrez le lien de l'e-mail en entier, ou demandez-en un nouveau.",
+      "failedTitle": "La confirmation n'a pas abouti",
+      "resend": "Envoyer un nouveau lien",
+      "sent": "Un nouveau lien est parti à votre adresse. Les anciens ne marchent plus.",
+      "signInToResend": "Connectez-vous pour recevoir un nouveau lien.",
+      "toSettings": "Ouvrir Paramètres",
+      "resendErrors": {
+        "no_email": "Votre compte n'a pas d'adresse e-mail. Ajoutez-en une dans Paramètres.",
+        "email_already_verified": "Votre adresse est déjà confirmée : rien d'autre à faire.",
+        "rate_limited": "Trop de demandes. Réessayez dans une heure.",
+        "email_unavailable": "Le serveur d'e-mails n'a pas accepté l'envoi. Réessayez dans quelques minutes.",
+        "network_error": "Le service ne répond pas pour l'instant. Réessayez dans un instant.",
+        "failed": "L'envoi n'a pas abouti. Réessayez."
+      }
+    },
+    "shared": {
+      "title": "Rapport partagé",
+      "lead": "Un aperçu neutre, partagé depuis Vérifier : l'état des preuves et quelques comptes, jamais une preuve ni une personne.",
+      "stateK": "L'état des preuves",
+      "countsK": "Litiges publics et commandes",
+      "counts": {
+        "public_disputes": "Litiges publics",
+        "resolved": "Réglés par les deux côtés",
+        "unanswered": "Sans réponse de la boutique",
+        "confirmed_orders": "Commandes livrées confirmées"
+      },
+      "asOf": "Chiffres lus le {date}",
+      "note": "Le rapport complet montre chaque fait avec sa date. TrustLinkTN décrit l'état des preuves ; il ne juge personne.",
+      "goneTitle": "Ce lien ne marche plus",
+      "goneText": "Le lien partagé n'existe pas, ou la boutique n'a plus rien de public. Vérifiez-la directement."
+    },
+    "card": {
+      "eyebrow": "Carte de confiance",
+      "lead": "Des faits en direct sur cette boutique, relus à chaque visite. La boutique ne peut ni les modifier ni les cacher, et TrustLinkTN ne note personne : vous décidez.",
+      "sheetK": "Fiche de la boutique",
+      "readAt": "lue le {date}",
+      "verifiedK": "Vérification",
+      "ownerSince": "Propriétaire vérifié depuis {date}",
+      "validUntil": "Vérification à refaire avant le {date}",
+      "howSocial": "Vérifiée par un code placé sur sa page {platform}.",
+      "howNative": "Née sur TrustLinkTN : son numéro et son e-mail sont confirmés.",
+      "pageK": "Sa page",
+      "phoneK": "Numéro de la boutique",
+      "phoneNone": "Aucun numéro publié",
+      "phoneNote": "Le numéro professionnel publié par la boutique, confirmé par SMS.",
+      "otherK": "Autres boutiques du même propriétaire",
+      "otherNone": "Aucune",
+      "namesK": "Changements de nom",
+      "names": "{n, plural, =0 {Aucun} one {# changement} other {# changements}}",
+      "claimsK": "Signalements des acheteurs",
+      "reviewed": "Examinés par un modérateur",
+      "under": "En examen",
+      "photosK": "Photos",
+      "photosIndexed": "Photos vues",
+      "photosElsewhere": "Déjà enregistrées par une autre boutique",
+      "photosOriginals": "Originaux enregistrés",
+      "ordersK": "Commandes et avis",
+      "ordersConfirmed": "Commandes livrées confirmées",
+      "buyers": "Acheteurs différents",
+      "ratings": "Avis",
+      "average": "{avg} sur 5",
+      "averageK": "Moyenne des avis",
+      "recentK": "Derniers avis",
+      "recentNone": "Pas encore d'avis.",
+      "proof": {
+        "order": "Commande confirmée",
+        "receipt_photo": "Reçu vérifié"
+      },
+      "stars": "{n} sur 5",
+      "commentHidden": "Commentaire masqué (formulation).",
+      "reply": "Réponse de la boutique",
+      "checkK": "Vérifier que c'est bien eux",
+      "checkText": "Collez le numéro ou le lien de la personne avec qui vous discutez. Nous disons seulement s'il appartient à cette boutique, jamais quel numéro elle a.",
+      "checkLabel": "Numéro ou lien",
+      "checkPlaceholder": "+216 20 123 456 ou instagram.com/…",
+      "check": "Vérifier",
+      "match": "Oui : ce numéro ou ce lien appartient à cette boutique.",
+      "noMatch": "Non : ce numéro ou ce lien n'est relié ni aux pages ni aux numéros de cette boutique. Écrivez-lui plutôt depuis ses comptes ci-dessus.",
+      "unreadable": "Nous n'avons pas pu lire ce numéro ou ce lien. Vérifiez la saisie.",
+      "checkRateLimited": "Trop de vérifications depuis votre connexion. Réessayez dans une heure.",
+      "checkFailed": "La vérification n'a pas abouti. Réessayez.",
+      "shareK": "Partager la carte",
+      "qrAlt": "QR code de la carte de confiance de {name}",
+      "qr": "Télécharger le QR code",
+      "story": "Image pour une story",
+      "views": "{n, plural, =0 {Aucune vue} one {# vue} other {# vues}}",
+      "live": "Page construite à chaque visite : les faits peuvent changer.",
+      "goneTitle": "Cette carte n'est plus active",
+      "goneText": "La boutique l'a retirée, ou sa vérification a pris fin. Vérifiez la boutique directement."
+    },
+    "receipt": {
+      "eyebrow": "Vérification d'un reçu",
+      "validTitle": "Reçu n° {number}",
+      "validLead": "Ce reçu existe dans le registre de TrustLinkTN. Il ne montre jamais l'acheteur.",
+      "ticketK": "Reçu émis sur TrustLinkTN",
+      "store": "Boutique",
+      "issued": "Émis le",
+      "total": "Montant total",
+      "items": "Articles",
+      "itemsN": "{n, plural, one {# article} other {# articles}}",
+      "status": "État de la commande",
+      "invalidTitle": "Aucun reçu avec ce numéro",
+      "invalidText": "Vérifiez le numéro imprimé sous le QR code. Un reçu absent d'ici n'a pas été émis sur TrustLinkTN.",
+      "number": "Numéro lu : {number}"
+    },
+    "order": {
+      "eyebrow": "Commande · lien reçu sur WhatsApp",
+      "title": "Commande {reference}",
+      "lead": "Le lien que la boutique vous a envoyé. Vos propres données n'apparaissent jamais sur cette page.",
+      "ticketK": "Commande",
+      "store": "Boutique",
+      "items": "Articles",
+      "total": "Total",
+      "payment": "Paiement",
+      "delivery": "Livraison",
+      "deliveryNone": "Pas encore précisée",
+      "status": "État",
+      "qty": "× {n}",
+      "confirmedByYou": "Confirmée par vous",
+      "answerReceived": "Vous avez dit l'avoir reçue",
+      "answerNotReceived": "Vous avez dit ne pas l'avoir reçue",
+      "doK": "Ce que vous pouvez faire",
+      "moves": {
+        "confirm": "Confirmer ma commande",
+        "received": "Je l'ai reçue",
+        "not_received": "Je ne l'ai pas reçue"
+      },
+      "movesHelp": {
+        "confirm": "La boutique voit que vous avez confirmé : la commande compte pour vous deux.",
+        "received": "La commande compte comme livrée. Vous pourrez ensuite noter la boutique.",
+        "not_received": "La boutique voit votre réponse, puis la réclamation s'ouvre, déjà remplie."
+      },
+      "signInNote": "Ces actions demandent de vous connecter avec le numéro qui a reçu ce lien.",
+      "done": {
+        "confirm": "Commande confirmée. La boutique le voit.",
+        "received": "C'est noté : vous l'avez reçue.",
+        "not_received": "Votre réponse est enregistrée : la boutique la voit."
+      },
+      "cancelled": "La boutique a annulé cette commande.",
+      "nothingYet": "Rien à faire pour l'instant : revenez quand le colis sera parti.",
+      "review": "Noter la boutique",
+      "reviewHint": "Votre avis s'appuie sur cette commande confirmée.",
+      "rated": "Vous avez noté cette boutique pour cette commande. Merci.",
+      "file": "Déposer une réclamation",
+      "fileHint": "La réclamation part de cette commande, déjà remplie : ajoutez vos preuves.",
+      "inMyOrders": "Suivre dans Mes commandes",
+      "switch": "Se connecter avec un autre numéro",
+      "errors": {
+        "not_the_buyer": "Vous êtes connecté avec un autre numéro. Connectez-vous avec le numéro qui a reçu ce lien sur WhatsApp.",
+        "order_cancelled": "La boutique a annulé cette commande : elle ne peut plus être confirmée.",
+        "invalid_transition": "Cette réponse n'est pas possible à cette étape de la commande.",
+        "already_received": "Vous avez déjà dit l'avoir reçue.",
+        "not_found": "Ce lien ne marche plus.",
+        "rate_limited": "Trop de tentatives. Réessayez dans quelques minutes.",
+        "network_error": "Le service ne répond pas pour l'instant. Réessayez dans un instant.",
+        "failed": "L'action n'a pas abouti. Réessayez."
+      },
+      "goneTitle": "Ce lien ne marche plus",
+      "goneText": "La commande n'existe pas, ou le lien a été mal copié. Demandez à la boutique de vous le renvoyer.",
+      "toOrders": "Mes commandes"
+    }
+  },
+  "delivery": {
+    "metaTitle": "Sociétés de livraison",
+    "eyebrow": "Livraison",
+    "title": "Les sociétés de livraison, et leurs faits",
+    "note": "Sociétés publiques, livreurs jamais exposés. Taux de livraison et délais calculés sur des commandes confirmées par les acheteurs.",
+    "retry": "Réessayer",
+    "list": {
+      "label": "Sociétés de livraison",
+      "error": "La liste des sociétés n'a pas pu être chargée.",
+      "empty": "Aucune société de livraison pour l'instant.",
+      "open": "Voir les faits",
+      "openAria": "Voir les faits de {name}"
+    },
+    "claims": {
+      "none": "Aucun signalement sur le dossier pour l'instant.",
+      "line": "{reviewed, plural, =0 {Aucun signalement examiné} one {# signalement examiné par un modérateur} other {# signalements examinés par un modérateur}} · {review, plural, =0 {aucun en examen} other {# en examen}}",
+      "reviewed": "Examinés par un modérateur",
+      "review": "En examen",
+      "final": "En examen final",
+      "byType": "Par type",
+      "byOutcome": "Par issue",
+      "facts": "Des faits : nombre, type, issue. Les preuves restent privées. Jamais d'étiquette."
+    },
+    "stats": {
+      "orders": "Commandes",
+      "delivered": "Livrées",
+      "refused": "Refusées",
+      "returned": "Retournées",
+      "deliveredRate": "Taux de livraison",
+      "avgDays": "Délai moyen",
+      "days": "{days} j",
+      "few": "Pas assez de données pour l'instant : les taux s'affichent quand assez de commandes, confirmées par les acheteurs, viennent de plusieurs boutiques.",
+      "fewShort": "Pas assez de données pour l'instant.",
+      "source": "Calculé sur les commandes confirmées par les acheteurs, venant de plusieurs boutiques."
+    },
+    "company": {
+      "back": "Toutes les sociétés",
+      "eyebrow": "Société de livraison",
+      "note": "Les faits publiés sur cette société. Les livreurs ne sont jamais affichés : un signalement vise la société.",
+      "report": "Signaler cette société",
+      "statsLabel": "Livraisons",
+      "claimsLabel": "Signalements",
+      "missing": "Cette société n'est pas dans la liste des sociétés de livraison.",
+      "limited": "Trop de recherches en peu de temps. Réessayez dans un instant.",
+      "error": "Les faits de cette société n'ont pas pu être chargés."
+    },
+    "disputes": {
+      "label": "Litiges publics",
+      "error": "Les litiges n'ont pas pu être chargés.",
+      "empty": "Aucun litige public sur cette société pour l'instant.",
+      "more": "Charger plus",
+      "loading": "Chargement",
+      "withheld": "Titre non publié",
+      "moved": "Dernier mouvement : {date}",
+      "by": {
+        "buyer": "Acheteur",
+        "store": "Boutique"
+      },
+      "state": {
+        "unverified": "Non vérifié",
+        "final_review": "Revue finale",
+        "verified": "Vérifié par un modérateur"
+      },
+      "status": {
+        "awaiting_response": "En attente de réponse",
+        "disputed": "Réponse avec preuves",
+        "unanswered": "Sans réponse dans le délai",
+        "resolved_by_agreement": "Résolu par accord des deux parties",
+        "closed_by_moderation": "Clos par un modérateur"
+      }
+    },
+    "agents": {
+      "title": "Une livraison s'est mal passée ?",
+      "text": "Signalez la société, avec vos preuves. Les livreurs ne sont jamais affichés ni listés ici.",
+      "report": "Signaler une société"
+    },
+    "mask": {
+      "phone": "Numéro masqué",
+      "email": "E-mail masqué",
+      "address": "Adresse masquée",
+      "name": "Nom masqué",
+      "other": "Info masquée"
     }
   }
 }

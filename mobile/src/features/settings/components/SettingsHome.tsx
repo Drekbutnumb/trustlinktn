@@ -14,7 +14,7 @@ import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { protectionOf, todoCount, tokenOfVar } from "../logic";
-import { getSettings, myTickets } from "../web/api";
+import { getSettings, mySanctions, myTickets } from "../web/api";
 import { SEARCH_LINES, sectionsFor, type SectionKey } from "../web/data";
 import { protectionCount, search } from "../web/rules";
 import { IdentityCard } from "./IdentityCard";
@@ -57,6 +57,9 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
   const sections = useMemo(() => sectionsFor(audience), [audience]);
   const settings = useLoad(getSettings);
   const tickets = useLoad(myTickets);
+  // "1 en cours" next to "Restrictions et recours" while a restriction is in force
+  const sanctions = useLoad(mySanctions);
+  const th = useTranslations("settings.hints2");
   const [q, setQ] = useState("");
 
   const lines = useMemo(
@@ -75,10 +78,12 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
   const p = protectionOf(settings.data);
   const todo = todoCount(p);
   const openTickets = (tickets.data?.items ?? []).filter((x) => x.status !== "handled").length;
+  const limited = (sanctions.data ?? []).filter((x) => x.active).length;
   const hints: Partial<Record<SectionKey, { text: string; warn?: boolean }>> = {
     ...(todo ? { account: { text: t("hints.todo", { n: todo }), warn: true } } : {}),
     ...(p ? { security: { text: t("card.score", { n: protectionCount(p) }) } } : {}),
     ...(openTickets ? { tickets: { text: t("hints.tickets", { n: openTickets }) } } : {}),
+    ...(limited ? { restrictions: { text: th("restrictions", { n: limited }), warn: true } } : {}),
   };
   const go = (key: SectionKey) => router.push(`/settings/${key}` as Href);
 

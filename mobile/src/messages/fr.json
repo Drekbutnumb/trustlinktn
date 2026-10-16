@@ -17,7 +17,6 @@
   },
   "claim": {
     "step": "Étape {n} sur {of}",
-    "reviewTitle": "Avant d'envoyer",
     "next": "Continuer",
     "back": "Retour",
     "camera": "Appareil photo",
@@ -30,18 +29,15 @@
     "yesterday": "Hier",
     "prevMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
-    "openDispute": "Ouvrir ce litige",
-    "privateK": "SIGNALEMENT PRIVÉ",
-    "privateText": "Pas de version publique",
-    "maskHint": "Les zones en pointillé sont proposées automatiquement. L'autre partie et les modérateurs gardent l'original ; le public ne voit que la version masquée.",
     "proofOpen": "Ouvrir la preuve {n}",
-    "sent": "Réclamation envoyée"
+    "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer"
   },
   "communities": {
     "composerTitle": "Nouvelle publication",
     "choosePhoto": "Choisir une photo",
     "takePhoto": "Prendre une photo",
-    "removePhoto": "Retirer la photo",
+    "paste": "Coller une capture",
+    "pasteEmpty": "Aucune image dans le presse-papiers : copiez une capture, puis réessayez.",
     "posted": "C'est publié."
   },
   "dashboard": {
@@ -73,7 +69,10 @@
     "clearDate": "Retirer la date",
     "typeDate": "Écrire la date au clavier",
     "useCalendar": "Choisir dans le calendrier",
-    "pickRelease": "Choisissez un jour et une heure à venir pour la sortie."
+    "pickRelease": "Choisissez un jour et une heure à venir pour la sortie.",
+    "photoEarlier": "Avancer la photo {n}",
+    "photoLater": "Reculer la photo {n}",
+    "orderHint": "Les flèches changent l'ordre des photos. La première est la couverture."
   },
   "dashboardB": {
     "failed": "Cette partie n'a pas pu s'afficher. Réessayez.",
@@ -86,7 +85,12 @@
     "copied": "Lien copié.",
     "monthHint": "Touchez un mois pour voir ses chiffres.",
     "searchTag": "Chercher #{tag} sur le Marché",
-    "openThread": "Ouvrir le fil"
+    "openThread": "Ouvrir le fil",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant"
+  },
+  "delivery": {
+    "back": "Retour"
   },
   "demo": {
     "title": "Comptes de démo",
@@ -101,7 +105,9 @@
     "proposalSent": "Proposition d'accord envoyée.",
     "zoomHint": "Pincez ou touchez deux fois pour agrandir.",
     "swipeHint": "Glissez sur le côté pour passer à la preuve précédente ou suivante.",
-    "zoomReset": "Revenir à la taille normale"
+    "zoomReset": "Revenir à la taille normale",
+    "paste": "Coller la capture copiée",
+    "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici."
   },
   "frame": {
     "camera": {
@@ -111,8 +117,8 @@
     }
   },
   "home": {
-    "back": "Retour",
-    "notificationsGuest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
+    "tourFeed": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Classées par date, jamais recommandées. Touchez une carte pour l'ouvrir.",
+    "tourStates": "Non vérifié : contrôles automatiques passés. Revue finale : dernière revue en cours. Vérifié par un modérateur : seul celui-ci compte dans le niveau d'une boutique. Touchez « Lire un litige » pour filtrer le fil."
   },
   "journey": {
     "back": "Retour",
@@ -130,6 +136,7 @@
   "market": {
     "back": "Retour",
     "share": "Partager",
+    "shareApps": "Partager avec une autre application",
     "loadFailed": "Le Marché n'a pas pu s'afficher. Réessayez.",
     "photoFrom": {
       "camera": "Prendre une photo",
@@ -145,9 +152,13 @@
     "call": "Appeler ce numéro"
   },
   "myDisputes": {
-    "unfollow": "Ne plus suivre",
-    "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez.",
-    "emptyFilter": "Aucun litige pour ce choix."
+    "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez."
+  },
+  "publicLinks": {
+    "back": "Retour",
+    "paste": "Coller",
+    "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
+    "imageHint": "L'image s'ouvre dans le navigateur : appuyez longuement dessus pour l'enregistrer."
   },
   "saved": {
     "back": "Retour",
@@ -158,7 +169,6 @@
     "priceAlert": "Me prévenir si le prix baisse",
     "addNote": "Ajouter une note",
     "editNote": "Modifier la note",
-    "removed": "Retiré de vos enregistrés",
     "goneRemoved": "{n, plural, =0 {Rien à retirer : un produit épuisé peut revenir en stock.} one {# produit retiré} other {# produits retirés}}",
     "signInText": "Connectez-vous pour voir ce que vous avez enregistré.",
     "signIn": "Se connecter",
@@ -214,6 +224,10 @@
     "title": "Bientôt dans l'application",
     "text": "Cet écran arrive : en attendant, il est sur le site."
   },
+  "notificationsPage": {
+    "back": "Retour",
+    "guest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
+  },
   "signin": {
     "language": "Langue"
   },
@@ -231,23 +245,25 @@
     }
   },
   "storePage": {
-    "layouts": {
-      "k": "La mise en page",
-      "vitrine": "Vitrine",
-      "journal": "Journal",
-      "catalogue": "Catalogue"
-    },
     "shareTitle": "{name} sur TrustLinkTN",
     "notifyOn": "Vous serez prévenu de ses nouveaux produits.",
     "notifyOff": "Vous ne serez plus prévenu de ses nouveaux produits.",
-    "search": "Chercher dans la boutique"
+    "search": "Chercher dans la boutique",
+    "pick": {
+      "gallery": "Choisir dans la galerie",
+      "camera": "Prendre une photo"
+    }
   },
   "verify": {
     "clear": "Effacer",
     "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
-    "shared": {
-      "opening": "Ouverture du rapport partagé…",
-      "gone": "Ce lien de partage ne mène plus à un rapport : la boutique n'a plus rien de public."
+    "share": {
+      "more": "Autres applications"
+    },
+    "receipt": {
+      "camera": "Prendre une photo",
+      "library": "Choisir une photo",
+      "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis, prise maintenant ou choisie dans la galerie."
     }
   }
 }

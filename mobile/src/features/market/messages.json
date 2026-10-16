@@ -3,6 +3,7 @@
     "market": {
       "back": "Retour",
       "share": "Partager",
+      "shareApps": "Partager avec une autre application",
       "loadFailed": "Le Marché n'a pas pu s'afficher. Réessayez.",
       "photoFrom": {
         "camera": "Prendre une photo",
@@ -14,6 +15,7 @@
     "market": {
       "back": "رجوع",
       "share": "مشاركة",
+      "shareApps": "المشاركة عبر تطبيق آخر",
       "loadFailed": "تعذّر عرض السوق. أعد المحاولة.",
       "photoFrom": {
         "camera": "التقاط صورة",
@@ -25,6 +27,7 @@
     "market": {
       "back": "Back",
       "share": "Share",
+      "shareApps": "Share with another app",
       "loadFailed": "The Market couldn't be shown. Try again.",
       "photoFrom": {
         "camera": "Take a photo",

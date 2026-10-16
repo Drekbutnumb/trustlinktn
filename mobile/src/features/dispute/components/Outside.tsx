@@ -1,7 +1,8 @@
 /**
  * What a reader who is not a party sees under the thread (website `OutsideReader`): no comments —
  * a dispute is told with evidence — so the same problem is a claim of one's own; and the store's
- * other public disputes, with its report.
+ * other public disputes, its public level (the evidence state of its facts record, never a score),
+ * its page here and its report.
  */
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -10,9 +11,9 @@ import { Button, Card, Icon, Text } from "@/components/ui";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
+import { STATUS_TOKEN } from "../data";
 import type { StatusKey } from "../web/types";
 import { K } from "./bits";
-import { STATUS_TOKEN } from "../data";
 
 /** Another public dispute of the same store, already worded by the page. */
 export interface OtherDispute {
@@ -26,17 +27,20 @@ export function OutsideReader({
   others,
   level,
   reportHref,
+  storeHref = null,
   onFile,
 }: {
   others: OtherDispute[];
+  /** The store's public level words ("Vérifié par un modérateur"), or null when unknown. */
   level: string | null;
   reportHref: string | null;
+  /** The store's page here (`/stores/<slug>`), when it has one. */
+  storeHref?: string | null;
   onFile: () => void;
 }) {
   const t = useTranslations("dispute");
   const theme = useTheme();
   const c = theme.colors;
-  const { rtl } = useAppLocale();
   return (
     <View style={{ gap: 12 }} testID="dispute-outside">
       <Card accent="red">
@@ -99,9 +103,6 @@ export function OutsideReader({
         )}
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
             marginTop: 4,
             paddingHorizontal: 16,
             paddingVertical: 6,
@@ -109,25 +110,45 @@ export function OutsideReader({
             borderTopColor: c.line2,
           }}
         >
-          <Text size={12.5} tone="muted" style={{ flex: 1 }}>
-            {level ? t("outside.level", { level }) : ""}
-          </Text>
-          {reportHref ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push(reportHref as Href)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 }}
-            >
-              <Text size={13} weight={600} tone="muted">
-                {t("outside.report")}
-              </Text>
-              <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
-                <Icon name="chevronRight" size={13} tone="muted" strokeWidth={2.6} />
-              </View>
-            </Pressable>
+          {level ? (
+            <Text size={12.5} tone="muted" style={{ paddingTop: 6 }} testID="dispute-outside-level">
+              {t("outside.level", { level })}
+            </Text>
+          ) : null}
+          {storeHref || reportHref ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16 }}>
+              {storeHref ? (
+                <CardLink
+                  label={t("outside.page")}
+                  href={storeHref}
+                  testID="dispute-outside-store"
+                />
+              ) : null}
+              {reportHref ? <CardLink label={t("outside.report")} href={reportHref} /> : null}
+            </View>
           ) : null}
         </View>
       </Card>
     </View>
+  );
+}
+
+/** A small link of the card's last line ("Page de la boutique ›", "Rapport de la boutique ›"). */
+function CardLink({ label, href, testID }: { label: string; href: string; testID?: string }) {
+  const { rtl } = useAppLocale();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push(href as Href)}
+      testID={testID}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 }}
+    >
+      <Text size={13} weight={600} tone="muted">
+        {label}
+      </Text>
+      <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
+        <Icon name="chevronRight" size={13} tone="muted" strokeWidth={2.6} />
+      </View>
+    </Pressable>
   );
 }

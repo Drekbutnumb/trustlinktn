@@ -1,7 +1,6 @@
-import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Linking, Pressable, Share, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   Button,
@@ -26,11 +25,13 @@ import {
   getStoreSettings,
   replyToReview,
   reputationReviews,
+  reputationReviewsMore,
   type Reputation,
 } from "../dashboard/api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../dashboard/data";
 import {
   absoluteUrl,
+  appendPage,
   disputeCounts,
   MONTH_TONE,
   monthState,
@@ -41,6 +42,7 @@ import {
   type PublicFacts,
 } from "../logic";
 import { CardHead, go, LinkText, ListCard, LoadState, Pills, Quiet, useLoad } from "./parts";
+import { TrustCardBlock } from "./TrustCard";
 
 const TINT = "green" as const;
 
@@ -62,7 +64,7 @@ export function ReputationTab({ sub }: { sub: string | null }) {
       ) : sub === "reviews" ? (
         <Reviews rep={rep.data} onDone={rep.reload} />
       ) : (
-        <Cards rep={rep.data} />
+        <TrustCardBlock rep={rep.data} onChange={() => void rep.reload()} />
       )}
     </View>
   );
@@ -391,13 +393,31 @@ type ReviewSort = (typeof REVIEW_SORTS)[number];
 
 function Reviews({ rep, onDone }: { rep: Reputation; onDone: () => Promise<void> }) {
   const t = useTranslations("dashboard.reputation");
+  const tm = useTranslations("dashboard.paging");
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const [sort, setSort] = useState<ReviewSort>("newest");
-  const page = useLoad(
-    (signal) => reputationReviews({ filter, sort }, signal),
-    `${filter}|${sort}|${rep.reviews.length}`,
-  );
-  const rows = page.data?.items ?? rep.reviews ?? [];
+  const pageKey = `${filter}|${sort}|${rep.reviews.length}`;
+  const page = useLoad((signal) => reputationReviews({ filter, sort }, signal), pageKey);
+  // "Voir plus": the next pages of the same filter and sort, under the first one
+  const [more, setMore] = useState<{
+    key: string;
+    items: Reputation["reviews"];
+    cursor: string | null;
+  } | null>(null);
+  const extra = more && more.key === pageKey ? more : null;
+  const first = page.data?.items ?? rep.reviews ?? [];
+  const rows = extra ? appendPage(first, extra.items, (r) => r.rating_id) : first;
+  const cursor = extra ? extra.cursor : (page.data?.next_cursor ?? null);
+  const loadMore = async () => {
+    if (!cursor) return;
+    const next = await reputationReviewsMore({ filter, sort, cursor }).catch(() => null);
+    if (next)
+      setMore({
+        key: pageKey,
+        items: [...(extra?.items ?? []), ...next.items],
+        cursor: next.next_cursor,
+      });
+  };
   return (
     <View style={{ gap: 12 }} testID="reputation-reviews">
       <Pills
@@ -425,12 +445,22 @@ function Reviews({ rep, onDone }: { rep: Reputation; onDone: () => Promise<void>
               key={r.rating_id}
               r={r}
               onDone={async () => {
+                setMore(null);
                 await Promise.all([onDone(), page.reload()]);
               }}
             />
           ))}
         </ListCard>
       )}
+      {cursor ? (
+        <Button
+          label={tm("more")}
+          variant="secondary"
+          block
+          testID="reviews-more"
+          onPress={() => void loadMore()}
+        />
+      ) : null}
     </View>
   );
 }
@@ -553,78 +583,6 @@ function ReviewRow({
           />
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/* ---------------------------------------------------------------- Carte */
-
-function Cards({ rep }: { rep: Reputation }) {
-  const t = useTranslations("dashboard.reputation");
-  const tApp = useTranslations("app.dashboardB");
-  const toast = useToast();
-  const cards = (rep.cards ?? []) as { id: string; slug?: string; url?: string; views?: number }[];
-  return (
-    <View style={{ gap: 12 }} testID="reputation-cards">
-      <Text size={14} tone="muted">
-        {t("cardsLead")}
-      </Text>
-      {cards.length === 0 ? (
-        <Quiet>{t("noCards")}</Quiet>
-      ) : (
-        <ListCard>
-          {cards.map((c, i) => (
-            <View key={c.id ?? i} style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                {c.url ? (
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={() => void Linking.openURL(c.url!)}
-                    hitSlop={8}
-                    style={{ flex: 1 }}
-                  >
-                    <Text
-                      face="mono"
-                      weight={700}
-                      size={13.5}
-                      style={{ textDecorationLine: "underline" }}
-                      numberOfLines={1}
-                    >
-                      {c.slug ?? c.url}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Text face="mono" size={13.5} style={{ flex: 1 }} numberOfLines={1}>
-                    {c.slug ?? c.id}
-                  </Text>
-                )}
-                <Text size={12.5} tone="muted">
-                  {t("cardViews", { n: c.views ?? 0 })}
-                </Text>
-              </View>
-              {c.url ? (
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Button
-                    label={tApp("share")}
-                    icon="share"
-                    variant="secondary"
-                    onPress={() => void Share.share({ message: c.url!, url: c.url! })}
-                  />
-                  <Button
-                    label={tApp("copy")}
-                    icon="copy"
-                    variant="outline"
-                    onPress={async () => {
-                      await Clipboard.setStringAsync(c.url!);
-                      toast.show(tApp("copied"), "success");
-                    }}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ))}
-        </ListCard>
-      )}
     </View>
   );
 }

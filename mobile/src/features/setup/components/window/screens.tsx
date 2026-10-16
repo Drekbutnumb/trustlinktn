@@ -28,6 +28,7 @@ import { UNLOCKS } from "../../web/data";
 import type { NativeLimits } from "../../web/types";
 import type { PickedShot } from "../../hooks/useVerifyFlow";
 import { Notice, StoreLogo } from "../parts";
+import { RefusalAppeal } from "../RefusalAppeal";
 import { CodeBoxes } from "./CodeBoxes";
 
 /** Handles and codes keep their own direction inside an Arabic sentence. */
@@ -634,7 +635,17 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
 
 export type StatusView = "review" | "taken" | "refused" | "renew" | "start";
 
-export function StatusScreen({ view, reason }: { view: StatusView; reason?: string | null }) {
+export function StatusScreen({
+  view,
+  reason,
+  challengeId = null,
+}: {
+  view: StatusView;
+  /** A moderator's reason (`refused_reason`). */
+  reason?: string | null;
+  /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
+  challengeId?: string | null;
+}) {
   const t = useTheme();
   const tr = useTranslations("setup.window");
   if (view === "review" || view === "taken") {
@@ -699,6 +710,11 @@ export function StatusScreen({ view, reason }: { view: StatusView; reason?: stri
           </>
         )}
       </Notice>
+      {view === "refused" ? (
+        <View style={{ marginTop: 12 }}>
+          <RefusalAppeal challengeId={challengeId} place="window" />
+        </View>
+      ) : null}
     </View>
   );
 }

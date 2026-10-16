@@ -22,7 +22,7 @@ import {
   type InboxThread,
 } from "../dashboard/api";
 import { INBOX_FILTERS, type InboxFilter } from "../dashboard/data";
-import { absoluteUrl } from "../logic";
+import { absoluteUrl, appendPage } from "../logic";
 import { go, LinkText, ListCard, LoadState, Quiet, useLoad } from "./parts";
 
 /**
@@ -34,13 +34,34 @@ import { go, LinkText, ListCard, LoadState, Quiet, useLoad } from "./parts";
  */
 export function InboxTab() {
   const t = useTranslations("dashboard.inbox");
+  const tm = useTranslations("dashboard.paging");
   const [filter, onFilter] = useState<InboxFilter>("all");
   const inbox = useLoad((signal) => getInbox({ filter }, signal), filter);
   const [open, setOpen] = useState<string | null>(null);
   const glance = useLoad((signal) => getGlance(signal));
   const reply = (glance.data as { reply_hours?: number | null } | null)?.reply_hours ?? null;
-  const items = inbox.data?.items ?? [];
+  // "Voir plus": the next pages of the same filter, under the first one (read again: the first only)
+  const [more, setMore] = useState<{
+    first: Inbox;
+    items: InboxItem[];
+    cursor: string | null;
+  } | null>(null);
+  const extra = more && inbox.data && more.first === inbox.data ? more : null;
+  const firstItems = inbox.data?.items ?? [];
+  const items = extra ? appendPage(firstItems, extra.items, (x) => x.key) : firstItems;
+  const cursor = extra ? extra.cursor : (inbox.data?.next_cursor ?? null);
   const openWho = items.find((i) => i.key === open)?.who ?? null;
+  const loadMore = async () => {
+    const first = inbox.data;
+    if (!cursor || !first) return;
+    const next = await getInbox({ filter, cursor }).catch(() => null);
+    if (next)
+      setMore({
+        first,
+        items: [...(extra?.items ?? []), ...next.items],
+        cursor: next.next_cursor ?? null,
+      });
+  };
 
   return (
     <View style={{ gap: 12 }} testID="store-inbox">
@@ -73,6 +94,15 @@ export function InboxTab() {
           ))}
         </ListCard>
       )}
+      {cursor && items.length ? (
+        <Button
+          label={tm("more")}
+          variant="secondary"
+          block
+          testID="inbox-more"
+          onPress={() => void loadMore()}
+        />
+      ) : null}
       <Sheet
         open={open !== null}
         onClose={() => setOpen(null)}

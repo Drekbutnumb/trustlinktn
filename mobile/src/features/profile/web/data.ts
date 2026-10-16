@@ -44,4 +44,19 @@ export const SHORTCUTS: { key: "orders" | "disputes" | "saved" | "basket"; icon:
 export const TABS = ["posts", "reviews", "communities"] as const;
 export type Tab = (typeof TABS)[number];
 
+/** Her own lists, on her own profile only (her eyes): with what a moderator did to them. */
+export const OWN_TABS = ["myPosts", "myComments"] as const;
+export type OwnTab = (typeof OWN_TABS)[number];
+export type AnyTab = Tab | OwnTab;
+
+/** The statuses her own lists show a stamp for (a visible one shows none). */
+export const MODERATED = ["hidden", "removed"] as const;
+
+/** The home's guided tour, replayed from her profile (`DELETE /me/tours/{key}`). */
+export const HOME_TOUR = "home";
+
 export const BIO_MAX = 120;
+
+/** A nickname (sign-up rules): 3 to 20 of a-z, 0-9, "." and "_"; the server stays the judge. */
+export const NICK_MIN = 3;
+export const NICK_MAX = 20;

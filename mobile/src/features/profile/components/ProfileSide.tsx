@@ -1,15 +1,15 @@
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Card, Divider, Icon, ListRow, SwitchRow, Text, useToast } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { storeHref } from "@/lib/routes";
+import { ROUTES, storeHref } from "@/lib/routes";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { initials, lookedKey, matrixRows, shortcutHref } from "../phone";
-import { saveProfile, type MyProfile, type RecordView } from "../web/api";
-import { SHORTCUTS, type Eye } from "../web/data";
+import { replayTour, saveProfile, type MyProfile, type RecordView } from "../web/api";
+import { HOME_TOUR, SHORTCUTS, type Eye } from "../web/data";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 const SWITCHES = ["show_finished_orders", "show_governorate"] as const;
@@ -17,19 +17,25 @@ const SWITCHES = ["show_finished_orders", "show_governorate"] as const;
 /**
  * Her side of the profile (drawing profile-desktop), under her record on the phone: "Qui voit quoi"
  * with her two switches, "Qui a regardé" (every store that saw her record, her phone or her
- * address, and why), and her shortcuts.
+ * address, and why: the whole list, a page at a time), and her shortcuts with "Relancer la visite"
+ * of the home.
  */
 export function OwnerSide({
   eye,
   mine,
   onSaved,
   views,
+  viewsMore = false,
+  onMoreViews,
   stx,
 }: {
   eye: Eye;
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
   views: RecordView[];
+  /** More of "Qui a regardé" to read (`next_cursor`). */
+  viewsMore?: boolean;
+  onMoreViews?: () => Promise<void>;
   /** The tint as text. */
   stx: keyof ThemeColors;
 }) {
@@ -40,6 +46,8 @@ export function OwnerSide({
   const toast = useToast();
   const sw = ((mine as { switches?: Switches } | null)?.switches ?? {}) as Switches;
   const [busy, setBusy] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [tour, setTour] = useState<"idle" | "busy" | "failed">("idle");
   const flip = async (key: (typeof SWITCHES)[number]) => {
     setBusy(true);
     try {
@@ -143,7 +151,7 @@ export function OwnerSide({
             </Text>
           ) : (
             <View style={{ marginTop: 6 }}>
-              {views.slice(0, 6).map((v, i) => {
+              {views.map((v, i) => {
                 const store = ((v as { store?: { name?: string; slug?: string | null } }).store ??
                   {}) as {
                   name?: string;
@@ -210,6 +218,22 @@ export function OwnerSide({
               })}
             </View>
           )}
+          {viewsMore && onMoreViews ? (
+            <Pressable
+              testID="who-looked-more"
+              accessibilityRole="button"
+              disabled={moreBusy}
+              onPress={() => {
+                setMoreBusy(true);
+                void onMoreViews().finally(() => setMoreBusy(false));
+              }}
+              style={{ minHeight: 44, justifyContent: "center", opacity: moreBusy ? 0.6 : 1 }}
+            >
+              <Text size={12.5} weight={700}>
+                {t(moreBusy ? "lookedLoading" : "lookedMore")} ›
+              </Text>
+            </Pressable>
+          ) : null}
           <Text size={11.5} tone="muted" style={{ marginTop: 8 }}>
             {t("lookedNote")}
           </Text>
@@ -232,6 +256,25 @@ export function OwnerSide({
               />
             </View>
           ))}
+          <Divider inset={44} />
+          {/* the home's tour (home-desktop: "vous pouvez la relancer depuis le profil") */}
+          <ListRow
+            testID="replay-tour"
+            icon="reset"
+            title={t("tour.k")}
+            subtitle={t(tour === "failed" ? "tour.failed" : "tour.sub")}
+            onPress={() => {
+              if (tour === "busy") return;
+              setTour("busy");
+              replayTour(HOME_TOUR).then(
+                () => {
+                  setTour("idle");
+                  router.push(ROUTES.home as Href);
+                },
+                () => setTour("failed"),
+              );
+            }}
+          />
         </Card>
       </View>
     </View>

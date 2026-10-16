@@ -15,10 +15,12 @@ import { masked, maskedEmail, phoneMasked, str } from "../logic";
 import {
   changePassword,
   confirmEmail,
+  resendSignupEmail,
   saveSettings,
   startEmailChange,
   startPhoneChange,
   verifyPhoneChange,
+  verifySignupEmail,
   type Settings,
 } from "../web/api";
 import { Block, Fact, GoLink, Loading, Note, Row, useErrorText, Value, type Loaded } from "./parts";
@@ -174,6 +176,7 @@ export function AccountSection({
       <EmailSheet
         mode={open === "email" ? "new" : open === "emailCode" ? "code" : null}
         canChange={unconfirmed}
+        unconfirmed={unconfirmed}
         onMode={setOpen}
         onDone={(text) => done(text)}
       />
@@ -263,21 +266,28 @@ function NicknameSheet({
 function EmailSheet({
   mode,
   canChange,
+  unconfirmed,
   onMode,
   onDone,
 }: {
   mode: "new" | "code" | null;
   canChange: boolean;
+  /** Her address is not confirmed yet (the sign-up's mail, or a change). */
+  unconfirmed: boolean;
   onMode: (m: Open) => void;
   onDone: (text: string) => void;
 }) {
   const t = useTranslations("settings.account");
+  const te = useTranslations("settings.email2");
   const errorText = useErrorText(t("failed"));
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A change of address started here waits for its own code (`/me/email/confirm`); with none, the
+  // code to type is the one of the sign-up's mail (`/auth/email/verify-code`).
   const [sent, setSent] = useState(false);
+  const [resent, setResent] = useState(false);
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -286,9 +296,12 @@ function EmailSheet({
         await startEmailChange(email.trim());
         setEmail("");
         setSent(true);
+        setResent(false);
         onMode("emailCode");
       } else {
-        await confirmEmail({ code: code.replace(/\s/g, "") });
+        const typed = code.replace(/\s/g, "");
+        if (sent || !unconfirmed) await confirmEmail({ code: typed });
+        else await verifySignupEmail(typed);
         setCode("");
         setSent(false);
         onDone(t("email.confirmed"));
@@ -297,6 +310,15 @@ function EmailSheet({
       setError(errorText(e));
     } finally {
       setBusy(false);
+    }
+  };
+  const resend = async () => {
+    setError(null);
+    try {
+      await resendSignupEmail();
+      setResent(true);
+    } catch (e) {
+      setError(errorText(e));
     }
   };
   const ready =
@@ -336,6 +358,7 @@ function EmailSheet({
       ) : (
         <>
           {sent ? <Note text={t("email.sent")} /> : null}
+          {resent ? <Note text={te("resent")} /> : null}
           <Input
             label={t("email.code")}
             value={code}
@@ -350,18 +373,31 @@ function EmailSheet({
             hint={t("email.codeHint")}
             style={{ fontSize: 20, letterSpacing: 6 }}
           />
-          {canChange ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t("email.other")}
-              haptic={false}
-              onPress={() => {
-                setError(null);
-                onMode("email");
-              }}
-            />
-          ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {unconfirmed && !sent ? (
+              <Button
+                variant="outline"
+                size="sm"
+                icon="mail"
+                label={te("resend")}
+                haptic={false}
+                onPress={() => void resend()}
+                testID="email-resend"
+              />
+            ) : null}
+            {canChange ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                label={t("email.other")}
+                haptic={false}
+                onPress={() => {
+                  setError(null);
+                  onMode("email");
+                }}
+              />
+            ) : null}
+          </View>
         </>
       )}
     </Sheet>

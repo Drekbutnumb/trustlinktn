@@ -5,7 +5,11 @@ import {
   communityRow,
   governorateName,
   initials,
+  isOwnTab,
   lookedKey,
+  nickBad,
+  nickRefusal,
+  nickStateOf,
   matrixRows,
   noteKey,
   postRow,
@@ -14,6 +18,7 @@ import {
   reviewRow,
   serialOf,
   shortcutHref,
+  shownTab,
   sinceDate,
   tintTextToken,
   tintTokens,
@@ -21,7 +26,16 @@ import {
   watermarkLines,
 } from "../phone";
 import { MATRIX, TINTS } from "../web/data";
-import { delay, dialFill, parcels, showsRecord, tintOf } from "../web/rules";
+import {
+  cleanNick,
+  delay,
+  dialFill,
+  nickChangeOpen,
+  parcels,
+  showsRecord,
+  tabsFor,
+  tintOf,
+} from "../web/rules";
 
 describe("the website's rules, on the phone", () => {
   it("reads the colour, the dial and the parcels as the website does", () => {
@@ -253,5 +267,54 @@ describe("the three tabs' rows", () => {
       posts: null,
       description: "Les écrans",
     });
+  });
+});
+
+describe("her own lists and the tabs", () => {
+  it("shows her own lists to her own eyes only, else falls back to the posts", () => {
+    const mine = tabsFor(true, "me");
+    const borrowed = tabsFor(true, "public");
+    expect(mine).toContain("myPosts");
+    expect(borrowed).not.toContain("myPosts");
+    expect(shownTab(mine, "myComments")).toBe("myComments");
+    expect(shownTab(borrowed, "myComments")).toBe("posts");
+    expect(shownTab(borrowed, "reviews")).toBe("reviews");
+    expect(isOwnTab("myPosts")).toBe(true);
+    expect(isOwnTab("communities")).toBe(false);
+  });
+});
+
+describe("the nickname field", () => {
+  it("says unchanged, then its own rules, then the server's answer for this draft", () => {
+    expect(nickStateOf("amira", "amira", null)).toBe("same");
+    expect(nickStateOf("am", "amira", null)).toBe("short");
+    expect(nickStateOf("amira2012345", "amira", null)).toBe("digits");
+    expect(nickStateOf("amira.b", "amira", null)).toBe("checking");
+    expect(nickStateOf("amira.b", "amira", { nick: "amira.b", state: "free" })).toBe("free");
+    // an answer for an older draft does not count
+    expect(nickStateOf("amira.bc", "amira", { nick: "amira.b", state: "free" })).toBe("checking");
+  });
+
+  it("maps the server's refusals, else the fallback", () => {
+    expect(nickRefusal("nickname_reserved", "failed")).toBe("nickname_reserved");
+    expect(nickRefusal("nickname_not_allowed", "failed")).toBe("nickname_not_allowed");
+    expect(nickRefusal(null, "nickname_taken")).toBe("nickname_taken");
+    expect(nickRefusal("rate_limited", "failed")).toBe("failed");
+  });
+
+  it("marks only the wrong states, and cleans what she types", () => {
+    expect(nickBad("free")).toBe(false);
+    expect(nickBad("checking")).toBe(false);
+    expect(nickBad("same")).toBe(false);
+    expect(nickBad("short")).toBe(true);
+    expect(nickBad("nickname_taken")).toBe(true);
+    expect(cleanNick("@Amira B!")).toBe("amirab");
+  });
+
+  it("opens the change once the 30 days are past", () => {
+    const now = Date.parse("2026-10-16T12:00:00Z");
+    expect(nickChangeOpen(null, now)).toBe(true);
+    expect(nickChangeOpen("2026-10-20T00:00:00Z", now)).toBe(false);
+    expect(nickChangeOpen("2026-10-01T00:00:00Z", now)).toBe(true);
   });
 });

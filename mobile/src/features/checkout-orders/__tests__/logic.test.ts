@@ -1,31 +1,41 @@
 import { describe, expect, it } from "@jest/globals";
 
 import type { Basket, BasketGroup } from "../checkout/api";
-import { stepReady, type CheckoutState } from "../checkout/rules";
-import { CONTACT_FIELDS, ORDER_GROUPS, ORDER_TABS, STEP_ICONS, STEP_STATUS } from "../data";
+import { hoursGroups, stepReady, type CheckoutState } from "../checkout/rules";
 import {
+  CONTACT_FIELDS,
+  ORDER_GROUPS,
+  ORDER_TABS,
+  QUANTITY_MAX,
+  RECEIPT_STATES,
+  STEP_ICONS,
+  STEP_STATUS,
+} from "../data";
+import {
+  addableProducts,
+  appendOlder,
   articleCount,
-  cashOnTheWay,
-  countIn,
   daysUntil,
   expectedDay,
-  filterOrders,
   firstStep,
   groupBlocked,
-  hoursLeft,
   initials,
+  leftWordsOf,
   likeOf,
   modeKey,
   nextDays,
   nextStepOf,
   pickGroup,
+  receiptIssuable,
+  sectionsOf,
   statusDot,
   storeOff,
   stubOf,
   timesOf,
   tokenKey,
 } from "../logic";
-import { STEPS } from "../orders/rules";
+import { LIST_TABS } from "../orders/data";
+import { claimFromOrder, confirmedMoves, STEPS, timeLeft } from "../orders/rules";
 
 const line = (over: Partial<BasketGroup["lines"][number]> = {}) =>
   ({
@@ -103,79 +113,71 @@ describe("the basket and the steps", () => {
     expect(stepReady("confirm", s)).toBe(false);
     expect(stepReady("confirm", { ...s, commitment: true })).toBe(true);
   });
+
+  it("offers only the store's other products one can still add", () => {
+    const list = [
+      { id: "p1" }, // already in the order
+      { id: "p2", sold_out: true },
+      { id: "p3", orderable: false },
+      { id: "p4", sold_out: false, orderable: true },
+      { id: "p5" },
+    ];
+    expect(addableProducts(list, ["p1"]).map((p) => p.id)).toEqual(["p4", "p5"]);
+    expect(addableProducts([], ["p1"])).toEqual([]);
+  });
+
+  it("shows the shop's week for a pick-up as runs of days", () => {
+    const day = [["10:00", "18:00"]];
+    expect(hoursGroups({ mon: day, tue: day, sat: [["10:00", "13:00"]] })).toEqual([
+      { from: "mon", to: "tue", ranges: ["10:00–18:00"] },
+      { from: "sat", to: "sat", ranges: ["10:00–13:00"] },
+    ]);
+    expect(hoursGroups(null)).toEqual([]);
+  });
+
+  it("keeps a basket line between one and the API's limit", () => {
+    expect(QUANTITY_MAX).toBe(99);
+  });
 });
 
 describe("the orders", () => {
   const rows = [
-    {
-      id: "1",
-      reference: "TL-1",
-      status: "delivered",
-      buyer_answer: null,
-      next_action: "answer_received",
-      total: "10.000",
-      store: { name: "Chic" },
-      lines_summary: { first_name: "Robe" },
-    },
-    {
-      id: "2",
-      reference: "TL-2",
-      status: "shipped",
-      buyer_answer: null,
-      next_action: null,
-      total: "25.500",
-      store: { name: "Mode Sfax" },
-      lines_summary: { first_name: "Sac" },
-    },
-    {
-      id: "3",
-      reference: "TL-3",
-      status: "confirmed",
-      buyer_answer: null,
-      next_action: null,
-      total: "4.500",
-      store: { name: "Dar Rayhana" },
-      lines_summary: { first_name: "Savon" },
-    },
-    {
-      id: "4",
-      reference: "TL-4",
-      status: "delivered",
-      buyer_answer: "received",
-      next_action: null,
-      total: "99.000",
-      store: { name: "Chic" },
-      lines_summary: { first_name: "Jupe" },
-    },
-    {
-      id: "5",
-      reference: "TL-5",
-      status: "pending_confirmation",
-      buyer_answer: null,
-      next_action: "cancel_possible",
-      total: "7.000",
-      store: { name: "Tech" },
-      lines_summary: { first_name: "Coque" },
-    },
+    { id: "1", status: "delivered", buyer_answer: null, next_action: "answer_received" },
+    { id: "2", status: "shipped", buyer_answer: null, next_action: null },
+    { id: "3", status: "pending_confirmation", buyer_answer: null, next_action: "confirm" },
+    { id: "4", status: "delivered", buyer_answer: "received", next_action: null },
+    { id: "5", status: "pending_confirmation", buyer_answer: null, next_action: "cancel_possible" },
   ];
 
   it("reads an order as the website's rules do", () => {
     expect(likeOf(rows[3])).toEqual({ status: "delivered", received: true, nextAction: null });
   });
 
-  it("groups, counts and sums the cash on the way", () => {
-    expect(countIn(rows, "toYou")).toBe(1);
-    expect(countIn(rows, "onTheWay")).toBe(3); // cancelling is possible, never owed
-    expect(countIn(rows, "done")).toBe(1);
-    expect(cashOnTheWay(rows)).toBeCloseTo(37);
+  it("groups 'Toutes' and puts an order a store typed for her in 'À vous'", () => {
+    expect(sectionsOf(rows, "all").map((s) => [s.key, s.data.map((o) => o.id)])).toEqual([
+      ["toYou", ["1", "3"]],
+      ["onTheWay", ["2", "5"]], // cancelling is possible, never owed
+      ["done", ["4"]],
+    ]);
   });
 
-  it("filters by tab and by a product, a store or a number", () => {
-    expect(filterOrders(rows, "all", "").length).toBe(5);
-    expect(filterOrders(rows, "toYou", "").map((o) => o.id)).toEqual(["1"]);
-    expect(filterOrders(rows, "all", "chic").map((o) => o.id)).toEqual(["1", "4"]);
-    expect(filterOrders(rows, "all", " tl-3 ").map((o) => o.id)).toEqual(["3"]);
-    expect(filterOrders(rows, "done", "sac")).toEqual([]);
+  it("shows a group tab's rows in one section, as the server gave them", () => {
+    expect(sectionsOf(rows.slice(0, 2), "toYou")).toEqual([
+      { key: "toYou", data: rows.slice(0, 2) },
+    ]);
+    expect(sectionsOf([], "done")).toEqual([]);
+    expect(sectionsOf([], "all")).toEqual([]);
+  });
+
+  it("asks the API for each tab's group", () => {
+    expect(ORDER_TABS).toEqual(["all", "toYou", "onTheWay", "done"]);
+    expect(ORDER_TABS.map((k) => LIST_TABS[k])).toEqual(["all", "to_do", "on_the_way", "done"]);
+  });
+
+  it("adds an older page without an order twice", () => {
+    const a = [{ id: "1" }, { id: "2" }];
+    expect(appendOlder(a, [{ id: "2" }, { id: "3" }]).map((o) => o.id)).toEqual(["1", "2", "3"]);
+    expect(appendOlder(a, [])).toEqual(a);
   });
 
   it("puts the steps' times, and 'received' when the buyer said so", () => {
@@ -223,13 +225,61 @@ describe("the orders", () => {
     const base = Date.UTC(2026, 9, 16, 12);
     expect(nextDays(base, 3)).toEqual(["2026-10-17", "2026-10-18", "2026-10-19"]);
   });
+});
 
-  it("counts the hours left to confirm, never below zero", () => {
-    const now = Date.UTC(2026, 9, 16, 10);
-    expect(hoursLeft("2026-10-17T00:00:00Z", now)).toBe(14);
-    expect(hoursLeft("2026-10-16T09:00:00Z", now)).toBe(0);
-    expect(hoursLeft(null, now)).toBeNull();
-    expect(hoursLeft("nope", now)).toBeNull();
+describe("the deadline to confirm", () => {
+  const now = Date.UTC(2026, 9, 16, 10);
+
+  it("counts down from confirm_by, rounded up to the minute", () => {
+    expect(timeLeft("2026-10-17T00:00:00Z", now)).toEqual({ hours: 14, minutes: 0, past: false });
+    expect(timeLeft("2026-10-16T10:34:10Z", now)).toEqual({ hours: 0, minutes: 35, past: false });
+    expect(timeLeft("2026-10-16T09:00:00Z", now)?.past).toBe(true);
+    expect(timeLeft(null, now)).toBeNull();
+  });
+
+  it("says what is left in hours, minutes or both", () => {
+    expect(leftWordsOf({ hours: 14, minutes: 0 })).toEqual({ key: "h", values: { h: 14 } });
+    expect(leftWordsOf({ hours: 0, minutes: 35 })).toEqual({ key: "m", values: { m: 35 } });
+    expect(leftWordsOf({ hours: 2, minutes: 5 })).toEqual({
+      key: "hm",
+      values: { h: 2, m: "05" },
+    });
+  });
+});
+
+describe("the store's moves on a confirmed order", () => {
+  it("hands a carrier's parcel to the courier, never a pick-up or the store's own delivery", () => {
+    const all = ["ship", "delivered", "cancel"];
+    expect(confirmedMoves(all, "colisexpress")).toMatchObject({
+      ship: true,
+      handOver: "in_person",
+      cancel: true,
+    });
+    expect(confirmedMoves(all, "own")).toMatchObject({ ship: false, handOver: "in_person" });
+    expect(confirmedMoves(all, "pickup")).toMatchObject({
+      ship: false,
+      handOver: "to_buyer",
+      notPickedUp: false,
+      pickupWaits: true,
+    });
+    expect(confirmedMoves(["delivered", "not_picked_up"], "pickup")).toMatchObject({
+      notPickedUp: true,
+      pickupWaits: false,
+      cancel: false,
+    });
+  });
+
+  it("issues a receipt once the order is confirmed, shipped or delivered", () => {
+    for (const s of RECEIPT_STATES) expect(receiptIssuable(s)).toBe(true);
+    expect(receiptIssuable("pending_confirmation")).toBe(false);
+    expect(receiptIssuable("cancelled")).toBe(false);
+  });
+});
+
+describe("links from an order", () => {
+  it("opens the claim window with the order and who it is about", () => {
+    expect(claimFromOrder("o 1", "company")).toBe("/disputes/new?order=o%201&about=company");
+    expect(claimFromOrder("o1", "store")).toBe("/disputes/new?order=o1&about=store");
   });
 });
 

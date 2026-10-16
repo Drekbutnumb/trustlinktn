@@ -121,6 +121,22 @@ export interface Target {
   reportHref: string | null;
 }
 
+/** One dated step of the reporter's storyline ("Le déroulé"), read-only, masked for the public. */
+export interface StoryEvent {
+  /** ISO date-time to the minute ("2026-09-01T10:02"). */
+  at: string;
+  text: Segment[];
+  /** The public never reads it: it used a label word (facts only). */
+  withheld: boolean;
+}
+
+/** An entry read in the reader's language ("Traduire"): null text = nothing could be read. */
+export interface Translation {
+  text: string | null;
+  /** Without an AI key: the Derja / Arabizi word list's plain reading, not a translation. */
+  simple: boolean;
+}
+
 /** The order behind the dispute, when it was placed here (Marché). */
 export interface OrderFacts {
   reference: string;
@@ -143,6 +159,8 @@ export interface ThreadView {
   state: PublicState;
   status: StatusKey;
   typeLabel: string | null;
+  /** The claim type's code (lookup `claim_types`), null = not classified yet. */
+  typeCode?: string | null;
   title: Segment[];
   amount: string | null;
   currency: string;
@@ -153,6 +171,8 @@ export interface ThreadView {
   order: OrderFacts | null;
   /** The year the buyer's account was created ("membre depuis 2025"). */
   claimantSince: number | null;
+  /** The reporter's dated storyline, shown in the claim's entry (empty: none was given). */
+  timeline?: StoryEvent[];
   blocks: Block[];
   turn: Turn | null;
   ending: Ending | null;

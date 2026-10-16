@@ -2,6 +2,7 @@ import type { StreamItem } from "../web/api";
 import {
   canSendDraft,
   composerHeight,
+  disputeFrom,
   guardsOf,
   linesOf,
   kindTone,
@@ -22,6 +23,7 @@ import {
   railOf,
   stepState,
   withDays,
+  withMore,
 } from "../web/rules";
 
 const msg = (id: string, at: string, mine = false): StreamItem => ({
@@ -184,5 +186,21 @@ describe("the context sheet's product box", () => {
       side: "store",
       sheet: "/dashboard/products?product=p1",
     });
+  });
+});
+
+describe("the list's older pages and a dispute from a conversation", () => {
+  it("keeps the refreshed first page on top and a conversation once", () => {
+    const first = [{ id: "d" }, { id: "a" }];
+    const more = [{ id: "c" }, { id: "d" }];
+    expect(withMore(first, more).map((c) => c.id)).toEqual(["d", "a", "c"]);
+    expect(withMore(first, [])).toEqual(first);
+  });
+
+  it("opens the claim window about the other side, with the order when there is one", () => {
+    expect(disputeFrom({ side: "store", order: { id: "o1" } })).toBe(
+      "/disputes/new?order=o1&about=buyer",
+    );
+    expect(disputeFrom({ side: "buyer", order: null })).toBe("/disputes/new?about=store");
   });
 });

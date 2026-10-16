@@ -40,12 +40,24 @@ export interface SavedItemProps {
   width?: number;
   onMore: (it: Any) => void;
   onAlert: (it: Any) => void;
+  /** A saved search's "Alerte nouveautés" on / off. */
+  onAlertNew: (it: Any) => void;
   onNote: (it: Any) => void;
 }
 
-export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }: SavedItemProps) {
+export function SavedItem({
+  it,
+  layout,
+  lists,
+  width,
+  onMore,
+  onAlert,
+  onAlertNew,
+  onNote,
+}: SavedItemProps) {
   const t = useTheme();
   const tr = useTranslations("saved");
+  const th = useTranslations("saved.holes");
   const ta = useTranslations("app.saved");
   const tCommon = useTranslations("common.product");
   const locale = useLocale();
@@ -189,6 +201,16 @@ export function SavedItem({ it, layout, lists, width, onMore, onAlert, onNote }:
             on={it.alert_price === true}
             onPress={() => onAlert(it)}
             label={tr("alertPrice")}
+          />
+        ) : null}
+        {type === "search" && !missing && it.available !== false ? (
+          // "alerte nouveautés": told once a day at most when it has new results
+          <AlertToggle
+            on={it.alert_new === true}
+            onPress={() => onAlertNew(it)}
+            label={th("alertNew")}
+            a11y={th("alertNew")}
+            testID="alert-new"
           />
         ) : null}
         {savedAt ? (

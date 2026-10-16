@@ -41,12 +41,17 @@ export interface Task {
   } | null;
   review?: { rating_id: string; order_reference: string | null; text: string | null } | null;
   product?: { id: string; name: string; stock_left: number; days_left: number | null } | null;
+  /** "Rappeler demain" is offered (a kind without a hard deadline). */
+  snoozable?: boolean;
 }
 
 export interface Today {
   now: string;
   groups: { key: "tonight" | "tomorrow" | "anytime"; tasks: Task[] }[];
   tiles: { to_confirm: number; to_ship: number; to_answer: number; questions: number };
+  /** Tasks the owner put off until tomorrow morning (out of the groups). */
+  snoozed?: number;
+  snoozed_until?: string | null;
 }
 
 export const getToday = (signal?: AbortSignal) =>
@@ -185,6 +190,8 @@ export interface Rules {
   call_before: Named[];
   photo_before_ship: boolean;
   weekly_summary: boolean;
+  /** "Réponse automatique la nuit" (holes 2026-10-16). */
+  night_reply?: boolean;
 }
 
 export const getRules = (signal?: AbortSignal) =>
@@ -197,6 +204,7 @@ export const saveRules = (body: {
   photo_before_ship?: boolean;
   weekly_summary?: boolean;
   preparation_default?: string;
+  night_reply?: boolean;
 }) =>
   unwrap(api.PUT("/api/v1/me/store/rules", { body: body as never })) as unknown as Promise<Rules>;
 
@@ -554,3 +562,99 @@ export async function answerInbox(key: string, text: string): Promise<InboxThrea
 /** A proposed answer (the store's FAQ, a ready reply, its delivery fees; AI only with a key). */
 export const draftInbox = (key: string) =>
   unwrap(api.POST("/api/v1/me/store/inbox/{key}/draft", { params: { path: { key } } }));
+
+/* ---- holes 2026-10-16 (package "ma-boutique-products-and-tabs") ---- */
+
+/** Réputation › Avis, the next page ("Voir plus"): the same filter and sort as the first one. */
+export const reputationReviewsMore = (
+  query: {
+    filter: "all" | "photos" | "not_as_described";
+    sort: "newest" | "useful";
+    cursor: string;
+  },
+  signal?: AbortSignal,
+) =>
+  unwrap(
+    api.GET("/api/v1/me/store/reputation/reviews", { params: { query }, signal }),
+  ) as unknown as ReturnType<typeof reputationReviews>;
+
+/* ---- the trust card ---- */
+
+export type TrustCard = Schemas["CardOut"];
+
+/** "Créer ma carte": one card per store (made again: the same one). */
+export const createCard = () =>
+  unwrap(api.POST("/api/v1/stores/cards", { body: {} })) as Promise<TrustCard>;
+
+/** "Retirer": the link stops working (and the store leaves the suggestions and the search). */
+export const revokeCard = (cardId: string) =>
+  unwrap(api.DELETE("/api/v1/stores/cards/{card_id}", { params: { path: { card_id: cardId } } }));
+
+/** The card's images: the QR (for the bio), the square post, the vertical story (PNG). */
+export const CARD_IMAGES = ["qr", "post", "story"] as const;
+export type CardImage = (typeof CARD_IMAGES)[number];
+
+export async function cardImage(slug: string, kind: CardImage): Promise<Blob> {
+  const params = { path: { slug } };
+  const call =
+    kind === "qr"
+      ? api.GET("/api/v1/public/cards/{slug}/qr.png", { params, parseAs: "blob" })
+      : kind === "post"
+        ? api.GET("/api/v1/public/cards/{slug}/post.png", { params, parseAs: "blob" })
+        : api.GET("/api/v1/public/cards/{slug}/story.png", { params, parseAs: "blob" });
+  return (await unwrap(call)) as unknown as Blob;
+}
+
+/* ---- Aujourd'hui: "Rappeler demain", "Les remettre" ---- */
+
+export const snoozeTask = (key: string) =>
+  unwrap(
+    api.POST("/api/v1/me/store/today/tasks/{task_key}/snooze", {
+      params: { path: { task_key: key } },
+    }),
+  );
+
+export const restoreTasks = () => unwrap(api.DELETE("/api/v1/me/store/today/snoozes"));
+
+/* ---- Réglages: the Monday summary, holidays, the pause, ready replies ---- */
+
+export const weeklyPreview = (signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/me/store/weekly-summary/preview", { signal }));
+export type WeeklyPreview = Awaited<ReturnType<typeof weeklyPreview>>;
+
+export type StoreSettings = Schemas["StoreSettingsOut"];
+
+export const planHolidays = (firstDay: string, lastDay: string) =>
+  unwrap(
+    api.PUT("/api/v1/me/store/holidays", { body: { first_day: firstDay, last_day: lastDay } }),
+  );
+export const cancelHolidays = () => unwrap(api.DELETE("/api/v1/me/store/holidays"));
+export const pauseStore = () => unwrap(api.POST("/api/v1/me/store/pause"));
+export const resumeStore = () => unwrap(api.POST("/api/v1/me/store/resume"));
+
+export const updateReply = (id: string, body: { title: string; body: string }) =>
+  unwrap(
+    api.PATCH("/api/v1/me/store/ready-replies/{reply_id}", {
+      params: { path: { reply_id: id } },
+      body,
+    }),
+  );
+
+/* ---- Marché › Veille: follow a verified store ---- */
+
+export type DirectoryStore = Schemas["StoreCardOut"];
+
+/** Verified stores by handle or link part (the opt-in directory: stores with a trust card). */
+export const findStores = (q: string, signal?: AbortSignal) =>
+  unwrap(api.GET("/api/v1/directory/stores", { params: { query: { q, limit: 8 } }, signal }));
+
+export const followStore = (profileId: string) =>
+  unwrap(
+    api.PUT("/api/v1/stores/{profile_id}/follow", { params: { path: { profile_id: profileId } } }),
+  );
+export const unfollowStore = (profileId: string) =>
+  unwrap(
+    api.DELETE("/api/v1/stores/{profile_id}/follow", {
+      params: { path: { profile_id: profileId } },
+    }),
+  );

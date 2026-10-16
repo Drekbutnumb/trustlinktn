@@ -12,12 +12,12 @@ import { PriceTag } from "@/components/brand";
 import { Button, Icon, Label, Sheet, Text } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref, ROUTES, storeHref } from "@/lib/routes";
+import { orderHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import { showContact, type ConversationStream } from "../api";
 import { STEP_STATUS } from "../data";
-import { partySeed, productLinks } from "../logic";
+import { disputeFrom, partySeed, productLinks } from "../logic";
 import { RAIL, RULES } from "../web/data";
 import { initials, otherName, railOf, stepState } from "../web/rules";
 import { Kv, Node, Perf, TintTile, Thumb, VerifiedTag } from "./parts";
@@ -228,7 +228,8 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           block
           variant="subtle"
           label={t("composer.openDispute")}
-          onPress={() => go(`${ROUTES.newClaim}?about=${store ? "buyer" : "store"}`)}
+          // from the order's box: the claim window reads this order and fills the claim in
+          onPress={() => go(disputeFrom(conv))}
         />
       </View>
     </Box>

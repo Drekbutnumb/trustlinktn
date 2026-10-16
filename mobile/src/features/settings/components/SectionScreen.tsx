@@ -23,10 +23,12 @@ import { HelpSection } from "./HelpSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { IconTile, RefreshVersion, SignedOut, TopBar, useLoad } from "./parts";
 import { PrivacySection } from "./PrivacySection";
+import { RestrictionsSection } from "./RestrictionsSection";
 import { SecuritySection } from "./SecuritySection";
 import { SellingSection, ShopSection } from "./StoreSections";
 import { TicketSheet } from "./TicketSheet";
 import { TicketsSection } from "./TicketsSection";
+import { UndoProvider, useUndoBar } from "./undo";
 
 export function SettingsSectionScreen({
   section,
@@ -90,8 +92,9 @@ function Section({
   const settings = useLoad(getSettings);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  const undo = useUndoBar();
 
-  const footer =
+  const main =
     section === "tickets" ? (
       <Button
         label={t("tickets.new")}
@@ -110,90 +113,102 @@ function Section({
         onPress={() => setAdding(true)}
         testID="address-add"
       />
+    ) : null;
+  // "Enregistré · Annuler" rides above the section's main action for five seconds
+  const footer =
+    undo.bar || main ? (
+      <View style={{ gap: 8 }}>
+        {undo.bar}
+        {main}
+      </View>
     ) : undefined;
 
   return (
-    <Screen
-      onRefresh={onRefresh}
-      refreshing={refreshing}
-      footer={footer}
-      testID={`settings-${section}`}
-    >
-      <TopBar title={t("title")} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Text
-          face="display"
-          weight={700}
-          size={30}
-          tone={tone}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        >
-          {sectionNumber(section, audience)}
-        </Text>
-        <IconTile name={meta.icon} tone={tone} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text face="display" weight={700} size={21} accessibilityRole="header">
-            {t(`sections.${section}.title`)}
-          </Text>
-          <Text size={13} tone="muted">
-            {t(`sections.${section}.sub`)}
-          </Text>
-        </View>
-      </View>
-      <View
-        style={{ height: 2, borderRadius: 1, backgroundColor: theme.colors[tone], opacity: 0.7 }}
-      />
-
-      {section === "account" ? (
-        <AccountSection s={settings} emailToken={emailToken} />
-      ) : section === "shop" ? (
-        <ShopSection />
-      ) : section === "privacy" ? (
-        <PrivacySection isStore={isStore} />
-      ) : section === "notifications" ? (
-        <NotificationsSection isStore={isStore} />
-      ) : section === "delivery" ? (
-        <DeliverySection adding={adding} onAdding={setAdding} />
-      ) : section === "selling" ? (
-        <SellingSection />
-      ) : section === "security" ? (
-        <SecuritySection s={settings} store={isStore} />
-      ) : section === "tickets" ? (
-        <TicketsSection />
-      ) : (
-        <HelpSection onContact={() => setTicketOpen(true)} />
-      )}
-
-      <View
-        style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 4 }}
+    <UndoProvider value={undo.offer}>
+      <Screen
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+        footer={footer}
+        testID={`settings-${section}`}
       >
-        {prev ? (
-          <Button
-            variant="outline"
-            size="sm"
-            label={`‹ ${t(`sections.${prev}.title`)}`}
-            haptic={false}
-            onPress={() => router.replace(`/settings/${prev}` as Href)}
-          />
-        ) : (
-          <View />
-        )}
-        {next ? (
-          <Button
-            variant="outline"
-            size="sm"
-            label={`${t(`sections.${next}.title`)} ›`}
-            haptic={false}
-            onPress={() => router.replace(`/settings/${next}` as Href)}
-          />
-        ) : null}
-      </View>
-      <Text size={12.5} tone="faint" align="center">
-        {t("autosave")}
-      </Text>
+        <TopBar title={t("title")} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Text
+            face="display"
+            weight={700}
+            size={30}
+            tone={tone}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            {sectionNumber(section, audience)}
+          </Text>
+          <IconTile name={meta.icon} tone={tone} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text face="display" weight={700} size={21} accessibilityRole="header">
+              {t(`sections.${section}.title`)}
+            </Text>
+            <Text size={13} tone="muted">
+              {t(`sections.${section}.sub`)}
+            </Text>
+          </View>
+        </View>
+        <View
+          style={{ height: 2, borderRadius: 1, backgroundColor: theme.colors[tone], opacity: 0.7 }}
+        />
 
-      <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} onSent={onChanged} />
-    </Screen>
+        {section === "account" ? (
+          <AccountSection s={settings} emailToken={emailToken} />
+        ) : section === "shop" ? (
+          <ShopSection />
+        ) : section === "privacy" ? (
+          <PrivacySection isStore={isStore} />
+        ) : section === "notifications" ? (
+          <NotificationsSection isStore={isStore} />
+        ) : section === "delivery" ? (
+          <DeliverySection adding={adding} onAdding={setAdding} />
+        ) : section === "selling" ? (
+          <SellingSection />
+        ) : section === "security" ? (
+          <SecuritySection s={settings} store={isStore} />
+        ) : section === "restrictions" ? (
+          <RestrictionsSection />
+        ) : section === "tickets" ? (
+          <TicketsSection />
+        ) : (
+          <HelpSection onContact={() => setTicketOpen(true)} />
+        )}
+
+        <View
+          style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 4 }}
+        >
+          {prev ? (
+            <Button
+              variant="outline"
+              size="sm"
+              label={`‹ ${t(`sections.${prev}.title`)}`}
+              haptic={false}
+              onPress={() => router.replace(`/settings/${prev}` as Href)}
+            />
+          ) : (
+            <View />
+          )}
+          {next ? (
+            <Button
+              variant="outline"
+              size="sm"
+              label={`${t(`sections.${next}.title`)} ›`}
+              haptic={false}
+              onPress={() => router.replace(`/settings/${next}` as Href)}
+            />
+          ) : null}
+        </View>
+        <Text size={12.5} tone="faint" align="center">
+          {t("autosave")}
+        </Text>
+
+        <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} onSent={onChanged} />
+      </Screen>
+    </UndoProvider>
   );
 }

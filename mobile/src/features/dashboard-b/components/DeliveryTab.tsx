@@ -1,10 +1,11 @@
+import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 
 import { Button, Card, Sheet, Text, useToast } from "@/components/ui";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
-import { orderHref } from "@/lib/routes";
+import { orderHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
 import {
@@ -17,16 +18,18 @@ import {
   type Board,
   type CarrierRow,
 } from "../dashboard/api";
-import { CASH_LATE_DAYS } from "../dashboard/data";
+import { CASH_COLUMNS, CASH_LATE_DAYS, LATE_DAYS } from "../dashboard/data";
+import { csvOf } from "../dashboard/tools";
 import {
   carrierLines,
   initials,
   nameOf,
+  reportCompanyHref,
   servedZones,
   sortCarriers,
   TRANSIT_SLOW_DAYS,
 } from "../logic";
-import { Bar, Figures, go, ListCard, LoadState, Quiet, RefLink, useLoad } from "./parts";
+import { Bar, Figures, go, LinkText, ListCard, LoadState, Quiet, RefLink, useLoad } from "./parts";
 import { ZonesEditor } from "./ZonesEditor";
 
 type Any = Record<string, unknown>;
@@ -261,9 +264,24 @@ function Transit({ board }: { board: Board }) {
               .filter(Boolean)
               .join(" · ")}
           </Text>
+          {r.days >= LATE_DAYS ? <ReportCompany orderId={r.order_id} /> : null}
         </View>
       ))}
     </ListCard>
+  );
+}
+
+/** "Signaler cette société": the claim window about the delivery company of this order. */
+function ReportCompany({ orderId }: { orderId: string }) {
+  const t = useTranslations("dashboard.delivery.report");
+  return (
+    <LinkText
+      label={t("company")}
+      tone="muted"
+      icon="flag"
+      testID="report-company"
+      onPress={() => go(reportCompanyHref(ROUTES.newClaim, orderId))}
+    />
   );
 }
 
@@ -288,6 +306,7 @@ function Returns({ board, onDone }: { board: Board; onDone: () => Promise<void> 
               {nameOf(r.governorate?.name, locale)}
             </Text>
           </View>
+          <ReportCompany orderId={r.order_id} />
           {r.came_back ? (
             <Text size={13} weight={700} tone="green">
               {t("back", {
@@ -331,13 +350,43 @@ function Returns({ board, onDone }: { board: Board; onDone: () => Promise<void> 
 
 function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) {
   const t = useTranslations("dashboard.delivery.cash");
+  const te = useTranslations("dashboard.delivery.export");
   const tApp = useTranslations("app.dashboardB");
   const locale = useLocale();
+  const format = useFormatter();
   const theme = useTheme();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const cash = board.cash;
   const money = (v: unknown) => `${formatDinars(v as string, locale)} ${t("dt")}`;
+  /** "Exporter la liste": the parcels whose cash is waiting, as loaded, as a CSV in the share
+   * sheet (to save in Files, or send); the clipboard when there is no share sheet. */
+  const exportList = async () => {
+    const rows = cash.orders.map((o) => [
+      o.reference,
+      o.carrier?.name ?? "",
+      String(o.amount),
+      o.delivered_at
+        ? format.dateTime(new Date(o.delivered_at), {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          })
+        : "",
+      o.days,
+    ]);
+    const text = csvOf(
+      CASH_COLUMNS.map((c) => te(`columns.${c}`)),
+      rows,
+    );
+    try {
+      const out = await Share.share({ title: te("file"), message: text });
+      if (out.action === Share.dismissedAction) return;
+    } catch {
+      await Clipboard.setStringAsync(text).catch(() => undefined);
+    }
+    toast.show(te("done"), "success");
+  };
   return (
     <View style={{ gap: 14 }} testID="delivery-cash">
       <Figures
@@ -371,6 +420,16 @@ function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) 
             </View>
           ))}
         </View>
+      ) : null}
+      {cash.orders.length ? (
+        <Button
+          label={te("go")}
+          icon="share"
+          variant="secondary"
+          style={{ alignSelf: "flex-end" }}
+          testID="cash-export"
+          onPress={() => void exportList()}
+        />
       ) : null}
       {cash.orders.length ? (
         <ListCard>

@@ -2,7 +2,14 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import { ROUTES } from "@/lib/routes";
 
-import { badgeIsHot, hubMenuFor, menuFor, menuTarget, type MenuItem } from "../data";
+import {
+  badgeIsHot,
+  hubMenuFor,
+  menuFor,
+  menuTarget,
+  ownProfileHref,
+  type MenuItem,
+} from "../data";
 import { useRefocus } from "../useRefocus";
 
 let mockFocus: (() => void) | null = null;
@@ -66,6 +73,15 @@ describe("where a menu row opens", () => {
     for (const item of hubMenuFor("store", true).filter((m) => m.id !== "moderation")) {
       expect(menuTarget(item, "http://127.0.0.1:3000")).toEqual({ kind: "app", href: item.href });
     }
+  });
+});
+
+describe("Profil, her own profile", () => {
+  it("opens her public page by her nickname, else Paramètres > Compte (never a name or a phone)", () => {
+    expect(ownProfileHref({ nickname: "amira" })).toBe("/profile/amira");
+    expect(ownProfileHref({ nickname: null })).toBe("/settings/account");
+    expect(ownProfileHref({ nickname: "" } as never)).toBe("/settings/account");
+    expect(ownProfileHref(null)).toBeNull();
   });
 });
 

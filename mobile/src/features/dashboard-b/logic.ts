@@ -381,3 +381,91 @@ export function trendText(percent: number | null | undefined): string {
 export function positionTone(position: PriceItem["position"]): keyof ThemeColors {
   return position === "above" ? "warnText" : position === "below" ? "green" : "lineHi";
 }
+
+/* ---------------------------------------------------------------- holes 2026-10-16 */
+
+/** "Voir plus": the next page under the first one, a row already shown kept once (by `key`). */
+export function appendPage<T, K>(now: readonly T[], next: readonly T[], keyOf: (row: T) => K): T[] {
+  const seen = new Set(now.map(keyOf));
+  return [...now, ...next.filter((x) => !seen.has(keyOf(x)))];
+}
+
+/** The trust card's image of a format (QR for the bio card, the square post, the story PNG). */
+export function cardImageUrl(origin: string, slug: string, image: "qr" | "post" | "story"): string {
+  return `${origin.replace(/\/+$/, "")}/api/v1/public/cards/${encodeURIComponent(slug)}/${image}.png`;
+}
+
+/** A card preview's size on the phone: the drawn size, narrowed to the room there is. */
+export function fitPreview(
+  shape: { w: number; h: number },
+  room: number,
+): { width: number; height: number } {
+  const width = room > 0 ? Math.min(shape.w, room) : shape.w;
+  return { width, height: Math.round((width * shape.h) / shape.w) };
+}
+
+/** The link the card's footer shows (without the scheme), or null before a card exists. */
+export function cardLink(url: string | null | undefined): string | null {
+  return url ? url.replace(/^https?:\/\//, "") : null;
+}
+
+export interface WeeklyPreviewLike {
+  orders: number;
+  orders_before: number;
+  returned: number;
+  returned_top_governorate?: { name: unknown } | null;
+  best_product?: { name: string } | null;
+  answer_hours_avg?: number | null;
+  cash_waiting: string;
+}
+
+/**
+ * "Ce que vous recevrez lundi à 9 h": the five lines of the Monday summary as its words say them
+ * (`dashboard.settings.monday.lines.*`), with the values each one takes.
+ */
+export function mondayLines(
+  p: WeeklyPreviewLike,
+  locale: string,
+): { key: string; values?: Record<string, string | number> }[] {
+  const diff = p.orders - p.orders_before;
+  return [
+    diff > 0
+      ? { key: "ordersMore", values: { n: p.orders, diff } }
+      : diff < 0
+        ? { key: "ordersLess", values: { n: p.orders, diff: -diff } }
+        : { key: "ordersSame", values: { n: p.orders } },
+    p.returned
+      ? p.returned_top_governorate
+        ? {
+            key: "returnedFrom",
+            values: { n: p.returned, place: nameOf(p.returned_top_governorate.name, locale) },
+          }
+        : { key: "returned", values: { n: p.returned } }
+      : { key: "returnedNone" },
+    p.best_product
+      ? { key: "best", values: { product: p.best_product.name } }
+      : { key: "bestNone" },
+    p.answer_hours_avg != null
+      ? { key: "answer", values: { h: Math.max(1, Math.round(p.answer_hours_avg)) } }
+      : { key: "answerNone" },
+    Number(p.cash_waiting) > 0
+      ? { key: "cash", values: { v: p.cash_waiting } }
+      : { key: "cashNone" },
+  ];
+}
+
+/** "Congés prévus": the days the form starts from (the planned ones, else today to in 3 days). */
+export function holidayDraft(
+  planned: { first_day: string; last_day: string } | null | undefined,
+  today: string,
+  inThree: string,
+): { first: string; last: string } {
+  return planned
+    ? { first: planned.first_day, last: planned.last_day }
+    : { first: today, last: inThree };
+}
+
+/** A late or returned parcel can be reported: the claim window about its delivery company. */
+export function reportCompanyHref(newClaim: string, orderId: string): string {
+  return `${newClaim}?order=${encodeURIComponent(orderId)}&about=company`;
+}

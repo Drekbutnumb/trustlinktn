@@ -68,11 +68,68 @@ export function stepOf(status: CardStatus, answered: boolean): number {
   return answered ? 3 : 2;
 }
 
-/** The communities view's tabs, as the feed API names them ("Litiges partagés" comes with COM-3). */
-export const COMMUNITY_TABS = ["for_you", "latest", "unanswered", "following"] as const;
+/** The communities view's tabs, as the feed API names them (drawing order: "Litiges partagés" before "Suivis"). */
+export const COMMUNITY_TABS = ["for_you", "latest", "unanswered", "shared", "following"] as const;
 
 /** The composer's three ways to start a question (drawing: "nothing typed yet"). */
 export const QUICK_STARTS = ["store", "size", "delay"] as const;
+
+/**
+ * What the composer writes (drawing `compTabs`): a question, a discussion, a store's post (a
+ * verified store only, `?compose=store`), or one of her public disputes (`?share_dispute=`).
+ * `kind` is the post kind the API stores.
+ */
+export const COMPOSE_MODES: readonly {
+  key: "question" | "discussion" | "store" | "dispute";
+  kind: string;
+  storeOnly?: boolean;
+}[] = [
+  { key: "question", kind: "question" },
+  { key: "discussion", kind: "discussion" },
+  { key: "store", kind: "store_post", storeOnly: true },
+  { key: "dispute", kind: "shared_dispute" },
+];
+export type ComposeMode = (typeof COMPOSE_MODES)[number]["key"];
+
+/** The languages a post may say it is written in (the API's codes; empty = detected). */
+export const POST_LANGUAGES = ["fr", "ar", "derja", "en"] as const;
+
+/** The quality dots under the composer (drawing `compSegs`): a clear title, details, a photo. */
+export const QUALITY = [
+  {
+    key: "title",
+    ok: (title: string, _body: string, _photos: number) => title.trim().length >= 12,
+  },
+  {
+    key: "details",
+    ok: (_title: string, body: string, _photos: number) => body.trim().length >= 60,
+  },
+  { key: "photo", ok: (_title: string, _body: string, photos: number) => photos > 0 },
+] as const;
+
+/** Similar questions are asked for once the title has this many words (drawing `checkSimilar`). */
+export const SIMILAR_MIN_WORDS = 4;
+
+/**
+ * "Pourquoi je vois ça" on a post (`GET /feed/explain`): the reason codes the app words; a new code
+ * shows the API's own sentence until it is added here and in the messages.
+ */
+export const FEED_REASONS = [
+  "not_interested",
+  "your_post",
+  "follow_community",
+  "follow_store",
+  "interest_community",
+  "less_from_community",
+  "interest_store",
+  "personalization_off",
+  "popular_in_community",
+  "new_in_community",
+  "unanswered_question",
+  "verified_store_post",
+  "trending",
+] as const;
+export type FeedReasonCode = (typeof FEED_REASONS)[number];
 
 /** How many cards a page of the feed asks for. */
 export const FEED_PAGE = 12;

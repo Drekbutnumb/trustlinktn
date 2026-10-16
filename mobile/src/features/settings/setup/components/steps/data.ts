@@ -167,7 +167,8 @@ export interface LaterLink {
 /** "PEUT ATTENDRE": what can be done after opening; words under `setup.steps.later.<id>`. */
 export const LATER_LINKS: readonly LaterLink[] = [
   { id: "cover", icon: "picture", href: settingsHref("shop") },
-  { id: "replies", icon: "chat", href: dashboardHref("settings") },
+  // the ready replies are a section of "Ma boutique › Réglages" (start-desktop: "Réponses toutes prêtes")
+  { id: "replies", icon: "chat", href: `${dashboardHref("settings")}?sub=replies` },
   { id: "businessNumber", icon: "phone", href: settingsHref("shop") },
   { id: "accounts", hereId: "addPage", icon: "chain", href: settingsHref("shop") },
   { id: "notifications", icon: "bell", href: settingsHref("notifications") },

@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Animated, BackHandler, Pressable, View } from "react-native";
+import { Animated, BackHandler, Linking, Pressable, View } from "react-native";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
 import {
@@ -29,19 +29,25 @@ import { getItem, setItem } from "@/lib/storage";
 import { useTheme } from "@/theme";
 
 import {
+  addToBasket,
   getBasket,
   getProduct,
+  getStorePage,
+  getStoreProducts,
   patchLine,
   placeOrder,
   removeLine,
   type Basket,
   type BasketGroup,
   type PlacedOrder,
+  type StoreProduct,
+  type StoreShop,
 } from "../checkout/api";
 import { NEVER_SEES, NEXT_STEPS, NOTE_CHOICES, RULES, SEES } from "../checkout/data";
 import { slipFilled, stepReady, STEPS, type CheckoutState, type Step } from "../checkout/rules";
 import { GOV_KEY, NOTE_MAX } from "../data";
 import {
+  addableProducts,
   articleCount,
   expectedDay,
   firstStep,
@@ -52,6 +58,7 @@ import {
 } from "../logic";
 import { nameIn, useRefs, type Names } from "../refs";
 import { BasketView } from "./BasketView";
+import { ShopHours, StoreLine } from "./extras";
 import { GovSheet } from "./GovSheet";
 import { CheckRow, SelectField, SignedIn } from "./parts";
 
@@ -105,6 +112,12 @@ function Checkout({ storeId }: { storeId: string }) {
   const [leaving, setLeaving] = useState(false);
   const [govOpen, setGovOpen] = useState(false);
   const [now] = useState(() => Date.now());
+  // the store's level (from its products' answer), its other products, its shop for a pick-up
+  const [storeTier, setStoreTier] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [others, setOthers] = useState<StoreProduct[] | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [shop, setShop] = useState<StoreShop | null>(null);
   const name = (n: Names | undefined, code: string) => nameIn(n, locale, code);
 
   // The basket for the governorate (fees and modes follow it); the page opens once on the first
@@ -135,7 +148,10 @@ function Checkout({ storeId }: { storeId: string }) {
     Promise.all(
       productIds.split(",").map((id) =>
         getProduct(id, c.signal).then(
-          (p) => [id, p.axes as Axis[]] as const,
+          (p) => {
+            setStoreTier(p.store.tier);
+            return [id, p.axes as Axis[]] as const;
+          },
           () => [id, [] as Axis[]] as const,
         ),
       ),
@@ -146,15 +162,39 @@ function Checkout({ storeId }: { storeId: string }) {
     return () => c.abort();
   }, [productIds]);
 
-  // Android's back button asks before throwing the order slip away (the website's Escape).
+  // "Ajouter un autre produit de <boutique>": its products on the Marché, once asked
+  const groupStore = group?.store.profile_id ?? null;
   useEffect(() => {
-    if (placed) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      setLeaving(true);
-      return true;
-    });
-    return () => sub.remove();
-  }, [placed]);
+    if (!addOpen || !groupStore) return;
+    const c = new AbortController();
+    getStoreProducts(groupStore, c.signal).then(setOthers, () => setOthers([]));
+    return () => c.abort();
+  }, [addOpen, groupStore]);
+
+  // the shop's address and hours, for a pick-up
+  const storeSlug = group?.store.slug ?? null;
+  useEffect(() => {
+    if (mode !== "pickup" || !storeSlug) return;
+    const c = new AbortController();
+    getStorePage(storeSlug, c.signal).then(
+      (s) => setShop(s.shop ?? null),
+      () => setShop(null),
+    );
+    return () => c.abort();
+  }, [mode, storeSlug]);
+
+  // Android's back button asks before throwing the order slip away (the website's Escape); only
+  // while this page is on screen (the store's page opened over it goes back as usual).
+  useFocusEffect(
+    useCallback(() => {
+      if (placed) return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setLeaving(true);
+        return true;
+      });
+      return () => sub.remove();
+    }, [placed]),
+  );
 
   const modes = (group?.modes ?? []) as Mode[];
   const chosenMode = modes.find((m) => m.code === mode) ?? null;
@@ -208,6 +248,23 @@ function Checkout({ storeId }: { storeId: string }) {
     }
     await reload();
     setLineBusy(null);
+  };
+  // "Ajouter un autre produit": added to the basket in place; its options are chosen here, on
+  // "Le produit" (the page goes back to that step)
+  const addOther = async (productId: string) => {
+    if (adding) return;
+    setAdding(productId);
+    setError(null);
+    try {
+      await addToBasket(productId);
+      setAddOpen(false);
+      setOpen("product");
+      await reload();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setAdding(null);
+    }
   };
 
   const confirm = async () => {
@@ -377,8 +434,25 @@ function Checkout({ storeId }: { storeId: string }) {
             <Text size={13.5} tone="muted">
               {placed ? t("thanksSub") : tApp("sub")}
             </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              <Chip label={group.store.name} variant="strong" icon="store" />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              <View
+                testID="checkout-store"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  maxWidth: "100%",
+                  borderWidth: 1,
+                  borderColor: theme.colors.lineHi,
+                  backgroundColor: theme.colors.panel2,
+                  borderRadius: theme.radii.sm,
+                  paddingHorizontal: 9,
+                  paddingVertical: 4,
+                }}
+              >
+                <Icon name="store" size={13} tone="text" />
+                <StoreLine store={group.store} tier={storeTier} size={12.5} />
+              </View>
               <Chip label={t("payAtDelivery")} icon="deal" />
             </View>
           </View>
@@ -506,6 +580,7 @@ function Checkout({ storeId }: { storeId: string }) {
         filled={filled}
         arrives={expected ? t("slip.arrives", { day: dayWord }) : null}
         value={value}
+        tier={storeTier}
       />
 
       <Sheet
@@ -544,6 +619,66 @@ function Checkout({ storeId }: { storeId: string }) {
           setItem(GOV_KEY, code);
         }}
       />
+      <Sheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title={t("addOther", { store: group.store.name })}
+        testID="checkout-others"
+      >
+        {others === null ? (
+          <View style={{ gap: 8 }}>
+            <Skeleton height={52} />
+            <Skeleton height={52} />
+          </View>
+        ) : addableProducts(
+            others,
+            group.lines.map((l) => l.product.id),
+          ).length === 0 ? (
+          <Text tone="muted" size={13.5}>
+            {t("addNone", { store: group.store.name })}
+          </Text>
+        ) : (
+          <View style={{ gap: 2 }}>
+            {addableProducts(
+              others,
+              group.lines.map((l) => l.product.id),
+            ).map((p) => (
+              <Pressable
+                key={p.id}
+                testID="checkout-other"
+                accessibilityRole="button"
+                accessibilityLabel={`${p.name}, ${formatDinars(p.promo_price ?? p.price, locale)} ${t("dt")}`}
+                disabled={!!adding}
+                onPress={() => void addOther(p.id)}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  minHeight: 56,
+                  paddingHorizontal: 8,
+                  borderRadius: theme.radii.md,
+                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+                  opacity: adding && adding !== p.id ? 0.5 : 1,
+                })}
+              >
+                <ProductPhoto
+                  url={p.photos[0]?.thumb_url ?? p.photos[0]?.url}
+                  seed={p.id}
+                  category={p.category_code}
+                  size={40}
+                />
+                <Text weight={700} size={14} numberOfLines={2} style={{ flex: 1 }}>
+                  {p.name}
+                </Text>
+                <Text face="mono" weight={700} size={13}>
+                  {formatDinars(p.promo_price ?? p.price, locale)} {t("dt")}
+                </Text>
+                <Icon name="plus" size={16} tone="muted" />
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </Sheet>
     </Screen>
   );
 
@@ -735,6 +870,29 @@ function Checkout({ storeId }: { storeId: string }) {
               </View>
             </View>
           ))}
+          <Pressable
+            testID="checkout-add-other"
+            accessibilityRole="button"
+            onPress={() => setAddOpen(true)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              alignSelf: "flex-start",
+              gap: 6,
+              minHeight: 44,
+              paddingHorizontal: 12,
+              borderRadius: theme.radii.md,
+              borderWidth: 1,
+              borderStyle: "dashed",
+              borderColor: theme.colors.lineHi,
+              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+            })}
+          >
+            <Icon name="plus" size={14} strokeWidth={2.4} />
+            <Text size={13} weight={700} style={{ flexShrink: 1 }}>
+              {t("addOther", { store: group!.store.name })}
+            </Text>
+          </Pressable>
           <Text size={12.5} tone="muted">
             {t("oneStore")}
           </Text>
@@ -826,13 +984,51 @@ function Checkout({ storeId }: { storeId: string }) {
                 textContentType="fullStreetAddress"
               />
             </>
-          ) : null}
+          ) : (
+            <View
+              testID="checkout-pickup"
+              style={[box(theme), { flexDirection: "row", alignItems: "flex-start", gap: 10 }]}
+            >
+              <View style={{ paddingTop: 2 }}>
+                <Icon name="mapPin" size={16} tone="muted" />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text weight={700} size={13.5}>
+                  {shop?.address
+                    ? t("pickup.at", {
+                        address: [
+                          shop.address,
+                          shop.governorate
+                            ? name(shop.governorate.name as Names, shop.governorate.code)
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                      })
+                    : t("pickup.atShop", { store: group!.store.name })}
+                </Text>
+                <ShopHours hours={shop?.hours ?? null} />
+                <Text size={13}>{t("pickup.ready")}</Text>
+                {shop?.maps_url ? (
+                  <Button
+                    testID="checkout-pickup-map"
+                    variant="ghost"
+                    size="sm"
+                    icon="mapPin"
+                    label={t("pickup.map")}
+                    onPress={() => void Linking.openURL(shop.maps_url!)}
+                    style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
+                  />
+                ) : null}
+              </View>
+            </View>
+          )}
           <Kicker header tone="muted">
             {t("forWhom")}
           </Kicker>
           <Input
             testID="checkout-recipient"
-            label={t("recipient")}
+            label={mode === "pickup" ? t("pickup.recipient") : t("recipient")}
             value={recipient}
             onChangeText={setRecipient}
             autoComplete="name"
@@ -1058,6 +1254,7 @@ function Slip({
   filled,
   arrives,
   value,
+  tier,
 }: {
   group: BasketGroup;
   placed: PlacedOrder | null;
@@ -1071,6 +1268,8 @@ function Slip({
   filled: number;
   arrives: string | null;
   value: (axis: string, code: string) => string;
+  /** The store's level (its evidence tier), as a dot beside its name. */
+  tier: string | null;
 }) {
   const t = useTranslations("checkout");
   const locale = useLocale();
@@ -1111,7 +1310,7 @@ function Slip({
           {placed ? placed.reference : t("slip.number")}
         </Text>
       </View>
-      {row("slip.from", <Text weight={700}>{group.store.name}</Text>)}
+      {row("slip.from", <StoreLine store={group.store} tier={tier} />)}
       {row(
         "slip.to",
         recipient || address || city ? (

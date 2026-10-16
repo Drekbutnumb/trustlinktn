@@ -1,11 +1,13 @@
 [
   "api.ts",
   "data.ts",
+  "tools.ts",
   "../shell/dashboard/data.ts",
   "../orders/api.ts",
   "../orders/data.ts",
   "../orders/rules.ts",
   "../catalogue/api.ts",
   "../catalogue/data.ts",
-  "../catalogue/rules.ts"
+  "../catalogue/rules.ts",
+  "../catalogue/tools.ts"
 ]

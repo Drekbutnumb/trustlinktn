@@ -1,29 +1,30 @@
-import { router, type Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
-import { Button, Icon, Input, Sheet, Text } from "@/components/ui";
-import { isApiError, pickFiles, toUploadSource } from "@/lib/api";
+import { Button, Input, Pill, Sheet, Text } from "@/components/ui";
+import { isApiError } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
+import { addComment, maskPicture, uploadPicture, type Comment, type Media } from "../api";
+import { BODY_MAX, citeAt, FILE_FALLBACK, pictureRoom, toMask } from "../data";
+import { useCommunityReference, usePostingLimits, useTextCheck } from "../hooks";
+import { isBlocked, limitState } from "../post/rules";
 import {
-  addComment,
-  checkText,
-  maskPicture,
-  uploadPicture,
-  type Comment,
-  type Media,
-} from "../api";
-import { blockedFromError, blockedOf, BODY_MAX, MAX_PICTURES, toMask, type Blocked } from "../data";
-import { CLAIM_TAB } from "./ComposerSheet";
-import { Picture } from "./parts";
+  Attachment,
+  LimitsLine,
+  pickAttachments,
+  TextCheckLine,
+  type AttachSource,
+} from "./community-parts";
 
 /**
  * "Répondre en tant que @amira" (website post `Composer`), as a bottom sheet: an answer to the post
- * or a reply under a comment, with pictures from the phone (gallery or camera). A picture where the
- * automatic check sees a phone number or a face must be masked before it goes out (the server
- * refuses otherwise); numbers and label words in the text are refused as on the website.
+ * or a reply under a comment, with pictures from the phone (gallery, camera, or a capture copied to
+ * the clipboard: the website's paste), each with "Retirer". A picture where the automatic check sees
+ * a phone number or a face must be masked before it goes out (the server refuses otherwise). The
+ * text is checked live with the publishing rules, the posting limits are said before sending, and
+ * "@" cites a name already on the page (never a suggestion of anyone else).
  */
 export function ReplySheet({
   open,
@@ -31,6 +32,7 @@ export function ReplySheet({
   postId,
   parent,
   me,
+  citable,
   onPosted,
 }: {
   open: boolean;
@@ -40,21 +42,28 @@ export function ReplySheet({
   parent: Comment | null;
   /** "@amira", the reader's name. */
   me: string;
+  /** Names the "@" may cite (already on the page). */
+  citable: readonly string[];
   onPosted: (c: Comment) => void;
 }) {
   const t = useTranslations("post.composer");
   const tApp = useTranslations("app.communities");
-  const tBlocked = useTranslations("setup.steps.errors");
   const tc = useTranslations("post.comment");
   const errors = useTranslations("errors.codes");
   const theme = useTheme();
   const [body, setBody] = useState("");
-  const [pictures, setPictures] = useState<Media[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [attached, setAttached] = useState<Media[]>([]);
+  const [uploading, setUploading] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [checked, setBlocked] = useState<Blocked | null>(null);
-  const masking = useMemo(() => toMask(pictures), [pictures]);
+  const ref = useCommunityReference();
+  const maxPictures = ref?.limits.media_per_comment ?? FILE_FALLBACK.pictures;
+  const check = useTextCheck(body, open);
+  const { limits, refresh } = usePostingLimits(open);
+  const limit = limits ? limitState(limits, "comment") : null;
+  const masking = useMemo(() => toMask(attached), [attached]);
+  const room = pictureRoom(maxPictures, attached);
 
   // a new parent: a new draft
   const parentId = parent?.id ?? null;
@@ -62,77 +71,78 @@ export function ReplySheet({
   if (draftFor !== parentId) {
     setDraftFor(parentId);
     setBody("");
-    setPictures([]);
+    setCursor(0);
+    setAttached([]);
     setError(null);
-    setBlocked(null);
   }
 
-  const blocked = open && body.trim().length >= 3 ? checked : null;
-  useEffect(() => {
-    const text = body.trim();
-    if (!open || text.length < 3) return;
-    const c = new AbortController();
-    const timer = setTimeout(() => {
-      checkText(text, c.signal).then(
-        (r) => setBlocked(blockedOf(r)),
-        () => undefined,
-      );
-    }, 700);
-    return () => {
-      clearTimeout(timer);
-      c.abort();
-    };
-  }, [body, open]);
+  const words = (e: unknown) =>
+    isApiError(e) && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 
-  const fail = (e: unknown) => {
-    const refused = isApiError(e) ? blockedFromError(e.code, e.details) : null;
-    if (refused) {
-      setBlocked(refused);
+  const add = async (source: AttachSource) => {
+    if (room <= 0) {
+      setError(t("tooManyPictures", { n: maxPictures }));
       return;
     }
-    setError(isApiError(e) && errors.has(e.code as never) ? errors(e.code as never) : t("failed"));
+    setError(null);
+    const picked = await pickAttachments(source, room).catch(() => ({ files: [], empty: false }));
+    if (picked.empty) setError(tApp("pasteEmpty"));
+    for (const file of picked.files) {
+      setUploading((n) => n + 1);
+      const m = await uploadPicture(file as unknown as File).catch((e: unknown) => {
+        setError(words(e));
+        return null;
+      });
+      setUploading((n) => n - 1);
+      if (m) setAttached((prev) => [...prev, m]);
+    }
   };
 
-  const addPictures = async (camera: boolean) => {
-    const room = MAX_PICTURES - pictures.length;
-    if (room <= 0) return;
+  const reset = () => {
+    setBody("");
+    setCursor(0);
+    setAttached([]);
     setError(null);
-    const picked = await pickFiles({ camera, multiple: !camera }).catch(() => []);
-    if (picked.length === 0) return;
-    setUploading(true);
-    for (const asset of picked.slice(0, room)) {
-      try {
-        const media = await uploadPicture((await toUploadSource(asset)) as unknown as File);
-        setPictures((prev) => [...prev, media]);
-      } catch (e) {
-        fail(e);
-      }
-    }
-    setUploading(false);
   };
+
+  const refused = check !== null && !check.allowed;
+  const canSend =
+    !!body.trim() &&
+    !busy &&
+    uploading === 0 &&
+    !refused &&
+    !isBlocked(limit) &&
+    masking.length === 0;
 
   const send = async () => {
-    if (!body.trim() || busy || uploading || blocked || masking.length > 0) return;
+    if (!canSend) return;
     setBusy(true);
     setError(null);
     try {
       const c = await addComment(postId, {
         body: body.trim(),
         parent_id: parentId,
-        media_ids: pictures.map((p) => p.id),
+        media_ids: attached.map((p) => p.id),
       });
-      setBody("");
-      setPictures([]);
+      reset();
+      refresh();
       onPosted(c);
       onClose();
     } catch (e) {
-      fail(e);
+      setError(words(e));
+      if (isApiError(e) && e.is("posting_paused", "rate_limited")) refresh();
     } finally {
       setBusy(false);
     }
   };
 
-  const canSend = !!body.trim() && !busy && !uploading && !blocked && masking.length === 0;
+  /** Puts "@name " where the cursor is (a space before it when needed). */
+  const cite = (name: string | null) => {
+    const next = citeAt(body, cursor, name);
+    setBody(next.text);
+    setCursor(next.cursor);
+  };
+
   return (
     <Sheet
       open={open}
@@ -145,9 +155,7 @@ export function ReplySheet({
             variant="subtle"
             label={t("cancel")}
             onPress={() => {
-              setBody("");
-              setPictures([]);
-              setError(null);
+              reset();
               onClose();
             }}
           />
@@ -185,66 +193,81 @@ export function ReplySheet({
       <Input
         testID="reply-body"
         value={body}
-        onChangeText={(v) => setBody(v.slice(0, BODY_MAX))}
+        onChangeText={(v) => {
+          const text = v.slice(0, BODY_MAX);
+          setBody(text);
+          setCursor((at) => Math.min(at, text.length));
+        }}
+        onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
         multiline
         autoFocus
         placeholder={parent ? t("placeholderReply") : t("placeholderOpen")}
         accessibilityLabel={t("placeholder", { me })}
       />
-      {pictures.length > 0 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {pictures.map((p) => (
-            <View key={p.id}>
-              <Picture
-                url={p.thumb_url ?? p.url}
-                masked={p.check?.state === "masked"}
-                width={96}
-                height={72}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={tApp("removePhoto")}
-                onPress={() => setPictures((prev) => prev.filter((x) => x.id !== p.id))}
-                hitSlop={8}
-                style={{
-                  position: "absolute",
-                  top: -8,
-                  end: -8,
-                  width: 26,
-                  height: 26,
-                  borderRadius: 13,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: theme.colors.paper,
-                  borderWidth: 1,
-                  borderColor: theme.colors.lineHi,
-                }}
-              >
-                <Icon name="close" size={12} />
-              </Pressable>
-            </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 6 }}
+        accessibilityLabel={t("cite")}
+        testID="reply-cite"
+      >
+        {citable.map((n) => (
+          <Pill key={n} size="sm" label={`@${n}`} onPress={() => cite(n)} />
+        ))}
+        <Pill size="sm" label={t("citeOther")} onPress={() => cite(null)} />
+      </ScrollView>
+
+      {attached.length > 0 || uploading > 0 ? (
+        <View
+          testID="composer-attachments"
+          style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 10 }}
+        >
+          {attached.map((m) => (
+            <Attachment
+              key={m.id}
+              media={m}
+              onRemove={() => setAttached((prev) => prev.filter((x) => x.id !== m.id))}
+            />
           ))}
+          {uploading > 0 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <ActivityIndicator color={theme.colors.muted} />
+              <Text size={12} tone="muted" accessibilityLiveRegion="polite">
+                {t("uploading")}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
-      {pictures.length < MAX_PICTURES ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      {room > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Button
             size="sm"
             variant="secondary"
             icon="image"
             label={t("addPicture")}
-            disabled={uploading}
-            onPress={() => void addPictures(false)}
+            disabled={uploading > 0}
+            onPress={() => void add("gallery")}
           />
           <Button
             size="sm"
             variant="secondary"
             icon="picture"
             label={tApp("takePhoto")}
-            disabled={uploading}
-            onPress={() => void addPictures(true)}
+            disabled={uploading > 0}
+            onPress={() => void add("camera")}
           />
-          {uploading ? <ActivityIndicator color={theme.colors.muted} /> : null}
+          <Button
+            testID="reply-paste"
+            size="sm"
+            variant="secondary"
+            icon="copy"
+            label={tApp("paste")}
+            disabled={uploading > 0}
+            onPress={() => void add("clipboard")}
+          />
         </View>
       ) : null}
       {masking.length > 0 ? (
@@ -259,41 +282,14 @@ export function ReplySheet({
             onPress={async () => {
               for (const p of masking) {
                 const m = await maskPicture(p.id).catch(() => null);
-                if (m) setPictures((prev) => prev.map((x) => (x.id === m.id ? m : x)));
+                if (m) setAttached((prev) => prev.map((x) => (x.id === m.id ? m : x)));
               }
             }}
           />
         </View>
       ) : null}
-      {blocked ? (
-        <View
-          accessibilityRole="alert"
-          style={{
-            gap: 8,
-            padding: 12,
-            borderRadius: theme.radii.md,
-            borderWidth: 1,
-            borderColor: theme.colors.redLine,
-            backgroundColor: theme.colors.redBg,
-          }}
-        >
-          <Text size={13.5} weight={600} tone="redText">
-            {tBlocked(blocked.code)}
-          </Text>
-          {blocked.fileClaim ? (
-            <Button
-              size="sm"
-              variant="outline"
-              icon="plus"
-              label={tc("file")}
-              onPress={() => {
-                onClose();
-                router.push(CLAIM_TAB as Href);
-              }}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      <TextCheckLine check={check} text={body} onLeave={onClose} />
+      <LimitsLine state={limit} action="comment" />
       {error ? (
         <Text size={12.5} tone="redText" accessibilityRole="alert">
           {error}

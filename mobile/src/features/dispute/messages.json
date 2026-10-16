@@ -8,7 +8,9 @@
       "proposalSent": "Proposition d'accord envoyée.",
       "zoomHint": "Pincez ou touchez deux fois pour agrandir.",
       "swipeHint": "Glissez sur le côté pour passer à la preuve précédente ou suivante.",
-      "zoomReset": "Revenir à la taille normale"
+      "zoomReset": "Revenir à la taille normale",
+      "paste": "Coller la capture copiée",
+      "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici."
     }
   },
   "ar": {
@@ -20,7 +22,9 @@
       "proposalSent": "تم إرسال اقتراح الاتفاق.",
       "zoomHint": "قرّب بإصبعين أو المس مرتين للتكبير.",
       "swipeHint": "اسحب جانبًا للانتقال إلى الدليل السابق أو التالي.",
-      "zoomReset": "العودة إلى الحجم العادي"
+      "zoomReset": "العودة إلى الحجم العادي",
+      "paste": "لصق لقطة الشاشة المنسوخة",
+      "pasteNone": "لا توجد صورة منسوخة. انسخ لقطة شاشة أولًا، ثم ألصقها هنا."
     }
   },
   "en": {
@@ -32,7 +36,9 @@
       "proposalSent": "Settlement proposal sent.",
       "zoomHint": "Pinch or double-tap to zoom in.",
       "swipeHint": "Swipe sideways for the previous or next proof.",
-      "zoomReset": "Back to normal size"
+      "zoomReset": "Back to normal size",
+      "paste": "Paste the copied screenshot",
+      "pasteNone": "No copied image. Copy a screenshot first, then paste it here."
     }
   }
 }

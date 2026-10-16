@@ -1,28 +1,16 @@
 /**
- * The Marché's sheets: the phone's form of the website's inline panels and selects ("Livré à",
- * "Filtres", "Toutes les catégories", the photo search's source).
+ * The Marché's small sheets: the phone's form of the website's selects ("Livré à", "Toutes les
+ * catégories") and of the photo search's file button. "Filtres" has its own file (Filters.tsx).
  */
 import { Pressable, View } from "react-native";
 
-import {
-  Button,
-  Divider,
-  Icon,
-  Input,
-  Label,
-  ListRow,
-  Pill,
-  Sheet,
-  SwitchRow,
-  Text,
-} from "@/components/ui";
+import { Divider, Icon, Label, ListRow, Sheet, Text } from "@/components/ui";
 import { groupGovernorates } from "@/lib/governorates";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { CONDITIONS, PHOTO_SOURCES } from "../data";
+import { PHOTO_SOURCES } from "../data";
 import type { Governorate } from "../hooks";
-import { cleanPrice } from "../logic";
 import type { Labels } from "../web/components/labels";
 
 /** A row of a picking list: the name, a check on the chosen one. */
@@ -62,7 +50,8 @@ function PickRow({
   );
 }
 
-/** "Livré à": the 24 governorates in their seven regions. */
+/** "Livré à": "Choisir" (none: no totals, the account forgets it), then the 24 governorates in
+ * their seven regions. */
 export function GovernorateSheet({
   open,
   onClose,
@@ -79,8 +68,13 @@ export function GovernorateSheet({
   onPick: (code: string) => void;
 }) {
   const t = useTranslations("market");
+  const pick = (code: string) => {
+    onPick(code);
+    onClose();
+  };
   return (
     <Sheet open={open} onClose={onClose} title={t("deliveredTo")} testID="governorate-sheet">
+      <PickRow testID="gov-none" label={t("pickGov")} on={value === ""} onPress={() => pick("")} />
       {groupGovernorates(governorates).map((g) => (
         <View key={g.key} style={{ gap: 2 }}>
           <Label>{t(`regions.${g.key}`)}</Label>
@@ -90,84 +84,11 @@ export function GovernorateSheet({
               testID={`gov-${r.code}`}
               label={govName(r.code)}
               on={value === r.code}
-              onPress={() => {
-                onPick(r.code);
-                onClose();
-              }}
+              onPress={() => pick(r.code)}
             />
           ))}
         </View>
       ))}
-    </Sheet>
-  );
-}
-
-export interface Filters {
-  condition: string;
-  priceMax: string;
-  inStock: boolean;
-}
-
-/** "Filtres": the condition, the highest price, in stock only. They apply as they change. */
-export function FiltersSheet({
-  open,
-  onClose,
-  value,
-  onChange,
-  labels,
-}: {
-  open: boolean;
-  onClose: () => void;
-  value: Filters;
-  onChange: (next: Filters) => void;
-  labels: Labels;
-}) {
-  const t = useTranslations("market");
-  const common = useTranslations("common.actions");
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t("filters")}
-      testID="market-filters"
-      footer={
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button
-            label={t("clear")}
-            variant="outline"
-            style={{ flex: 1 }}
-            onPress={() => onChange({ condition: "", priceMax: "", inStock: false })}
-          />
-          <Button label={common("close")} style={{ flex: 1 }} onPress={onClose} />
-        </View>
-      }
-    >
-      <View style={{ gap: 8 }}>
-        <Label>{t("condition")}</Label>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {CONDITIONS.map((c) => (
-            <Pill
-              key={c}
-              label={labels.condition(c)}
-              on={value.condition === c}
-              onPress={() => onChange({ ...value, condition: value.condition === c ? "" : c })}
-            />
-          ))}
-        </View>
-      </View>
-      <Input
-        label={`${t("priceMax")} (${t("dt")})`}
-        value={value.priceMax}
-        onChangeText={(s) => onChange({ ...value, priceMax: cleanPrice(s) })}
-        keyboardType="decimal-pad"
-        mono
-        testID="price-max"
-      />
-      <SwitchRow
-        label={t("inStock")}
-        value={value.inStock}
-        onChange={(on) => onChange({ ...value, inStock: on })}
-      />
     </Sheet>
   );
 }
@@ -189,26 +110,20 @@ export function CategoriesSheet({
   onPick: (code: string) => void;
 }) {
   const t = useTranslations("market");
+  const pick = (code: string) => {
+    onPick(code);
+    onClose();
+  };
   return (
     <Sheet open={open} onClose={onClose} title={t("allCategories", { n: categories.length })}>
       <View style={{ gap: 2 }}>
-        <PickRow
-          label={t("all")}
-          on={value === ""}
-          onPress={() => {
-            onPick("");
-            onClose();
-          }}
-        />
+        <PickRow label={t("all")} on={value === ""} onPress={() => pick("")} />
         {categories.map((c) => (
           <PickRow
             key={c.code}
             label={labels.category(c.code)}
             on={value === c.code}
-            onPress={() => {
-              onPick(c.code);
-              onClose();
-            }}
+            onPress={() => pick(c.code)}
           />
         ))}
       </View>

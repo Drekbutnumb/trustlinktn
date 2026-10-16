@@ -1,13 +1,42 @@
 /**
- * "Mes litiges" on the phone: the lists and the pure rules of the website's screen
- * (frontend/src/features/my-disputes/components/MyDisputesScreen.tsx), kept here as data arrays and
- * small functions so the screen stays thin and the rules are tested. Drawing: disputes-desktop.
+ * "Mes litiges" on the phone: the website's rules are shared whole (`web/rules.ts`: what each number
+ * filters, the search, what a draft still misses, what comes next, a followed dispute's events, the
+ * empty card); this keeps the lists of the phone's screen and the small rules the website keeps in
+ * its component (frontend/src/features/my-disputes/components/MyDisputesScreen.tsx), so the screen
+ * stays thin and the rules are tested. Drawing: disputes-desktop.
  */
 import type { IconName } from "@/components/ui";
 import type { components } from "@/lib/api";
 import type { ThemeColors } from "@/theme";
 
 import type { ClaimCounts, ClaimDraft, FollowedDispute, MyClaim } from "./web/api";
+import {
+  draftAbout,
+  draftChecks,
+  emptyOf,
+  matches,
+  showsGroup,
+  type DraftCheck,
+  type DraftData,
+  type EmptyKey,
+  type Filter,
+  type NextStep,
+  type Tab,
+} from "./web/rules";
+
+export {
+  FOLLOWED_STATUSES,
+  followedEvents,
+  nextFilter,
+  nextStepOf,
+  TILES,
+  type DraftCheck,
+  type EmptyKey,
+  type Filter,
+  type FollowedEvent,
+  type NextStep,
+  type Tab,
+} from "./web/rules";
 
 type Schemas = components["schemas"];
 export type Todo = Schemas["TodoOut"];
@@ -16,31 +45,12 @@ export type Turn = Schemas["TurnOut"];
 
 /* ---------------------------------------------------------------- lists */
 
-/** The website's tabs (words `myDisputes.tabs.<id>`). */
-export type Tab = "all" | "filed" | "about" | "followed";
+/** The website's tabs (words `myDisputes.tabs.<id>`; a verified store's "about" reads `aboutStore`). */
 export const TABS: readonly Tab[] = ["all", "filed", "about", "followed"];
 
 /** The groups of the list, in the website's order (words `myDisputes.groups.<id>`). */
 export type Group = "due" | "open" | "done";
 export const GROUPS: readonly Group[] = ["due", "open", "done"];
-
-/** What a tap on one of the four numbers shows (drawing: the tiles are filters). */
-export type Filter = "all" | Group | "drafts";
-
-export type TileId = "toAnswer" | "open" | "finished" | "drafts";
-export interface TileDef {
-  id: TileId;
-  filter: Exclude<Filter, "all">;
-  /** Red when it is not zero (it waits for you). */
-  hot: boolean;
-}
-/** The four numbers (words `myDisputes.tiles.<id>.k` / `.sub`). */
-export const TILES: readonly TileDef[] = [
-  { id: "toAnswer", filter: "due", hot: true },
-  { id: "open", filter: "open", hot: false },
-  { id: "finished", filter: "done", hot: false },
-  { id: "drafts", filter: "drafts", hot: false },
-];
 
 /** A claim still running (the website's `OPEN`). */
 export const OPEN_STATUSES: ReadonlySet<string> = new Set([
@@ -64,6 +74,13 @@ export const STATE_LOOKS: Record<
 export const FACTS = ["amount", "date", "type", "number"] as const;
 export type FactId = (typeof FACTS)[number];
 
+/** The colour of "what comes next" (website `NEXT_LOOK`): the reader acts, waits, or it is over. */
+export const NEXT_TONE: Record<NextStep["tone"], keyof ThemeColors> = {
+  yours: "redText",
+  waiting: "muted",
+  ending: "green",
+};
+
 /* ---------------------------------------------------------------- rows */
 
 export interface Row {
@@ -85,13 +102,13 @@ export function buildRows(filed: MyClaim[], about: MyClaim[], todos: readonly To
   ];
 }
 
-/** The website's search: the title or the case number. */
+/** The website's search: the store's (or company's) name on my own claims, the title, the case. */
 export function matchesQuery(row: Row, q: string): boolean {
-  const needle = q.trim().toLowerCase();
-  if (!needle) return true;
-  return (
-    row.claim.title.toLowerCase().includes(needle) ||
-    (row.claim.case_number ?? "").toLowerCase().includes(needle)
+  return matches(
+    q,
+    row.claim.title,
+    row.claim.case_number,
+    row.mine ? row.claim.target?.name : null,
   );
 }
 
@@ -153,6 +170,19 @@ export function whoOf(row: Row): string {
   return (row.mine ? row.claim.target?.name : null) ?? "";
 }
 
+/** The "moved" dot: it moved, and the reader has not opened it here nor marked all as seen. */
+export function isUnread(
+  moved: boolean,
+  key: string,
+  seen: ReadonlySet<string>,
+  seenAll: boolean,
+): boolean {
+  return moved && !seenAll && !seen.has(key);
+}
+
+/** The key a followed dispute is marked as seen under (own claims use their id). */
+export const followedKey = (caseNumber: string): string => `case:${caseNumber}`;
+
 /* ---------------------------------------------------------------- an unfolded row */
 
 /** One side's entries and proofs. */
@@ -197,13 +227,81 @@ export function proofsOf(entries: readonly Entry[]): Entry["evidence"] {
   return entries.flatMap((e) => e.evidence ?? []);
 }
 
-/* ---------------------------------------------------------------- drafts, followed */
-
-/** A draft's title, or null (the screen says "Réclamation sans titre"). */
-export function draftTitle(draft: Pick<ClaimDraft, "data">): string | null {
-  const title = draft.data?.title;
-  return typeof title === "string" && title.trim() ? title : null;
+/**
+ * "What comes next" in words and look (the website's `NextBox`): the kicker, the sentence, the
+ * button, its colour and icon. Keys under `myDisputes.row`.
+ */
+export function nextWords(step: NextStep): {
+  kicker: "yourTurn" | "next.k.ending" | "next.k.waiting";
+  text: string;
+  cta: "reply" | "cta.answer" | "cta.proof" | null;
+  tone: keyof ThemeColors;
+  icon: IconName;
+} {
+  const kicker =
+    step.tone === "yours"
+      ? "yourTurn"
+      : step.tone === "ending"
+        ? "next.k.ending"
+        : "next.k.waiting";
+  const text = step.key === "yourReply" ? "replyBefore" : `next.${step.key}`;
+  const cta = step.cta === "reply" ? "reply" : step.cta ? (`cta.${step.cta}` as const) : null;
+  const tone = step.key === "decided" || step.key === "removed" ? "stepBlue" : NEXT_TONE[step.tone];
+  const icon: IconName =
+    step.deal || step.key === "dealMine"
+      ? "deal"
+      : step.key === "resolved"
+        ? "check"
+        : step.tone === "ending" || step.key === "review" || step.key === "limit"
+          ? "scale"
+          : "clock";
+  return { kicker, text, cta, tone, icon };
 }
+
+/* ---------------------------------------------------------------- drafts */
+
+/** A draft as its row shows it (the website's `DraftRow`). */
+export interface DraftView {
+  /** Its own title, or null (the row says "<store> · sans titre" or "Réclamation sans titre"). */
+  title: string | null;
+  /** A store link or a company typed in it; a number (a person) is never shown, even to its writer. */
+  named: string;
+  about: "store" | "number" | "company" | "buyer";
+  /** "CE QUI MANQUE ENCORE": the claim window's checks a draft can answer. */
+  checks: DraftCheck[];
+  done: number;
+}
+
+export function draftView(
+  draft: Pick<ClaimDraft, "data" | "evidence">,
+  minPhotos: number,
+  today: string,
+): DraftView {
+  // the autosave keeps strings; anything else in the stored JSON is read as missing
+  const raw = (draft.data ?? {}) as Record<string, unknown>;
+  const text = (key: keyof DraftData) => (typeof raw[key] === "string" ? raw[key] : undefined);
+  const data: DraftData = {
+    about: text("about"),
+    title: text("title"),
+    text: text("text"),
+    incidentDate: text("incidentDate"),
+    targetInput: text("targetInput"),
+  };
+  const about = draftAbout(data);
+  const named = about === "store" || about === "company" ? (data.targetInput ?? "").trim() : "";
+  const photos = (draft.evidence ?? []).filter((e) => e.mime?.startsWith("image/")).length;
+  const checks = draftChecks(data, photos, minPhotos, today);
+  const title = typeof data.title === "string" && data.title.trim() ? data.title : null;
+  return { title, named, about, checks, done: checks.filter((c) => c.ok).length };
+}
+
+/** The photos a claim needs (`GET /reference` limits `claim_min_photos`, at least one). */
+export function minPhotosOf(limits: unknown): number {
+  const n = (limits as Record<string, unknown> | null | undefined)?.claim_min_photos;
+  return typeof n === "number" && n > 0 ? n : 1;
+}
+
+/* ---------------------------------------------------------------- followed */
 
 /** The search on "Suivis": the case number, the store's name or the (masked) title. */
 export function filterFollowed(
@@ -211,46 +309,36 @@ export function filterFollowed(
   q: string,
   titleOf: (d: FollowedDispute) => string,
 ): FollowedDispute[] {
-  const needle = q.trim().toLowerCase();
-  if (!needle) return [...list];
-  return list.filter((d) =>
-    [d.case_number, d.respondent?.name ?? "", titleOf(d)].some((s) =>
-      s.toLowerCase().includes(needle),
-    ),
-  );
+  return list.filter((d) => matches(q, d.case_number, d.respondent?.name, titleOf(d)));
 }
 
 /* ---------------------------------------------------------------- the four numbers */
 
-/** A tile's number: the API's counts; the drafts count follows the drafts on screen once loaded. */
+/** A tile's number (website: the drafts tile reads the counts, else the drafts on screen). */
 export function tileCount(
-  id: TileId,
+  count: "to_answer" | "open" | "finished" | "drafts",
   counts: ClaimCounts | null,
   drafts: readonly ClaimDraft[] | null,
 ): number | null {
-  if (id === "drafts") return drafts ? drafts.length : (counts?.drafts ?? null);
-  if (!counts) return null;
-  if (id === "toAnswer") return counts.to_answer;
-  return id === "open" ? counts.open : counts.finished;
+  if (count === "drafts") return counts?.drafts ?? (drafts ? drafts.length : null);
+  return counts ? counts[count] : null;
 }
 
-/** The counts on the tabs. */
+/** The counts on the tabs (null while not known yet). */
 export function tabCounts(
   rows: readonly Row[] | null,
   counts: ClaimCounts | null,
-): Record<Tab, number> {
-  const list = rows ?? [];
+  followed: readonly FollowedDispute[] | null,
+): Record<Tab, number | null> {
   return {
-    all: list.length,
-    filed: list.filter((r) => r.mine).length,
-    about: list.filter((r) => !r.mine).length,
-    followed: counts?.followed ?? 0,
+    all: rows ? rows.length : null,
+    filed: rows ? rows.filter((r) => r.mine).length : null,
+    about: rows ? rows.filter((r) => !r.mine).length : null,
+    followed: counts?.followed ?? followed?.length ?? null,
   };
 }
 
 /* ---------------------------------------------------------------- the list */
-
-export type EmptyReason = "none" | "filter" | "followed";
 
 /** One line of the phone's list (a FlatList of heads, rows, drafts and followed disputes). */
 export type ListItem =
@@ -265,49 +353,73 @@ export type ListItem =
   | { kind: "claim"; key: string; row: Row; group: Group }
   | { kind: "draft"; key: string; draft: ClaimDraft }
   | { kind: "followed"; key: string; dispute: FollowedDispute }
-  | { kind: "empty"; key: string; reason: EmptyReason }
+  | { kind: "more"; key: string }
+  | { kind: "empty"; key: string; which: EmptyKey }
   | { kind: "loading"; key: string };
 
 export interface ListInput {
   rows: readonly Row[] | null;
   drafts: readonly ClaimDraft[];
   followed: readonly FollowedDispute[] | null;
+  /** "Suivis" has another page (`next_cursor`). */
+  followedMore: boolean;
+  counts: ClaimCounts | null;
   tab: Tab;
   q: string;
   filter: Filter;
   /** "Terminés" unfolded (folded by default, as drawn). */
   doneOpen: boolean;
+  /** A verified store (its empty "about" card speaks of its store). */
+  store: boolean;
   /** The masked title of a followed dispute, for the search. */
   followedTitle: (d: FollowedDispute) => string;
 }
 
 /**
- * The website's list: À vous, En cours, Terminés, then the drafts; "Suivis" is its own list.
- * The tiles narrow it to one group (drawing), "Terminés" folds (drawing).
+ * The website's list: À vous, En cours, Terminés, then the drafts (on "Tout", without a search);
+ * "Suivis" is its own list with "Voir plus". The tiles narrow it to one group, "Terminés" folds
+ * (drawing); an empty list says why (`emptyOf`).
  */
 export function buildItems(input: ListInput): ListItem[] {
   const { rows, drafts, followed, tab, q, filter, doneOpen } = input;
+  const all = rows ?? [];
+  const inThisTab = all.filter((r) => inTab(r, tab));
+  const followedCount = tabCounts(rows, input.counts, followed).followed;
+  const empty = (): ListItem[] => [
+    {
+      kind: "empty",
+      key: "empty",
+      which: emptyOf({
+        nothingYet: rows !== null && all.length === 0 && drafts.length === 0 && !followedCount,
+        query: q,
+        filter,
+        tab,
+        tabHasAny: tab === "followed" ? (followed ?? []).length > 0 : inThisTab.length > 0,
+        store: input.store,
+      }),
+    },
+  ];
+
   if (tab === "followed") {
     if (followed === null) return [{ kind: "loading", key: "loading" }];
     const list = filterFollowed(followed, q, input.followedTitle);
-    if (list.length === 0) {
-      return [
-        { kind: "empty", key: "empty", reason: followed.length === 0 ? "followed" : "filter" },
-      ];
-    }
-    return list.map((d) => ({ kind: "followed", key: `f-${d.case_number}`, dispute: d }));
+    if (list.length === 0) return empty();
+    const items: ListItem[] = list.map((d) => ({
+      kind: "followed",
+      key: `f-${d.case_number}`,
+      dispute: d,
+    }));
+    if (input.followedMore && !q.trim()) items.push({ kind: "more", key: "more" });
+    return items;
   }
   if (rows === null) return [{ kind: "loading", key: "loading" }];
 
-  const shown = filterRows(rows, tab, q);
-  if (filter === "all" && shown.length === 0 && drafts.length === 0) {
-    return [{ kind: "empty", key: "empty", reason: "none" }];
-  }
-  const groups = groupRows(shown);
+  const groups = groupRows(inThisTab.filter((r) => matchesQuery(r, q)));
+  const draftsShown =
+    (filter === "all" || filter === "drafts") && tab === "all" && !q.trim() ? drafts : [];
   const items: ListItem[] = [];
-  const wanted = filter === "all" ? GROUPS : GROUPS.filter((g) => g === filter);
-  for (const g of wanted) {
-    const list = groups[g];
+  for (const g of GROUPS) {
+    const list = showsGroup(filter, g) ? groups[g] : [];
     if (list.length === 0) continue;
     const foldable = g === "done" && filter !== "done";
     const open = !foldable || doneOpen;
@@ -316,19 +428,18 @@ export function buildItems(input: ListInput): ListItem[] {
       for (const row of list)
         items.push({ kind: "claim", key: `c-${row.claim.id}`, row, group: g });
   }
-  if ((filter === "all" || filter === "drafts") && drafts.length > 0) {
+  if (draftsShown.length > 0) {
     items.push({
       kind: "head",
       key: "h-drafts",
       group: "drafts",
-      n: drafts.length,
+      n: draftsShown.length,
       foldable: false,
       open: true,
     });
-    for (const d of drafts) items.push({ kind: "draft", key: `d-${d.id}`, draft: d });
+    for (const d of draftsShown) items.push({ kind: "draft", key: `d-${d.id}`, draft: d });
   }
-  if (items.length === 0) items.push({ kind: "empty", key: "empty", reason: "filter" });
-  return items;
+  return items.length === 0 ? empty() : items;
 }
 
 /** The row unfolded: the reader's choice, else (nothing chosen yet) the first one that waits for me. */
