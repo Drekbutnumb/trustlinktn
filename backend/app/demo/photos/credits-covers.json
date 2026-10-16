@@ -1,0 +1,51 @@
+{
+ "cover_chic": {
+  "file": "cover_chic.jpg",
+  "title": "Closet",
+  "creator": "Sofy Marquez",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/69593795@N06/6334619144"
+ },
+ "cover_mode": {
+  "file": "cover_mode.jpg",
+  "title": "Selvedge Denim",
+  "creator": "Menswear Market",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/85546319@N04/12121552945"
+ },
+ "cover_promo": {
+  "file": "cover_promo.jpg",
+  "title": "Thrift Store Basket",
+  "creator": "PrettySaro",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/79295027@N00/2196021226"
+ },
+ "cover_rayhana": {
+  "file": "cover_rayhana.jpg",
+  "title": "Perfumery, Amaan",
+  "creator": "luigig",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/51035803402@N01/4340637692"
+ },
+ "cover_bois": {
+  "file": "cover_bois.jpg",
+  "title": "Old woodwork workshop",
+  "creator": "mattcornock",
+  "license": "by-nc 2.0",
+  "source": "https://www.flickr.com/photos/41672704@N06/14359084824"
+ },
+ "cover_tech": {
+  "file": "cover_tech.jpg",
+  "title": "Mobile phone shop @MBK",
+  "creator": "Honou",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/9186550@N08/3772879352"
+ },
+ "cover_safa": {
+  "file": "cover_safa.jpg",
+  "title": "sewing thread",
+  "creator": "In Memoriam: chrisbulle",
+  "license": "by 2.0",
+  "source": "https://www.flickr.com/photos/67726656@N00/4662913093"
+ }
+}
