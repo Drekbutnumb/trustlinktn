@@ -232,8 +232,9 @@ async def test_a_post_sharing_a_product_shows_the_card_the_vitrine_built(
         assert [p["id"] for p in v["new"]] == [str(newer.id)]
         cards = {p["shared_product"]["card"]["id"]: p["shared_product"] for p in v["latest_posts"]}
         assert cards[str(newer.id)]["card"] == v["new"][0]  # the Vitrine's card
-        # one batch of cards for the whole page (the shared Sac joined it)
-        assert c.on("product_variants") == 1 and c.on("product_comments") == 1
+        # one batch of cards for the whole page (the shared Sac joined it); comments read twice
+        # per batch, never per card (the counts, and the first words of a buyer who received it)
+        assert c.on("product_variants") == 1 and c.on("product_comments") == 2
         # the same cards the post page shows, built alone
         for product_id, post in shares.items():
             alone = await api.get(f"{API}/posts/{post.id}", headers=who)
