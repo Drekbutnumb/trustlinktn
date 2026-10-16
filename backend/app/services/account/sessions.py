@@ -7,7 +7,7 @@ and system read from its user agent; no address, no token, no hash ever leaves t
 
 Signing a family out revokes its live refresh token and marks the access tokens it may still have
 (its recent rows, rotated ones included) as revoked in Redis, so they stop working at once, not
-when they expire.
+when they expire. The phone of that sign-in stops getting push notifications (services/push).
 """
 
 import uuid
@@ -24,6 +24,7 @@ from app.models.users import Device, Session, User
 from app.services.account.devices import DeviceInfo, describe_device
 from app.services.auth import revoked_key
 from app.services.claims import ConflictError
+from app.services.push.devices import revoke_push_devices
 
 REVOKED_BY_USER = "revoked_by_user"
 REVOKED_OTHERS = "revoked_others"
@@ -183,4 +184,5 @@ class SessionService:
                 row.revoked_at = now
                 row.revoked_reason = reason
             await self.redis.set(revoked_key(row.id), "1", ex=ttl + int(_SLACK.total_seconds()))
+        await revoke_push_devices(self.s, user_id, reason, family_ids, now=now)  # their phones
         await self.s.flush()

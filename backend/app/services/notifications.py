@@ -14,6 +14,7 @@ from app.services.identity.service import IdentityService
 from app.services.messaging import Notifier
 from app.services.parties import respondent_user_ids
 from app.services.preferences.delivery import enqueue_external, plan_for
+from app.services.preferences.groups import BELL_TWINS
 
 WHAT = {"payment_handle": "votre compte de paiement", "profile": "votre store"}
 WHAT_CARRIER = "votre société"
@@ -75,7 +76,14 @@ async def notify_claim_approved(
         results.append(gate)
     if claim.claimant_user_id is not None:  # her own notice, on the channels she left on
         plan = await plan_for(session, claim.claimant_user_id, KIND, own_sender=True)
-        enqueue_external(session, claim.claimant_user_id, KIND, plan)
+        # (the push went with her bell row: `notify_user`, BELL_TWINS)
+        enqueue_external(
+            session,
+            claim.claimant_user_id,
+            KIND,
+            plan,
+            tuple(c for c in plan.external if c not in BELL_TWINS),
+        )
     channels = list(results)
     for number, what in to_send:
         channels[channels.index("send")] = await _send(session, notifier, claim, number, what)

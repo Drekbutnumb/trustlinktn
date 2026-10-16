@@ -135,11 +135,23 @@ DRAWN = {
 }
 
 
+DRAWN_CHANNELS = (
+    "app",
+    "whatsapp",
+    "email",
+)  # the drawing's columns; push (the phone app) came later
+
+
 def test_groups_and_defaults_are_the_drawn_ones():
     for audience, drawn in DRAWN.items():
         assert [g.code for g in groups_of(audience)] == list(drawn)
         for g in groups_of(audience):
-            assert tuple(int(g.defaults[c]) for c in CHANNELS) == drawn[g.code], (audience, g.code)
+            assert tuple(int(g.defaults[c]) for c in DRAWN_CHANNELS) == drawn[g.code], (
+                audience,
+                g.code,
+            )
+            assert g.defaults["push"] is True  # the phone asks first: on everywhere by default
+    assert (*DRAWN_CHANNELS, "push") == CHANNELS
 
 
 def test_every_group_is_complete():
@@ -220,6 +232,7 @@ async def test_a_buyer_reads_the_drawn_defaults(api, signup):
         {"code": "app", "available": True},
         {"code": "whatsapp", "available": True},
         {"code": "email", "available": False},  # no confirmed address yet
+        {"code": "push", "available": False},  # no phone of the app signed in
     ]
     assert [g["code"] for g in body["groups"]] == list(DRAWN["buyer"])
     by = {g["code"]: g for g in body["groups"]}
@@ -228,6 +241,7 @@ async def test_a_buyer_reads_the_drawn_defaults(api, signup):
         "app": True,
         "whatsapp": True,
         "email": False,
+        "push": True,
         "locked": [],
     }
     assert (by["disputes"]["app"], by["disputes"]["locked"]) == (True, ["app"])
@@ -272,6 +286,7 @@ async def test_email_is_available_once_confirmed(api, signup, session):
         "app": True,
         "whatsapp": True,
         "email": True,
+        "push": False,
     }
 
 

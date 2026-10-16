@@ -1,6 +1,7 @@
 """Shapes of the notification choices (ACC-4) and the saved delivery addresses (ACC-5)."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -10,21 +11,26 @@ from app.api.v1.profile_schemas import GovernorateOut
 # ---------- notification choices ----------
 
 
+ChannelCode = Literal["app", "whatsapp", "email", "push"]
+
+
 class NotificationChannelOut(BaseModel):
-    code: Literal["app", "whatsapp", "email"]
+    code: ChannelCode
     # app: always; whatsapp: always (the account's own number); email: only with a confirmed
-    # address (a choice can still be kept: it applies once the address is confirmed).
+    # address; push: only with a phone of the app registered (POST /me/push-devices) and signed in.
+    # A choice can still be kept: it applies once the channel exists.
     available: bool
 
 
 class NotificationGroupOut(BaseModel):
-    """One line of the mixing desk: a group of events and its three channels."""
+    """One line of the mixing desk: a group of events and its channels."""
 
     code: str = Field(examples=["orders"])
     app: bool
     whatsapp: bool
     email: bool
-    locked: list[Literal["app", "whatsapp", "email"]] = Field(
+    push: bool = Field(description="the phone app's notifications (on by default)")
+    locked: list[ChannelCode] = Field(
         description="channels that cannot be switched off (a dispute is always shown in the app)"
     )
 
@@ -60,6 +66,31 @@ class NotificationSettingsIn(BaseModel):
         examples=[{"orders": {"whatsapp": False}}],
     )
     quiet_hours: QuietHoursIn | None = None
+
+
+# ---------- the phones of the app (push notifications) ----------
+
+
+PushToken = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=255)]
+
+
+class PushDeviceIn(BaseModel):
+    token: PushToken = Field(
+        description="the Expo push token of this phone (getExpoPushTokenAsync)",
+        examples=["ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"],
+    )
+    platform: Literal["android", "ios"]
+
+
+class PushDeviceOut(BaseModel):
+    """This phone, registered for push notifications for the sign-in that made the request (the
+    token is not sent back)."""
+
+    id: uuid.UUID = Field(description="send it back to `DELETE /me/push-devices/{id}`")
+    platform: Literal["android", "ios"]
+    created_at: datetime
+    last_seen_at: datetime
+    created: bool = Field(description="true: registered now; false: it already was (refreshed)")
 
 
 # ---------- saved addresses ----------

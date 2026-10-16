@@ -44,7 +44,7 @@ ADDRESSES = [
 DEFAULT_NOTE = "Appeler avant"
 
 # Her own choices on top of the drawn defaults (group: channel: on or off).
-GROUPS = {"follow": {"app": False, "whatsapp": False, "email": False}}
+GROUPS = {"follow": {"app": False, "whatsapp": False, "email": False, "push": False}}
 QUIET_HOURS = QuietHoursIn(start=22, end=7)
 
 

@@ -26,6 +26,7 @@ from app.services.audit import audit
 from app.services.auth import ForbiddenError, revoked_key
 from app.services.inbox import notify_user
 from app.services.permissions import is_staff
+from app.services.push.devices import revoke_push_devices
 
 MODERATOR_KINDS = {"filing_suspended", "lookups_suspended"}
 
@@ -82,6 +83,7 @@ async def revoke_all_sessions(
     for s in rows:
         s.revoked_at, s.revoked_reason = now, reason
         await redis.set(revoked_key(s.id), "1", ex=ttl)
+    await revoke_push_devices(session, user_id, reason, now=now)  # every phone of hers stops
     await session.flush()
     return len(rows)
 

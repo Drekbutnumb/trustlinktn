@@ -1,8 +1,9 @@
 """The notification settings of the settings page (ACC-4): read the mixing desk, change it.
 
 `GET /me/notification-settings` lists the groups of her audience (a buyer's or a store's:
-services/preferences/groups.py) with the three channels of each, which channels exist for her
-(`email` only with a confirmed address) and her quiet hours. `PUT` changes some of it. The choices
+services/preferences/groups.py) with the channels of each (the bell, WhatsApp, e-mail, push), which
+channels exist for her (`email` only with a confirmed address, `push` only with a phone of the app
+signed in and registered) and her quiet hours. `PUT` changes some of it. The choices
 are applied by `notify_user` and the senders (services/preferences/delivery.py): this module only
 reads and writes them.
 
@@ -30,6 +31,7 @@ from app.services.preferences.choices import (
 )
 from app.services.preferences.delivery import audience_of, email_available
 from app.services.preferences.groups import CHANNELS, group_by_code, groups_of
+from app.services.push.devices import reachable as push_reachable
 
 
 class LockedChannelError(ValidationFailedError):
@@ -43,12 +45,16 @@ class NotificationSettingsService:
     async def get(self, user: User) -> NotificationSettingsOut:
         audience = await audience_of(self.s, user)
         quiet = quiet_hours_of(user)
+        available = {
+            "email": email_available(user),
+            "push": await push_reachable(self.s, user.id),
+        }
         return NotificationSettingsOut(
             audience=audience,  # type: ignore[arg-type]
             channels=[
                 NotificationChannelOut(
                     code=code,  # type: ignore[arg-type]
-                    available=email_available(user) if code == "email" else True,
+                    available=available.get(code, True),
                 )
                 for code in CHANNELS
             ],
@@ -58,6 +64,7 @@ class NotificationSettingsService:
                     app=channel_on(user, g, "app"),
                     whatsapp=channel_on(user, g, "whatsapp"),
                     email=channel_on(user, g, "email"),
+                    push=channel_on(user, g, "push"),
                     locked=list(g.locked),  # type: ignore[arg-type]
                 )
                 for g in groups_of(audience)

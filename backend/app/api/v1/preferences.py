@@ -1,6 +1,6 @@
 """Settings page, the notification choices and the saved addresses (build map ACC-4, ACC-5).
 
-Notifications: what the account is told and where (the bell, WhatsApp, e-mail), by group of
+Notifications: what the account is told and where (the bell, WhatsApp, e-mail, push), by group of
 events, and its quiet hours; the choices apply to every notification the app sends (`notify_user`
 and the senders read them). Addresses: up to five delivery addresses, one default, each with its
 governorate, a second number and a word for the delivery person; they are encrypted and read in
@@ -40,12 +40,13 @@ async def get_notification_settings(
     user: CurrentUser, session: DbSession
 ) -> NotificationSettingsOut:
     """Signed-in. The groups of events of my audience (a verified store has the store's groups,
-    anyone else the buyer's), each with its three channels (`app` = the bell, `whatsapp`, `email`)
-    and the channels that cannot be switched off (`locked`: a dispute is always shown in the app);
-    which channels exist for me (`email`: only with a confirmed address; a choice is kept until
-    then); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them
-    WhatsApp and e-mail wait until they end, the bell does not (a new sign-in alert is a security
-    alert: it is sent at once)."""
+    anyone else the buyer's), each with its channels (`app` = the bell, `whatsapp`, `email`,
+    `push` = the phone app) and the channels that cannot be switched off (`locked`: a dispute is
+    always shown in the app); which channels exist for me (`email`: only with a confirmed address;
+    `push`: only with a phone of the app signed in and registered, `POST /me/push-devices`; a
+    choice is kept until then); and my quiet hours (hours of the day in Tunisian time, `null` =
+    none): inside them WhatsApp, e-mail and push wait until they end, the bell does not (a new
+    sign-in alert is a security alert: it is sent at once)."""
     return await NotificationSettingsService(session).get(user)
 
 

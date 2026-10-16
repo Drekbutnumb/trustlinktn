@@ -958,9 +958,11 @@ async def _notification_choices_and_addresses(api, signup, seeder):
         "app": True,
         "whatsapp": True,
         "email": False,  # her address waits for its confirmation
+        "push": False,  # no phone of the app registered
     }
     by = {g["code"]: g for g in n["groups"]}
-    assert (by["follow"]["app"], by["follow"]["whatsapp"], by["follow"]["email"]) == (False,) * 3
+    follow = by["follow"]
+    assert (follow["app"], follow["whatsapp"], follow["email"], follow["push"]) == (False,) * 4
     assert by["disputes"]["app"] is True and by["disputes"]["locked"] == ["app"]
     assert by["orders"]["whatsapp"] is True  # the drawn default
 

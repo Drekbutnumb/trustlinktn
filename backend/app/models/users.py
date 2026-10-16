@@ -201,7 +201,8 @@ class Device(UUIDPk, Base):
     platform: Mapped[str] = mapped_column(String(16), server_default="web")
     user_agent: Mapped[str | None] = mapped_column(String(512))
     ip_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
-    push_token: Mapped[str | None] = mapped_column(Text)  # mobile app, later
+    # Never written: the phone app's push tokens live in `push_devices` (0047), one per sign-in.
+    push_token: Mapped[str | None] = mapped_column(Text)
     first_seen: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
@@ -224,6 +225,43 @@ class Session(UUIDPk, CreatedAt, Base):
     revoked_reason: Mapped[str | None] = mapped_column(String(32))
     replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sessions.id"))
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PushDevice(UUIDPk, CreatedAt, Base):
+    """A phone of the app that receives push notifications: its Expo push token, for one sign-in.
+
+    The token belongs to the sign-in it was registered from (`session_family_id`: the family of
+    refresh tokens, stable while they rotate; `device_id` when that sign-in sent a device key) and
+    stops with it: the sign-out, signing that device out from the settings, signing the other
+    devices out, a suspension or an admin that signs every device out, an account deletion asked
+    for. Expo answering `DeviceNotRegistered` (the app was removed) stops it too. Stopping keeps
+    the row (`revoked_at`, `revoked_reason`). One live row per token: a phone that signs in to
+    another account takes its token there (services/push/devices.py)."""
+
+    __tablename__ = "push_devices"
+    __table_args__ = (
+        CheckConstraint("platform IN ('android', 'ios')", name="platform"),
+        Index(
+            "uq_push_devices_live_token",
+            "token",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    token: Mapped[str] = mapped_column(String(255))  # ExponentPushToken[...] / ExpoPushToken[...]
+    platform: Mapped[str] = mapped_column(String(8))
+    device_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("devices.id", ondelete="SET NULL")
+    )
+    session_family_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_reason: Mapped[str | None] = mapped_column(String(32))
 
 
 class UserSanction(UUIDPk, CreatedAt, Base):

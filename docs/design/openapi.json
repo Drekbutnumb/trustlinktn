@@ -17848,7 +17848,7 @@
      "notification settings"
     ],
     "summary": "My notification choices",
-    "description": "Signed-in. The groups of events of my audience (a verified store has the store's groups,\nanyone else the buyer's), each with its three channels (`app` = the bell, `whatsapp`, `email`)\nand the channels that cannot be switched off (`locked`: a dispute is always shown in the app);\nwhich channels exist for me (`email`: only with a confirmed address; a choice is kept until\nthen); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them\nWhatsApp and e-mail wait until they end, the bell does not (a new sign-in alert is a security\nalert: it is sent at once).",
+    "description": "Signed-in. The groups of events of my audience (a verified store has the store's groups,\nanyone else the buyer's), each with its channels (`app` = the bell, `whatsapp`, `email`,\n`push` = the phone app) and the channels that cannot be switched off (`locked`: a dispute is\nalways shown in the app); which channels exist for me (`email`: only with a confirmed address;\n`push`: only with a phone of the app signed in and registered, `POST /me/push-devices`; a\nchoice is kept until then); and my quiet hours (hours of the day in Tunisian time, `null` =\nnone): inside them WhatsApp, e-mail and push wait until they end, the bell does not (a new\nsign-in alert is a security alert: it is sent at once).",
     "operationId": "getNotificationSettings",
     "responses": {
      "200": {
@@ -18279,6 +18279,128 @@
       "HTTPBearer": []
      }
     ]
+   }
+  },
+  "/api/v1/me/push-devices": {
+   "post": {
+    "tags": [
+     "notification settings"
+    ],
+    "summary": "Register this phone for push notifications",
+    "description": "Signed-in user (a suspended account too: disputes and appeals still reach her). Registers\nthe Expo push token of the phone making the request, for this sign-in. Idempotent: sending the\nsame token again answers `200` with `created: false` (it refreshes `last_seen_at`); a new\nregistration answers `201`. A token another sign-in had (the phone signed in to another\naccount) moves here; a new token of this sign-in replaces its previous one.\n\nErrors: `422 invalid_push_token` (not `ExponentPushToken[...]` / `ExpoPushToken[...]`),\n`422 invalid_input`.",
+    "operationId": "registerPushDevice",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PushDeviceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PushDeviceOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "registered now (`created: true`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PushDeviceOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/push-devices/{key}": {
+   "delete": {
+    "tags": [
+     "notification settings"
+    ],
+    "summary": "This phone stops getting push notifications",
+    "description": "Signed-in user (a suspended account too). The phone stops getting pushes (its row is kept,\nstopped). Saying it again is fine. No body.\n\nErrors: `404 push_device_not_found` (no phone of hers with that token or id),\n`422 invalid_push_token`.",
+    "operationId": "unregisterPushDevice",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 10,
+       "maxLength": 255,
+       "description": "the Expo push token (URL-encoded) or the id the registration returned",
+       "title": "Key"
+      },
+      "description": "the Expo push token (URL-encoded) or the id the registration returned"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/public/profiles/{nickname}": {
@@ -56918,7 +57040,8 @@
       "enum": [
        "app",
        "whatsapp",
-       "email"
+       "email",
+       "push"
       ],
       "title": "Code"
      },
@@ -56955,13 +57078,19 @@
       "type": "boolean",
       "title": "Email"
      },
+     "push": {
+      "type": "boolean",
+      "title": "Push",
+      "description": "the phone app's notifications (on by default)"
+     },
      "locked": {
       "items": {
        "type": "string",
        "enum": [
         "app",
         "whatsapp",
-        "email"
+        "email",
+        "push"
        ]
       },
       "type": "array",
@@ -56975,10 +57104,11 @@
      "app",
      "whatsapp",
      "email",
+     "push",
      "locked"
     ],
     "title": "NotificationGroupOut",
-    "description": "One line of the mixing desk: a group of events and its three channels."
+    "description": "One line of the mixing desk: a group of events and its channels."
    },
    "NotificationOut": {
     "properties": {
@@ -64891,6 +65021,77 @@
      "posts"
     ],
     "title": "PulseDayOut"
+   },
+   "PushDeviceIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 255,
+      "minLength": 10,
+      "title": "Token",
+      "description": "the Expo push token of this phone (getExpoPushTokenAsync)",
+      "examples": [
+       "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+      ]
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "android",
+       "ios"
+      ],
+      "title": "Platform"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "platform"
+    ],
+    "title": "PushDeviceIn"
+   },
+   "PushDeviceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id",
+      "description": "send it back to `DELETE /me/push-devices/{id}`"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "android",
+       "ios"
+      ],
+      "title": "Platform"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Seen At"
+     },
+     "created": {
+      "type": "boolean",
+      "title": "Created",
+      "description": "true: registered now; false: it already was (refreshed)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "platform",
+     "created_at",
+     "last_seen_at",
+     "created"
+    ],
+    "title": "PushDeviceOut",
+    "description": "This phone, registered for push notifications for the sign-in that made the request (the\ntoken is not sent back)."
    },
    "QueueItemOut": {
     "properties": {
@@ -80894,7 +81095,7 @@
   },
   {
    "name": "notification settings",
-   "description": "What the account is told and where (the bell, WhatsApp, e-mail), by group of events, and its quiet hours. A dispute is always shown in the app."
+   "description": "What the account is told and where (the bell, WhatsApp, e-mail, the phone app's push), by group of events, and its quiet hours. A dispute is always shown in the app. The phones of the app register their Expo push token here."
   },
   {
    "name": "saved",

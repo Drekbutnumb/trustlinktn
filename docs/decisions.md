@@ -2196,3 +2196,17 @@ C: small gaps, D: more drawn gaps), the screens by the lead.
   words apart (90% against 34%) at the same speed, never invents a phone number, but costs ~480 MB of RAM and a
   ~460 MB install; numbers written after Arabic words are weak for both (RapidOCR reverses their groups into a wrong
   number, PaddleOCR often drops them).
+
+## Phone app — push notifications (2026-10-16)
+- **Push is a fourth channel, `push`, next to the bell, WhatsApp and e-mail** (the groups file and Paramètres >
+  Notifications), with the same rules: per group on / off, held until the end of the quiet hours, the sign-in alert
+  sent at once. **On by default in every group** (the phone asks for permission first; she can switch it off per
+  group). It goes only to a phone registered with a live sign-in (`push_devices`, migration 0047: one Expo token per
+  sign-in, one live row per token, stopped and kept on sign-out, a device signed out, the others signed out, a
+  suspension, an account deletion asked for, Expo's `DeviceNotRegistered`); no phone = no job. The push is the bell
+  on the phone: it carries the group's neutral sentence (never a name, a number, evidence or a label) and the page
+  to open (`data.url`, the website's path built from the payload's ids, the same order as the bell's links), sent
+  through the outbox job `notification.deliver` (Expo Push API, batches of 100, network errors retried by the
+  outbox). For `claim.approved` the push goes with the bell; the dedicated WhatsApp sender never sends it.
+  Settings rows: `push_enabled`, `push_ttl_seconds` (1 day), `push_devices_per_user_max` (10); `EXPO_ACCESS_TOKEN`
+  optional. Expo's later push receipts are not read yet.

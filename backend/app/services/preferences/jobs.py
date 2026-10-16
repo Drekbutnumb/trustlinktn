@@ -20,10 +20,12 @@ async def deliver_notification_job(
     group: str | None = None,
     audience: str | None = None,
     numbers: dict[str, int] | None = None,
+    url: str | None = None,
 ) -> str:
-    """ "notification.deliver": one neutral message on WhatsApp (SMS when WhatsApp cannot) or by
-    e-mail, if she still wants it (services/preferences/send.py)."""
+    """ "notification.deliver": one neutral message on WhatsApp (SMS when WhatsApp cannot), by
+    e-mail or to her phones (push), if she still wants it (services/preferences/send.py)."""
     from app.services.preferences.send import deliver
+    from app.services.push.expo import get_push_sender
 
     async with ctx["session_factory"]() as session:
         result = await deliver(
@@ -36,6 +38,8 @@ async def deliver_notification_job(
             kind=kind,
             channel=channel,
             numbers=numbers,
+            push_sender=get_push_sender() if channel == "push" else None,
+            url=url,
         )
         await session.commit()
         return result

@@ -2,7 +2,8 @@
 
 `data/notification_groups.json` holds, for a buyer and for a store, the groups (`orders`, `msgs`,
 `disputes`...), the notification kinds each one covers, the drawn default of each channel (`app` =
-the bell, `whatsapp`, `email`), the channels that cannot be switched off (a dispute is always shown
+the bell, `whatsapp`, `email`, `push` = the phone app, on everywhere by default: the phone asks
+first), the channels that cannot be switched off (a dispute is always shown
 in the app) and a short neutral sentence per language for the messages sent outside the app.
 Adding a kind to a group, or a group, is editing that file.
 
@@ -25,8 +26,13 @@ from pathlib import Path
 DATA = Path(__file__).parent / "data" / "notification_groups.json"
 LANGUAGES = ("fr", "ar", "en")
 DEFAULT_LANGUAGE = "fr"
-CHANNELS = ("app", "whatsapp", "email")
-EXTERNAL_CHANNELS = ("whatsapp", "email")
+# `push`: the phone app's notifications (Expo), sent only to a phone registered with a live sign-in
+# (services/push).
+CHANNELS = ("app", "whatsapp", "email", "push")
+EXTERNAL_CHANNELS = ("whatsapp", "email", "push")
+# Channels that follow the bell row even for a kind a dedicated sender tells outside the app
+# (`own_sender`): the push is the bell on her phone, the dedicated sender never sends it.
+BELL_TWINS = ("push",)
 AUDIENCES = ("buyer", "store")
 
 

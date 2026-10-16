@@ -1,16 +1,19 @@
-"""Where one notification goes, by her choices (ACC-4): the bell, WhatsApp, e-mail, and when.
+"""Where one notification goes, by her choices (ACC-4): the bell, WhatsApp, e-mail, the phone app's
+push, and when.
 
 `plan_for(session, user_id, kind)` is what `notify_user` asks before it writes anything:
 
 - a kind outside every group (and not `fixed`): the bell row only, as before (no query at all);
 - a kind of a group: the bell unless she switched the group's `app` off (`disputes` cannot be:
-  a dispute is always shown in the app), WhatsApp / e-mail when she left them on. E-mail needs a
-  confirmed address. Inside her quiet hours the outside messages get a `run_after` (the end of the
-  quiet hours); the bell never waits;
+  a dispute is always shown in the app), WhatsApp / e-mail / push when she left them on. E-mail
+  needs a confirmed address; push needs a phone of hers registered with a live sign-in (and the
+  setting `push_enabled`). Inside her quiet hours the outside messages (push too) get a
+  `run_after` (the end of the quiet hours); the bell never waits;
 - a `fixed` kind (the sign-in alert): the channels the data file names, sent at once even inside
   her quiet hours when the file says `ignores_quiet_hours` (a security alert);
 - a kind a dedicated sender already tells outside the app (`claim.approved`, WhatsApp template of
-  services/notifications.py): never sent twice (`own_sender`).
+  services/notifications.py): never sent twice (`own_sender`); the push still goes with the bell
+  (`BELL_TWINS`: the dedicated sender never sends it).
 
 A buyer and a store do not have the same groups: the audience is "store" when the account has a
 verified store, else "buyer". Her choices are stored per group code, so a group both audiences
@@ -34,12 +37,14 @@ from app.services.preferences.choices import (
 )
 from app.services.preferences.events import JOB_TYPE
 from app.services.preferences.groups import (
+    BELL_TWINS,
     EXTERNAL_CHANNELS,
     Group,
     catalog,
     group_by_code,
     groups_for_kind,
 )
+from app.services.push.devices import reachable as push_reachable
 
 
 @dataclass(frozen=True)
@@ -108,7 +113,11 @@ async def plan_for(
     if "email" in external and not email_available(user):
         external.remove("email")
     if kind in cat.own_sender and not own_sender:
-        external = []
+        external = [c for c in external if c in BELL_TWINS]
+    if "push" in external:
+        with session.no_autoflush:
+            if not await push_reachable(session, user_id, now=now):
+                external.remove("push")  # no phone of hers signed in (or push is off): no job
     run_after = None
     quiet = quiet_hours_of(user)
     # The sign-in alert is a security alert: it never waits for the end of her quiet hours.
@@ -140,10 +149,12 @@ def enqueue_external(
     plan: Plan,
     channels: tuple[str, ...] | None = None,
     numbers: dict[str, int] | None = None,
+    url: str | None = None,
 ) -> int:
     """One outbox job per outside channel of the plan (or of `channels`), in the same transaction
     as the bell row; how many. The jobs of a plan inside quiet hours carry its `run_after`; the
-    `numbers` (`sentence_numbers`) go with the job to fill the kind's own sentence."""
+    `numbers` (`sentence_numbers`) go with the job to fill the kind's own sentence; the push job
+    carries `url`, the page the notification opens (services/push/links.py: ids only)."""
     channels = plan.external if channels is None else channels
     for channel in channels:
         payload = {
@@ -155,6 +166,8 @@ def enqueue_external(
         }
         if numbers:
             payload["numbers"] = numbers
+        if channel == "push" and url:
+            payload["url"] = url
         if plan.run_after is not None:
             payload["run_after"] = plan.run_after.astimezone(UTC).isoformat()
         session.add(OutboxJob(job_type=JOB_TYPE, payload=payload))

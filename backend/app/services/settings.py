@@ -19,6 +19,7 @@ from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
 from app.services.market_orders.store_settings import DEFAULTS as _STORE_ORDER_DEFAULTS
 from app.services.preferences.settings import DEFAULTS as _PREFERENCE_DEFAULTS
 from app.services.profiles.settings import DEFAULTS as _PROFILE_DEFAULTS
+from app.services.push.settings import DEFAULTS as _PUSH_DEFAULTS
 from app.services.saved.settings import DEFAULTS as _SAVED_DEFAULTS
 from app.services.saved_alerts.settings import DEFAULTS as _SAVED_ALERTS_DEFAULTS
 from app.services.store_analysis.settings import DEFAULTS as _STORE_ANALYSIS_DEFAULTS
@@ -444,6 +445,7 @@ DEFAULTS.update(_PROFILE_DEFAULTS)
 DEFAULTS.update(_ACCOUNT_DEFAULTS)
 DEFAULTS.update(_ACCOUNT_DATA_DEFAULTS)
 DEFAULTS.update(_PREFERENCE_DEFAULTS)
+DEFAULTS.update(_PUSH_DEFAULTS)
 DEFAULTS.update(_ADDRESS_DEFAULTS)
 DEFAULTS.update(_SAVED_DEFAULTS)
 DEFAULTS.update(_SAVED_ALERTS_DEFAULTS)

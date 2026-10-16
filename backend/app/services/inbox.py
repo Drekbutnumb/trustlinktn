@@ -14,6 +14,7 @@ from app.models.images import Notification
 from app.services.account_data.hides import hid_account
 from app.services.paging import cut, decode_cursor, older_than
 from app.services.preferences.delivery import enqueue_external, plan_for, sentence_numbers
+from app.services.push.links import notification_path
 
 # Kinds in use (the frontend words each one):
 #   claim.approved         a claim you filed / a claim about you is now open for replies
@@ -185,8 +186,9 @@ async def notify_user(
 
     The account's own choices decide where it goes (services/preferences, ACC-4): the bell row
     unless she switched the kind's group off in the app (a dispute is always shown), WhatsApp /
-    e-mail as outbox jobs (held until the end of her quiet hours when they apply). A kind outside
-    every group (and not a fixed one) is a bell row (`bell_only` in the groups file).
+    e-mail / push to her phones as outbox jobs (held until the end of her quiet hours when they
+    apply; the push carries the page the payload's ids name, services/push/links.py). A kind
+    outside every group (and not a fixed one) is a bell row (`bell_only` in the groups file).
 
     `actor_id`: the member whose comment, reply or mention this tells about. A reader who hides
     that account (ACC-7) is not told: nothing is written, whatever the kind's group says. Only
@@ -198,7 +200,14 @@ async def notify_user(
     plan = await plan_for(s, user_id, kind)
     if plan.app:
         s.add(Notification(user_id=user_id, kind=kind, payload=payload))
-    enqueue_external(s, user_id, kind, plan, numbers=sentence_numbers(plan, kind, payload))
+    enqueue_external(
+        s,
+        user_id,
+        kind,
+        plan,
+        numbers=sentence_numbers(plan, kind, payload),
+        url=notification_path(payload) if "push" in plan.external else None,
+    )
 
 
 # ---------- reading (the bell) ----------

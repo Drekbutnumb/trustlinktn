@@ -4,15 +4,16 @@
 password. Refused while she runs a verified store that is not closed (`store_must_close_first`: a
 store keeps its facts record, its reviews and its disputes, but it is closed first) or has an order
 still moving as a buyer (`orders_in_progress`). Then the deletion is asked for: every device is
-signed out, an e-mail notice goes to her address when it is confirmed, and the account is deleted
-`account_deletion_days` later (14). **Signing in again before that date cancels it**
-(`pending.cancel_if_pending`, called by the sign-in).
+signed out (her phones stop getting push notifications), an e-mail notice goes to her address when
+it is confirmed, and the account is deleted `account_deletion_days` later (14). **Signing in again
+before that date cancels it** (`pending.cancel_if_pending`, called by the sign-in).
 
 **The job** (`finish_due`, daily 03:30) deletes the accounts whose date has come:
 - her name, e-mail, bio, colour, password and preferences are cleared and her nickname is freed
   (so someone else may take it); the status is "deleted" and `deleted_at` is set;
 - her addresses, saved things, lists, searches, follows, alerts, basket, drafts, notifications,
-  hides, devices and sessions are removed; her copies of "Mes données" are deleted;
+  hides, devices (with their push tokens) and sessions are removed; her copies of "Mes données"
+  are deleted;
 - her posts and comments (communities and under products) are removed the way a member's own
   deletion does it (the row stays, counters follow); the delivery details of her orders are wiped;
 - **what stays**: her disputes, their entries and evidence, her ratings, her orders (the stores'
@@ -52,7 +53,7 @@ from app.models.images import Notification
 from app.models.ownership import OwnershipPeriod
 from app.models.saved import SavedDetail, SavedList, SavedSearch
 from app.models.stores import StoreDetails
-from app.models.users import Device, Session, User, UserAddress, UserHide
+from app.models.users import Device, PushDevice, Session, User, UserAddress, UserHide
 from app.services.account.password import WrongPasswordError
 from app.services.account.sessions import SessionService
 from app.services.account_data.export import ExportService
@@ -66,6 +67,7 @@ from app.services.community.ranking import load_weights
 from app.services.community.reactions import recount
 from app.services.email import EmailSender, decrypt_email
 from app.services.passwords import verify_password_async
+from app.services.push.devices import revoke_push_devices
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -164,6 +166,7 @@ class DeletionService:
             await SessionService(self.s, self.redis, self.settings).revoke_all(
                 user, REVOKED_BY_DELETION
             )
+        await revoke_push_devices(self.s, user.id, REVOKED_BY_DELETION)  # every phone of hers
         await self.s.flush()
         if sender is not None:
             await self._notice(user, sender)
@@ -369,5 +372,6 @@ class DeletionService:
         )
 
     async def _remove_sign_ins(self, uid: uuid.UUID) -> None:
+        await self.s.execute(delete(PushDevice).where(PushDevice.user_id == uid))
         await self.s.execute(delete(Session).where(Session.user_id == uid))
         await self.s.execute(delete(Device).where(Device.user_id == uid))

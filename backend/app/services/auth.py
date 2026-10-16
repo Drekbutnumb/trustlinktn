@@ -29,6 +29,7 @@ from app.services.account.alerts import alert_new_device
 from app.services.account_data.pending import cancel_if_pending
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
+from app.services.push.devices import revoke_push_devices
 from app.services.settings import get_setting
 from app.services.sms import SmsSender
 
@@ -415,10 +416,14 @@ class AuthService:
     async def _revoke(self, stmt, reason: str) -> None:
         now = datetime.now(UTC)
         ttl = self.settings.access_token_ttl_minutes * 60
+        ended: dict[uuid.UUID, set[uuid.UUID]] = {}  # user -> the sign-ins that end
         for session in await self.s.scalars(stmt):
             session.revoked_at = now
             session.revoked_reason = reason
+            ended.setdefault(session.user_id, set()).add(session.family_id)
             await self.redis.set(revoked_key(session.id), "1", ex=ttl)
+        for user_id, families in ended.items():  # their phones stop getting pushes
+            await revoke_push_devices(self.s, user_id, reason, families, now=now)
         await self.s.flush()
 
 

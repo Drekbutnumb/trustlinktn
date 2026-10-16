@@ -55,6 +55,7 @@ from app.api.v1 import (
     profiles,
     public,
     public_disputes,
+    push_devices,
     reference,
     reviews,
     saved,
@@ -216,8 +217,9 @@ OPENAPI_TAGS = [
     },
     {
         "name": "notification settings",
-        "description": "What the account is told and where (the bell, WhatsApp, e-mail), by group "
-        "of events, and its quiet hours. A dispute is always shown in the app.",
+        "description": "What the account is told and where (the bell, WhatsApp, e-mail, the "
+        "phone app's push), by group of events, and its quiet hours. A dispute is always shown "
+        "in the app. The phones of the app register their Expo push token here.",
     },
     {
         "name": "saved",
@@ -433,6 +435,7 @@ app.include_router(moderation_scores.router)
 app.include_router(images.router)
 app.include_router(commerce.router)
 app.include_router(preferences.router)
+app.include_router(push_devices.router)
 app.include_router(profiles.router)
 app.include_router(public.router)
 # Before public_disputes: its /public/stores/{profile_id}/disputes is also answered by

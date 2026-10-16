@@ -1,5 +1,5 @@
 {
-  "channels": ["app", "whatsapp", "email"],
+  "channels": ["app", "whatsapp", "email", "push"],
   "own_sender": ["claim.approved"],
   "generic": {
     "fr": "Vous avez une nouvelle notification.",
@@ -25,7 +25,7 @@
   },
   "fixed": {
     "account.new_sign_in": {
-      "defaults": {"app": true, "whatsapp": true, "email": false},
+      "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
       "ignores_quiet_hours": true,
       "text": {
         "fr": "Nouvelle connexion à votre compte depuis un appareil que nous ne connaissions pas. Si ce n'est pas vous, changez votre mot de passe.",
@@ -34,7 +34,7 @@
       }
     },
     "store.verified": {
-      "defaults": {"app": true, "whatsapp": true, "email": true},
+      "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
       "text": {
         "fr": "Votre boutique est vérifiée.",
         "en": "Your store is verified.",
@@ -42,7 +42,7 @@
       }
     },
     "store.refused": {
-      "defaults": {"app": true, "whatsapp": true, "email": true},
+      "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
       "text": {
         "fr": "Votre demande de vérification de boutique a reçu une réponse : ouvrez l'application pour la lire.",
         "en": "Your store verification request has an answer: open the app to read it.",
@@ -50,7 +50,7 @@
       }
     },
     "account.data_export_ready": {
-      "defaults": {"app": true, "whatsapp": false, "email": true},
+      "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
       "text": {
         "fr": "La copie de vos données est prête à télécharger.",
         "en": "The copy of your data is ready to download.",
@@ -65,7 +65,7 @@
     "buyer": [
       {
         "code": "orders",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": [
           "order.confirmed", "order.declined", "order.shipped", "order.delivered",
@@ -88,7 +88,7 @@
       },
       {
         "code": "msgs",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": ["message.new", "ticket.answered", "ticket.status"],
         "kind_text": {
@@ -111,7 +111,7 @@
       },
       {
         "code": "disputes",
-        "defaults": {"app": true, "whatsapp": true, "email": true},
+        "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
         "locked": ["app"],
         "kinds": [
           "claim.approved", "claim.pulled_back", "claim.response", "claim.proposal",
@@ -126,7 +126,7 @@
       },
       {
         "code": "follow",
-        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "defaults": {"app": true, "whatsapp": false, "email": false, "push": true},
         "locked": [],
         "kinds": ["store.new_product", "saved.search_new"],
         "text": {
@@ -137,7 +137,7 @@
       },
       {
         "code": "stock",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": ["product.back_in_stock", "saved.price_drop"],
         "text": {
@@ -148,7 +148,7 @@
       },
       {
         "code": "replies",
-        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "defaults": {"app": true, "whatsapp": false, "email": false, "push": true},
         "locked": [],
         "kinds": [
           "community.comment", "community.reply", "community.answer_accepted",
@@ -205,7 +205,7 @@
     "store": [
       {
         "code": "orders",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": [
           "order.placed", "order.cancelled", "order.received", "order.not_received",
@@ -228,7 +228,7 @@
       },
       {
         "code": "msgs",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": ["message.new"],
         "text": {
@@ -239,7 +239,7 @@
       },
       {
         "code": "questions",
-        "defaults": {"app": true, "whatsapp": false, "email": false},
+        "defaults": {"app": true, "whatsapp": false, "email": false, "push": true},
         "locked": [],
         "kinds": ["product.comment"],
         "text": {
@@ -250,7 +250,7 @@
       },
       {
         "code": "reviews",
-        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
         "locked": [],
         "kinds": ["rating.new"],
         "text": {
@@ -261,7 +261,7 @@
       },
       {
         "code": "disputes",
-        "defaults": {"app": true, "whatsapp": true, "email": true},
+        "defaults": {"app": true, "whatsapp": true, "email": true, "push": true},
         "locked": ["app"],
         "kinds": [
           "claim.approved", "claim.pulled_back", "claim.response", "claim.proposal",
@@ -277,7 +277,7 @@
       },
       {
         "code": "stock",
-        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
         "locked": [],
         "kinds": ["market.close_cheaper", "product.approved", "product.refused", "product.removed"],
         "kind_text": {
@@ -305,7 +305,7 @@
       },
       {
         "code": "returns",
-        "defaults": {"app": true, "whatsapp": true, "email": false},
+        "defaults": {"app": true, "whatsapp": true, "email": false, "push": true},
         "locked": [],
         "kinds": ["order.contested", "order.not_picked_up"],
         "text": {
@@ -316,7 +316,7 @@
       },
       {
         "code": "cash",
-        "defaults": {"app": true, "whatsapp": false, "email": true},
+        "defaults": {"app": true, "whatsapp": false, "email": true, "push": true},
         "locked": [],
         "kinds": [],
         "text": {

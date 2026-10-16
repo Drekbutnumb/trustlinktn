@@ -6,7 +6,8 @@ one neutral sentence of the group (or the fixed kind, or the kind's own sentence
 no names, no amounts, no labels; the only payload that goes out is the whole numbers a kind's own
 sentence asks for (the morning summary: how many orders, how many parcels); the app has the
 detail. WhatsApp goes first to the account's own number (SMS when WhatsApp cannot, unless the
-setting `notification_sms_fallback` is off), e-mail to her confirmed address.
+setting `notification_sms_fallback` is off), e-mail to her confirmed address, push to her phones
+signed in to the app (services/push: the same sentence, and the page to open).
 """
 
 import logging
@@ -23,6 +24,8 @@ from app.services.email import EmailSender, decrypt_email
 from app.services.messaging import Notifier
 from app.services.preferences.delivery import Plan, enqueue_external, plan_for
 from app.services.preferences.groups import catalog, sentence
+from app.services.push.expo import ExpoPushClient, get_push_sender
+from app.services.push.send import send_push
 from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
@@ -75,11 +78,14 @@ async def deliver(
     channel: str,
     now: datetime | None = None,
     numbers: dict[str, int] | None = None,
+    push_sender: ExpoPushClient | None = None,
+    url: str | None = None,
 ) -> str:
     """Runs one "notification.deliver" job. Returns `sent:whatsapp`, `sent:sms`, `sent:email`,
-    `held` (quiet hours began: a new job waits for their end), `skipped` (she switched the channel
-    off, or there is no account / no confirmed address any more) or `not_sent` (WhatsApp could not
-    deliver and the SMS fallback is off). An e-mail that cannot be sent raises (the outbox
+    `sent:push`, `held` (quiet hours began: a new job waits for their end), `skipped` (she switched
+    the channel off, or there is no account / no confirmed address / no phone signed in any more)
+    or `not_sent` (WhatsApp could not deliver and the SMS fallback is off; Expo refused every
+    push). An e-mail that cannot be sent, or a push Expo could not take now, raises (the outbox
     retries)."""
     user = await session.get(User, user_id)
     if user is None or user.status == "deleted":
@@ -88,11 +94,22 @@ async def deliver(
     if channel not in plan.external:
         return "skipped"
     if plan.run_after is not None:
-        enqueue_external(session, user_id, kind, plan, (channel,), numbers=numbers)
+        enqueue_external(session, user_id, kind, plan, (channel,), numbers=numbers, url=url)
         return "held"
     text, sms_text, subject, body = notice_texts(
         kind, plan, user.language, settings.public_base_url, numbers
     )
+    if channel == "push":
+        return await send_push(
+            session,
+            push_sender or get_push_sender(),
+            user,
+            kind=kind,
+            text=text,
+            fallback=sentence(catalog().generic, user.language),
+            url=url,
+            now=now,
+        )
     if channel == "email":
         if user.email_encrypted is None:
             return "skipped"
