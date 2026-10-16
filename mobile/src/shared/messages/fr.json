@@ -14318,7 +14318,7 @@
     "meta": {
       "verifyEmail": "Confirmer l'adresse e-mail",
       "shared": "Rapport partagé",
-      "card": "Carte des faits",
+      "card": "Carte de confiance",
       "receipt": "Vérifier un reçu",
       "order": "Votre commande"
     },
@@ -14404,7 +14404,7 @@
       "goneText": "Le lien partagé n'existe pas, ou la boutique n'a plus rien de public. Vérifiez-la directement."
     },
     "card": {
-      "eyebrow": "Carte des faits",
+      "eyebrow": "Carte de confiance",
       "lead": "La boutique ne peut ni modifier ni cacher ces faits, et TrustLinkTN ne note personne : vous décidez.",
       "sheetK": "Fiche de la boutique",
       "readAt": "lue le {date}",
@@ -14454,7 +14454,7 @@
       "checkRateLimited": "Trop de vérifications depuis votre connexion. Réessayez dans une heure.",
       "checkFailed": "La vérification n'a pas abouti. Réessayez.",
       "shareK": "Partager la carte",
-      "qrAlt": "QR code de la carte des faits de {name}",
+      "qrAlt": "QR code de la carte de confiance de {name}",
       "qr": "Télécharger le QR code",
       "story": "Image pour une story",
       "views": "{n, plural, =0 {Aucune vue} one {# vue} other {# vues}}",

@@ -14318,7 +14318,7 @@
     "meta": {
       "verifyEmail": "Confirm your e-mail address",
       "shared": "Shared report",
-      "card": "Facts card",
+      "card": "Trust card",
       "receipt": "Check a receipt",
       "order": "Your order"
     },
@@ -14404,7 +14404,7 @@
       "goneText": "The shared link does not exist, or the store has nothing public any more. Check it directly."
     },
     "card": {
-      "eyebrow": "Facts card",
+      "eyebrow": "Trust card",
       "lead": "The store can neither change nor hide these facts, and TrustLinkTN rates no one: you decide.",
       "sheetK": "Store sheet",
       "readAt": "read on {date}",
@@ -14454,7 +14454,7 @@
       "checkRateLimited": "Too many checks from your connection. Try again in an hour.",
       "checkFailed": "The check did not go through. Try again.",
       "shareK": "Share the card",
-      "qrAlt": "QR code of {name}'s facts card",
+      "qrAlt": "QR code of {name}'s trust card",
       "qr": "Download the QR code",
       "story": "Image for a story",
       "views": "{n, plural, =0 {No views} one {# view} other {# views}}",

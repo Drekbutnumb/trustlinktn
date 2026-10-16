@@ -4,7 +4,7 @@
       "meta": {
         "verifyEmail": "Confirmer l'adresse e-mail",
         "shared": "Rapport partagé",
-        "card": "Carte des faits",
+        "card": "Carte de confiance",
         "receipt": "Vérifier un reçu",
         "order": "Votre commande"
       },
@@ -90,7 +90,7 @@
         "goneText": "Le lien partagé n'existe pas, ou la boutique n'a plus rien de public. Vérifiez-la directement."
       },
       "card": {
-        "eyebrow": "Carte des faits",
+        "eyebrow": "Carte de confiance",
         "lead": "La boutique ne peut ni modifier ni cacher ces faits, et TrustLinkTN ne note personne : vous décidez.",
         "sheetK": "Fiche de la boutique",
         "readAt": "lue le {date}",
@@ -144,7 +144,7 @@
         "checkRateLimited": "Trop de vérifications depuis votre connexion. Réessayez dans une heure.",
         "checkFailed": "La vérification n'a pas abouti. Réessayez.",
         "shareK": "Partager la carte",
-        "qrAlt": "QR code de la carte des faits de {name}",
+        "qrAlt": "QR code de la carte de confiance de {name}",
         "qr": "Télécharger le QR code",
         "story": "Image pour une story",
         "views": "{n, plural, =0 {Aucune vue} one {# vue} other {# vues}}",
@@ -230,7 +230,7 @@
       "meta": {
         "verifyEmail": "تأكيد البريد الإلكتروني",
         "shared": "تقرير مُشارَك",
-        "card": "بطاقة الوقائع",
+        "card": "بطاقة الثقة",
         "receipt": "التحقق من إيصال",
         "order": "طلبيتك"
       },
@@ -316,7 +316,7 @@
         "goneText": "الرابط المُشارَك غير موجود، أو لم يعد للمتجر أي شيء عام. تحقّق منه مباشرة."
       },
       "card": {
-        "eyebrow": "بطاقة الوقائع",
+        "eyebrow": "بطاقة الثقة",
         "lead": "لا يستطيع المتجر تعديل هذه الوقائع ولا إخفاءها، ولا يقيّم TrustLinkTN أحدًا: القرار لك.",
         "sheetK": "بطاقة المتجر",
         "readAt": "قُرئت في {date}",
@@ -370,7 +370,7 @@
         "checkRateLimited": "عمليات تحقق كثيرة من اتصالك. أعد المحاولة بعد ساعة.",
         "checkFailed": "لم يكتمل التحقق. أعد المحاولة.",
         "shareK": "مشاركة البطاقة",
-        "qrAlt": "رمز QR لبطاقة وقائع {name}",
+        "qrAlt": "رمز QR لبطاقة ثقة {name}",
         "qr": "تنزيل رمز QR",
         "story": "صورة لقصة",
         "views": "{n, plural, =0 {لا مشاهدات} one {مشاهدة واحدة} other {# مشاهدات}}",
@@ -456,7 +456,7 @@
       "meta": {
         "verifyEmail": "Confirm your e-mail address",
         "shared": "Shared report",
-        "card": "Facts card",
+        "card": "Trust card",
         "receipt": "Check a receipt",
         "order": "Your order"
       },
@@ -542,7 +542,7 @@
         "goneText": "The shared link does not exist, or the store has nothing public any more. Check it directly."
       },
       "card": {
-        "eyebrow": "Facts card",
+        "eyebrow": "Trust card",
         "lead": "The store can neither change nor hide these facts, and TrustLinkTN rates no one: you decide.",
         "sheetK": "Store sheet",
         "readAt": "read on {date}",
@@ -596,7 +596,7 @@
         "checkRateLimited": "Too many checks from your connection. Try again in an hour.",
         "checkFailed": "The check did not go through. Try again.",
         "shareK": "Share the card",
-        "qrAlt": "QR code of {name}'s facts card",
+        "qrAlt": "QR code of {name}'s trust card",
         "qr": "Download the QR code",
         "story": "Image for a story",
         "views": "{n, plural, =0 {No views} one {# view} other {# views}}",

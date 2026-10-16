@@ -288,8 +288,7 @@ The phone app needs one package each for: expo-notifications; expo-document-pick
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
    ("Words written during the build, not in the drawings") for sections 1, 2 and 3: please read them once.
-14. **"Carte de confiance" on public pages** (2026-10-16, choice taken): the public trust card page said
-   "Carte de confiance" (FR) / "بطاقة الثقة" (AR). "de confiance" / "trusted" are on the never-shown list for
-   public pages (hard rule, api map 2.7), so the public page now says **"Carte des faits"** / "Facts card" /
-   "بطاقة الوقائع". The store's own pages ("Ma boutique › Réputation") still say "carte de confiance".
-   One name everywhere ("carte des faits") would be more consistent: say if you want it.
+14. ~~"Carte de confiance" on public pages~~ **DECIDED by the user 2026-10-16: keep "Carte de confiance"**
+   ("Trust card", "بطاقة الثقة") everywhere, public pages included. It is the product's name for the facts card,
+   never a label: the label tests (website `e2e/fixtures.ts`, app `e2e-web/helpers.ts`) allow "carte(s) de
+   confiance" only and still refuse any other "… de confiance" ("boutique de confiance").

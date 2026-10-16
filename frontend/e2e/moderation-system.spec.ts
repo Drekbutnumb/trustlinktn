@@ -287,7 +287,13 @@ test.describe.serial("as the administrator", () => {
     const saveName = async (value: string) => {
       await name().fill(value);
       await expect(save()).toBeEnabled();
+      // wait for the API's answer: the button is disabled while saving too, so a reload right
+      // after could read the list before the change lands
+      const saved = page.waitForResponse(
+        (r) => r.request().method() === "PATCH" && /\/api\/v1\/admin\/lists\//.test(r.url()),
+      );
       await save().click();
+      expect((await saved).ok()).toBe(true);
       await expect(name()).toHaveValue(value);
       await expect(save()).toBeDisabled();
     };

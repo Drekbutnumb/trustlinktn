@@ -235,7 +235,9 @@ const LABEL_WORDS = [
   /\bna[9q]ab\b/i,
   // "trusted" is on the never-shown list too (api map 2.7): the badge says "owner verified" only.
   // Arabic "موثوق" (trusted) is a different word from "موثَّق" (verified), which stays allowed.
-  /\bde confiance\b/i,
+  // "Carte de confiance" is the product's name for the facts card (the user's choice, 2026-10-16):
+  // allowed as that name only, never as a label for a store or a person.
+  /(?<!\bcartes?\s)\bde confiance\b/i,
   /\btrusted\b/i,
   /موثوق/,
 ];
