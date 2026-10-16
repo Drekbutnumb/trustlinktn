@@ -89,6 +89,10 @@ and share a dispute (website link).
     `plugins/with-cleartext-traffic.js` (in `app.json`) allows it (`android:usesCleartextTraffic`). Check
     without building: `npx expo config --type introspect` shows it under `android.manifest`. The
     `production` profile turns it off (`TRUSTLINK_CLEARTEXT=0`).
+  - Website links open in the app: a link to `http://192.168.137.1:3000` (an order link in a WhatsApp
+    message, a trust card, a receipt, a dispute, a store, a product, a post, an order, the e-mail confirmation)
+    offers "Open with TrustLinkTN" (`android.intentFilters` in `app.json`; change the host there with
+    `eas.json`'s). Expo Go cannot do this: it only opens `trustlinktn://` links.
   - On demo day: Mobile Hotspot on, the jury phone joins it, `demo-start.cmd`, every phone-check line
     `[ok]`, then sign in on the APK once (a demo persona from Profil) before the jury arrives.
 

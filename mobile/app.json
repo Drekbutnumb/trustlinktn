@@ -18,7 +18,78 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "tn.trustlink.app"
+      "package": "tn.trustlink.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/o/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/c/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/r/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/verify-email"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/disputes/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/stores/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/products/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/posts/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/orders/"
+            },
+            {
+              "scheme": "http",
+              "host": "192.168.137.1",
+              "port": "3000",
+              "pathPrefix": "/check/s/"
+            }
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
