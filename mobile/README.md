@@ -26,8 +26,9 @@ Opens http://localhost:8081 and talks to the e2e API on http://127.0.0.1:8001.
 By hand instead of `demo-start.cmd`: the API with `uv run fastapi run app/main.py --host 0.0.0.0 --port 8000`
 (in `backend/`), the website with `pnpm build && pnpm start` (in `frontend/`), then `pnpm start` here.
 
-Expo Go has no push notifications, no "share to TrustLinkTN" and no screenshot blocking: those need a
-development build (below).
+Expo Go has no push notifications (Android) and no "Partager vers TrustLinkTN": those need a development
+build or the APK (section **What needs a real build** below). "Choisir un fichier" and the screenshot
+blocking work in Expo Go too.
 
 ## Phone on the network
 
@@ -95,6 +96,44 @@ and share a dispute (website link).
     `eas.json`'s). Expo Go cannot do this: it only opens `trustlinktn://` links.
   - On demo day: Mobile Hotspot on, the jury phone joins it, `demo-start.cmd`, every phone-check line
     `[ok]`, then sign in on the APK once (a demo persona from Profil) before the jury arrives.
+
+## What needs a real build
+
+| | Browser preview | Expo Go | Development build (`npx expo run:android`) / APK (`preview`) |
+|---|---|---|---|
+| "Choisir un fichier" (a PDF in a claim, a thread turn, a reply, a receipt, a ticket) | yes (a file input) | yes | yes |
+| No screenshot on evidence originals, a buyer's phone / address (store side of an order), a buyer report or record | no (a browser cannot) | yes | yes |
+| "Partager vers TrustLinkTN" (a link opens Vérifier, pictures / PDFs become a claim's proofs) | no | no | yes (Android; iOS not yet) |
+| Push notifications | no | no on Android (iOS yes) | yes, once the two steps below are done |
+
+Anything with native code from `app.json`'s plugins (expo-notifications, expo-share-intent) only exists in a
+build made after that change: rebuild the APK, or run `npx expo run:android` again.
+
+**Push notifications** (the backend sends them already: migration 0047, `backend/app/services/push/`). The phone
+does nothing until both are there; it writes why in the development log (`[push] …`), never crashes:
+
+1. **The EAS project id.** `npx eas-cli@latest init` (in `mobile/`, signed in to your free Expo account) writes
+   `extra.eas.projectId` into `app.json`; an EAS cloud build also sets it by itself. Or put it in
+   `EXPO_PUBLIC_EAS_PROJECT_ID` (`mobile/.env.local` for `npx expo run:android`, the profile's `env` in
+   `eas.json` for a cloud build). Expo's push service names the app by it.
+2. **Firebase for Android** (Google's push service, free): a Firebase project with the Android app
+   `tn.trustlink.app`, its `google-services.json` in `mobile/` and `"googleServicesFile": "./google-services.json"`
+   under `android` in `app.json`, then the FCM V1 service account key uploaded to Expo
+   (`npx eas-cli@latest credentials`, Android, "Push Notifications"). Steps:
+   https://docs.expo.dev/push-notifications/fcm-credentials/
+
+Then, on the phone: sign in (the app asks the permission once, only if one of the groups of Paramètres ›
+Notifications has the phone switched on), and the phone is registered for that account (`POST
+/me/push-devices`); another account signing in moves it; "Se déconnecter" stops it first. A push that comes
+while the app is open stays quiet (in the list, a toast, no sound); a tap opens its page. The channel is
+"Litiges, commandes et messages" in the phone's settings.
+
+**Shares**: in Instagram, Facebook, TikTok or the gallery, "Partager" › TrustLinkTN. A link or a text opens
+Vérifier with it; pictures, videos or PDFs open "Déposer une réclamation" with them in the proofs (after the
+sign-in if needed; they wait 30 minutes). The share target is the `expo-share-intent` plugin in `app.json`.
+
+The `development` profile of `eas.json` (`developmentClient: true`) also needs the `expo-dev-client` package,
+which is not installed (ask before adding it); `npx expo run:android` and the `preview` APK do not need it.
 
 ## Commands
 

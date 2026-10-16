@@ -17,6 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui";
 import { PermissionNotice, RootErrorBoundary, ScreenFrame } from "@/features/frame";
+import { PushBridge, ShareReceiver } from "@/features/shell";
 import { AuthProvider } from "@/lib/auth";
 import { I18nProvider, useAppLocale } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/theme";
@@ -57,7 +58,8 @@ export default function RootLayout() {
 /**
  * The navigator in the theme's colours, laid out right to left in Arabic. Each screen has its own
  * error boundary (`ScreenFrame`): a render error shows the error screen in its place, the
- * navigator stays.
+ * navigator stays. Beside it, what comes from outside the screens: push notifications
+ * (`PushBridge`) and "Partager vers TrustLinkTN" (`ShareReceiver`), both drawn as nothing.
  */
 function Frame() {
   const t = useTheme();
@@ -99,6 +101,9 @@ function Frame() {
             }}
             screenLayout={({ children }) => <ScreenFrame>{children}</ScreenFrame>}
           />
+          {/* from outside the screens: push notifications (a tap opens its page), shares to the app */}
+          <PushBridge />
+          <ShareReceiver />
         </View>
       </NavThemeProvider>
     </LocaleProvider>

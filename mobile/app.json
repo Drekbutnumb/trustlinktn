@@ -110,7 +110,32 @@
           "imageWidth": 160
         }
       ],
-      "./plugins/with-cleartext-traffic.js"
+      "./plugins/with-cleartext-traffic.js",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#E70013",
+          "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": [
+            "text/*",
+            "image/*",
+            "video/*",
+            "application/pdf"
+          ],
+          "androidMultiIntentFilters": [
+            "image/*",
+            "video/*",
+            "application/pdf"
+          ],
+          "disableIOS": true
+        }
+      ]
     ],
     "scheme": "trustlinktn"
   }

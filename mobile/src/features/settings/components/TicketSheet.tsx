@@ -4,14 +4,15 @@
  * recently, or a pasted link), the reason, what happened with the proofs. The slip on the website's
  * left becomes the bar of four marks at the top. A problem with an order is a dispute: the sheet
  * says so. The reported side never learns who wrote. Phone touch: a screenshot from the gallery,
- * a photo from the camera.
+ * a photo from the camera, "Autre fichier" from the phone's files (a PDF, a picture, a video: the
+ * website's `accept` of that button).
  */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Button, Icon, Input, Kicker, Sheet, Text, tick } from "@/components/ui";
-import { ApiError, pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
+import { ApiError, pickDocuments, pickFiles, toUploadSource, uploadEvidence } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -175,7 +176,11 @@ function TicketWindow({
   };
 
   const addProof = async (key: string, kind: string) => {
-    const assets = await pickFiles({ camera: key === "photo", videos: key === "file" });
+    const accept = PROOFS.find((p) => p.key === key)?.accept ?? "";
+    const assets =
+      key === "file"
+        ? await pickDocuments({ types: accept })
+        : await pickFiles({ camera: key === "photo" });
     const asset = assets[0];
     if (!asset) return;
     setUploading(true);

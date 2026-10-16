@@ -9,7 +9,8 @@
       "receipt": {
         "camera": "Prendre une photo",
         "library": "Choisir une photo",
-        "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis, prise maintenant ou choisie dans la galerie."
+        "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis (prise maintenant ou choisie dans la galerie), ou son PDF gardé sur le téléphone.",
+        "file": "Choisir un fichier"
       }
     }
   },
@@ -23,7 +24,8 @@
       "receipt": {
         "camera": "التقاط صورة",
         "library": "اختيار صورة",
-        "photoOnly": "صورة للوصل أو لوصل التسليم أو لملصق الطرد، تلتقطها الآن أو تختارها من المعرض."
+        "photoOnly": "صورة للوصل أو لوصل التسليم أو لملصق الطرد (تلتقطها الآن أو تختارها من المعرض)، أو ملف PDF الخاص به محفوظ على الهاتف.",
+        "file": "اختيار ملف"
       }
     }
   },
@@ -37,7 +39,8 @@
       "receipt": {
         "camera": "Take a photo",
         "library": "Choose a photo",
-        "photoOnly": "A photo of the receipt, the delivery slip or the parcel label, taken now or picked from the gallery."
+        "photoOnly": "A photo of the receipt, the delivery slip or the parcel label (taken now or picked from the gallery), or its PDF kept on the phone.",
+        "file": "Choose a file"
       }
     }
   }

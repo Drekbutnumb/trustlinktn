@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { Button, Input, Pill, Sheet, Text } from "@/components/ui";
-import { isApiError } from "@/lib/api";
+import { acceptsMime, isApiError, pickDocuments, toUploadSource } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { addComment, maskPicture, uploadPicture, type Comment, type Media } from "../api";
-import { BODY_MAX, citeAt, FILE_FALLBACK, pictureRoom, toMask } from "../data";
+import { BODY_MAX, citeAt, FILE_FALLBACK, isFile, pictureRoom, toMask } from "../data";
 import { useCommunityReference, usePostingLimits, useTextCheck } from "../hooks";
 import { isBlocked, limitState } from "../post/rules";
 import {
@@ -21,7 +21,9 @@ import {
 /**
  * "Répondre en tant que @amira" (website post `Composer`), as a bottom sheet: an answer to the post
  * or a reply under a comment, with pictures from the phone (gallery, camera, or a capture copied to
- * the clipboard: the website's paste), each with "Retirer". A picture where the automatic check sees
+ * the clipboard: the website's paste) and one file (a PDF, "Joindre un fichier" from the phone's
+ * files, as the website: the community reference's `file_mimes`, `files_per_comment`,
+ * `file_max_mb`), each with "Retirer". A picture where the automatic check sees
  * a phone number or a face must be masked before it goes out (the server refuses otherwise). The
  * text is checked live with the publishing rules, the posting limits are said before sending, and
  * "@" cites a name already on the page (never a suggestion of anyone else).
@@ -59,6 +61,12 @@ export function ReplySheet({
   const [error, setError] = useState<string | null>(null);
   const ref = useCommunityReference();
   const maxPictures = ref?.limits.media_per_comment ?? FILE_FALLBACK.pictures;
+  const fileCaps = {
+    files: ref?.limits.files_per_comment ?? FILE_FALLBACK.files,
+    mimes: ref?.limits.file_mimes ?? FILE_FALLBACK.fileMimes,
+    maxMb: ref?.limits.file_max_mb ?? FILE_FALLBACK.fileMaxMb,
+  };
+  const filesLeft = fileCaps.files - attached.filter(isFile).length;
   const check = useTextCheck(body, open);
   const { limits, refresh } = usePostingLimits(open);
   const limit = limits ? limitState(limits, "comment") : null;
@@ -95,6 +103,35 @@ export function ReplySheet({
       });
       setUploading((n) => n - 1);
       if (m) setAttached((prev) => [...prev, m]);
+    }
+  };
+
+  /** "Joindre un fichier": one PDF from the phone's files, checked as the website does. */
+  const addFile = async () => {
+    setError(null);
+    if (filesLeft <= 0) {
+      setError(t("oneFile", { mb: fileCaps.maxMb }));
+      return;
+    }
+    const [asset] = await pickDocuments({ types: fileCaps.mimes }).catch(() => []);
+    if (!asset) return;
+    if (!acceptsMime(fileCaps.mimes, asset.mimeType)) {
+      setError(t("notAllowed"));
+      return;
+    }
+    setUploading((n) => n + 1);
+    try {
+      const file = await toUploadSource(asset);
+      if (file.size > fileCaps.maxMb * 1024 * 1024) {
+        setError(t("fileTooBig", { mb: fileCaps.maxMb }));
+        return;
+      }
+      const m = await uploadPicture(file as unknown as File);
+      setAttached((prev) => [...prev, m]);
+    } catch (e) {
+      setError(words(e));
+    } finally {
+      setUploading((n) => n - 1);
     }
   };
 
@@ -269,6 +306,19 @@ export function ReplySheet({
             onPress={() => void add("clipboard")}
           />
         </View>
+      ) : null}
+      {fileCaps.files > 0 && fileCaps.mimes.length > 0 ? (
+        <Button
+          testID="reply-file"
+          size="sm"
+          variant="secondary"
+          icon="chain"
+          label={t("addFile")}
+          accessibilityHint={t("addFileTitle", { mb: fileCaps.maxMb })}
+          disabled={uploading > 0 || filesLeft <= 0}
+          onPress={() => void addFile()}
+          style={{ alignSelf: "flex-start" }}
+        />
       ) : null}
       {masking.length > 0 ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

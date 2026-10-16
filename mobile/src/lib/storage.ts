@@ -41,4 +41,8 @@ export const KEYS = {
   locale: "tl_locale",
   theme: "tl_theme",
   reducedMotion: "tl_reduced_motion",
+  /** This phone's push registration: `{ userId, token, id }` (src/lib/push). */
+  pushDevice: "tl_push_device",
+  /** "1" once the app asked the phone's permission for notifications (asked once, never nagged). */
+  pushAsked: "tl_push_asked",
 } as const;

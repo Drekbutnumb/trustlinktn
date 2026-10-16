@@ -4,8 +4,12 @@ import { Pressable, View } from "react-native";
 
 import { Button, Icon, Input, Kicker, Pill, Sheet, Text } from "@/components/ui";
 import {
+  acceptsMime,
   ApiError,
   checkEvidenceFile,
+  documentTypes,
+  isDocumentAsset,
+  pickDocuments,
   pickFiles,
   toUploadSource,
   useReference,
@@ -30,19 +34,26 @@ import {
   receiptReady,
   type ReceiptMarks,
 } from "../data";
+import { RECEIPT_ACCEPT } from "../web/data";
 
-/** The picked photo: what is uploaded, and what the sheet shows of it. */
+/** A proof of purchase is a photo or a PDF, never a video (the website's `RECEIPT_ACCEPT`). */
+const RECEIPT_TYPES = documentTypes(RECEIPT_ACCEPT);
+
+/** The picked photo or PDF: what is uploaded, and what the sheet shows of it. */
 interface Picked {
   uri: string;
   name: string;
   size: number;
   source: UploadSource;
+  /** A PDF: shown by its name, never drawn. */
+  document: boolean;
 }
 
 /**
  * "Ajouter une preuve d'achat" (website ReceiptWindow; no window is drawn): a store bought from
  * outside the Marché. The reader sends a photo of the receipt, the delivery slip or the parcel
- * label — taken now or picked from the gallery — with the four marks of how it went (`POST /ratings`
+ * label — taken now, picked from the gallery, or a photo / PDF from the phone's files ("Choisir une
+ * photo ou un PDF", the website's `RECEIPT_ACCEPT`) — with the four marks of how it went (`POST /ratings`
  * with the receipt's `evidence_id`). It waits for a moderator, who checks that the store, the amount
  * and the date match; the photo stays private. One file backs one rating only. A store not on
  * record gets a notice and "Déposer une réclamation" instead. Mount it only while open: each
@@ -100,13 +111,21 @@ export function ReceiptSheet({
     return t("errors.generic");
   };
 
-  const pick = async (camera: boolean) => {
+  const pick = async (from: "camera" | "library" | "file") => {
     if (picking || busy) return;
     setPicking(true);
     setError(null);
     try {
-      const [asset] = await pickFiles({ camera });
+      const [asset] =
+        from === "file"
+          ? await pickDocuments({ types: RECEIPT_TYPES })
+          : await pickFiles({ camera: from === "camera" });
       if (!asset) return;
+      // a file from a drive may be anything: a photo or a PDF only
+      if (from === "file" && !acceptsMime(RECEIPT_TYPES, asset.mimeType)) {
+        setError(errorText("invalid_file_type"));
+        return;
+      }
       const source = await toUploadSource(asset);
       const problem = checkEvidenceFile(source, reference.data?.limits);
       if (problem) {
@@ -118,6 +137,7 @@ export function ReceiptSheet({
         name: source.name ?? asset.fileName ?? "photo",
         size: source.size,
         source,
+        document: isDocumentAsset(asset),
       });
     } catch {
       setError(t("errors.generic"));
@@ -265,17 +285,32 @@ export function ReceiptSheet({
                 }}
                 testID="receipt-file"
               >
-                <Image
-                  source={{ uri: file.uri }}
-                  contentFit="cover"
-                  accessibilityIgnoresInvertColors
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: theme.radii.sm,
-                    backgroundColor: theme.colors.panel2,
-                  }}
-                />
+                {file.document ? (
+                  <View
+                    style={{
+                      width: 56,
+                      height: 56,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: theme.radii.sm,
+                      backgroundColor: theme.colors.panel2,
+                    }}
+                  >
+                    <Icon name="clipboard" size={22} tone="muted" />
+                  </View>
+                ) : (
+                  <Image
+                    source={{ uri: file.uri }}
+                    contentFit="cover"
+                    accessibilityIgnoresInvertColors
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: theme.radii.sm,
+                      backgroundColor: theme.colors.panel2,
+                    }}
+                  />
+                )}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text size={14} weight={700} numberOfLines={1}>
                     {file.name}
@@ -293,16 +328,17 @@ export function ReceiptSheet({
             ) : null}
             <View style={{ flexDirection: "row", gap: 8 }}>
               {[
-                { camera: true, icon: "picture" as const, label: tApp("camera") },
-                { camera: false, icon: "image" as const, label: tApp("library") },
+                { from: "camera" as const, icon: "picture" as const, label: tApp("camera") },
+                { from: "library" as const, icon: "image" as const, label: tApp("library") },
+                { from: "file" as const, icon: "clipboard" as const, label: tApp("file") },
               ].map((p) => (
                 <Pressable
                   key={p.label}
                   accessibilityRole="button"
                   accessibilityLabel={file ? `${t("drop.change")} · ${p.label}` : p.label}
                   disabled={picking || busy}
-                  onPress={() => void pick(p.camera)}
-                  testID={p.camera ? "receipt-camera" : "receipt-library"}
+                  onPress={() => void pick(p.from)}
+                  testID={p.from === "file" ? "receipt-document" : `receipt-${p.from}`}
                   style={({ pressed }) => ({
                     flex: 1,
                     alignItems: "center",

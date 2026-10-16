@@ -5,6 +5,7 @@ import { Button, Input, Label, Pill, Sheet, Text } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { formatDinars } from "@/lib/money";
+import { useNoScreenCaptureFirst } from "@/lib/no-capture";
 import { useTheme } from "@/theme";
 
 import { useLoad } from "../../hooks";
@@ -21,7 +22,9 @@ type Checked = "busy" | { report: BuyerReport | null } | "failed" | null;
  * Facebook, Instagram, TikTok or by phone. The store can check the number first (logged: the buyer
  * report's reviewed claims, her finished orders, the copy's watermark), picks the product, and the
  * buyer gets a WhatsApp message to confirm with a word: the order enters the book with its proof.
- * The number is only sent, never shown back.
+ * The number is only sent, never shown back. The sheet shows the buyer's watermarked report: the
+ * phone blocks screenshots and recordings while it is open (the block first, then the sheet: an
+ * Android sheet takes the block only when it opens).
  */
 export function NewOrderSheet({
   open,
@@ -32,7 +35,8 @@ export function NewOrderSheet({
   onClose: () => void;
   onCreated: () => void;
 }) {
-  return open ? <NewOrder onClose={onClose} onCreated={onCreated} /> : null;
+  const ready = useNoScreenCaptureFirst(open);
+  return open && ready ? <NewOrder onClose={onClose} onCreated={onCreated} /> : null;
 }
 
 function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {

@@ -10,7 +10,8 @@
       "swipeHint": "Glissez sur le côté pour passer à la preuve précédente ou suivante.",
       "zoomReset": "Revenir à la taille normale",
       "paste": "Coller la capture copiée",
-      "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici."
+      "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici.",
+      "file": "Choisir un fichier"
     }
   },
   "ar": {
@@ -24,7 +25,8 @@
       "swipeHint": "اسحب جانبًا للانتقال إلى الدليل السابق أو التالي.",
       "zoomReset": "العودة إلى الحجم العادي",
       "paste": "لصق لقطة الشاشة المنسوخة",
-      "pasteNone": "لا توجد صورة منسوخة. انسخ لقطة شاشة أولًا، ثم ألصقها هنا."
+      "pasteNone": "لا توجد صورة منسوخة. انسخ لقطة شاشة أولًا، ثم ألصقها هنا.",
+      "file": "اختيار ملف"
     }
   },
   "en": {
@@ -38,7 +40,8 @@
       "swipeHint": "Swipe sideways for the previous or next proof.",
       "zoomReset": "Back to normal size",
       "paste": "Paste the copied screenshot",
-      "pasteNone": "No copied image. Copy a screenshot first, then paste it here."
+      "pasteNone": "No copied image. Copy a screenshot first, then paste it here.",
+      "file": "Choose a file"
     }
   }
 }

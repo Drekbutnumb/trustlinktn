@@ -15,7 +15,7 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
-import { pickFiles, type PickOptions } from "@/lib/api";
+import { EVIDENCE_ACCEPT, pickDocuments, pickFiles, type PickOptions } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
@@ -28,7 +28,9 @@ const COLUMNS = 3;
 
 /**
  * Step 3 · Les preuves (the website's part 3): what the picked type asks for (a tick per kind,
- * "Ajouter" sends a photo with that kind), the camera and the gallery for free files, the
+ * "Ajouter" sends a photo with that kind), the camera and the gallery for free files, "Choisir un
+ * fichier" for a PDF (or a photo, a video) kept in the phone's files (the website's file input,
+ * the same accepted types: `EVIDENCE_ACCEPT`), the
  * thumbnails with their upload progress and masking state, the refused files with their reason. A
  * tap opens the proof: its zones, what it shows (its kind), "Masquer", "Retirer".
  */
@@ -58,9 +60,12 @@ export function ProofsStep({
     pdf: Number(form.limits?.evidence_max_pdf_mb ?? 0),
   });
 
-  const add = async (options: PickOptions, kinds: string[] | null) => {
+  const add = async (options: PickOptions | "file", kinds: string[] | null) => {
     try {
-      const assets = await pickFiles(options);
+      const assets =
+        options === "file"
+          ? await pickDocuments({ types: EVIDENCE_ACCEPT, multiple: true })
+          : await pickFiles(options);
       if (assets.length) await form.addFiles(assets, kinds);
     } catch {
       toast.show(tErr("generic"), "error");
@@ -116,6 +121,12 @@ export function ProofsStep({
           onPress={() => void add({ multiple: true, videos: true }, null)}
         />
       </View>
+      <FileButton
+        testID="claim-file"
+        label={tApp("file")}
+        hint={tApp("fileHint")}
+        onPress={() => void add("file", null)}
+      />
 
       {form.refused.map((r) => (
         <RefusedLine
@@ -179,6 +190,17 @@ export function ProofsStep({
                 const kinds = addFor;
                 setAddFor(null);
                 void add({ multiple: true, videos: true }, kinds);
+              }}
+            />
+            <OptionRow
+              testID="claim-add-file"
+              icon="clipboard"
+              label={tApp("file")}
+              selected={false}
+              onPress={() => {
+                const kinds = addFor;
+                setAddFor(null);
+                void add("file", kinds);
               }}
             />
           </View>
@@ -420,6 +442,53 @@ function SourceButton({
       <Text weight={700} size={14}>
         {label}
       </Text>
+    </Pressable>
+  );
+}
+
+/** "Choisir un fichier": a slimmer line under the camera and the gallery (photos come first). */
+function FileButton({
+  label,
+  hint,
+  onPress,
+  testID,
+}: {
+  label: string;
+  hint: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 52,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: t.radii.tile,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: t.colors.lineHi,
+        backgroundColor: pressed ? t.colors.panel2 : t.colors.panel,
+      })}
+    >
+      <Icon name="clipboard" size={20} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text weight={700} size={14}>
+          {label}
+        </Text>
+        <Text size={12} tone="muted">
+          {hint}
+        </Text>
+      </View>
     </Pressable>
   );
 }

@@ -23,6 +23,10 @@
     "notificationsPage": {
       "back": "Retour",
       "guest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
+    },
+    "push": {
+      "channel": "Litiges, commandes et messages",
+      "channelText": "Ce que TrustLinkTN vous signale : les réponses à vos litiges, vos commandes, vos messages."
     }
   },
   "ar": {
@@ -49,6 +53,10 @@
     "notificationsPage": {
       "back": "رجوع",
       "guest": "سجّل الدخول لترى إشعاراتك: الردود على نزاعاتك، الطلبات، الرسائل."
+    },
+    "push": {
+      "channel": "النزاعات والطلبات والرسائل",
+      "channelText": "ما يُعلمك به TrustLinkTN: الردود على نزاعاتك، وطلباتك، ورسائلك."
     }
   },
   "en": {
@@ -75,6 +83,10 @@
     "notificationsPage": {
       "back": "Back",
       "guest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+    },
+    "push": {
+      "channel": "Disputes, orders and messages",
+      "channelText": "What TrustLinkTN tells you: answers to your disputes, your orders, your messages."
     }
   }
 }

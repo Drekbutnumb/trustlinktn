@@ -1,7 +1,8 @@
 /**
  * The reader's own block (website `Composer`, drawing "the composer"), on the phone: the thread
  * ends on a short "your turn" row, and writing happens in a sheet — text and at least one proof
- * (camera, gallery, or a screenshot pasted from the clipboard: the website's Ctrl V), numbers shown
+ * (camera, gallery, a PDF or a picture from the phone's files: "Choisir un fichier", the website's
+ * `PROOF_TYPES`, or a screenshot pasted from the clipboard: the website's Ctrl V), numbers shown
  * as "sera masqué", the public preview before publishing (label words stop it), "Aidez-moi à
  * rédiger", and the settlement proposal on a reply turn.
  */
@@ -11,11 +12,18 @@ import { useEffect, useState } from "react";
 import { AppState, Platform, Pressable, View } from "react-native";
 
 import { Button, buzz, Icon, Input, OutlineChip, Sheet, Text } from "@/components/ui";
-import { pickFiles, toApiError, type PickedAsset } from "@/lib/api";
+import {
+  acceptsMime,
+  isDocumentAsset,
+  pickDocuments,
+  pickFiles,
+  toApiError,
+  type PickedAsset,
+} from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-import { SETTLE_OPTIONS } from "../data";
+import { PROOF_TYPES, SETTLE_OPTIONS } from "../data";
 import {
   canPasteShots,
   canSend,
@@ -141,6 +149,7 @@ export interface ComposerSheetProps {
 export function ComposerSheet(props: ComposerSheetProps) {
   const t = useTranslations("dispute.composer");
   const tApp = useTranslations("app.dispute");
+  const tErr = useTranslations("errors.codes");
   const theme = useTheme();
   const c = theme.colors;
   const [text, setText] = useState("");
@@ -171,9 +180,18 @@ export function ComposerSheet(props: ComposerSheetProps) {
     setPreview(null); // the preview is of the proofs as they were
   };
 
-  const pick = async (camera: boolean) => {
+  const pick = async (source: "camera" | "gallery" | "file") => {
+    setError(null);
     try {
-      addFiles(await pickFiles(camera ? { camera: true } : { multiple: true }));
+      if (source !== "file") {
+        addFiles(await pickFiles(source === "camera" ? { camera: true } : { multiple: true }));
+        return;
+      }
+      // the website's proof types only (a drive may ignore the picker's filter)
+      const chosen = await pickDocuments({ types: PROOF_TYPES, multiple: true });
+      const kept = chosen.filter((f) => acceptsMime(PROOF_TYPES, f.mimeType));
+      if (kept.length < chosen.length) setError(tErr("invalid_file_type"));
+      addFiles(kept);
     } catch {
       setError(t("error"));
     }
@@ -414,11 +432,23 @@ export function ComposerSheet(props: ComposerSheetProps) {
               backgroundColor: c.panel2,
             }}
           >
-            <Image
-              source={{ uri: file.uri }}
-              style={{ width: "100%", height: "100%" }}
-              contentFit="cover"
-            />
+            {isDocumentAsset(file) ? (
+              <View
+                style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2 }}
+                accessibilityLabel={file.fileName ?? undefined}
+              >
+                <Icon name="clipboard" size={20} tone="muted" />
+                <Text face="mono" size={10} weight={700} tone="muted">
+                  PDF
+                </Text>
+              </View>
+            ) : (
+              <Image
+                source={{ uri: file.uri }}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="cover"
+              />
+            )}
             <View
               style={{
                 position: "absolute",
@@ -458,20 +488,27 @@ export function ComposerSheet(props: ComposerSheetProps) {
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button
           testID="composer-camera"
           label={tApp("camera")}
           icon="picture"
           variant="outline"
-          onPress={() => void pick(true)}
+          onPress={() => void pick("camera")}
         />
         <Button
           testID="composer-gallery"
           label={t("addProof")}
           icon="plus"
           variant="outline"
-          onPress={() => void pick(false)}
+          onPress={() => void pick("gallery")}
+        />
+        <Button
+          testID="composer-file"
+          label={tApp("file")}
+          icon="clipboard"
+          variant="outline"
+          onPress={() => void pick("file")}
         />
       </View>
       {pasteOn && clipImage ? (

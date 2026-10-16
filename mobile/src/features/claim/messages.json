@@ -15,7 +15,10 @@
       "prevMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
       "proofOpen": "Ouvrir la preuve {n}",
-      "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer"
+      "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer",
+      "file": "Choisir un fichier",
+      "fileHint": "Un PDF, une photo ou une vidéo gardés sur le téléphone",
+      "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}"
     }
   },
   "ar": {
@@ -34,7 +37,10 @@
       "prevMonth": "الشهر السابق",
       "nextMonth": "الشهر التالي",
       "proofOpen": "فتح الدليل {n}",
-      "drawnAria": "المنطقة المرسومة {n}: اسحبها لتحريكها"
+      "drawnAria": "المنطقة المرسومة {n}: اسحبها لتحريكها",
+      "file": "اختيار ملف",
+      "fileHint": "ملف PDF أو صورة أو فيديو محفوظ على الهاتف",
+      "sharedAdded": "{n, plural, one {أُضيف الملف المُشارَك إلى أدلتك.} two {أُضيف الملفان المُشارَكان إلى أدلتك.} other {أُضيفت الملفات المُشارَكة (#) إلى أدلتك.}}"
     }
   },
   "en": {
@@ -53,7 +59,10 @@
       "prevMonth": "Previous month",
       "nextMonth": "Next month",
       "proofOpen": "Open proof {n}",
-      "drawnAria": "Drawn zone {n}: drag it to move it"
+      "drawnAria": "Drawn zone {n}: drag it to move it",
+      "file": "Choose a file",
+      "fileHint": "A PDF, a photo or a video kept on the phone",
+      "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}"
     }
   }
 }

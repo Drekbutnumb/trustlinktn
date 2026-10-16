@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { ApiError, ApiErrorCode, useCounters, useMe, type Tier } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { useNoScreenCapture } from "@/lib/no-capture";
 import { formatDinars } from "@/lib/money";
 import {
   dashboardHref,
@@ -102,7 +103,7 @@ type SheetId =
  * tracking line, "what to do now" with its buttons fixed in the footer, how it went, the thread, then
  * the amount for the delivery person, the other side, the data of this order. The buyer by default;
  * `?as=store` for the store of the order (its buyer's phone and address shown only here, each display
- * logged and shown to the buyer). An answer that says something went wrong continues into the claim
+ * logged and shown to the buyer; while they or her record are on screen, no screenshot). An answer that says something went wrong continues into the claim
  * window with the order (`/disputes/new?order=<id>&about=store|buyer|company`).
  */
 export function OrderScreen({ id }: { id: string }) {
@@ -237,6 +238,12 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     });
 
   const back = () => goBack(store ? dashboardHref("orders") : ROUTES.orders);
+
+  // the store's side: her phone or address on screen (each display logged), or her record of
+  // finished orders: no screenshot, no recording meanwhile
+  const privateShown =
+    store && (Object.values(shown).some(Boolean) || !!(order as StoreOrder | null)?.buyer_record);
+  useNoScreenCapture(privateShown);
 
   if (failed)
     return (

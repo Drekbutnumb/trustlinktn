@@ -4,6 +4,8 @@
  * The band, the thread as a timeline with the reader's turn, the ending, the outside reader's
  * cards; the reader's next step sits in the sticky footer; windows are sheets (composer, proof
  * viewer, share, appeal, the "⋯" menu, the ticket window); pull to refresh reloads the thread.
+ * While a party sees the originals (its own view, not "voir la version publique"), the phone
+ * blocks screenshots and recordings (`useNoScreenCapture`); the public version never does.
  */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -16,6 +18,7 @@ import { ApiError, type PickedAsset } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiOrigin, webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useNow, useTranslations } from "@/lib/i18n";
+import { useNoScreenCapture, useNoScreenCaptureFirst } from "@/lib/no-capture";
 import { disputeHref, ROUTES, scanReportHref, settingsHref, storeHref } from "@/lib/routes";
 
 import {
@@ -228,6 +231,8 @@ function Loaded({
 
   // A party without its originals (or a reader who isn't one) sees the public version.
   const asPublic = !claim || (publicWanted && pub !== null);
+  // the originals on screen (a party's own view): no screenshot, no recording meanwhile
+  useNoScreenCapture(!asPublic);
   const view = useMemo(() => {
     const pubView = pub
       ? fromPublic(pub, { labels, proofUrl: (n) => publicProofUrl(pub.case_number, n) })
@@ -393,6 +398,9 @@ function DisputePage(props: {
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
+  // the viewer is a sheet (its own window on Android, which takes the block only when it opens):
+  // with the originals in it, it opens once the block holds (and again after "voir l'original")
+  const viewerSafe = useNoScreenCaptureFirst(!asPublic && viewerAt !== null);
   const [dealBusy, setDealBusy] = useState<"accept" | "decline" | null>(null);
 
   const side = sideOf(view, asPublic);
@@ -558,7 +566,7 @@ function DisputePage(props: {
 
       <ProofViewer
         proofs={proofs}
-        index={viewerAt}
+        index={asPublic || viewerSafe ? viewerAt : null}
         onIndex={setViewerAt}
         onClose={() => setViewerAt(null)}
         party={party}

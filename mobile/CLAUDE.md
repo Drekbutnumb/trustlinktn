@@ -37,7 +37,15 @@ from `docs/design/openapi.json`.
   SharedProduct, Seal, TunisiaFlag, LogoMark, Wordmark, Crescent). Use them before drawing your own.
 - Data: `@/lib/api` (the typed client `api` + `unwrap`, the website's hooks `useMe`, `useCounters`,
   `useReference`, `createResource`, `ApiError` / `toApiError`); files from the phone:
-  `pickFiles()` + `toUploadSource()` then the website's `uploadEvidence` / `uploadMedia`.
+  `pickFiles()` (photos, videos, the camera) or `pickDocuments({ types })` (PDFs and other files,
+  the types from the website's accept lists) + `toUploadSource()` then the website's
+  `uploadEvidence` / `uploadMedia`.
+- Private screens: `useNoScreenCapture()` from `@/lib/no-capture` (`useNoScreenCaptureFirst` for a
+  sheet) on any screen that shows evidence originals, a buyer's phone / address / record inside an
+  order, or a watermarked buyer report; never elsewhere.
+- Shares into the app (`@/lib/share`, `ShareReceiver` in the shell): a shared link opens Vérifier, shared
+  files join the next claim's proofs. Push: `@/lib/push` (`PushBridge` in the shell). Both need a
+  development build or the APK (README "What needs a real build").
 - Words: the website's namespaces first (`useTranslations("home")`, `("dispute")`...: identical
   wording). Only words the website does not have go in `src/features/<f>/messages.json`
   (`{ "fr": {...}, "ar": {...}, "en": {...} }`, real Arabic), read as `useTranslations("app.<key>")`;

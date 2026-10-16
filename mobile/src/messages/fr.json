@@ -38,7 +38,10 @@
     "prevMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "proofOpen": "Ouvrir la preuve {n}",
-    "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer"
+    "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer",
+    "file": "Choisir un fichier",
+    "fileHint": "Un PDF, une photo ou une vidéo gardés sur le téléphone",
+    "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}"
   },
   "communities": {
     "composerTitle": "Nouvelle publication",
@@ -131,7 +134,8 @@
     "swipeHint": "Glissez sur le côté pour passer à la preuve précédente ou suivante.",
     "zoomReset": "Revenir à la taille normale",
     "paste": "Coller la capture copiée",
-    "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici."
+    "pasteNone": "Aucune image copiée. Copiez d'abord une capture, puis collez-la ici.",
+    "file": "Choisir un fichier"
   },
   "frame": {
     "camera": {
@@ -264,6 +268,10 @@
     "back": "Retour",
     "guest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
   },
+  "push": {
+    "channel": "Litiges, commandes et messages",
+    "channelText": "Ce que TrustLinkTN vous signale : les réponses à vos litiges, vos commandes, vos messages."
+  },
   "signin": {
     "language": "Langue"
   },
@@ -299,7 +307,8 @@
     "receipt": {
       "camera": "Prendre une photo",
       "library": "Choisir une photo",
-      "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis, prise maintenant ou choisie dans la galerie."
+      "photoOnly": "Une photo du reçu, du bordereau ou de l'étiquette du colis (prise maintenant ou choisie dans la galerie), ou son PDF gardé sur le téléphone.",
+      "file": "Choisir un fichier"
     }
   }
 }

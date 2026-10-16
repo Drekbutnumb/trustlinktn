@@ -2,7 +2,8 @@
  * Vérifier's new parts with the app's words (the website's PhoneReport and ReceiptWindow tests, on
  * the phone): a verified store's buyer report (tiles, rows, "Tout afficher", the watermark with the
  * code and @nickname), one's own number, and "Ajouter une preuve d'achat" (a store not on record,
- * the photo and the four marks, the moderator's wait, a receipt already used).
+ * the photo and the four marks, a PDF from the phone's files and a video refused, the moderator's
+ * wait, a receipt already used).
  */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
@@ -40,6 +41,12 @@ jest.mock("@/lib/api", () => {
     useReference: () => ({ data: null, error: null, loading: false, reload: () => undefined }),
     pickFiles: jest.fn(() =>
       Promise.resolve([{ uri: "file:///recu.jpg", fileName: "recu.jpg", mimeType: "image/jpeg" }]),
+    ),
+    // "Choisir un fichier": a PDF by default (a test may give something else)
+    pickDocuments: jest.fn(() =>
+      Promise.resolve([
+        { uri: "file:///cache/recu.pdf", fileName: "recu.pdf", mimeType: "application/pdf" },
+      ]),
     ),
     toUploadSource: jest.fn(() =>
       Promise.resolve({ name: "recu.jpg", size: 2 * 1024 * 1024, type: "image/jpeg" }),
@@ -222,6 +229,50 @@ describe("the proof of purchase", () => {
       packaging: 4,
       comment: null,
     });
+  });
+
+  it("takes a PDF from the phone's files, shown by its name", async () => {
+    const lib =
+      jest.requireMock<Record<string, jest.Mock<(...args: unknown[]) => Promise<unknown>>>>(
+        "@/lib/api",
+      );
+    lib.toUploadSource.mockResolvedValueOnce({
+      name: "recu.pdf",
+      size: 300 * 1024,
+      type: "application/pdf",
+    });
+    api.uploadReceipt.mockResolvedValue({ id: "ev2" });
+    api.sendRating.mockResolvedValue({ status: "pending" });
+    await render(app(sheet(true)));
+    await fireEvent.press(screen.getByTestId("receipt-document"));
+    expect(lib.pickDocuments).toHaveBeenCalledWith({
+      types: ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"],
+    });
+    expect(await screen.findByTestId("receipt-file")).toBeTruthy();
+    expect(screen.getByText("recu.pdf")).toBeTruthy();
+    for (const c of ["matches_photos", "delivery_time", "communication", "packaging"])
+      await fireEvent.press(screen.getByTestId(`receipt-mark-${c}-4`));
+    await fireEvent.press(screen.getByTestId("receipt-send"));
+    expect(await screen.findByTestId("receipt-pending")).toBeTruthy();
+    expect(api.uploadReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "recu.pdf" }),
+      "purchase_receipt",
+      expect.any(Function),
+    );
+  });
+
+  it("refuses a video from the files: a photo or a PDF only", async () => {
+    const lib =
+      jest.requireMock<Record<string, jest.Mock<(...args: unknown[]) => Promise<unknown>>>>(
+        "@/lib/api",
+      );
+    lib.pickDocuments.mockResolvedValueOnce([
+      { uri: "file:///cache/unboxing.mp4", fileName: "unboxing.mp4", mimeType: "video/mp4" },
+    ]);
+    await render(app(sheet(true)));
+    await fireEvent.press(screen.getByTestId("receipt-document"));
+    expect(await screen.findByTestId("receipt-error")).toBeTruthy();
+    expect(screen.queryByTestId("receipt-file")).toBeNull();
   });
 
   it("words a receipt already used", async () => {

@@ -6,7 +6,9 @@
  * - every answer that carries a `refresh_token` (sign-in, sign-up, dev login, refresh) has it
  *   kept in the phone's encrypted store, so the shared sign-in calls work unchanged;
  * - on `401 unauthorized | token_expired | auth_required`: one single-flight refresh, then the
- *   request is retried once with the new token; a failed refresh signs out.
+ *   request is retried once with the new token; a failed refresh signs out;
+ * - the phone's own reactions: `beforeSignOut` (work done with the session just before a sign-out
+ *   leaves) and `onCallDone` (the status of every answer), used by the push registration.
  */
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
@@ -56,33 +58,119 @@ async function keepRefreshToken(response: Response): Promise<void> {
   }
 }
 
+/* ---------------------------------------------------------------- the phone's own reactions */
+
+/** The sign-out call (`logout()` of the shared auth.ts). */
+export const LOGOUT_PATH = "/api/v1/auth/logout";
+/** How long a sign-out waits for the work before it (`beforeSignOut`) at most. */
+export const SIGN_OUT_WAIT_MS = 3000;
+
+/** The path of a request's URL, without its origin and query: "/api/v1/auth/logout". */
+export function pathOfUrl(url: string): string {
+  return url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, "").split(/[?#]/)[0] || "/";
+}
+
+type SignOutHook = () => unknown;
+const signOutHooks = new Set<SignOutHook>();
+
+/**
+ * Work to do while the session still works, just before each sign-out leaves (`POST
+ * /auth/logout`): the phone stops its push notifications this way (src/lib/push). The sign-out
+ * waits for it `SIGN_OUT_WAIT_MS` at most, and a hook that fails never stops it. Returns the
+ * function that removes the hook.
+ */
+export function beforeSignOut(hook: SignOutHook): () => void {
+  signOutHooks.add(hook);
+  return () => {
+    signOutHooks.delete(hook);
+  };
+}
+
+async function runSignOutHooks(): Promise<void> {
+  if (signOutHooks.size === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SIGN_OUT_WAIT_MS);
+  });
+  const all = Promise.allSettled([...signOutHooks].map(async (hook) => hook()));
+  await Promise.race([all, late]);
+  clearTimeout(timer);
+}
+
+/** One answer of the API (never its body). */
+export interface CallDone {
+  readonly method: string;
+  /** Without the origin and the query: "/api/v1/me/notification-settings". */
+  readonly path: string;
+  readonly status: number;
+}
+const callListeners = new Set<(call: CallDone) => void>();
+
+/**
+ * Hears every answer of the app's API clients (the method, the path, the status): the push
+ * registration follows a change of the notification settings this way. Returns the function
+ * that stops listening.
+ */
+export function onCallDone(listener: (call: CallDone) => void): () => void {
+  callListeners.add(listener);
+  return () => {
+    callListeners.delete(listener);
+  };
+}
+
+function tellCallDone(request: Request, status: number): void {
+  if (callListeners.size === 0) return;
+  const call: CallDone = { method: request.method, path: pathOfUrl(request.url), status };
+  for (const listener of [...callListeners]) {
+    try {
+      listener(call);
+    } catch {
+      // a listener's mistake never breaks the call
+    }
+  }
+}
+
 function sessionMiddleware(deps: MiddlewareDeps): Middleware {
   const retryable = new Map<string, Request>();
 
+  const prepare = (request: Request, id: string): Request => {
+    request.headers.set(CLIENT_TYPE_HEADER, CLIENT_TYPE_APP);
+    const token = deps.getToken();
+    if (token && !request.headers.has("authorization")) {
+      request.headers.set("Authorization", `Bearer ${token}`);
+    }
+    const canRetry =
+      deps.refresh &&
+      deps.store !== null &&
+      deps.store.getSnapshot().status !== "signed_out" &&
+      !request.url.includes(REFRESH_PATH);
+    if (canRetry) retryable.set(id, request.clone());
+    return request;
+  };
+
   return {
     onRequest({ request, id }) {
-      request.headers.set(CLIENT_TYPE_HEADER, CLIENT_TYPE_APP);
-      const token = deps.getToken();
-      if (token && !request.headers.has("authorization")) {
-        request.headers.set("Authorization", `Bearer ${token}`);
+      // a sign-out: what must be done with the session first (the push registration), then it goes
+      if (request.method === "POST" && pathOfUrl(request.url) === LOGOUT_PATH) {
+        return runSignOutHooks().then(() => prepare(request, id));
       }
-      const canRetry =
-        deps.refresh &&
-        deps.store !== null &&
-        deps.store.getSnapshot().status !== "signed_out" &&
-        !request.url.includes(REFRESH_PATH);
-      if (canRetry) retryable.set(id, request.clone());
-      return request;
+      return prepare(request, id);
     },
 
-    async onResponse({ response, id }) {
+    async onResponse({ request, response, id }) {
       await keepRefreshToken(response);
       const retry = retryable.get(id);
       retryable.delete(id);
-      if (!retry || response.status !== 401 || deps.store === null) return undefined;
+      if (!retry || response.status !== 401 || deps.store === null) {
+        tellCallDone(request, response.status);
+        return undefined;
+      }
 
       const error = await errorFromResponse(response.clone());
-      if (!REFRESHABLE_401_CODES.has(error.code)) return undefined;
+      if (!REFRESHABLE_401_CODES.has(error.code)) {
+        tellCallDone(request, response.status);
+        return undefined;
+      }
 
       let token: string | null = null;
       try {
@@ -93,12 +181,18 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
         });
         token = refreshed?.access_token ?? null;
       } catch {
+        tellCallDone(request, response.status);
         return undefined; // API unreachable during the refresh: the caller sees the 401
       }
-      if (!token) return undefined;
+      if (!token) {
+        tellCallDone(request, response.status);
+        return undefined;
+      }
 
       retry.headers.set("Authorization", `Bearer ${token}`);
-      return deps.fetch(retry);
+      const again = await deps.fetch(retry);
+      tellCallDone(request, again.status);
+      return again;
     },
 
     onError({ id }) {

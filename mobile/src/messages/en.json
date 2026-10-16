@@ -38,7 +38,10 @@
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "proofOpen": "Open proof {n}",
-    "drawnAria": "Drawn zone {n}: drag it to move it"
+    "drawnAria": "Drawn zone {n}: drag it to move it",
+    "file": "Choose a file",
+    "fileHint": "A PDF, a photo or a video kept on the phone",
+    "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}"
   },
   "communities": {
     "composerTitle": "New post",
@@ -131,7 +134,8 @@
     "swipeHint": "Swipe sideways for the previous or next proof.",
     "zoomReset": "Back to normal size",
     "paste": "Paste the copied screenshot",
-    "pasteNone": "No copied image. Copy a screenshot first, then paste it here."
+    "pasteNone": "No copied image. Copy a screenshot first, then paste it here.",
+    "file": "Choose a file"
   },
   "frame": {
     "camera": {
@@ -264,6 +268,10 @@
     "back": "Back",
     "guest": "Sign in to see your notifications: answers to your disputes, orders, messages."
   },
+  "push": {
+    "channel": "Disputes, orders and messages",
+    "channelText": "What TrustLinkTN tells you: answers to your disputes, your orders, your messages."
+  },
   "signin": {
     "language": "Language"
   },
@@ -299,7 +307,8 @@
     "receipt": {
       "camera": "Take a photo",
       "library": "Choose a photo",
-      "photoOnly": "A photo of the receipt, the delivery slip or the parcel label, taken now or picked from the gallery."
+      "photoOnly": "A photo of the receipt, the delivery slip or the parcel label (taken now or picked from the gallery), or its PDF kept on the phone.",
+      "file": "Choose a file"
     }
   }
 }

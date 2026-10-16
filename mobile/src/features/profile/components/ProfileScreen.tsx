@@ -25,6 +25,7 @@ import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { useNoScreenCapture } from "@/lib/no-capture";
 import { orderHref, ROUTES, settingsHref, storeHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -290,6 +291,8 @@ function Profile({
   const shownRecord = showsRecord(eye, isMe, !!record) ? record : null;
   const counts = p.counts as { posts?: number; reviews?: number; communities?: number };
   const inOrder = !!shownRecord && !isMe && !!storeOrder;
+  // her record seen by a store inside an order (watermarked, logged): no screenshot meanwhile
+  useNoScreenCapture(inOrder);
   const bio = (source as { bio?: string | null }).bio;
 
   // "Ne plus voir ses publications": it changes only what you read (Paramètres › Confidentialité)

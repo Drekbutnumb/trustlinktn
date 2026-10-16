@@ -23,10 +23,12 @@ import {
   StepBar,
   Text,
   Title,
+  useToast,
 } from "@/components/ui";
 import { useMe, type Me } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { disputeHref, ROUTES } from "@/lib/routes";
+import { takeSharedFiles } from "@/lib/share";
 import { useTheme } from "@/theme";
 
 import { hoursLeft, STEPS, stepDone, type StepId } from "../data";
@@ -46,7 +48,9 @@ type Params = Partial<Record<(typeof PARAMS)[number], string | string[]>>;
  * window): one step per screen with a progress bar (who, what happened, the proofs, before sending),
  * the main action fixed at the bottom, the draft kept on the account while writing, the masking of a
  * screenshot in place of the form, the sent state. In the Réclamer tab and at `/disputes/new`
- * (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, as on the website).
+ * (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, as on the website). Files shared to
+ * the app ("Partager vers TrustLinkTN": a screenshot, a receipt) wait for the next flow that opens
+ * and go into its proofs (src/lib/share), after the sign-in when there was none.
  */
 export function ClaimFlow({ inTab = false }: { inTab?: boolean }) {
   const t = useTranslations("claim");
@@ -119,7 +123,22 @@ function Flow({
     ),
   );
   const form = useClaimForm({ verifiedStore: me.verified_store ?? false, params });
+  const toast = useToast();
   const [index, setIndex] = useState(0);
+
+  // files shared to the app: into this flow's proofs, once (they upload while she fills step 1)
+  const takeShared = useRef(() => {});
+  useEffect(() => {
+    takeShared.current = () => {
+      const shared = takeSharedFiles();
+      if (shared.length === 0) return;
+      void form.addFiles(shared, null);
+      toast.show(tApp("sharedAdded", { n: shared.length }));
+    };
+  });
+  useEffect(() => {
+    takeShared.current();
+  }, []);
   const [masking, setMasking] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const step = STEPS[index];

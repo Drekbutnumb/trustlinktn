@@ -6,6 +6,7 @@ import { Button, Card, Icon, OutlineChip, Text, TierChip } from "@/components/ui
 import { asTier, useMe, type PhoneLookup } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
+import { useNoScreenCapture } from "@/lib/no-capture";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -32,12 +33,15 @@ import { Block, Counts, Mark, TextAction, TileGrid, Watermark } from "./parts";
  * delivery agent, the agent report — both watermarked with the code of this lookup, repeated over
  * the whole report. The number's owner (`is_self`) sees what is filed about them on every side.
  * Signed out: the sign-in gate. The number never travels in a link. Its action ("Signaler cet
- * acheteur" / "Déposer une réclamation") sits in the screen's footer (`phoneAction`).
+ * acheteur" / "Déposer une réclamation") sits in the screen's footer (`phoneAction`). While a
+ * watermarked report is on screen, the phone blocks screenshots and recordings.
  */
 export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   const t = useTranslations("verify.phone");
   const lookups = useLookupWords();
   const { me } = useMe();
+  // a watermarked private report (a buyer's, a delivery agent's): it never leaves the screen
+  useNoScreenCapture(result !== null && !!watermarkOf(result));
 
   if (!result) {
     return (
