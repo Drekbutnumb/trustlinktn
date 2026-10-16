@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fromClaim, fromPublic, toSegments, type Labels } from "../adapters";
+import { fileOf, fromClaim, fromPublic, toSegments, type Labels } from "../adapters";
 import type { ClaimDetail, PublicThread } from "../api";
 
 const labels: Labels = { kind: (c) => `kind:${c}`, type: (c) => `type:${c}` };
@@ -283,5 +283,51 @@ describe("fromClaim", () => {
     expect(view.title).toEqual([]);
     expect(view.blocks.some((b) => b.type === "entry")).toBe(false);
     expect(view.timeline).toEqual([]);
+  });
+
+  it("reads a store's claim about a buyer with the store as the reporter", () => {
+    // seller_to_buyer: the server sends no reporter_role (delivery reports only)
+    const view = fromClaim(
+      { ...CLAIM, reporter_role: null, direction: "seller_to_buyer" } as unknown as ClaimDetail,
+      { labels, proofUrls: {}, target: null },
+    );
+    expect(view.reporterSide).toBe("seller");
+    const first = view.blocks.find((b) => b.type === "entry");
+    expect(first?.type === "entry" && first.entry.side).toBe("seller");
+    expect(view.turn?.awaited).toBe("buyer");
+  });
+
+  it("keeps a late answer open after the deadline (it reopens the dispute)", () => {
+    const view = fromClaim(
+      {
+        ...CLAIM,
+        status: "unanswered",
+        outcome: "unanswered",
+        turn: { ...CLAIM.turn, state: "closed", holder: null, deadline: null, late_reply: true },
+      } as unknown as ClaimDetail,
+      { labels, proofUrls: {}, target: null },
+    );
+    expect(view.status).toBe("unanswered");
+    expect(view.ending).toBeNull();
+    expect(view.turn).toMatchObject({ canWrite: true, late: true });
+    // a closed turn nobody may write in stays closed
+    const closed = fromClaim(
+      {
+        ...CLAIM,
+        status: "unanswered",
+        turn: { ...CLAIM.turn, state: "closed", can_write: false, late_reply: false },
+      } as unknown as ClaimDetail,
+      { labels, proofUrls: {}, target: null },
+    );
+    expect(closed.turn).toBeNull();
+  });
+});
+
+describe("fileOf (a proof's file)", () => {
+  it("draws pictures, opens a PDF or a video as a file", () => {
+    expect(fileOf("image/png")).toBe("image");
+    expect(fileOf("application/pdf")).toBe("document");
+    expect(fileOf("video/mp4")).toBe("video");
+    expect(fileOf(undefined)).toBe("image");
   });
 });

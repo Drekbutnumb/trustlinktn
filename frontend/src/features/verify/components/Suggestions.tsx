@@ -79,7 +79,7 @@ export function Suggestions({
       id={id}
       role="listbox"
       aria-label={t("aria")}
-      className={styles.pal}
+      className={cn(styles.pal, "tl-popover tl-origin-top")}
       // keep the focus in the box while a line is clicked
       onMouseDown={(e) => e.preventDefault()}
       data-testid="verify-suggestions"

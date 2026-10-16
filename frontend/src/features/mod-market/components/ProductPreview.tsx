@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { PriceTag } from "@/components/brand";
 import { Chip, Mono, Skeleton } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { formatDinars } from "@/lib/money";
 import { productHref } from "@/lib/routes";

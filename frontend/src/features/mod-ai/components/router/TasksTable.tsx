@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import type { AiRouterTask } from "../../api";
 import { engineShares, RISK_CHIP } from "../../data";

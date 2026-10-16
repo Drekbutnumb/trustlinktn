@@ -5,7 +5,7 @@ import { useCallback, type ReactNode, type RefObject } from "react";
 
 import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
-import { Button, Icon, ModalLayer, ModalRoot, Mono, type ModalLayerProps } from "@/components/ui";
+import { Button, Icon, ModalLayer, ModalRoot, Mono } from "@/components/ui";
 import { LanguageSwitch, Link, usePathname } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
@@ -36,12 +36,6 @@ export interface MenuSheetProps {
    */
   extra?: ReactNode;
 }
-
-/** The drawing's `tl-up` rise (14px + fade) on the shared overlay timings (250 ms in, 120 ms out). */
-const RISE: ModalLayerProps["variants"] = {
-  hidden: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0 },
-};
 
 /**
  * Phone menu: a full-screen sheet with the same links as the desktop pill nav, the account
@@ -74,7 +68,7 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
       <ModalLayer
         id={id}
         aria-label={t("menu")}
-        variants={RISE}
+        motion="dialog"
         frameClassName="xl:hidden"
         backdropClassName="xl:hidden"
         className="flex h-full w-full flex-col overflow-y-auto bg-bg text-text"

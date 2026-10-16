@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { postHref } from "@/lib/routes";
 
 import type { StorePage } from "../api";
@@ -122,11 +122,7 @@ export function Showcase({
                 ) : null}
                 {obj(p.shared_product).available === true && obj(obj(p.shared_product).card).id ? (
                   <div className="mt-3">
-                    <ProductCard
-                      names={names}
-                      p={obj(obj(p.shared_product).card)}
-                      size="post"
-                    />
+                    <ProductCard names={names} p={obj(obj(p.shared_product).card)} size="post" />
                   </div>
                 ) : null}
               </article>

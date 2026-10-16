@@ -233,7 +233,10 @@ describe("SiteHeader (phone)", () => {
     // panel keeps its own wheel scrolling native, the page behind is locked.
     expect(sheet).toHaveAttribute("data-slot", "modal-panel");
     expect(sheet).toHaveAttribute("data-lenis-prevent");
-    expect(sheet.parentElement?.parentElement).toBe(document.body);
+    // panel < frame < the layer's root (it carries the open / close motion state) < <body>
+    const root = sheet.closest('[data-slot="modal-root"]');
+    expect(root).toHaveAttribute("data-presence", "enter");
+    expect(root?.parentElement).toBe(document.body);
     expect(document.body.style.overflow).toBe("hidden");
     expect(document.body).toHaveAttribute("data-scroll-locked");
 

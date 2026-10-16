@@ -18,7 +18,7 @@ import { Slot } from "./slot";
  *           `--faint`, 3.15:1 in dark mode; black on `--tier-none` is 6.7:1 in both themes.
  */
 export const chipVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap border border-transparent font-sans font-bold leading-[1.2]",
+  "inline-flex shrink-0 items-center gap-1 border border-transparent font-sans leading-[1.2] font-bold whitespace-nowrap",
   {
     variants: {
       variant: {
@@ -39,9 +39,7 @@ export const chipVariants = cva(
   },
 );
 
-export interface ChipProps
-  extends React.ComponentProps<"span">,
-    VariantProps<typeof chipVariants> {
+export interface ChipProps extends React.ComponentProps<"span">, VariantProps<typeof chipVariants> {
   /** Render the child element instead of a `<span>` (e.g. a button chip). */
   asChild?: boolean;
   /** Leading status dot (drawing: 6px, colour = `bg-current` unless `dotClassName`). */

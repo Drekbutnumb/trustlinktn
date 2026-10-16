@@ -5,7 +5,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import { LogoMark, PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { usePresence } from "@/components/motion";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, type Tier } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
@@ -34,7 +35,10 @@ import {
 } from "../api";
 import { NOTE_CHOICES, NEXT_STEPS, SEES, NEVER_SEES, RULES } from "../data";
 import {
+  confirmedAtOnce,
+  defaultMode,
   hoursGroups,
+  missingOf,
   slipFilled,
   stepReady,
   STEPS,
@@ -77,7 +81,8 @@ function Checkout() {
     values: new Map(),
   });
   const [open, setOpen] = useState<Step | null>(null);
-  const [mode, setMode] = useState<string | null>(null);
+  // the mode the buyer picked; the store's only mode counts as picked (see `mode` below)
+  const [pickedMode, setMode] = useState<string | null>(null);
   const [gov, setGov] = useState<string | null>(null);
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
@@ -90,6 +95,7 @@ function Checkout() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const leaveAsk = usePresence(leaving);
   const [now] = useState(() => Date.now());
   // the store's level (from its products' answer), its other products, its shop for a pick-up
   const [storeTier, setStoreTier] = useState<string | null>(null);
@@ -139,6 +145,15 @@ function Checkout() {
     () => basket?.groups.find((g) => g.store.profile_id === storeId) ?? basket?.groups[0] ?? null,
     [basket, storeId],
   );
+  const modes = (group?.modes ?? []) as {
+    code: string;
+    fee: string | null;
+    delivered: boolean;
+    delay_days: number | null;
+  }[];
+  // A store with one way to deliver: it is chosen already, so the slip and the total (fee
+  // included) match the basket from the start.
+  const mode = pickedMode ?? defaultMode(modes);
 
   // Each product's options (to choose what is still missing, knowing the stock).
   const productIds = (group?.lines ?? []).map((l) => l.product.id).join(",");
@@ -183,12 +198,6 @@ function Checkout() {
     return () => c.abort();
   }, [mode, storeSlug]);
 
-  const modes = (group?.modes ?? []) as {
-    code: string;
-    fee: string | null;
-    delivered: boolean;
-    delay_days: number | null;
-  }[];
   const chosenMode = modes.find((m) => m.code === mode) ?? null;
   const state: CheckoutState = {
     lines: (group?.lines ?? []).map((l) => ({
@@ -209,6 +218,8 @@ function Checkout() {
   const fee = mode === "pickup" ? "0" : (chosenMode?.fee ?? null);
   const total = totalOf(group?.subtotal ?? null, fee);
   const filled = slipFilled(state);
+  // what the step's button still waits for, said beside it while it is disabled
+  const missing = missingOf(step, state);
   const expected =
     chosenMode?.delay_days !== null && chosenMode?.delay_days !== undefined
       ? new Date(now + chosenMode.delay_days * 86_400_000)
@@ -541,6 +552,14 @@ function Checkout() {
               <span className="text-muted">{t("bar.toCourier")}</span>
             </span>
             <PriceTag amount={total !== null ? formatDinars(total, locale) : "—"} unit={t("dt")} />
+            {missing && !blocked ? (
+              <span
+                className="max-w-[200px] text-[12px] leading-snug text-muted max-[640px]:hidden"
+                data-testid="checkout-missing"
+              >
+                {t(`missing.${missing}`)}
+              </span>
+            ) : null}
             {step === "confirm" ? (
               <Button
                 onClick={() => void confirm()}
@@ -563,14 +582,16 @@ function Checkout() {
         </div>
       ) : null}
 
-      {leaving ? (
+      {leaveAsk.mounted ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-mask/70 p-4"
+          {...leaveAsk.props}
+          className="fixed inset-0 z-50 grid place-items-center p-4"
           role="dialog"
           aria-modal
           aria-label={t("leave.title")}
         >
-          <div className="w-[min(420px,100%)] rounded-xl border border-line-hi bg-bg p-5">
+          <WindowBackdrop className="bg-mask/70" />
+          <div className="relative w-[min(420px,100%)] rounded-xl border border-line-hi bg-bg p-5 tl-win">
             <p className="m-0 font-display text-[18px] font-bold">{t("leave.title")}</p>
             <p className="m-0 mt-1 text-[13.5px] text-muted">{t("leave.text")}</p>
             <div className="mt-4 flex gap-2">
@@ -1220,27 +1241,43 @@ function Done({
   dayWord: string;
   t: ReturnType<typeof useTranslations<"checkout">>;
 }) {
+  // The store confirms by itself what is in stock: then the order is confirmed already and the
+  // first step is done, not a 24-hour wait.
+  const confirmed = confirmedAtOnce(placed.status);
+  const current = confirmed ? 1 : 0;
   return (
-    <div data-testid="checkout-done">
+    <div data-testid="checkout-done" data-confirmed={confirmed ? "" : undefined}>
       <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-green uppercase">
         {t("done.k")}
       </p>
-      <h2 className="m-0 mt-1 font-display text-[22px]">{t("done.title", { store })}</h2>
-      <p className="m-0 mt-1 text-[13.5px] text-muted">{t("done.text")}</p>
+      <h2 className="m-0 mt-1 font-display text-[22px]">
+        {t(confirmed ? "done.titleConfirmed" : "done.title", { store })}
+      </h2>
+      <p className="m-0 mt-1 text-[13.5px] text-muted">
+        {t(confirmed ? "done.textConfirmed" : "done.text", { store })}
+      </p>
       <ol className="m-0 mt-4 flex flex-col gap-2 p-0 ps-0">
         {NEXT_STEPS.map((k, i) => (
           <li key={k} className="flex gap-2 text-[13px]">
             <span
               className={cn(
                 "grid size-6 shrink-0 place-items-center rounded-full border text-[11px]",
-                i === 0 ? "border-red text-red" : "border-line-hi",
+                i < current
+                  ? "border-text bg-text text-bg"
+                  : i === current
+                    ? "border-red text-red"
+                    : "border-line-hi",
               )}
             >
-              {i + 1}
+              {i < current ? <Icon name="check" size={12} strokeWidth={3} /> : i + 1}
             </span>
             <span>
               <strong className="block">{t(`done.next.${k}.b`, { store })}</strong>
-              <span className="text-muted">{t(`done.next.${k}.text`, { day: dayWord })}</span>
+              <span className="text-muted">
+                {i < current
+                  ? t("done.next.confirms.textDone")
+                  : t(`done.next.${k}.text`, { day: dayWord })}
+              </span>
             </span>
           </li>
         ))}

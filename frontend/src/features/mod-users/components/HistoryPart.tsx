@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button, EmptyState, Mono, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
 import { listAudit } from "../api";

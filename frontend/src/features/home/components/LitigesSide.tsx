@@ -66,16 +66,23 @@ export function SideSection({
   action,
   children,
   raised = false,
+  guide,
 }: {
   id: string;
   title: string;
   action?: ReactNode;
   children: ReactNode;
+  /** The guide lights this section up (`data-guide`, docs/contracts/guide.md). */
+  guide?: string;
   /** The column's one raised card (drawing: what is due comes first, red title, no rule). */
   raised?: boolean;
 }) {
   return (
-    <section aria-labelledby={id} className={raised ? styles.sideCard : styles.side}>
+    <section
+      aria-labelledby={id}
+      className={raised ? styles.sideCard : styles.side}
+      data-guide={guide}
+    >
       <div className={cn("flex items-center", raised ? "gap-2" : "gap-2.5")}>
         <h2 id={id} className={cn(styles.k, "m-0")}>
           {title}
@@ -181,6 +188,7 @@ function ReadingGuide({
   return (
     <SideSection
       id="side-guide"
+      guide="states"
       title={t("title")}
       action={
         on ? (

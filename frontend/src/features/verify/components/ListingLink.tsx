@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import type { StoreLookup } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";

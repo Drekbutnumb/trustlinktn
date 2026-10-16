@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Skeleton } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { toSegments } from "@/lib/masked-text";
 import { cn } from "@/lib/utils";
 

@@ -7,7 +7,10 @@
       "private": "Privé : vous et l'équipe de modération",
       "add": "Ajouter un achat",
       "tabsAria": "Achats ou envois",
-      "tabs": { "buyer": "Mes achats", "store": "Mes envois" },
+      "tabs": {
+        "buyer": "Mes achats",
+        "store": "Mes envois"
+      },
       "failed": "Impossible de charger vos preuves.",
       "retry": "Réessayer",
       "more": "Voir plus",
@@ -15,6 +18,7 @@
         "title": "Rien de gardé pour l'instant",
         "text": "Avant tout problème, gardez :",
         "storeText": "Les vidéos d'emballage de vos commandes apparaissent ici. Filmez-les depuis Ma boutique › Commandes.",
+        "storeCta": "Ouvrir les commandes à préparer",
         "items": {
           "confirmation": "la confirmation de la commande (capture de la discussion)",
           "payment": "le reçu du paiement (D17, Flouci, mandat…), s'il y en a un",
@@ -30,7 +34,9 @@
           "outside": "Achat hors plateforme"
         },
         "unnamed": "Achat",
+        "shipment": "Envoi {reference}",
         "on": "Acheté le {date}",
+        "ordered": "Commande du {date}",
         "files": "{n, plural, =0 {aucun fichier} one {# fichier} other {# fichiers}} sur {max}",
         "openOrder": "Voir la commande",
         "openStore": "Page de la boutique",
@@ -166,7 +172,8 @@
         "close": "Fermer la caméra",
         "title": "Emballage · {ref}",
         "aria": "Filmer l'emballage de la commande {ref}"
-      }
+      },
+      "levelsNote": "Chaque fichier a un niveau, de 1 à 3 : 1, rien ne le confirme encore ; 2, il montre les faits de la commande sans retouche, ou il a été filmé ici ; 3, il est vérifiable (un reçu TrustLinkTN de la boutique, un document du serveur)."
     }
   },
   "ar": {
@@ -177,7 +184,10 @@
       "private": "خاص: أنت وفريق الإشراف فقط",
       "add": "إضافة عملية شراء",
       "tabsAria": "المشتريات أو الإرساليات",
-      "tabs": { "buyer": "مشترياتي", "store": "إرسالياتي" },
+      "tabs": {
+        "buyer": "مشترياتي",
+        "store": "إرسالياتي"
+      },
       "failed": "تعذّر تحميل إثباتاتك.",
       "retry": "إعادة المحاولة",
       "more": "عرض المزيد",
@@ -185,6 +195,7 @@
         "title": "لا شيء محفوظ بعد",
         "text": "قبل أي مشكلة، احتفظ بـ:",
         "storeText": "تظهر هنا فيديوهات تغليف طلباتك. صوّرها من متجري › الطلبات.",
+        "storeCta": "فتح الطلبات للتجهيز",
         "items": {
           "confirmation": "تأكيد الطلب (لقطة شاشة من المحادثة)",
           "payment": "وصل الدفع (D17، Flouci، حوالة…) إن وُجد",
@@ -200,7 +211,9 @@
           "outside": "شراء خارج المنصة"
         },
         "unnamed": "عملية شراء",
+        "shipment": "شحنة {reference}",
         "on": "تاريخ الشراء {date}",
+        "ordered": "طلب بتاريخ {date}",
         "files": "{n, plural, =0 {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}} من {max}",
         "openOrder": "عرض الطلب",
         "openStore": "صفحة المتجر",
@@ -336,7 +349,8 @@
         "close": "إغلاق الكاميرا",
         "title": "التغليف · {ref}",
         "aria": "تصوير تغليف الطلب {ref}"
-      }
+      },
+      "levelsNote": "لكل ملف مستوى من 1 إلى 3: 1، لا شيء يؤكّده بعد؛ 2، يُظهر وقائع الطلب دون تعديل، أو صُوّر هنا؛ 3، يمكن التحقق منه (إيصال TrustLinkTN من المتجر، وثيقة من الخادم)."
     }
   },
   "en": {
@@ -347,7 +361,10 @@
       "private": "Private: you and the moderation team",
       "add": "Add a purchase",
       "tabsAria": "Purchases or shipments",
-      "tabs": { "buyer": "My purchases", "store": "My shipments" },
+      "tabs": {
+        "buyer": "My purchases",
+        "store": "My shipments"
+      },
       "failed": "Your proofs could not be loaded.",
       "retry": "Try again",
       "more": "See more",
@@ -355,6 +372,7 @@
         "title": "Nothing kept yet",
         "text": "Before anything goes wrong, keep:",
         "storeText": "The packing videos of your orders show here. Film them from My store › Orders.",
+        "storeCta": "Open the orders to prepare",
         "items": {
           "confirmation": "the order confirmation (a screenshot of the chat)",
           "payment": "the payment receipt (D17, Flouci, money order…), if there is one",
@@ -370,7 +388,9 @@
           "outside": "Purchase outside the platform"
         },
         "unnamed": "Purchase",
+        "shipment": "Shipment {reference}",
         "on": "Bought on {date}",
+        "ordered": "Ordered on {date}",
         "files": "{n, plural, =0 {no files} one {# file} other {# files}} of {max}",
         "openOrder": "See the order",
         "openStore": "Store page",
@@ -506,7 +526,8 @@
         "close": "Close the camera",
         "title": "Packing · {ref}",
         "aria": "Film the packing of order {ref}"
-      }
+      },
+      "levelsNote": "Each file has a level, from 1 to 3: 1, nothing confirms it yet; 2, it shows the order's facts without edits, or it was filmed here; 3, it can be checked (a TrustLinkTN receipt from the store, a document made by the server)."
     }
   }
 }

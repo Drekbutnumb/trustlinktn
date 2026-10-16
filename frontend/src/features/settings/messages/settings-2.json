@@ -162,7 +162,8 @@
         "store": {
           "show_phone_without_click": {
             "k": "Afficher le numéro professionnel sans clic",
-            "sub": "Sinon, il s'affiche quand on clique sur « Afficher le numéro »."
+            "sub": "Sinon, il s'affiche quand on clique sur « Afficher le numéro ».",
+            "noNumber": "Ajoutez d'abord un numéro professionnel (Paramètres › Boutique) : sans numéro, il n'y a rien à afficher."
           },
           "public_questions": {
             "k": "Questions publiques sur mes produits",
@@ -365,7 +366,8 @@
         "store": {
           "show_phone_without_click": {
             "k": "إظهار الرقم المهني دون نقرة",
-            "sub": "وإلا يظهر عند النقر على «إظهار الرقم»."
+            "sub": "وإلا يظهر عند النقر على «إظهار الرقم».",
+            "noNumber": "أضف أولًا رقمًا مهنيًا (الإعدادات › المتجر): دون رقم، لا شيء يُعرض."
           },
           "public_questions": {
             "k": "أسئلة علنية على منتجاتي",
@@ -568,7 +570,8 @@
         "store": {
           "show_phone_without_click": {
             "k": "Show the business number without a click",
-            "sub": "Otherwise it shows when someone clicks \"Show the number\"."
+            "sub": "Otherwise it shows when someone clicks \"Show the number\".",
+            "noNumber": "Add a business number first (Settings › Store): without a number there is nothing to show."
           },
           "public_questions": {
             "k": "Public questions on my products",

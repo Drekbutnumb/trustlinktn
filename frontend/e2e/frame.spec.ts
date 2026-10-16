@@ -77,6 +77,8 @@ test("a buyer: the eight places, the claim button, the account menu and signing 
   await account.click();
   const accountMenu = page.getByRole("menu", { name: "Votre compte" });
   await expect(accountMenu.getByRole("menuitem")).toHaveText([
+    // the guide "Premiers pas" (features/guide) opens from the account menu
+    "Guide de démarrage",
     "Paramètres",
     "Contacter un modérateur",
     "Se déconnecter",

@@ -2,7 +2,6 @@
 
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
-import type { Variants } from "motion/react";
 import * as React from "react";
 
 import { cn, focusRing } from "@/lib/utils";
@@ -69,14 +68,9 @@ export const dialogVariants = cva(
   },
 );
 
-const dialogMotion: Variants = {
-  hidden: { opacity: 0, scale: 0.96, y: 8 },
-  visible: { opacity: 1, scale: 1, y: 0 },
-};
-
 export interface DialogContentProps
   extends
-    Omit<ModalLayerProps, "variants" | "frameClassName">,
+    Omit<ModalLayerProps, "motion" | "frameClassName">,
     VariantProps<typeof dialogVariants> {
   /** Accessible name of the X button (e.g. `t("common.actions.close")`). Required unless `hideClose`. */
   closeLabel?: string;
@@ -94,7 +88,7 @@ export function DialogContent({
 }: DialogContentProps) {
   return (
     <ModalLayer
-      variants={dialogMotion}
+      motion="dialog"
       frameClassName="items-center justify-center p-4"
       className={cn(dialogVariants({ size }), className)}
       {...props}

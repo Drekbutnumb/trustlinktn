@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState, type DragEvent } from "react";
 
 import {
@@ -14,7 +14,7 @@ import {
   Icon,
 } from "@/components/ui";
 import { FromLocker, type PickableFile } from "@/features/proofs";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError, api, unwrap, useReference, type components } from "@/lib/api";
 import { checkEvidenceFile, uploadEvidence, type Evidence } from "@/lib/api/uploads";
 import { useLookupWords } from "@/lib/lookups";

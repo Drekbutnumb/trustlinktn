@@ -27,6 +27,7 @@ motion off under `prefers-reduced-motion`, both themes readable.
 | `Input`                                                         | `input.tsx`            | default 44px / scanner 60px mono; `leading` / `trailing` slots; `invalid`                                                                                        |
 | `Kbd`                                                           | `kbd.tsx`              | key hint                                                                                                                                                         |
 | `Mono`                                                          | `mono.tsx`             | handles, numbers, permalinks, ids, dates: JetBrains Mono in a `dir="ltr"` isolate that keeps its parent's alignment (never scrambled or left-aligned on /ar)     |
+| `Ltr`                                                           | `ltr.tsx`              | a left-to-right isolate (`<bdi dir="ltr">`) in the surrounding font: numbers, @nicknames, #hashtags, prices, references, Latin names inside Arabic text          |
 | `Avatar`                                                        | `avatar.tsx`           | square box with initials or an icon; tone dark (gradient) · plain (panel2); sm 30 / md 36 / lg 42 (the drawing's store avatar)                                   |
 | `SegmentedSwitch`                                               | `segmented-switch.tsx` | radiogroup pill with the sliding highlight                                                                                                                       |
 | `Tabs` `TabList` `Tab` `TabPanel`                               | `tabs.tsx`             | underline tabs (Faits / Réponses / Historique)                                                                                                                   |
@@ -60,7 +61,10 @@ Headless pieces used by `Dialog` and `Sheet` (and any later popover):
 - `ModalLayer`: `Portal` to `<body>` + fading backdrop (`bg-bg/70`, 6px blur) + a frame + the
   animated panel (`role="dialog"` or `alertdialog`, `aria-modal`, `aria-labelledby` →
   the title id, `aria-describedby` → the description id, `tabIndex={-1}`,
-  `data-lenis-prevent`). Enter 250 ms `--ease-out`, exit 120 ms; instant under reduced motion.
+  `data-lenis-prevent`). `motion` = `dialog` (default) | `drawer-start` | `drawer-end` | `sheet` |
+  `popover`: the window classes of `globals.css` "Windows" (opens from `@starting-style`, closes
+  through `usePresence` of `@/components/motion`: stays mounted, inert, while its exit plays);
+  instant under reduced motion. `WindowBackdrop`: the same fading backdrop for a feature's own window.
 - `useFocusTrap(ref, active, layerId)`: focus moves in (`[data-autofocus]`, else the first
   tabbable, else the panel), Tab / Shift+Tab cycle, focus leaving the panel is pulled back,
   focus returns to the trigger on close. `useEscape` (top-most layer only), `useScrollLock`

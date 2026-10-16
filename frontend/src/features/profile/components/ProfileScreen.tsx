@@ -1,12 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, toast, useDismiss } from "@/components/ui";
 import { AppPage, useTicketWindow } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { profileHref, settingsHref, storeHref } from "@/lib/routes";
@@ -239,7 +240,7 @@ function Profile({
       </button>
     </span>
   ) : (
-    <span className="font-mono text-[12.5px] text-muted">
+    <span className="font-mono text-[12.5px] text-muted" dir="ltr">
       trustlinktn.tn/<strong className="text-text">{nick}</strong>
     </span>
   );
@@ -262,7 +263,11 @@ function Profile({
       <div
         className={cn(styles.page, "flex flex-col gap-5")}
         style={
-          { "--st": `var(--tint-${tint}-deep)`, "--st-hi": `var(--tint-${tint})` } as CSSProperties
+          {
+            "--st": `var(--tint-${tint}-deep)`,
+            "--st-hi": `var(--tint-${tint})`,
+            "--st-ink": `var(--tint-${tint}-ink)`,
+          } as CSSProperties
         }
         data-testid="profile"
       >
@@ -282,7 +287,7 @@ function Profile({
             </div>
             <div className="min-w-0 pt-[54px] max-[820px]:pt-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="m-0 font-display text-[32px] font-bold tracking-[-0.02em]">
+                <h1 className="m-0 font-display text-[32px] font-bold tracking-[-0.02em]" dir="ltr">
                   {nick}
                 </h1>
                 <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-bold">
@@ -337,7 +342,7 @@ function Profile({
               ) : (
                 <>
                   {(source as { bio?: string | null }).bio ? (
-                    <p className="m-0 max-w-[560px] text-[14.5px] leading-relaxed">
+                    <p className="m-0 max-w-[560px] text-[14.5px] leading-relaxed" dir="auto">
                       {(source as { bio?: string | null }).bio}
                     </p>
                   ) : isMe ? (
@@ -687,6 +692,7 @@ function MemberMenu({ nickname }: { nickname: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, ref);
+  const menu = usePresence(open);
   const nick = `@${nickname}`;
 
   const hide = async () => {
@@ -722,8 +728,11 @@ function MemberMenu({ nickname }: { nickname: string }) {
       >
         <Icon name="more" size={16} strokeWidth={2.6} />
       </button>
-      {open ? (
-        <div className="absolute end-0 top-[46px] z-40 w-[260px] rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg">
+      {menu.mounted ? (
+        <div
+          {...menu.props}
+          className="absolute end-0 top-[46px] z-40 w-[260px] tl-popover tl-origin-top-end rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg"
+        >
           <button
             type="button"
             onClick={() => {

@@ -278,17 +278,6 @@ a.row:hover {
   position: relative;
 }
 
-@keyframes drop {
-  0% {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 .pal {
   position: absolute;
   inset-inline: 8px;
@@ -300,7 +289,7 @@ a.row:hover {
   background: var(--pop);
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(16px) saturate(1.15);
-  animation: drop var(--dur) var(--ease-out) both;
+  /* opens and closes as every popover: tl-popover (globals.css "Windows") */
 }
 
 .palHead {
@@ -470,7 +459,7 @@ a.row:hover {
   background: var(--pop);
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(16px) saturate(1.15);
-  animation: drop var(--dur) var(--ease-out) both;
+  /* opens and closes as every popover: tl-popover (globals.css "Windows") */
 }
 
 .shareCard {

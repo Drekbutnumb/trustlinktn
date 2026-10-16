@@ -181,11 +181,14 @@
       "done": {
         "k": "C'est fait",
         "title": "Commande passée. À {store} de jouer.",
+        "titleConfirmed": "Commande confirmée par {store}.",
         "text": "Vous n'avez rien payé. La boutique a 24 heures pour confirmer ; d'ici là, vous pouvez annuler sans rien expliquer.",
+        "textConfirmed": "Vous n'avez rien payé. {store} confirme toute seule ce qui est en stock : c'est fait, pas d'attente.",
         "next": {
           "confirms": {
             "b": "{store} confirme",
-            "text": "sous 24 heures. Vous recevez un message."
+            "text": "sous 24 heures. Vous recevez un message.",
+            "textDone": "c'est fait, tout de suite."
           },
           "prepares": {
             "b": "Elle prépare le colis",
@@ -202,6 +205,18 @@
         },
         "phone": "Gardez votre téléphone près de vous {day}. Un empêchement ? Écrivez à {store} dans la commande : c'est sans conséquence.",
         "follow": "Suivre la commande"
+      },
+      "missing": {
+        "options": "Choisissez la taille ou la couleur.",
+        "stock": "Un produit n'est plus en stock.",
+        "mode": "Choisissez comment recevoir le colis.",
+        "governorate": "Choisissez votre gouvernorat.",
+        "notDelivered": "La boutique ne livre pas ce gouvernorat.",
+        "city": "Écrivez votre ville.",
+        "address": "Écrivez votre adresse.",
+        "recipient": "Écrivez le nom sur le colis.",
+        "consent": "Cochez : vous donnez votre numéro et votre adresse pour cette commande.",
+        "commitment": "Cochez : vous serez joignable le jour de la livraison."
       }
     }
   },
@@ -387,11 +402,14 @@
       "done": {
         "k": "تمّ",
         "title": "أُرسلت الطلبية. الدور على {store}.",
+        "titleConfirmed": "أكّد {store} الطلبية.",
         "text": "لم تدفع شيئًا. للمتجر 24 ساعة للتأكيد؛ حتى ذلك الحين يمكنك الإلغاء دون تفسير.",
+        "textConfirmed": "لم تدفع شيئًا. {store} يؤكّد تلقائيًا ما هو متوفر: تمّ ذلك، دون انتظار.",
         "next": {
           "confirms": {
             "b": "{store} يؤكد",
-            "text": "خلال 24 ساعة. تصلك رسالة."
+            "text": "خلال 24 ساعة. تصلك رسالة.",
+            "textDone": "تمّ ذلك فورًا."
           },
           "prepares": {
             "b": "يجهّز الطرد",
@@ -408,6 +426,18 @@
         },
         "phone": "أبقِ هاتفك قربك {day}. عائق؟ اكتب لـ {store} في الطلبية: دون عواقب.",
         "follow": "متابعة الطلبية"
+      },
+      "missing": {
+        "options": "اختر المقاس أو اللون.",
+        "stock": "منتج لم يعد متوفرًا.",
+        "mode": "اختر طريقة استلام الطرد.",
+        "governorate": "اختر ولايتك.",
+        "notDelivered": "المتجر لا يوصّل إلى هذه الولاية.",
+        "city": "اكتب مدينتك.",
+        "address": "اكتب عنوانك.",
+        "recipient": "اكتب الاسم على الطرد.",
+        "consent": "ضع علامة: تعطي رقمك وعنوانك لهذا الطلب.",
+        "commitment": "ضع علامة: ستكون متاحًا يوم التوصيل."
       }
     }
   },
@@ -593,11 +623,14 @@
       "done": {
         "k": "Done",
         "title": "Order placed. Over to {store}.",
+        "titleConfirmed": "Order confirmed by {store}.",
         "text": "You paid nothing. The store has 24 hours to confirm; until then you can cancel without explaining.",
+        "textConfirmed": "You paid nothing. {store} confirms by itself what is in stock: it is done, no wait.",
         "next": {
           "confirms": {
             "b": "{store} confirms",
-            "text": "within 24 hours. You get a message."
+            "text": "within 24 hours. You get a message.",
+            "textDone": "done, at once."
           },
           "prepares": {
             "b": "It prepares the parcel",
@@ -614,6 +647,18 @@
         },
         "phone": "Keep your phone close {day}. Something comes up? Write to {store} in the order: no consequence.",
         "follow": "Follow the order"
+      },
+      "missing": {
+        "options": "Choose the size or colour.",
+        "stock": "A product is out of stock.",
+        "mode": "Choose how to get the parcel.",
+        "governorate": "Choose your governorate.",
+        "notDelivered": "The store does not deliver to this governorate.",
+        "city": "Write your city.",
+        "address": "Write your address.",
+        "recipient": "Write the name on the parcel.",
+        "consent": "Tick: you give your number and address for this order.",
+        "commitment": "Tick: you will be reachable on delivery day."
       }
     }
   }

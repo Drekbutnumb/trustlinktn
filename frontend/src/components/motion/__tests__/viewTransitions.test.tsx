@@ -17,11 +17,17 @@ import * as motion from "../index";
 import { PageTransition, SharedElement } from "../PageTransition";
 import {
   FOOTER_TRANSITION_NAME,
+  GLIDE_CLASS,
+  GUIDE_TRANSITION_NAME,
   HEADER_TRANSITION_NAME,
   MORPH_CLASS,
   morphClass,
   PAGE_TRANSITION_CLASS,
   SHARED_ELEMENTS,
+  STILL_CLASS,
+  STILL_PARTS,
+  stillPart,
+  TAB_INK_NAME,
 } from "../viewTransitions";
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -53,6 +59,11 @@ describe("view transition names", () => {
       MORPH_CLASS,
       HEADER_TRANSITION_NAME,
       FOOTER_TRANSITION_NAME,
+      GUIDE_TRANSITION_NAME,
+      STILL_CLASS,
+      GLIDE_CLASS,
+      TAB_INK_NAME,
+      ...Object.values(STILL_PARTS),
       ...Object.values(SHARED_ELEMENTS),
     ];
     for (const name of names) expect(name).toMatch(/^tl-[a-z][a-z-]*$/);
@@ -68,6 +79,7 @@ describe("view transition names", () => {
     expect(motion.PAGE_TRANSITION_CLASS).toBe(PAGE_TRANSITION_CLASS);
     expect(motion.HEADER_TRANSITION_NAME).toBe(HEADER_TRANSITION_NAME);
     expect(motion.FOOTER_TRANSITION_NAME).toBe(FOOTER_TRANSITION_NAME);
+    expect(motion.GUIDE_TRANSITION_NAME).toBe(GUIDE_TRANSITION_NAME);
     expect(motion.SHARED_ELEMENTS).toBe(SHARED_ELEMENTS);
     expect(motion.morphClass).toBe(morphClass);
   });
@@ -93,6 +105,37 @@ describe("globals.css 'Page transitions'", () => {
     expect(ruleBody(`::view-transition-new(${HEADER_TRANSITION_NAME})`)).toMatch(
       /animation:\s*none/,
     );
+  });
+
+  it("keeps the guide's layer live and above the pages", () => {
+    const group = ruleBody(`::view-transition-group(${GUIDE_TRANSITION_NAME})`);
+    expect(group).toMatch(/animation:\s*none/);
+    expect(group).toMatch(/z-index:\s*102/);
+    expect(ruleBody(`::view-transition-old(${GUIDE_TRANSITION_NAME})`)).toMatch(/display:\s*none/);
+    expect(ruleBody(`::view-transition-new(${GUIDE_TRANSITION_NAME})`)).toMatch(
+      /animation:\s*none/,
+    );
+  });
+
+  it("keeps the frame still: the left menu, the title row, the tab rows, the bottom bar", () => {
+    expect(ruleBody(`::view-transition-group(.${STILL_CLASS})`)).toMatch(/animation:\s*none/);
+    expect(ruleBody(`::view-transition-group(.${STILL_CLASS})`)).toMatch(/z-index:\s*100/);
+    expect(ruleBody(`::view-transition-old(.${STILL_CLASS})`)).toMatch(/display:\s*none/);
+    expect(ruleBody(`::view-transition-new(.${STILL_CLASS})`)).toMatch(/animation:\s*none/);
+    // a part with no partner on the other page moves with its page
+    expect(ruleBody(`::view-transition-old(.${STILL_CLASS}):only-child`)).toMatch(/tl-page-out/);
+    expect(ruleBody(`::view-transition-new(.${STILL_CLASS}):only-child`)).toMatch(/tl-page-in/);
+    expect(stillPart(STILL_PARTS.rail)).toEqual({
+      viewTransitionName: "tl-rail",
+      viewTransitionClass: STILL_CLASS,
+    });
+  });
+
+  it("glides the active tab's underline above the still tab row", () => {
+    const group = ruleBody(`::view-transition-group(.${GLIDE_CLASS})`);
+    expect(group).toMatch(/z-index:\s*101/);
+    expect(group).toMatch(/animation-duration:\s*var\(--dur-ink\)/);
+    expect(group).toMatch(/animation-timing-function:\s*var\(--ease-emph\)/);
   });
 
   it("brings the footer in with the new page", () => {

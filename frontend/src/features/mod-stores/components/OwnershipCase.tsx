@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { CornerBrackets } from "@/components/brand";
 import { Button, Chip, Icon, KeyValue, KeyValueList, Kbd, Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import { takeSnapshot, type OwnershipItem } from "../api";
 import {

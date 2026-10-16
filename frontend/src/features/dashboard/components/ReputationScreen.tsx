@@ -1,12 +1,13 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button, Icon, type IconName } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import type { Tier } from "@/lib/api";
+import { formatNumber } from "@/lib/money";
 import { disputeHref, storeHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ import {
   reputationReviewsMore,
 } from "../api";
 import { REVIEW_FILTERS, REVIEW_SORTS } from "../data";
+import { disputeStanding as standingOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 import { TrustCardBlock } from "./TrustCardBlock";
@@ -48,7 +50,7 @@ function ReputationTab() {
   }, [round]);
   return (
     <DashboardFrame tab="reputation" sub={sub} onSub={setSub}>
-      <div data-testid="reputation-tab">
+      <div data-testid="reputation-tab" data-guide="reputation">
         {sub === "public" ? (
           <PublicView rep={rep} />
         ) : sub === "disputes" ? (
@@ -65,6 +67,7 @@ function ReputationTab() {
 
 function PublicView({ rep }: { rep: Reputation | null }) {
   const t = useTranslations("dashboard.reputation");
+  const locale = useLocale();
   const tiers = useTranslations("tiers");
   const format = useFormatter();
   const [slug, setSlug] = useState<string | null>(null);
@@ -100,13 +103,19 @@ function PublicView({ rep }: { rep: Reputation | null }) {
     {
       icon: "truck",
       k: t("facts.delivery"),
-      v: f.delivery_days_median != null ? t("facts.days", { n: f.delivery_days_median }) : "—",
+      v:
+        f.delivery_days_median != null
+          ? t("facts.days", { n: formatNumber(f.delivery_days_median, locale) })
+          : "—",
     },
     {
       icon: "star",
       k: t("facts.ratings"),
       v: f.ratings?.count
-        ? t("facts.ratingsV", { avg: f.ratings.average ?? 0, n: f.ratings.count })
+        ? t("facts.ratingsV", {
+            avg: formatNumber(f.ratings.average ?? 0, locale),
+            n: f.ratings.count,
+          })
         : "—",
     },
     {
@@ -301,13 +310,20 @@ function Disputes({ rep }: { rep: Reputation | null }) {
               {textOf(d.title)}
             </Link>
             <span
-              className={
-                d.answered ? "text-[12px] text-green" : "text-[12px] font-bold text-warn-text"
-              }
+              className={cn(
+                "text-[12px]",
+                standingOf(d) === "toAnswer"
+                  ? "font-bold text-warn-text"
+                  : standingOf(d) === "open"
+                    ? "text-muted"
+                    : "text-green",
+              )}
+              data-testid="reputation-dispute-standing"
+              data-standing={standingOf(d)}
             >
-              {d.answered ? t("answered") : t("toAnswer")}
+              {t(`standing.${standingOf(d)}`)}
             </span>
-            {d.deadline && !d.answered ? (
+            {d.deadline && d.to_answer ? (
               <span className="font-mono text-[11.5px] text-muted">
                 {format.dateTime(new Date(d.deadline), {
                   day: "2-digit",

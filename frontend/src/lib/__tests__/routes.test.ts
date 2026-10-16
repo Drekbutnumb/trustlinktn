@@ -9,6 +9,7 @@ import {
   ROUTES,
   scanReportHref,
   SETTINGS_SECTIONS,
+  storeOrderHref,
 } from "@/lib/routes";
 import { APP_PAGES_DIR, appPagePaths } from "@/test/app-pages";
 
@@ -104,5 +105,11 @@ describe("BUILT_ROUTES", () => {
     expect(isBuiltRoute("/dashboard/products/x")).toBe(false);
     expect(isBuiltRoute("/settings/")).toBe(false);
     expect(isBuiltRoute("/orders/today")).toBe(false);
+  });
+});
+
+describe("storeOrderHref", () => {
+  it("opens an order of my store in the store's view at once", () => {
+    expect(storeOrderHref("01a1-x")).toBe(`${ROUTES.orders}/01a1-x?as=store`);
   });
 });

@@ -10,6 +10,7 @@ export function Step({
   summary,
   warn,
   id,
+  guide,
   children,
 }: {
   n: number;
@@ -19,11 +20,14 @@ export function Step({
   /** The summary says something is still to do (masking left...). */
   warn?: boolean;
   id?: string;
+  /** The guide lights this part up (`data-guide`, docs/contracts/guide.md). */
+  guide?: string;
   children: React.ReactNode;
 }) {
   return (
     <section
       id={id}
+      data-guide={guide}
       aria-labelledby={`step-${n}`}
       className="rounded-xl border border-line bg-panel px-4 py-3.5"
       style={done ? undefined : { boxShadow: "inset 3px 0 0 var(--red)" }}

@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import * as React from "react";
 
-import { EASE_OUT } from "@/components/motion/easing";
+import { DUR_WIN, DUR_WIN_OUT, EASE_EMPH, EASE_EXIT } from "@/components/motion/easing";
 import { usePrefersReducedMotion } from "@/components/motion/usePrefersReducedMotion";
 import { cn, focusRing } from "@/lib/utils";
 
@@ -24,7 +24,9 @@ import { Spinner } from "./spinner";
  *
  * Look: glass panel (`--panel`, `--line-hi` border, 12px radius, `--shadow-md`),
  * variant icon (green tick, red-text alert, warn triangle, muted info), 13.5px text.
- * Motion: 14px rise like the drawing's `tl-up`; nothing moves under reduced motion.
+ * Motion: the windows' timing (`--dur-win` / `--ease-emph` in, `--dur-win-out` / `--ease-exit`
+ * out): a toast slides in from its edge and fades, slides back out; the others glide to their new
+ * place. Nothing moves under reduced motion.
  */
 export type ToastVariant = "neutral" | "success" | "error" | "warn" | "info" | "loading";
 
@@ -330,7 +332,10 @@ const positionClasses: Record<ToastPosition, string> = {
   "top-center": "top-4 left-1/2 -translate-x-1/2 items-center",
 };
 
-const RISE: Transition = { duration: 0.25, ease: EASE_OUT };
+const RISE: Transition = { duration: DUR_WIN, ease: EASE_EMPH };
+const FALL: Transition = { duration: DUR_WIN_OUT, ease: EASE_EXIT };
+/** How far a toast slides from its edge (px). */
+const SLIDE = 12;
 const INSTANT: Transition = { duration: 0 };
 
 export interface ToasterProps extends Omit<React.ComponentProps<"section">, "children"> {
@@ -383,9 +388,9 @@ export function Toaster({
             <motion.li
               key={item.id}
               layout={!reduced}
-              initial={{ opacity: 0, y: top ? -14 : 14 }}
+              initial={{ opacity: 0, y: top ? -SLIDE : SLIDE }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, transition: reduced ? INSTANT : { duration: 0.12 } }}
+              exit={{ opacity: 0, y: top ? -SLIDE / 2 : SLIDE / 2, transition: reduced ? INSTANT : FALL }}
               transition={reduced ? INSTANT : RISE}
               role={item.variant === "error" ? "alert" : "status"}
               data-slot="toast"

@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, useDismiss } from "@/components/ui";
 import { api, unwrap } from "@/lib/api";
 import { scanReportHref } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import styles from "../verify.module.css";
 
@@ -45,6 +47,7 @@ export function ShareCard({
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, root);
+  const card = usePresence(open);
 
   // The short code, once per report, the first time the card opens.
   useEffect(() => {
@@ -80,8 +83,14 @@ export function ShareCard({
         <Icon name="share" size={14} strokeWidth={2.2} />
         {report("share")}
       </button>
-      {open ? (
-        <div role="dialog" aria-label={t("aria")} className={styles.share} data-testid="share-card">
+      {card.mounted ? (
+        <div
+          {...card.props}
+          role="dialog"
+          aria-label={t("aria")}
+          className={cn(styles.share, "tl-popover tl-origin-top-end")}
+          data-testid="share-card"
+        >
           <div className={styles.shareCard}>
             <span aria-hidden="true" className={styles.shareMark}>
               {initials}

@@ -34,7 +34,8 @@
  *                             mono (JetBrains Mono), arabic (IBM Plex Sans
  *                             Arabic). In [dir="rtl"] the Arabic face comes
  *                             first in sans and display automatically.
- *  Easing (ease-*)            out = cubic-bezier(.2,.8,.2,1), pop (overshoot)
+ *  Easing (ease-*)            out = cubic-bezier(.2,.8,.2,1), pop (overshoot),
+ *                             emph (windows opening), exit (windows closing)
  *  Duration                   duration-fast 120ms, duration-normal 250ms,
  *                             duration-slow 500ms
  *  Variants                   dark:  light:   (data-theme on <html>)
@@ -47,6 +48,9 @@
  *               tl-radar tl-led tl-brk-pulse tl-brk-ok
  *    surfaces:  tl-glass tl-card tl-spot tl-gb tl-arrow tl-cta tl-help
  *               tl-su tl-nav tl-demo tl-chip tl-stamp tl-blur
+ *    windows:   tl-backdrop tl-win tl-drawer-start tl-drawer-end tl-sheet
+ *               tl-popover tl-fade (+ tl-origin-*), tl-ink, tl-loaded
+ *               (section "Windows" below)
  *
  * Anything else still works through Tailwind's variable shorthand, for
  * example bg-(--panel), duration-(--dur-slow), rounded-(--r-pill).
@@ -197,6 +201,8 @@
 
   --ease-out: var(--ease-out);
   --ease-pop: var(--ease-pop);
+  --ease-emph: var(--ease-emph);
+  --ease-exit: var(--ease-exit);
 }
 
 @utility duration-fast {
@@ -321,6 +327,23 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 0;
+    box-shadow: var(--shadow-focus);
+  }
+
+  /* A bare field (no border of its own, `border-0 outline-none`) inside its own box (a search
+     bar, a composer): the box it sits in draws the ring, following the box's rounded corners,
+     never a square glow clipped inside it. A field with its own border keeps its own ring. */
+  input.border-0.outline-none:focus-visible,
+  textarea.border-0.outline-none:focus-visible {
+    box-shadow: none;
+  }
+
+  :is(label, div, form):has(
+      > input.border-0.outline-none:focus-visible,
+      > textarea.border-0.outline-none:focus-visible
+    ) {
     outline: 2px solid var(--red);
     outline-offset: 0;
     box-shadow: var(--shadow-focus);
@@ -895,6 +918,161 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Windows: everything that opens (components/motion/usePresence.ts)   */
+/* ------------------------------------------------------------------ */
+/*
+ * One motion for every layer that opens: the primitives of components/ui (Dialog, Sheet,
+ * ModalLayer) and the features' own windows carry one of these classes.
+ *   tl-backdrop      the dimmed page behind a window: fades;
+ *   tl-win           a dialog, a full window: grows from --win-scale rising --win-rise, fading;
+ *   tl-drawer-start  a side panel at the start edge (left; right in Arabic): slides in from it;
+ *   tl-drawer-end    a side panel at the end edge (right; left in Arabic);
+ *   tl-sheet         a bottom sheet: slides up from the bottom edge;
+ *   tl-popover       a popover, a menu: grows from --pop-scale out of its trigger's side
+ *                    (tl-origin-top-end / -top-start / -bottom-end / -bottom-start / -top /
+ *                    -bottom; start and end flip in Arabic);
+ *   tl-fade          a tooltip, a hint: fades, nothing moves.
+ * Opening: CSS transitions from the @starting-style below (no JavaScript, transform and opacity
+ * only). Closing: the element or an ancestor gets data-presence="exit" from `usePresence` /
+ * `<Presence>` (components/motion), which keeps it mounted until that transition ends; it takes
+ * no clicks meanwhile. Interruptible: a window closed while it opens turns back from where it
+ * is. A floating side panel away from its edge sets --tl-gap (its distance to that edge).
+ * The kind utilities only set variables, so a breakpoint can switch the kind (`tl-drawer-end
+ * max-[639px]:tl-sheet`); the mechanics apply to every element carrying a base kind class.
+ * Reduced motion: the rule "Motion off" above stops every transition, so a window shows and
+ * goes at once (and `usePresence` unmounts it at once).
+ */
+:root,
+[dir="ltr"] {
+  --tl-x-start: left;
+  --tl-x-end: right;
+  --tl-end-sign: 1;
+}
+
+[dir="rtl"] {
+  --tl-x-start: right;
+  --tl-x-end: left;
+  --tl-end-sign: -1;
+}
+
+@utility tl-backdrop {
+  --tl-from: none;
+  --tl-from-o: 0;
+  --tl-in: var(--dur-win);
+  --tl-out: var(--dur-win-out);
+  --tl-ease: var(--ease-out);
+}
+@utility tl-win {
+  --tl-from: translateY(var(--win-rise)) scale(var(--win-scale));
+  --tl-from-o: 0;
+  --tl-in: var(--dur-win);
+  --tl-out: var(--dur-win-out);
+  --tl-ease: var(--ease-emph);
+}
+@utility tl-drawer-start {
+  --tl-from: translateX(calc((100% + var(--tl-gap, 0px)) * var(--tl-end-sign) * -1));
+  --tl-from-o: 1;
+  --tl-in: var(--dur-drawer);
+  --tl-out: var(--dur-drawer-out);
+  --tl-ease: var(--ease-emph);
+}
+@utility tl-drawer-end {
+  --tl-from: translateX(calc((100% + var(--tl-gap, 0px)) * var(--tl-end-sign)));
+  --tl-from-o: 1;
+  --tl-in: var(--dur-drawer);
+  --tl-out: var(--dur-drawer-out);
+  --tl-ease: var(--ease-emph);
+}
+@utility tl-sheet {
+  --tl-from: translateY(calc(100% + var(--tl-gap, 0px)));
+  --tl-from-o: 1;
+  --tl-in: var(--dur-drawer);
+  --tl-out: var(--dur-drawer-out);
+  --tl-ease: var(--ease-emph);
+}
+@utility tl-popover {
+  --tl-from: scale(var(--pop-scale));
+  --tl-from-o: 0;
+  --tl-in: var(--dur-pop);
+  --tl-out: var(--dur-pop-out);
+  --tl-ease: var(--ease-emph);
+  transform-origin: var(--tl-origin, top);
+}
+@utility tl-fade {
+  --tl-from: none;
+  --tl-from-o: 0;
+  --tl-in: var(--dur-pop);
+  --tl-out: var(--dur-pop-out);
+  --tl-ease: var(--ease-out);
+}
+@utility tl-origin-top {
+  --tl-origin: top;
+}
+@utility tl-origin-bottom {
+  --tl-origin: bottom;
+}
+@utility tl-origin-top-start {
+  --tl-origin: top var(--tl-x-start);
+}
+@utility tl-origin-top-end {
+  --tl-origin: top var(--tl-x-end);
+}
+@utility tl-origin-bottom-start {
+  --tl-origin: bottom var(--tl-x-start);
+}
+@utility tl-origin-bottom-end {
+  --tl-origin: bottom var(--tl-x-end);
+}
+
+:is(.tl-backdrop, .tl-win, .tl-drawer-start, .tl-drawer-end, .tl-sheet, .tl-popover, .tl-fade) {
+  transition-property: opacity, transform;
+  transition-duration: var(--tl-in);
+  transition-timing-function: var(--tl-ease);
+}
+
+@starting-style {
+  :is(.tl-backdrop, .tl-win, .tl-drawer-start, .tl-drawer-end, .tl-sheet, .tl-popover, .tl-fade) {
+    opacity: var(--tl-from-o);
+    transform: var(--tl-from);
+  }
+}
+
+:is(.tl-backdrop, .tl-win, .tl-drawer-start, .tl-drawer-end, .tl-sheet, .tl-popover, .tl-fade):is(
+    [data-presence="exit"],
+    [data-presence="exit"] *
+  ) {
+  opacity: var(--tl-from-o);
+  transform: var(--tl-from);
+  transition-duration: var(--tl-out);
+  transition-timing-function: var(--ease-exit);
+  pointer-events: none;
+}
+
+/* The active tab's underline (`TabInk`, components/motion): one bar that glides to the next tab
+   (translate + scale of a 100px bar from the list's top-left corner, never its width or its
+   position). TabInk places it at once the first time and on a resize. */
+@utility tl-ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  pointer-events: none;
+  transform-origin: left;
+  transition: transform var(--dur-ink) var(--ease-emph);
+}
+
+/* Content arriving where a skeleton stood (`Loaded`, components/motion): it fades in over the
+   skeleton's place, so the swap reads as one crossfade. */
+@utility tl-loaded {
+  transition: opacity var(--dur) var(--ease-out);
+}
+@starting-style {
+  .tl-loaded {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Page transitions (browser View Transitions, started by React)       */
 /* ------------------------------------------------------------------ */
 /*
@@ -979,6 +1157,62 @@
 
 ::view-transition-new(tl-footer) {
   animation: tl-page-in var(--dur-page) var(--ease-out) both;
+}
+
+/* The still parts of the signed-in frame (.tl-still: the left menu, the title row, the phone's
+   bottom bar, the toolbar and the tab row of "Ma boutique" and of the moderation, the assistant's
+   button; names in viewTransitions.ts STILL_PARTS): like the header, the new part shows at once
+   and the old one is not drawn, above the page content. A part with no partner on the other page
+   (a page without a title row) leaves and comes with the page. */
+::view-transition-group(.tl-still) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(.tl-still) {
+  display: none;
+}
+
+::view-transition-new(.tl-still) {
+  animation: none;
+}
+
+::view-transition-old(.tl-still):only-child {
+  display: block;
+  animation: tl-page-out calc(var(--dur-page) / 2) var(--ease-out) both;
+}
+
+::view-transition-new(.tl-still):only-child {
+  animation: tl-page-in var(--dur-page) var(--ease-out) both;
+}
+
+/* The active tab's underline of a tab row made of pages (.tl-glide, `FramePart` with
+   TAB_INK_NAME): it glides from the old page's tab to the new one, above the still tab row. */
+::view-transition-group(.tl-glide) {
+  z-index: 101;
+  animation-duration: var(--dur-ink);
+  animation-timing-function: var(--ease-emph);
+}
+
+::view-transition-old(.tl-glide),
+::view-transition-new(.tl-glide) {
+  animation-duration: var(--dur-ink);
+  animation-timing-function: var(--ease-emph);
+}
+
+/* The guide's layer (features/guide): above every page part, live, never animated by the page
+   change (its own glide moves the cut-out and the popover). */
+::view-transition-group(tl-guide) {
+  z-index: 102;
+  animation: none;
+}
+
+::view-transition-old(tl-guide) {
+  display: none;
+}
+
+::view-transition-new(tl-guide) {
+  animation: none;
 }
 
 /* A shared element flies above the header (it leaves from it or lands in it). */

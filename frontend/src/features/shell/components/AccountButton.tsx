@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, useDismiss } from "@/components/ui";
+import { useGuide } from "@/features/guide";
 import { Link } from "@/i18n";
 import { logout } from "@/lib/api";
-import { cn, focusRing } from "@/lib/utils";
+import { cn, composeRefs, focusRing } from "@/lib/utils";
 
 import { ACCOUNT_ACTIONS, initialOf } from "../data";
 import { useTicketWindow } from "../tickets/TicketWindow";
@@ -20,7 +22,18 @@ export interface AccountInfo {
    * opens Paramètres > Compte (where she picks one), never a path built from a name or a phone.
    */
   handle?: string | null;
-  kind: "buyer" | "storeVerified" | "storeUnverified" | "staffModerator" | "staffAdmin";
+  /**
+   * storeVerifiedHere: a store born on TrustLinkTN ("Vérifiée sur TrustLinkTN", never plain);
+   * storeAccount: a verified store while the menu does not know yet how it was verified.
+   */
+  kind:
+    | "buyer"
+    | "storeVerified"
+    | "storeVerifiedHere"
+    | "storeAccount"
+    | "storeUnverified"
+    | "staffModerator"
+    | "staffAdmin";
   /** A moderator or an admin: the menu also shows "Modération". */
   staff?: boolean;
 }
@@ -37,6 +50,8 @@ const ITEM =
  */
 export function AccountButton({ account }: { account: AccountInfo }) {
   const t = useTranslations("shell.account");
+  const tg = useTranslations("guide");
+  const guide = useGuide();
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -49,6 +64,7 @@ export function AccountButton({ account }: { account: AccountInfo }) {
     triggerRef.current?.focus();
   }, []);
   useDismiss(open, close, rootRef);
+  const menu = usePresence(open);
 
   const { openTicket } = useTicketWindow();
   const signOut = async () => {
@@ -100,21 +116,22 @@ export function AccountButton({ account }: { account: AccountInfo }) {
 
   return (
     <div ref={rootRef} className="relative mt-3">
-      {open ? (
+      {menu.mounted ? (
         <div
-          ref={menuRef}
+          {...menu.props}
+          ref={composeRefs(menuRef, menu.props.ref)}
           id={menuId}
           role="menu"
           aria-label={t("menu")}
           onKeyDown={onMenuKeyDown}
-          className="absolute start-0 bottom-[62px] z-50 box-border w-full tl-up rounded-t-lg border border-b-0 border-line-hi bg-bg px-1.5 pt-1.5 pb-1 max-[900px]:bottom-[70px] max-[900px]:w-[236px] max-[900px]:rounded-lg max-[900px]:border-b"
+          className="absolute start-0 bottom-[62px] z-50 box-border w-full tl-popover tl-origin-bottom-start rounded-t-lg border border-b-0 border-line-hi bg-bg px-1.5 pt-1.5 pb-1 max-[900px]:bottom-[70px] max-[900px]:w-[236px] max-[900px]:rounded-lg max-[900px]:border-b"
         >
           {ACCOUNT_ACTIONS.map((action, i) => {
             const last = i === ACCOUNT_ACTIONS.length - 1;
             const content = (
               <>
                 <Icon name={action.icon} size={16} strokeWidth={2.1} />
-                <span className="flex-1">{t(action.id)}</span>
+                <span className="flex-1">{action.id === "guide" ? tg("menu") : t(action.id)}</span>
               </>
             );
             const look = cn(
@@ -140,9 +157,13 @@ export function AccountButton({ account }: { account: AccountInfo }) {
                   if (action.id === "moderator") {
                     setOpen(false);
                     openTicket();
+                  } else if (action.id === "guide") {
+                    setOpen(false);
+                    guide.open();
                   } else void signOut();
                 }}
                 disabled={busy}
+                data-testid={action.id === "guide" ? "account-guide" : undefined}
                 aria-busy={busy || undefined}
                 className={cn(look, "disabled:opacity-60")}
               >
@@ -177,7 +198,10 @@ export function AccountButton({ account }: { account: AccountInfo }) {
           {initialOf(account.nickname) || <Icon name="user" size={18} strokeWidth={2.2} />}
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col gap-px", LABEL)}>
-          <span className="truncate text-[14.5px] font-bold">{account.nickname}</span>
+          {/* "@amira" keeps its order in Arabic; the line keeps the menu's alignment */}
+          <span className="truncate text-[14.5px] font-bold">
+            <bdi>{account.nickname}</bdi>
+          </span>
           <span className="truncate text-[12.5px] text-muted">{t(account.kind)}</span>
         </span>
         <Icon

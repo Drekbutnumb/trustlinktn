@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Avatar, Chip } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import { CONSOLE_ROUTES } from "../data";
 import { usePlatformLabel } from "../hooks/usePlatformLabel";

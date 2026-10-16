@@ -55,7 +55,15 @@ async function startWithPhone(
 }
 
 /** The last e-mail the app sent to `address` (polls the dev inbox briefly). */
-async function lastEmail(request: APIRequestContext, address: string): Promise<string> {
+/**
+ * The newest e-mail to `address` in the dev inbox; `notBefore`: the texts already there (a resent
+ * e-mail replaces the earlier link, so the caller waits for one it has not seen).
+ */
+async function lastEmail(
+  request: APIRequestContext,
+  address: string,
+  notBefore: ReadonlySet<string> = new Set(),
+): Promise<string> {
   for (let i = 0; i < 20; i += 1) {
     let items: { to: string; text: string; channel: string }[] = [];
     try {
@@ -64,11 +72,24 @@ async function lastEmail(request: APIRequestContext, address: string): Promise<s
     } catch {
       // A dropped connection on a busy machine: try again.
     }
-    const mail = items.find((item) => item.channel === "email" && item.to === address);
+    const mail = items.find(
+      (item) => item.channel === "email" && item.to === address && !notBefore.has(item.text),
+    );
     if (mail) return mail.text;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error(`no e-mail for ${address} in the dev inbox`);
+}
+
+/** The texts of the e-mails to `address` in the dev inbox now. */
+async function emailsTo(request: APIRequestContext, address: string): Promise<string[]> {
+  try {
+    const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
+    const items = (await res.json()) as { to: string; text: string; channel: string }[];
+    return items.filter((i) => i.channel === "email" && i.to === address).map((i) => i.text);
+  } catch {
+    return [];
+  }
 }
 
 /** The phone and code steps done: the profile form is open. */
@@ -187,7 +208,7 @@ test.describe("sign-up", () => {
     await page.getByLabel("Nom de votre boutique").fill("Da");
     await expect(page.getByText("Trois lettres au moins.")).toBeVisible();
     await page.getByLabel("Nom de votre boutique").fill(storeName);
-    await expect(page.getByText("Ce nom est libre.")).toBeVisible();
+    await expect(page.getByText(/Bon nom pour l'instant./)).toBeVisible();
     await fillAccount(page, nickname);
     await expect(page.getByLabel("E-mail")).toHaveAccessibleDescription(
       "Obligatoire pour une boutique qui commence ici : confirmer cet e-mail, c'est sa vérification.",
@@ -213,10 +234,12 @@ test.describe("sign-up", () => {
     await page.getByRole("button", { name: "J'ai ouvert le lien" }).click();
     await expect(page.locator('[data-slot="native-not-yet"]')).toContainText("Pas encore confirmé");
 
-    // "Renvoyer" sends the link now; opening it is what the e-mail page does (POST the token).
+    // "Renvoyer" sends the link now; opening it is what the e-mail page does (POST the token). The
+    // earlier link stops working: wait for the new e-mail.
+    const sent = new Set(await emailsTo(request, `${nickname}@exemple.tn`));
     await page.getByRole("button", { name: "Renvoyer" }).click();
     await expect(page.getByRole("button", { name: "Envoyé ✓" })).toBeVisible();
-    const mail = await lastEmail(request, `${nickname}@exemple.tn`);
+    const mail = await lastEmail(request, `${nickname}@exemple.tn`, sent);
     const token = mail.match(/token=([\w-]+)/)?.[1];
     expect(token, "the e-mail holds a confirmation link").toBeTruthy();
     const verified = await request.post(`${API_ORIGIN}/api/v1/auth/email/verify`, {

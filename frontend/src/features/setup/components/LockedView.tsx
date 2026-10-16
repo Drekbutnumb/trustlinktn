@@ -45,7 +45,13 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
 
   return (
     <>
-      <section className={styles.hero} role="status" data-tone={state} data-testid="setup-hero">
+      <section
+        className={styles.hero}
+        role="status"
+        data-tone={state}
+        data-testid="setup-hero"
+        data-guide="setup-verify"
+      >
         <div className={cn(styles.above, "min-w-0")}>
           <div className={styles.k} style={{ color: "var(--tc)" }}>
             {t(`hero.${state}.kicker`)}

@@ -106,4 +106,24 @@ describe("StoreReport", () => {
     expect(screen.getByText(/Aucun signalement enregistré/)).toBeInTheDocument();
     expect(screen.getByText(/Aucun signalement pour cette page/)).toBeInTheDocument();
   });
+
+  it("a store whose only claim is in final review: the first line says so, never 'aucun signalement'", () => {
+    renderReport(
+      result({
+        claims_by_buyers: {
+          ...result().claims_by_buyers,
+          reviewed_total: 0,
+          under_review: 0,
+          under_final_review: 1,
+          tier: "under_final_review",
+        },
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Pas encore de signalement examiné : 1 signalement attend un modérateur (1 publié, en revue finale).",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Aucun signalement enregistré/)).not.toBeInTheDocument();
+  });
 });

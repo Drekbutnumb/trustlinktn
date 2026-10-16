@@ -102,6 +102,8 @@ function renderBox(props: Partial<DemoBoxProps> = {}, locale: "fr" | "ar" = "fr"
 beforeEach(() => {
   personasResource.reset();
   window.localStorage.clear();
+  // most tests read the open card: a viewer who opened it once (a first visit starts folded)
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ open: true, corner: "bs" }));
   api.devPersonas.mockReset();
   api.readInbox.mockReset();
   api.loginAs.mockReset();
@@ -171,6 +173,27 @@ describe("DemoBox: fold", () => {
 
     fireEvent.click(open);
     expect(within(card).getByRole("button", { name: "Recommencer depuis le début" })).toBeVisible();
+  });
+
+  it("a first visit starts folded: the open card would cover the form", async () => {
+    window.localStorage.clear();
+    serve();
+    renderBox();
+    const card = await screen.findByRole("complementary", { name: "Outils de démo" });
+    expect(card).not.toHaveAttribute("data-open");
+    expect(within(card).getByRole("button", { name: "Ouvrir la démo" })).toBeInTheDocument();
+  });
+
+  it("the code step opens it for the SMS, without changing the viewer's choice", async () => {
+    window.localStorage.clear();
+    serve([sms("TrustLinkTN: 482913")]);
+    const view = renderBox({ phone: PHONE });
+    const card = await screen.findByRole("complementary", { name: "Outils de démo" });
+    expect(card).not.toHaveAttribute("data-open");
+    view.rerenderBox({ onFillCode: vi.fn() });
+    expect(card).toHaveAttribute("data-open");
+    expect(await screen.findByText("482913")).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it("starts folded and in its corner when the viewer left it so", async () => {

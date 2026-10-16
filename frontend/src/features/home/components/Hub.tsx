@@ -109,7 +109,7 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
             }}
             placeholder={t("placeholder")}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 border-0 bg-transparent font-mono text-[15.5px] text-text outline-none placeholder:text-faint"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent font-mono text-[15.5px] text-text outline-none placeholder:font-sans placeholder:text-[14.5px] placeholder:text-faint"
           />
           <span
             role="img"
@@ -166,7 +166,7 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
       {answer?.kind === "store" ? (
         <Link
           href={scanReportHref(answer.link)}
-          className="mt-2 flex items-center gap-3 rounded-md border border-line bg-panel px-3.5 py-2.5 text-text no-underline hover:border-line-hi"
+          className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-line bg-panel px-3.5 py-2.5 text-text no-underline hover:border-line-hi"
           data-testid="hub-store"
         >
           {answer.brief ? (
@@ -181,7 +181,7 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
                 </span>
               ) : null}
               <span className={styles.chip}>{answer.brief.tierLabel}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted">
+              <span className="min-w-[200px] flex-1 text-[13px] leading-[1.4] text-muted">
                 {answer.brief.fact}
               </span>
             </>

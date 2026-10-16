@@ -1,11 +1,12 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/ui";
+import { GuideSettingsRow } from "@/features/guide";
 import { AppPage } from "@/features/shell";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";
@@ -162,7 +163,7 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
             </label>
             {q.trim() ? (
               <ul
-                className="absolute start-0 top-11 z-30 m-0 w-80 list-none rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg"
+                className="absolute start-0 top-11 z-30 m-0 w-80 tl-popover list-none rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg tl-origin-top-start"
                 role="listbox"
               >
                 {found.length === 0 ? (
@@ -232,6 +233,7 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
               style={{ "--spine": meta.color } as React.CSSProperties}
               aria-labelledby="settings-title"
               data-testid={`settings-${section}`}
+              data-guide={section === "privacy" ? "privacy" : undefined}
             >
               <header className="flex items-center gap-4 border-b-[1.5px] border-dashed border-line-hi ps-[26px] pe-6 pt-5 pb-4">
                 <span className={styles.num} aria-hidden>
@@ -271,7 +273,10 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
               ) : section === "tickets" ? (
                 <TicketsSection />
               ) : (
-                <HelpSection />
+                <div data-guide="help">
+                  <GuideSettingsRow />
+                  <HelpSection />
+                </div>
               )}
             </section>
             <div className="mt-3 flex justify-between">
@@ -339,7 +344,7 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
             {t("k")}
           </p>
           <div className="mt-[3px] flex flex-wrap items-center gap-[9px]">
-            <strong className="font-display text-[26px] leading-tight tracking-[-0.02em]">
+            <strong className="font-display text-[26px] leading-tight tracking-[-0.02em]" dir="ltr">
               @{nick}
             </strong>
             <span className="inline-flex h-6 items-center rounded-xs border border-line px-2 text-[11.5px] font-bold">
@@ -413,7 +418,7 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
           </span>
         </div>
       </div>
-      <p className={styles.mrz} aria-hidden>
+      <p className={styles.mrz} aria-hidden dir="ltr">
         {code}
       </p>
     </section>

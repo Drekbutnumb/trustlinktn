@@ -224,9 +224,18 @@ test("a name drawn by the moderator is masked, then left visible; publishing ask
   await signInAs(page, demo.personas.moderator);
   const rows = await openQueue(page);
   await page.getByTestId("queue-filter-images").click();
-  // the newest seeded image (the end of the list): a file the other tests don't decide on; a file
-  // another spec just uploaded stays "En traitement" here (no worker in e2e) and has no image yet
-  await openRow(page, rows.filter({ hasNotText: "En traitement" }).last());
+  // the newest seeded picture (from the end of the list): a file the other tests don't decide on.
+  // A file another spec just uploaded is "En traitement", or, once a worker processed it, a tiny
+  // test picture nothing can be drawn on: go back until a real picture opens.
+  const ready = rows.filter({ hasNotText: "En traitement" });
+  for (let i = (await ready.count()) - 1; i >= 0; i -= 1) {
+    await openRow(page, ready.nth(i));
+    await expect(page.getByTestId("mask-image")).toBeVisible();
+    const width = await page
+      .getByTestId("mask-image")
+      .evaluate((img) => (img as HTMLImageElement).naturalWidth);
+    if (width >= 200) break;
+  }
   const area = page.getByTestId("mask-area");
   await expect(page.getByTestId("mask-image")).toBeVisible();
 

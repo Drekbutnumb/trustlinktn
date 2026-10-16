@@ -169,7 +169,7 @@ describe("a store born here", () => {
     expect(nameInput()).toHaveAttribute("aria-invalid", "true");
 
     update(storeFlow("here", { storeName: "Dar Jasmin" }));
-    expect(hint()).toHaveTextContent("Ce nom est libre.");
+    expect(hint()).toHaveTextContent(/Bon nom pour l'instant./);
     expect(hint()).toHaveAttribute("data-tone", "ok");
     expect(nameInput()).not.toHaveAttribute("aria-invalid");
   });
@@ -229,7 +229,7 @@ describe("the server's word about the name", () => {
     expect(hint()).toHaveAttribute("data-tone", "warn");
     expect(nameInput()).toHaveAttribute("aria-invalid", "true");
     // The live "free" hint never overrides the server.
-    expect(screen.queryByText("Ce nom est libre.")).toBeNull();
+    expect(screen.queryByText(/Bon nom pour l'instant/)).toBeNull();
   });
 
   it.each([

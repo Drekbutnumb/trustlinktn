@@ -256,7 +256,7 @@ function ShopBox({
       }
     >
       <div className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-4 max-[560px]:grid-cols-1">
-        <span className="grid size-[52px] place-items-center rounded-lg bg-panel2 text-(--st-hi)">
+        <span className="grid size-[52px] place-items-center rounded-lg bg-panel2 text-(--st-ink)">
           <Icon name="mapPin" size={20} />
         </span>
         <div className="min-w-0">

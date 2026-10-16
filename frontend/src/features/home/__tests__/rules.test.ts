@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cardOf, initialsOf, platformName } from "../adapters";
 import type { DisputeCard } from "../api";
 import { stepOf } from "../data";
-import { agoOf, dayKeyOf, groupByDay, tunisDay } from "../rules";
+import { agoOf, dayKeyOf, groupByDay, subOf, tunisDay } from "../rules";
 
 // 2026-10-05 14:00 in Tunis (UTC+1).
 const NOW = new Date("2026-10-05T13:00:00Z");
@@ -123,5 +123,23 @@ describe("cards", () => {
     expect(stepOf("awaiting", false)).toBe(2);
     expect(stepOf("disputed", true)).toBe(4);
     expect(stepOf("resolved", true)).toBe(5);
+  });
+});
+
+describe("subOf (the agenda's line under an item)", () => {
+  it("an order: its first item, its number, its store, as separate pieces", () => {
+    expect(
+      subOf({
+        claim_id: null,
+        title: "Ensemble de minis savons",
+        order_reference: "ORD-XFMJDU",
+        side: "buyer",
+        kind: "orders_to_confirm",
+        store: { name: "Dar Rayhana" },
+      } as never),
+    ).toEqual(["Ensemble de minis savons", "#ORD-XFMJDU", "Dar Rayhana"]);
+  });
+  it("a dispute: its title in quotes", () => {
+    expect(subOf({ claim_id: "c1", title: "Colis refusé" } as never)).toEqual(["« Colis refusé »"]);
   });
 });

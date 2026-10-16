@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import {
@@ -14,6 +15,7 @@ import {
   type SessionRow,
   type Settings,
 } from "../api";
+import { deviceLabel, SESSIONS_SHOWN } from "../rules";
 
 /** Sécurité: her devices on a time line, "déconnecter partout ailleurs", the new-sign-in alert. */
 export function SecuritySection({
@@ -31,6 +33,7 @@ export function SecuritySection({
   const [rows, setRows] = useState<SessionRow[] | null>(null);
   const [tick, setTick] = useState(0);
   const [now] = useState(() => Date.now());
+  const [all, setAll] = useState(false);
   useEffect(() => {
     const c = new AbortController();
     listSessions(c.signal).then(
@@ -45,6 +48,13 @@ export function SecuritySection({
     alertOn ??
     ((s as { protection?: { alert?: boolean } } | null)?.protection?.alert ?? true) === true;
   const current = (rows ?? []).find((r) => (r as { current?: boolean }).current);
+  // the current device first, then the newest: a long list (scripts, old sign-ins) folds
+  const ordered = [...(rows ?? [])].sort(
+    (a, b) =>
+      Number(!!(b as { current?: boolean }).current) -
+      Number(!!(a as { current?: boolean }).current),
+  );
+  const shown = all ? ordered : ordered.slice(0, SESSIONS_SHOWN);
   return (
     <div data-testid="security-section">
       <div className="px-5 pt-4">
@@ -62,7 +72,7 @@ export function SecuritySection({
           </Button>
         </div>
         <ol className="m-0 mt-3 list-none p-0">
-          {(rows ?? []).map((r) => {
+          {shown.map((r) => {
             const row = r as {
               id: string;
               current?: boolean;
@@ -98,10 +108,10 @@ export function SecuritySection({
                 </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block text-[13.5px]">
-                    {t("deviceName", {
-                      browser: row.device?.browser ?? "?",
-                      system: row.device?.system ?? "?",
-                    })}
+                    {(() => {
+                      const name = deviceLabel(row.device);
+                      return t(name.key, name.values);
+                    })()}
                   </strong>
                   <span className="font-mono text-[11px] text-muted">
                     {row.current ? t("now") : at ? format.relativeTime(new Date(at), now) : ""}
@@ -124,6 +134,17 @@ export function SecuritySection({
             );
           })}
         </ol>
+        {ordered.length > SESSIONS_SHOWN ? (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((x) => !x)}
+            className="mt-1 mb-2 border-0 bg-transparent p-0 text-[13px] font-bold text-text"
+            data-testid="sessions-more"
+          >
+            {all ? t("fewer") : t("more", { n: ordered.length - SESSIONS_SHOWN })}
+          </button>
+        ) : null}
         <p className="m-0 mt-2 text-[12px] text-muted">{t("unknown")}</p>
       </div>
       <div className="mt-3 flex items-center gap-3 border-t border-line2 px-5 py-3.5">

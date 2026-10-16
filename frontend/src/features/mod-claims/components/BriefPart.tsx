@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, Icon, type IconName } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { ClaimCase } from "../api";

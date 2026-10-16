@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Icon, Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import type { ClaimCase } from "../api";
 import { DateText, Label, Panel, Section, useLabels, When } from "./bits";

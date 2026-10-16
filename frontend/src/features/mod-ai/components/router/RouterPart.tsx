@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, Skeleton } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import { getRouter, type AiRouter } from "../../api";
 import {

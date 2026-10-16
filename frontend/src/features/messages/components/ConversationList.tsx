@@ -47,7 +47,12 @@ export function ConversationList({
   const t = useTranslations("messages");
   const counts = (page?.counts ?? {}) as Record<string, number>;
   return (
-    <section className={styles.list} aria-label={t("listAria")} data-testid="conversation-list">
+    <section
+      className={styles.list}
+      aria-label={t("listAria")}
+      data-testid="conversation-list"
+      data-guide="messages"
+    >
       <div className="px-3.5 pt-3.5 pb-3">
         <label className="relative block">
           <Icon

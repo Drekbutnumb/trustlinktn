@@ -4,7 +4,8 @@ import { Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { Icon } from "@/components/ui";
+import { usePresence } from "@/components/motion";
+import { Icon, WindowBackdrop } from "@/components/ui";
 
 import { RecorderPanel } from "./Recorder";
 
@@ -16,6 +17,7 @@ import { RecorderPanel } from "./Recorder";
 export function PackRecorder({ orderId, reference }: { orderId: string; reference: string }) {
   const t = useTranslations("proofs.pack");
   const [open, setOpen] = useState(false);
+  const layer = usePresence(open);
   const [kept, setKept] = useState(false);
   const busy = useRef(false);
   const close = () => {
@@ -42,13 +44,17 @@ export function PackRecorder({ orderId, reference }: { orderId: string; referenc
         <Video size={15} strokeWidth={2.2} aria-hidden="true" />
         {kept ? t("kept") : t("film")}
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-80 grid place-items-center overflow-y-auto bg-bg/80 p-4">
+      {layer.mounted ? (
+        <div
+          {...layer.props}
+          className="fixed inset-0 z-80 grid place-items-center overflow-y-auto p-4"
+        >
+          <WindowBackdrop className="fixed bg-bg/80" />
           <div
             role="dialog"
             aria-modal="true"
             aria-label={t("aria", { ref: reference })}
-            className="relative w-full max-w-[560px] rounded-xl border border-line-hi bg-panel p-5 shadow-lg"
+            className="relative w-full max-w-[560px] rounded-xl border border-line-hi bg-panel p-5 shadow-lg tl-win"
             data-testid="pack-recorder"
           >
             <div className="mb-3 flex items-center gap-3">

@@ -180,7 +180,11 @@
       "member": "Membre",
       "join": "Rejoindre",
       "copyLink": "Copier le lien",
-      "linkCopied": "Lien copié."
+      "linkCopied": "Lien copié.",
+      "photoFact": {
+        "originalOf": "Photo enregistrée comme originale par <link>{store}</link>",
+        "seenEarlier": "Photo vue plus tôt chez <link>{store}</link>"
+      }
     }
   },
   "ar": {
@@ -364,7 +368,11 @@
       "member": "عضو",
       "join": "انضمّ",
       "copyLink": "نسخ الرابط",
-      "linkCopied": "تم نسخ الرابط."
+      "linkCopied": "تم نسخ الرابط.",
+      "photoFact": {
+        "originalOf": "صورة مسجّلة كأصلية لدى <link>{store}</link>",
+        "seenEarlier": "صورة شوهدت سابقًا لدى <link>{store}</link>"
+      }
     }
   },
   "en": {
@@ -548,7 +556,11 @@
       "member": "Member",
       "join": "Join",
       "copyLink": "Copy the link",
-      "linkCopied": "Link copied."
+      "linkCopied": "Link copied.",
+      "photoFact": {
+        "originalOf": "Photo registered as original by <link>{store}</link>",
+        "seenEarlier": "Photo seen earlier at <link>{store}</link>"
+      }
     }
   }
 }

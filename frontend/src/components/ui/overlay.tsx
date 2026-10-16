@@ -1,18 +1,10 @@
 "use client";
 
-import {
-  AnimatePresence,
-  motion,
-  type HTMLMotionProps,
-  type Transition,
-  type Variants,
-} from "motion/react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { EASE_OUT } from "@/components/motion/easing";
 import { useLenis } from "@/components/motion/SmoothScroll";
-import { usePrefersReducedMotion } from "@/components/motion/usePrefersReducedMotion";
+import { usePresence } from "@/components/motion/usePresence";
 import { cn, composeRefs } from "@/lib/utils";
 
 import { Slot } from "./slot";
@@ -34,8 +26,8 @@ import { Slot } from "./slot";
  * - while open, `<body>` does not scroll (scrollbar width compensated), Lenis is
  *   stopped when `SmoothScroll` drives the page, and the panel carries
  *   `data-lenis-prevent` so wheel events scroll the panel, not the page.
- * - motion: 250 ms `--ease-out` in, 120 ms out (the drawing's `--dur` / `--dur-fast`);
- *   nothing moves under `prefers-reduced-motion`.
+ * - motion: the window classes of globals.css "Windows" (`--dur-win` with `--ease-emph` in,
+ *   `--dur-win-out` out; the drawers `--dur-drawer`); nothing moves under reduced motion.
  */
 
 /* ------------------------------------------------------------------ */
@@ -441,15 +433,21 @@ export function Portal({ children, container }: PortalProps) {
   return createPortal(children, container ?? document.body);
 }
 
-/** Drawing timings: `--dur` 250 ms with `--ease-out` in, `--dur-fast` 120 ms out. */
-export const OVERLAY_EASE = EASE_OUT;
-export const OVERLAY_ENTER: Transition = { duration: 0.25, ease: OVERLAY_EASE };
-export const OVERLAY_EXIT: Transition = { duration: 0.12, ease: "easeIn" };
-const INSTANT: Transition = { duration: 0 };
+/**
+ * How a layer opens and closes: one of the window classes of globals.css "Windows" (the same
+ * motion as every window of the features). `dialog` grows from 97 % rising a few px, the
+ * drawers slide from their edge (start / end flip in Arabic), `sheet` slides up, `popover`
+ * grows from its trigger's side, `none` only shows and goes.
+ */
+export type ModalMotion = "dialog" | "drawer-start" | "drawer-end" | "sheet" | "popover" | "none";
 
-export const backdropVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
+export const MODAL_MOTION_CLASS: Record<ModalMotion, string> = {
+  dialog: "tl-win",
+  "drawer-start": "tl-drawer-start",
+  "drawer-end": "tl-drawer-end",
+  sheet: "tl-sheet",
+  popover: "tl-popover",
+  none: "",
 };
 
 export interface ModalLayerProps extends Omit<React.ComponentProps<"div">, "role" | "children"> {
@@ -457,8 +455,8 @@ export interface ModalLayerProps extends Omit<React.ComponentProps<"div">, "role
   role?: "dialog" | "alertdialog";
   /** Escape and backdrop click close the layer (default true). `false` = the user must use a button. */
   dismissible?: boolean;
-  /** Motion variants (`hidden` / `visible`) for the panel; the backdrop always fades. */
-  variants: Variants;
+  /** How the panel opens and closes (default `dialog`); the backdrop always fades. */
+  motion?: ModalMotion;
   /** Class of the fixed positioning box that centres / anchors the panel. */
   frameClassName?: string;
   /** Class of the backdrop. */
@@ -473,28 +471,29 @@ export interface ModalLayerProps extends Omit<React.ComponentProps<"div">, "role
 }
 
 /**
- * The animated layer: backdrop + frame + the panel element (`role="dialog"`,
- * focus-trapped, labelled by the context ids). Dialog / Sheet pass the panel
- * classes and motion variants; the panel's `ref` is forwarded (React 19 prop).
+ * The layer: backdrop + frame + the panel element (`role="dialog"`, focus-trapped, labelled by
+ * the context ids). Dialog / Sheet pass the panel classes and their `motion`; the panel's
+ * `ref` is forwarded (React 19 prop). Closing, it stays on screen for its exit (`usePresence`:
+ * `data-presence="exit"`, inert, hidden from screen readers) while focus is already back on the
+ * trigger and the page scrolls again.
  */
 export function ModalLayer({
   role = "dialog",
   dismissible = true,
-  variants,
+  motion = "dialog",
   frameClassName,
   backdropClassName,
   className,
   focus,
   lockScroll = true,
   onEscapeKeyDown,
-  onPointerDown,
   children,
   ref,
   ...props
 }: ModalLayerProps) {
   const { open, setOpen, ids, triggerRef } = useModalContext("Content");
-  const reduced = usePrefersReducedMotion();
   const panelRef = React.useRef<HTMLDivElement | null>(null);
+  const presence = usePresence(open);
   const layerId = ids.content;
 
   useScrollLock(open && lockScroll);
@@ -506,69 +505,42 @@ export function ModalLayer({
     setOpen(false);
   });
 
-  const panelVariants = React.useMemo(() => withExit(variants, reduced), [variants, reduced]);
-  const backdrop = React.useMemo(() => withExit(backdropVariants, reduced), [reduced]);
-  // The remaining props are plain div attributes; motion's div accepts them (its own
-  // handler names such as onDrag differ in type, which is why the cast is needed).
-  const rest = props as HTMLMotionProps<"div">;
+  if (!presence.mounted) return null;
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <Portal key={layerId}>
-          <motion.div
-            aria-hidden="true"
-            data-slot="modal-backdrop"
-            variants={backdrop}
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-            transition={reduced ? INSTANT : OVERLAY_ENTER}
-            className={cn("fixed inset-0 z-50 bg-bg/70 backdrop-blur-[6px]", backdropClassName)}
-          />
+    <Portal>
+      <div {...presence.props} data-slot="modal-root" className="contents">
+        <div
+          aria-hidden="true"
+          data-slot="modal-backdrop"
+          className={cn("tl-backdrop fixed inset-0 z-50 bg-bg/70 backdrop-blur-[6px]", backdropClassName)}
+        />
+        <div
+          data-slot="modal-frame"
+          className={cn("fixed inset-0 z-50 flex", frameClassName)}
+          onPointerDown={(event) => {
+            // A press that starts on the frame itself (outside the panel) dismisses.
+            if (dismissible && event.target === event.currentTarget) setOpen(false);
+          }}
+        >
           <div
-            data-slot="modal-frame"
-            className={cn("fixed inset-0 z-50 flex", frameClassName)}
-            onPointerDown={(event) => {
-              // A press that starts on the frame itself (outside the panel) dismisses.
-              if (dismissible && event.target === event.currentTarget) setOpen(false);
-            }}
+            ref={composeRefs(panelRef, ref)}
+            role={role}
+            aria-modal="true"
+            id={ids.content}
+            aria-labelledby={props["aria-label"] ? undefined : ids.title}
+            aria-describedby={ids.description}
+            tabIndex={-1}
+            data-slot="modal-panel"
+            data-state={presence.exiting ? "closed" : "open"}
+            data-lenis-prevent=""
+            className={cn(MODAL_MOTION_CLASS[motion], "relative outline-none", className)}
+            {...props}
           >
-            <motion.div
-              ref={composeRefs(panelRef, ref)}
-              role={role}
-              aria-modal="true"
-              id={ids.content}
-              aria-labelledby={props["aria-label"] ? undefined : ids.title}
-              aria-describedby={ids.description}
-              tabIndex={-1}
-              data-slot="modal-panel"
-              data-state="open"
-              data-lenis-prevent=""
-              variants={panelVariants}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-              transition={reduced ? INSTANT : OVERLAY_ENTER}
-              className={cn("relative outline-none", className)}
-              onPointerDown={onPointerDown}
-              {...rest}
-            >
-              {children}
-            </motion.div>
+            {children}
           </div>
-        </Portal>
-      ) : null}
-    </AnimatePresence>
+        </div>
+      </div>
+    </Portal>
   );
-}
-
-/** Exit transitions are shorter than the entry: give the `hidden` variant its own timing. */
-function withExit(variants: Variants, reduced: boolean): Variants {
-  const hidden = variants.hidden;
-  if (typeof hidden !== "object" || hidden === null) return variants;
-  return {
-    ...variants,
-    hidden: { ...hidden, transition: reduced ? INSTANT : OVERLAY_EXIT },
-  };
 }

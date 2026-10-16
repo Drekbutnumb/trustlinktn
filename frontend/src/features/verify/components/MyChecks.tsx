@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { api, unwrap, useMe, type components } from "@/lib/api";
 import { cn } from "@/lib/utils";
 

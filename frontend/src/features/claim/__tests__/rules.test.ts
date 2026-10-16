@@ -69,6 +69,22 @@ describe("checklist", () => {
     expect(canSend(checks)).toBe(false);
   });
 
+  it("an empty form ticks nothing: no words, no proof yet", () => {
+    const empty = {
+      ...base,
+      targetOk: false,
+      title: "",
+      text: "",
+      incidentDate: "",
+      required: [],
+      proofs: [],
+      consent: false,
+    };
+    const checks = checklist(empty, "2026-10-05");
+    expect(checks.filter((c) => c.state === "ok")).toEqual([]);
+    expect(canSend(checks)).toBe(false);
+  });
+
   it("sending waits for 'J'ai compris qui verra quoi'", () => {
     const checks = checklist({ ...base, consent: false }, "2026-10-05");
     expect(checks.at(-1)).toEqual({ key: "consent", state: "todo" });

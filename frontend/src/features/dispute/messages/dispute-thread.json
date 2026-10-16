@@ -77,7 +77,12 @@
         "open": "cliquer pour ouvrir",
         "aria": "Ouvrir la preuve P{n} : {label}",
         "awaitingMask": "en attente de masquage",
-        "masked": "masqué"
+        "masked": "masqué",
+        "file": {
+          "document": "Document PDF",
+          "video": "Vidéo",
+          "image": "Image"
+        }
       },
       "proposal": {
         "k": "ACCORD PROPOSÉ · RÉSOLU SEULEMENT SI LES DEUX PARTIES ACCEPTENT",
@@ -201,7 +206,12 @@
         "open": "انقر للفتح",
         "aria": "فتح الدليل P{n}: {label}",
         "awaitingMask": "في انتظار الإخفاء",
-        "masked": "مُخفى"
+        "masked": "مُخفى",
+        "file": {
+          "document": "مستند PDF",
+          "video": "فيديو",
+          "image": "صورة"
+        }
       },
       "proposal": {
         "k": "اتفاق مقترح · لا يُحلّ إلا إذا قبل الطرفان",
@@ -325,7 +335,12 @@
         "open": "click to open",
         "aria": "Open proof P{n}: {label}",
         "awaitingMask": "waiting for masking",
-        "masked": "masked"
+        "masked": "masked",
+        "file": {
+          "document": "PDF document",
+          "video": "Video",
+          "image": "Image"
+        }
       },
       "proposal": {
         "k": "SETTLEMENT PROPOSED · RESOLVED ONLY IF BOTH SIDES ACCEPT",

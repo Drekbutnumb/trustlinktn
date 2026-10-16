@@ -10,7 +10,7 @@ import { AppPage, DashboardFrame, DashboardStoreChip } from "@/features/shell";
 import { Link } from "@/i18n";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import { orderHref, ROUTES } from "@/lib/routes";
+import { ROUTES, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -224,10 +224,7 @@ function StoreOrders() {
                     }
                   />
                 ) : null}
-                <Link
-                  href={`${orderHref(o.id)}?as=store`}
-                  className="min-w-0 flex-1 text-text no-underline"
-                >
+                <Link href={storeOrderHref(o.id)} className="min-w-0 flex-1 text-text no-underline">
                   <span className="block font-mono text-[11px] text-muted">
                     {o.reference} · {o.source === "market" ? t("sourceMarket") : t("sourceBook")}
                     {o.buyer?.nickname ? ` · @${o.buyer.nickname}` : ""}

@@ -7,7 +7,8 @@ import { Button, Icon } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
-import { formatDinars } from "@/lib/money";
+import { isolate } from "@/lib/bidi";
+import { formatDinars, formatNumber } from "@/lib/money";
 import { dashboardHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ import {
   type MarketBoard,
   type Watch,
 } from "../api";
-import { prefillOf } from "../tools";
+import { labelEdge, prefillOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
@@ -65,6 +66,13 @@ function MarketTab() {
     </DashboardFrame>
   );
 }
+
+/** A label on its mark: running inward from an end of the line, or centred (any direction). */
+const EDGE_CLASS = {
+  start: "start-0",
+  end: "end-0",
+  center: "left-1/2 -translate-x-1/2",
+} as const;
 
 function Prices({ board }: { board: MarketBoard }) {
   const t = useTranslations("dashboard.market");
@@ -141,11 +149,11 @@ function Prices({ board }: { board: MarketBoard }) {
           </p>
         ) : null}
         {p.close.length ? (
-          <div className="relative mt-8 mb-6 h-[2px] bg-line-hi" aria-hidden>
+          <div className="relative mt-8 mb-8 h-[2px] bg-line-hi" aria-hidden>
             {p.close.map((c) => (
               <span
                 key={c.product_id}
-                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted"
+                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted rtl:translate-x-1/2"
                 style={{ insetInlineStart: `${at(Number(c.price))}%` }}
                 title={`${c.store.name} · ${formatDinars(c.price, locale)} ${dt}`}
               />
@@ -155,16 +163,26 @@ function Prices({ board }: { board: MarketBoard }) {
                 className="absolute -top-4 h-8 w-px bg-text"
                 style={{ insetInlineStart: `${at(median)}%` }}
               >
-                <span className="absolute top-9 -translate-x-1/2 font-mono text-[10.5px] whitespace-nowrap text-muted">
+                <span
+                  className={cn(
+                    "absolute top-9 font-mono text-[10.5px] whitespace-nowrap text-muted",
+                    EDGE_CLASS[labelEdge(at(median))],
+                  )}
+                >
                   {t("medianLabel", { v: formatDinars(median, locale) })}
                 </span>
               </span>
             ) : null}
             <span
-              className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red"
+              className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red rtl:translate-x-1/2"
               style={{ insetInlineStart: `${at(mine)}%` }}
             >
-              <span className="absolute -top-6 -translate-x-1/4 font-mono text-[10.5px] whitespace-nowrap text-red-text">
+              <span
+                className={cn(
+                  "absolute -top-6 font-mono text-[10.5px] whitespace-nowrap text-red-text",
+                  EDGE_CLASS[labelEdge(at(mine))],
+                )}
+              >
                 {t("you", { v: formatDinars(mine, locale) })}
               </span>
             </span>
@@ -240,10 +258,7 @@ function BenchBox() {
     if (v == null) return "—";
     if (unit === "minutes")
       return v < 60 ? t("min", { n: Math.round(v) }) : t("hours", { n: Math.round(v / 60) });
-    if (unit === "days")
-      return t("days", {
-        n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v),
-      });
+    if (unit === "days") return t("days", { n: formatNumber(v, locale) });
     return t("pct", { n: Math.round(v) });
   };
   return (
@@ -406,6 +421,8 @@ function WatchBox() {
   const t = useTranslations("dashboard.market");
   const format = useFormatter();
   const locale = useLocale();
+  // each event's age is counted from now, as on Aujourd'hui (not from the newest event)
+  const [now] = useState(() => Date.now());
   const [w, setW] = useState<Watch | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -428,10 +445,12 @@ function WatchBox() {
             key={`${e.product.id}-${e.at}-${i}`}
             className="flex flex-wrap items-center gap-2 px-4 py-3 text-[13px]"
           >
-            <strong>{e.store.name}</strong>
+            <strong>
+              <bdi>{e.store.name}</bdi>
+            </strong>
             <span className="text-muted">
               {t(`event.${e.kind}`, {
-                product: e.product.name,
+                product: isolate(e.product.name, locale),
                 from: e.from != null ? formatDinars(e.from, locale) : "",
                 to: e.to != null ? formatDinars(e.to, locale) : "",
               })}
@@ -443,7 +462,7 @@ function WatchBox() {
             ) : null}
             <span className="flex-1" />
             <span className="font-mono text-[11px] text-muted">
-              {format.relativeTime(new Date(e.at), new Date(w.events[0]?.at ?? e.at))}
+              {format.relativeTime(new Date(e.at), now)}
             </span>
           </li>
         ))}

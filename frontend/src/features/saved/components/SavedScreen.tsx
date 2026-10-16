@@ -1,15 +1,16 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
 import { Button, Icon, toast, type IconName } from "@/components/ui";
 import { AppPage } from "@/features/shell";
-import { Link, usePathname, useRouter } from "@/i18n";
+import { Link, usePathname, useRouter, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { isolate } from "@/lib/bidi";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, disputeHref, postHref, ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -88,6 +89,8 @@ function Saved() {
   const [page, setPage] = useState<SavedPage | null>(null);
   // the cards shown: the first page, then each "Voir plus" (kind, list and words kept)
   const [items, setItems] = useState<Any[]>([]);
+  /** The filters the items on screen were asked with (another tab: they are filtered until it answers). */
+  const [itemsKey, setItemsKey] = useState("");
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   // the unfiltered page, kept for the lists' little photo stacks
@@ -111,6 +114,7 @@ function Saved() {
             shown.current = { key, count: got.length };
             setPage(r);
             setItems(got);
+            setItemsKey(key);
             setNext(str((r as Any).next_cursor) || null);
             if (whole) setEverything(got);
           },
@@ -123,6 +127,24 @@ function Saved() {
       c.abort();
     };
   }, [kind, listId, q, tick]);
+  // the lists' thumbnails come from the whole list: another tab, a list or a search loads it too
+  useEffect(() => {
+    if (kind === "all" && !listId && !q) return;
+    const c = new AbortController();
+    savedItems({ kind: "all", list: null, q: "", limit: PAGE_MAX }, c.signal).then(
+      (r) => setEverything(list((r as Any).items)),
+      () => undefined,
+    );
+    return () => c.abort();
+  }, [kind, listId, q, tick]);
+  // a tab or a list picked: until its own page answers, the cards already here that belong to it
+  // (never the other kinds' cards as if they were this tab's)
+  const visible =
+    itemsKey === `${kind}|${listId ?? ""}|${q}`
+      ? items
+      : items.filter(
+          (i) => (kind === "all" || str(i.type) === kind) && (!listId || str(i.list_id) === listId),
+        );
   const reload = () => setTick((n) => n + 1);
   const loadMore = async () => {
     if (!next) return;
@@ -365,21 +387,19 @@ function Saved() {
                     )}
                   >
                     <span aria-hidden className="relative h-8 w-11">
-                      {sw.length ? (
-                        sw.map((s, i) => (
-                          <span
-                            key={s.seed}
-                            className="absolute top-0 h-8 w-6 overflow-hidden rounded-xs ring-2 ring-bg"
-                            style={{ insetInlineStart: i * 10, zIndex: 3 - i }}
-                          >
-                            <ProductPhoto url={s.url} seed={s.seed} className="size-full" />
-                          </span>
-                        ))
-                      ) : (
-                        <i className="absolute start-0 top-0 h-8 w-6 rounded-xs bg-panel2 ring-2 ring-bg" />
-                      )}
+                      {sw.map((s, i) => (
+                        <span
+                          key={s.seed}
+                          className="absolute top-0 h-8 w-6 overflow-hidden rounded-xs ring-2 ring-bg"
+                          style={{ insetInlineStart: i * 10, zIndex: 3 - i }}
+                        >
+                          <ProductPhoto url={s.url} seed={s.seed} className="size-full" />
+                        </span>
+                      ))}
                     </span>
-                    <span className="truncate">{l.name}</span>
+                    <span className="line-clamp-2 break-words" title={l.name}>
+                      {l.name}
+                    </span>
                     <span className="font-mono text-[11px] font-normal text-faint">{l.count}</span>
                   </button>
                 </ListRow>
@@ -420,8 +440,8 @@ function Saved() {
               {t("onlyCount")}
             </p>
           </aside>
-          <div className="min-w-0">
-            {page && items.length === 0 ? (
+          <div className="min-w-0" data-guide="saved">
+            {page && visible.length === 0 ? (
               <p
                 className="m-0 rounded-lg border border-dashed border-line p-6 text-center text-[13.5px] text-muted"
                 data-testid="saved-empty"
@@ -437,7 +457,7 @@ function Saved() {
                     : "grid-cols-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1",
                 )}
               >
-                {items.map((it) => (
+                {visible.map((it) => (
                   <li key={str(it.key)}>
                     <SavedCard it={it} lists={lists} onChanged={reload} onRemove={remove} />
                   </li>
@@ -531,14 +551,18 @@ function SavedCard({
       : type === "post"
         ? [
             t("sub.post", {
-              author: str(obj(item.author).display_name) || str(obj(item.author).name) || "",
-              community: str(obj(item.community).name),
+              // a Latin @handle or name keeps its order inside an Arabic line
+              author: isolate(
+                str(obj(item.author).display_name) || str(obj(item.author).name) || "",
+                locale,
+              ),
+              community: isolate(str(obj(item.community).name), locale),
             }),
           ]
         : type === "dispute"
           ? [
               str(obj(item.respondent).name)
-                ? t("sub.dispute", { name: str(obj(item.respondent).name) })
+                ? t("sub.dispute", { name: isolate(str(obj(item.respondent).name), locale) })
                 : str(item.case_number),
               state === "verified"
                 ? t("sub.verified")
@@ -658,7 +682,7 @@ function SavedCard({
         )}
         {sub ? <span className="text-[12.5px] leading-[1.45] text-muted">{sub}</span> : null}
         {hasBars ? (
-          <div className="mt-[3px] flex items-center gap-2.5">
+          <div className="mt-[3px] flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span aria-hidden className="flex h-[22px] items-end gap-[3px]">
               {[atSave, nowPrice].map((v, i) => (
                 <span
@@ -690,7 +714,9 @@ function SavedCard({
                   ? t("changes.up", { n: formatDinars(delta, locale) })
                   : t("changes.same")}
             </span>
-            <span className="truncate text-[11.5px] text-faint">{t("changes.sinceSaved")}</span>
+            <span className="text-[11.5px] leading-[1.35] text-faint">
+              {t("changes.sinceSaved")}
+            </span>
           </div>
         ) : null}
         {news.map((n) => (
@@ -699,7 +725,11 @@ function SavedCard({
             className={cn(
               CHIP,
               "mt-0.5 h-6 w-fit max-w-full text-[11.5px] whitespace-normal",
-              n.tone === "green" ? "text-green" : n.tone === "blue" ? "text-blue" : "text-muted",
+              n.tone === "green"
+                ? "text-green"
+                : n.tone === "blue"
+                  ? "text-step-blue"
+                  : "text-muted",
             )}
           >
             <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
@@ -819,7 +849,9 @@ function SavedCard({
             className="mt-[3px] flex w-full items-center gap-[7px] rounded-md border border-dashed border-line-hi bg-transparent px-[9px] py-[7px] text-start text-[12.5px] leading-[1.4] text-muted hover:border-text hover:text-text"
           >
             <Icon name="pencil" size={12} />
-            <span className="min-w-0 flex-1">{str(it.note)}</span>
+            <span className="min-w-0 flex-1" dir="auto">
+              {str(it.note)}
+            </span>
           </button>
         ) : null}
         <div className="mt-1.5 flex items-center gap-2 border-t border-dashed border-line-hi pt-[9px]">

@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Icon, Skeleton, type IconName } from "@/components/ui";
 import { AppPage } from "@/features/shell";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { api, unwrap, useMe, useReference, type components } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
@@ -38,9 +38,12 @@ import {
   emptyOf,
   FOLLOWED_STATUSES,
   followedEvents,
+  groupCounts,
+  groupOf,
   matches,
   nextFilter,
   nextStepOf,
+  OPEN_STATUSES,
   showsGroup,
   TILES,
   type DraftData,
@@ -52,7 +55,6 @@ import {
 
 type Todo = components["schemas"]["TodoOut"];
 type Format = ReturnType<typeof useFormatter>;
-const OPEN = new Set(["submitted", "awaiting_response", "disputed"]);
 const TABS = ["all", "filed", "about", "followed"] as const satisfies readonly Tab[];
 const K = "font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase";
 
@@ -161,14 +163,13 @@ function Loaded() {
   const shown = inTab.filter((r) =>
     matches(q, r.claim.title, r.claim.case_number, r.mine ? r.claim.target?.name : null),
   );
-  const groups = {
-    due: showsGroup(filter, "due") ? shown.filter((r) => r.todo) : [],
-    open: showsGroup(filter, "open")
-      ? shown.filter((r) => !r.todo && OPEN.has(r.claim.status))
-      : [],
-    done: showsGroup(filter, "done")
-      ? shown.filter((r) => !r.todo && !OPEN.has(r.claim.status))
-      : [],
+  const inGroup = (g: "due" | "open" | "done") =>
+    showsGroup(filter, g) ? shown.filter((r) => groupOf(r.claim.status, !!r.todo) === g) : [];
+  const groups = { due: inGroup("due"), open: inGroup("open"), done: inGroup("done") };
+  // the numbers count my disputes with the list's own rule (the server's counts until it loads)
+  const tiles: Record<string, number | undefined> = {
+    ...(rows ? groupCounts(all.map((r) => ({ status: r.claim.status, todo: !!r.todo }))) : counts),
+    drafts: counts?.drafts ?? drafts.length,
   };
   const draftsShown =
     (filter === "all" || filter === "drafts") && tab === "all" && !q.trim() ? drafts : [];
@@ -208,8 +209,7 @@ function Loaded() {
         data-testid="my-counts"
       >
         {TILES.map((tile) => {
-          const n =
-            tile.count === "drafts" ? (counts?.drafts ?? drafts.length) : counts?.[tile.count];
+          const n = tiles[tile.count];
           const hot = tile.hot && !!n;
           const on = filter === tile.filter;
           return (
@@ -233,7 +233,7 @@ function Loaded() {
                 </span>
                 <strong className="text-[14px]">{t(`tiles.${tile.key}.k`)}</strong>
               </span>
-              <span className="max-w-full truncate text-[12.5px] text-muted">
+              <span className="text-[12.5px] leading-[1.4] text-pretty text-muted">
                 {t(`tiles.${tile.key}.sub`)}
               </span>
             </button>
@@ -337,7 +337,7 @@ function Loaded() {
       ) : listed === 0 ? (
         <EmptyCard which={empty} query={q} />
       ) : (
-        <div data-testid="my-disputes">
+        <div className="tl-loaded" data-testid="my-disputes" data-guide="disputes-mine">
           {(["due", "open", "done"] as const).map((g) =>
             groups[g].length > 0 ? (
               <section key={g} aria-labelledby={`group-${g}`} className="mt-5">
@@ -414,6 +414,7 @@ function EmptyCard({ which, query }: { which: EmptyKey; query: string }) {
         big ? "rounded-xl px-6 py-7" : "rounded-lg px-5 py-[22px]",
       )}
       data-testid="my-empty"
+      data-guide="disputes-mine"
     >
       <span className={cn(K, "text-muted")}>{t(`emptyStates.${which}.k`)}</span>
       <div
@@ -510,7 +511,7 @@ function DisputeRow({
             {todo
               ? t(`todo.${todo.kind}` as never)
               : t(
-                  `status.${OPEN.has(claim.status) ? claim.status : claim.status === "resolved_by_agreement" ? "resolved" : "closed"}` as never,
+                  `status.${OPEN_STATUSES.has(claim.status) ? claim.status : claim.status === "resolved_by_agreement" ? "resolved" : "closed"}` as never,
                 )}
             {due
               ? ` · ${t("before", { date: format.dateTime(new Date(due), { weekday: "short", day: "numeric", month: "short" }) })}`

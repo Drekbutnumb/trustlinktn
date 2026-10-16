@@ -1,11 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button, Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -147,7 +147,9 @@ export function Pulse({ onPick }: { onPick: (slug: string) => void }) {
               >
                 <span className="min-w-0 flex-1">
                   <strong className="flex items-center gap-1.5 text-[13.5px]">
-                    <span className="truncate">#{c.name}</span>
+                    <span className="truncate">
+                      <bdi>#{c.name}</bdi>
+                    </span>
                     {c.new_since_visit > 0 ? (
                       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-red" />
                     ) : null}
@@ -315,7 +317,9 @@ function MyProposals() {
         {items.map((p) => (
           <li key={p.id} className="rounded-tile border border-line2 px-3 py-2">
             <div className="flex items-center gap-2">
-              <strong className="min-w-0 flex-1 truncate text-[13px]">#{p.name}</strong>
+              <strong className="min-w-0 flex-1 truncate text-[13px]">
+                <bdi>#{p.name}</bdi>
+              </strong>
               <span
                 className={cn(
                   "inline-flex h-5 items-center rounded-xs border px-1.5 text-[11px] font-bold",

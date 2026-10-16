@@ -101,64 +101,6 @@
           "product_back": "{name} : de nouveau en stock",
           "order_milestone": "{n, selectordinal, one {#re} other {#e}} commande confirmée par un acheteur"
         }
-      },
-      "tour": {
-        "k": "BIENVENUE",
-        "title": "{name, select, none {Bienvenue sur TrustLinkTN.} other {Bienvenue sur TrustLinkTN, {name}.}}",
-        "text": "{kind, select, store {Votre compte est prêt. Pour recevoir des commandes et répondre aux litiges, commencez par vérifier votre boutique.} other {Votre compte est prêt. Rien ne vous attend pour l'instant : voici trois façons de commencer.}}",
-        "ok": "Compris",
-        "close": "Fermer",
-        "launch": "Lancer la visite guidée",
-        "launchNote": "2 minutes · vous pouvez la relancer depuis le profil",
-        "steps": {
-          "check": {
-            "title": "Vérifier une boutique",
-            "text": "Collez son lien avant de payer."
-          },
-          "follow": {
-            "title": "Suivre des boutiques",
-            "text": "Leurs litiges et réponses arrivent ici."
-          },
-          "community": {
-            "title": "Rejoindre une communauté",
-            "text": "Posez vos questions avant d'acheter."
-          },
-          "verify": {
-            "title": "Vérifier ma boutique",
-            "text": "Un code dans la bio prouve qu'elle est à vous."
-          },
-          "firstOrder": {
-            "title": "Ma première commande",
-            "text": "L'acheteur la confirme par WhatsApp."
-          }
-        },
-        "aria": "Visite guidée de l'accueil",
-        "stepK": "VISITE GUIDÉE · {n} SUR {total}",
-        "quit": "Quitter la visite",
-        "prev": "Retour",
-        "next": "Suivant",
-        "tourSteps": {
-          "hub": {
-            "title": "Vérifier avant de payer",
-            "text": "Collez le lien d'une boutique ou un numéro. Une boutique connue répond ici en une ligne ; un numéro ouvre Vérifier, sa fiche reste privée."
-          },
-          "feed": {
-            "title": "Les litiges publics",
-            "text": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Classées par date, jamais recommandées. J et K pour parcourir, O pour ouvrir."
-          },
-          "states": {
-            "title": "Lire un litige",
-            "text": "Non vérifié : contrôles automatiques passés. Revue finale : dernière revue en cours. Vérifié par un modérateur : seul celui-ci compte dans le niveau d'une boutique. Un clic filtre le fil."
-          },
-          "agenda": {
-            "title": "Vos échéances",
-            "text": "Les sept prochains jours : vos réponses à écrire, vos commandes à confirmer ou à recevoir. Un point rouge : c'est à vous."
-          },
-          "claim": {
-            "title": "Déposer une réclamation",
-            "text": "Quatre parties : qui, les faits, les preuves, l'envoi. Il faut au moins une photo ou une capture ; vos preuves restent privées."
-          }
-        }
       }
     }
   },
@@ -264,64 +206,6 @@
           "product_back": "{name}: متوفّر من جديد",
           "order_milestone": "الطلب رقم {n, selectordinal, other {#}} المؤكَّد من مشترٍ"
         }
-      },
-      "tour": {
-        "k": "مرحبًا",
-        "title": "{name, select, none {مرحبًا بك في TrustLinkTN.} other {مرحبًا بك في TrustLinkTN، {name}.}}",
-        "text": "{kind, select, store {حسابك جاهز. لتلقّي الطلبات والرد على النزاعات، ابدأ بالتحقّق من متجرك.} other {حسابك جاهز. لا شيء ينتظرك الآن: إليك ثلاث طرق للبدء.}}",
-        "ok": "فهمت",
-        "close": "إغلاق",
-        "launch": "بدء الجولة الإرشادية",
-        "launchNote": "دقيقتان · يمكنك إعادتها من الملف الشخصي",
-        "steps": {
-          "check": {
-            "title": "التحقّق من متجر",
-            "text": "الصق رابطه قبل الدفع."
-          },
-          "follow": {
-            "title": "متابعة متاجر",
-            "text": "نزاعاتها وردودها تصل إلى هنا."
-          },
-          "community": {
-            "title": "الانضمام إلى مجتمع",
-            "text": "اطرح أسئلتك قبل الشراء."
-          },
-          "verify": {
-            "title": "التحقّق من متجري",
-            "text": "رمز في النبذة يثبت أنه لك."
-          },
-          "firstOrder": {
-            "title": "طلبي الأول",
-            "text": "المشتري يؤكّده عبر واتساب."
-          }
-        },
-        "aria": "جولة إرشادية في الصفحة الرئيسية",
-        "stepK": "جولة إرشادية · {n} من {total}",
-        "quit": "إنهاء الجولة",
-        "prev": "رجوع",
-        "next": "التالي",
-        "tourSteps": {
-          "hub": {
-            "title": "تحقّق قبل الدفع",
-            "text": "الصق رابط متجر أو رقمًا. المتجر المعروف يجيب هنا في سطر واحد؛ الرقم يفتح «تحقّق»، وتبقى بطاقته خاصة."
-          },
-          "feed": {
-            "title": "النزاعات العامة",
-            "text": "الشكاوى ضد المتاجر وشركات التوصيل، بأدلة مُخفاة، مع رد المتجر. مرتّبة حسب التاريخ، لا يُوصى بأيّ منها. J وK للتنقّل، O للفتح."
-          },
-          "states": {
-            "title": "قراءة نزاع",
-            "text": "غير متحقَّق منه: نجحت الفحوص الآلية. مراجعة نهائية: آخر مراجعة جارية. متحقَّق منه من مشرف: وحده يُحتسب في مستوى المتجر. نقرة تصفّي القائمة."
-          },
-          "agenda": {
-            "title": "مواعيدك",
-            "text": "الأيام السبعة القادمة: ردودك التي يجب كتابتها، وطلباتك التي يجب تأكيدها أو استلامها. نقطة حمراء: الدور لك."
-          },
-          "claim": {
-            "title": "إيداع شكوى",
-            "text": "أربعة أجزاء: من، الوقائع، الأدلة، الإرسال. يلزم صورة أو لقطة شاشة على الأقل؛ أدلتك تبقى خاصة."
-          }
-        }
       }
     }
   },
@@ -426,64 +310,6 @@
           "product_price": "{name}: {old} → {new}",
           "product_back": "{name}: back in stock",
           "order_milestone": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} order confirmed by a buyer"
-        }
-      },
-      "tour": {
-        "k": "WELCOME",
-        "title": "{name, select, none {Welcome to TrustLinkTN.} other {Welcome to TrustLinkTN, {name}.}}",
-        "text": "{kind, select, store {Your account is ready. To receive orders and answer disputes, start by verifying your store.} other {Your account is ready. Nothing waits for you yet: here are three ways to start.}}",
-        "ok": "Got it",
-        "close": "Close",
-        "launch": "Start the guided tour",
-        "launchNote": "2 minutes · you can replay it from your profile",
-        "steps": {
-          "check": {
-            "title": "Check a store",
-            "text": "Paste its link before you pay."
-          },
-          "follow": {
-            "title": "Follow stores",
-            "text": "Their disputes and answers come here."
-          },
-          "community": {
-            "title": "Join a community",
-            "text": "Ask your questions before you buy."
-          },
-          "verify": {
-            "title": "Verify my store",
-            "text": "A code in the bio proves it is yours."
-          },
-          "firstOrder": {
-            "title": "My first order",
-            "text": "The buyer confirms it on WhatsApp."
-          }
-        },
-        "aria": "Guided tour of the home",
-        "stepK": "GUIDED TOUR · {n} OF {total}",
-        "quit": "Leave the tour",
-        "prev": "Back",
-        "next": "Next",
-        "tourSteps": {
-          "hub": {
-            "title": "Check before you pay",
-            "text": "Paste a store's link or a number. A known store answers here in one line; a number opens Check, its report stays private."
-          },
-          "feed": {
-            "title": "The public disputes",
-            "text": "Claims against stores and delivery companies, evidence masked, with the store's answer. Sorted by date, never recommended. J and K to browse, O to open."
-          },
-          "states": {
-            "title": "Reading a dispute",
-            "text": "Not verified: automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this one counts in a store's level. A click filters the feed."
-          },
-          "agenda": {
-            "title": "Your deadlines",
-            "text": "The next seven days: answers to write, orders to confirm or to receive. A red dot: your turn."
-          },
-          "claim": {
-            "title": "File a claim",
-            "text": "Four parts: who, the facts, the evidence, sending. At least one photo or screenshot is needed; your evidence stays private."
-          }
         }
       }
     }

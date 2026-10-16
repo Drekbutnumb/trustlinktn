@@ -46,7 +46,7 @@
           "decide": {
             "k": "DÉCIDER",
             "title": "Vous décidez",
-            "text": "Le rapport décrit l'état des preuves. Il ne dit jamais « arnaque » : il montre ce qui est sur le dossier."
+            "text": "Le rapport décrit l'état des preuves. Il ne pose aucune étiquette : il montre ce qui est sur le dossier."
           }
         },
         "never": "Ce que vous ne verrez jamais ici : les preuves des autres (visibles seulement par les deux parties et les modérateurs), une liste de personnes signalées, une note globale. Une boutique inconnue affiche « aucun signalement enregistré », ce qui ne veut pas dire sans risque."
@@ -64,7 +64,8 @@
           "notOwner": "Propriétaire non vérifié",
           "answers": "A répondu à {answered} sur {n} · {settled, plural, =0 {aucun réglé à l'amiable} one {# réglé à l'amiable} other {# réglés à l'amiable}}",
           "photos": "{n, plural, one {# photo vue} other {# photos vues}} sur d'autres boutiques",
-          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}} par des acheteurs"
+          "orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}} par des acheteurs",
+          "pending": "Pas encore de signalement examiné : {under, plural, one {# signalement attend} other {# signalements attendent}} un modérateur{final, plural, =0 {} one { (# publié, en revue finale)} other { (# publiés, en revue finale)}}."
         },
         "youDecide": "Vous décidez.",
         "tierText": {
@@ -174,13 +175,14 @@
         "gateText": "Son rapport est privé : il est lié à votre compte, filigrané et noté. Un numéro n'apparaît jamais dans une liste.",
         "signIn": "Se connecter",
         "private": "Rapport privé · filigrané",
-        "counts": "{reviewed} examinés · {under} sous examen",
-        "buyerK": "Rapport acheteur",
+        "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
+        "buyerK": "RAPPORT ACHETEUR",
         "buyerReported": "{n, plural, one {# signalement examiné} other {# signalements examinés}} chez {stores, plural, one {# boutique} other {# boutiques}}.",
         "buyerClean": "Aucun signalement examiné.",
         "buyerOrders": "{n, plural, =0 {Aucune commande finie} one {# commande finie} other {# commandes finies}} chez {stores, plural, one {# boutique} other {# boutiques}}.",
         "watermark": "Filigrane {code}",
-        "note": "Jamais l'identité des personnes qui ont signalé, jamais leurs preuves, jamais un signalement classé sans suite."
+        "note": "Jamais l'identité des personnes qui ont signalé, jamais leurs preuves, jamais un signalement classé sans suite.",
+        "sellerK": "SIGNALÉ PAR DES ACHETEURS"
       },
       "checks": {
         "title": "Vos vérifications récentes",
@@ -194,11 +196,11 @@
         "never": "pas encore vérifiée",
         "nothingNew": "rien de nouveau",
         "summary": {
-          "reviewed_claims": "{n} examinés",
+          "reviewed_claims": "{n, plural, one {# examiné} other {# examinés}}",
           "under_review": "{n} sous examen",
           "public_disputes": "{n, plural, one {# litige public} other {# litiges publics}}",
-          "answered": "{n} réponses",
-          "settled": "{n} réglés",
+          "answered": "{n, plural, one {# réponse} other {# réponses}}",
+          "settled": "{n, plural, one {# réglé} other {# réglés}}",
           "confirmed_orders": "{n, plural, one {# commande confirmée} other {# commandes confirmées}}",
           "photos_elsewhere": "{n, plural, one {# photo vue ailleurs} other {# photos vues ailleurs}}"
         }
@@ -252,7 +254,7 @@
           "decide": {
             "k": "قرّر",
             "title": "أنت تقرر",
-            "text": "التقرير يصف حالة الأدلة. لا يقول أبدًا «احتيال»: يُظهر ما في الملف."
+            "text": "التقرير يصف حالة الأدلة. لا يضع أي وصف على أحد: يُظهر ما في الملف."
           }
         },
         "never": "ما لن تراه هنا أبدًا: أدلة الآخرين (يراها الطرفان والمشرفون فقط)، قائمة أشخاص مُبلَّغ عنهم، علامة إجمالية. المتجر غير المعروف يُظهر «لا بلاغ مسجّل»، وهذا لا يعني أنه بلا خطر."
@@ -270,7 +272,8 @@
           "notOwner": "مالك غير متحقَّق منه",
           "answers": "ردّ على {answered} من {n} · {settled, plural, =0 {لا تسوية ودية} one {تسوية ودية واحدة} two {تسويتان وديتان} few {# تسويات ودية} many {# تسوية ودية} other {# تسوية ودية}}",
           "photos": "{n, plural, one {صورة واحدة ظهرت} two {صورتان ظهرتا} few {# صور ظهرت} many {# صورة ظهرت} other {# صورة ظهرت}} في متاجر أخرى",
-          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}} من مشترين"
+          "orders": "{n, plural, one {طلبية واحدة مؤكدة} two {طلبيتان مؤكدتان} few {# طلبيات مؤكدة} many {# طلبية مؤكدة} other {# طلبية مؤكدة}} من مشترين",
+          "pending": "لا بلاغ مفحوص بعد: {under, plural, one {بلاغ واحد ينتظر} other {# بلاغات تنتظر}} مشرفًا{final, plural, =0 {} one { (واحد منشور، في المراجعة النهائية)} other { (# منشورة، في المراجعة النهائية)}}."
         },
         "youDecide": "أنت تقرر.",
         "tierText": {
@@ -386,7 +389,8 @@
         "buyerClean": "لا بلاغ مفحوص.",
         "buyerOrders": "{n, plural, =0 {لا طلبية منتهية} one {طلبية منتهية واحدة} other {# طلبية منتهية}} لدى {stores, plural, one {متجر واحد} other {# متاجر}}.",
         "watermark": "العلامة المائية {code}",
-        "note": "لا هوية من أبلغ أبدًا، ولا أدلتهم، ولا بلاغ محفوظ دون متابعة."
+        "note": "لا هوية من أبلغ أبدًا، ولا أدلتهم، ولا بلاغ محفوظ دون متابعة.",
+        "sellerK": "بلاغات من مشترين"
       },
       "checks": {
         "title": "تحققاتك الأخيرة",
@@ -403,7 +407,7 @@
           "reviewed_claims": "{n} مفحوصة",
           "under_review": "{n} قيد الفحص",
           "public_disputes": "{n, plural, one {نزاع عام واحد} other {# نزاع عام}}",
-          "answered": "{n} ردود",
+          "answered": "{n, plural, one {ردّ واحد} other {# ردود}}",
           "settled": "{n} سُوّيت",
           "confirmed_orders": "{n, plural, one {طلبية مؤكدة واحدة} other {# طلبية مؤكدة}}",
           "photos_elsewhere": "{n, plural, one {صورة ظهرت في مكان آخر} other {# صور ظهرت في مكان آخر}}"
@@ -458,7 +462,7 @@
           "decide": {
             "k": "DECIDE",
             "title": "You decide",
-            "text": "The report describes the state of the evidence. It never says \"scam\": it shows what is on file."
+            "text": "The report describes the state of the evidence. It puts no label on anyone: it shows what is on file."
           }
         },
         "never": "What you will never see here: other people's evidence (seen only by both sides and moderators), a list of reported people, an overall score. An unknown store shows \"no report on file\", which doesn't mean risk-free."
@@ -476,7 +480,8 @@
           "notOwner": "Owner not verified",
           "answers": "Answered {answered} of {n} · {settled, plural, =0 {none settled} one {# settled amicably} other {# settled amicably}}",
           "photos": "{n, plural, one {# photo seen} other {# photos seen}} on other stores",
-          "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers"
+          "orders": "{n, plural, one {# order confirmed} other {# orders confirmed}} by buyers",
+          "pending": "No reviewed report yet: {under, plural, one {# report is} other {# reports are}} waiting for a moderator{final, plural, =0 {} one { (# published, in final review)} other { (# published, in final review)}}."
         },
         "youDecide": "You decide.",
         "tierText": {
@@ -587,12 +592,13 @@
         "signIn": "Sign in",
         "private": "Private report · watermarked",
         "counts": "{reviewed} reviewed · {under} under review",
-        "buyerK": "Buyer report",
+        "buyerK": "BUYER REPORT",
         "buyerReported": "{n, plural, one {# reviewed report} other {# reviewed reports}} at {stores, plural, one {# store} other {# stores}}.",
         "buyerClean": "No reviewed report.",
         "buyerOrders": "{n, plural, =0 {No finished order} one {# finished order} other {# finished orders}} at {stores, plural, one {# store} other {# stores}}.",
         "watermark": "Watermark {code}",
-        "note": "Never who reported, never their evidence, never a dismissed report."
+        "note": "Never who reported, never their evidence, never a dismissed report.",
+        "sellerK": "REPORTED BY BUYERS"
       },
       "checks": {
         "title": "Your recent checks",
@@ -609,7 +615,7 @@
           "reviewed_claims": "{n} reviewed",
           "under_review": "{n} under review",
           "public_disputes": "{n, plural, one {# public dispute} other {# public disputes}}",
-          "answered": "{n} answers",
+          "answered": "{n, plural, one {# answer} other {# answers}}",
           "settled": "{n} settled",
           "confirmed_orders": "{n, plural, one {# confirmed order} other {# confirmed orders}}",
           "photos_elsewhere": "{n, plural, one {# photo seen elsewhere} other {# photos seen elsewhere}}"

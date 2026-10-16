@@ -5,10 +5,11 @@
  * platform + facts line), the tabs of `REPORT_TABS` (panels in `./report/`), the two actions
  * and the permalink line. Words come from `../labels`, links from `useReportLinks`.
  */
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
 
 import { Avatar, Button, Icon, Mono, Tab, TabList, TabPanel, Tabs } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { Link } from "@/i18n/navigation";
 import type { Reference } from "@/lib/api";
 

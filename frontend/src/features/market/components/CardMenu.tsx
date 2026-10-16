@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, useDismiss } from "@/components/ui";
 import { Link } from "@/i18n";
 import { productHref, ROUTES } from "@/lib/routes";
@@ -55,11 +56,10 @@ export function CardMenu({
   const [copied, setCopied] = useState(false);
   const [follows, setFollows] = useState<boolean | null>(null);
   const ref = useRef<HTMLDivElement | null>(null);
-  const close = useCallback(() => {
-    setOpen(false);
-    setView("menu");
-  }, []);
+  // The menu keeps its view while it closes (the trigger resets it on the next open).
+  const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, ref);
+  const menu = usePresence(open);
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -80,12 +80,13 @@ export function CardMenu({
       >
         <Icon name="more" size={18} strokeWidth={3} />
       </button>
-      {open ? (
+      {menu.mounted ? (
         <div
+          {...menu.props}
           role="menu"
           className={cn(
-            "absolute end-0 z-30 flex w-64 flex-col rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg",
-            placement === "up" ? "bottom-10" : "top-10",
+            "absolute end-0 z-30 flex w-64 tl-popover flex-col rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg",
+            placement === "up" ? "bottom-10 tl-origin-bottom-end" : "top-10 tl-origin-top-end",
           )}
           onClick={(e) => e.stopPropagation()}
         >

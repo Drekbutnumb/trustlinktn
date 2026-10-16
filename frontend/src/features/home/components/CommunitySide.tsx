@@ -49,7 +49,9 @@ export function CommunitySide({
                     onClick={() => onPick(c.slug)}
                     className="flex w-full flex-col items-start rounded-tile border-0 bg-transparent p-2 text-start text-text hover:bg-panel2"
                   >
-                    <strong className="text-[13.5px]">#{c.name}</strong>
+                    <strong className="text-[13.5px]">
+                      <bdi>#{c.name}</bdi>
+                    </strong>
                     <span className="mt-px text-[11.5px] text-muted">
                       {t("facts", { members: c.member_count, posts: c.post_count })}
                     </span>
@@ -76,7 +78,9 @@ export function CommunitySide({
                   onClick={() => onPick(c.slug)}
                   className="flex min-w-0 flex-1 flex-col items-start border-0 bg-transparent p-0 text-start text-text"
                 >
-                  <strong className="max-w-full truncate text-[13px]">#{c.name}</strong>
+                  <strong className="max-w-full truncate text-[13px]">
+                    <bdi>#{c.name}</bdi>
+                  </strong>
                   <span className="max-w-full truncate text-[11.5px] text-muted">
                     {t("members", { n: c.member_count })}
                   </span>

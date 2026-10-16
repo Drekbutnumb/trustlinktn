@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogTitle, Icon } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import styles from "../dispute.module.css";
@@ -181,7 +182,21 @@ function Pane({ item }: { item: ViewerProof }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="relative flex h-[340px] items-center justify-center overflow-hidden rounded-strip bg-panel2 max-[640px]:h-[260px]">
-        {proof.src ? (
+        {proof.src && proof.file === "video" ? (
+          <video src={proof.src} controls preload="metadata" className="size-full bg-screen" />
+        ) : proof.src && proof.file === "document" ? (
+          // a PDF: opened in its own tab (the browser's reader), never drawn as a broken picture
+          <a
+            href={proof.src}
+            target="_blank"
+            rel="noreferrer"
+            className="flex flex-col items-center gap-2 text-[13px] font-bold text-text no-underline hover:underline"
+            data-testid="proof-open-file"
+          >
+            <Icon name="clipboard" size={32} strokeWidth={1.8} />
+            {t("viewer.openFile")}
+          </a>
+        ) : proof.src ? (
           // A signed, short-lived URL from the evidence view: next/image can't optimise it.
           // eslint-disable-next-line @next/next/no-img-element
           <img

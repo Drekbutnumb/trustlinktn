@@ -50,9 +50,7 @@ export const cardVariants = cva(
   },
 );
 
-export interface CardProps
-  extends React.ComponentProps<"div">,
-    VariantProps<typeof cardVariants> {
+export interface CardProps extends React.ComponentProps<"div">, VariantProps<typeof cardVariants> {
   /** Render the child element instead of a `<div>` (e.g. a `Link` card). */
   asChild?: boolean;
   /** Masked 1px gradient border (`.tl-gb`). */
@@ -132,7 +130,7 @@ export function CardEyebrow({ className, ...props }: React.ComponentProps<"span"
     <span
       data-slot="card-eyebrow"
       className={cn(
-        "flex items-center gap-2.5 text-[12.5px] font-bold uppercase tracking-[0.08em] text-muted",
+        "flex items-center gap-2.5 text-[12.5px] font-bold tracking-[0.08em] text-muted uppercase",
         className,
       )}
       {...props}
@@ -144,7 +142,7 @@ export function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
   return (
     <h3
       data-slot="card-title"
-      className={cn("m-0 font-display text-[20px] font-bold leading-[1.25] text-text", className)}
+      className={cn("m-0 font-display text-[20px] leading-[1.25] font-bold text-text", className)}
       {...props}
     />
   );

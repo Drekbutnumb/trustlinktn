@@ -26,7 +26,7 @@
           "watchNoStore": "Suivez une boutique dans Marché › Veille : ses nouveautés s'affichent ici.",
           "watch": "Veille",
           "publicK": "CE QUE LE PUBLIC VOIT",
-          "publicSay": "{n, plural, one {# litige} other {# litiges}} : {resolved} résolus avec l'acheteur, {open} en cours.",
+          "publicSay": "{n, plural, one {# litige} other {# litiges}} : {resolved, plural, one {# résolu} other {# résolus}} avec l'acheteur, {open} en cours.",
           "publicAnswer": "{n, plural, one {# attend votre réponse.} other {# attendent votre réponse.}}",
           "reputation": "Réputation",
           "publicNone": "Aucun litige sur votre boutique."

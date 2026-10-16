@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
 import { formatDinars, totalOf } from "@/lib/money";
 
 import type { Card } from "../api";
@@ -135,16 +135,17 @@ export function CompareTable({
   };
   return (
     <div
-      className="fixed inset-0 z-[70] grid place-items-center bg-mask/80 p-4"
+      className="fixed inset-0 z-[70] grid place-items-center p-4"
       onClick={onClose}
       data-testid="compare-table"
     >
+      <WindowBackdrop className="bg-mask/80" />
       <div
         role="dialog"
         aria-modal
         aria-label={t("title")}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-full w-[min(980px,100%)] overflow-y-auto rounded-xl border border-line-hi bg-bg shadow-lg"
+        className="relative max-h-full w-[min(980px,100%)] overflow-y-auto rounded-xl border border-line-hi bg-bg shadow-lg tl-win"
       >
         <div className="flex items-center gap-2.5 border-b border-line2 bg-panel px-4 py-3">
           <h2 className="m-0 font-display text-[17px]">{t("title")}</h2>

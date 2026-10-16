@@ -1,8 +1,9 @@
 /**
  * The home's Litiges view, the holes of 2026-10-16 (docs/design/home-desktop.dc.html), against the
  * real backend and the demo seed: J / K / O on the feed, the small scan box that follows it, the
- * card menu ("Dans une communauté", "Signaler", the follow as the home knows it), the guided tour,
- * and the agenda's lines. Words are the app's French messages.
+ * card menu ("Dans une communauté", "Signaler", the follow as the home knows it) and the agenda's
+ * lines (the guided tour became the guide "Premiers pas": e2e/guide.spec.ts). Words are the app's
+ * French messages.
  */
 import type { Page } from "@playwright/test";
 
@@ -44,7 +45,7 @@ test("the small scan box follows the feed and takes you back to the big one", as
   const mini = page.getByTestId("mini-scan");
   await expect(mini).toBeVisible();
   await mini.getByRole("button", { name: /Vérifier une boutique/ }).click();
-  await expect(page.locator('[data-tour="hub"] input')).toBeFocused();
+  await expect(page.getByTestId("home-hub").locator("input")).toBeFocused();
   await expect(page.getByTestId("mini-scan")).toHaveCount(0);
 });
 
@@ -89,28 +90,6 @@ test("the claim menu offers the newest draft when there is one", async ({ page, 
   }
 });
 
-test("the guided tour walks the page and ends on 'Compris'", async ({ page, request }) => {
-  await requireDevTools(request);
-  test.skip(!isWide(page), "the tour's parts are the desktop's");
-  await signInAs(page, "buyer_amira");
-  await page.goto("/home?tour=home");
-  const tour = page.getByTestId("home-tour");
-  await expect(tour).toBeVisible();
-  await expect(tour).toContainText("Vérifier avant de payer");
-  for (let i = 0; i < 8; i += 1) {
-    const next = tour.getByTestId("home-tour-next");
-    if ((await next.innerText()).trim() === "Compris") {
-      await next.click();
-      break;
-    }
-    await next.click();
-  }
-  await expect(page.getByTestId("home-tour")).toHaveCount(0);
-  // seen: the welcome card does not come back
-  await page.reload();
-  await expect(page.getByTestId("first-visit")).toHaveCount(0);
-});
-
 test("the agenda's lines open where they are done", async ({ page, request }) => {
   await requireDevTools(request);
   test.skip((page.viewportSize()?.width ?? 1440) <= 1180, "the right column is the desktop's");
@@ -124,4 +103,22 @@ test("the agenda's lines open where they are done", async ({ page, request }) =>
     const href = (await items.nth(i).getAttribute("href")) ?? "";
     expect(href).toMatch(/\/(disputes|orders|dashboard)\//);
   }
+});
+
+test("the community feed waits for the session: no request without it, 'Pour vous' first", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  // a feed asked before the session is back would be the signed-out one (the accounts she hid
+  // in it): every feed request of a signed-in reader carries her session
+  const asked: (string | null)[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/feed")) asked.push(r.headers()["authorization"] ?? null);
+  });
+  await signInAs(page, "buyer_amira");
+  await page.goto("/home?feed=community");
+  await expect(page.getByRole("tab", { name: "Pour vous", selected: true })).toBeVisible();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  expect(asked.every((h) => !!h)).toBe(true);
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Spinner } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { Box, BoxDecision } from "../api";

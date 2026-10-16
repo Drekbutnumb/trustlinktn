@@ -99,6 +99,19 @@
      components/ui/overlay.tsx (`bg-bg/70`); the phone app's sheets use this token */
   --scrim: rgba(10, 12, 16, 0.7);
 
+  /* the guide "Premiers pas" (features/guide): the page dimmed around the lit part, and the
+     1px ring around it (the flag red; its lighter red on the dark page) */
+  --guide-dim: rgba(5, 7, 10, 0.74);
+  --guide-ring: #ff4d57;
+
+  /* a store tint as text (hashtags, the facts record's label): the light tint on the dark page */
+  --tint-sable-ink: #dcc6a6;
+  --tint-terracotta-ink: #e9a58c;
+  --tint-olive-ink: #bfc98f;
+  --tint-ocean-ink: #8db4e3;
+  --tint-prune-ink: #cda6d6;
+  --tint-ardoise-ink: #b4bdc9;
+
   /* shadows */
   --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.4);
@@ -174,6 +187,17 @@
   --step-review: #59626f;
 
   --scrim: rgba(244, 245, 248, 0.7);
+
+  --guide-dim: rgba(18, 21, 26, 0.52);
+  --guide-ring: #e70013;
+
+  /* a store tint as text on the light page: the deep tint, darkened where it is under 4.5:1 */
+  --tint-sable-ink: #7d6244;
+  --tint-terracotta-ink: #a24e36;
+  --tint-olive-ink: #5e6b35;
+  --tint-ocean-ink: #3b5d97;
+  --tint-prune-ink: #74487f;
+  --tint-ardoise-ink: #5a6370;
 
   --shadow-lg: 0 24px 60px rgba(18, 21, 26, 0.14);
   --shadow-md: 0 12px 30px rgba(18, 21, 26, 0.12);
@@ -287,7 +311,24 @@
      crossfades while rising by --page-rise, the header button morphs into the sign-up card,
      the red scan line sweeps the top of the viewport while a navigation is pending */
   --dur-page: 280ms;
-  --page-rise: 12px;
+  --page-rise: 8px;
   --dur-morph: 420ms;
   --dur-sweep: 1100ms;
+
+  /* windows (globals.css "Windows", components/motion/usePresence.ts): one motion for every
+     layer that opens. Same in both themes. Opening: --ease-emph (a quick start, a long soft
+     landing, no overshoot); closing: shorter, --ease-exit (accelerates away). */
+  --ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-win: 220ms; /* dialogs, full windows, the backdrop */
+  --dur-win-out: 150ms;
+  --dur-drawer: 300ms; /* side panels and bottom sheets, sliding from their edge */
+  --dur-drawer-out: 200ms;
+  --dur-pop: 150ms; /* popovers, menus, tooltips */
+  --dur-pop-out: 100ms;
+  --win-scale: 0.97; /* a dialog grows from 97 % ... */
+  --win-rise: 6px; /* ... rising this much */
+  --pop-scale: 0.96; /* a popover grows from its trigger's side */
+  --press-scale: 0.98; /* a pressed button */
+  --dur-ink: 260ms; /* the active tab's underline gliding to the next tab */
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { ProductPhoto } from "@/components/brand";
 import { Chip, Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { PhotoFacts } from "../api";

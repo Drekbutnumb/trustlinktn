@@ -9,7 +9,15 @@
  */
 import type { APIRequestContext, Page } from "@playwright/test";
 
-import { API_ORIGIN, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
+import {
+  API_ORIGIN,
+  closeGuideWhenItOpens,
+  expect,
+  requireBackend,
+  requireDevTools,
+  signInAs,
+  test,
+} from "./fixtures";
 
 type InboxItem = { to: string; text: string; channel: string };
 
@@ -192,6 +200,7 @@ test.describe("new store /setup", () => {
     request,
   }, testInfo) => {
     test.setTimeout(120_000);
+    await closeGuideWhenItOpens(page); // a new account: the guide's welcome on its first page
     const { email, name } = await signUpStoreBornHere(page, request, testInfo.workerIndex);
     await page.goto("/setup");
 
@@ -202,14 +211,20 @@ test.describe("new store /setup", () => {
     ).toBeVisible();
     await hero.getByRole("button", { name: "Vérifier ma boutique" }).click();
     const dialog = page.getByRole("dialog", { name: "Vérifier votre boutique" });
+    // "Renvoyer" makes the earlier code invalid: wait for a code this e-mail did not carry before
+    const codeOf = (item: InboxItem) =>
+      item.channel === "email" && item.to === email
+        ? item.text.match(/^(?!.*https?:\/\/).*?(\d{6})\s*$/m)?.[1]
+        : undefined;
+    const before = new Set((await inbox(request)).map(codeOf).filter(Boolean));
     await dialog.getByRole("button", { name: "Renvoyer le message" }).click();
     const code = await fromInbox(
       request,
-      (item) =>
-        item.channel === "email" && item.to === email
-          ? item.text.match(/^(?!.*https?:\/\/).*?(\d{6})\s*$/m)?.[1]
-          : undefined,
-      `e-mail to ${email}`,
+      (item) => {
+        const value = codeOf(item);
+        return value && !before.has(value) ? value : undefined;
+      },
+      `the new code e-mailed to ${email}`,
     );
     await dialog.getByRole("textbox", { name: "Chiffre 1 sur 6" }).fill(code);
     await expect(dialog.getByText(`${name} est vérifiée sur TrustLinkTN.`)).toBeVisible({

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { formatDinars } from "@/lib/money";
 import { checkoutHref } from "@/lib/routes";
@@ -91,14 +91,15 @@ export function BasketPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-mask/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end" onClick={onClose}>
+      <WindowBackdrop className="bg-mask/60" />
       <aside
         role="dialog"
         aria-modal
         aria-label={t("title")}
         data-testid="basket-panel"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-[min(440px,100%)] flex-col border-s border-line-hi bg-bg"
+        className="relative flex h-full w-[min(440px,100%)] flex-col border-s border-line-hi bg-bg tl-drawer-end"
       >
         <header className="flex items-center gap-2 border-b border-line px-4 py-3">
           <strong className="font-display text-[18px]">{t("title")}</strong>

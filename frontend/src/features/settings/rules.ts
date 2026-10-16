@@ -101,3 +101,21 @@ export function protectionCount(p: Record<string, unknown> | null | undefined): 
   if (!p) return 0;
   return ["phone", "email", "password", "alert"].filter((k) => p[k] === true).length;
 }
+
+/**
+ * A signed-in device's name (Paramètres › Sécurité): "Chrome sur Windows", one side alone when the
+ * other is unknown, "Appareil inconnu" for a session that says neither (a script, an API client),
+ * never "? sur ?".
+ */
+export function deviceLabel(
+  device: { browser?: string | null; system?: string | null } | null | undefined,
+): { key: "deviceName" | "deviceOne" | "deviceUnknown"; values: Record<string, string> } {
+  const browser = device?.browser?.trim() || null;
+  const system = device?.system?.trim() || null;
+  if (browser && system) return { key: "deviceName", values: { browser, system } };
+  if (browser || system) return { key: "deviceOne", values: { name: (browser ?? system)! } };
+  return { key: "deviceUnknown", values: {} };
+}
+
+/** How many sessions Sécurité lists before "Voir les … autres" (the current one always shows). */
+export const SESSIONS_SHOWN = 6;

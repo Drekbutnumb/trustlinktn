@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { myTicket, myTickets, readTicket, writeOnTicket, type TicketRow } from "../api";

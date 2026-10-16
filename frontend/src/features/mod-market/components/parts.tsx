@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Chip, Icon, Mono, Skeleton, toast } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError, isTier } from "@/lib/api";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";

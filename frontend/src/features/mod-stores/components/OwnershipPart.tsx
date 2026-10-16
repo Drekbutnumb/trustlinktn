@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Chip, EmptyState, Icon, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { useFormatter } from "@/i18n";
 
 import { decideOwnership, type OwnershipItem } from "../api";
 import {

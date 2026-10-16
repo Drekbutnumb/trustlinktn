@@ -161,3 +161,15 @@ export function label(v: unknown, locale: string): string {
   }
   return "";
 }
+
+/**
+ * "Afficher le numéro" on the store page: only when the store has a business number to show on a
+ * click (`has_business_phone`), not already shown without a click (`business_phone`), and never to
+ * its owner. A store without a number gets no button (the call would answer `no_business_phone`).
+ */
+export function offersNumberOnClick(
+  page: { business_phone?: unknown; has_business_phone?: unknown },
+  isOwner: boolean,
+): boolean {
+  return !isOwner && !page.business_phone && page.has_business_phone === true;
+}

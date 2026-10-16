@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayParts, groupOf, progressOf, sentenceOf } from "../rules";
+import { dayParts, groupOf, progressOf, reportRowExtras, sentenceOf } from "../rules";
 
 const o = (status: string, received = false, nextAction: string | null = null) => ({
   status,
@@ -36,5 +36,31 @@ describe("groups and sentences", () => {
   it("reads the expected day", () => {
     expect(dayParts("2026-10-02")?.day).toBe("02");
     expect(dayParts(null)).toBeNull();
+  });
+});
+
+describe("a buyer report's row", () => {
+  it("says an unanswered claim once, not three times", () => {
+    expect(
+      reportRowExtras({ status: "unanswered", outcome: "unanswered", buyer_replied: false }),
+    ).toEqual({ outcome: null, replied: null });
+  });
+  it("keeps an outcome the state does not say, and the answer when the state is silent", () => {
+    expect(
+      reportRowExtras({
+        status: "resolved_by_agreement",
+        outcome: "refunded",
+        buyer_replied: true,
+      }),
+    ).toEqual({ outcome: "refunded", replied: true });
+    expect(
+      reportRowExtras({ status: "closed_by_moderation", outcome: null, buyer_replied: false }),
+    ).toEqual({ outcome: null, replied: false });
+  });
+  it("lets the states that speak of the buyer's answer say it alone", () => {
+    expect(reportRowExtras({ status: "disputed", buyer_replied: true }).replied).toBeNull();
+    expect(
+      reportRowExtras({ status: "awaiting_response", buyer_replied: false }).replied,
+    ).toBeNull();
   });
 });

@@ -23,6 +23,7 @@ export {
 } from "./icons";
 export { Input, inputVariants, type InputProps } from "./input";
 export { Kbd } from "./kbd";
+export { Ltr, type LtrProps } from "./ltr";
 export { Mono, type MonoProps } from "./mono";
 export {
   SegmentedSwitch,
@@ -76,6 +77,7 @@ export {
   type SheetTriggerProps,
 } from "./sheet";
 export {
+  MODAL_MOTION_CLASS,
   ModalClose,
   ModalLayer,
   ModalRoot,
@@ -94,9 +96,11 @@ export {
   type FocusTrapOptions,
   type ModalContextValue,
   type ModalLayerProps,
+  type ModalMotion,
   type ModalRootProps,
 } from "./overlay";
 export { useDismiss } from "./use-dismiss";
+export { WindowBackdrop } from "./window-backdrop";
 export {
   Toaster,
   ToastStoreProvider,

@@ -127,11 +127,14 @@ export function BuyersTab({ slug }: { slug: string }) {
                   aria-label={t("stars", { n: num(r.stars) })}
                 >
                   {[1, 2, 3, 4, 5].map((i) => (
+                    // filled for the rating, an outline for the rest (as in the facts record)
                     <Icon
                       key={i}
                       name="star"
                       size={12}
-                      className={i <= num(r.stars) ? "" : "opacity-25"}
+                      strokeWidth={1.4}
+                      fill={i <= num(r.stars) ? "currentColor" : "none"}
+                      className={i <= num(r.stars) ? "" : "opacity-40"}
                     />
                   ))}
                 </div>

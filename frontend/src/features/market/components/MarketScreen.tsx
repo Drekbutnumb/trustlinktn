@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
+import { Presence, TabInk } from "@/components/motion";
 import { Button, Icon, toast } from "@/components/ui";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
@@ -392,8 +393,12 @@ export function MarketScreen() {
         </>
       }
     >
-      <div className="flex flex-col gap-4" data-testid="market">
-        <div role="group" aria-label={t("sortAria")} className="flex gap-4 border-b border-line2">
+      <div className="flex flex-col gap-4" data-testid="market" data-guide="market">
+        <div
+          role="group"
+          aria-label={t("sortAria")}
+          className="relative flex gap-4 border-b border-line2"
+        >
           {SORTS.filter((s) => signedIn || !SIGNED_IN_SORTS.includes(s)).map((s) => (
             <button
               key={s}
@@ -401,13 +406,14 @@ export function MarketScreen() {
               aria-pressed={sort === s}
               onClick={() => setSort(s)}
               className={cn(
-                "-mb-px h-10 border-0 border-b-2 bg-transparent px-1 text-[14px] font-bold",
-                sort === s ? "border-red text-text" : "border-transparent text-muted",
+                "-mb-px h-10 border-0 border-b-2 border-transparent bg-transparent px-1 text-[14px] font-bold",
+                sort === s ? "text-text" : "text-muted",
               )}
             >
               {t(`sorts.${s}`)}
             </button>
           ))}
+          <TabInk className="h-0.5 bg-red" />
         </div>
 
         <div className={styles.searchWrap}>
@@ -676,6 +682,7 @@ export function MarketScreen() {
                       url={r.photos[0]?.thumb_url ?? r.photos[0]?.url}
                       seed={r.id + 0}
                       category={r.category_code}
+                      className={styles.tileImage}
                     />
                     <PriceTag
                       price={r.price}
@@ -687,7 +694,8 @@ export function MarketScreen() {
                   </span>
                   <span className="block px-2 py-1.5 text-[12px]">
                     <strong className="block truncate">{r.store.name}</strong>
-                    <span className="block truncate text-muted">
+                    {/* its own direction: a Latin name is cut at its end, not its start, on /ar */}
+                    <span dir="auto" className="block truncate text-muted">
                       {r.name} · {formatDinars(r.promo_price ?? r.price, locale)} {t("dt")}
                     </span>
                   </span>
@@ -700,8 +708,12 @@ export function MarketScreen() {
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="m-0 font-display text-[18px]">
             {asked ? t("titleSearch") : t(`title.${sort}`)}{" "}
-            <span className="font-mono text-[12px] font-normal text-muted">
-              {t("count", { n: cards.length })}
+            <span
+              className="font-mono text-[12px] font-normal text-muted"
+              data-testid="market-count"
+            >
+              {/* a page is 24 cards: while "Voir plus" has more, the count says so */}
+              {cursor ? t("countMore", { n: cards.length }) : t("count", { n: cards.length })}
             </span>
           </h2>
           <span className="flex-1" />
@@ -894,7 +906,7 @@ export function MarketScreen() {
         )}
         {cursor ? (
           <div className="flex justify-center">
-            <Button variant="secondary" onClick={() => void more()}>
+            <Button variant="secondary" onClick={() => void more()} data-testid="market-more">
               {t("more")}
             </Button>
           </div>
@@ -908,7 +920,8 @@ export function MarketScreen() {
           onOpen={() => setCompareOpen(true)}
         />
       ) : null}
-      {compareOpen && picked.length > 1 ? (
+      <Presence when={compareOpen && picked.length > 1}>
+        {() => (
         <CompareTable
           cards={picked}
           labels={labels}
@@ -918,10 +931,12 @@ export function MarketScreen() {
             openProduct(id);
           }}
         />
-      ) : null}
-      {open ? (
+        )}
+      </Presence>
+      <Presence when={open || null}>
+        {(id) => (
         <ProductWindow
-          id={open}
+          id={id}
           governorate={gov || null}
           labels={labels}
           signedIn={signedIn}
@@ -937,8 +952,10 @@ export function MarketScreen() {
           govName={govName}
           list={shownIds}
         />
-      ) : null}
-      {basketOpen ? (
+        )}
+      </Presence>
+      <Presence when={basketOpen}>
+        {() => (
         <BasketPanel
           governorate={gov || null}
           labels={labels}
@@ -949,7 +966,8 @@ export function MarketScreen() {
             openProduct(id);
           }}
         />
-      ) : null}
+        )}
+      </Presence>
     </AppPage>
   );
 }

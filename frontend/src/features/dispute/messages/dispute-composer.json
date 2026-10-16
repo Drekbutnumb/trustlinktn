@@ -24,7 +24,9 @@
           "add": "Le fait ou la preuve que vous avez oubliés. Une seule fois pour ce tour.",
           "proof": "Ce que montre la preuve que vous ajoutez.",
           "seller": "Ce qui s'est passé de votre côté : lot, préparation, livraison. Dates et faits.",
-          "buyer": "Ce que la réponse de la boutique ne montre pas. Dates et faits."
+          "buyer": "Ce que la réponse de la boutique ne montre pas. Dates et faits.",
+          "buyerAnswer": "Ce qui s'est passé de votre côté : la commande, la livraison, la réception. Dates et faits.",
+          "sellerReply": "Ce que la réponse de l'acheteur ne montre pas. Dates et faits."
         },
         "publicNote": "Public, masqué · ne se modifie pas après publication",
         "textAria": "Votre texte",
@@ -90,7 +92,9 @@
           "add": "الواقعة أو الدليل الذي نسيته. مرة واحدة في هذا الدور.",
           "proof": "ما يُظهره الدليل الذي تضيفه.",
           "seller": "ما حدث من جهتك: الدفعة، التحضير، التوصيل. تواريخ ووقائع.",
-          "buyer": "ما لا يُظهره رد المتجر. تواريخ ووقائع."
+          "buyer": "ما لا يُظهره رد المتجر. تواريخ ووقائع.",
+          "buyerAnswer": "ما حدث من جهتك: الطلب، التوصيل، الاستلام. تواريخ ووقائع.",
+          "sellerReply": "ما لا يُظهره ردّ المشتري. تواريخ ووقائع."
         },
         "publicNote": "عام، مُخفى · لا يُعدَّل بعد النشر",
         "textAria": "نصّك",
@@ -156,7 +160,9 @@
           "add": "The fact or proof you forgot. Only once this turn.",
           "proof": "What the proof you add shows.",
           "seller": "What happened on your side: batch, preparation, delivery. Dates and facts.",
-          "buyer": "What the store's answer doesn't show. Dates and facts."
+          "buyer": "What the store's answer doesn't show. Dates and facts.",
+          "buyerAnswer": "What happened on your side: the order, the delivery, the receipt. Dates and facts.",
+          "sellerReply": "What the buyer's answer does not show. Dates and facts."
         },
         "publicNote": "Public, masked · can't be edited after publishing",
         "textAria": "Your text",

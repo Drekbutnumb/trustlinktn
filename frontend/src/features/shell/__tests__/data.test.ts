@@ -130,7 +130,7 @@ describe("tabsFor", () => {
 
 describe("account menu", () => {
   it("has Paramètres, 'Contacter un modérateur' (the ticket window), then Se déconnecter", () => {
-    expect(ACCOUNT_ACTIONS.map((a) => a.id)).toEqual(["settings", "moderator", "signOut"]);
+    expect(ACCOUNT_ACTIONS.map((a) => a.id)).toEqual(["guide", "settings", "moderator", "signOut"]);
   });
 
   it("takes the first letter of a nickname for the avatar", () => {

@@ -90,6 +90,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
           className="mt-3 grid grid-cols-[minmax(0,1fr)_repeat(var(--n),72px)] items-center gap-x-2 max-[560px]:grid-cols-[minmax(0,1fr)_repeat(var(--n),44px)]"
           style={{ "--n": CHANNELS.length } as React.CSSProperties}
           data-testid="notif-desk"
+          data-guide="notifications"
         >
           <span />
           {CHANNELS.map((c) => (

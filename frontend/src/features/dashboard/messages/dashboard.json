@@ -62,7 +62,7 @@
           "low_stock": {
             "k": "STOCK",
             "title": "{product} : il en reste {left}",
-            "sub": "Environ {days} jours de stock au rythme des deux dernières semaines.",
+            "sub": "Environ {days, plural, one {# jour} other {# jours}} de stock au rythme des deux dernières semaines.",
             "go": "Voir le produit",
             "subNoSales": "Pas de vente ces deux dernières semaines : pensez à le réassortir."
           },
@@ -112,10 +112,16 @@
       "delivery": {
         "zones": {
           "lead": "{n, plural, one {# gouvernorat servi} other {# gouvernorats servis}}.",
+          "from": "Les colis partent de {gov}.",
           "edit": "Modifier les zones et les frais",
           "dt": "DT",
           "days": "{n, plural, one {# jour} other {# jours}}",
-          "flat": "Toute la Tunisie : {fee} DT, {south} DT pour le sud.",
+          "notServed": "pas livré",
+          "regions": {
+            "north": "Nord",
+            "centre": "Centre",
+            "south": "Sud"
+          },
           "editClose": "Fermer"
         },
         "transit": {
@@ -133,7 +139,7 @@
           "waiting_over": "Depuis plus de 7 jours",
           "paid_back_30_days": "Reçu ces 30 jours",
           "dt": "DT",
-          "carrierLine": "{n} en route, {waiting} à recevoir",
+          "carrierLine": "{n, plural, one {# colis livré non payé} other {# colis livrés non payés}} · {waiting} à recevoir",
           "since": "{n, plural, =0 {livré aujourd'hui} one {livré il y a # jour} other {livré il y a # jours}}",
           "paid": "Payé",
           "note": "Aucun argent ne passe par TrustLinkTN : vous notez ici ce que votre transporteur vous a versé."
@@ -155,8 +161,13 @@
         "months": "Votre état, mois par mois",
         "never": "La fiche de faits est tenue par TrustLinkTN : vous ne pouvez ni la modifier ni la cacher.",
         "noDisputes": "Aucun litige sur votre boutique.",
-        "answered": "répondu",
-        "toAnswer": "à répondre",
+        "standing": {
+          "toAnswer": "à répondre",
+          "resolved": "réglé avec l'acheteur",
+          "closed": "clos par un modérateur",
+          "answered": "répondu",
+          "open": "en cours"
+        },
         "noReviews": "Aucun avis pour l'instant.",
         "replied": "répondu",
         "toReply": "à répondre",
@@ -167,7 +178,7 @@
         "hiddenText": "Texte masqué : il contient un mot qui juge une personne (comme sur la page publique).",
         "cardViews": "{n, plural, =0 {pas encore vue} one {vue # fois} other {vue # fois}}",
         "tierSay": "Cet état décrit les preuves, pas la boutique : {n, plural, =0 {aucun litige} one {# litige} other {# litiges}}, {resolved} résolus avec l'acheteur, {open} en cours. Aucune note chiffrée n'est montrée à personne, pas même à vous.",
-        "monthTip": "{finished} commandes terminées, {opened} litiges ouverts, {resolved} résolus",
+        "monthTip": "{finished, plural, one {# commande terminée} other {# commandes terminées}}, {opened, plural, one {# litige ouvert} other {# litiges ouverts}}, {resolved, plural, one {# résolu} other {# résolus}}",
         "legend": {
           "quiet": "pas d'activité",
           "open": "un litige en cours",
@@ -185,7 +196,7 @@
           "ratings": "Avis",
           "ratingsV": "{avg}/5 · {n}",
           "disputes": "Litiges",
-          "disputesV": "{resolved} résolus, {open} en cours"
+          "disputesV": "{resolved, plural, one {# résolu} other {# résolus}}, {open} en cours"
         },
         "counts": {
           "k": "Ce qui compte, et ce qui ne compte pas",
@@ -234,6 +245,8 @@
           "pagesK": "Vos pages et votre numéro",
           "proved": "prouvée",
           "toProve": "à prouver",
+          "bornHere": "Née sur TrustLinkTN",
+          "byEmail": "vérifiée par e-mail",
           "numberK": "Numéro professionnel",
           "noNumber": "aucun",
           "confirmed": "confirmé",
@@ -353,9 +366,9 @@
             "useful": "trouvent utile"
           },
           "postsK": "Vos publications · {n}",
-          "postLine": "{views} vues · {reactions} réactions · {comments} commentaires"
+          "postLine": "{views, plural, one {# vue} other {# vues}} · {reactions, plural, one {# réaction} other {# réactions}} · {comments, plural, one {# commentaire} other {# commentaires}}"
         },
-        "sellsFew": "moins de 5 personnes · {orders} commandes",
+        "sellsFew": "moins de 5 personnes · {orders, plural, one {# commande} other {# commandes}}",
         "perDaySay": "{n, plural, one {# commande} other {# commandes}} en {days} jours,",
         "more": "{n} de plus que la période d'avant.",
         "less": "{n} de moins que la période d'avant.",
@@ -364,7 +377,7 @@
           "sent": "Colis remis",
           "returned": "Revenus"
         },
-        "ago": "il y a {n} jours",
+        "ago": "il y a {n, plural, one {# jour} other {# jours}}",
         "today": "aujourd'hui",
         "peak": "Surtout entre {from} h et {to} h. C'est le bon moment pour sortir un produit.",
         "questionsAria": "Quatre questions",
@@ -390,7 +403,7 @@
         "manyViews": "beaucoup de vues, peu de commandes.",
         "savesK": "Enregistrés, puis commandés",
         "savesLine": "{n, plural, one {# enregistré} other {# enregistrés}}",
-        "picturedTitle": "{yes} acheteurs sur {all} disent : comme sur la photo.",
+        "picturedTitle": "{yes, plural, one {# acheteur} other {# acheteurs}} sur {all} {yes, plural, one {dit} other {disent}} : comme sur la photo.",
         "picturedNone": "Pas encore de réponse sur la période.",
         "picturedTodo": "Quand ce n'est pas pareil, une nouvelle photo du produit règle souvent la question.",
         "seeProducts": "Voir mes produits",
@@ -480,7 +493,7 @@
       },
       "stock": {
         "total": "{n} en stock",
-        "forecast": "{n} vendus en 14 jours à ce rythme",
+        "forecast": "{n, plural, one {# vendu} other {# vendus}} en 14 jours à ce rythme",
         "col": {
           "cell": "Taille / couleur",
           "stock": "Stock",
@@ -490,13 +503,15 @@
           "received": "Reçus"
         },
         "receivedAria": "Quantité reçue pour {cell}",
-        "receive": "Enregistrer la réception"
+        "receive": "Enregistrer la réception",
+        "told": "{n, plural, one {# personne attendait : elle est prévenue.} other {# personnes attendaient : elles sont prévenues.}}",
+        "toldCell": "prévenus"
       },
       "releases": {
         "upcomingK": "Prochaines sorties",
         "noneUpcoming": "Aucune sortie programmée.",
         "recentK": "Les 30 derniers jours",
-        "firstWeek": "1re semaine : {views} vues · {orders} commandes · {saves} enregistrés"
+        "firstWeek": "1re semaine : {views, plural, one {# vue} other {# vues}} · {orders, plural, one {# commande} other {# commandes}} · {saves, plural, one {# enregistrement} other {# enregistrements}}"
       },
       "inbox": {
         "filters": {
@@ -651,11 +666,17 @@
       },
       "delivery": {
         "zones": {
-          "lead": "{n, plural, one {# ولاية مخدومة} other {# ولايات مخدومة}}.",
+          "lead": "{n, plural, one {ولاية واحدة مخدومة} other {# ولايات مخدومة}}.",
+          "from": "تنطلق الطرود من {gov}.",
           "edit": "تعديل المناطق والمصاريف",
           "dt": "د.ت",
           "days": "{n, plural, one {# يوم} other {# أيام}}",
-          "flat": "كل تونس: {fee} د.ت، {south} د.ت للجنوب.",
+          "notServed": "لا توصيل",
+          "regions": {
+            "north": "الشمال",
+            "centre": "الوسط",
+            "south": "الجنوب"
+          },
           "editClose": "إغلاق"
         },
         "transit": {
@@ -673,7 +694,7 @@
           "waiting_over": "منذ أكثر من 7 أيام",
           "paid_back_30_days": "مستلم في 30 يومًا",
           "dt": "د.ت",
-          "carrierLine": "{n} في الطريق، {waiting} للاستلام",
+          "carrierLine": "{n} طرود مسلَّمة غير مدفوعة · {waiting} للاستلام",
           "since": "{n, plural, =0 {سُلّم اليوم} one {سُلّم منذ # يوم} other {سُلّم منذ # أيام}}",
           "paid": "دُفع",
           "note": "لا يمر أي مال عبر TrustLinkTN: تسجّل هنا ما دفعه لك ناقلك."
@@ -695,8 +716,13 @@
         "months": "حالتك شهرًا بشهر",
         "never": "بطاقة الوقائع يحتفظ بها TrustLinkTN: لا يمكنك تعديلها ولا إخفاؤها.",
         "noDisputes": "لا نزاع على متجرك.",
-        "answered": "مُجاب",
-        "toAnswer": "للرد",
+        "standing": {
+          "toAnswer": "للرد",
+          "resolved": "سُوّي مع المشتري",
+          "closed": "أغلقه مشرف",
+          "answered": "مُجاب",
+          "open": "جارٍ"
+        },
         "noReviews": "لا آراء حاليًا.",
         "replied": "مُجاب",
         "toReply": "للرد",
@@ -774,6 +800,8 @@
           "pagesK": "صفحاتك ورقمك",
           "proved": "مثبتة",
           "toProve": "للإثبات",
+          "bornHere": "نشأ على TrustLinkTN",
+          "byEmail": "موثّق بالبريد",
           "numberK": "الرقم المهني",
           "noNumber": "لا شيء",
           "confirmed": "مؤكد",
@@ -1030,7 +1058,9 @@
           "received": "مستلم"
         },
         "receivedAria": "الكمية المستلمة لـ {cell}",
-        "receive": "تسجيل الاستلام"
+        "receive": "تسجيل الاستلام",
+        "told": "{n, plural, one {شخص واحد كان ينتظر: تمّ إعلامه.} two {شخصان كانا ينتظران: تمّ إعلامهما.} few {# أشخاص كانوا ينتظرون: تمّ إعلامهم.} other {# شخصًا كانوا ينتظرون: تمّ إعلامهم.}}",
+        "toldCell": "تمّ الإعلام"
       },
       "releases": {
         "upcomingK": "الإصدارات القادمة",
@@ -1142,7 +1172,7 @@
           "low_stock": {
             "k": "STOCK",
             "title": "{product}: {left} left",
-            "sub": "About {days} days of stock at the last two weeks' pace.",
+            "sub": "About {days, plural, one {# day} other {# days}} of stock at the last two weeks' pace.",
             "go": "See the product",
             "subNoSales": "No sale in the last two weeks: think of restocking it."
           },
@@ -1192,10 +1222,16 @@
       "delivery": {
         "zones": {
           "lead": "{n, plural, one {# governorate served} other {# governorates served}}.",
+          "from": "Parcels leave from {gov}.",
           "edit": "Edit the zones and fees",
           "dt": "DT",
           "days": "{n, plural, one {# day} other {# days}}",
-          "flat": "All of Tunisia: {fee} DT, {south} DT for the south.",
+          "notServed": "not delivered",
+          "regions": {
+            "north": "North",
+            "centre": "Centre",
+            "south": "South"
+          },
           "editClose": "Close"
         },
         "transit": {
@@ -1213,7 +1249,7 @@
           "waiting_over": "For more than 7 days",
           "paid_back_30_days": "Received in 30 days",
           "dt": "DT",
-          "carrierLine": "{n} on the way, {waiting} to receive",
+          "carrierLine": "{n, plural, one {# parcel delivered, unpaid} other {# parcels delivered, unpaid}} · {waiting} to receive",
           "since": "{n, plural, =0 {delivered today} one {delivered # day ago} other {delivered # days ago}}",
           "paid": "Paid",
           "note": "No money passes through TrustLinkTN: you note here what your carrier paid you."
@@ -1235,8 +1271,13 @@
         "months": "Your state, month by month",
         "never": "The facts record is kept by TrustLinkTN: you can neither edit nor hide it.",
         "noDisputes": "No dispute about your store.",
-        "answered": "answered",
-        "toAnswer": "to answer",
+        "standing": {
+          "toAnswer": "to answer",
+          "resolved": "settled with the buyer",
+          "closed": "closed by a moderator",
+          "answered": "answered",
+          "open": "ongoing"
+        },
         "noReviews": "No review yet.",
         "replied": "answered",
         "toReply": "to answer",
@@ -1247,7 +1288,7 @@
         "hiddenText": "Text hidden: it contains a word that judges a person (as on the public page).",
         "cardViews": "{n, plural, =0 {not seen yet} one {seen once} other {seen # times}}",
         "tierSay": "This state describes the evidence, not the store: {n, plural, =0 {no dispute} one {# dispute} other {# disputes}}, {resolved} resolved with the buyer, {open} ongoing. No number rating is shown to anyone, not even to you.",
-        "monthTip": "{finished} finished orders, {opened} disputes opened, {resolved} resolved",
+        "monthTip": "{finished, plural, one {# finished order} other {# finished orders}}, {opened, plural, one {# dispute opened} other {# disputes opened}}, {resolved} resolved",
         "legend": {
           "quiet": "no activity",
           "open": "a dispute ongoing",
@@ -1314,6 +1355,8 @@
           "pagesK": "Your pages and your number",
           "proved": "proved",
           "toProve": "to prove",
+          "bornHere": "Born on TrustLinkTN",
+          "byEmail": "verified by e-mail",
           "numberK": "Business number",
           "noNumber": "none",
           "confirmed": "confirmed",
@@ -1433,9 +1476,9 @@
             "useful": "find it useful"
           },
           "postsK": "Your posts · {n}",
-          "postLine": "{views} views · {reactions} reactions · {comments} comments"
+          "postLine": "{views, plural, one {# view} other {# views}} · {reactions, plural, one {# reaction} other {# reactions}} · {comments, plural, one {# comment} other {# comments}}"
         },
-        "sellsFew": "fewer than 5 people · {orders} orders",
+        "sellsFew": "fewer than 5 people · {orders, plural, one {# order} other {# orders}}",
         "perDaySay": "{n, plural, one {# order} other {# orders}} in {days} days,",
         "more": "{n} more than the period before.",
         "less": "{n} fewer than the period before.",
@@ -1444,7 +1487,7 @@
           "sent": "Parcels handed over",
           "returned": "Returned"
         },
-        "ago": "{n} days ago",
+        "ago": "{n, plural, one {# day} other {# days}} ago",
         "today": "today",
         "peak": "Mostly between {from} and {to}. A good time to release a product.",
         "questionsAria": "Four questions",
@@ -1470,7 +1513,7 @@
         "manyViews": "many views, few orders.",
         "savesK": "Saved, then ordered",
         "savesLine": "{n} saved",
-        "picturedTitle": "{yes} buyers out of {all} say: as in the photo.",
+        "picturedTitle": "{yes, plural, one {# buyer} other {# buyers}} out of {all} {yes, plural, one {says} other {say}}: as in the photo.",
         "picturedNone": "No answer yet in the period.",
         "picturedTodo": "When it is not the same, a new photo of the product often settles it.",
         "seeProducts": "See my products",
@@ -1570,13 +1613,15 @@
           "received": "Received"
         },
         "receivedAria": "Quantity received for {cell}",
-        "receive": "Save the reception"
+        "receive": "Save the reception",
+        "told": "{n, plural, one {# person was waiting: they are told.} other {# people were waiting: they are told.}}",
+        "toldCell": "told"
       },
       "releases": {
         "upcomingK": "Next releases",
         "noneUpcoming": "No release scheduled.",
         "recentK": "The last 30 days",
-        "firstWeek": "1st week: {views} views · {orders} orders · {saves} saved"
+        "firstWeek": "1st week: {views, plural, one {# view} other {# views}} · {orders, plural, one {# order} other {# orders}} · {saves} saved"
       },
       "inbox": {
         "filters": {

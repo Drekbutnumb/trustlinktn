@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, orderHref, ROUTES, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { getOpenOrder, getTodo, type OpenOrder, type Todo } from "../api";
@@ -168,7 +168,7 @@ export function StoreTodoBox() {
               className="border-t border-line2 py-2 first:border-t-0"
             >
               <Link
-                href={x.order_id ? orderHref(x.order_id) : dashboardHref(KIND_TAB[x.kind])}
+                href={x.order_id ? storeOrderHref(x.order_id) : dashboardHref(KIND_TAB[x.kind])}
                 className="block text-[13px] text-text no-underline"
               >
                 <strong className="block">{t(`kinds.${x.kind}`, { n: x.count ?? 1 })}</strong>

@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 
 import { CornerBrackets } from "@/components/brand";
 import { Button, Chip, Icon, type IconName, Kbd, Mono, toast } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

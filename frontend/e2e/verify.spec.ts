@@ -84,8 +84,11 @@ test("the box suggests: a store link, a delivery company, words that are not che
 }) => {
   await page.goto("/check");
   const box = page.getByRole("combobox", { name: "Lien de boutique ou numéro" });
-  await page.keyboard.press("/");
-  await expect(box).toBeFocused();
+  // the page's keys work once it is hydrated (a dev server takes a moment after "load")
+  await expect(async () => {
+    await page.keyboard.press("/");
+    await expect(box).toBeFocused({ timeout: 500 });
+  }).toPass();
   const list = page.getByTestId("verify-suggestions");
   await expect(list.getByText("ASTUCE")).toBeVisible();
 

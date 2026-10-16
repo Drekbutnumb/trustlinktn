@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dinars, formatDinars, totalOf } from "../money";
+import { dinars, formatDinars, formatNumber, totalOf } from "../money";
 
 describe("money", () => {
   it("reads the API's amounts", () => {
@@ -23,5 +23,18 @@ describe("money", () => {
     expect(totalOf("89.000", null)).toBe(89);
     expect(totalOf(null, "7")).toBeNull();
     expect(totalOf("0.1", "0.2")).toBe(0.3);
+  });
+});
+
+describe("formatNumber", () => {
+  it("writes a decimal the page's way, never a raw value's dot in French", () => {
+    expect(formatNumber(4.2, "fr")).toBe("4,2");
+    expect(formatNumber(1.46, "fr")).toBe("1,5");
+    expect(formatNumber(4.2, "en")).toBe("4.2");
+    expect(formatNumber(2, "fr")).toBe("2");
+    expect(formatNumber(0.66, "fr", 2)).toBe("0,66");
+  });
+  it("keeps Latin digits on the Arabic page", () => {
+    expect(formatNumber(4.2, "ar")).toMatch(/^4.2$/);
   });
 });

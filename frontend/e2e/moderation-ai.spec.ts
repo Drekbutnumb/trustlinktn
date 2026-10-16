@@ -64,7 +64,7 @@ test("answers: a seeded claim type opens, its link reopens it, the target filter
   const answer = page.getByTestId("ai-prediction");
   await expect(answer).toContainText("Ce que l'IA propose");
   await expect(answer).toContainText("L'IA informe et cite ses preuves ; elle ne décide pas.");
-  await expect(page.getByTestId("ai-prediction-id")).toContainText(id.slice(0, 8));
+  await expect(page.getByTestId("ai-prediction-id")).toContainText(id.replace(/-/g, "").slice(-8));
   // the class in the app's words, with its code
   await expect(page.getByTestId("ai-answer")).not.toContainText("Pas de classe");
 
@@ -72,7 +72,7 @@ test("answers: a seeded claim type opens, its link reopens it, the target filter
   const link = page.url();
   await page.goto("/moderation/ai");
   await page.goto(link);
-  await expect(page.getByTestId("ai-prediction-id")).toContainText(id.slice(0, 8));
+  await expect(page.getByTestId("ai-prediction-id")).toContainText(id.replace(/-/g, "").slice(-8));
 
   // everything the AI said about the same claim
   await page.getByTestId("ai-target-related").click();
@@ -139,7 +139,7 @@ test("watcher: an alert opens, a resolution needs a written note, its link reope
   const id = idOf(page);
   const alert = page.getByTestId("ai-alert");
   await expect(alert).toContainText("jamais un jugement sur quelqu'un");
-  await expect(page.getByTestId("ai-alert-id")).toContainText(id.slice(0, 8));
+  await expect(page.getByTestId("ai-alert-id")).toContainText(id.replace(/-/g, "").slice(-8));
 
   // "Marquer comme traitée": no confirmation without a written note
   await page.getByTestId("ai-alert-resolve").click();
@@ -162,7 +162,7 @@ test("watcher: an alert opens, a resolution needs a written note, its link reope
   const link = page.url();
   await page.goto("/moderation/ai");
   await page.goto(link);
-  await expect(page.getByTestId("ai-alert-id")).toContainText(id.slice(0, 8));
+  await expect(page.getByTestId("ai-alert-id")).toContainText(id.replace(/-/g, "").slice(-8));
 });
 
 test("glossary: a word added, then kept as a suggestion (repeatable)", async ({ page }) => {

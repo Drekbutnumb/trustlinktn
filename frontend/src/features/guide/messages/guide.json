@@ -1,0 +1,548 @@
+{
+  "fr": {
+    "guide": {
+      "name": "Premiers pas",
+      "menu": "Guide de démarrage",
+      "aria": "Guide de démarrage",
+      "welcome": {
+        "k": "PREMIERS PAS",
+        "title": "{name, select, none {Bienvenue sur TrustLinkTN.} other {Bienvenue sur TrustLinkTN, {name}.}}",
+        "text": "{track, select, store {Votre boutique est vérifiée. Voici comment la tenir au quotidien : commandes, litiges et ce que TrustLinkTN garde sur elle.} store_pending {Votre compte est prêt. Vérifiez votre boutique pour recevoir des commandes ; en attendant, voici ce qu'un acheteur fait ici.} other {Avant de payer une boutique, vérifiez ses faits. En cas de problème, déposez une réclamation avec vos preuves. Voici l'essentiel.}}",
+        "essentials": "L'ESSENTIEL · {n} ÉTAPES · {min} MIN",
+        "start": "Commencer",
+        "later": "Plus tard",
+        "dismiss": "Ne plus afficher",
+        "note": "Le guide reste dans le menu de votre compte."
+      },
+      "resume": {
+        "k": "PREMIERS PAS",
+        "title": "Reprendre le guide ?",
+        "text": "Vous étiez à l'étape {n} sur {total} : {step}.",
+        "go": "Reprendre",
+        "restart": "Recommencer"
+      },
+      "storeReady": {
+        "k": "BOUTIQUE VÉRIFIÉE",
+        "title": "Votre boutique est vérifiée.",
+        "text": "{n} étapes pour la tenir au quotidien : commandes, litiges et ce que TrustLinkTN garde sur elle.",
+        "go": "Voir les étapes"
+      },
+      "tour": {
+        "k": "{chapter} · {n} / {total}",
+        "aria": "Étape {n} sur {total} : {title}",
+        "next": "Suivant",
+        "prev": "Retour",
+        "quit": "Quitter",
+        "finish": "Terminer",
+        "keys": "← → pour avancer · Échap pour quitter",
+        "missing": "Cette partie s'affiche dès qu'il y a quelque chose à montrer.",
+        "loading": "Ouverture de la page…"
+      },
+      "quit": {
+        "title": "Quitter le guide ?",
+        "text": "Vous pourrez le reprendre depuis le menu de votre compte.",
+        "later": "Reprendre plus tard",
+        "dismiss": "Ne plus afficher",
+        "stay": "Continuer"
+      },
+      "end": {
+        "k": "PREMIERS PAS",
+        "title": "L'essentiel est fait.",
+        "text": "Pour aller plus loin, choisissez un chapitre. Le guide reste dans le menu de votre compte.",
+        "allDone": "Vous avez tout vu. Le guide reste dans le menu de votre compte.",
+        "more": "Pour aller plus loin",
+        "steps": "{n, plural, one {# étape} other {# étapes}} · {min} min",
+        "done": "Fait",
+        "open": "Commencer",
+        "finish": "Terminer",
+        "later": "Plus tard"
+      },
+      "chapters": {
+        "essentials": "L'essentiel",
+        "shop": "{track, select, store {Vendre} other {Acheter}}",
+        "dashboard": "Ma boutique",
+        "community": "Communautés",
+        "account": "Votre compte"
+      },
+      "settings": {
+        "title": "Guide de démarrage",
+        "text": "Les étapes importantes de TrustLinkTN, sur les vraies pages.",
+        "open": "Revoir le guide"
+      },
+      "steps": {
+        "verifyStore": {
+          "title": "Vérifiez votre boutique d'abord",
+          "text": "{kind, select, native {Confirmez le numéro et l'e-mail de la boutique : elle portera « Vérifiée sur TrustLinkTN ».} other {Placez le code sur votre page : la boutique portera « Vérifiée ».}} Jusque-là, votre compte a les droits d'un acheteur."
+        },
+        "check": {
+          "title": "Vérifier avant de payer",
+          "text": "Collez le lien d'une boutique ou un numéro. Une boutique répond par ses faits publics ; un numéro ouvre un rapport privé, réservé aux comptes."
+        },
+        "feed": {
+          "title": "Les litiges publics",
+          "text": "Les réclamations contre des boutiques et des sociétés de livraison, preuves masquées, avec la réponse de la boutique. Triées par date, jamais recommandées. Les personnes n'y figurent jamais."
+        },
+        "states": {
+          "title": "Trois états, une seule vérification",
+          "text": "Non vérifié : les contrôles automatiques sont passés. Revue finale : la dernière revue est en cours. Vérifié par un modérateur : seul cet état compte dans le niveau d'une boutique."
+        },
+        "claim": {
+          "title": "Déposer une réclamation",
+          "text": "Qui, les faits, les preuves, l'envoi. Il faut au moins une photo ou une capture. Vos originaux restent privés ; le public ne voit qu'une copie masquée, contrôlée par un modérateur."
+        },
+        "proofs": {
+          "title": "Gardez vos preuves avant tout problème",
+          "text": "La confirmation de commande, le reçu, l'annonce : gardez-les ici dès l'achat. Filmez le déballage : l'heure du serveur et l'empreinte du fichier en font une preuve solide."
+        },
+        "privacy": {
+          "title": "Ce que les autres voient de vous",
+          "text": "Votre numéro n'est jamais affiché. Votre historique de commandes n'est vu par une boutique qu'à l'intérieur d'une commande confirmée avec vous, et vous voyez qui l'a consulté."
+        },
+        "today": {
+          "title": "Aujourd'hui",
+          "text": "Ce qui attend la boutique : les commandes à confirmer, les réponses à écrire, les colis à préparer, avec leurs échéances."
+        },
+        "board": {
+          "title": "Les commandes, du début à la fin",
+          "text": "Confirmez, préparez, remettez au livreur de votre compte transporteur. Le paiement se fait à la livraison : aucun argent ne passe par le site."
+        },
+        "answer": {
+          "title": "Répondre à un litige",
+          "text": "Une réclamation contre votre boutique attend votre réponse, preuves à l'appui, avant son échéance. Trois tours chacun, puis un modérateur décide ; l'issue est un fait, jamais « gagné » ou « perdu »."
+        },
+        "facts": {
+          "title": "Les faits de votre boutique",
+          "text": "Commandes, litiges, réponses : TrustLinkTN tient ce relevé. La boutique ne peut ni le modifier ni le masquer, et il ne vient jamais d'une note."
+        },
+        "buyerCheck": {
+          "title": "Vérifier un acheteur avant d'envoyer",
+          "text": "Entrez son numéro complet : vous voyez les réclamations revues (nombre, boutiques, mois, issue), jamais qui les a déposées. Chaque rapport est filigrané et journalisé."
+        },
+        "linkPages": {
+          "title": "Reliez vos pages ailleurs",
+          "text": "Instagram, Facebook, TikTok ou Tayara : le même code prouve qu'elles sont à vous. Leurs faits rejoignent ceux de la boutique."
+        },
+        "market": {
+          "title": "Le Marché",
+          "text": "Les produits des boutiques vérifiées, payés à la livraison uniquement. Triés par date, par prix ou par boutiques suivies : rien n'y est payé pour être mis en avant."
+        },
+        "orders": {
+          "title": "Vos commandes",
+          "text": "Chaque étape avec sa date, jusqu'à la réception. À la fin, chacun dit comment ça s'est passé ; les deux réponses s'affichent ensemble."
+        },
+        "products": {
+          "title": "Vos produits",
+          "text": "Photos, variantes, livraison : un produit se crée en quelques étapes. Il paraît sur le Marché et sur la page de la boutique."
+        },
+        "packing": {
+          "title": "Filmez vos colis",
+          "text": "Dans Mes envois, filmez l'emballage d'une commande : l'heure du serveur et l'empreinte du fichier en font une preuve si un litige arrive."
+        },
+        "messages": {
+          "title": "Les messages",
+          "text": "Une conversation naît d'une question sur un produit ou d'une commande, jamais entre inconnus. {track, select, store {Ne demandez jamais d'être payé avant la livraison : l'acheteur verrait un avertissement.} other {Si une boutique demande d'être payée d'avance, un avertissement s'affiche.}}"
+        },
+        "reputation": {
+          "title": "Réputation",
+          "text": "Le niveau public décrit l'état des preuves, pas une note. Répondez ici aux avis des acheteurs."
+        },
+        "delivery": {
+          "title": "Livraison",
+          "text": "L'argent que tient votre transporteur, les colis revenus et les délais par gouvernorat."
+        },
+        "analysis": {
+          "title": "Analyse",
+          "text": "Vos commandes sur 30 jours face à la période précédente, et vos chiffres face à la médiane de votre catégorie."
+        },
+        "reportBuyer": {
+          "title": "Signaler un acheteur",
+          "text": "Seules les boutiques vérifiées le peuvent, preuves à l'appui. La réclamation reste privée : l'acheteur la voit et peut répondre."
+        },
+        "communities": {
+          "title": "Les communautés",
+          "text": "Posez vos questions avant d'acheter. On n'y nomme personne : les numéros et les accusations sont bloqués, une réclamation s'en charge."
+        },
+        "saved": {
+          "title": "Enregistrés",
+          "text": "Boutiques, produits, litiges : ce qui a changé depuis votre dernière visite, et vos alertes de prix."
+        },
+        "otherPages": {
+          "title": "Vos autres pages",
+          "text": "Une autre page de la même boutique ? Prouvez-la avec un code : ses faits rejoignent ceux de la boutique."
+        },
+        "notifications": {
+          "title": "Vos notifications",
+          "text": "Choisissez ce qui vous arrive par WhatsApp ou par e-mail, et vos heures de calme."
+        },
+        "help": {
+          "title": "Aide et signalements",
+          "text": "Un problème avec la plateforme ou une communauté : un ticket. Un problème avec une commande : un litige. Le guide se relance d'ici."
+        }
+      }
+    }
+  },
+  "ar": {
+    "guide": {
+      "name": "الخطوات الأولى",
+      "menu": "دليل البدء",
+      "aria": "دليل البدء",
+      "welcome": {
+        "k": "الخطوات الأولى",
+        "title": "{name, select, none {مرحبًا بك في TrustLinkTN.} other {مرحبًا بك في TrustLinkTN، {name}.}}",
+        "text": "{track, select, store {تم التحقق من متجرك. إليك كيف تديره يوميًا: الطلبات والنزاعات وما يحفظه TrustLinkTN عنه.} store_pending {حسابك جاهز. تحقّق من متجرك لتستقبل الطلبات؛ وإلى ذلك الحين، إليك ما يفعله المشتري هنا.} other {قبل أن تدفع لمتجر، تحقّق من وقائعه. وإن حدثت مشكلة، قدّم شكوى مع إثباتاتك. إليك الأساسيات.}}",
+        "essentials": "الأساسيات · {n} خطوات · {min} د",
+        "start": "ابدأ",
+        "later": "لاحقًا",
+        "dismiss": "لا تعرضه مجددًا",
+        "note": "يبقى الدليل في قائمة حسابك."
+      },
+      "resume": {
+        "k": "الخطوات الأولى",
+        "title": "هل تريد متابعة الدليل؟",
+        "text": "توقفت عند الخطوة {n} من {total}: {step}.",
+        "go": "متابعة",
+        "restart": "البدء من جديد"
+      },
+      "storeReady": {
+        "k": "متجر موثَّق",
+        "title": "تم التحقق من متجرك.",
+        "text": "{n} خطوات لإدارته يوميًا: الطلبات والنزاعات وما يحفظه TrustLinkTN عنه.",
+        "go": "عرض الخطوات"
+      },
+      "tour": {
+        "k": "{chapter} · {n} / {total}",
+        "aria": "الخطوة {n} من {total}: {title}",
+        "next": "التالي",
+        "prev": "رجوع",
+        "quit": "خروج",
+        "finish": "إنهاء",
+        "keys": "← → للتنقل · Esc للخروج",
+        "missing": "يظهر هذا الجزء عندما يكون هناك ما يُعرض.",
+        "loading": "جارٍ فتح الصفحة…"
+      },
+      "quit": {
+        "title": "هل تريد الخروج من الدليل؟",
+        "text": "يمكنك متابعته من قائمة حسابك.",
+        "later": "المتابعة لاحقًا",
+        "dismiss": "لا تعرضه مجددًا",
+        "stay": "متابعة"
+      },
+      "end": {
+        "k": "الخطوات الأولى",
+        "title": "انتهت الأساسيات.",
+        "text": "للمزيد، اختر فصلًا. يبقى الدليل في قائمة حسابك.",
+        "allDone": "اطّلعت على كل شيء. يبقى الدليل في قائمة حسابك.",
+        "more": "للمزيد",
+        "steps": "{n, plural, one {خطوة واحدة} two {خطوتان} few {# خطوات} many {# خطوة} other {# خطوة}} · {min} د",
+        "done": "تم",
+        "open": "ابدأ",
+        "finish": "إنهاء",
+        "later": "لاحقًا"
+      },
+      "chapters": {
+        "essentials": "الأساسيات",
+        "shop": "{track, select, store {البيع} other {الشراء}}",
+        "dashboard": "متجري",
+        "community": "المجتمعات",
+        "account": "حسابك"
+      },
+      "settings": {
+        "title": "دليل البدء",
+        "text": "أهم خطوات TrustLinkTN، على الصفحات الحقيقية.",
+        "open": "إعادة عرض الدليل"
+      },
+      "steps": {
+        "verifyStore": {
+          "title": "تحقّق من متجرك أولًا",
+          "text": "{kind, select, native {أكّد رقم المتجر وبريده الإلكتروني: سيحمل وسم «موثَّق على TrustLinkTN».} other {ضع الرمز على صفحتك: سيحمل المتجر وسم «تم التحقق».}} وإلى ذلك الحين، لحسابك صلاحيات المشتري."
+        },
+        "check": {
+          "title": "تحقّق قبل أن تدفع",
+          "text": "الصق رابط متجر أو رقمًا. المتجر يُجيب بوقائعه العلنية؛ أما الرقم فيفتح تقريرًا خاصًا متاحًا لأصحاب الحسابات فقط."
+        },
+        "feed": {
+          "title": "النزاعات العلنية",
+          "text": "الشكاوى ضد المتاجر وشركات التوصيل، بإثباتات مُخفاة البيانات، مع ردّ المتجر. مرتبة حسب التاريخ ولا تُقترح أبدًا. لا يظهر فيها الأشخاص أبدًا."
+        },
+        "states": {
+          "title": "ثلاث حالات وتحقّق واحد",
+          "text": "غير متحقَّق منه: اجتازت الفحوص الآلية. مراجعة نهائية: المراجعة الأخيرة جارية. تحقّق منه مشرف: هذه الحالة وحدها تُحتسب في مستوى المتجر."
+        },
+        "claim": {
+          "title": "تقديم شكوى",
+          "text": "من، الوقائع، الإثباتات، الإرسال. يلزم صورة أو لقطة شاشة واحدة على الأقل. تبقى نسخك الأصلية خاصة؛ ولا يرى العموم إلا نسخة مُخفاة البيانات راجعها مشرف."
+        },
+        "proofs": {
+          "title": "احتفظ بإثباتاتك قبل أي مشكلة",
+          "text": "تأكيد الطلب، الإيصال، الإعلان: احفظها هنا منذ الشراء. صوّر فتح الطرد: وقت الخادم وبصمة الملف يجعلان منه إثباتًا متينًا."
+        },
+        "privacy": {
+          "title": "ما يراه الآخرون عنك",
+          "text": "رقمك لا يُعرض أبدًا. لا يرى المتجر سجلّ طلباتك إلا داخل طلب مؤكَّد معك، وترى أنت من اطّلع عليه."
+        },
+        "today": {
+          "title": "اليوم",
+          "text": "ما ينتظر المتجر: الطلبات التي يجب تأكيدها، والردود التي يجب كتابتها، والطرود التي يجب تجهيزها، مع آجالها."
+        },
+        "board": {
+          "title": "الطلبات من البداية إلى النهاية",
+          "text": "أكّد، جهّز، سلّم لمندوب حسابك لدى شركة النقل. الدفع عند الاستلام: لا يمرّ أي مال عبر الموقع."
+        },
+        "answer": {
+          "title": "الرد على نزاع",
+          "text": "شكوى ضد متجرك تنتظر ردّك مع الإثباتات قبل أجلها. ثلاث جولات لكل طرف، ثم يقرّر مشرف؛ والنتيجة واقعة، لا «ربح» ولا «خسارة»."
+        },
+        "facts": {
+          "title": "وقائع متجرك",
+          "text": "الطلبات والنزاعات والردود: يحفظ TrustLinkTN هذا السجل. لا يستطيع المتجر تعديله ولا إخفاءه، ولا يُبنى أبدًا على تقييم."
+        },
+        "buyerCheck": {
+          "title": "تحقّق من المشتري قبل الإرسال",
+          "text": "أدخل رقمه كاملًا: ترى الشكاوى المُراجَعة (عددها، المتاجر، الشهر، النتيجة)، ولا ترى أبدًا من قدّمها. كل تقرير يحمل علامة مائية ويُسجَّل."
+        },
+        "linkPages": {
+          "title": "اربط صفحاتك الأخرى",
+          "text": "إنستغرام أو فيسبوك أو تيك توك أو تيّارة: الرمز نفسه يُثبت أنها لك. وتنضم وقائعها إلى وقائع المتجر."
+        },
+        "market": {
+          "title": "السوق",
+          "text": "منتجات المتاجر الموثَّقة، والدفع عند الاستلام فقط. مرتبة حسب التاريخ أو السعر أو المتاجر المتابَعة: لا شيء مدفوع ليُبرَز."
+        },
+        "orders": {
+          "title": "طلباتك",
+          "text": "كل مرحلة بتاريخها حتى الاستلام. وفي النهاية يقول كل طرف كيف جرى الأمر، ويُعرض الردّان معًا."
+        },
+        "products": {
+          "title": "منتجاتك",
+          "text": "الصور والخيارات والتوصيل: يُنشأ المنتج في خطوات قليلة. ويظهر في السوق وعلى صفحة المتجر."
+        },
+        "packing": {
+          "title": "صوّر طرودك",
+          "text": "في إرسالياتي، صوّر تغليف الطلب: وقت الخادم وبصمة الملف يجعلان منه إثباتًا إن وقع نزاع."
+        },
+        "messages": {
+          "title": "الرسائل",
+          "text": "تبدأ المحادثة من سؤال عن منتج أو من طلب، ولا تكون أبدًا بين غرباء. {track, select, store {لا تطلب أبدًا الدفع قبل الاستلام: سيرى المشتري تنبيهًا.} other {إذا طلب متجر الدفع مسبقًا، يظهر تنبيه.}}"
+        },
+        "reputation": {
+          "title": "السمعة",
+          "text": "المستوى العلني يصف حالة الإثباتات، لا تقييمًا. ردّ هنا على آراء المشترين."
+        },
+        "delivery": {
+          "title": "التوصيل",
+          "text": "المال الذي تحتفظ به شركة النقل، والطرود المرتجعة، والآجال حسب الولاية."
+        },
+        "analysis": {
+          "title": "تحليل",
+          "text": "طلباتك خلال 30 يومًا مقارنة بالفترة السابقة، وأرقامك مقارنة بوسيط فئتك."
+        },
+        "reportBuyer": {
+          "title": "الإبلاغ عن مشترٍ",
+          "text": "لا يمكن ذلك إلا للمتاجر الموثَّقة ومع الإثباتات. تبقى الشكوى خاصة: يراها المشتري ويمكنه الرد."
+        },
+        "communities": {
+          "title": "المجتمعات",
+          "text": "اطرح أسئلتك قبل الشراء. لا يُسمّى فيها أحد: الأرقام والاتهامات محجوبة، والشكوى هي الطريق."
+        },
+        "saved": {
+          "title": "المحفوظات",
+          "text": "المتاجر والمنتجات والنزاعات: ما تغيّر منذ زيارتك الأخيرة، وتنبيهات الأسعار."
+        },
+        "otherPages": {
+          "title": "صفحاتك الأخرى",
+          "text": "صفحة أخرى للمتجر نفسه؟ أثبتها برمز: تنضم وقائعها إلى وقائع المتجر."
+        },
+        "notifications": {
+          "title": "إشعاراتك",
+          "text": "اختر ما يصلك عبر واتساب أو البريد الإلكتروني، وساعات الهدوء."
+        },
+        "help": {
+          "title": "المساعدة والبلاغات",
+          "text": "مشكلة في المنصة أو في مجتمع: تذكرة. مشكلة في طلب: نزاع. ومن هنا يُعاد تشغيل الدليل."
+        }
+      }
+    }
+  },
+  "en": {
+    "guide": {
+      "name": "First steps",
+      "menu": "Getting started",
+      "aria": "Getting started guide",
+      "welcome": {
+        "k": "FIRST STEPS",
+        "title": "{name, select, none {Welcome to TrustLinkTN.} other {Welcome to TrustLinkTN, {name}.}}",
+        "text": "{track, select, store {Your store is verified. Here is how to run it day to day: orders, disputes and what TrustLinkTN keeps about it.} store_pending {Your account is ready. Verify your store to receive orders; meanwhile, here is what a buyer does here.} other {Before you pay a store, check its facts. If something goes wrong, file a claim with your proofs. Here are the essentials.}}",
+        "essentials": "THE ESSENTIALS · {n} STEPS · {min} MIN",
+        "start": "Start",
+        "later": "Later",
+        "dismiss": "Don't show again",
+        "note": "The guide stays in your account menu."
+      },
+      "resume": {
+        "k": "FIRST STEPS",
+        "title": "Resume the guide?",
+        "text": "You stopped at step {n} of {total}: {step}.",
+        "go": "Resume",
+        "restart": "Start over"
+      },
+      "storeReady": {
+        "k": "STORE VERIFIED",
+        "title": "Your store is verified.",
+        "text": "{n} steps to run it day to day: orders, disputes and what TrustLinkTN keeps about it.",
+        "go": "See the steps"
+      },
+      "tour": {
+        "k": "{chapter} · {n} / {total}",
+        "aria": "Step {n} of {total}: {title}",
+        "next": "Next",
+        "prev": "Back",
+        "quit": "Quit",
+        "finish": "Finish",
+        "keys": "← → to move · Esc to quit",
+        "missing": "This part shows as soon as there is something to show.",
+        "loading": "Opening the page…"
+      },
+      "quit": {
+        "title": "Quit the guide?",
+        "text": "You can pick it up again from your account menu.",
+        "later": "Resume later",
+        "dismiss": "Don't show again",
+        "stay": "Keep going"
+      },
+      "end": {
+        "k": "FIRST STEPS",
+        "title": "You've seen the essentials.",
+        "text": "To go further, pick a chapter. The guide stays in your account menu.",
+        "allDone": "You've seen everything. The guide stays in your account menu.",
+        "more": "Go further",
+        "steps": "{n, plural, one {# step} other {# steps}} · {min} min",
+        "done": "Done",
+        "open": "Start",
+        "finish": "Finish",
+        "later": "Later"
+      },
+      "chapters": {
+        "essentials": "The essentials",
+        "shop": "{track, select, store {Selling} other {Buying}}",
+        "dashboard": "My store",
+        "community": "Communities",
+        "account": "Your account"
+      },
+      "settings": {
+        "title": "Getting started",
+        "text": "The important steps of TrustLinkTN, on the real pages.",
+        "open": "Replay the guide"
+      },
+      "steps": {
+        "verifyStore": {
+          "title": "Verify your store first",
+          "text": "{kind, select, native {Confirm the store's number and e-mail: it will carry \"Verified on TrustLinkTN\".} other {Put the code on your page: the store will carry \"Verified\".}} Until then, your account has a buyer's rights."
+        },
+        "check": {
+          "title": "Check before you pay",
+          "text": "Paste a store's link or a number. A store answers with its public facts; a number opens a private report, for account holders only."
+        },
+        "feed": {
+          "title": "Public disputes",
+          "text": "Claims against stores and delivery companies, with masked proofs and the store's reply. Sorted by date, never recommended. People never appear here."
+        },
+        "states": {
+          "title": "Three states, one verification",
+          "text": "Not verified: the automatic checks passed. Final review: the last review is under way. Verified by a moderator: only this state counts in a store's level."
+        },
+        "claim": {
+          "title": "File a claim",
+          "text": "Who, the facts, the proofs, sending. At least one photo or screenshot is needed. Your originals stay private; the public only sees a masked copy a moderator checked."
+        },
+        "proofs": {
+          "title": "Keep your proofs before any problem",
+          "text": "The order confirmation, the receipt, the listing: keep them here from the day you buy. Film the unboxing: the server's time and the file's fingerprint make it a strong proof."
+        },
+        "privacy": {
+          "title": "What others see about you",
+          "text": "Your number is never shown. A store sees your order record only inside a confirmed order with you, and you see who looked."
+        },
+        "today": {
+          "title": "Today",
+          "text": "What the store has waiting: orders to confirm, replies to write, parcels to pack, with their deadlines."
+        },
+        "board": {
+          "title": "Orders, start to finish",
+          "text": "Confirm, pack, hand over to the courier of your carrier account. Payment is on delivery: no money goes through the site."
+        },
+        "answer": {
+          "title": "Answer a dispute",
+          "text": "A claim against your store waits for your answer, with proofs, before its deadline. Three turns each, then a moderator decides; the outcome is a fact, never \"won\" or \"lost\"."
+        },
+        "facts": {
+          "title": "Your store's facts",
+          "text": "Orders, disputes, answers: TrustLinkTN keeps this record. The store can neither edit nor hide it, and it never comes from a score."
+        },
+        "buyerCheck": {
+          "title": "Check a buyer before shipping",
+          "text": "Enter their full number: you see the reviewed claims (count, stores, month, outcome), never who filed them. Every report is watermarked and logged."
+        },
+        "linkPages": {
+          "title": "Link your pages elsewhere",
+          "text": "Instagram, Facebook, TikTok or Tayara: the same code proves they are yours. Their facts join the store's."
+        },
+        "market": {
+          "title": "The Marché",
+          "text": "Products of verified stores, paid on delivery only. Sorted by date, price or followed stores: nothing is paid to be put forward."
+        },
+        "orders": {
+          "title": "Your orders",
+          "text": "Every step with its date, up to delivery. At the end, each side says how it went; both answers show together."
+        },
+        "products": {
+          "title": "Your products",
+          "text": "Photos, options, delivery: a product takes a few steps. It shows on the Marché and on the store's page."
+        },
+        "packing": {
+          "title": "Film your parcels",
+          "text": "In My shipments, film an order's packing: the server's time and the file's fingerprint make it a proof if a dispute comes."
+        },
+        "messages": {
+          "title": "Messages",
+          "text": "A conversation starts from a question about a product or from an order, never between strangers. {track, select, store {Never ask to be paid before delivery: the buyer would see a warning.} other {If a store asks to be paid in advance, a warning shows.}}"
+        },
+        "reputation": {
+          "title": "Reputation",
+          "text": "The public level describes the state of the proofs, not a rating. Answer buyers' reviews here."
+        },
+        "delivery": {
+          "title": "Delivery",
+          "text": "The cash your carrier holds, the returned parcels and the delays by governorate."
+        },
+        "analysis": {
+          "title": "Analysis",
+          "text": "Your orders over 30 days against the period before, and your numbers against your category's median."
+        },
+        "reportBuyer": {
+          "title": "Report a buyer",
+          "text": "Only verified stores can, with proofs. The claim stays private: the buyer sees it and can answer."
+        },
+        "communities": {
+          "title": "Communities",
+          "text": "Ask your questions before buying. Nobody is named there: numbers and accusations are blocked, a claim handles that."
+        },
+        "saved": {
+          "title": "Saved",
+          "text": "Stores, products, disputes: what changed since your last visit, and your price alerts."
+        },
+        "otherPages": {
+          "title": "Your other pages",
+          "text": "Another page of the same store? Prove it with a code: its facts join the store's."
+        },
+        "notifications": {
+          "title": "Your notifications",
+          "text": "Choose what reaches you by WhatsApp or e-mail, and your quiet hours."
+        },
+        "help": {
+          "title": "Help and reports",
+          "text": "A problem with the platform or a community: a ticket. A problem with an order: a dispute. The guide restarts from here."
+        }
+      }
+    }
+  }
+}

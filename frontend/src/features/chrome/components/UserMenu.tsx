@@ -3,11 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, Mono } from "@/components/ui";
 import { Link } from "@/i18n";
 import type { AuthUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
-import { cn, focusRing } from "@/lib/utils";
+import { cn, composeRefs, focusRing } from "@/lib/utils";
 
 import { Avatar } from "./Avatar";
 import { useDismiss } from "../hooks/useDismiss";
@@ -56,6 +57,7 @@ export function UserMenu({ user }: UserMenuProps) {
     triggerRef.current?.focus();
   }, []);
   useDismiss(open, close, rootRef);
+  const menu = usePresence(open);
 
   const { signOut, busy } = useSignOut(close);
 
@@ -133,14 +135,15 @@ export function UserMenu({ user }: UserMenuProps) {
         />
       </button>
 
-      {open ? (
+      {menu.mounted ? (
         <div
-          ref={menuRef}
+          {...menu.props}
+          ref={composeRefs(menuRef, menu.props.ref)}
           id={menuId}
           role="menu"
           aria-label={t("accountMenu")}
           onKeyDown={onMenuKeyDown}
-          className="absolute end-0 top-[calc(100%+8px)] z-20 flex min-w-[230px] tl-up flex-col gap-0.5 rounded-tile border border-line-hi bg-panel p-1.5 shadow-md tl-glass"
+          className="absolute end-0 top-[calc(100%+8px)] z-20 flex min-w-[230px] tl-popover tl-origin-top-end flex-col gap-0.5 rounded-tile border border-line-hi bg-panel p-1.5 shadow-md tl-glass"
         >
           <span className="flex flex-col gap-0.5 px-3 pt-1.5 pb-2">
             <AccountName user={user} className="truncate text-[14px] font-bold text-text" />

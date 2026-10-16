@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import {
@@ -16,6 +16,7 @@ import {
   toast,
 } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 
 import { getModel, retrainModel } from "../../api";

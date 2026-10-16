@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
+import { TabInk } from "@/components/motion";
 import { Button, Skeleton } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -37,13 +38,16 @@ export function CommunityView({
   onCommunity: (slug: string | null) => void;
 }) {
   const t = useTranslations("home.community");
-  const { isSignedIn } = useMe();
-  const [tab, setTab] = useState<CommunityTab>(isSignedIn ? "for_you" : "latest");
+  // the feed waits for the session: a first request without it would be the signed-out feed
+  // (posts of the accounts she hid included); a signed-in reader opens on "Pour vous"
+  const { isSignedIn, loading: restoring } = useMe();
+  const [picked, setTab] = useState<CommunityTab | null>(null);
+  const tab: CommunityTab = picked ?? (isSignedIn ? "for_you" : "latest");
   const [communities, setCommunities] = useState<Community[]>([]);
   const [attempt, setAttempt] = useState(0);
   // a subject of the week picked in the right column (`?subject=`): only its posts
   const subject = useSearchParams().get("subject");
-  const key = `${tab}|${community ?? ""}|${subject ?? ""}|${attempt}`;
+  const key = `${tab}|${community ?? ""}|${subject ?? ""}|${isSignedIn ? "in" : "out"}|${attempt}`;
   const [page, setPage] = useState<{
     key: string;
     status: "ready" | "error";
@@ -53,12 +57,14 @@ export function CommunityView({
   const [now] = useState(() => new Date());
 
   useEffect(() => {
+    if (restoring) return;
     const controller = new AbortController();
     getCommunities(controller.signal).then(setCommunities, () => undefined);
     return () => controller.abort();
-  }, []);
+  }, [restoring, isSignedIn]);
 
   useEffect(() => {
+    if (restoring) return;
     const controller = new AbortController();
     getCommunityFeed(tab, community, null, controller.signal, subject).then(
       (p) => {
@@ -70,7 +76,7 @@ export function CommunityView({
       },
     );
     return () => controller.abort();
-  }, [key, tab, community, subject]);
+  }, [key, tab, community, subject, restoring]);
 
   const loading = page?.key !== key;
   const open = communities.find((c) => c.slug === community) ?? null;
@@ -83,7 +89,7 @@ export function CommunityView({
 
   return (
     <>
-      <div role="tablist" aria-label={t("tabsAria")} className="mt-3 flex flex-wrap gap-0.5">
+      <div role="tablist" aria-label={t("tabsAria")} className="relative mt-3 flex flex-wrap gap-0.5">
         {COMMUNITY_TABS.filter((k) => isSignedIn || (k !== "for_you" && k !== "following")).map(
           (k) => (
             <button
@@ -98,6 +104,7 @@ export function CommunityView({
             </button>
           ),
         )}
+        <TabInk className="h-[3px] rounded-bar bg-red" inset={14} drop={1} />
       </div>
 
       <CommunityComposer
@@ -139,7 +146,7 @@ export function CommunityView({
               className={cn(styles.pill, "inline-flex items-center gap-1.5")}
               onClick={() => onCommunity(c.slug)}
             >
-              #{c.name}
+              <bdi>#{c.name}</bdi>
               <span className="font-mono text-[11.5px] font-medium opacity-70">{c.post_count}</span>
             </button>
           ))}
@@ -166,11 +173,15 @@ export function CommunityView({
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="mt-6 text-[14px] text-muted">
+          <p className="mt-6 text-[14px] text-muted" data-guide="communities">
             {tab === "shared" ? t("emptyShared") : t("empty")}
           </p>
         ) : (
-          <div className="mt-5 flex flex-col gap-3.5" data-testid="community-feed">
+          <div
+            className="mt-5 flex tl-loaded flex-col gap-3.5"
+            data-testid="community-feed"
+            data-guide="communities"
+          >
             {items.map((p) => (
               <PostCard
                 key={p.id}

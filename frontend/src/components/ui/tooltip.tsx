@@ -52,9 +52,10 @@ export function Tooltip({
         data-slot="tooltip-content"
         className={cn(
           "pointer-events-none absolute z-20 w-max max-w-[320px] rounded-md border border-line-hi bg-panel px-3.5 py-2.5",
-          "text-center text-[13px] font-normal leading-[1.4] text-text shadow-md backdrop-blur-[14px]",
-          "scale-95 opacity-0 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
-          "group-hover/tip:scale-100 group-hover/tip:opacity-100 group-focus-within/tip:scale-100 group-focus-within/tip:opacity-100",
+          "text-center text-[13px] leading-[1.4] font-normal text-text shadow-md backdrop-blur-[14px]",
+          // fades only (globals.css "Windows": a tooltip never moves), on the popovers' timing
+          "opacity-0 transition-opacity duration-(--dur-pop) ease-out motion-reduce:transition-none",
+          "group-focus-within/tip:opacity-100 group-hover/tip:opacity-100",
           sideClasses[side],
           contentClassName,
         )}

@@ -177,6 +177,19 @@ describe.each([
     }
   });
 
+  it("a store tint as text (`--tint-*-ink`) reads on the page's surfaces", () => {
+    // the hashtags and the facts record's label of the store page, the profile's labels
+    for (const code of ["sable", "terracotta", "olive", "ocean", "prune", "ardoise"]) {
+      for (const on of ["--bg", "--panel", "--panel2"]) {
+        const bg = surface(on, vars);
+        const ratio = contrast(ink(`--tint-${code}-ink`, vars, bg), bg);
+        expect(ratio, `--tint-${code}-ink on ${on}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(
+          AA_NORMAL,
+        );
+      }
+    }
+  });
+
   it("white on the flag red (CTA) >= 4.5:1", () => {
     const red = parseColor(vars["--red"], vars);
     const ratio = contrast(parseColor(vars["--on-red"], vars), red);

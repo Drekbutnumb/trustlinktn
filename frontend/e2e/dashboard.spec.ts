@@ -40,12 +40,40 @@ test("the tabs lead to Livraison, Réputation and Réglages", async ({ page, req
   );
 });
 
-test("the search bar finds a product of the store", async ({ page, request }) => {
+test("the search bar finds a product of the store, and the keyboard opens it", async ({
+  page,
+  request,
+}) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.verifiedStoreOwner);
   await page.goto("/dashboard/today");
-  await page.getByRole("textbox", { name: "Chercher dans ma boutique" }).fill("robe");
-  await expect(page.getByRole("listbox", { name: "Résultats" })).toContainText(/Robe/i);
+  const box = page.getByRole("combobox", { name: "Chercher dans ma boutique" });
+  await box.fill("robe");
+  const list = page.getByRole("listbox", { name: "Résultats" });
+  await expect(list).toContainText(/Robe/i);
+  // ArrowDown highlights the first result, Enter opens it (an order or a product)
+  await box.press("ArrowDown");
+  await expect(list.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/(dashboard\/products\?product=|orders\/[^?]+\?as=store)/);
+});
+
+test("Réputation › Litiges reads the server's turn: only those to answer say so", async ({
+  page,
+  request,
+}) => {
+  await requireDevTools(request);
+  const token = await signInAs(page, demo.personas.verifiedStoreOwner);
+  const res = await page.context().request.get("/api/v1/me/store/reputation", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const rep = (await res.json()) as { disputes: { to_answer: boolean }[] };
+  await page.goto("/dashboard/reputation?sub=disputes");
+  const rows = page.getByTestId("reputation-dispute-standing");
+  await expect(rows).toHaveCount(rep.disputes.length);
+  await expect(page.locator('[data-standing="toAnswer"]')).toHaveCount(
+    rep.disputes.filter((d) => d.to_answer).length,
+  );
 });
 
 test("a buyer cannot open Ma boutique", async ({ page, request }) => {

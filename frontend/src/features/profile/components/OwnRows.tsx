@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { postHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +80,7 @@ export function MyCommentRow({ r }: { r: Row }) {
         href={postHref(str(post.id) || str(r.post_id))}
         className="mt-2.5 block text-text no-underline hover:underline"
       >
-        <p className="m-0 line-clamp-3 text-[14.5px] leading-[1.6] whitespace-pre-line">
+        <p className="m-0 line-clamp-3 text-[14.5px] leading-[1.6] whitespace-pre-line" dir="auto">
           {str(r.body)}
         </p>
       </Link>

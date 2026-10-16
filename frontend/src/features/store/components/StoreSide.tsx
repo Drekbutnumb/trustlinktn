@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { PriceTag } from "@/components/brand";
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { formatDinars } from "@/lib/money";
 import { disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";

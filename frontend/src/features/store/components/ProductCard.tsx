@@ -97,8 +97,15 @@ export function ProductCard({
           size === "row" ? "flex-1" : size === "wide" || size === "post" ? "flex-1 p-3.5" : "p-3",
         )}
       >
-        <Link href={href} className="block truncate text-[14.5px] font-bold text-text no-underline">
-          {str(p.name)}
+        {/* a wide card has the room for the whole name; a small tile keeps one line */}
+        <Link
+          href={href}
+          className={cn(
+            "block text-[14.5px] font-bold text-text no-underline",
+            size === "wide" || size === "post" ? "line-clamp-3 leading-[1.35]" : "truncate",
+          )}
+        >
+          <bdi>{str(p.name)}</bdi>
         </Link>
         <p className="m-0 truncate text-[12px] text-muted">
           {category}

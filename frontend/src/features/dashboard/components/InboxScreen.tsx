@@ -9,7 +9,7 @@ import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { formatDinars } from "@/lib/money";
-import { orderHref, ROUTES } from "@/lib/routes";
+import { ROUTES, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -365,10 +365,7 @@ function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => vo
             <p className="m-0 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
               {t("orderK")}
             </p>
-            <Link
-              href={`${orderHref(thread.order.id)}?as=store`}
-              className="font-mono font-bold text-text"
-            >
+            <Link href={storeOrderHref(thread.order.id)} className="font-mono font-bold text-text">
               {thread.order.reference}
             </Link>
             <span className="text-muted">

@@ -246,7 +246,11 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
           <p className="m-0 text-[13px] font-bold text-muted">{t("soldOut")}</p>
         ) : null}
         {card.excerpt ? (
-          <p className="m-0 text-[14.5px] leading-[1.55] text-text-soft" data-testid="card-excerpt">
+          <p
+            dir="auto"
+            className="m-0 text-[14.5px] leading-[1.55] text-text-soft"
+            data-testid="card-excerpt"
+          >
             {card.excerpt}{" "}
             <button
               type="button"

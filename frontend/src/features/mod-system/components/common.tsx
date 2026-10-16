@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { Icon, Mono, Skeleton, toast, Tooltip } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError, toApiError } from "@/lib/api";
 import { moderationHref, postHref, productHref, disputeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, Icon, Mono, Skeleton } from "@/components/ui";
 import { ErrorLine, SectionHead, shortId, useLoad } from "@/features/mod-stores";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

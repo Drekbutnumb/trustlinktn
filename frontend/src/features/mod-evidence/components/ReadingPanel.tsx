@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, EmptyState, Icon, Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import type { Review } from "../api";
 import { READING_FACTS } from "../data";

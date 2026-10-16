@@ -72,12 +72,16 @@ export function EvidenceScreen() {
   );
   const ids = useMemo(() => shown.map((i) => i.evidence.id), [shown]);
   const current = selected ?? (wide ? (ids[0] ?? null) : null);
+  // the opened file's row; a file opened by its link but not in this list (reviewed, filtered
+  // out) leaves every row unmarked until J / K, never the first row as if it were the one open
   const cursor =
     cursorId && ids.includes(cursorId)
       ? cursorId
       : current && ids.includes(current)
         ? current
-        : (ids[0] ?? null);
+        : current
+          ? null
+          : (ids[0] ?? null);
   const item = items?.find((i) => i.evidence.id === current);
   const pending = item?.evidence.processing_status === "pending";
   const rv = useReview(current, staff, pending ? "pending" : "settled");

@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ANCHORS, ROUTES, settingsHref } from "@/lib/routes";
 
 import {
@@ -188,6 +188,7 @@ export function DisputePage(props: DisputePageProps) {
                   key={composerKind}
                   kind={composerKind}
                   side={side ?? "buyer"}
+                  responding={view.viewer === "store"}
                   initials={view.target?.initials ?? ""}
                   late={turn?.late ?? false}
                   onPreview={actions.preview}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Chip, Icon, KeyValue, KeyValueList, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { shortId } from "@/lib/ids";
 import { moderationHref, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

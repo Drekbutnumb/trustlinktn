@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Button, Icon, useDismiss } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function Composer({
   const atRef = useRef<HTMLDivElement>(null);
   const closeAt = useCallback(() => setAtOpen(false), []);
   useDismiss(atOpen, closeAt, atRef);
+  const atMenu = usePresence(atOpen);
   const open = me === null || focused || body.length > 0 || attached.length > 0;
   const ref = useCommunityReference();
   const limits = ref?.limits;
@@ -217,10 +219,11 @@ export function Composer({
         >
           @
         </button>
-        {atOpen ? (
+        {atMenu.mounted ? (
           <div
+            {...atMenu.props}
             role="menu"
-            className="absolute start-0 top-[38px] z-30 flex w-[230px] flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+            className="absolute start-0 top-[38px] z-30 flex w-[230px] tl-popover tl-origin-top-start flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
           >
             {citable.map((n) => (
               <button

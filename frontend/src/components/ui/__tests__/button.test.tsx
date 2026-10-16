@@ -18,7 +18,15 @@ describe("Button", () => {
   });
 
   it("keeps a red focus-visible ring on every variant", () => {
-    for (const variant of ["primary", "outline", "ghost", "whatsapp", "link", "secondary", "subtle"] as const) {
+    for (const variant of [
+      "primary",
+      "outline",
+      "ghost",
+      "whatsapp",
+      "link",
+      "secondary",
+      "subtle",
+    ] as const) {
       expect(buttonVariants({ variant })).toContain("focus-visible:outline-red");
     }
   });

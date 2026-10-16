@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
 import { Button, EmptyState, Icon, Kbd, Mono, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { useFormatter } from "@/i18n";
 
 import { listCarriers, publicCarriers, readAudit, saveCarrier, type Carrier } from "../../api";
 import { matchesQuery, representativesFromAudit, stepId } from "../../data";

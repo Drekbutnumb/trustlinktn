@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui";
 import { StoreIdentityEditor } from "@/features/setup";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { api, unwrap } from "@/lib/api";
 import { dashboardHref, ROUTES, storeHref } from "@/lib/routes";
 
@@ -212,7 +212,9 @@ function BusinessNumberRow({ s, onChanged }: { s: StoreSettings | null; onChange
   return (
     <div>
       <SettingRow k={t("k")} sub={t("sub")} testId="business-number">
-        <span className="font-mono text-[13px]">{s?.business_phone ?? t("none")}</span>
+        <span className="font-mono text-[13px]" dir={s?.business_phone ? "ltr" : undefined}>
+          {s?.business_phone ?? t("none")}
+        </span>
         <Button variant="secondary" size="sm" onClick={() => setOpen(!open)} aria-expanded={open}>
           {t("change")}
         </Button>
@@ -340,17 +342,25 @@ export function StorePrivacyRows({
   const t = useTranslations("settings.privacy.store");
   return (
     <>
-      {(["show_phone_without_click", "public_questions"] as const).map((k) => (
-        <SettingRow key={k} k={t(`${k}.k`)} sub={t(`${k}.sub`)}>
-          <Toggle
-            on={!!s?.[k]}
-            label={t(`${k}.k`)}
-            disabled={!s}
-            onFlip={() => onFlip(k)}
-            testId={`switch-${k}`}
-          />
-        </SettingRow>
-      ))}
+      {(["show_phone_without_click", "public_questions"] as const).map((k) => {
+        // the number without a click needs a business number first (it can always be turned off)
+        const noNumber = k === "show_phone_without_click" && !!s && !s.business_phone && !s[k];
+        return (
+          <SettingRow
+            key={k}
+            k={t(`${k}.k`)}
+            sub={noNumber ? t("show_phone_without_click.noNumber") : t(`${k}.sub`)}
+          >
+            <Toggle
+              on={!!s?.[k]}
+              label={t(`${k}.k`)}
+              disabled={!s || noNumber}
+              onFlip={() => onFlip(k)}
+              testId={`switch-${k}`}
+            />
+          </SettingRow>
+        );
+      })}
       <SettingRow k={t("facts.k")} sub={t("facts.sub")}>
         <Locked>{t("facts.lock")}</Locked>
       </SettingRow>

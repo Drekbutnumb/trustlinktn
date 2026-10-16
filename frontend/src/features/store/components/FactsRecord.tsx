@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Seal } from "@/components/brand";
 import { Icon } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { WHYS } from "../data";
@@ -51,11 +52,12 @@ export function FactsRecord({ facts }: { facts: Any }) {
       )}
       aria-label={t("k")}
       data-testid="store-facts"
+      data-guide="facts-record"
     >
       <span aria-hidden className={cn(styles.notch, styles.notchStart)} />
       <span aria-hidden className={cn(styles.notch, styles.notchEnd)} />
       <div className="flex h-[42px] items-center gap-2.5 border-b-[1.5px] border-dashed border-line-hi bg-input px-[18px]">
-        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-(--st-hi) uppercase">
+        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-(--st-ink) uppercase">
           {t("k")}
         </p>
         <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
@@ -126,7 +128,7 @@ export function FactsRecord({ facts }: { facts: Any }) {
           <p className={SUB}>{t("answered", { n: num(pictured.answered) })}</p>
         </Cell>
         <Cell k={t("reply")}>
-          <Value v={reply ? `~${reply} h` : "—"} />
+          <Value v={reply ? <bdi>{t("replyValue", { h: reply })}</bdi> : "—"} />
           <span className={VIZ} aria-hidden>
             <svg width="74" height="40" viewBox="0 0 84 46" fill="none" strokeLinecap="round">
               <path d="M8 42A34 34 0 0 1 76 42" stroke="var(--line-hi)" strokeWidth="6" />

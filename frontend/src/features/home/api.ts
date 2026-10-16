@@ -334,14 +334,6 @@ export async function getWhy(caseNumber: string): Promise<Schemas["WhyReasonOut"
   return out.reasons;
 }
 
-export async function getToursSeen(signal?: AbortSignal): Promise<string[]> {
-  return (await unwrap(api.GET("/api/v1/me/tours", { signal }))).seen;
-}
-
-export async function markTourSeen(key: string): Promise<void> {
-  await unwrap(api.PUT("/api/v1/me/tours/{key}", { params: { path: { key } } }));
-}
-
 export function getCommunityWeek(slug: string, signal?: AbortSignal): Promise<CommunityWeek> {
   return unwrap(api.GET("/api/v1/communities/{slug}/week", { params: { path: { slug } }, signal }));
 }

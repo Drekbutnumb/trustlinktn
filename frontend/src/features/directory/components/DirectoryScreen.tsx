@@ -1,13 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { tintOf } from "@/components/brand";
+import { TabInk } from "@/components/motion";
 import { Button, EmptyState, Icon, LoadMore, Spinner, useCursorPagination } from "@/components/ui";
 import { AppPage } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { asTier, useReference } from "@/lib/api";
 import type { CSSVarStyle } from "@/lib/css-vars";
 import { useLookupWords } from "@/lib/lookups";
@@ -255,7 +256,7 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
       <div
         role="group"
         aria-label={t("sortAria")}
-        className="flex flex-wrap items-end gap-x-4 border-b border-line2"
+        className="relative flex flex-wrap items-end gap-x-4 border-b border-line2"
       >
         {SORTS.map((s) => (
           <button
@@ -264,10 +265,8 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
             aria-pressed={filters.sort === s}
             onClick={() => onChange({ ...filters, sort: s })}
             className={cn(
-              "-mb-px h-10 border-0 border-b-2 bg-transparent px-1 text-[14px] font-bold",
-              filters.sort === s
-                ? "border-red text-text"
-                : "border-transparent text-muted hover:text-text",
+              "-mb-px h-10 border-0 border-b-2 border-transparent bg-transparent px-1 text-[14px] font-bold",
+              filters.sort === s ? "text-text" : "text-muted hover:text-text",
             )}
             data-testid={`directory-sort-${s}`}
           >
@@ -275,6 +274,7 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
           </button>
         ))}
         <span className="ms-auto pb-2.5 text-[12px] text-faint">{t("sortNote")}</span>
+        <TabInk className="h-0.5 bg-red" />
       </div>
     </div>
   );
@@ -307,6 +307,11 @@ function StoreCard({
           card.platform,
           words.ref?.platforms.find((p) => p.code === card.platform)?.name,
         );
+  // the pages it proved elsewhere (a store born here with its Instagram, say): named on the card
+  const linked = (
+    (card as { accounts?: { platform: string; handle: string | null; url: string }[] }).accounts ??
+    []
+  ).filter((a) => a.platform !== card.platform);
   const since = card.verified_since
     ? format.dateTime(new Date(card.verified_since), { month: "long", year: "numeric" })
     : null;
@@ -351,6 +356,21 @@ function StoreCard({
             </span>
             <span aria-hidden>·</span>
             <span>{platform}</span>
+            {linked.map((a) => (
+              <span
+                key={a.url}
+                className="inline-flex items-center gap-1.5"
+                data-testid="directory-linked"
+              >
+                <span aria-hidden>·</span>
+                {words.named(
+                  "platforms",
+                  a.platform,
+                  words.ref?.platforms.find((p) => p.code === a.platform)?.name,
+                )}{" "}
+                ✓
+              </span>
+            ))}
             {since ? (
               <>
                 <span aria-hidden>·</span>

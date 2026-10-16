@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 
 import type { AiOverview } from "../../api";
 import { SOURCE_LOOK, type AiPart, type Source } from "../../data";

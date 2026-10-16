@@ -15,6 +15,9 @@ test("a guest browses the Marché: cards, totals for a governorate, the product 
   await page.goto("/market");
   const market = page.getByTestId("market");
   await expect(market.getByTestId("market-card").first()).toBeVisible();
+  // the count is never a page size passed for a total: while "Voir plus" has more, it says so
+  if (await market.getByTestId("market-more").isVisible())
+    await expect(market.getByTestId("market-count")).toContainText("plus de");
   const text = (await market.innerText()).toLowerCase();
   expect(text).not.toMatch(/arnaqu|escroc|fraude|recommandé|sponsoris/);
 

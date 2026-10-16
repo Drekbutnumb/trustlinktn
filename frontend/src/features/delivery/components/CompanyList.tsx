@@ -71,7 +71,7 @@ export function CompanyList() {
     <ul
       aria-label={t("list.label")}
       data-testid="delivery-companies"
-      className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2 lg:grid-cols-3"
+      className="m-0 grid tl-loaded list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2 lg:grid-cols-3"
     >
       {byName(state.items, locale).map((company) => (
         <li key={company.code} className="flex">

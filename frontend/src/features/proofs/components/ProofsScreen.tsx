@@ -1,6 +1,7 @@
 "use client";
 
 import { Video } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
@@ -9,7 +10,7 @@ import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
-import { ROUTES, orderHref, storeHref } from "@/lib/routes";
+import { ROUTES, dashboardHref, orderHref, storeHref, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -47,7 +48,11 @@ function Locker() {
   const t = useTranslations("proofs");
   const { me } = useMe();
   const store = !!me?.verified_store;
-  const [side, setSide] = useState<Side>("buyer");
+  // `?side=store` opens "Mes envois" (the guide's "Filmez vos colis") until she picks a tab;
+  // a buyer has only her purchases
+  const asked: Side = useSearchParams().get("side") === "store" ? "store" : "buyer";
+  const [picked, setSide] = useState<Side | null>(null);
+  const side: Side = store ? (picked ?? asked) : "buyer";
   const [items, setItems] = useState<Purchase[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -148,18 +153,28 @@ function Locker() {
         ) : items === null ? null : items.length === 0 ? (
           <Empty side={side} onAdd={() => setAdding(true)} />
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="proofs-list">
-            {items.map((p) => (
-              <li key={p.id}>
-                <PurchaseCard
-                  purchase={p}
-                  onChanged={replace}
-                  onRemoved={() => setItems((prev) => (prev ?? []).filter((x) => x.id !== p.id))}
-                  onReload={reload}
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* what "Niveau 1 · 2 · 3" on a file means, once above the list */}
+            <p className="m-0 text-[12.5px] leading-normal text-muted" data-testid="proofs-levels">
+              {t("levelsNote")}
+            </p>
+            <ul
+              className="m-0 flex list-none flex-col gap-3 p-0"
+              data-testid="proofs-list"
+              data-guide="proofs"
+            >
+              {items.map((p) => (
+                <li key={p.id}>
+                  <PurchaseCard
+                    purchase={p}
+                    onChanged={replace}
+                    onRemoved={() => setItems((prev) => (prev ?? []).filter((x) => x.id !== p.id))}
+                    onReload={reload}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {cursor ? (
           <Button
@@ -189,10 +204,18 @@ function Empty({ side, onAdd }: { side: Side; onAdd: () => void }) {
     <div
       className="rounded-xl border border-dashed border-line-hi px-5 py-6"
       data-testid="proofs-empty"
+      data-guide="proofs"
     >
       <p className="m-0 font-bold">{t("title")}</p>
       {side === "store" ? (
-        <p className="m-0 mt-1 text-[13.5px] text-muted">{t("storeText")}</p>
+        <>
+          <p className="m-0 mt-1 text-[13.5px] text-muted">{t("storeText")}</p>
+          <Button asChild size="sm" className="mt-3">
+            <Link href={dashboardHref("orders")} data-testid="proofs-to-orders">
+              {t("storeCta")}
+            </Link>
+          </Button>
+        </>
       ) : (
         <>
           <p className="m-0 mt-1 text-[13.5px] text-muted">{t("text")}</p>
@@ -249,7 +272,11 @@ function PurchaseCard({
     (!storeSide ||
       (p.order ? packingAllowed(p.order.status, ref?.packing_order_states ?? []) : false));
   const source = p.order ? (p.order.source === "market" ? "market" : "book") : "outside";
-  const orderLink = p.order ? `${orderHref(p.order.id)}${storeSide ? "?as=store" : ""}` : null;
+  const orderLink = p.order
+    ? storeSide
+      ? storeOrderHref(p.order.id)
+      : orderHref(p.order.id)
+    : null;
   const disputeLink = p.order
     ? `${ROUTES.newClaim}?about=${storeSide ? "buyer" : "store"}&order=${p.order.id}&proofs=${p.id}`
     : `${ROUTES.newClaim}?about=store&proofs=${p.id}`;
@@ -277,14 +304,18 @@ function PurchaseCard({
         <div className="min-w-0 flex-1">
           <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
             {t(`source.${source}`)}
-            {p.order ? ` · ${p.order.reference}` : ""}
+            {p.order && !storeSide ? ` · ${p.order.reference}` : ""}
           </p>
+          {/* a store's card is one of its shipments, never "its" purchase from itself */}
           <h2 className="m-0 mt-1 truncate font-display text-[19px] font-bold">
-            {purchaseName(p) || t("unnamed")}
+            {storeSide
+              ? p.label ||
+                (p.order ? t("shipment", { reference: p.order.reference }) : t("unnamed"))
+              : purchaseName(p) || t("unnamed")}
           </h2>
           <p className="m-0 mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted">
-            {day ? <span>{t("on", { date: day })}</span> : null}
-            {p.label && p.store ? <span>{p.store.name}</span> : null}
+            {day ? <span>{t(storeSide ? "ordered" : "on", { date: day })}</span> : null}
+            {p.label && p.store && !storeSide ? <span>{p.store.name}</span> : null}
             <span>{t("files", { n: p.files.length, max: p.files_max })}</span>
           </p>
         </div>
@@ -294,7 +325,7 @@ function PurchaseCard({
               {t("openOrder")} ›
             </Link>
           ) : null}
-          {p.store?.slug ? (
+          {p.store?.slug && !storeSide ? (
             <Link href={storeHref(p.store.slug)} className="text-text hover:underline">
               {t("openStore")} ›
             </Link>

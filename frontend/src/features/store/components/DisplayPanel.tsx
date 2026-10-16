@@ -13,6 +13,9 @@ import { blockOrder, layoutOf, moveBlock, togglePin } from "../rules";
 import { ProductCard } from "./ProductCard";
 import styles from "./Store.module.css";
 
+/** Products shown to pick from before "Tout afficher" (two rows of three). */
+const PINS_SHOWN = 6;
+
 type Any = Record<string, unknown>;
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -43,6 +46,7 @@ export function DisplayPanel({
   const [order, setOrder] = useState<Block[]>(blockOrder(list(obj(p.showcase).blocks).map(String)));
   const [hidden, setHidden] = useState<Block[]>([]);
   const [pins, setPins] = useState<string[]>(list(obj(p.showcase).pinned).map((x) => str(x.id)));
+  const [allPins, setAllPins] = useState(false);
   const [products, setProducts] = useState<Any[]>([]);
   const [note, setNote] = useState<string | null>(null);
 
@@ -218,8 +222,9 @@ export function DisplayPanel({
           <p className="m-0 mb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
             {t("pins", { n: pins.length, max: PINS_MAX })}
           </p>
-          <div className="grid max-h-[320px] grid-cols-3 gap-2 overflow-y-auto pe-1 max-[560px]:grid-cols-2">
-            {products.map((it) => (
+          {/* whole cards only: the first rows, then "Tout afficher" (never a row cut by a scroll box) */}
+          <div className="grid grid-cols-3 gap-2 max-[560px]:grid-cols-2">
+            {(allPins ? products : products.slice(0, PINS_SHOWN)).map((it) => (
               <ProductCard
                 key={str(it.id)}
                 names={names}
@@ -233,6 +238,17 @@ export function DisplayPanel({
               />
             ))}
           </div>
+          {products.length > PINS_SHOWN ? (
+            <button
+              type="button"
+              aria-expanded={allPins}
+              onClick={() => setAllPins((x) => !x)}
+              className="mt-2 border-0 bg-transparent p-0 text-[12.5px] font-bold text-text"
+              data-testid="store-pins-all"
+            >
+              {allPins ? t("pinsLess") : t("pinsAll", { n: products.length })}
+            </button>
+          ) : null}
         </div>
       </div>
       {onPreview ? (

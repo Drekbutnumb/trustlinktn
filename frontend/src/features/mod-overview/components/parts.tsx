@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { CornerBrackets } from "@/components/brand";
 import { Button, Icon, type IconName, Kbd, Mono, toast } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import type { ApiError } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";

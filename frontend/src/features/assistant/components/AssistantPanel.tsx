@@ -1,12 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
-import { motion, useIsPresent } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, type KeyboardEvent } from "react";
 
 import { LogoMark } from "@/components/brand";
-import { EASE_OUT, usePrefersReducedMotion } from "@/components/motion";
 import { useFocusTrap, useMediaQuery, useScrollLock } from "@/components/ui";
 import { cn, focusRing } from "@/lib/utils";
 
@@ -16,6 +14,8 @@ import type { AssistantChat } from "../hooks/useAssistantChat";
 
 export interface AssistantPanelProps {
   id: string;
+  /** `false` while it closes (`<Presence>` keeps it on screen for its exit). Default true. */
+  present?: boolean;
   chat: AssistantChat;
   onClose: () => void;
   /**
@@ -39,7 +39,8 @@ const COMPOSER_FIELD = "[data-slot='assistant-composer'] input:not([disabled])";
  * The small glass panel above the button (360px, `--r-xl`, `--shadow-lg`, top hairline
  * like the cards). On phones (below `md`, where there is no round button and the menu
  * sheet opens the panel) it becomes a full-width bottom sheet behind a scrim.
- * Escape or the X closes it; rendered inside `AnimatePresence`.
+ * Escape or the X closes it; rendered inside `<Presence>` (it grows out of the round button
+ * from `md` up, the sheet slides up below it: globals.css "Windows").
  *
  * Two behaviours, one element:
  * - from `md` up: a non-modal dialog (the page stays usable next to the panel);
@@ -56,18 +57,22 @@ const COMPOSER_FIELD = "[data-slot='assistant-composer'] input:not([disabled])";
  * another modal layer above the panel (a sheet or a dialog closes itself and marks the
  * event handled) and to the panel's own handler, so one Escape closes one thing.
  */
-export function AssistantPanel({ id, chat, onClose, onOpenedFrom }: AssistantPanelProps) {
+export function AssistantPanel({
+  id,
+  present = true,
+  chat,
+  onClose,
+  onOpenedFrom,
+}: AssistantPanelProps) {
   const t = useTranslations("assistant");
-  const reduced = usePrefersReducedMotion();
   const titleId = useId();
   const layerId = useId();
-  const transition = reduced ? { duration: 0 } : { duration: 0.25, ease: EASE_OUT };
   const panelRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const sheet = useMediaQuery(ASSISTANT_SHEET_QUERY);
-  // False while the exit animation runs: the trap and the scroll lock are released at once.
-  const isPresent = useIsPresent();
+  // False while the exit runs: the trap and the scroll lock are released at once.
+  const isPresent = present;
   const modal = sheet && isPresent;
 
   useEffect(() => {
@@ -126,17 +131,13 @@ export function AssistantPanel({ id, chat, onClose, onOpenedFrom }: AssistantPan
 
   return (
     <>
-      <motion.div
+      <div
         aria-hidden="true"
         data-slot="assistant-scrim"
-        className="fixed inset-0 z-[6] bg-black/40 md:hidden"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={transition}
+        className="fixed inset-0 z-[6] tl-backdrop bg-black/40 md:hidden"
         onClick={onClose}
       />
-      <motion.section
+      <section
         ref={panelRef}
         id={id}
         role="dialog"
@@ -145,16 +146,12 @@ export function AssistantPanel({ id, chat, onClose, onOpenedFrom }: AssistantPan
         data-slot="assistant-panel"
         onKeyDown={onKeyDown}
         className={cn(
-          "fixed z-[7] flex flex-col overflow-hidden border border-line bg-panel text-text shadow-lg tl-glass",
+          "fixed z-[7] flex tl-popover tl-origin-bottom-end flex-col overflow-hidden border border-line bg-panel text-text shadow-lg tl-glass max-md:tl-sheet",
           "before:pointer-events-none before:absolute before:inset-x-[14px] before:top-0 before:h-px before:rounded-[1px] before:bg-[linear-gradient(90deg,transparent,var(--hi),transparent)]",
           // Above the round button, which itself moves up over the tab bar below `xl`.
           "md:end-7 md:bottom-[calc(90px+var(--assistant-offset,0px))] md:max-h-[min(640px,calc(100dvh-120px-var(--assistant-offset,0px)))] md:w-[360px] md:rounded-(--r-xl)",
           "max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[85dvh] max-md:rounded-t-(--r-xl) max-md:pb-[env(safe-area-inset-bottom,0px)]",
         )}
-        initial={{ opacity: 0, y: 12, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 12, scale: 0.98 }}
-        transition={transition}
       >
         <header className="flex shrink-0 items-center gap-2.5 border-b border-line2 px-4 py-3">
           <LogoMark size={22} strokeWidth={2.8} />
@@ -185,7 +182,7 @@ export function AssistantPanel({ id, chat, onClose, onOpenedFrom }: AssistantPan
           onSend={(text) => void chat.send(text)}
           onBeforeAutoFocus={onBeforeAutoFocus}
         />
-      </motion.section>
+      </section>
     </>
   );
 }

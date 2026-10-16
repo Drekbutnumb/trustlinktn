@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Button, Chip, Icon, Mono } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { Ticket } from "../api";

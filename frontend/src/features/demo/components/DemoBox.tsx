@@ -31,7 +31,7 @@ export interface DemoBoxProps {
 
 /**
  * The dev-only demo box of docs/design/signup-desktop.dc.html: a glass card with a dashed
- * border, bottom-left by default. It exists only when `GET /dev/personas` answers (the backend
+ * border, bottom-left, folded into its pill until opened (or until the code step needs it). It exists only when `GET /dev/personas` answers (the backend
  * serves the demo tools with `APP_ENV=dev` and `DEMO_TOOLS` on, a 404 everywhere else): until
  * then, and whenever it does not, it renders nothing.
  *
@@ -47,9 +47,9 @@ export function DemoBox(props: DemoBoxProps) {
   return <DemoCard personas={personas} {...props} />;
 }
 
-/** The drawing's generic button feedback: press = scale(.97). */
+/** The generic button feedback: a press scales to `--press-scale`. */
 const PRESS =
-  "cursor-pointer transition-[transform,background-color,border-color,color] duration-200 active:scale-[.97] motion-reduce:active:scale-100";
+  "cursor-pointer transition-[scale,background-color,border-color,color] duration-200 active:scale-(--press-scale) motion-reduce:active:scale-100";
 
 interface LoginError {
   key: LoginErrorCode | "unknown";
@@ -66,8 +66,9 @@ function DemoCard({
   const router = useRouter();
   const bodyId = useId();
   const personasLabelId = useId();
+  // the code step wants the box open: the last SMS and "Remplir le code"
   const { boxRef, corner, open, toggleOpen, drag, onHandlePointerDown, onHandleKeyDown } =
-    useDemoBox();
+    useDemoBox(onFillCode !== undefined);
   // Reading again at once when the page reaches its code step (`onFillCode` appears).
   const sms = useLastSms(phone, open, onFillCode !== undefined);
   const phoneDisplay = phone ? parseTunisianPhone(phone)?.display : undefined;

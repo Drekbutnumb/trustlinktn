@@ -50,9 +50,6 @@ export type AnyTab = Tab | OwnTab;
 /** The statuses her own lists show a stamp for (a visible one shows none). */
 export const MODERATED = ["hidden", "removed"] as const;
 
-/** The home's guided tour, replayed from her profile (`DELETE /me/tours/{key}`). */
-export const HOME_TOUR = "home";
-
 export const BIO_MAX = 120;
 
 /** A nickname (sign-up rules): 3 to 20 of a-z, 0-9, "." and "_"; the server stays the judge. */

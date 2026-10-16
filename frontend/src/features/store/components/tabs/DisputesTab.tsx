@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { toSegments, type MaskedTextIn } from "@/lib/masked-text";
 import { disputeHref, ROUTES } from "@/lib/routes";

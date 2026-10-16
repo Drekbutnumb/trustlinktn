@@ -4,7 +4,7 @@
       "hub": {
         "aria": "Vérifier ou chercher",
         "label": "Vérifier une boutique, un numéro, ou chercher un produit ou une question",
-        "placeholder": "Lien d'une boutique, numéro, produit ou question",
+        "placeholder": "Boutique, numéro, produit…",
         "kind": {
           "store": "Lien de boutique reconnu",
           "number": "Numéro reconnu",
@@ -36,7 +36,7 @@
           "community": "communauté",
           "note": "Des faits sur chaque résultat. Aucun résultat n'est recommandé ni payé."
         },
-        "brief": "{public_disputes, plural, =0 {aucun litige public} one {# litige public} other {# litiges publics}} · {resolved} résolus · {unanswered} sans réponse"
+        "brief": "{public_disputes, plural, =0 {aucun litige public} one {# litige public} other {# litiges publics}} · {resolved, plural, one {# résolu} other {# résolus}} · {unanswered} sans réponse"
       }
     }
   },
@@ -45,7 +45,7 @@
       "hub": {
         "aria": "تحقّق أو ابحث",
         "label": "تحقّق من متجر أو رقم، أو ابحث عن منتج أو سؤال",
-        "placeholder": "رابط متجر، رقم، منتج أو سؤال",
+        "placeholder": "متجر، رقم، منتج…",
         "kind": {
           "store": "رابط متجر معروف",
           "number": "رقم معروف",
@@ -86,7 +86,7 @@
       "hub": {
         "aria": "Check or search",
         "label": "Check a store, a number, or search for a product or a question",
-        "placeholder": "A store link, a number, a product or a question",
+        "placeholder": "Store, number, product…",
         "kind": {
           "store": "Store link recognised",
           "number": "Number recognised",

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { sectionsFor } from "../data";
-import { dialPoint, neighbours, protectionCount, quietLength, search, sectionOf } from "../rules";
+import {
+  deviceLabel,
+  dialPoint,
+  neighbours,
+  protectionCount,
+  quietLength,
+  search,
+  sectionOf,
+} from "../rules";
 
 describe("the settings page", () => {
   it("reads the section from the URL, the first one otherwise", () => {
@@ -44,5 +52,20 @@ describe("the settings page", () => {
   it("counts the account's own protections (not a score of trust)", () => {
     expect(protectionCount({ phone: true, email: false, password: true, alert: true })).toBe(3);
     expect(protectionCount(null)).toBe(0);
+  });
+});
+
+describe("deviceLabel", () => {
+  it("names a device, never '? sur ?'", () => {
+    expect(deviceLabel({ browser: "Chrome", system: "Windows" })).toEqual({
+      key: "deviceName",
+      values: { browser: "Chrome", system: "Windows" },
+    });
+    expect(deviceLabel({ browser: null, system: "Android" })).toEqual({
+      key: "deviceOne",
+      values: { name: "Android" },
+    });
+    expect(deviceLabel({})).toEqual({ key: "deviceUnknown", values: {} });
+    expect(deviceLabel(undefined)).toEqual({ key: "deviceUnknown", values: {} });
   });
 });

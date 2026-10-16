@@ -1,7 +1,6 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { Variants } from "motion/react";
 import * as React from "react";
 
 import { cn, focusRing } from "@/lib/utils";
@@ -11,7 +10,6 @@ import {
   ModalLayer,
   ModalRoot,
   ModalTrigger,
-  useDirection,
   useIsPhone,
   useModalContext,
   type ModalCloseProps,
@@ -57,19 +55,14 @@ const sideClasses: Record<ResolvedSide, string> = {
   bottom: "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-xl border-t pt-2",
 };
 
-function motionFor(side: ResolvedSide, rtl: boolean): Variants {
-  if (side === "bottom") {
-    return { hidden: { y: "100%", opacity: 1 }, visible: { y: 0, opacity: 1 } };
-  }
-  // `start` is the left edge in LTR and the right edge in RTL.
-  const fromLeft = side === "start" ? !rtl : rtl;
-  return {
-    hidden: { x: fromLeft ? "-100%" : "100%", opacity: 1 },
-    visible: { x: 0, opacity: 1 },
-  };
-}
+/** The window class of each side: it slides in from its own edge (the CSS flips start / end in Arabic). */
+const sideMotion = {
+  start: "drawer-start",
+  end: "drawer-end",
+  bottom: "sheet",
+} as const satisfies Record<ResolvedSide, ModalLayerProps["motion"]>;
 
-export interface SheetContentProps extends Omit<ModalLayerProps, "variants" | "frameClassName"> {
+export interface SheetContentProps extends Omit<ModalLayerProps, "motion" | "frameClassName"> {
   side?: SheetSide;
   /** Accessible name of the X button (`t("common.actions.close")`). Required unless `hideClose`. */
   closeLabel?: string;
@@ -88,13 +81,11 @@ export function SheetContent({
   ...props
 }: SheetContentProps) {
   const phone = useIsPhone();
-  const rtl = useDirection() === "rtl";
   const resolved: ResolvedSide = side === "auto" ? (phone ? "bottom" : "end") : side;
-  const variants = React.useMemo(() => motionFor(resolved, rtl), [resolved, rtl]);
 
   return (
     <ModalLayer
-      variants={variants}
+      motion={sideMotion[resolved]}
       className={cn("absolute", panelBase, sideClasses[resolved], className)}
       data-side={resolved}
       {...props}

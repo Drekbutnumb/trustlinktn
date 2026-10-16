@@ -4,11 +4,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
+import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
 import { groupGovernorates } from "@/lib/governorates";
 import { formatDinars } from "@/lib/money";
+import { productHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -32,6 +34,7 @@ import {
   setCell,
   stepDone,
   STEPS,
+  TAGS_MIN,
   totalStock,
   type Cell,
   type Step,
@@ -109,6 +112,10 @@ export function ProductEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  // "Publier" refused for what is missing: said by name while something is, gone once complete
+  const [incomplete, setIncomplete] = useState(false);
+  // "Publier" went through: what it became (online, scheduled, with a moderator), said at once
+  const [publishedAs, setPublishedAs] = useState<string | null>(null);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
   // a prefilled new product is sent at once (the draft is made with its words)
   const dirty = useRef<Set<keyof ProductPatch>>(
@@ -294,6 +301,8 @@ export function ProductEditor({
 
   const doPublish = async () => {
     setError(null);
+    setIncomplete(false);
+    setPublishedAs(null);
     try {
       await flush();
       const pid = await ensure();
@@ -304,14 +313,22 @@ export function ProductEditor({
       );
       setProduct(out);
       setMissing(out.missing);
+      setPublishedAs(out.status);
     } catch (e) {
       if (e instanceof ApiError && e.code === "product_incomplete") {
         const d = (e.details ?? {}) as { missing?: string[] };
         setMissing(d.missing ?? missing);
-        setError(t("incomplete"));
+        setIncomplete(true);
       } else fail(e);
     }
   };
+  const missingWords = missing
+    .map((m) =>
+      (MISSING as readonly string[]).includes(m)
+        ? t(`missingCodes.${m as (typeof MISSING)[number]}`)
+        : m,
+    )
+    .join(", ");
 
   const facts = (form.facts ?? []) as Fact[];
   const editorState = {
@@ -357,17 +374,15 @@ export function ProductEditor({
       : [];
 
   return (
-    <div
-      className="fixed inset-0 z-60 grid place-items-center bg-mask/70 p-6 max-[760px]:p-0"
-      onClick={close}
-    >
+    <div className="fixed inset-0 z-60 grid place-items-center p-6 max-[760px]:p-0" onClick={close}>
+      <WindowBackdrop className="bg-mask/70" />
       <div
         role="dialog"
         aria-modal
         aria-label={t("aria")}
         data-testid="product-editor"
         onClick={(e) => e.stopPropagation()}
-        className="grid h-[min(860px,100%)] w-[min(1240px,100%)] grid-cols-[200px_minmax(0,1fr)_340px] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg max-[1100px]:grid-cols-[180px_minmax(0,1fr)] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)]"
+        className="relative grid h-[min(860px,100%)] w-[min(1240px,100%)] grid-cols-[200px_minmax(0,1fr)_340px] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg tl-win max-[1100px]:grid-cols-[180px_minmax(0,1fr)] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:tl-sheet"
       >
         {/* left: the steps and the completeness */}
         <nav
@@ -440,15 +455,7 @@ export function ProductEditor({
           </span>
           {missing.length > 0 ? (
             <p className="m-0 mt-2 text-[11.5px] leading-[1.45] text-muted max-[760px]:hidden">
-              {t("missing", {
-                list: missing
-                  .map((m) =>
-                    (MISSING as readonly string[]).includes(m)
-                      ? t(`missingCodes.${m as (typeof MISSING)[number]}`)
-                      : m,
-                  )
-                  .join(", "),
-              })}
+              {t("missing", { list: missingWords })}
             </p>
           ) : null}
         </nav>
@@ -926,6 +933,12 @@ export function ProductEditor({
                     max: limitOf(reference, "hashtags_max", 8),
                   })}
                 </span>
+                {(form.hashtags ?? []).length < TAGS_MIN ? (
+                  // the step is ticked from this many (rules.ts): said, so one hashtag is not a puzzle
+                  <span className="text-[12.5px] text-muted" data-testid="editor-tags-min">
+                    {t("tagsMin", { min: TAGS_MIN })}
+                  </span>
+                ) : null}
                 <div className="flex flex-wrap gap-1.5">
                   {(form.hashtags ?? []).map((h) => (
                     <button
@@ -1121,9 +1134,35 @@ export function ProductEditor({
                 ) : null}
               </div>
             ) : null}
+            {incomplete && missing.length > 0 ? (
+              <p
+                className="m-0 mt-3 text-[13.5px] font-bold text-red-text"
+                role="alert"
+                data-testid="editor-incomplete"
+              >
+                {t("incompleteList", { list: missingWords })}
+              </p>
+            ) : null}
             {error ? (
-              <p className="m-0 mt-3 text-[13px] text-red" role="alert">
+              <p className="m-0 mt-3 text-[13px] text-red-text" role="alert">
                 {error}
+              </p>
+            ) : null}
+            {publishedAs && publishedAs !== "draft" && product ? (
+              <p
+                role="status"
+                className="m-0 mt-3 flex flex-wrap items-center gap-x-2 rounded-md border border-green/50 bg-green-bg px-3 py-2 text-[13.5px] font-bold text-green"
+                data-testid="editor-published"
+              >
+                <Icon name="check" size={14} strokeWidth={2.6} />
+                {(STATUSES as readonly string[]).includes(publishedAs)
+                  ? t(`statusLine.${publishedAs as ProductStatus}`)
+                  : publishedAs}
+                {publishedAs === "published" ? (
+                  <Link href={productHref(product.id)} className="text-text underline">
+                    {t("seeOnMarket")} ›
+                  </Link>
+                ) : null}
               </p>
             ) : null}
           </div>
@@ -1143,7 +1182,7 @@ export function ProductEditor({
             ) : null}
             <span className="flex-1" />
             <span className="text-[12px] text-muted" aria-live="polite">
-              {saving ? t("saving") : t("autosave")}
+              {saving ? t("saving") : status === "draft" ? t("autosave") : t("autosaveLive")}
             </span>
           </footer>
         </div>

@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
-import { useMe, type PhoneLookup, type SideFacts, type Tier } from "@/lib/api";
+import { Link, useFormatter } from "@/i18n";
+import { asTier, useMe, type PhoneLookup, type SideFacts, type Tier } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
 import { ROUTES } from "@/lib/routes";
@@ -13,6 +13,7 @@ import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import { CLAIM_STATUSES, PRIVATE_ROWS, WATERMARK_REPEAT } from "../data";
+import { phoneFocus, rowFacts, sideHasReports } from "../phone";
 import styles from "../verify.module.css";
 
 /** One reviewed claim of a private report (`BuyerReportItemOut` / `AgentReportItemOut`). */
@@ -29,8 +30,10 @@ interface PrivateItem {
  * reporters. A verified store checking a buyer also gets the buyer report (reviewed claims only:
  * month, type, status, outcome, whether the buyer replied; finished orders) and, for a delivery
  * agent, the agent report — both watermarked with the code of this lookup, repeated over the whole
- * report. The number's owner (`is_self`) sees what is filed about them on every side. Signed out:
- * the sign-in gate.
+ * report. That private report leads (its tier on top): the "reported by buyers" side is about the
+ * number as a seller and shows only when something is filed there. An agent's number leads with the
+ * agent report ("Signaler ce livreur"), never an empty buyer report. The number's owner
+ * (`is_self`) sees what is filed about them on every side. Signed out: the sign-in gate.
  */
 export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   const t = useTranslations("verify.phone");
@@ -59,11 +62,18 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   }
 
   const side = result.claims_by_buyers;
-  const tier = side.tier as Tier;
+  const tier = asTier(side.tier);
+  const focus = phoneFocus(result);
   const buyer = result.buyer_report;
   const agent = result.delivery_agent_report;
   const watermark = buyer?.watermark ?? agent?.watermark ?? null;
   const asStore = buyer !== null || (me?.verified_store ?? false);
+  const action =
+    focus === "agent"
+      ? { line: t("actions.lineAgent"), label: t("actions.reportAgent"), about: "company" }
+      : asStore
+        ? { line: t("actions.lineStore"), label: t("actions.reportBuyer"), about: "buyer" }
+        : { line: t("actions.line"), label: t("actions.file"), about: "number" };
   const types = Object.entries(side.by_type ?? {}).filter(([, n]) => n > 0);
 
   return (
@@ -90,45 +100,51 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
 
       {result.is_self ? <OwnNumber result={result} /> : null}
 
-      <div className={styles.block}>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span
-            className={cn(
-              "inline-flex h-8 items-center rounded-sm px-3 text-[13px] font-bold",
-              TIER_LOOK[tier].chipClassName,
-            )}
-          >
-            {tiers(`${tier}.label`)}
-          </span>
-          <span className="text-[13.5px] text-text-soft">
-            {t("counts", {
-              reviewed: side.reviewed_total,
-              under: side.under_review + side.under_final_review,
-            })}
-          </span>
+      {focus === "number" || sideHasReports(side) ? (
+        <div className={styles.block} data-testid="seller-side">
+          {focus !== "number" ? (
+            <h3 className={cn(styles.k, "m-0 mb-2.5")}>{t("sellerK")}</h3>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={cn(
+                "inline-flex h-8 items-center rounded-sm px-3 text-[13px] font-bold",
+                TIER_LOOK[tier].chipClassName,
+              )}
+            >
+              {tiers(`${tier}.label`)}
+            </span>
+            <span className="text-[13.5px] text-text-soft">
+              {t("counts", {
+                reviewed: side.reviewed_total,
+                under: side.under_review + side.under_final_review,
+              })}
+            </span>
+          </div>
+          {types.length > 0 ? (
+            <ul
+              aria-label={t("typesAria")}
+              className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0"
+            >
+              {types.map(([code, n]) => (
+                <li key={code} className={styles.count}>
+                  {t("countLine", {
+                    n,
+                    label: code === "unclassified" ? t("untyped") : (lookups.type(code) ?? code),
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-3 mb-0 text-[12.5px] leading-[1.5] text-muted">{t("note")}</p>
         </div>
-        {types.length > 0 ? (
-          <ul
-            aria-label={t("typesAria")}
-            className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0"
-          >
-            {types.map(([code, n]) => (
-              <li key={code} className={styles.count}>
-                {t("countLine", {
-                  n,
-                  label: code === "unclassified" ? t("untyped") : (lookups.type(code) ?? code),
-                })}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="mt-3 mb-0 text-[12.5px] leading-[1.5] text-muted">{t("note")}</p>
-      </div>
+      ) : null}
 
-      {buyer ? (
+      {buyer && (focus === "buyer" || buyer.total > 0) ? (
         <PrivateBlock
           id="phone-buyer"
           k={t("buyerK")}
+          tier={asTier(buyer.tier)}
           testId="buyer-report"
           tiles={[
             { v: String(buyer.total), l: t("tiles.reviewed"), m: t("tiles.reviewedMeaning") },
@@ -170,6 +186,7 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
         <PrivateBlock
           id="phone-agent"
           k={t("agentK")}
+          tier={asTier(agent.tier)}
           testId="agent-report"
           tiles={[
             { v: String(agent.total), l: t("tiles.reviewed"), m: t("tiles.reviewedMeaning") },
@@ -198,14 +215,12 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
 
       {!result.is_self ? (
         <div className={cn(styles.sticky, styles.stickyCol)} data-testid="phone-actions">
-          <span className="text-[13px] leading-[1.45] text-text-soft">
-            {asStore ? t("actions.lineStore") : t("actions.line")}
-          </span>
+          <span className="text-[13px] leading-[1.45] text-text-soft">{action.line}</span>
           <Link
-            href={`${ROUTES.newClaim}?about=${asStore ? "buyer" : "number"}`}
+            href={`${ROUTES.newClaim}?about=${action.about}`}
             className={cn(styles.go, "no-underline")}
           >
-            {asStore ? t("actions.reportBuyer") : t("actions.file")}
+            {action.label}
           </Link>
         </div>
       ) : null}
@@ -239,6 +254,7 @@ function Watermark({ code, nickname }: { code: string; nickname: string | null }
 function PrivateBlock({
   id,
   k,
+  tier,
   testId,
   tiles,
   summary,
@@ -249,6 +265,7 @@ function PrivateBlock({
 }: {
   id: string;
   k: string;
+  tier: Tier;
   testId: string;
   tiles: { v: ReactNode; l: string; m: string }[];
   summary: ReactNode;
@@ -258,6 +275,7 @@ function PrivateBlock({
   watermark: string;
 }) {
   const t = useTranslations("verify.phone");
+  const tiers = useTranslations("tiers");
   const statuses = useTranslations("verify.statuses");
   const lookups = useLookupWords();
   const [all, setAll] = useState(false);
@@ -269,10 +287,21 @@ function PrivateBlock({
 
   return (
     <section aria-labelledby={id} className={styles.block} data-testid={testId}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id={id} className={cn(styles.k, "m-0")}>
-          {k}
-        </h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h3 id={id} className={cn(styles.k, "m-0")}>
+            {k}
+          </h3>
+          <span
+            className={cn(
+              "inline-flex h-7 items-center rounded-sm px-2.5 text-[12.5px] font-bold",
+              TIER_LOOK[tier].chipClassName,
+            )}
+            data-testid={`${testId}-tier`}
+          >
+            {tiers(`${tier}.label`)}
+          </span>
+        </div>
         <span className="text-[12px] text-faint">{t("reviewedOnly")}</span>
       </div>
       <div
@@ -292,29 +321,33 @@ function PrivateBlock({
       <p className="mt-3 mb-0 text-[13.5px] text-text-soft">{summary}</p>
       {items.length > 0 ? (
         <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
-          {shown.map((item, i) => (
-            <li key={i} className={styles.row} data-testid="private-row">
-              <span className="min-w-0 flex-1">
-                <strong className="block text-[14px]">
-                  {item.type === "unclassified"
-                    ? t("untyped")
-                    : (lookups.type(item.type) ?? item.type)}
-                </strong>
-                <span className="text-[12.5px] text-muted">
-                  {[
-                    statusName(item.status),
-                    item.outcome ? (lookups.outcome(item.outcome) ?? item.outcome) : null,
-                    item.replied ? replied : silent,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+          {shown.map((item, i) => {
+            const facts = rowFacts(item);
+            return (
+              <li key={i} className={styles.row} data-testid="private-row">
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-[14px]">
+                    {item.type === "unclassified"
+                      ? t("untyped")
+                      : (lookups.type(item.type) ?? item.type)}
+                  </strong>
+                  <span className="text-[12.5px] text-muted">
+                    {[
+                      facts.state.kind === "outcome"
+                        ? (lookups.outcome(facts.state.code) ?? facts.state.code.replace(/_/g, " "))
+                        : statusName(facts.state.code),
+                      facts.replied === null ? null : facts.replied ? replied : silent,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </span>
-              </span>
-              <span className="font-mono text-[12px] whitespace-nowrap text-faint">
-                <Month value={item.month} />
-              </span>
-            </li>
-          ))}
+                <span className="font-mono text-[12px] whitespace-nowrap text-faint">
+                  <Month value={item.month} />
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {items.length > PRIVATE_ROWS ? (

@@ -149,6 +149,14 @@ describe("nextPlan", () => {
     expect(nextPlan(storeTurn, true)).toMatchObject({ key: "waiting", cta: null });
   });
 
+  it("puts each reader on its real side when a store filed about a buyer", () => {
+    expect(sideOf(makeView({ viewer: "reporter" }), false)).toBe("buyer");
+    expect(sideOf(makeView({ viewer: "store" }), false)).toBe("seller");
+    // seller_to_buyer: the store reports, the buyer answers
+    expect(sideOf(makeView({ viewer: "reporter", reporterSide: "seller" }), false)).toBe("seller");
+    expect(sideOf(makeView({ viewer: "store", reporterSide: "seller" }), false)).toBe("buyer");
+  });
+
   it("asks the reporter to answer the other side's proposal", () => {
     const view = withBlocks(makeView(), { type: "proposal", proposal: sellerProposal });
     expect(nextPlan(view, false)).toMatchObject({ key: "deal", outcome: "refunded" });

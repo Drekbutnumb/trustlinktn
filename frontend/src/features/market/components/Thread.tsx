@@ -388,7 +388,9 @@ function Message({
           </span>
         </form>
       ) : (
-        <p className="m-0 mt-1 text-[14px] leading-[1.5] whitespace-pre-line">{comment.body}</p>
+        <p dir="auto" className="m-0 mt-1 text-[14px] leading-[1.5] whitespace-pre-line">
+          {comment.body}
+        </p>
       )}
       {comment.warning === "pay_first" ? (
         <p

@@ -12,8 +12,9 @@ import {
   type ReactNode,
 } from "react";
 
-import { Button, Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Presence } from "@/components/motion";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,9 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   return (
     <TicketContext.Provider value={api}>
       {children}
-      {preset ? <TicketWindow preset={preset} onClose={() => setPreset(null)} /> : null}
+      <Presence when={preset}>
+        {(p) => <TicketWindow preset={p} onClose={() => setPreset(null)} />}
+      </Presence>
     </TicketContext.Provider>
   );
 }
@@ -90,6 +93,7 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
   const t = useTranslations("shell.tickets");
   const errors = useTranslations("errors.codes");
   const locale = useLocale() as "fr" | "ar" | "en";
+  const format = useFormatter();
   const [ref, setRef] = useState<TicketReference | null>(null);
   const [subject, setSubject] = useState<string | null>(preset.subject ?? null);
   const [step, setStep] = useState<TicketStep>(
@@ -264,19 +268,18 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] p-6 backdrop-blur-sm max-[700px]:p-2"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-6 max-[700px]:p-2">
+      <WindowBackdrop
+        className="bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] backdrop-blur-sm"
+        onMouseDown={onClose}
+      />
       <div
         ref={box}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t("kicker")}
-        className="relative grid h-[min(700px,100%)] w-[min(960px,100%)] tl-up grid-cols-[296px_minmax(0,1fr)] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg outline-none max-[760px]:grid-cols-1"
+        className="relative grid h-[min(700px,100%)] w-[min(960px,100%)] grid-cols-[296px_minmax(0,1fr)] overflow-hidden rounded-xl border border-line-hi bg-bg shadow-lg tl-win outline-none max-[760px]:grid-cols-1"
         style={{ "--sc": look.color } as CSSProperties}
         data-testid="ticket-window"
       >
@@ -285,57 +288,61 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
             {t("kicker")}
           </p>
           <div className="mt-[5px] font-display text-[20px] leading-[1.2] font-bold">
-            {t("title")}
+            {t("title", { total: q.total })}
           </div>
           <ol className="m-0 mt-3.5 list-none p-0">
-            {(["subject", "target", "reason", "details"] as const).map((k, i) => {
-              const n = (i + 1) as TicketStep;
-              const isDone = !!sent || (ok[i] && step > n);
-              const cur = !sent && step === n;
-              const can = !sent && n < step && !(n === 2 && !draft.needsTarget);
-              return (
-                <li key={k}>
-                  <button
-                    type="button"
-                    aria-current={cur ? "step" : undefined}
-                    aria-disabled={!can}
-                    onClick={() => can && setStep(n)}
-                    className={cn(
-                      "flex w-full items-start gap-[11px] rounded-tile border-0 bg-transparent px-2 py-[9px] text-start",
-                      cur ? "bg-panel text-text" : "text-muted",
-                      can ? "cursor-pointer" : "cursor-default",
-                    )}
-                  >
-                    <span
-                      aria-hidden
+            {/* a subject with nothing to point at has no "Lequel": three questions, numbered 1 to 3 */}
+            {(["subject", "target", "reason", "details"] as const)
+              .map((k, i) => ({ k, i }))
+              .filter(({ k }) => !(k === "target" && draft.subject && !draft.needsTarget))
+              .map(({ k, i }, shown) => {
+                const n = (i + 1) as TicketStep;
+                const isDone = !!sent || (ok[i] && step > n);
+                const cur = !sent && step === n;
+                const can = !sent && n < step && !(n === 2 && !draft.needsTarget);
+                return (
+                  <li key={k}>
+                    <button
+                      type="button"
+                      aria-current={cur ? "step" : undefined}
+                      aria-disabled={!can}
+                      onClick={() => can && setStep(n)}
                       className={cn(
-                        "grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px] font-bold",
-                        isDone
-                          ? "bg-text text-bg"
-                          : cur
-                            ? "border-2 border-red text-red-text"
-                            : "border border-line-hi text-faint",
+                        "flex w-full items-start gap-[11px] rounded-tile border-0 bg-transparent px-2 py-[9px] text-start",
+                        cur ? "bg-panel text-text" : "text-muted",
+                        can ? "cursor-pointer" : "cursor-default",
                       )}
                     >
-                      {isDone ? "✓" : n}
-                    </span>
-                    <span className="min-w-0">
                       <span
+                        aria-hidden
                         className={cn(
-                          "block text-[13.5px] font-bold",
-                          (cur || isDone) && "text-text",
+                          "grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px] font-bold",
+                          isDone
+                            ? "bg-text text-bg"
+                            : cur
+                              ? "border-2 border-red text-red-text"
+                              : "border border-line-hi text-faint",
                         )}
                       >
-                        {t(`steps.${k}`)}
+                        {isDone ? "✓" : shown + 1}
                       </span>
-                      <span className="block truncate text-[12px] leading-[1.35] text-muted">
-                        {stepVal[i]}
+                      <span className="min-w-0">
+                        <span
+                          className={cn(
+                            "block text-[13.5px] font-bold",
+                            (cur || isDone) && "text-text",
+                          )}
+                        >
+                          {t(`steps.${k}`)}
+                        </span>
+                        <span className="block truncate text-[12px] leading-[1.35] text-muted">
+                          {stepVal[i]}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
+                    </button>
+                  </li>
+                );
+              })}
           </ol>
           <div
             className="mt-auto rounded-lg border border-dashed border-line-hi bg-bg p-3.5"
@@ -516,10 +523,7 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
                     </span>
                     <span className="font-mono text-[11px] text-faint">
                       {x.at
-                        ? new Date(x.at).toLocaleDateString(locale, {
-                            day: "2-digit",
-                            month: "2-digit",
-                          })
+                        ? format.dateTime(new Date(x.at), { day: "2-digit", month: "2-digit" })
                         : ""}
                     </span>
                   </button>

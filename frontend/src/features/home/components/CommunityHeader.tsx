@@ -51,7 +51,7 @@ export function CommunityHeader({ community }: { community: Community }) {
         data-testid="community-open"
       >
         <h3 id="community-open" className="m-0 font-display text-[17px] font-bold">
-          #{community.name}
+          <bdi>#{community.name}</bdi>
         </h3>
         {community.description ? (
           <p className="mt-1 mb-0 text-[13.5px] leading-[1.55] text-text-soft">

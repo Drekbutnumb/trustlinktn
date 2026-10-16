@@ -46,7 +46,9 @@
         "moderator": "Contacter un modérateur",
         "signOut": "Se déconnecter",
         "staffModerator": "Compte modérateur",
-        "staffAdmin": "Compte administrateur"
+        "staffAdmin": "Compte administrateur",
+        "storeVerifiedHere": "Vérifiée sur TrustLinkTN",
+        "storeAccount": "Compte boutique"
       },
       "tabs": {
         "label": "Navigation",
@@ -137,7 +139,7 @@
       },
       "tickets": {
         "kicker": "Contacter un modérateur",
-        "title": "Un ticket, quatre questions",
+        "title": "{total, plural, =3 {Un ticket, trois questions} other {Un ticket, quatre questions}}",
         "steps": {
           "subject": "Le sujet",
           "target": "Lequel",
@@ -322,53 +324,11 @@
         },
         "newProduct": "+ Produit",
         "seeAsBuyer": "Voir comme un acheteur",
-        "verified": "Propriétaire vérifié",
+        "verified": "Vérifiée",
+        "verifiedHere": "Vérifiée sur TrustLinkTN",
         "newOrder": "+ Commande hors Marché",
         "tour": {
-          "open": "Visite guidée",
-          "k": "Visite guidée · {n} sur {total}",
-          "close": "Fermer la visite",
-          "prev": "Précédent",
-          "next": "Suivant",
-          "end": "Terminer",
-          "steps": {
-            "today": {
-              "title": "La file du jour",
-              "text": "Tout ce qui vous attend est ici, rangé par heure limite. Chaque ligne se fait sur place : confirmer, répondre, expédier."
-            },
-            "orders": {
-              "title": "Le tableau des commandes",
-              "text": "Une colonne par étape. Ouvrez le mode préparation pour emballer les colis du jour."
-            },
-            "products": {
-              "title": "Vos produits",
-              "text": "Le catalogue, le stock par couleur et par taille, et les sorties prévues. « + Produit » ouvre la fiche complète."
-            },
-            "inbox": {
-              "title": "Vos messages",
-              "text": "Messages de commande et questions sur vos produits : une seule boîte, la page Messages, avec le contexte à droite."
-            },
-            "analysis": {
-              "title": "Quatre réponses",
-              "text": "Où vous perdez de l'argent, ce qui se vend, si c'est comme sur la photo, si votre livreur est fiable. Et « Audience » : où l'on vous a vu, et ce que chaque endroit rapporte."
-            },
-            "market": {
-              "title": "Le marché",
-              "text": "Où sont vos prix, ce que les acheteurs cherchent, les nouveautés des boutiques que vous suivez, et les hashtags."
-            },
-            "delivery": {
-              "title": "La livraison",
-              "text": "Vos transporteurs, les colis en route, les retours, et l'argent que le livreur doit vous reverser."
-            },
-            "reputation": {
-              "title": "Votre réputation",
-              "text": "Exactement ce que le public voit : l'état de vos litiges, vos avis, votre carte de confiance."
-            },
-            "settings": {
-              "title": "Les réglages",
-              "text": "La boutique, les règles automatiques, les alertes et vos réponses rapides."
-            }
-          }
+          "open": "Visite guidée"
         }
       },
       "moderation": {
@@ -497,7 +457,9 @@
         "moderator": "التواصل مع مشرف",
         "signOut": "تسجيل الخروج",
         "staffModerator": "حساب مشرف",
-        "staffAdmin": "حساب مدير"
+        "staffAdmin": "حساب مدير",
+        "storeVerifiedHere": "موثَّق على TrustLinkTN",
+        "storeAccount": "حساب متجر"
       },
       "tabs": {
         "label": "التنقّل",
@@ -588,7 +550,7 @@
       },
       "tickets": {
         "kicker": "التواصل مع مشرف",
-        "title": "تذكرة، أربعة أسئلة",
+        "title": "{total, plural, =3 {تذكرة، ثلاثة أسئلة} other {تذكرة، أربعة أسئلة}}",
         "steps": {
           "subject": "الموضوع",
           "target": "أيّها",
@@ -773,53 +735,11 @@
         },
         "newProduct": "+ منتج",
         "seeAsBuyer": "العرض كمشترٍ",
-        "verified": "مالك متحقق منه",
+        "verified": "موثَّق",
+        "verifiedHere": "موثَّق على TrustLinkTN",
         "newOrder": "+ طلب خارج السوق",
         "tour": {
-          "open": "جولة تعريفية",
-          "k": "جولة تعريفية · {n} من {total}",
-          "close": "إغلاق الجولة",
-          "prev": "السابق",
-          "next": "التالي",
-          "end": "إنهاء",
-          "steps": {
-            "today": {
-              "title": "قائمة اليوم",
-              "text": "كل ما ينتظرك هنا، مرتّب حسب آخر أجل. كل سطر يُنجَز في مكانه: تأكيد، ردّ، شحن."
-            },
-            "orders": {
-              "title": "لوحة الطلبات",
-              "text": "عمود لكل مرحلة. افتح وضع التحضير لتغليف طرود اليوم."
-            },
-            "products": {
-              "title": "منتجاتك",
-              "text": "الكتالوج، المخزون حسب اللون والمقاس، والإصدارات المبرمجة. « + منتج » يفتح البطاقة كاملة."
-            },
-            "inbox": {
-              "title": "رسائلك",
-              "text": "رسائل الطلبات والأسئلة عن منتجاتك: صندوق واحد، صفحة الرسائل، والسياق على الجانب."
-            },
-            "analysis": {
-              "title": "أربع إجابات",
-              "text": "أين تخسر المال، ما الذي يُباع، هل هو مثل الصورة، هل شركة التوصيل موثوقة. و« الجمهور »: أين رآك الناس وما يجلبه كل مكان."
-            },
-            "market": {
-              "title": "السوق",
-              "text": "أين أسعارك، ما يبحث عنه المشترون، جديد المتاجر التي تتابعها، والوسوم."
-            },
-            "delivery": {
-              "title": "التوصيل",
-              "text": "شركات التوصيل، الطرود في الطريق، المرتجعات، والمال الذي يجب أن يعيده لك الموزّع."
-            },
-            "reputation": {
-              "title": "سمعتك",
-              "text": "ما يراه الجمهور بالضبط: حالة نزاعاتك، تقييماتك، بطاقة الثقة."
-            },
-            "settings": {
-              "title": "الإعدادات",
-              "text": "المتجر، القواعد التلقائية، التنبيهات وردودك السريعة."
-            }
-          }
+          "open": "جولة تعريفية"
         }
       },
       "moderation": {
@@ -948,7 +868,9 @@
         "moderator": "Contact a moderator",
         "signOut": "Sign out",
         "staffModerator": "Moderator account",
-        "staffAdmin": "Admin account"
+        "staffAdmin": "Admin account",
+        "storeVerifiedHere": "Verified on TrustLinkTN",
+        "storeAccount": "Store account"
       },
       "tabs": {
         "label": "Navigation",
@@ -1039,7 +961,7 @@
       },
       "tickets": {
         "kicker": "Contact a moderator",
-        "title": "One ticket, four questions",
+        "title": "{total, plural, =3 {One ticket, three questions} other {One ticket, four questions}}",
         "steps": {
           "subject": "The subject",
           "target": "Which one",
@@ -1224,53 +1146,11 @@
         },
         "newProduct": "+ Product",
         "seeAsBuyer": "See it as a buyer",
-        "verified": "Verified owner",
+        "verified": "Verified",
+        "verifiedHere": "Verified on TrustLinkTN",
         "newOrder": "+ Off-Marché order",
         "tour": {
-          "open": "Guided tour",
-          "k": "Guided tour · {n} of {total}",
-          "close": "Close the tour",
-          "prev": "Back",
-          "next": "Next",
-          "end": "Finish",
-          "steps": {
-            "today": {
-              "title": "Today's queue",
-              "text": "Everything waiting for you is here, sorted by deadline. Each line is done in place: confirm, reply, ship."
-            },
-            "orders": {
-              "title": "The orders board",
-              "text": "One column per step. Open the packing mode to pack today's parcels."
-            },
-            "products": {
-              "title": "Your products",
-              "text": "The catalogue, stock by colour and size, and scheduled releases. “+ Product” opens the full sheet."
-            },
-            "inbox": {
-              "title": "Your messages",
-              "text": "Order messages and questions about your products: one inbox, the Messages page, with the context on the side."
-            },
-            "analysis": {
-              "title": "Four answers",
-              "text": "Where you lose money, what sells, whether it's as pictured, whether your carrier is reliable. And “Audience”: where people saw you and what each place brings."
-            },
-            "market": {
-              "title": "The market",
-              "text": "Where your prices stand, what buyers look for, what's new at the stores you follow, and the hashtags."
-            },
-            "delivery": {
-              "title": "Delivery",
-              "text": "Your carriers, parcels on the way, returns, and the cash the carrier owes you."
-            },
-            "reputation": {
-              "title": "Your reputation",
-              "text": "Exactly what the public sees: the state of your disputes, your reviews, your trust card."
-            },
-            "settings": {
-              "title": "Settings",
-              "text": "The store, automatic rules, alerts and your quick replies."
-            }
-          }
+          "open": "Guided tour"
         }
       },
       "moderation": {

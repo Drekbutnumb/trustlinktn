@@ -5,6 +5,8 @@ import {
   draftChecks,
   emptyOf,
   followedEvents,
+  groupCounts,
+  groupOf,
   matches,
   nextFilter,
   nextStepOf,
@@ -33,6 +35,20 @@ describe("the four numbers", () => {
     expect(matches("tl-2026", "Robe verte", "TL-2026-0143", null)).toBe(true);
     expect(matches("  ", "anything")).toBe(true);
     expect(matches("sport", "Robe verte", null, "Chic Store")).toBe(false);
+  });
+});
+
+describe("groupOf / groupCounts", () => {
+  it("the numbers count with the list's own rule: a late answer waiting for me is 'à vous'", () => {
+    // two refused-parcel claims whose delay passed: status unanswered, a late reply possible (to-do)
+    const rows = [
+      { status: "unanswered", todo: true },
+      { status: "unanswered", todo: true },
+      { status: "awaiting_response", todo: false },
+      { status: "resolved_by_agreement", todo: false },
+    ];
+    expect(rows.map((r) => groupOf(r.status, r.todo))).toEqual(["due", "due", "open", "done"]);
+    expect(groupCounts(rows)).toEqual({ to_answer: 2, open: 1, finished: 1 });
   });
 });
 

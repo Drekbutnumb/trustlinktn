@@ -4,6 +4,7 @@ import { useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
+import { TabInk } from "@/components/motion";
 import { AppPage, useTicketWindow } from "@/features/shell";
 import { Link } from "@/i18n";
 import { useMe } from "@/lib/api";
@@ -27,7 +28,6 @@ import { Hub, type StoreBrief } from "./Hub";
 import { LitigesSide, type FeedFilter } from "./LitigesSide";
 import { MiniScan } from "./MiniScan";
 import { Agenda, StoreNews, WeekStats } from "./SideParts";
-import { Welcome } from "./Welcome";
 
 /**
  * "Accueil" (docs/design/home-desktop.dc.html, build map 2.3): the Litiges view (the public disputes,
@@ -174,7 +174,11 @@ function Home() {
       </div>
       {view === "disputes" ? (
         <>
-          <div role="tablist" aria-label={t("tabsAria")} className="mt-3 flex flex-wrap gap-0.5">
+          <div
+            role="tablist"
+            aria-label={t("tabsAria")}
+            className="relative mt-3 flex flex-wrap gap-0.5"
+          >
             {FEED_TABS.filter((k) => isSignedIn || k !== "for_you").map((k) => (
               <button
                 key={k}
@@ -187,11 +191,11 @@ function Home() {
                 {t(`feed.tabs.${k}`)}
               </button>
             ))}
+            <TabInk className="h-[3px] rounded-bar bg-red" inset={14} drop={1} />
           </div>
           {/* the scan box follows the feed once the big one is out of sight */}
           <MiniScan hub={hubBox} />
-          <Welcome />
-          <div ref={hubBox} data-tour="hub">
+          <div ref={hubBox} data-testid="home-hub">
             <Hub brief={brief} />
           </div>
           <AVous />

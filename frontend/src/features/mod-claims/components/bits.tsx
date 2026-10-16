@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
 import { Icon, Mono, toast, Tooltip, type IconName } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { useReference } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";

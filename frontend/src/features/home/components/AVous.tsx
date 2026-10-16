@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { dashboardHref, disputeHref, orderHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -236,6 +236,13 @@ export function AVous() {
                       href={inf.claim_id ? disputeHref(inf.claim_id) : ROUTES.orders}
                       className="text-[13px] text-text no-underline hover:underline"
                     >
+                      {/* the case number tells two lines of the same kind apart */}
+                      {inf.case_number ? (
+                        <>
+                          <bdi className="font-mono text-[12px] text-muted">{inf.case_number}</bdi>
+                          {" · "}
+                        </>
+                      ) : null}
                       {t(`info.${inf.kind}`, {
                         reference: inf.order_reference ?? "",
                         state: inf.public_state ?? "verified",

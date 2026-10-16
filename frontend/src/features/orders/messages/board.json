@@ -87,7 +87,7 @@
           "k": "Carnet",
           "title": "Commande hors Marché",
           "close": "Fermer",
-          "lead": "Pour une commande prise sur Facebook, Instagram, TikTok ou par téléphone. L'acheteur reçoit un message WhatsApp et confirme d'un mot : la commande entre alors dans votre carnet avec sa preuve.",
+          "lead": "Pour une commande prise sur Facebook, Instagram, TikTok ou par téléphone. L'acheteur reçoit un message WhatsApp et confirme par son lien : la commande entre alors dans votre carnet avec sa preuve.",
           "whereK": "D'où vient la commande",
           "channel": {
             "facebook": "Facebook",
@@ -105,12 +105,15 @@
           "checkFailed": "La vérification n'a pas abouti.",
           "checkNote": "On montre seulement les litiges revus par un modérateur. Cette consultation est enregistrée à votre nom.",
           "productK": "Le produit",
-          "previewK": "Le message WhatsApp que l'acheteur reçoit",
-          "preview": "Bonjour, vous avez commandé « {product} » ({price} DT, payé à la livraison). Répondez OUI pour confirmer.",
+          "previewK": "Ce que l'acheteur reçoit sur WhatsApp",
+          "preview": "Un message avec la référence de la commande, « {product} » à {price} DT, le total payé à la livraison et un lien pour confirmer. Vous le voyez en entier une fois la commande ajoutée.",
           "send": "Envoyer la confirmation WhatsApp",
           "needPhone": "entrez le numéro",
           "sent": "Commande ajoutée au carnet.",
+          "sentText": "Réf. {reference}. Elle attend dans « À confirmer » : l'acheteur confirme par le lien du message.",
+          "sentK": "Le message envoyé, tel quel",
           "openWhatsapp": "Ouvrir WhatsApp",
+          "again": "Une autre commande",
           "failed": "La commande n'a pas pu être ajoutée."
         }
       }
@@ -204,7 +207,7 @@
           "k": "الدفتر",
           "title": "طلب خارج السوق",
           "close": "إغلاق",
-          "lead": "لطلب أُخذ على فيسبوك أو إنستغرام أو تيك توك أو بالهاتف. يتلقّى المشتري رسالة واتساب ويؤكّد بكلمة: يدخل الطلب دفترك مع دليله.",
+          "lead": "لطلب أُخذ على فيسبوك أو إنستغرام أو تيك توك أو بالهاتف. يتلقّى المشتري رسالة واتساب ويؤكّد عبر رابطها: يدخل الطلب دفترك مع دليله.",
           "whereK": "من أين جاء الطلب",
           "channel": {
             "facebook": "فيسبوك",
@@ -222,12 +225,15 @@
           "checkFailed": "لم ينجح التحقّق.",
           "checkNote": "نعرض فقط النزاعات التي راجعها مشرف. هذا البحث مُسجَّل باسمك.",
           "productK": "المنتج",
-          "previewK": "رسالة واتساب التي يتلقّاها المشتري",
-          "preview": "مرحبًا، طلبت « {product} » ({price} د.ت، الدفع عند الاستلام). أجب بـ نعم للتأكيد.",
+          "previewK": "ما يتلقّاه المشتري على واتساب",
+          "preview": "رسالة فيها مرجع الطلب، و« {product} » بـ {price} د.ت، والمجموع المدفوع عند الاستلام، ورابط للتأكيد. تراها كاملة بعد إضافة الطلب.",
           "send": "إرسال التأكيد عبر واتساب",
           "needPhone": "أدخل الرقم",
           "sent": "أُضيف الطلب إلى الدفتر.",
+          "sentText": "المرجع {reference}. ينتظر في « للتأكيد »: يؤكّد المشتري عبر رابط الرسالة.",
+          "sentK": "الرسالة المرسلة كما هي",
           "openWhatsapp": "فتح واتساب",
+          "again": "طلب آخر",
           "failed": "تعذّرت إضافة الطلب."
         }
       }
@@ -321,7 +327,7 @@
           "k": "Order book",
           "title": "Off-Marché order",
           "close": "Close",
-          "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms with one word: the order then enters your book with its proof.",
+          "lead": "For an order taken on Facebook, Instagram, TikTok or by phone. The buyer gets a WhatsApp message and confirms through its link: the order then enters your book with its proof.",
           "whereK": "Where the order comes from",
           "channel": {
             "facebook": "Facebook",
@@ -339,12 +345,15 @@
           "checkFailed": "The check did not go through.",
           "checkNote": "Only disputes reviewed by a moderator are shown. This check is logged under your name.",
           "productK": "The product",
-          "previewK": "The WhatsApp message the buyer gets",
-          "preview": "Hello, you ordered “{product}” ({price} DT, paid on delivery). Reply YES to confirm.",
+          "previewK": "What the buyer gets on WhatsApp",
+          "preview": "A message with the order's reference, “{product}” at {price} DT, the total paid on delivery and a link to confirm. You see it in full once the order is added.",
           "send": "Send the WhatsApp confirmation",
           "needPhone": "enter the number",
           "sent": "Order added to the book.",
+          "sentText": "Ref. {reference}. It waits in “To confirm”: the buyer confirms through the message's link.",
+          "sentK": "The message sent, as it is",
           "openWhatsapp": "Open WhatsApp",
+          "again": "Another order",
           "failed": "The order could not be added."
         }
       }

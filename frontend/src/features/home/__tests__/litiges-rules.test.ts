@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_TOUR, NEWS_DOT, WELCOME_STEPS } from "../litiges-data";
+import { NEWS_DOT } from "../litiges-data";
 import { draftDay, isTyping, newerThan, newestOf, walk } from "../litiges-rules";
 
 describe("newer disputes (N nouveaux litiges)", () => {
@@ -74,18 +74,6 @@ describe("the claim menu's draft", () => {
 });
 
 describe("the Litiges lists", () => {
-  it("three ways to start for a buyer and for a store", () => {
-    expect(WELCOME_STEPS.buyer).toHaveLength(3);
-    expect(WELCOME_STEPS.store).toHaveLength(3);
-    expect(WELCOME_STEPS.store[0].key).toBe("verify");
-  });
-
-  it("the tour's steps each name a part of the page, once", () => {
-    const keys = HOME_TOUR.map((s) => s.key);
-    expect(new Set(keys).size).toBe(keys.length);
-    for (const s of HOME_TOUR) expect(() => document.querySelector(s.selector)).not.toThrow();
-  });
-
   it("every kind of store news has its dot, a colour token", () => {
     for (const colour of Object.values(NEWS_DOT)) expect(colour).toMatch(/^var\(--[a-z-]+\)$/);
   });

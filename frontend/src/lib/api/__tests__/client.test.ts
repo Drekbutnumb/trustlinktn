@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthStore } from "../../auth/session";
-import { createApiClient, serverApi, unwrap, unwrapOptional } from "../client";
+import { createApiClient, serverApi, unwrap, unwrapOptional, withProxyRetry } from "../client";
 import { ApiError, ApiErrorCode, isApiError } from "../errors";
 import { REFRESH_PATH } from "../refresh";
 import { ME, envelope, json, routedFetch, tokenOut } from "./helpers";
@@ -292,5 +292,74 @@ describe("serverApi", () => {
     expect(net.calls[0].headers.get("authorization")).toBe("Bearer srv");
     expect(net.calls[0].headers.get("cookie")).toBe("tl_refresh=abc");
     expect(isApiError(await unwrap(Promise.resolve(result)).catch((e) => e))).toBe(true);
+  });
+});
+
+describe("withProxyRetry", () => {
+  const bare500 = () => new Response("Internal Server Error", { status: 500 });
+  const envelope500 = () =>
+    new Response(JSON.stringify({ error: { code: "internal", message: "x" } }), {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    });
+
+  it("sends a read once more when the proxy answered a bare 500", async () => {
+    const calls: string[] = [];
+    let n = 0;
+    const retrying = withProxyRetry(async (r) => {
+      calls.push(r.method);
+      n += 1;
+      return n === 1 ? bare500() : new Response("{}", { status: 200 });
+    }, 0);
+    const res = await retrying(new Request("http://x/api/v1/reference"));
+    expect(res.status).toBe(200);
+    expect(calls).toEqual(["GET", "GET"]);
+  });
+
+  it("never repeats a write, and returns the API's own errors as they are", async () => {
+    let n = 0;
+    const counting = withProxyRetry(async () => {
+      n += 1;
+      return bare500();
+    }, 0);
+    await counting(new Request("http://x/api/v1/claims", { method: "POST", body: "{}" }));
+    expect(n).toBe(1);
+
+    let m = 0;
+    const api = withProxyRetry(async () => {
+      m += 1;
+      return envelope500();
+    }, 0);
+    expect((await api(new Request("http://x/api/v1/reference"))).status).toBe(500);
+    expect(m).toBe(1);
+  });
+});
+
+describe("the session restore", () => {
+  it("a request sent while this browser restores its session waits, then carries the token", async () => {
+    // a browser that holds a session marker (hint.ts): the restore is under way
+    vi.stubGlobal("window", { localStorage: { getItem: () => "1" } });
+    const net = routedFetch({ "/api/v1/me": () => json(200, ME) });
+    const store = createAuthStore({ channel: false });
+    const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store });
+
+    const pending = unwrap(api.GET("/api/v1/me"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(net.calls).toHaveLength(0);
+
+    store.setToken("tok-2");
+    await pending;
+    expect(net.calls).toHaveLength(1);
+    expect(net.calls[0].headers.get("authorization")).toBe("Bearer tok-2");
+  });
+
+  it("a browser without a session marker, and the auth routes, never wait", async () => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => null } });
+    const net = routedFetch({ "/api/v1/reference": () => json(200, { claim_types: [] }) });
+    const store = createAuthStore({ channel: false });
+    const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store });
+    await unwrap(api.GET("/api/v1/reference"));
+    expect(net.calls).toHaveLength(1);
+    expect(net.calls[0].headers.get("authorization")).toBeNull();
   });
 });

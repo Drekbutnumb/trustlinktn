@@ -131,7 +131,8 @@
         "personalInfo": "Le message donne un numéro de téléphone ou des données personnelles.",
         "insult": "Le message contient des insultes.",
         "labelWords": "Le message colle une étiquette à une personne au lieu de décrire des faits.",
-        "spam": "Message répété, sans rapport avec la commande."
+        "spam": "Message répété, sans rapport avec la commande.",
+        "payFirst": "Le message demande de payer avant la livraison : sur le Marché, on paie toujours à la livraison."
       },
       "statusDialog": {
         "title": "Changer le statut de {number}",
@@ -470,7 +471,8 @@
         "personalInfo": "الرسالة تذكر رقم هاتف أو بيانات شخصية.",
         "insult": "الرسالة تحتوي على شتائم.",
         "labelWords": "الرسالة تلصق وصفًا بشخص بدل وصف الوقائع.",
-        "spam": "رسالة مكرّرة لا علاقة لها بالطلبية."
+        "spam": "رسالة مكرّرة لا علاقة لها بالطلبية.",
+        "payFirst": "الرسالة تطلب الدفع قبل التوصيل: في السوق، الدفع دائمًا عند التوصيل."
       },
       "statusDialog": {
         "title": "تغيير حالة {number}",
@@ -809,7 +811,8 @@
         "personalInfo": "The message gives a phone number or personal data.",
         "insult": "The message contains insults.",
         "labelWords": "The message puts a label on a person instead of describing facts.",
-        "spam": "Repeated message, unrelated to the order."
+        "spam": "Repeated message, unrelated to the order.",
+        "payFirst": "The message asks to pay before delivery: on the Marché, payment is always on delivery."
       },
       "statusDialog": {
         "title": "Change the status of {number}",

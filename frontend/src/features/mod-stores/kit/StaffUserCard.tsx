@@ -1,9 +1,8 @@
 "use client";
 
-import { useFormatter } from "next-intl";
 
 import { Avatar, Icon, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
 import { getStaffUser } from "./api";

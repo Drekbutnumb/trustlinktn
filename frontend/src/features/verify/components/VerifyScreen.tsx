@@ -19,6 +19,7 @@ import {
 import { deliveryCompanyHref, RECEIPT_PARAM } from "@/lib/routes";
 import { detect } from "@/lib/scan";
 
+import { phoneFocus } from "../phone";
 import { matchCarriers } from "../suggest";
 import styles from "../verify.module.css";
 import { Idle } from "./Idle";
@@ -152,9 +153,11 @@ export function VerifyScreen() {
     state.step === "phone" ||
     state.step === "signIn" ||
     (state.step === "scanning" && state.kind === "phone")
-      ? me?.verified_store
-        ? t("strip.buyer")
-        : t("strip.private")
+      ? state.step === "phone" && phoneFocus(state.result) === "agent"
+        ? t("strip.agent")
+        : me?.verified_store
+          ? t("strip.buyer")
+          : t("strip.private")
       : t("strip.scan");
   const stripTarget =
     state.step === "store" || state.step === "unresolved"

@@ -5,11 +5,11 @@
  * post page): the live rule check line, the posting limits line, store mentions as fact cards, an
  * author's name as a link, a reply's text with its member mentions, the "modifié" mark.
  */
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { profileHref, ROUTES, scanReportHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -175,7 +175,8 @@ export function AuthorName({
   label?: string;
   className?: string;
 }) {
-  const shown = label ?? author.display_name;
+  // "@amira" or a Latin store name keeps its order in an Arabic line
+  const shown = <bdi>{label ?? author.display_name}</bdi>;
   const cls = cn("font-bold no-underline hover:underline", className);
   if (author.kind === "store" && author.store) {
     return (
@@ -210,6 +211,7 @@ export function BodyText({ text, members }: { text: string; members: readonly Me
             key={i}
             href={profileHref(p.nickname)}
             className="font-bold text-text no-underline hover:underline"
+            dir="ltr"
           >
             @{p.nickname}
           </Link>

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   DASH_SUBS,
   DASH_TABS,
+  initialsOf,
+  searchActive,
   subOf,
   TINT_VAR,
-  TOUR,
-  tourStep,
   visibleTabs,
 } from "../dashboard/data";
 
@@ -40,13 +40,23 @@ describe("the Ma boutique frame", () => {
   it("gives the Messages tab its own page in Ma boutique", () => {
     expect(DASH_TABS.find((t) => t.id === "inbox")!.href).toBe("/dashboard/inbox");
   });
+});
 
-  it("walks one tour step per tab, in the drawing's order", () => {
-    expect(TOUR).toEqual(DASH_TABS.map((t) => t.id));
-    expect(tourStep("0")).toBe(0);
-    expect(tourStep(String(TOUR.length - 1))).toBe(TOUR.length - 1);
-    expect(tourStep(String(TOUR.length))).toBeNull();
-    expect(tourStep("x")).toBeNull();
-    expect(tourStep(null)).toBeNull();
+describe("the store search (Ctrl K)", () => {
+  it("walks the results with the arrows and stops at both ends", () => {
+    expect(searchActive(null, 3, "down")).toBe(0);
+    expect(searchActive(0, 3, "down")).toBe(1);
+    expect(searchActive(2, 3, "down")).toBe(2);
+    expect(searchActive(null, 3, "up")).toBe(2);
+    expect(searchActive(0, 3, "up")).toBe(0);
+    expect(searchActive(1, 0, "down")).toBeNull();
+  });
+});
+
+describe("the store chip", () => {
+  it("takes the initials of two words", () => {
+    expect(initialsOf("Chic Store")).toBe("CS");
+    expect(initialsOf("safa créations atelier")).toBe("SC");
+    expect(initialsOf("  ")).toBe("");
   });
 });

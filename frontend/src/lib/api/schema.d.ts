@@ -550,6 +550,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My guide
+         * @description Signed in (a suspended account too). Where the account's guide "Premiers pas" stands, the
+         *     track it is on (the steps are the app's) and whether the app opens it by itself now
+         *     (`auto_open`, `open_reason`): never for staff or with the setting `guide_auto_start` off;
+         *     a new guide opens on the welcome; "Plus tard" brings it back at the next sign-in (not in the
+         *     one it was chosen in), fewer than `later_max` times; a guide under way offers "Reprendre"; a
+         *     store verified after the guide was finished gets its chapter once; "Ne plus afficher" never.
+         *     Writes nothing.
+         */
+        get: operations["getMyGuide"];
+        /**
+         * Move my guide on
+         * @description Signed in (a suspended account too). One action on the account's guide; returns its new
+         *     state. `start` (the chapter given, else "essentials"; the step given, else none), `step`
+         *     (the step shown now: `chapter` and `step` needed), `chapter_done` (`chapter` needed; kept
+         *     once), `later` ("Plus tard": back at the next sign-in), `dismiss` ("Ne plus afficher"),
+         *     `finish`, `restart` (from "essentials" again, the chapters done emptied; the "Plus tard"
+         *     count kept). The first action creates the row.
+         *
+         *     Errors: `422 invalid_input` (an unknown action; a chapter key that is not 1 to 32 lowercase
+         *     letters, a step key not 1 to 48 letters; `step` without its chapter and step; `chapter_done`
+         *     without its chapter).
+         */
+        put: operations["updateMyGuide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/settings": {
         parameters: {
             query?: never;
@@ -9614,18 +9653,19 @@ export interface paths {
         put?: never;
         /**
          * Write a review of an order
-         * @description Signed-in buyer, on an order she placed on the Marché and received, within
-         *     `review_window_days` (30) of receiving. Stars (1-5), "comme annoncé" (yes / no), a text of facts
-         *     (at most `review_text_max` characters, the text rules of comments) and up to
-         *     `review_photos_max` pictures she uploaded. The stars and the text are published at once (the
-         *     store is told); each photo is `waiting` until a moderator checked its masking, and only she sees
-         *     it before. One review per order. The store answers once and can never edit or hide it.
+         * @description Signed-in buyer, on an order of hers she received (placed on the Marché, or typed by the
+         *     store in its order book), within `review_window_days` (30) of receiving. Stars (1-5), "comme
+         *     annoncé" (yes / no), a text of facts (at most `review_text_max` characters, the text rules of
+         *     comments) and up to `review_photos_max` pictures she uploaded. The stars and the text are
+         *     published at once (the store is told); each photo is `waiting` until a moderator checked its
+         *     masking, and only she sees it before. One review per order. The store answers once and can
+         *     never edit or hide it.
          *
-         *     Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
-         *     review_window_closed`, `409 already_reviewed`, `403 own_store`, `422 invalid_text`, `422
-         *     phone_number_not_allowed` / `accusation_not_allowed` (the text; with the spans), `422
-         *     too_many_media`, `422 media_invalid`, `422 media_flagged` (a phone number visible on a
-         *     picture: mask it, or send another).
+         *     Errors: `404 not_found`, `409 not_received_yet`, `409 review_window_closed`, `409
+         *     already_reviewed`, `403 own_store`, `422 invalid_text`, `422 phone_number_not_allowed` /
+         *     `accusation_not_allowed` (the text; with the spans), `422 too_many_media`, `422
+         *     media_invalid`, `422 media_flagged` (a phone number visible on a picture: mask it, or send
+         *     another).
          */
         post: operations["writeReview"];
         delete?: never;
@@ -10913,7 +10953,9 @@ export interface paths {
         /**
          * Verified store directory
          * @description Public. Opt-in: verified stores whose owner published a trust card. Filter by
-         *     the community they post in, platform, or name. Never sorted by claims.
+         *     the community they post in, platform (its own page, or a page there its owner proved:
+         *     a store born here with a proved Instagram page is under Instagram too), or name. Never
+         *     sorted by claims.
          *
          *     Errors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`.
          */
@@ -18039,6 +18081,85 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** GuideIn */
+        GuideIn: {
+            /**
+             * Action
+             * @description start | step | chapter_done | later | dismiss | finish | restart
+             * @enum {string}
+             */
+            action: "start" | "step" | "chapter_done" | "later" | "dismiss" | "finish" | "restart";
+            /**
+             * Chapter
+             * @description the app's chapter key ("essentials")
+             */
+            chapter?: string | null;
+            /**
+             * Step
+             * @description the app's step key ("verifyStore")
+             */
+            step?: string | null;
+        };
+        /** GuideOut */
+        GuideOut: {
+            /**
+             * Status
+             * @description new (never opened) | active (a chapter under way) | later ("Plus tard") | dismissed ("Ne plus afficher") | finished
+             * @enum {string}
+             */
+            status: "new" | "active" | "later" | "dismissed" | "finished";
+            /**
+             * Track
+             * @description buyer (staff too) | store_pending (a store account not verified yet) | store (a verified store): which steps the app shows
+             * @enum {string}
+             */
+            track: "buyer" | "store_pending" | "store";
+            /**
+             * Store Kind
+             * @description social (its page elsewhere) | native (born on TrustLinkTN); null for a buyer
+             */
+            store_kind: ("social" | "native") | null;
+            /**
+             * Store Slug
+             * @description the store's public page (/stores/<slug>) while it has one (open, paused, closed), else null: the steps on that page are skipped
+             */
+            store_slug: string | null;
+            /**
+             * Chapter
+             * @description the chapter under way (the app's key)
+             */
+            chapter: string | null;
+            /**
+             * Step
+             * @description the step shown last in it (the app's key)
+             */
+            step: string | null;
+            /**
+             * Chapters Done
+             * @description the chapters finished, in the order they were
+             */
+            chapters_done: string[];
+            /**
+             * Later Count
+             * @description how many times "Plus tard" was chosen
+             */
+            later_count: number;
+            /**
+             * Later Max
+             * @description "Plus tard" brings it back while later_count is below this
+             */
+            later_max: number;
+            /**
+             * Auto Open
+             * @description the app opens the guide by itself now
+             */
+            auto_open: boolean;
+            /**
+             * Open Reason
+             * @description what it opens on: first (the welcome) | later (the welcome, at a new sign-in after "Plus tard") | resume ("Reprendre") | track_changed (the store was verified: its chapter, once); null when auto_open is false
+             */
+            open_reason: ("first" | "later" | "resume" | "track_changed") | null;
         };
         /** HealthReport */
         HealthReport: {
@@ -25716,6 +25837,12 @@ export interface components {
             delivery: components["schemas"]["PageDeliveryOut"];
             /** Business Phone */
             business_phone: string | null;
+            /**
+             * Has Business Phone
+             * @description the store has a public business number: "Afficher le numéro" (POST /public/stores/{slug}/business-phone) shows it; false: no number, no button
+             * @default false
+             */
+            has_business_phone: boolean;
             counts: components["schemas"]["PageCountsOut"];
             facts: components["schemas"]["FactsRecordOut"];
             showcase: components["schemas"]["ShowcaseOut"];
@@ -29544,6 +29671,11 @@ export interface components {
             page_slug?: string | null;
             /** Page Name */
             page_name?: string | null;
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: components["schemas"]["PageAccountOut"][];
             facts: components["schemas"]["StoreCardFactsOut"];
             viewer: components["schemas"]["StoreViewerOut"];
         };
@@ -33572,6 +33704,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToursOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateMyGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -52638,6 +52850,7 @@ export interface operations {
             query?: {
                 /** @description community slug */
                 community?: string | null;
+                /** @description instagram | facebook | tiktok | tayara | trustlinktn: the store's own page is there, or its owner proved a page there now (its `accounts`) */
                 platform?: string | null;
                 /** @description handle or link part */
                 q?: string | null;

@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Chip, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
 import { getBriefing, type AiOverview } from "../../api";

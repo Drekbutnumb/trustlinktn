@@ -4,7 +4,8 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/brand";
-import { Button, Icon, useDismiss } from "@/components/ui";
+import { usePresence } from "@/components/motion";
+import { Button, Icon, useDismiss, WindowBackdrop } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { segmentsText, toSegments } from "@/lib/masked-text";
@@ -40,7 +41,7 @@ const DISPUTES_SHOWN = 3;
 const BAR_BUTTON =
   "grid size-8 shrink-0 place-items-center rounded-md border border-line bg-transparent text-text disabled:opacity-40";
 const MENU =
-  "absolute end-0 top-10 z-30 flex w-64 flex-col rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg";
+  "absolute end-0 top-10 z-30 flex w-64 tl-popover tl-origin-top-end flex-col rounded-lg border border-line-hi bg-bg p-1.5 shadow-lg";
 const MENU_ITEM =
   "flex min-h-9 w-full items-center rounded-md border-0 bg-transparent px-2.5 py-1.5 text-start text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";
 
@@ -130,6 +131,8 @@ export function ProductWindow({
   const closeReport = useCallback(() => setReportOpen(false), []);
   useDismiss(shareOpen, closeShare, shareRef);
   useDismiss(reportOpen, closeReport, reportRef);
+  const shareMenu = usePresence(shareOpen);
+  const reportMenu = usePresence(reportOpen);
   // the store behind it: whether I follow it, its pages elsewhere ("Son rapport complet"), its
   // public disputes (public reads of its page)
   const [follows, setFollows] = useState<boolean | null>(null);
@@ -235,7 +238,7 @@ export function ProductWindow({
 
   const body = (
     <div
-      className={cn(styles.windowPanel, page && styles.windowPage)}
+      className={cn(styles.windowPanel, page ? styles.windowPage : "relative tl-win")}
       role={page ? undefined : "dialog"}
       aria-modal={page ? undefined : true}
       aria-label={product?.name ?? t("loading")}
@@ -455,8 +458,8 @@ export function ProductWindow({
                 >
                   <Icon name="share" size={15} />
                 </button>
-                {shareOpen ? (
-                  <div role="menu" className={MENU}>
+                {shareMenu.mounted ? (
+                  <div {...shareMenu.props} role="menu" className={MENU}>
                     <Link
                       role="menuitem"
                       href={communityShareHref(product.id)}
@@ -494,8 +497,8 @@ export function ProductWindow({
                   >
                     <Icon name="flag" size={15} />
                   </button>
-                  {reportOpen ? (
-                    <div role="menu" className={MENU}>
+                  {reportMenu.mounted ? (
+                    <div {...reportMenu.props} role="menu" className={MENU}>
                       <ReportPicker
                         targetType="product"
                         targetId={product.id}
@@ -822,7 +825,11 @@ export function ProductWindow({
                   <h3 className="m-0 mt-4 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
                     {t("description")}
                   </h3>
-                  <p className="mt-1.5 mb-0 text-[14px] leading-[1.6] whitespace-pre-line">
+                  {/* the store's own words keep their direction (French on the Arabic page) */}
+                  <p
+                    dir="auto"
+                    className="mt-1.5 mb-0 text-[14px] leading-[1.6] whitespace-pre-line"
+                  >
                     {product.description}
                   </p>
                 </>
@@ -975,47 +982,51 @@ export function ProductWindow({
                   : t("basketFailed")}
               </p>
             ) : null}
-            <div className="flex items-center gap-2 border-t border-line px-4 py-3">
-              <span className="text-[12px] text-muted">
-                {t("toCourierShort")}
-                <strong className="block font-mono text-[17px] text-text">
-                  {formatDinars(
-                    totalOf(
-                      product.promo_price ?? product.price,
-                      product.delivery?.delivered ? product.delivery.fee : null,
-                    ),
-                    locale,
-                  )}{" "}
-                  {t("dt")}
-                </strong>
-              </span>
-              <span className="flex-1" />
-              <Button
-                variant="secondary"
-                aria-label={t("ask")}
-                onClick={() =>
-                  threadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-              >
-                <Icon name="message" size={14} />
-              </Button>
-              {signedIn && !product.viewer.is_owner ? (
+            {/* Two rows: the total and the questions, then the order buttons at full width (one
+                row overflowed the side column: "Commander" fell outside the window). */}
+            <div className="flex flex-col gap-2.5 border-t border-line px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-[12px] text-muted">
+                  {t("toCourierShort")}
+                  <strong className="block font-mono text-[17px] whitespace-nowrap text-text">
+                    {formatDinars(
+                      totalOf(
+                        product.promo_price ?? product.price,
+                        product.delivery?.delivered ? product.delivery.fee : null,
+                      ),
+                      locale,
+                    )}{" "}
+                    {t("dt")}
+                  </strong>
+                </span>
+                <span className="flex-1" />
                 <Button
                   variant="secondary"
-                  data-testid="ask-store"
-                  onClick={async () => {
-                    setBasketError(null);
-                    try {
-                      const c = await openQuestion(product.id);
-                      router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
-                    } catch (e) {
-                      setBasketError(e instanceof ApiError ? e.code : "error");
-                    }
-                  }}
+                  aria-label={t("ask")}
+                  onClick={() =>
+                    threadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
                 >
-                  <Icon name="chat" size={14} /> {t("askStore")}
+                  <Icon name="message" size={14} />
                 </Button>
-              ) : null}
+                {signedIn && !product.viewer.is_owner ? (
+                  <Button
+                    variant="secondary"
+                    data-testid="ask-store"
+                    onClick={async () => {
+                      setBasketError(null);
+                      try {
+                        const c = await openQuestion(product.id);
+                        router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
+                      } catch (e) {
+                        setBasketError(e instanceof ApiError ? e.code : "error");
+                      }
+                    }}
+                  >
+                    <Icon name="chat" size={14} /> {t("askStore")}
+                  </Button>
+                ) : null}
+              </div>
               {product.viewer.is_owner || product.sold_out ? null : !orderable ? (
                 <span
                   className="text-[12.5px] font-bold text-warn-text"
@@ -1024,9 +1035,10 @@ export function ProductWindow({
                   {t("notOrderable")}
                 </span>
               ) : signedIn ? (
-                <>
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="secondary"
+                    className="w-full justify-center"
                     aria-pressed={inBasket}
                     data-testid="add-to-basket"
                     onClick={async () => {
@@ -1043,6 +1055,7 @@ export function ProductWindow({
                     <Icon name="bag" size={14} /> {inBasket ? t("inBasket") : t("addToBasket")}
                   </Button>
                   <Button
+                    className="w-full justify-center"
                     data-testid="order-now"
                     onClick={async () => {
                       setBasketError(null);
@@ -1066,11 +1079,11 @@ export function ProductWindow({
                   >
                     {t("order")}
                   </Button>
-                </>
+                </div>
               ) : (
                 <Link
                   href={ROUTES.signIn}
-                  className="inline-flex h-10 items-center rounded-md bg-red px-4 font-bold text-on-red no-underline"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-md bg-red px-4 font-bold text-on-red no-underline"
                 >
                   {t("signInToOrder")}
                 </Link>
@@ -1085,6 +1098,7 @@ export function ProductWindow({
   if (page) return body;
   return (
     <div className={styles.window} onClick={onClose}>
+      <WindowBackdrop className="bg-mask/70" />
       {body}
     </div>
   );

@@ -22,8 +22,10 @@ export interface SegmentedOption<T extends string = string> {
   disabled?: boolean;
 }
 
-export interface SegmentedSwitchProps<T extends string = string>
-  extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
+export interface SegmentedSwitchProps<T extends string = string> extends Omit<
+  React.ComponentProps<"div">,
+  "onChange" | "defaultValue"
+> {
   options: readonly SegmentedOption<T>[];
   value?: T;
   defaultValue?: T;
@@ -79,7 +81,8 @@ export function SegmentedSwitch<T extends string = string>({
       enabled.findIndex((o) => o.value === value),
     );
     let nextIndex: number | null = null;
-    if (event.key === forward || event.key === "ArrowDown") nextIndex = (current + 1) % enabled.length;
+    if (event.key === forward || event.key === "ArrowDown")
+      nextIndex = (current + 1) % enabled.length;
     else if (event.key === backward || event.key === "ArrowUp")
       nextIndex = (current - 1 + enabled.length) % enabled.length;
     else if (event.key === "Home") nextIndex = 0;
@@ -127,7 +130,7 @@ export function SegmentedSwitch<T extends string = string>({
               "relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill font-sans font-medium whitespace-nowrap text-muted max-md:data-[state=on]:font-semibold md:font-bold",
               "max-md:before:absolute max-md:before:inset-x-0",
               "transition-colors duration-200 hover:text-text motion-reduce:transition-none",
-              "data-[state=on]:text-text disabled:cursor-not-allowed disabled:opacity-50",
+              "disabled:cursor-not-allowed disabled:opacity-50 data-[state=on]:text-text",
               sizeClasses[size],
               focusRing,
             )}

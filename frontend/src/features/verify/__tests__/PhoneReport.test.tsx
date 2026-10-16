@@ -63,15 +63,23 @@ describe("PhoneReport", () => {
       }),
     );
     const block = screen.getByTestId("buyer-report");
+    // the buyer report leads with its own tier; the empty "as a seller" side is not shown
+    expect(within(block).getByTestId("buyer-report-tier")).toHaveTextContent("Corroborés");
+    expect(screen.queryByTestId("seller-side")).not.toBeInTheDocument();
+    expect(screen.queryByText("Aucun signalement")).not.toBeInTheDocument();
     expect(within(block).getByText("boutiques différentes")).toBeInTheDocument();
     expect(within(block).getByText("dernier mois")).toBeInTheDocument();
     // six rows, then "Tout afficher"
     expect(within(block).getAllByTestId("private-row")).toHaveLength(6);
     fireEvent.click(within(block).getByRole("button", { name: "Tout afficher (8)" }));
     expect(within(block).getAllByTestId("private-row")).toHaveLength(8);
-    expect(
-      within(block).getByText(/sans réponse · pas de réponse de l'acheteur/),
-    ).toBeInTheDocument();
+    // each row says its state once: "sans réponse" is not followed by "pas de réponse"
+    const rows = within(block)
+      .getAllByTestId("private-row")
+      .map((r) => r.textContent ?? "");
+    expect(rows.some((r) => r.includes("sans réponse"))).toBe(true);
+    expect(rows.join(" ")).not.toMatch(/pas de réponse de l'acheteur/);
+    expect(rows.some((r) => r.includes("l'acheteur a répondu"))).toBe(true);
     expect(within(block).getByText("Type pas encore classé")).toBeInTheDocument();
     // the code of this lookup and the reader's name, repeated over the report
     const mark = screen.getByTestId("watermark");
@@ -115,7 +123,74 @@ describe("PhoneReport", () => {
     );
     const block = screen.getByTestId("agent-report");
     expect(within(block).getAllByTestId("private-row")).toHaveLength(2);
-    expect(within(block).getByText(/le livreur a répondu/)).toBeInTheDocument();
+    expect(within(block).getByTestId("agent-report-tier")).toHaveTextContent(
+      "Plusieurs signalements",
+    );
+    expect(screen.getByRole("link", { name: "Signaler ce livreur" })).toHaveAttribute(
+      "href",
+      "/disputes/new?about=company",
+    );
+  });
+
+  it("an agent's number read by a store: no empty buyer report, the agent report leads", () => {
+    me.value = { nickname: "chic_owner", verified_store: true };
+    renderReport(
+      phoneResult({
+        buyer_report: {
+          reported: false,
+          total: 0,
+          distinct_stores: 0,
+          items: [],
+          tier: "no_reports",
+          orders_delivered_confirmed: 0,
+          stores_delivered: 0,
+          watermark: "C20B4E37",
+        },
+        delivery_agent_report: {
+          reported: true,
+          total: 1,
+          distinct_reporters: 1,
+          items: [
+            {
+              month: "2026-10",
+              type: "failed_delivery",
+              status: "awaiting_response",
+              outcome: null,
+              agent_replied: false,
+            },
+          ],
+          tier: "single_report",
+          watermark: "C20B4E37",
+        },
+      }),
+    );
+    expect(screen.queryByTestId("buyer-report")).not.toBeInTheDocument();
+    expect(screen.getByTestId("agent-report")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Signaler cet acheteur" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Signaler ce livreur" })).toBeInTheDocument();
+  });
+
+  it("a store reading a number also reported as a seller: both, each with its heading", () => {
+    me.value = { nickname: "chic_owner", verified_store: true };
+    renderReport(
+      phoneResult({
+        claims_by_buyers: side({ reviewed_total: 1, tier: "single_report" }),
+        buyer_report: {
+          reported: false,
+          total: 0,
+          distinct_stores: 0,
+          items: [],
+          tier: "no_reports",
+          orders_delivered_confirmed: 1,
+          stores_delivered: 1,
+          watermark: "AA11BB22",
+        },
+      }),
+    );
+    const seller = screen.getByTestId("seller-side");
+    expect(within(seller).getByText("SIGNALÉ PAR DES ACHETEURS")).toBeInTheDocument();
+    expect(within(seller).getByText(/^1 examiné · 0 sous examen$/)).toBeInTheDocument();
+    expect(screen.getByTestId("buyer-report")).toBeInTheDocument();
   });
 
   it("a buyer checking a number: counts and types only, no watermark, 'Déposer une réclamation'", () => {

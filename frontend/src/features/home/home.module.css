@@ -276,7 +276,8 @@
 
 .ending[data-tone="moderator"] {
   border-inline-start-color: var(--blue);
-  color: var(--blue);
+  /* the theme-aware blue as text (--blue is 2.6:1 on the light page) */
+  color: var(--step-blue);
 }
 
 .ending strong {
@@ -352,15 +353,8 @@
   font-weight: 700;
 }
 
-.tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 14px;
-  bottom: -1px;
-  height: 3px;
-  border-radius: var(--r-bar);
-  background: var(--red);
-}
+/* The active tab's red underline is one bar gliding from tab to tab (TabInk, components/motion):
+   3px, 14px inside the tab, on the row's line. */
 
 .day {
   display: flex;

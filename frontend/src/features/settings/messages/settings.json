@@ -348,7 +348,11 @@
           "k": "Un code SMS pour les actions sensibles",
           "sub": "Changer le numéro professionnel, fermer la boutique, retirer un compte lié.",
           "always": "toujours ainsi"
-        }
+        },
+        "deviceOne": "{name}",
+        "deviceUnknown": "Appareil inconnu",
+        "more": "Voir {n, plural, one {l'autre appareil} other {les # autres appareils}}",
+        "fewer": "Réduire la liste"
       },
       "tickets": {
         "filters": {
@@ -723,7 +727,11 @@
           "k": "رمز SMS للإجراءات الحسّاسة",
           "sub": "تغيير الرقم المهني، غلق المتجر، إزالة حساب مرتبط.",
           "always": "دائمًا هكذا"
-        }
+        },
+        "deviceOne": "{name}",
+        "deviceUnknown": "جهاز غير معروف",
+        "more": "عرض {n, plural, one {الجهاز الآخر} other {الأجهزة الأخرى (#)}}",
+        "fewer": "تقليص القائمة"
       },
       "tickets": {
         "filters": {
@@ -1098,7 +1106,11 @@
           "k": "An SMS code for sensitive actions",
           "sub": "Changing the business number, closing the store, removing a linked account.",
           "always": "always so"
-        }
+        },
+        "deviceOne": "{name}",
+        "deviceUnknown": "Unknown device",
+        "more": "Show {n, plural, one {the other device} other {the # other devices}}",
+        "fewer": "Show fewer"
       },
       "tickets": {
         "filters": {

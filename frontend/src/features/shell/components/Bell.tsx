@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, Spinner, useDismiss } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -50,6 +51,7 @@ export function Bell({ unread, onChanged }: BellProps) {
     setOpen(false);
   }, []);
   useDismiss(open, close, rootRef);
+  const panel = usePresence(open);
   useEffect(() => () => request.current?.abort(), []);
 
   // The list loads when the popover opens (each time: notifications arrive meanwhile).
@@ -131,12 +133,13 @@ export function Bell({ unread, onChanged }: BellProps) {
         ) : null}
       </button>
 
-      {open ? (
+      {panel.mounted ? (
         <div
+          {...panel.props}
           id={panelId}
           role="dialog"
           aria-label={t("title")}
-          className="absolute end-0 top-[54px] z-30 w-[380px] max-w-[calc(100vw-24px)] tl-up rounded-lg border border-line-hi bg-panel shadow-lg tl-glass"
+          className="absolute end-0 top-[54px] z-30 w-[380px] max-w-[calc(100vw-24px)] tl-popover tl-origin-top-end rounded-lg border border-line-hi bg-panel shadow-lg tl-glass"
         >
           <span
             aria-hidden="true"

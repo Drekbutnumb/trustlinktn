@@ -157,20 +157,21 @@ export function isCurrent(item: { match: readonly string[] }, pathname: string):
 }
 
 /** The account menu (opens upward from the account button). */
-export type AccountActionId = "settings" | "moderator" | "signOut";
+export type AccountActionId = "guide" | "settings" | "moderator" | "signOut";
 
 export interface AccountAction {
   id: AccountActionId;
   icon: IconName;
-  /** A link; `signOut` is an action. */
+  /** A link; `guide`, `moderator` and `signOut` are actions. */
   href?: string;
 }
 
 /**
- * "Contacter un modérateur" opens the ticket window, which comes with tickets (build map TKT-1,
- * section 7): hidden until then (build plan, section 0).
+ * "Guide de démarrage" opens the guide "Premiers pas" (`@/features/guide`, its words
+ * `guide.menu`); "Contacter un modérateur" opens the ticket window (build map TKT-1).
  */
 export const ACCOUNT_ACTIONS: readonly AccountAction[] = [
+  { id: "guide", icon: "flag" },
   { id: "settings", icon: "sliders", href: ROUTES.settings },
   { id: "moderator", icon: "moderator" },
   { id: "signOut", icon: "leave" },

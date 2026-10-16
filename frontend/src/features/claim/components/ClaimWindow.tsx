@@ -5,10 +5,11 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Button, Icon } from "@/components/ui";
+import { usePresence } from "@/components/motion";
+import { Button, Icon, WindowBackdrop } from "@/components/ui";
 import { FromLocker } from "@/features/proofs";
 import { AppPage } from "@/features/shell";
-import { useRouter } from "@/i18n";
+import { useFormatter, useRouter } from "@/i18n";
 import { ApiError, lookupStore, useReference, type components } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { RequireAuth } from "@/lib/auth/guard";
@@ -97,6 +98,7 @@ export function ClaimWindow() {
 function Window() {
   const t = useTranslations("claim");
   const errors = useTranslations("errors.codes");
+  const format = useFormatter();
   const lookups = useLookupWords();
   const router = useRouter();
   const params = useSearchParams();
@@ -472,7 +474,19 @@ function Window() {
 
   const facts = [
     amount ? { k: t("preview.facts.amount"), v: t("preview.amountValue", { amount }) } : null,
-    incidentDate ? { k: t("preview.facts.date"), v: incidentDate } : null,
+    incidentDate
+      ? {
+          k: t("preview.facts.date"),
+          // the public card says the date in words ("5 oct. 2026"), never the form's 2026-10-05
+          v: /^\d{4}-\d{2}-\d{2}$/.test(incidentDate)
+            ? format.dateTime(new Date(`${incidentDate}T12:00:00Z`), {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })
+            : incidentDate,
+        }
+      : null,
     chosen ? { k: t("preview.facts.type"), v: lookups.type(chosen.code) ?? chosen.code } : null,
   ].filter((f): f is { k: string; v: string } => f !== null);
 
@@ -553,7 +567,15 @@ function Window() {
     }
   };
 
-  const leave = () => router.push(ROUTES.disputes);
+  // Closing plays the window's exit first, then "Mes litiges" comes in with the page transition
+  // (the window is the whole page: nothing else would take its place meanwhile).
+  const [leaving, setLeaving] = useState(false);
+  const presence = usePresence(!leaving);
+  const leave = () => setLeaving(true);
+  const gone = leaving && !presence.mounted;
+  useEffect(() => {
+    if (gone) router.push(ROUTES.disputes);
+  }, [gone, router]);
   const askClose = () => {
     if (sent || !worthKeeping) leave();
     else setClosing(true);
@@ -596,9 +618,12 @@ function Window() {
       ? t("allReady")
       : t("ready", { n: okChecks, of: checks.length });
 
+  if (!presence.mounted) return null;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center bg-bg/70 p-6 backdrop-blur-[6px] max-[760px]:p-0"
+      {...presence.props}
+      className="fixed inset-0 z-60 flex items-center justify-center p-6 max-[760px]:p-0"
       onKeyDown={(e) => {
         // "Ctrl ↵" sends, as drawn; Escape asks before closing
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void send();
@@ -608,11 +633,12 @@ function Window() {
         }
       }}
     >
+      <WindowBackdrop className="bg-bg/70 backdrop-blur-[6px]" />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="claim-title"
-        className="flex max-h-[calc(100vh-48px)] w-[min(1080px,100%)] flex-col overflow-hidden rounded-xl border border-line-hi bg-paper shadow-lg max-[760px]:max-h-screen max-[760px]:rounded-none"
+        className="relative flex max-h-[calc(100vh-48px)] w-[min(1080px,100%)] flex-col overflow-hidden rounded-xl border border-line-hi bg-paper shadow-lg tl-win max-[760px]:max-h-screen max-[760px]:rounded-none max-[760px]:tl-sheet"
         data-testid="claim-window"
       >
         <header className="flex items-center gap-3 border-b border-line2 px-5 py-3.5">

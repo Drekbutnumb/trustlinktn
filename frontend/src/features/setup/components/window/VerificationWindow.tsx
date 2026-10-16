@@ -11,7 +11,6 @@
  * back through the props. "Plus tard", the X, Escape and a click outside call `onClose` (the lock
  * stays); "Passer à la mise en route" after the seal calls `onDone`.
  */
-import type { Variants } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 
@@ -43,11 +42,6 @@ import { MODERATOR_HREF, tintVars } from "../../data";
 import type { VerificationWindowProps } from "../../types";
 
 /** The drawing's entrance (`tk-box`: tl-up .35s); nothing moves under reduced motion. */
-const boxMotion: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0 },
-};
-
 export function VerificationWindow(props: VerificationWindowProps) {
   const { open, onClose } = props;
   return (
@@ -71,7 +65,7 @@ function WindowLayer(props: VerificationWindowProps) {
   };
   return (
     <ModalLayer
-      variants={boxMotion}
+      motion="dialog"
       aria-label={t("dialogLabel")}
       data-kind={kind}
       frameClassName="items-center justify-center p-6 max-sm:p-0"

@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { dashboardHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -151,7 +151,7 @@ export function ProductsTab({
                           {tv("soldOut")}
                         </span>
                       ) : (
-                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-(--st-hi) uppercase">
+                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-(--st-ink) uppercase">
                           {tv("online")}
                         </span>
                       )}

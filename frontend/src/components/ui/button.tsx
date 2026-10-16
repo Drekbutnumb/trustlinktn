@@ -9,14 +9,16 @@ import { Spinner } from "./spinner";
 /**
  * Button — every colour comes from the tokens.
  * Drawing: red filled CTA with the glow hover (`.tl-cta`), outline (`Créer un compte`),
- * ghost (`Se connecter`, nav items), WhatsApp share, marker link; press = scale(.97).
+ * ghost (`Se connecter`, nav items), WhatsApp share, marker link; a press scales it to
+ * `--press-scale` (0.98) in `--dur-fast` (Tailwind's `scale` utilities set the `scale` property,
+ * so that is the one transitioned).
  */
 export const buttonVariants = cva(
   [
-    "group/button relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap",
+    "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap select-none",
     "rounded-md font-sans font-bold",
-    "transition-[transform,box-shadow,background-color,color,border-color] duration-200 ease-out",
-    "active:scale-[.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+    "transition-[scale,box-shadow,background-color,color,border-color] duration-fast ease-out",
+    "active:scale-(--press-scale) motion-reduce:transition-none motion-reduce:active:scale-100",
     "[&_svg]:shrink-0",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-60",
     "data-[loading]:pointer-events-none data-[loading]:cursor-progress",
@@ -55,8 +57,7 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ComponentProps<"button">,
-    VariantProps<typeof buttonVariants> {
+  extends React.ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   /** Render the child element instead of a `<button>` (Slot pattern), e.g. a `Link`. */
   asChild?: boolean;
   /** Shows the spinner, sets `aria-busy` and blocks interaction. */

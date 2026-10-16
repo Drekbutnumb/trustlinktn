@@ -7,7 +7,8 @@
         "crumb": {
           "outside": "Litiges publics · {name}",
           "reporter": "Mes litiges · {name}",
-          "store": "Réclamations sur votre boutique"
+          "store": "Réclamations sur votre boutique",
+          "aboutMe": "Réclamations à votre sujet"
         },
         "signIn": {
           "title": "Connectez-vous pour ouvrir ce litige",
@@ -41,7 +42,8 @@
         "crumb": {
           "outside": "نزاعات عامة · {name}",
           "reporter": "نزاعاتي · {name}",
-          "store": "شكاوى تخص متجرك"
+          "store": "شكاوى تخص متجرك",
+          "aboutMe": "شكاوى تخصّك"
         },
         "signIn": {
           "title": "سجّل الدخول لفتح هذا النزاع",
@@ -75,7 +77,8 @@
         "crumb": {
           "outside": "Public disputes · {name}",
           "reporter": "My disputes · {name}",
-          "store": "Claims about your store"
+          "store": "Claims about your store",
+          "aboutMe": "Claims about you"
         },
         "signIn": {
           "title": "Sign in to open this dispute",

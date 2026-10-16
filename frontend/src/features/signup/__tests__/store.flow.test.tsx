@@ -164,7 +164,7 @@ describe("a store born here, with the real flow", () => {
     expect(flow().state.storeKind).toBe("here");
     type("Nom de votre boutique", "  Dar Jasmin ");
     await fillCommon();
-    expect(screen.getByText("Ce nom est libre.")).toBeVisible();
+    expect(screen.getByText(/Bon nom pour l'instant./)).toBeVisible();
     createAccount();
 
     await screen.findByText(/commence ici : sa vérification, c'est votre e-mail/);
@@ -249,7 +249,7 @@ describe("a store born here, with the real flow", () => {
     expect(flow().state.step).toBe("profile");
     // Typing again clears the refusal and brings the live hint back.
     type("Nom de votre boutique", "Chic Store Tunis");
-    expect(screen.getByText("Ce nom est libre.")).toBeVisible();
+    expect(screen.getByText(/Bon nom pour l'instant./)).toBeVisible();
   });
 
   it.each([

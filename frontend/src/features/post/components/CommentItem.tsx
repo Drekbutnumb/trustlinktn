@@ -207,7 +207,7 @@ export function CommentItem({
           }}
         />
       ) : (
-        <p className="mt-1.5 mb-0 text-[14.5px] leading-[1.55] whitespace-pre-line">
+        <p className="mt-1.5 mb-0 text-[14.5px] leading-[1.55] whitespace-pre-line" dir="auto">
           <BodyText text={c.body} members={c.member_mentions ?? []} />
         </p>
       )}

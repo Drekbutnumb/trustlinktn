@@ -76,14 +76,14 @@ test("'Signaler' on a message files a ticket; the account menu opens the same wi
   await expect(rows.first()).toBeVisible();
   for (let i = 0; i < (await rows.count()); i++) {
     await rows.nth(i).click();
-    if (
-      await page
-        .getByTestId("message-report")
-        .first()
-        .isVisible({ timeout: 3000 })
-        .catch(() => false)
-    )
-      break;
+    // isVisible() does not wait: give the conversation its time to load
+    const found = await page
+      .getByTestId("message-report")
+      .first()
+      .waitFor({ state: "visible", timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (found) break;
   }
   await page.getByTestId("message-report").first().click();
   const win = page.getByTestId("ticket-window");

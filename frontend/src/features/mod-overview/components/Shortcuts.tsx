@@ -1,9 +1,12 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+
+import { useFormatter } from "@/i18n";
 
 import { type PartId, SHORTCUTS } from "../data";
 import { useNow } from "../hooks";
+
 
 /** The keys that act on this part (J / K / Entrée / O move in a list; R and 1-3 everywhere). */
 const ON_PART: Record<PartId, readonly string[]> = {

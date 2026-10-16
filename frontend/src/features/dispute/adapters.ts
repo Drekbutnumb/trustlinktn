@@ -18,6 +18,7 @@ import type {
   EntryKind,
   OrderFacts,
   Proof,
+  ProofFile,
   Proposal,
   PublicState,
   Segment,
@@ -41,6 +42,12 @@ export { toSegments };
 const plain = (text: string): Segment[] => (text ? [{ kind: "text", text }] : []);
 
 /** The status words of both shapes → the page's status. */
+/** A proof's file from its type: a picture is drawn, anything else opens as a file. */
+export function fileOf(mime: string | null | undefined): ProofFile {
+  if (!mime || mime.startsWith("image/")) return "image";
+  return mime.startsWith("video/") ? "video" : "document";
+}
+
 function statusOf(status: string, proofAsked: boolean): StatusKey {
   switch (status) {
     case "submitted":
@@ -177,7 +184,9 @@ export function fromClaim(
       : detail.viewer_role === "respondent"
         ? "store"
         : "public";
-  const storeReports = detail.reporter_role === "store";
+  // A store reports: a delivery report filed as a store, or a store's claim about a buyer
+  // (`seller_to_buyer`: the server sends `reporter_role` for delivery reports only).
+  const storeReports = detail.reporter_role === "store" || detail.direction === "seller_to_buyer";
   const sideOfRole = (role: string): Side =>
     (role === "claimant") !== storeReports ? "buyer" : "seller";
   const state: PublicState = detail.public_state ?? "private";
@@ -198,6 +207,7 @@ export function fromClaim(
               src: ctx.proofUrls[ev.id] ?? null,
               awaitingMask: false,
               masked: false,
+              file: fileOf(ev.mime),
             };
           });
           return {
@@ -237,8 +247,10 @@ export function fromClaim(
 
   const status = statusOf(detail.status, asked !== null);
   const t = detail.turn;
+  // A closed turn the reader may still write in is a late answer: the deadline passed, the
+  // claim stands unanswered, and an answer with proofs reopens it (the server says so).
   const turn: Turn | null =
-    t.state === "closed"
+    t.state === "closed" && !(t.can_write && t.late_reply)
       ? null
       : {
           awaited: t.holder ? sideOfRole(t.holder) : null,
@@ -334,6 +346,8 @@ export function fromPublic(
           src: shown ? (file?.url ?? ctx.proofUrl(n)) : null,
           awaitingMask: file?.status === "awaiting_masking",
           masked: shown,
+          // the public sees masked copies of pictures only
+          file: "image",
         };
       }),
     };

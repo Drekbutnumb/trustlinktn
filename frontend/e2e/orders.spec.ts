@@ -113,8 +113,16 @@ test("a store types an order for a number, reads the reviewed claims, and the bu
   await expect(check.getByTestId("new-order-report").getByRole("listitem").first()).toBeVisible();
   await expect(check).toContainText("consultation enregistrée");
   expect((await check.innerText()).toLowerCase()).not.toMatch(/arnaqu|escroc|fraude/);
+  // one phrase per row: an unanswered claim is not said three times
+  for (const row of await check.getByTestId("new-order-report").getByRole("listitem").all())
+    expect((await row.innerText()).match(/sans réponse/g)?.length ?? 0).toBeLessThan(2);
   await drawer.getByTestId("new-order-send").click();
-  await expect(drawer.getByTestId("new-order-sent")).toBeVisible();
+  // added: said at once, with the WhatsApp link and the message exactly as it was sent
+  const sent = drawer.getByTestId("new-order-sent");
+  await expect(sent).toBeVisible();
+  await expect(sent).toBeInViewport();
+  await expect(sent.getByTestId("new-order-whatsapp")).toHaveAttribute("href", /wa\.me/);
+  await expect(sent.getByTestId("new-order-message")).toContainText(/Réf : ORD-/);
 
   // the buyer of that number confirms it from "Mes commandes": it waits for her ("À vous")
   await signInAs(page, "buyer_problem");

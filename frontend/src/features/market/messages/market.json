@@ -43,6 +43,7 @@
         "followed": "Les boutiques que vous suivez"
       },
       "count": "{n, plural, =0 {aucun produit} one {# produit} other {# produits}}",
+      "countMore": "plus de {n} produits",
       "layoutAria": "Affichage",
       "layout": {
         "feed": "Fil",
@@ -108,7 +109,7 @@
         "save": "Enregistrer",
         "saved": "Enregistré",
         "close": "Fermer",
-        "verified": "Propriétaire vérifié",
+        "verified": "Vérifiée",
         "verifiedHere": "Vérifiée sur TrustLinkTN",
         "history": "Prix : {prices} DT",
         "warranty": "garantie {n} mois",
@@ -260,6 +261,7 @@
         "followed": "المتاجر التي تتابعها"
       },
       "count": "{n, plural, =0 {لا منتج} one {منتج واحد} other {# منتجات}}",
+      "countMore": "أكثر من {n} منتجًا",
       "layoutAria": "طريقة العرض",
       "layout": {
         "feed": "قائمة",
@@ -325,8 +327,8 @@
         "save": "حفظ",
         "saved": "محفوظ",
         "close": "إغلاق",
-        "verified": "مالك متحقَّق منه",
-        "verifiedHere": "متحقَّق منه على TrustLinkTN",
+        "verified": "موثَّق",
+        "verifiedHere": "موثَّق على TrustLinkTN",
         "history": "السعر: {prices} د.ت",
         "warranty": "ضمان {n} أشهر",
         "alert": "أعلمني عند توفّره",
@@ -477,6 +479,7 @@
         "followed": "The stores you follow"
       },
       "count": "{n, plural, =0 {no product} one {# product} other {# products}}",
+      "countMore": "more than {n} products",
       "layoutAria": "Layout",
       "layout": {
         "feed": "Feed",
@@ -542,7 +545,7 @@
         "save": "Save",
         "saved": "Saved",
         "close": "Close",
-        "verified": "Verified owner",
+        "verified": "Verified",
         "verifiedHere": "Verified on TrustLinkTN",
         "history": "Price: {prices} TND",
         "warranty": "{n}-month warranty",

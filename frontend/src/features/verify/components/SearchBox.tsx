@@ -106,7 +106,7 @@ export function SearchBox({
   };
 
   return (
-    <section aria-label={t("aria")}>
+    <section aria-label={t("aria")} data-guide="check-box">
       <div className={styles.searchWrap}>
         <form onSubmit={submit} className={styles.search}>
           <span aria-hidden="true" className="flex shrink-0">

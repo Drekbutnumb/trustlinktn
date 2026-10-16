@@ -7,8 +7,9 @@ import { Button } from "@/components/ui";
 import { StoreDeliveryEditor } from "@/features/setup";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
-import { formatDinars } from "@/lib/money";
-import { orderHref, ROUTES } from "@/lib/routes";
+import { formatDinars, formatNumber } from "@/lib/money";
+import { ROUTES, storeOrderHref } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import {
   getBoard,
@@ -21,7 +22,7 @@ import {
   type CarrierRow,
 } from "../api";
 import { CASH_COLUMNS, LATE_DAYS } from "../data";
-import { csvOf } from "../tools";
+import { csvOf, zoneRows, type ZonePlan } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
@@ -70,7 +71,7 @@ function DeliveryTab() {
   const reload = () => setRound((n) => n + 1);
   return (
     <DashboardFrame tab="delivery" sub={sub} onSub={setSub}>
-      <div data-testid="delivery-tab">
+      <div data-testid="delivery-tab" data-guide="delivery">
         {sub === "carriers" ? (
           <Carriers board={board} />
         ) : sub === "zones" ? (
@@ -92,41 +93,51 @@ function Zones() {
   const locale = useLocale();
   // the zones, fees and delays are edited in place, with the set-up's own editor (open question 65)
   const [editing, setEditing] = useState(false);
-  const [d, setD] = useState<Any | null>(null);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [d, setD] = useState<(ZonePlan & Any) | null>(null);
+  const [ref, setRef] = useState<{
+    governorates: { code: string; region: string; name: unknown }[];
+    plans: Record<string, string>;
+  } | null>(null);
   useEffect(() => {
     const c = new AbortController();
     getDelivery(c.signal).then(
-      (x) => setD(x as Any),
+      (x) => setD(x as ZonePlan & Any),
       () => undefined,
     );
     storeReference(c.signal).then(
-      (r) =>
-        setNames(
-          Object.fromEntries(
-            (((r as Any).governorates as Any[]) ?? []).map((g) => [
-              String(g.code),
-              nameOf(g.name, locale),
-            ]),
+      (r) => {
+        const x = r as Any;
+        setRef({
+          governorates: (x.governorates as { code: string; region: string; name: unknown }[]) ?? [],
+          plans: Object.fromEntries(
+            ((x.fee_plans as Any[]) ?? []).map((p) => [String(p.code), nameOf(p.name, locale)]),
           ),
-        ),
+        });
+      },
       () => undefined,
     );
     return () => c.abort();
-  }, [locale]);
-  const zones = ((d?.zones as Any[]) ?? []).filter((z) => z.served !== false);
+  }, [locale, editing]);
+  const govName = (code: string) =>
+    nameOf(ref?.governorates.find((g) => g.code === code)?.name, locale) || code;
+  // every governorate, grouped by region (north, centre, south), with its fee and delay
+  const rows = d && ref ? zoneRows(ref.governorates, d) : [];
+  const served = rows.filter((r) => r.served).length;
+  const regions = [...new Set(rows.map((r) => r.region))];
+  const from = typeof d?.ships_from === "string" ? govName(d.ships_from) : null;
   return (
     <section className="flex flex-col gap-3" data-testid="delivery-zones">
       <p className="m-0 text-[13.5px] text-muted">
-        {zones.length || !d
-          ? t("lead", { n: zones.length })
-          : d.flat_fee != null
-            ? // one fee for the whole country (a fee plan, no zone by zone)
-              t("flat", {
-                fee: formatDinars(d.flat_fee as string, locale),
-                south: formatDinars((d.south_fee ?? d.flat_fee) as string, locale),
-              })
-            : t("lead", { n: 0 })}{" "}
+        {d && ref ? (
+          <>
+            <strong className="text-text">
+              {ref.plans[String(d.fee_plan)] ?? String(d.fee_plan ?? "")}
+            </strong>
+            {" · "}
+            {t("lead", { n: served })}
+            {from ? ` ${t("from", { gov: from })}` : ""}{" "}
+          </>
+        ) : null}
         <button
           type="button"
           aria-expanded={editing}
@@ -138,24 +149,45 @@ function Zones() {
         </button>
       </p>
       {editing ? <StoreDeliveryEditor /> : null}
-      <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
-        {zones.map((z) => (
-          <li
-            key={String(z.governorate)}
-            className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px]"
-          >
-            <strong className="min-w-0 flex-1 truncate">
-              {names[String(z.governorate)] ?? String(z.governorate)}
-            </strong>
-            <span className="font-mono text-[12px]">
-              {z.fee != null ? `${formatDinars(z.fee as string, locale)} ${t("dt")}` : "—"}
-            </span>
-            <span className="font-mono text-[11.5px] text-muted">
-              {z.delay_days != null ? t("days", { n: Number(z.delay_days) }) : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {regions.map((region) => {
+        const list = rows.filter((r) => r.region === region);
+        return (
+          <div key={region} data-testid="zones-region" data-region={region}>
+            <p className="m-0 mb-1.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
+              {t.has(`regions.${region}` as "regions.north")
+                ? t(`regions.${region}` as "regions.north")
+                : region}{" "}
+              · {list.filter((r) => r.served).length}/{list.length}
+            </p>
+            <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
+              {list.map((z) => (
+                <li
+                  key={z.code}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2.5 text-[13px]",
+                    !z.served && "border-dashed bg-transparent text-muted",
+                  )}
+                  data-testid="zone-row"
+                >
+                  <strong className="min-w-0 flex-1 truncate">{govName(z.code)}</strong>
+                  {z.served ? (
+                    <>
+                      <span className="font-mono text-[12px]">
+                        {z.fee != null ? `${formatDinars(z.fee, locale)} ${t("dt")}` : "—"}
+                      </span>
+                      <span className="font-mono text-[11.5px] text-muted">
+                        {z.delay != null ? t("days", { n: z.delay }) : ""}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[12px]">{t("notServed")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -175,7 +207,7 @@ function Transit({ board }: { board: Board | null }) {
             key={r.order_id}
             className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]"
           >
-            <Link href={orderHref(r.order_id)} className="font-mono font-bold text-text">
+            <Link href={storeOrderHref(r.order_id)} className="font-mono font-bold text-text">
               {r.reference}
             </Link>
             <span className="text-muted">{r.carrier?.name ?? t("noCarrier")}</span>
@@ -214,7 +246,7 @@ function Returns({ board, onDone }: { board: Board | null; onDone: () => void })
             key={r.order_id}
             className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]"
           >
-            <Link href={orderHref(r.order_id)} className="font-mono font-bold text-text">
+            <Link href={storeOrderHref(r.order_id)} className="font-mono font-bold text-text">
               {r.reference}
             </Link>
             <span className="text-muted">{nameOf(r.governorate?.name, locale)}</span>
@@ -313,7 +345,7 @@ function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
               className="rounded-lg border border-line bg-panel px-3 py-2 text-[12.5px]"
             >
               <strong>{c.name}</strong> ·{" "}
-              {t("carrierLine", { n: c.in_transit, waiting: money(c.cash_waiting) })}
+              {t("carrierLine", { n: c.delivered_unpaid, waiting: money(c.cash_waiting) })}
             </li>
           ))}
         </ul>
@@ -331,7 +363,7 @@ function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
             key={o.order_id}
             className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]"
           >
-            <Link href={orderHref(o.order_id)} className="font-mono font-bold text-text">
+            <Link href={storeOrderHref(o.order_id)} className="font-mono font-bold text-text">
               {o.reference}
             </Link>
             <span className="text-muted">{o.carrier?.name ?? ""}</span>
@@ -373,6 +405,7 @@ function nameOf(name: unknown, locale: string): string {
  */
 function Carriers({ board }: { board: Board | null }) {
   const t = useTranslations("dashboard.delivery.carriers");
+  const locale = useLocale();
   const [rows, setRows] = useState<CarrierRow[] | null>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -394,7 +427,7 @@ function Carriers({ board }: { board: Board | null }) {
             ? [
                 {
                   k: t("delay"),
-                  v: t("days", { n: s.avg_days_to_deliver ?? 0 }),
+                  v: t("days", { n: formatNumber(s.avg_days_to_deliver ?? 0, locale) }),
                   bar: Math.min(100, ((s.avg_days_to_deliver ?? 0) / 7) * 100),
                 },
                 {

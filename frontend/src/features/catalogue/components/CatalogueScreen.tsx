@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
+import { Presence } from "@/components/motion";
 import { Button, Icon } from "@/components/ui";
 import { AppPage, DashboardFrame, DashboardStoreChip } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
@@ -405,6 +406,7 @@ function Catalogue() {
           <div
             className="rounded-lg border border-dashed border-line p-6 text-center"
             data-testid="catalogue-empty"
+            data-guide="products"
           >
             <p className="m-0 font-bold">{t("empty.title")}</p>
             <p className="m-0 mt-1 text-[13.5px] text-muted">{t("empty.text")}</p>
@@ -413,7 +415,10 @@ function Catalogue() {
             </Button>
           </div>
         ) : layout === "cards" ? (
-          <ul className="m-0 grid list-none grid-cols-4 gap-3 p-0 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2">
+          <ul
+            className="m-0 grid list-none grid-cols-4 gap-3 p-0 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2"
+            data-guide="products"
+          >
             {rows.map((r) => (
               <li key={r.id}>
                 <ProductCard
@@ -427,7 +432,7 @@ function Catalogue() {
             ))}
           </ul>
         ) : (
-          <table className="w-full border-collapse text-[13.5px]">
+          <table className="w-full border-collapse text-[13.5px]" data-guide="products">
             <thead>
               <tr className="text-start font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
                 <th className="w-8 py-2">
@@ -485,15 +490,19 @@ function Catalogue() {
         ) : null}
         <OriginalsBlock />
       </div>
-      {editing && ref ? (
-        <ProductEditor
-          id={editing}
-          reference={ref}
-          onClose={close}
-          onCreated={(id) => open(id)}
-          prefill={prefill}
-        />
-      ) : null}
+      <Presence when={editing && ref ? editing : null}>
+        {(id) =>
+          ref ? (
+            <ProductEditor
+              id={id}
+              reference={ref}
+              onClose={close}
+              onCreated={(created) => open(created)}
+              prefill={prefill}
+            />
+          ) : null
+        }
+      </Presence>
     </AppPage>
   );
 }

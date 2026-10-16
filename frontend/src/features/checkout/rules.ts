@@ -92,3 +92,51 @@ export function hoursGroups(
 export function currentStep(s: CheckoutState): Step {
   return STEPS.find((x) => x !== "confirm" && !stepReady(x, s)) ?? "confirm";
 }
+
+/** What a step still waits for, said next to its disabled button (one thing: the first missing). */
+export type Missing =
+  | "options"
+  | "stock"
+  | "mode"
+  | "governorate"
+  | "notDelivered"
+  | "city"
+  | "address"
+  | "recipient"
+  | "consent"
+  | "commitment";
+
+export function missingOf(step: Step, s: CheckoutState): Missing | null {
+  if (stepReady(step, s)) return null;
+  switch (step) {
+    case "product":
+      if (s.lines.some((l) => !l.inStock)) return "stock";
+      return "options";
+    case "delivery":
+      if (!s.mode) return "mode";
+      if (s.mode !== "pickup") {
+        if (!s.governorate) return "governorate";
+        if (!s.delivered) return "notDelivered";
+        if (s.city.trim().length <= 1) return "city";
+        if (s.address.trim().length <= 4) return "address";
+      }
+      return "recipient";
+    case "data":
+      return "consent";
+    case "confirm": {
+      const before = STEPS.slice(0, 3).find((x) => !stepReady(x, s));
+      return before ? missingOf(before, s) : "commitment";
+    }
+  }
+}
+
+/** The delivery mode the page starts with: the store's only mode, else none (the buyer picks). */
+export function defaultMode(modes: readonly { code: string }[]): string | null {
+  return modes.length === 1 ? modes[0].code : null;
+}
+
+/** The order is confirmed already when the page says thanks: the store confirms by itself what is
+ * in stock ("Confirmer toute seule"), so no 24-hour wait is promised then. */
+export function confirmedAtOnce(status: string | null | undefined): boolean {
+  return status === "confirmed";
+}

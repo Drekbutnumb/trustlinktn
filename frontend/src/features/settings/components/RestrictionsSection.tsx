@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useReference } from "@/lib/api";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -187,7 +187,7 @@ function SanctionCard({
                 ? "text-green"
                 : s.appeal_status === "upheld"
                   ? "text-muted"
-                  : "text-blue",
+                  : "text-step-blue",
             )}
             data-testid="sanction-appeal"
           >
@@ -239,7 +239,7 @@ function AppealCard({ a }: { a: MyAppeal }) {
               ? "border-green text-green"
               : status === "upheld"
                 ? "border-line-hi text-muted"
-                : "border-blue text-blue",
+                : "border-blue text-step-blue",
           )}
         >
           {status ? t(`appealState.${status}`) : a.status}

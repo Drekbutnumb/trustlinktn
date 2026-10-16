@@ -1,10 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations, type DateTimeFormatOptions } from "next-intl";
-import { useEffect, useState } from "react";
+import { useTranslations, type DateTimeFormatOptions } from "next-intl";
+import { Fragment, useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ import {
   type WeekStats as Week,
 } from "../api";
 import { NEWS_DOT } from "../litiges-data";
+import { subOf } from "../rules";
 import { useFollowedStores } from "./FollowedStores";
 import { SideSection } from "./LitigesSide";
 
@@ -34,19 +35,6 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true): 
     return () => controller.abort();
   }, [enabled, load]);
   return value;
-}
-
-type DeadlineItem = Deadlines["days"][number]["items"][number];
-
-/** The line under an item: a dispute's « title »; an order's first item, its number, its store. */
-function subOf(it: DeadlineItem): string | null {
-  if (it.claim_id) return it.title ? `« ${it.title} »` : null;
-  const parts = [
-    it.title,
-    it.order_reference ? `#${it.order_reference}` : null,
-    it.side === "buyer" || it.kind === "orders_to_hand_over" ? it.store?.name : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
 }
 
 /**
@@ -66,7 +54,7 @@ export function Agenda() {
   const items = data.days
     .filter((d) => picked === null || d.date === picked)
     .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
-  const when = (date: string, it: DeadlineItem) => {
+  const when = (date: string, it: Deadlines["days"][number]["items"][number]) => {
     const dayWord = date === data.from ? t("today") : day(date, { weekday: "short" });
     if (it.all_day) return dayWord;
     return `${dayWord} ${format.dateTime(new Date(it.deadline), { hour: "2-digit", minute: "2-digit" })}`;
@@ -151,8 +139,15 @@ export function Agenda() {
                       <strong className="block truncate text-[13px]">
                         {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no", n: it.count ?? 0 })}
                       </strong>
-                      {sub ? (
-                        <span className="block truncate text-[11.5px] text-muted">{sub}</span>
+                      {sub.length ? (
+                        <span className="block truncate text-[11.5px] text-muted">
+                          {sub.map((piece, j) => (
+                            <Fragment key={j}>
+                              {j ? " · " : null}
+                              <bdi>{piece}</bdi>
+                            </Fragment>
+                          ))}
+                        </span>
                       ) : null}
                     </span>
                     <span

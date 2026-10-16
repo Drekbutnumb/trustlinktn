@@ -1,22 +1,23 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { FramePart, STILL_PARTS, TAB_INK_NAME } from "@/components/motion";
 import { Icon } from "@/components/ui";
-import { Link, usePathname, useRouter } from "@/i18n";
+import { useGuide } from "@/features/guide";
+import { Link, useRouter } from "@/i18n";
 import { api, unwrap, type Tier } from "@/lib/api";
-import { dashboardHref, orderHref, storeHref } from "@/lib/routes";
+import { dashboardHref, storeHref, storeOrderHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import {
   DASH_SUB_HREF,
   DASH_SUBS,
+  initialsOf,
+  searchActive,
   TINT_VAR,
-  TOUR,
-  tourStep,
   visibleTabs,
   type DashTabId,
 } from "./data";
@@ -44,71 +45,82 @@ export function DashboardFrame({
   const tint = TINT_VAR[current?.tint ?? "red"];
   const subs = DASH_SUBS[tab] ?? [];
   const head = useHead();
-  const step = tourStep(useSearchParams().get("tour"));
   const counts: Partial<Record<DashTabId, number>> = head
     ? { today: head.today, orders: head.orders, inbox: head.messages, reputation: head.reputation }
     : {};
   return (
     <div className="flex flex-col gap-4" style={{ "--tint": tint } as React.CSSProperties}>
-      <div className="flex flex-wrap items-center gap-2">
-        <StoreSearch />
-        <Link
-          href={`${dashboardHref("products")}?product=new`}
-          className="inline-flex h-10 items-center rounded-lg border border-line-hi px-3.5 text-[13px] font-bold text-text no-underline hover:bg-panel2"
-          data-testid="dashboard-new-product"
+      {/* the toolbar and the tabs stay still from tab to tab; the underline glides to the new tab */}
+      <FramePart name={STILL_PARTS.toolbar}>
+        <div className="flex flex-wrap items-center gap-2">
+          <StoreSearch />
+          <Link
+            href={`${dashboardHref("products")}?product=new`}
+            className="inline-flex h-10 items-center rounded-lg border border-line-hi px-3.5 text-[13px] font-bold text-text no-underline hover:bg-panel2"
+            data-testid="dashboard-new-product"
+          >
+            {t("newProduct")}
+          </Link>
+          <Link
+            href={`${dashboardHref("orders")}?new=1`}
+            className="inline-flex h-10 items-center rounded-lg border border-line-hi px-3.5 text-[13px] font-bold text-text no-underline hover:bg-panel2"
+            data-testid="dashboard-new-order"
+          >
+            {t("newOrder")}
+          </Link>
+        </div>
+      </FramePart>
+      <FramePart name={STILL_PARTS.subNav}>
+        <nav
+          aria-label={t("tabsAria")}
+          className="flex [scrollbar-width:none] items-stretch gap-px overflow-x-auto border-b border-line2"
+          data-testid="dashboard-tabs"
         >
-          {t("newProduct")}
-        </Link>
-        <Link
-          href={`${dashboardHref("orders")}?new=1`}
-          className="inline-flex h-10 items-center rounded-lg border border-line-hi px-3.5 text-[13px] font-bold text-text no-underline hover:bg-panel2"
-          data-testid="dashboard-new-order"
-        >
-          {t("newOrder")}
-        </Link>
-      </div>
-      <nav
-        aria-label={t("tabsAria")}
-        className="flex [scrollbar-width:none] items-stretch gap-px overflow-x-auto border-b border-line2"
-        data-testid="dashboard-tabs"
-      >
-        {tabs.map((x) => (
-          <span key={x.id} className="flex items-stretch">
-            {x.sep ? <span aria-hidden className="mx-1 h-[18px] w-px self-center bg-line" /> : null}
-            <Link
-              href={x.href}
-              aria-current={x.id === tab ? "page" : undefined}
-              className={cn(
-                "relative inline-flex h-[42px] items-center gap-1.5 px-2 text-[13px] whitespace-nowrap no-underline",
-                x.id === tab ? "font-bold text-text" : "font-semibold text-muted hover:text-text",
-              )}
-              style={{ "--tc": TINT_VAR[x.tint] } as React.CSSProperties}
-              data-testid={`dashboard-tab-${x.id}`}
-              data-tour-on={step !== null && TOUR[step] === x.id ? "" : undefined}
-            >
-              <Icon name={x.icon} size={14} className={x.id === tab ? "text-(--tc)" : undefined} />
-              {t(`tabs.${x.id}`)}
-              {counts[x.id] ? (
-                <span
-                  className={cn(
-                    "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 font-mono text-[10.5px] font-bold",
-                    HOT.has(x.id) ? "bg-red text-on-red" : "bg-panel2 text-text",
-                  )}
-                  data-testid={`dashboard-count-${x.id}`}
-                >
-                  {counts[x.id]}
-                </span>
+          {tabs.map((x) => (
+            <span key={x.id} className="flex items-stretch">
+              {x.sep ? (
+                <span aria-hidden className="mx-1 h-[18px] w-px self-center bg-line" />
               ) : null}
-              {x.id === tab ? (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-(--tc)"
+              <Link
+                href={x.href}
+                aria-current={x.id === tab ? "page" : undefined}
+                className={cn(
+                  "relative inline-flex h-[42px] items-center gap-1.5 px-2 text-[13px] whitespace-nowrap no-underline",
+                  x.id === tab ? "font-bold text-text" : "font-semibold text-muted hover:text-text",
+                )}
+                style={{ "--tc": TINT_VAR[x.tint] } as React.CSSProperties}
+                data-testid={`dashboard-tab-${x.id}`}
+              >
+                <Icon
+                  name={x.icon}
+                  size={14}
+                  className={x.id === tab ? "text-(--tc)" : undefined}
                 />
-              ) : null}
-            </Link>
-          </span>
-        ))}
-      </nav>
+                {t(`tabs.${x.id}`)}
+                {counts[x.id] ? (
+                  <span
+                    className={cn(
+                      "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 font-mono text-[10.5px] font-bold",
+                      HOT.has(x.id) ? "bg-red text-on-red" : "bg-panel2 text-text",
+                    )}
+                    data-testid={`dashboard-count-${x.id}`}
+                  >
+                    {counts[x.id]}
+                  </span>
+                ) : null}
+                {x.id === tab ? (
+                  <FramePart name={TAB_INK_NAME}>
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-(--tc)"
+                    />
+                  </FramePart>
+                ) : null}
+              </Link>
+            </span>
+          ))}
+        </nav>
+      </FramePart>
       <div className="flex min-h-[38px] flex-wrap items-center gap-3">
         <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-(--tint)" />
         <span className="text-[14px] text-muted">
@@ -159,82 +171,6 @@ export function DashboardFrame({
         ) : null}
       </div>
       {children}
-      {step !== null ? <Tour step={step} /> : null}
-    </div>
-  );
-}
-
-/**
- * "Visite guidée" (drawing dashboard-desktop): a card at the bottom, one step per tab. Each step opens
- * its tab with `?tour=<step>`.
- */
-function Tour({ step }: { step: number }) {
-  const t = useTranslations("shell.dashboard.tour");
-  const router = useRouter();
-  const path = usePathname();
-  const go = (i: number) => {
-    const tab = visibleTabs().find((x) => x.id === TOUR[i]);
-    const base = tab ? tab.href : path;
-    router.push(`${base}?tour=${i}`);
-  };
-  const last = step === TOUR.length - 1;
-  return (
-    <div
-      role="dialog"
-      aria-label={t("open")}
-      className="fixed bottom-[26px] left-1/2 z-80 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-line-hi bg-paper px-[18px] py-4 [box-shadow:var(--shadow-lg),inset_3px_0_0_var(--tint)]"
-      data-testid="dashboard-tour"
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="font-mono text-[10.5px] tracking-[0.12em] text-(--tint) uppercase">
-          {t("k", { n: step + 1, total: TOUR.length })}
-        </span>
-        <span className="flex-1" />
-        <Link
-          href={path}
-          aria-label={t("close")}
-          className="grid size-7 place-items-center rounded-lg text-muted no-underline hover:text-text"
-          data-testid="dashboard-tour-close"
-        >
-          <Icon name="close" size={13} />
-        </Link>
-      </div>
-      <p className="m-0 mt-1 font-display text-[19px] font-bold tracking-[-0.01em]">
-        {t(`steps.${TOUR[step]!}.title` as "steps.today.title")}
-      </p>
-      <p className="m-0 mt-1 text-[13.5px] leading-normal text-muted">
-        {t(`steps.${TOUR[step]!}.text` as "steps.today.text")}
-      </p>
-      <div className="mt-3 flex items-center gap-2">
-        <div aria-hidden className="flex gap-1">
-          {TOUR.map((id, i) => (
-            <span
-              key={id}
-              className={cn(
-                "h-1.5 rounded-bar motion-safe:transition-[width]",
-                i === step ? "w-[18px] bg-(--tint)" : "w-1.5 bg-line-hi",
-              )}
-            />
-          ))}
-        </div>
-        <span className="flex-1" />
-        <button
-          type="button"
-          disabled={step === 0}
-          onClick={() => go(step - 1)}
-          className="h-9 rounded-lg border border-line bg-transparent px-3 text-[13px] font-bold text-text disabled:opacity-40"
-        >
-          {t("prev")}
-        </button>
-        <button
-          type="button"
-          onClick={() => (last ? router.push(dashboardHref("today")) : go(step + 1))}
-          className="h-9 rounded-lg border-0 bg-red px-3.5 text-[13px] font-bold text-on-red"
-          data-testid="dashboard-tour-next"
-        >
-          {last ? t("end") : t("next")}
-        </button>
-      </div>
     </div>
   );
 }
@@ -248,6 +184,8 @@ type Head = {
   messages: number;
   reputation: number;
   store: { name: string; slug: string | null; tier: string };
+  /** born on TrustLinkTN (verified by its number and e-mail): its shield says so, never plain */
+  native: boolean;
 };
 
 // One call for the chip and the tab numbers of a page (both ask within a few seconds).
@@ -258,7 +196,14 @@ function loadHead(): Promise<Head> {
   if (!asked || Date.now() - asked.at > FRESH_MS) {
     asked = {
       at: Date.now(),
-      head: unwrap(api.GET("/api/v1/me/store/tab-counts")).then((h) => h as Head),
+      head: Promise.all([
+        unwrap(api.GET("/api/v1/me/store/tab-counts")),
+        // how the store is verified (a page elsewhere, or born here): the chip's shield
+        unwrap(api.GET("/api/v1/me/store/settings")).then(
+          (s) => s.verification_kind === "native",
+          () => false,
+        ),
+      ]).then(([h, native]) => ({ ...(h as Omit<Head, "native">), native })),
     };
     asked.head.catch(() => {
       asked = null;
@@ -292,16 +237,25 @@ export function DashboardStoreChip() {
 /** "Chic Store ✓ · Résolu à l'amiable" and "Voir comme un acheteur" (drawing dashboard-desktop). */
 function StoreChip({ head }: { head: Head }) {
   const t = useTranslations("shell.dashboard");
+  const guide = useGuide();
   const tiers = useTranslations("tiers");
   const code = head.store.tier as Tier;
   return (
     <div className="flex flex-wrap items-center gap-3" data-testid="dashboard-store">
       <span className="inline-flex h-8 items-center gap-2 rounded-full border border-line bg-panel ps-1 pe-3 text-[13px]">
         <span className="grid size-6 place-items-center rounded-full bg-panel2 font-mono text-[10px] font-bold">
-          {initials(head.store.name)}
+          {initialsOf(head.store.name)}
         </span>
         <strong>{head.store.name}</strong>
-        <Icon name="verify" size={13} className="text-red-text" aria-label={t("verified")} />
+        <span
+          role="img"
+          aria-label={t(head.native ? "verifiedHere" : "verified")}
+          title={t(head.native ? "verifiedHere" : "verified")}
+          className="inline-flex"
+          data-testid="dashboard-store-shield"
+        >
+          <Icon name="verify" size={13} className="text-red-text" />
+        </span>
         <span
           aria-hidden
           className="size-[7px] rounded-full"
@@ -316,24 +270,19 @@ function StoreChip({ head }: { head: Head }) {
           {t("seeAsBuyer")} ›
         </Link>
       ) : null}
-      <Link
-        href={`${dashboardHref("today")}?tour=0`}
-        className="text-[13px] font-bold text-text no-underline"
+      {/* the guide "Premiers pas": the store's essentials, then its chapter "Ma boutique" */}
+      <button
+        type="button"
+        onClick={() => guide.beginStoreTour()}
+        disabled={guide.active}
+        className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[13px] font-bold text-text disabled:opacity-60"
         data-testid="dashboard-tour-open"
       >
+        <Icon name="flag" size={13} />
         {t("tour.open")}
-      </Link>
+      </button>
     </div>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 }
 
 type Found = {
@@ -344,9 +293,12 @@ type Found = {
 /** "Chercher dans ma boutique": an order by its reference, a product by name or hashtag. */
 function StoreSearch() {
   const t = useTranslations("shell.dashboard");
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [open, setOpen] = useState(false);
+  // the result the arrows highlight (Enter opens it; with none, Enter opens the first)
+  const [active, setActive] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   // Ctrl K (or Cmd K) jumps to the search
@@ -371,7 +323,10 @@ function StoreSearch() {
           signal: c.signal,
         }),
       ).then(
-        (r) => setFound(r as unknown as Found),
+        (r) => {
+          setFound(r as unknown as Found);
+          setActive(null);
+        },
         () => undefined,
       );
     }, 200);
@@ -383,6 +338,24 @@ function StoreSearch() {
 
   const shown = q.trim().length >= 2 ? found : null;
   const empty = shown && shown.orders.length + shown.products.length === 0;
+  // the results in their order on screen: orders, then products
+  const hrefs = shown
+    ? [
+        ...shown.orders.map((o) => storeOrderHref(o.id)),
+        ...shown.products.map(
+          (p) => `${dashboardHref("products")}?product=${encodeURIComponent(p.id)}`,
+        ),
+      ]
+    : [];
+  const listId = "dashboard-search-results";
+  const optionId = (i: number) => `dashboard-search-option-${i}`;
+  const go = (i: number) => {
+    const href = hrefs[i];
+    if (!href) return;
+    setOpen(false);
+    input.current?.blur();
+    router.push(href);
+  };
   return (
     <div className="relative max-w-[520px] min-w-[240px] flex-1" data-testid="dashboard-search">
       <label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-input px-3 text-muted focus-within:border-line-hi">
@@ -392,15 +365,32 @@ function StoreSearch() {
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
+            setActive(null);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
+            else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setOpen(true);
+              const at = searchActive(active, hrefs.length, e.key === "ArrowDown" ? "down" : "up");
+              setActive(at);
+              if (at !== null)
+                document.getElementById(optionId(at))?.scrollIntoView({ block: "nearest" });
+            } else if (e.key === "Enter" && hrefs.length) {
+              e.preventDefault();
+              go(active ?? 0);
+            }
           }}
           placeholder={t("searchPh")}
           aria-label={t("searchAria")}
+          role="combobox"
+          aria-expanded={open && !!shown}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && active !== null ? optionId(active) : undefined}
           autoComplete="off"
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-text outline-none"
         />
@@ -409,8 +399,9 @@ function StoreSearch() {
       {open && shown ? (
         <div
           role="listbox"
+          id={listId}
           aria-label={t("results")}
-          className="absolute inset-x-0 top-[calc(100%+6px)] z-40 max-h-[360px] overflow-auto rounded-xl border border-line-hi bg-bg p-1.5 shadow-lg"
+          className="absolute inset-x-0 top-[calc(100%+6px)] z-40 max-h-[360px] tl-popover overflow-auto rounded-xl border border-line-hi bg-bg p-1.5 shadow-lg tl-origin-top"
         >
           {empty ? (
             <p className="m-0 px-2.5 py-3 text-[13px] text-muted">{t("searchNone")}</p>
@@ -420,13 +411,17 @@ function StoreSearch() {
               {t("foundOrders")}
             </p>
           ) : null}
-          {shown.orders.map((o) => (
+          {shown.orders.map((o, i) => (
             <Link
               key={o.id}
-              href={orderHref(o.id)}
+              id={optionId(i)}
+              href={storeOrderHref(o.id)}
               role="option"
-              aria-selected={false}
-              className="flex h-[38px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-text no-underline hover:bg-panel2"
+              aria-selected={active === i}
+              className={cn(
+                "flex h-[38px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-text no-underline hover:bg-panel2",
+                active === i && "bg-panel2",
+              )}
             >
               <Icon name="orders" size={15} className="text-muted" />
               <span className="font-mono">{o.reference}</span>
@@ -440,18 +435,25 @@ function StoreSearch() {
               {t("foundProducts")}
             </p>
           ) : null}
-          {shown.products.map((p) => (
-            <Link
-              key={p.id}
-              href={`${dashboardHref("products")}?product=${encodeURIComponent(p.id)}`}
-              role="option"
-              aria-selected={false}
-              className="flex h-[38px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-text no-underline hover:bg-panel2"
-            >
-              <Icon name="tag" size={15} className="text-muted" />
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            </Link>
-          ))}
+          {shown.products.map((p, j) => {
+            const i = shown.orders.length + j;
+            return (
+              <Link
+                key={p.id}
+                id={optionId(i)}
+                href={hrefs[i]!}
+                role="option"
+                aria-selected={active === i}
+                className={cn(
+                  "flex h-[38px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] text-text no-underline hover:bg-panel2",
+                  active === i && "bg-panel2",
+                )}
+              >
+                <Icon name="tag" size={15} className="text-muted" />
+                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              </Link>
+            );
+          })}
         </div>
       ) : null}
     </div>

@@ -181,19 +181,69 @@ const SESSION_HINT_KEY = "tl_session_hint";
  * context exactly as after a real sign-in, then the session marker is written once (first
  * document of the tab, before the app starts) so the app restores the session from the cookie.
  * Call it before the first `goto`. No password or code is typed anywhere.
+ *
+ * The guide "Premiers pas" opens by itself on an account's first visit (docs/contracts/guide.md):
+ * its window would cover the page a spec drives. So the persona's guide is closed here
+ * ("Ne plus afficher", like the seed's `--guide-seen`), whatever the database; a spec about the
+ * guide passes `{ guide: "keep" }` and sets the state it needs with `setGuide()`.
+ * Returns the access token (for `setGuide()` and other calls made outside the page).
  */
-export async function signInAs(page: Page, persona: string): Promise<void> {
+export async function signInAs(
+  page: Page,
+  persona: string,
+  options: { guide?: "close" | "keep" } = {},
+): Promise<string> {
   const res = await page.context().request.post("/api/v1/dev/login-as", {
     data: { key: persona },
     headers: { "X-Client-Type": "web" },
   });
   expect(res.status(), `POST /dev/login-as ${persona}: ${await res.text()}`).toBe(200);
+  const token = ((await res.json()) as { access_token: string }).access_token;
+  if (options.guide !== "keep") await setGuide(page, token, { action: "dismiss" });
   await page.addInitScript((key) => {
     // Once per tab: a later sign-out must be able to remove the marker for good.
     if (window.sessionStorage.getItem("e2e-session-marker") === "1") return;
     window.sessionStorage.setItem("e2e-session-marker", "1");
     window.localStorage.setItem(key, "1");
   }, SESSION_HINT_KEY);
+  return token;
+}
+
+/** One move of the account's guide "Premiers pas" (`PUT /me/guide`), with `signInAs()`'s token. */
+/**
+ * A brand-new account (signed up in the test) gets the guide's welcome on its first page: close it
+ * ("Ne plus afficher") whenever it shows, so it never covers what the test clicks. Personas signed in
+ * with `signInAs()` have theirs closed already.
+ */
+export async function closeGuideWhenItOpens(page: Page): Promise<void> {
+  await page.addLocatorHandler(page.getByTestId("guide-welcome"), async () => {
+    await page.getByTestId("guide-dismiss").click();
+  });
+}
+
+export async function setGuide(
+  page: Page,
+  token: string,
+  body: { action: string; chapter?: string; step?: string },
+): Promise<{ status: string; chapters_done: string[] }> {
+  const res = await page.context().request.put("/api/v1/me/guide", {
+    data: body,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(res.status(), `PUT /me/guide ${body.action}: ${await res.text()}`).toBe(200);
+  return (await res.json()) as { status: string; chapters_done: string[] };
+}
+
+/** Where the account's guide stands (`GET /me/guide`). */
+export async function getGuide(
+  page: Page,
+  token: string,
+): Promise<{ status: string; chapter: string | null; step: string | null }> {
+  const res = await page.context().request.get("/api/v1/me/guide", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(res.status()).toBe(200);
+  return (await res.json()) as { status: string; chapter: string | null; step: string | null };
 }
 
 /** Inputs that exist in the demo seed. Store links are public; numbers are demo personas. */

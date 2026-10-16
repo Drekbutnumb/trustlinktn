@@ -1,10 +1,11 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Kbd, Mono, toast } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { ageLevel, keyLabel, keyOf, shortId, type ShortcutAction } from "../data";

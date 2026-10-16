@@ -86,7 +86,7 @@
           "hint": {
             "empty": "C'est le nom affiché sur votre page.",
             "short": "Trois lettres au moins.",
-            "free": "Ce nom est libre."
+            "free": "Bon nom pour l'instant. À l'envoi, un nom trop proche d'une boutique vérifiée est refusé."
           },
           "after": "Juste après : confirmez votre e-mail. Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement."
         }
@@ -278,7 +278,7 @@
           "hint": {
             "empty": "هذا هو الاسم الذي يظهر على صفحتك.",
             "short": "ثلاثة أحرف على الأقل.",
-            "free": "هذا الاسم متاح."
+            "free": "اسم مقبول حاليًا. عند الإرسال، يُرفض الاسم القريب جدًا من اسم متجر موثَّق."
           },
           "after": "بعد ذلك مباشرة: أكِّد بريدك الإلكتروني. ستحمل شارتك عبارة «موثَّق على TrustLinkTN»، لهذه المنصة فقط."
         }
@@ -470,7 +470,7 @@
           "hint": {
             "empty": "This is the name shown on your page.",
             "short": "At least three letters.",
-            "free": "This name is free."
+            "free": "Fine so far. On sending, a name too close to a verified store's is refused."
           },
           "after": "Right after: confirm your email. Your badge will say “Verified on TrustLinkTN”, for this platform only."
         }

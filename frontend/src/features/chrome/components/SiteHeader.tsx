@@ -4,18 +4,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand";
-import {
-  HEADER_TRANSITION_NAME,
-  ScrollProgress,
-  SHARED_ELEMENTS,
-  SharedElement,
-} from "@/components/motion";
+import { HEADER_TRANSITION_NAME, ScrollProgress, SHARED_ELEMENTS, SharedElement, usePresence } from "@/components/motion";
 import { ThemeToggle } from "@/components/theme";
 import { Button, Icon } from "@/components/ui";
 import { LanguageSwitch, Link, localeLabels, usePathname } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { inPageHash, ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
+import { cn, composeRefs } from "@/lib/utils";
 
 import { NAV_ITEMS } from "../data";
 import { useDismiss } from "../hooks/useDismiss";
@@ -257,6 +252,7 @@ function CompactLanguage() {
     setOpen(false);
   }, []);
   useDismiss(open, close, rootRef);
+  const popover = usePresence(open);
 
   useEffect(() => {
     if (!open) return;
@@ -293,16 +289,17 @@ function CompactLanguage() {
         {localeLabels[locale]}
       </button>
 
-      {open ? (
+      {popover.mounted ? (
         // Under the 60px bar (the 36px button is centred in it), its end edge on the button's:
         // it opens towards the logo, so it fits from 320px up, in both directions.
         // Every click inside is on a language link: the popover closes as the page changes.
         <div
-          ref={popoverRef}
+          {...popover.props}
+          ref={composeRefs(popoverRef, popover.props.ref)}
           id={popoverId}
           data-slot="language-popover"
           onClick={close}
-          className="absolute end-0 top-[calc(100%+16px)] z-20 tl-up rounded-md bg-panel shadow-md tl-glass"
+          className="absolute end-0 top-[calc(100%+16px)] z-20 tl-popover tl-origin-top-end rounded-md bg-panel shadow-md tl-glass"
         >
           <LanguageSwitch />
         </div>

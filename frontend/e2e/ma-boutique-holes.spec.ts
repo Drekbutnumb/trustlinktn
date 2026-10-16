@@ -78,7 +78,14 @@ test("Aujourd'hui has the drawn side boxes and walks the queue with J", async ({
   await expect(page.getByTestId("today-task").first()).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("j");
-  await expect(page.getByTestId("today-task").first()).toHaveAttribute("data-current", "true");
+  const first = page.getByTestId("today-task").first();
+  await expect(first).toHaveAttribute("data-current", "true");
+  // Enter takes the task's first button in hand: nothing is done until it is pressed itself
+  const kind = await first.getAttribute("data-kind");
+  await page.keyboard.press("Enter");
+  await expect(first.locator("button, a[href]").first()).toBeFocused();
+  await expect(page).toHaveURL(/\/dashboard\/today/);
+  await expect(page.getByTestId("today-task").first()).toHaveAttribute("data-kind", kind!);
 });
 
 test("Réglages shows the opening card and the Monday summary as it reads now", async ({

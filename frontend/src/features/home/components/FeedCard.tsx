@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function FeedCard({
   const format = useFormatter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [ownOpen, setOwnOpen] = useState(false);
+  const menu = usePresence(menuOpen);
   const open = expanded ?? ownOpen;
   const setOpen = (next: boolean) => (onExpand ? onExpand(next) : setOwnOpen(next));
   const [gone, setGone] = useState(false);
@@ -182,6 +184,7 @@ export function FeedCard({
             data-border={look.border}
             title={t(`stateTitle.${card.state}`)}
             data-testid="feed-card-state"
+            data-guide-alt="states"
           >
             <Icon name={look.icon} size={13} strokeWidth={2.4} />
             {t(`state.${card.state}`)}
@@ -195,8 +198,12 @@ export function FeedCard({
           >
             <Icon name="more" size={18} strokeWidth={3} />
           </button>
-          {menuOpen ? (
-            <div role="menu" className={styles.menu}>
+          {menu.mounted ? (
+            <div
+              {...menu.props}
+              role="menu"
+              className={cn(styles.menu, "tl-popover tl-origin-top-end")}
+            >
               {actions.why ? (
                 <MenuItem
                   icon="info"
@@ -289,11 +296,16 @@ export function FeedCard({
                 })}
           </span>
         </div>
-        <h3 className="m-0 mt-1.5 font-display text-[19px] leading-[1.3] font-bold tracking-[-0.01em]">
+        {/* the buyer's words in their own direction (an Arabic story in the French feed, and back) */}
+        <h3
+          className="m-0 mt-1.5 font-display text-[19px] leading-[1.3] font-bold tracking-[-0.01em]"
+          dir="auto"
+        >
           <Masked segments={card.title} />
         </h3>
         <p
           className={cn("mt-1.5 mb-0 text-[14.5px] leading-[1.6] text-text", !open && styles.clamp)}
+          dir="auto"
         >
           <Masked segments={card.story} />
         </p>
@@ -347,7 +359,11 @@ export function FeedCard({
                 </span>
               </span>
               <span className="block truncate text-[13.5px]">
-                « <Masked segments={card.reply.text} /> »
+                «{" "}
+                <bdi>
+                  <Masked segments={card.reply.text} />
+                </bdi>{" "}
+                »
               </span>
             </span>
           </div>

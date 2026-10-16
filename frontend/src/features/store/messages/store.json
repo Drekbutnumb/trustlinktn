@@ -92,7 +92,8 @@
           "fast": "rapide",
           "day": "dans la journée",
           "slow": "lent"
-        }
+        },
+        "replyValue": "~{h} h"
       },
       "showcase": {
         "pinned": "À la une",
@@ -231,7 +232,9 @@
         "hide": "Cacher ce bloc",
         "pins": "À la une · {n} sur {max}",
         "pin": "Mettre à la une",
-        "pinned": "À la une ✓"
+        "pinned": "À la une ✓",
+        "pinsAll": "Tout afficher ({n})",
+        "pinsLess": "Réduire"
       },
       "state": {
         "paused": "Boutique en pause : ses produits restent visibles, on ne peut pas commander pour l'instant.",
@@ -261,7 +264,7 @@
       "copyLink": "نسخ الرابط",
       "copied": "نُسخ الرابط ✓",
       "dt": "د.ت",
-      "repliesIn": "يردّ خلال ~{h} س",
+      "repliesIn": "يردّ خلال {h} س تقريبًا",
       "verified": "موثَّق",
       "verifiedNative": "موثَّق على TrustLinkTN",
       "since": "منذ {date}",
@@ -345,7 +348,8 @@
           "fast": "سريع",
           "day": "خلال اليوم",
           "slow": "بطيء"
-        }
+        },
+        "replyValue": "{h} س تقريبًا"
       },
       "showcase": {
         "pinned": "في الواجهة",
@@ -484,7 +488,9 @@
         "hide": "إخفاء هذه الكتلة",
         "pins": "في الواجهة · {n} من {max}",
         "pin": "وضع في الواجهة",
-        "pinned": "في الواجهة ✓"
+        "pinned": "في الواجهة ✓",
+        "pinsAll": "عرض الكل ({n})",
+        "pinsLess": "تقليص"
       },
       "state": {
         "paused": "المتجر متوقف مؤقتًا: تبقى منتجاته ظاهرة، ولا يمكن الطلب الآن.",
@@ -598,7 +604,8 @@
           "fast": "fast",
           "day": "within the day",
           "slow": "slow"
-        }
+        },
+        "replyValue": "~{h} h"
       },
       "showcase": {
         "pinned": "Featured",
@@ -737,7 +744,9 @@
         "hide": "Hide this block",
         "pins": "Featured · {n} of {max}",
         "pin": "Feature",
-        "pinned": "Featured ✓"
+        "pinned": "Featured ✓",
+        "pinsAll": "Show all ({n})",
+        "pinsLess": "Show less"
       },
       "state": {
         "paused": "Store paused: its products stay visible, nobody can order for now.",

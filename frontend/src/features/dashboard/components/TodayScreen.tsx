@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link } from "@/i18n";
 import type { Tier } from "@/lib/api";
+import { isolate } from "@/lib/bidi";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, disputeHref, orderHref } from "@/lib/routes";
+import { dashboardHref, disputeHref, storeOrderHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,6 @@ function TodayTab() {
   const td = useTranslations("dashboard.today.later");
   const locale = useLocale();
   const format = useFormatter();
-  const router = useRouter();
   const [today, setToday] = useState<Today | null>(null);
   const [glance, setGlance] = useState<Glance | null>(null);
   // the reply tile also says the category's median ("médiane du Marché", drawn), when known
@@ -191,19 +191,6 @@ function TodayTab() {
   const count = flat.length;
   const current = cursor === null ? null : Math.min(cursor, Math.max(0, count - 1));
 
-  /** The first action of a task (Enter): its button, or the page where it is done. */
-  const primary = useCallback(
-    (task: Task) => {
-      const o = task.order;
-      if (task.kind === "order_to_confirm" && o)
-        return () => perform(task, "confirmed", () => confirmOrder(o.id));
-      if (task.kind === "order_finished" && o)
-        return () => perform(task, "wentWell", () => wentWell(o.id));
-      return () => router.push(hrefOf(task));
-    },
-    [perform, router],
-  );
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || count === 0) return;
@@ -217,16 +204,23 @@ function TodayTab() {
       } else if (key === QUEUE_KEYS.run && current !== null) {
         const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
         if (tag === "button" || tag === "a") return;
+        // Enter takes the task's first button in hand (its focus ring shows what it does); a
+        // second Enter presses it. A key never confirms an order by itself.
         const task = flat[current];
-        if (task) {
+        const first = task
+          ? document
+              .getElementById(`task-${task.key}`)
+              ?.querySelector<HTMLElement>("button, a[href]")
+          : null;
+        if (first) {
           e.preventDefault();
-          primary(task)();
+          first.focus();
         }
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [count, current, flat, primary]);
+  }, [count, current, flat]);
 
   const first = glance?.most_urgent as Task | null | undefined;
   const dt = t("dt");
@@ -301,7 +295,10 @@ function TodayTab() {
           </div>
         ) : null}
 
-        <dl className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line2 bg-input max-[760px]:grid-cols-2">
+        <dl
+          className="m-0 grid grid-cols-4 overflow-hidden rounded-xl border border-line2 bg-input max-[760px]:grid-cols-2"
+          data-guide="today"
+        >
           {tiles.map((x) => (
             <div key={x.k} className="border-e border-line2 px-4 py-3.5 last:border-e-0">
               <dt className="font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
@@ -560,9 +557,11 @@ function WatchMini() {
               </span>
               <span className="min-w-0">
                 <span className="block text-[13px] leading-[1.4]">
-                  <strong>{e.store.name}</strong>{" "}
+                  <strong>
+                    <bdi>{e.store.name}</bdi>
+                  </strong>{" "}
                   {tm(`event.${e.kind}`, {
-                    product: e.product.name,
+                    product: isolate(e.product.name, locale),
                     from: e.from != null ? formatDinars(e.from, locale) : "",
                     to: e.to != null ? formatDinars(e.to, locale) : "",
                   })}
@@ -606,7 +605,7 @@ function PublicState() {
     }
   ).disputes ?? { public: 0, answered: 0, resolved: 0 };
   const open = Math.max(0, d.public - d.resolved);
-  const toAnswer = rep.disputes.filter((x) => !x.answered).length;
+  const toAnswer = rep.disputes.filter((x) => x.to_answer).length;
   return (
     <section
       className="rounded-lg border border-line2 bg-input px-3.5 py-3"
@@ -655,7 +654,7 @@ function hrefOf(task: Task): string {
         : task.kind === "review_to_answer"
           ? `${dashboardHref("reputation")}?sub=reviews`
           : o
-            ? orderHref(o.id)
+            ? storeOrderHref(o.id)
             : dashboardHref("orders");
 }
 
@@ -771,18 +770,21 @@ function TaskRow({
   );
 }
 
-/** The words of a task (its kind's title and line), also used for "La plus pressée". */
+/** The words of a task (its kind's title and line), also used for "La plus pressée". Names,
+ * references and quotes are isolated on the Arabic page (`isolate`): a Latin "ORD-…" or product
+ * name never pulls the sentence's punctuation into its own direction. */
 function valuesOf(task: Task, locale: string) {
   const o = task.order;
+  const own = (text: string) => isolate(text, locale);
   return {
-    reference: o?.reference ?? task.review?.order_reference ?? "",
-    product: o?.first_product?.name ?? task.product?.name ?? task.question?.product.name ?? "",
+    reference: own(o?.reference ?? task.review?.order_reference ?? ""),
+    product: own(o?.first_product?.name ?? task.product?.name ?? task.question?.product.name ?? ""),
     total: o ? formatDinars(o.total, locale) : "",
     governorate: nameOf(o?.governorate?.name, locale),
-    case_number: task.claim?.case_number ?? "",
-    title: textOf(task.claim?.title),
-    author: task.question?.author_nickname ?? "",
-    text: task.question?.text ?? task.review?.text ?? "",
+    case_number: own(task.claim?.case_number ?? ""),
+    title: own(textOf(task.claim?.title)),
+    author: own(task.question?.author_nickname ?? ""),
+    text: own(task.question?.text ?? task.review?.text ?? ""),
     left: task.product?.stock_left ?? 0,
     days: task.product?.days_left ?? 0,
   };

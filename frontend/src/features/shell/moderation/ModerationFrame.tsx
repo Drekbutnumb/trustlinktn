@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { FramePart, STILL_PARTS, TAB_INK_NAME } from "@/components/motion";
 import { Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { api, ApiError, unwrap, useMe } from "@/lib/api";
@@ -100,7 +101,7 @@ function Inside({
   const current = MOD_SECTIONS.find((s) => s.id === section);
   const tint = MOD_TINT_VAR[current?.tint ?? "red"];
   const { me } = useMe();
-  const counts = useModCounts(given, me?.id);
+  const counts = useModCounts(given, me?.id ?? null, me?.role ?? null);
   return (
     <div
       className="flex flex-col gap-4"
@@ -226,55 +227,59 @@ function Tabs({ section, counts }: { section: ModSection; counts: ModCounts }) {
       ? `linear-gradient(to right, ${edges.left ? "transparent" : "black"} 0, black ${FADE}, black calc(100% - ${FADE}), ${edges.right ? "transparent" : "black"} 100%)`
       : undefined;
   return (
-    <nav
-      ref={nav}
-      aria-label={t("sectionsAria")}
-      className="flex [scrollbar-width:none] items-stretch overflow-x-auto border-b border-line2 [&::-webkit-scrollbar]:hidden"
-      style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-      data-testid="moderation-tabs"
-      data-fade={mask ? `${edges.left ? "l" : ""}${edges.right ? "r" : ""}` : undefined}
-    >
-      {MOD_SECTIONS.map((s, i) => {
-        const on = s.id === section;
-        const name = t(`sections.${s.id}`);
-        const pill = isCounted(s.id) ? pillText(counts[s.id]) : null;
-        return (
-          <span key={s.id} className="flex shrink-0 items-stretch">
-            {i > 0 && MOD_SECTIONS[i - 1]!.tint !== s.tint ? (
-              <span aria-hidden className="mx-1 h-[18px] w-px self-center bg-line" />
-            ) : null}
-            <Link
-              href={modSectionHref(s.id)}
-              aria-current={on ? "page" : undefined}
-              title={s.iconOnly ? name : undefined}
-              className={cn(
-                "relative inline-flex h-[42px] items-center gap-1 px-[5px] text-[12px] whitespace-nowrap no-underline",
-                on ? "font-bold text-text" : "font-semibold text-muted hover:text-text",
-              )}
-              style={{ "--tc": MOD_TINT_VAR[s.tint] } as React.CSSProperties}
-              data-testid={`mod-tab-${s.id}`}
-            >
-              <Icon name={s.icon} size={14} className={on ? "text-(--tc)" : undefined} />
-              {s.iconOnly ? <span className="sr-only">{name}</span> : t(`tabs.${s.id}`)}
-              {pill ? (
-                <span
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red px-[5px] font-mono text-[10.5px] font-bold text-on-red"
-                  data-testid={`mod-count-${s.id}`}
-                >
-                  {pill}
-                </span>
+    <FramePart name={STILL_PARTS.subNav}>
+      <nav
+        ref={nav}
+        aria-label={t("sectionsAria")}
+        className="flex [scrollbar-width:none] items-stretch overflow-x-auto border-b border-line2 [&::-webkit-scrollbar]:hidden"
+        style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+        data-testid="moderation-tabs"
+        data-fade={mask ? `${edges.left ? "l" : ""}${edges.right ? "r" : ""}` : undefined}
+      >
+        {MOD_SECTIONS.map((s, i) => {
+          const on = s.id === section;
+          const name = t(`sections.${s.id}`);
+          const pill = isCounted(s.id) ? pillText(counts[s.id]) : null;
+          return (
+            <span key={s.id} className="flex shrink-0 items-stretch">
+              {i > 0 && MOD_SECTIONS[i - 1]!.tint !== s.tint ? (
+                <span aria-hidden className="mx-1 h-[18px] w-px self-center bg-line" />
               ) : null}
-              {on ? (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-[3px] -bottom-px h-0.5 rounded-full bg-(--tc)"
-                />
-              ) : null}
-            </Link>
-          </span>
-        );
-      })}
-    </nav>
+              <Link
+                href={modSectionHref(s.id)}
+                aria-current={on ? "page" : undefined}
+                title={s.iconOnly ? name : undefined}
+                className={cn(
+                  "relative inline-flex h-[42px] items-center gap-1 px-[5px] text-[12px] whitespace-nowrap no-underline",
+                  on ? "font-bold text-text" : "font-semibold text-muted hover:text-text",
+                )}
+                style={{ "--tc": MOD_TINT_VAR[s.tint] } as React.CSSProperties}
+                data-testid={`mod-tab-${s.id}`}
+              >
+                <Icon name={s.icon} size={14} className={on ? "text-(--tc)" : undefined} />
+                {s.iconOnly ? <span className="sr-only">{name}</span> : t(`tabs.${s.id}`)}
+                {pill ? (
+                  <span
+                    className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red px-[5px] font-mono text-[10.5px] font-bold text-on-red"
+                    data-testid={`mod-count-${s.id}`}
+                  >
+                    {pill}
+                  </span>
+                ) : null}
+                {on ? (
+                  <FramePart name={TAB_INK_NAME}>
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-[3px] -bottom-px h-0.5 rounded-full bg-(--tc)"
+                    />
+                  </FramePart>
+                ) : null}
+              </Link>
+            </span>
+          );
+        })}
+      </nav>
+    </FramePart>
   );
 }
 

@@ -72,7 +72,13 @@ export function WhoStep(p: WhoProps) {
       : !!p.targetInput.trim();
 
   return (
-    <Step n={1} title={t("who.title")} done={p.target !== null} summary={p.targetName ?? undefined}>
+    <Step
+      n={1}
+      guide="claim-window"
+      title={t("who.title")}
+      done={p.target !== null}
+      summary={p.targetName ?? undefined}
+    >
       <div role="group" aria-label={t("who.aboutAria")} className="flex flex-wrap gap-2">
         {ABOUT_KINDS.filter((k) => !k.storeOnly || p.store).map((k) => (
           <Pill key={k.about} on={p.about === k.about} onClick={() => p.onAbout(k.about)}>

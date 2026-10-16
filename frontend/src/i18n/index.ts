@@ -17,3 +17,4 @@ export {
   useRouter,
 } from "./navigation";
 export { LanguageSwitch } from "./LanguageSwitch";
+export { plainDate, useFormatter } from "./format";

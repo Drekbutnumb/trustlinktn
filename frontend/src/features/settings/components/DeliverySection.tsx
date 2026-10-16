@@ -178,7 +178,10 @@ export function DeliverySection() {
         >
           {NOTE_CHOICES.map((c) => {
             const value = c === "none" ? null : t(`note.values.${c}`);
-            const on = (note ?? null) === value;
+            // the saved word is the sentence, or its short name ("Appeler avant") as typed elsewhere
+            const saved = note?.trim() || null;
+            const on =
+              value === null ? saved === null : saved === value || saved === t(`note.choices.${c}`);
             return (
               <button
                 key={c}

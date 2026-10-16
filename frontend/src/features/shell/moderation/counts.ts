@@ -30,6 +30,11 @@ const asking = new Set<ModSection>();
 /** Numbers this viewer may not read (403): not asked again while the same account is signed in. */
 const refused = new Set<ModSection>();
 let viewer: string | null = null;
+/** The signed-in account's role: an administrator-only number is never asked by a moderator. */
+let viewerRole: string | null = null;
+
+/** Numbers only an administrator may read (`GET /admin/stats`). */
+const ADMIN_ONLY: ReadonlySet<CountedSection> = new Set(["system"]);
 
 function emit(): void {
   snapshot = { ...state.counts };
@@ -59,6 +64,7 @@ export function refreshModCounts(): void {
 
 /** Only for the tests: an empty store. */
 export function resetModCounts(): void {
+  viewerRole = null;
   state.counts = {};
   state.at = {};
   asking.clear();
@@ -114,22 +120,26 @@ const LOADERS: Record<CountedSection, Loader> = {
 /** Ask the API for every number that is missing or old (each one alone: one failing is no pill). */
 export async function loadCounts(now = Date.now()): Promise<void> {
   await Promise.all(
-    COUNTED.filter((id) => stale(id, now) && !asking.has(id) && !refused.has(id)).map(
-      async (id) => {
-        asking.add(id);
-        try {
-          const n = await LOADERS[id]();
-          if (n !== null) publishModCounts({ [id]: n });
-          else state.at[id] = Date.now();
-        } catch (e) {
-          // refused (403): never again; failed: no pill, asked again on the next page
-          if (e instanceof ApiError && e.status === 403) refused.add(id);
-          state.at[id] = Date.now();
-        } finally {
-          asking.delete(id);
-        }
-      },
-    ),
+    COUNTED.filter(
+      (id) =>
+        stale(id, now) &&
+        !asking.has(id) &&
+        !refused.has(id) &&
+        !(ADMIN_ONLY.has(id) && viewerRole !== null && viewerRole !== "admin"),
+    ).map(async (id) => {
+      asking.add(id);
+      try {
+        const n = await LOADERS[id]();
+        if (n !== null) publishModCounts({ [id]: n });
+        else state.at[id] = Date.now();
+      } catch (e) {
+        // refused (403): never again; failed: no pill, asked again on the next page
+        if (e instanceof ApiError && e.status === 403) refused.add(id);
+        state.at[id] = Date.now();
+      } finally {
+        asking.delete(id);
+      }
+    }),
   );
 }
 
@@ -141,14 +151,24 @@ function subscribe(listener: () => void): () => void {
 const EMPTY: ModCounts = {};
 
 /** Another account signed in this tab: nothing of the previous one is kept. */
-function forViewer(id: string | null | undefined): void {
-  if (!id || id === viewer) return;
-  if (viewer !== null) resetModCounts();
-  viewer = id;
+function forViewer(id: string | null | undefined, role: string | null | undefined): void {
+  if (id && id !== viewer) {
+    if (viewer !== null) resetModCounts();
+    viewer = id;
+  }
+  if (role !== undefined) viewerRole = role;
 }
 
-/** The tab numbers, kept fresh while a moderator page is open (`viewerId`: who is signed in). */
-export function useModCounts(given?: ModCounts, viewerId?: string | null): ModCounts {
+/**
+ * The tab numbers, kept fresh while a moderator page is open (`viewerId`: who is signed in, null
+ * while the session is being restored: nothing is asked before it, or it would answer 401;
+ * `role`: an administrator-only number is left out for a moderator, never asked to get a 403).
+ */
+export function useModCounts(
+  given?: ModCounts,
+  viewerId?: string | null,
+  role?: string | null,
+): ModCounts {
   const counts = useSyncExternalStore(
     subscribe,
     () => snapshot,
@@ -156,11 +176,12 @@ export function useModCounts(given?: ModCounts, viewerId?: string | null): ModCo
   );
   const key = given ? COUNTED.map((id) => given[id] ?? "").join("|") : "";
   useEffect(() => {
-    forViewer(viewerId);
+    if (viewerId === null) return;
+    forViewer(viewerId, role);
     if (given) publishModCounts(given);
     void loadCounts();
     // the page's numbers are read through `key` (a new object each render is not a change)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, viewerId]);
+  }, [key, viewerId, role]);
   return counts;
 }

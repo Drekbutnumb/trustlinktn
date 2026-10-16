@@ -62,12 +62,10 @@
   font-weight: 700;
 }
 
-/* the tint as text (the drawing's `--stx`): light on the dark theme, deep on the light one */
+/* the tint as text (the drawing's `--stx`): the tint's ink token, light on the dark theme, deep
+   (darkened where needed for 4.5:1) on the light one */
 .page {
-  --stx: var(--st-hi);
-}
-:global([data-theme="light"]) .page {
-  --stx: var(--st);
+  --stx: var(--st-ink);
 }
 
 /* the small avatar of a post's head */

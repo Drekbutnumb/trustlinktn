@@ -20,6 +20,7 @@
  */
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
+import { readSessionHint } from "@/lib/auth/hint";
 import { authStore, type AuthStore } from "@/lib/auth/session";
 
 import { errorFromResponse, parseErrorEnvelope, REFRESHABLE_401_CODES, toApiError } from "./errors";
@@ -73,10 +74,40 @@ interface MiddlewareDeps {
   refresh: boolean;
   cookie: string | null;
   getToken: () => string | null;
+  /** This browser is restoring a session: a request waits for it (`sessionKnown`). */
+  waitForSession: () => boolean;
 }
 
 function isRefreshRoute(url: string): boolean {
   return url.includes(REFRESH_PATH);
+}
+
+/** Sign-in, sign-up, refresh, sign-out: they never wait for the session they make or end. */
+function isAuthRoute(url: string): boolean {
+  return url.includes("/api/v1/auth/");
+}
+
+/** How long a request waits for the session restore before it goes without it. */
+export const SESSION_WAIT_MS = 5000;
+
+/**
+ * Resolves once the store knows whether there is a session (signed in or out), or after `ms`
+ * (the backend unreachable: the store stays "unknown").
+ */
+function sessionKnown(store: AuthStore, ms: number): Promise<void> {
+  if (store.getSnapshot().status !== "unknown") return Promise.resolve();
+  return new Promise((resolve) => {
+    let unsubscribe = () => {};
+    const done = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    unsubscribe = store.subscribe(() => {
+      if (store.getSnapshot().status !== "unknown") done();
+    });
+  });
 }
 
 /** Headers, cookie forwarding and the 401 -> refresh -> retry-once flow. */
@@ -85,8 +116,18 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
   const retryable = new Map<string, Request>();
 
   return {
-    onRequest({ request, id }) {
+    async onRequest({ request, id }) {
       request.headers.set(CLIENT_TYPE_HEADER, CLIENT_TYPE_WEB);
+      // A page's first calls race the session restore: sent before it, without the token, they
+      // answer 401 (or the signed-out view of a feed). They wait for the store to know.
+      if (
+        deps.store !== null &&
+        !request.headers.has("authorization") &&
+        !isAuthRoute(request.url) &&
+        deps.waitForSession()
+      ) {
+        await sessionKnown(deps.store, SESSION_WAIT_MS);
+      }
       const token = deps.getToken();
       if (token && !request.headers.has("authorization")) {
         request.headers.set("Authorization", `Bearer ${token}`);
@@ -139,6 +180,28 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
   };
 }
 
+/** What a failed forward looks like (the website's proxy, not the API, answered). */
+const PROXY_FAILURE = new Set([500, 502, 503, 504]);
+
+/**
+ * One more try of a read when the website's proxy failed, not the API: Next's rewrite may reuse a
+ * keep-alive socket the API is closing (ECONNRESET) and then answers a bare 500. A GET or HEAD
+ * whose error is not the API's JSON envelope is sent once more after `delayMs`; writes and the
+ * API's own errors are returned as they are.
+ */
+export function withProxyRetry(fetchImpl: FetchLike, delayMs = 150): FetchLike {
+  return async (input) => {
+    const method = input.method.toUpperCase();
+    if (method !== "GET" && method !== "HEAD") return fetchImpl(input);
+    const again = input.clone();
+    const first = await fetchImpl(input);
+    if (!PROXY_FAILURE.has(first.status)) return first;
+    if ((first.headers.get("content-type") ?? "").includes("application/json")) return first;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return fetchImpl(again);
+  };
+}
+
 /**
  * Build a client. Most code never calls this: use `api` (browser / universal) or
  * `serverApi()` (server components with the caller's cookies).
@@ -146,7 +209,9 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const store = options.store === undefined ? authStore : options.store;
   const baseUrl = (options.baseUrl ?? defaultBaseUrl()).replace(/\/+$/, "");
-  const fetchImpl: FetchLike = options.fetch ?? ((input) => globalThis.fetch(input));
+  const fetchImpl: FetchLike = withProxyRetry(
+    options.fetch ?? ((input) => globalThis.fetch(input)),
+  );
   const explicitToken = options.token;
   const getToken = (): string | null => {
     const own = typeof explicitToken === "function" ? explicitToken() : explicitToken;
@@ -167,6 +232,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       refresh: options.refresh ?? store !== null,
       cookie: options.cookie ?? null,
       getToken,
+      // only a browser that holds a session marker restores one (hint.ts); an explicit token
+      // or a server client never waits
+      waitForSession: () =>
+        explicitToken === undefined &&
+        typeof window !== "undefined" &&
+        readSessionHint() === "present",
     }),
   );
   return client;

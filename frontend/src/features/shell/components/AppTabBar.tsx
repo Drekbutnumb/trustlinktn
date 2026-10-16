@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { STILL_PARTS, stillPart } from "@/components/motion";
 import { Icon } from "@/components/ui";
 import { Link, usePathname } from "@/i18n";
 import { cn, focusRing } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function AppTabBar({
   return (
     <nav
       aria-label={t("label")}
+      style={stillPart(STILL_PARTS.tabBar)}
       className="fixed inset-x-0 bottom-0 z-20 hidden h-16 items-center justify-around border-t border-line bg-header tl-glass max-[640px]:flex"
     >
       {tabsFor(audience).map((tab) => {

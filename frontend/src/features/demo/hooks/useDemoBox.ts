@@ -20,11 +20,15 @@ interface Prefs {
   open: boolean;
 }
 
-const DEFAULT_PREFS: Prefs = { corner: DEFAULT_CORNER, open: true };
+/**
+ * A first visit starts with the box folded into its pill: open, it covers the form's fields (the
+ * sign-up's store name on a laptop, the buttons on a phone). The page opens it when it needs it
+ * (the code step: the last SMS), and the viewer's own choice is remembered.
+ */
+const DEFAULT_PREFS: Prefs = { corner: DEFAULT_CORNER, open: false };
 
-/** Phones start with the box folded into its pill: open, it would cover the page's buttons. */
 function defaultPrefs(): Prefs {
-  return { ...DEFAULT_PREFS, open: window.innerWidth >= 768 };
+  return DEFAULT_PREFS;
 }
 
 function readPrefs(): Prefs {
@@ -73,7 +77,7 @@ export interface DemoBoxState {
  * page, and on release it snaps to the corner of the half where the pointer is, gliding there
  * (FLIP on `transform`, skipped under reduced motion).
  */
-export function useDemoBox(): DemoBoxState {
+export function useDemoBox(wanted = false): DemoBoxState {
   const boxRef = useRef<HTMLElement | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(() =>
     typeof window === "undefined" ? DEFAULT_PREFS : readPrefs(),
@@ -91,13 +95,27 @@ export function useDemoBox(): DemoBoxState {
     });
   }, []);
 
+  // the page wants the box now (the code step): open, until the viewer folds it for this step
+  const [foldedWhileWanted, setFoldedWhileWanted] = useState(false);
+  const [wasWanted, setWasWanted] = useState(wanted);
+  if (wasWanted !== wanted) {
+    setWasWanted(wanted);
+    if (!wanted) setFoldedWhileWanted(false);
+  }
+  const shownOpen = prefs.open || (wanted && !foldedWhileWanted);
+
   const toggleOpen = useCallback(() => {
+    if (wanted && !prefs.open && !foldedWhileWanted) {
+      setFoldedWhileWanted(true);
+      return;
+    }
+    setFoldedWhileWanted(false);
     setPrefs((previous) => {
       const next = { ...previous, open: !previous.open };
       writePrefs(next);
       return next;
     });
-  }, []);
+  }, [wanted, prefs.open, foldedWhileWanted]);
 
   const moveTo = useCallback(
     (corner: DemoCorner) => {
@@ -197,7 +215,7 @@ export function useDemoBox(): DemoBoxState {
 
   return {
     corner: prefs.corner,
-    open: prefs.open,
+    open: shownOpen,
     toggleOpen,
     drag,
     boxRef,

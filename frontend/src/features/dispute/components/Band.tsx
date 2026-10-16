@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { currentStep, edgeColor, STATES, STATUS_TONE, STEPS } from "../data";
@@ -70,6 +71,7 @@ export function Band(props: BandProps) {
   const t = useTranslations("dispute");
   const format = useFormatter();
   const [shareOpen, setShareOpen] = useState(false);
+  const share = usePresence(shareOpen && !!props.shareUrl);
   const [copied, setCopied] = useState(false);
   const party = view.viewer === "reporter" || view.viewer === "store";
   const outside = !party;
@@ -125,7 +127,7 @@ export function Band(props: BandProps) {
             </>
           ) : null}
           <strong className="min-w-0 flex-1 truncate font-display text-[15px] font-bold tracking-[-0.01em]">
-            {title}
+            <bdi>{title}</bdi>
           </strong>
           <span className={cn(styles.chip, "h-[26px] text-[12px]")}>
             <span
@@ -303,11 +305,12 @@ export function Band(props: BandProps) {
           />
         ) : null}
 
-        {shareOpen && props.shareUrl ? (
+        {share.mounted && props.shareUrl ? (
           <div
+            {...share.props}
             role="dialog"
             aria-label={t("band.shareTitle")}
-            className={cn(styles.pop, styles.rise)}
+            className={cn(styles.pop, "tl-popover tl-origin-top-end")}
           >
             <span className={styles.k}>{t("band.shareK")}</span>
             <p className="mt-1.5 mb-2.5 text-[13px] leading-[1.5] text-text-soft">

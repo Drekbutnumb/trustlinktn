@@ -3,7 +3,9 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Button, Icon, Kbd, useDismiss } from "@/components/ui";
+import { composeRefs } from "@/lib/utils";
 
 import { isPageKey, TOOLBAR_KEYS } from "./sections";
 
@@ -85,6 +87,7 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
   const id = useId();
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, root);
+  const layer = usePresence(open);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,9 +139,10 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
       >
         ?
       </button>
-      {open ? (
+      {layer.mounted ? (
         <div
-          ref={panel}
+          {...layer.props}
+          ref={composeRefs(panel, layer.props.ref)}
           id={id}
           role="dialog"
           aria-label={t("helpTitle")}
@@ -152,7 +156,7 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
               setOpen(false);
             }
           }}
-          className="absolute end-0 top-[calc(100%+8px)] z-50 flex max-h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-32px))] flex-col gap-3 overflow-y-auto rounded-xl border border-line-hi bg-paper p-4 text-start shadow-lg outline-none"
+          className="absolute end-0 top-[calc(100%+8px)] z-50 flex tl-popover tl-origin-top-end max-h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-32px))] flex-col gap-3 overflow-y-auto rounded-xl border border-line-hi bg-paper p-4 text-start shadow-lg outline-none"
           data-testid={help.testId ?? "mod-help-panel"}
         >
           <div className="flex items-center gap-2">

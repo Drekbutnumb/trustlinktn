@@ -48,12 +48,18 @@ export interface Check {
 const TITLE_MIN = 8;
 const TEXT_MIN = 30;
 
-/** "Avant l'envoi": the drawing's checks, in its order (the photo rule is a hard rule). */
+/**
+ * "Avant l'envoi": the drawing's checks, in its order (the photo rule is a hard rule). A check
+ * about something not there yet stays open: no tick for "des faits" before a word is written, nor
+ * for the proofs and their masking before a proof is added.
+ */
 export function checklist(s: ClaimDraftState, today: string): Check[] {
   const kinds = new Set(s.proofs.map((p) => p.kind));
   const photos = s.proofs.filter((p) => p.image).length;
   const unmasked = s.proofs.filter((p) => p.toMask && !p.masked).length;
   const dateOk = !!s.incidentDate && s.incidentDate <= today;
+  const written = s.title.trim().length > 0 || s.text.trim().length > 0;
+  const anyProof = s.proofs.length > 0;
   return [
     { key: "target", state: s.targetOk ? "ok" : "todo" },
     {
@@ -61,14 +67,15 @@ export function checklist(s: ClaimDraftState, today: string): Check[] {
       state: s.title.trim().length >= TITLE_MIN && s.text.trim().length >= TEXT_MIN ? "ok" : "todo",
     },
     { key: "date", state: dateOk ? "ok" : "todo" },
-    { key: "facts", state: s.labels.length === 0 ? "ok" : "warn" },
+    { key: "facts", state: s.labels.length > 0 ? "warn" : written ? "ok" : "todo" },
     {
       key: "required",
-      state: s.required.every((group) => group.some((k) => kinds.has(k))) ? "ok" : "todo",
+      state:
+        anyProof && s.required.every((group) => group.some((k) => kinds.has(k))) ? "ok" : "todo",
     },
     { key: "photo", state: photos >= s.minPhotos ? "ok" : "todo" },
     // Masking never blocks: a moderator checks it before anything is public.
-    { key: "masking", state: unmasked === 0 ? "ok" : "warn", n: unmasked },
+    { key: "masking", state: unmasked > 0 ? "warn" : anyProof ? "ok" : "todo", n: unmasked },
     { key: "consent", state: s.consent ? "ok" : "todo" },
   ];
 }

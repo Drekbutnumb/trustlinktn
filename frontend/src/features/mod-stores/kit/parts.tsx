@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormatter } from "next-intl";
 
 import { Icon, Kbd, Mono, toast, Tooltip } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { AGE_CLASS, ageLevel, shortId, type AgeThresholds } from "./logic";

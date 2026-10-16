@@ -1,10 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { SharedProduct } from "@/components/brand";
+import { usePresence } from "@/components/motion";
 import { Button, Icon, useDismiss } from "@/components/ui";
 import {
   isBlocked,
@@ -20,7 +21,7 @@ import {
   useTextCheck,
   type Media,
 } from "@/features/post";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { postHref, ROUTES } from "@/lib/routes";
@@ -134,6 +135,7 @@ export function CommunityComposer({
   const pickRef = useRef<HTMLDivElement>(null);
   const closePick = useCallback(() => setPickOpen(false), []);
   useDismiss(pickOpen, closePick, pickRef);
+  const pick = usePresence(pickOpen);
   const wantDisputes = mode === "dispute" && isSignedIn;
   useEffect(() => {
     if (!wantDisputes) return;
@@ -476,11 +478,12 @@ export function CommunityComposer({
               <Icon name="chevronDown" size={13} strokeWidth={2.6} />
             </button>
           )}
-          {pickOpen ? (
+          {pick.mounted ? (
             <div
+              {...pick.props}
               role="listbox"
               aria-label={t("dispute.listAria")}
-              className="absolute start-0 top-10 z-30 flex w-[min(540px,100%)] flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+              className="absolute start-0 top-10 z-30 flex w-[min(540px,100%)] tl-popover tl-origin-top-start flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
             >
               {choices === null ? (
                 <p className="m-0 px-2.5 py-2 text-[13px] text-muted">{t("dispute.loading")}</p>

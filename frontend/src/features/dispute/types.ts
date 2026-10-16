@@ -33,7 +33,11 @@ export interface Proof {
   awaitingMask: boolean;
   /** Something sensitive was masked in this copy. */
   masked: boolean;
+  /** What the file is: a picture is drawn, a PDF or a video shows as a file to open. */
+  file: ProofFile;
 }
+
+export type ProofFile = "image" | "document" | "video";
 
 export type EntryKind = "claim" | "reply" | "addition";
 

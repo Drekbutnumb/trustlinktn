@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
-import { Icon, Kbd, Mono, toast, Tooltip } from "@/components/ui";
+import { Icon, Kbd, Mono, toast } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -145,9 +146,10 @@ export function CopyId({ id, testId }: { id: string; testId?: string }) {
   };
   return (
     <span className="inline-flex items-center gap-1" data-testid={testId}>
-      <Tooltip content={<Mono className="text-[11px]">{id}</Mono>}>
-        <Mono className="text-[12px] text-muted">{shortId(id)}</Mono>
-      </Tooltip>
+      {/* the short reference only; the whole id is one click away (copy) or on hover */}
+      <Mono className="text-[12px] text-muted" title={id}>
+        {shortId(id)}
+      </Mono>
       <button
         type="button"
         onClick={() => void copy()}

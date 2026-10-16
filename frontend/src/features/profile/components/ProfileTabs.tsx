@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { TabInk } from "@/components/motion";
 import { Icon, LoadMore, useCursorPagination } from "@/components/ui";
 import { Link } from "@/i18n";
 import { storeHref } from "@/lib/routes";
@@ -68,7 +69,7 @@ export function ProfileTabs({
   return (
     <div className="min-w-0">
       <div className="flex items-end overflow-x-auto border-b border-line pt-2">
-        <div role="tablist" aria-label={t("tabsAria")} className="flex items-end gap-0.5">
+        <div role="tablist" aria-label={t("tabsAria")} className="relative flex items-end gap-0.5">
           {tabs.map((k) => {
             const n = k === "posts" || k === "reviews" || k === "communities" ? counts[k] : null;
             return (
@@ -93,15 +94,10 @@ export function ProfileTabs({
                     {n}
                   </span>
                 ) : null}
-                {tab === k ? (
-                  <span
-                    aria-hidden
-                    className="absolute inset-x-2.5 -bottom-px h-[3px] rounded-t-bar bg-(--st)"
-                  />
-                ) : null}
               </button>
             );
           })}
+          <TabInk className="h-[3px] rounded-t-bar bg-(--st)" inset={10} drop={1} />
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_312px] items-start gap-[26px] max-[1180px]:grid-cols-1">

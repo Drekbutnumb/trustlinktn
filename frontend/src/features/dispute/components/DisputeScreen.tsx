@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -17,7 +17,7 @@ import {
   Skeleton,
 } from "@/components/ui";
 import { AppPage, useTicketWindow } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { signInHref } from "@/lib/auth/guard";
@@ -258,7 +258,7 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     view.viewer === "reporter"
       ? t("screen.crumb.reporter", { name })
       : view.viewer === "store"
-        ? t("screen.crumb.store")
+        ? t(view.reporterSide === "seller" ? "screen.crumb.aboutMe" : "screen.crumb.store")
         : t("screen.crumb.outside", { name });
   const shareUrl =
     pub && typeof window !== "undefined"

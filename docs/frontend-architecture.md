@@ -286,7 +286,7 @@ Theme-independent (one `:root` block):
 | Gradients and overlays | `--red-gradient --red-gradient-v --avatar-bg --avatar-text --scanlines --beam --shine --bg-grid-size` |
 | Red glows | `--shadow-focus --shadow-cta-hover --shadow-chip --shadow-dot --shadow-help --shadow-help-hover --shadow-green-dot` |
 | Radii (px of the drawing) | `--r-bar 3 · --r-tag 5 · --r-xs 6 · --r-sm 8 · --r-pill 9 · --r-md 10 · --r-tile 12 · --r-strip 14 · --r-lg 16 · --r-xl 18` |
-| Motion | `--ease-out cubic-bezier(.2,.8,.2,1)`, `--ease-pop`, `--dur-fast 120ms`, `--dur 250ms`, `--dur-slow 500ms` |
+| Motion | `--ease-out cubic-bezier(.2,.8,.2,1)`, `--ease-pop`, `--dur-fast 120ms`, `--dur 250ms`, `--dur-slow 500ms`; pages `--dur-page 280ms`, `--page-rise 8px`; windows (section 6, "Motion: one language") `--ease-emph`, `--ease-exit`, `--dur-win 220/--dur-win-out 150`, `--dur-drawer 300/200`, `--dur-pop 150/100`, `--win-scale .97`, `--win-rise 6px`, `--pop-scale .96`, `--press-scale .98`, `--dur-ink 260ms` |
 
 One value differs from the drawing on purpose: light `--green` is `#0A7256` (drawing `#0B7A5C`) so green
 text on the mint chip stays above 4.5:1. Everything else is verbatim.
@@ -430,6 +430,60 @@ beam across the top, shown only after `--dur-fast`: each `Link` of `@/i18n/navig
 invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/navigation-pending`;
 `router.push()` shows no line. Reduced motion (unless `?motion=on`): no transition, no morph, no line.
 
+### Motion: one language (pages, windows, small things)
+
+Calm, precise, fast (Linear / Vercel / Stripe): `transform` and `opacity` only, never a bounce, never a
+layout property (no width / height / top / left animation), no `will-change` left on. Every timing is a
+token of `tokens.css` (`:root`, the same in both themes); the few JavaScript transitions left (the
+toasts' stack) read the same values from `easing.ts` (`EASE_EMPH`, `EASE_EXIT`, `DUR_WIN`,
+`DUR_WIN_OUT`, tested against `tokens.css`).
+
+- **Pages.** Every `page.tsx` under `src/app/[locale]` draws inside `<PageTransition>`
+  (`src/app/__tests__/page-transitions.test.ts` fails otherwise; the only exceptions only `redirect()`
+  or `notFound()` and draw nothing). The content crossfades with its 8 px rise; the frame stays still:
+  the parts in the layout carry a permanent name (`stillPart(STILL_PARTS.rail | tabBar | assistant)`:
+  the left menu, the phone's bottom bar, the assistant's button, already their own layer), the parts
+  each page draws are `<FramePart name>` (the title row with its controls, the controls on top of the
+  right column, the toolbar and the tab row of "Ma boutique" and of the moderation), which React names
+  only during the transition, so they never trap their own popovers (the bell, the store search) in a
+  stacking context. All are `view-transition-class: tl-still` (`globals.css`: shown at once, above the
+  content; with no partner on the other page they come and go with the page). The active tab's
+  underline of a tab row made of pages is `<FramePart name={TAB_INK_NAME}>`: it glides to the new tab
+  (`tl-glide`). The guide's layer stays above everything (`tl-guide`, z-index 102).
+- **Windows** (everything that opens). One set of classes, `globals.css` "Windows": `tl-backdrop`
+  (fades), `tl-win` (a dialog grows from `--win-scale` rising `--win-rise`, `--dur-win` with
+  `--ease-emph`, closes in `--dur-win-out` with `--ease-exit`), `tl-drawer-start` / `tl-drawer-end`
+  (slide from their edge, flipped in Arabic), `tl-sheet` (slides up), `tl-popover` (grows from
+  `--pop-scale` out of its trigger's side: `tl-origin-top-end`, `-top-start`, `-bottom-end`,
+  `-bottom-start`, `-top`, `-bottom`), `tl-fade`. Opening is CSS only (`@starting-style`);
+  closing is `usePresence(open)` (`@/components/motion`): the layer gets `data-presence="exit"`
+  (and `inert`, `aria-hidden`, no clicks), stays mounted until its transitions end, then unmounts;
+  opened again meanwhile it turns back where it is. `usePresentValue(value)` keeps the value a layer
+  opened with (a menu's view) while it closes; `<Presence when={value}>{(v) => <Window … />}</Presence>`
+  does it for a layer drawn by its own component (a `display: contents` box, a fresh layer when reopened).
+  The kind utilities only set variables, so a breakpoint can switch the kind (`tl-win
+  max-[760px]:tl-sheet`: a dialog on a desktop, a bottom sheet on a phone). The primitives
+  (`Dialog`, `Sheet` and `ModalLayer`'s `motion="dialog" | "drawer-start" | "drawer-end" | "sheet" |
+  "popover"`) use them; so do the features' own windows (the ticket window, the claim window, the
+  product window, the basket, the compare table, the product editor, the new order drawer and pack
+  mode, the pack recorder, the checkout's "leave?", the assistant panel) and every popover / menu
+  (bell, account menus, card and post menus, share cards, the moderation help). Toasts slide and
+  fade on the same timing (`motion`, for the stack's glide); tooltips fade only.
+- **A new window**: put the window class on the panel, `<WindowBackdrop className="bg-mask/70" />`
+  (`@/components/ui`) as the first child of its fixed box when it has a dimmed page (never fade the box
+  that holds the panel: the panel would fade twice), `relative` on the panel, and mount it through
+  `usePresence` / `<Presence>` (spread `{...layer.props}` on its root). Or use `Dialog` / `Sheet`.
+  Keep exits short (Playwright waits for a window to be hidden; role queries already skip a closing one).
+- **Small things.** A pressed button scales to `--press-scale` (the `scale` property, `--dur-fast`).
+  The active tab's underline is one bar gliding from tab to tab (`TabInk`: the ui `Tabs`, the feeds of
+  the home and the communities, the store and profile tabs, the Marché and directory sorts; a
+  `translate` + `scaleX` of a 100 px bar, placed at once on the first paint and on a resize). Content
+  that replaces a skeleton fades in (`tl-loaded`: the home feeds, Mes litiges, the moderator's case,
+  the delivery list). No stagger cascades beyond the drawings' own (`tl-up*`, `Stagger`).
+- **Reduced motion**: the "Motion off" rule of `globals.css` stops every transition and animation, page
+  transitions take 0 s, `usePresence` unmounts at once (nothing runs), `TabInk` jumps, toasts appear in
+  place. Nothing moves; `?motion=on` / `?motion=off` / Paramètres override the OS as before.
+
 ## 7. Languages (next-intl 4)
 
 - Locales `fr` (default, **no URL prefix**), `ar` (`dir="rtl"`), `en`. `localePrefix: "as-needed"`,
@@ -467,6 +521,11 @@ invisible `LinkPendingReporter` (Next's `useLinkStatus()`) writing to `@/lib/nav
   `dir="auto"`. A decimal said in a sentence is `formatNumber(n, locale)` (`src/lib/money.ts`: "4,2" in
   French, Latin digits on `/ar`), never the raw value ("4.2"); a value an ICU `plural` reads stays a number.
 - Dates in the user's locale (`useFormatter`, time zone `Africa/Tunis`), claim months as `YYYY-MM`.
+  Take `useFormatter` from `@/i18n` (`src/i18n/format.ts`), not from `next-intl`: same formatter, but its
+  dates lose the direction marks Intl puts in an Arabic date (`16‏/10‏/2026`, drawn `2026/10/16` in a
+  line and `102026/16/` inside a left-to-right piece), so a date keeps its French order on `/ar`
+  (`plainDate(text)` for a date formatted elsewhere). An element piece of data is `<Ltr>` (`<bdi
+  dir="ltr">`, `@/components/ui`) or `<bdi>` when its direction is its own (a name, a title).
 - Arabic: `ar.json` carries a top-level `_review` array of entries to check with the user; `request.ts`
   strips it before it reaches next-intl.
 - **Words that live in the database**: the names and descriptions of claim types, claim outcomes and
@@ -537,7 +596,10 @@ Everything the app says to the backend goes through this folder (details and the
   **one single-flight refresh** (shared by concurrent calls and, through a `BroadcastChannel`, by other
   tabs), retries the request once with the new token, else marks the store signed out and returns the 401.
   `refresh_superseded` (two tabs refreshing at once) is retried once. `unwrap(promise)` gives the data or
-  throws an `ApiError`; `unwrapOptional()` turns a 404 into `null` (modules that can be off).
+  throws an `ApiError`; `unwrapOptional()` turns a 404 into `null` (modules that can be off). A request
+  sent while the browser restores its session (store `unknown`, session marker present, not an
+  `/auth/*` route) **waits for the restore** (`SESSION_WAIT_MS`, 5 s at most) before it takes the token:
+  a page's first calls no longer answer 401 (then retried), nor show the signed-out view of a feed.
 - **`errors.ts`**: every error is the backend envelope `{error: {code, message, ...extra}}` → `ApiError`
   with `status`, `code`, `message` (English, logs only), `details` (every extra key: `fields`,
   `retry_after_seconds`, `suggest`, `spans`, `until`...), `fields` + `fieldErrors()` for 422
@@ -818,7 +880,7 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
 ### The moderator pages (slice 10)
 - One feature folder per area: `src/features/mod-overview`, `mod-claims`, `mod-evidence`, `mod-appeals`, `mod-tickets`, `mod-users`, `mod-community`, `mod-market`, `mod-reviews`, `mod-stores`, `mod-ai`, `mod-system`; routes under `src/app/[locale]/(app)/moderation/`; one e2e spec per area (`e2e/moderation-*.spec.ts`, desktop only for now).
 - Every page sits in `ModerationFrame` (`src/features/shell/moderation`): staff gate, phone search, the sections in four colour groups (`MOD_SECTIONS`: adding a section = one entry + its words `shell.moderation.sections/jobs`), counts from `GET /admin/stats` (`refreshModCounts()` after a decision), optional parts (`subs`, kept in `?part=`).
-- The frame since the design pass of 2026-10-16 (`sections.ts`, `counts.ts`, `toolbar.tsx`): the tabs (Vue d'ensemble as a home icon) scroll with a fade when they do not fit (fourteen sections since Identités and Rapports acheteurs: they scroll at 1440 px too), the open tab kept in view; red count pills (`counts` prop from pages that know them, else fetched, 15 s, never asked again after a 403); one toolbar on every page: the lookup (an account id, or a phone for admins), the page's `filter`, `refresh={{onRefresh, ownKey}}` ("Actualiser", key R everywhere) and `help={{groups, notes}}` (the "?" popover with the page's keys and notes). Its words: `src/features/mod-overview/messages/mod-frame.json` (`shell.moderation.tabs/toolbar/lookup`). Status chips are neutral outlines with a 6 px dot (green only when finished); red is for the main action, counts and "en retard".
+- The frame since the design pass of 2026-10-16 (`sections.ts`, `counts.ts`, `toolbar.tsx`): the tabs (Vue d'ensemble as a home icon) scroll with a fade when they do not fit (fourteen sections since Identités and Rapports acheteurs: they scroll at 1440 px too), the open tab kept in view; red count pills (`counts` prop from pages that know them, else fetched, 15 s, never asked again after a 403; nothing is asked before the session is back, and the administrators' number (`GET /admin/stats`) is never asked by a moderator, nor on the overview); one toolbar on every page: the lookup (an account id, or a phone for admins), the page's `filter`, `refresh={{onRefresh, ownKey}}` ("Actualiser", key R everywhere) and `help={{groups, notes}}` (the "?" popover with the page's keys and notes). Its words: `src/features/mod-overview/messages/mod-frame.json` (`shell.moderation.tabs/toolbar/lookup`). Status chips are neutral outlines with a 6 px dot (green only when finished); red is for the main action, counts and "en retard".
 - Links between them: `moderationHref(section, id)` (`src/lib/routes.ts`); short ids: `shortId()` (`src/lib/ids.ts`, the random tail of a UUIDv7).
 - Staff tools of 2026-10-16 (no drawing, in the frame's look, the queue kit of `mod-stores`): `mod-identity` = "Identités" (`/moderation/identity`, amber group, counted: suggestions waiting): part "Suggestions" (`?id=`: the suggested links, a chip per reason, both ends, C confirm / X refuse with a written reason: R stays the frame's refresh) and part "Groupes" (`?cluster=`: the search by id / number / link / @page / store / nickname sent in a POST body, the group with its numbers in full, live / waiting / removed links, history, claims; "Lier à un autre identifiant" = `LinkDialog`). `mod-buyer-reports` = "Rapports acheteurs" (`/moderation/buyer-reports`, section id `buyerReports` because message keys are one word: `SECTION_PATHS` in `sections.ts` maps it to the address; blue group, counted: open flags): part "Signalements du soir" (`?status=`, `?id=`: V revoke in red, L clear) and part "Tracer un code" (the code in a POST body, revoke / give back). The new sanction kind `buyer_checks_revoked` has words in Paramètres › Restrictions and in Recours.
 - Lists, filters, decisions, ready reasons, keys and thresholds are data arrays in each folder's `data.ts`.
@@ -995,7 +1057,9 @@ pnpm dev                        # http://127.0.0.1:3000
 - Single entry points: `@/i18n/navigation` for links and routing, `@/lib/api` for the backend,
   `SmoothScroll` for Lenis.
 - Client components only where there is state or motion. Real elements (`button`, `a`, `input`) with the
-  red focus ring; 44 px touch targets on the phone layout; no horizontal scroll at 375 px.
+  red focus ring; 44 px touch targets on the phone layout; no horizontal scroll at 375 px. A bare field
+  in its own box (a search bar: `border-0 … outline-none` on the input) leaves the ring to its box
+  (`globals.css`: the box with the focused field gets it, rounded like the box).
 - Imports grouped and sorted (`pnpm lint --fix`), Prettier on save, no `eslint-disable` without a reason.
 - No new npm packages, no git hooks; `pnpm check` by hand before a commit.
 

@@ -5,7 +5,8 @@
         "scan": "SCAN",
         "private": "RAPPORT PRIVÉ",
         "buyer": "RAPPORT ACHETEUR",
-        "new": "Nouveau scan"
+        "new": "Nouveau scan",
+        "agent": "RAPPORT LIVREUR"
       },
       "company": {
         "line": "« {name} » est une société de livraison.",
@@ -198,14 +199,16 @@
           "line": "Un problème avec ce numéro ? Racontez les faits, preuves à l'appui.",
           "lineStore": "Un problème avec cet acheteur ? Racontez les faits, preuves à l'appui.",
           "file": "Déposer une réclamation",
-          "reportBuyer": "Signaler cet acheteur"
+          "reportBuyer": "Signaler cet acheteur",
+          "lineAgent": "Un problème avec ce livreur ? Racontez les faits, preuves à l'appui.",
+          "reportAgent": "Signaler ce livreur"
         },
         "self": {
           "k": "VOTRE NUMÉRO",
           "asSeller": "Signalé par des acheteurs",
           "asBuyer": "Signalé par des boutiques",
           "asDelivery": "Signalé comme livreur",
-          "counts": "{reviewed} examinés · {under} sous examen",
+          "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
           "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
           "answer": "Répondre dans Mes litiges"
         }
@@ -218,7 +221,8 @@
         "scan": "فحص",
         "private": "تقرير خاص",
         "buyer": "تقرير المشتري",
-        "new": "فحص جديد"
+        "new": "فحص جديد",
+        "agent": "تقرير عامل التوصيل"
       },
       "company": {
         "line": "«{name}» شركة توصيل.",
@@ -411,7 +415,9 @@
           "line": "مشكلة مع هذا الرقم؟ احكِ الوقائع بالأدلة.",
           "lineStore": "مشكلة مع هذا المشتري؟ احكِ الوقائع بالأدلة.",
           "file": "إيداع شكوى",
-          "reportBuyer": "الإبلاغ عن هذا المشتري"
+          "reportBuyer": "الإبلاغ عن هذا المشتري",
+          "lineAgent": "مشكلة مع عامل التوصيل هذا؟ احكِ الوقائع بالأدلة.",
+          "reportAgent": "الإبلاغ عن عامل التوصيل هذا"
         },
         "self": {
           "k": "رقمك",
@@ -431,7 +437,8 @@
         "scan": "SCAN",
         "private": "PRIVATE REPORT",
         "buyer": "BUYER REPORT",
-        "new": "New scan"
+        "new": "New scan",
+        "agent": "DELIVERY AGENT REPORT"
       },
       "company": {
         "line": "“{name}” is a delivery company.",
@@ -624,7 +631,9 @@
           "line": "A problem with this number? Tell the facts, with your evidence.",
           "lineStore": "A problem with this buyer? Tell the facts, with your evidence.",
           "file": "File a claim",
-          "reportBuyer": "Report this buyer"
+          "reportBuyer": "Report this buyer",
+          "lineAgent": "A problem with this delivery agent? Tell the facts, with your evidence.",
+          "reportAgent": "Report this delivery agent"
         },
         "self": {
           "k": "YOUR NUMBER",

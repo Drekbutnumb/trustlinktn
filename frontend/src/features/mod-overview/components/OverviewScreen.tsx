@@ -7,11 +7,18 @@ import { useCallback, useEffect, useState } from "react";
 import { LiveDot } from "@/components/brand";
 import { isStaff, ModerationFrame, refreshModCounts } from "@/features/shell";
 import { usePathname, useRouter } from "@/i18n";
-import { useMe } from "@/lib/api";
+import { ApiError, useMe } from "@/lib/api";
 
 import { getBriefing, getMyWork, getOpenAlerts, getStats } from "../api";
 import { PARTS, type PartId, parsePart, REFRESH_MS, totalWaiting } from "../data";
-import { readySummaries, useNow, useQueues, useResource, useShortcuts } from "../hooks";
+import {
+  readySummaries,
+  useNow,
+  useQueues,
+  useResource,
+  useShortcuts,
+  type Slot,
+} from "../hooks";
 import { Hero } from "./Hero";
 import { MinePart, MyWorkCard } from "./MyWork";
 import { NumbersPart } from "./NumbersPart";
@@ -29,6 +36,12 @@ const ALERTS_SHOWN = 20;
  * the background work that fails. Parts in `?part=` (Aujourd'hui, Mon travail, Chiffres); it
  * reloads itself every minute while visible, and on R.
  */
+/** What a moderator's page shows for the administrators' numbers, without asking the API. */
+const ADMIN_ONLY = {
+  state: "error",
+  error: new ApiError({ status: 403, code: "forbidden", message: "administrators only" }),
+} as const;
+
 export function OverviewScreen() {
   const t = useTranslations("modOverview");
   const params = useSearchParams();
@@ -55,7 +68,10 @@ export function OverviewScreen() {
   const now = useNow(30_000);
   const slots = useQueues(round, staff);
   const mine = useResource(getMyWork, true, round, staff);
-  const stats = useResource(getStats, true, round, staff);
+  // the platform's numbers are an administrator's: a moderator never asks (it would be a 403)
+  const admin = me?.role === "admin";
+  const asked = useResource(getStats, true, round, staff && admin);
+  const stats: Slot<Awaited<ReturnType<typeof getStats>>> = staff && !admin ? ADMIN_ONLY : asked;
   const briefing = useResource(getBriefing, true, round, staff);
   const alerts = useResource(getOpenAlerts, ALERTS_SHOWN, round, staff);
 

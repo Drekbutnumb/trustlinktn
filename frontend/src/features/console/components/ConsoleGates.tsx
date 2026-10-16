@@ -1,8 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Button, Mono, Skeleton } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { Link } from "@/i18n/navigation";
 import { useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";

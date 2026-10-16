@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Chip, Icon, toast } from "@/components/ui";
@@ -14,7 +14,7 @@ import {
   shortId,
 } from "@/features/mod-stores";
 import { refreshModCounts } from "@/features/shell";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
 import { decideEdge, type Cluster, type Edge, type HistoryRow, type Member } from "../api";

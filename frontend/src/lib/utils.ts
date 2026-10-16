@@ -18,7 +18,7 @@ const twMerge = extendTailwindMerge({
       // md lg are default names already
       shadow: ["hover", "focus", "cta-hover", "chip", "dot", "help", "help-hover", "green-dot"],
       // out is a default name already
-      ease: ["pop"],
+      ease: ["pop", "emph", "exit"],
     },
     classGroups: {
       duration: [{ duration: ["fast", "normal", "slow"] }],

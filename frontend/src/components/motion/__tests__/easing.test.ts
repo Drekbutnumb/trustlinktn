@@ -1,13 +1,14 @@
 /**
- * `EASE_OUT` (src/components/motion/easing.ts) must equal `--ease-out` of src/styles/tokens.css:
- * CSS transitions read the token, `motion` transitions read the tuple, and both must move alike.
+ * The constants of src/components/motion/easing.ts must equal their tokens in
+ * src/styles/tokens.css: CSS transitions read the tokens, `motion` transitions read the numbers,
+ * and both must move alike.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EASE_OUT } from "../easing";
+import { DUR_WIN, DUR_WIN_OUT, EASE_EMPH, EASE_EXIT, EASE_OUT } from "../easing";
 import { EASE_OUT as EASE_OUT_FROM_INDEX } from "../index";
 
 const tokensCss = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8").replace(
@@ -21,12 +22,25 @@ function cubicBezierOf(token: string): number[] {
   return match[1]!.split(",").map((part) => Number(part.trim()));
 }
 
-describe("EASE_OUT", () => {
-  it("mirrors --ease-out of tokens.css", () => {
+function secondsOf(token: string): number {
+  const match = new RegExp(`${token}\\s*:\\s*(\\d+)ms`).exec(tokensCss);
+  if (!match) throw new Error(`No ${token} in ms in tokens.css`);
+  return Number(match[1]) / 1000;
+}
+
+describe("motion constants", () => {
+  it("mirror the easing tokens of tokens.css", () => {
     expect(EASE_OUT).toEqual(cubicBezierOf("--ease-out"));
+    expect(EASE_EMPH).toEqual(cubicBezierOf("--ease-emph"));
+    expect(EASE_EXIT).toEqual(cubicBezierOf("--ease-exit"));
   });
 
-  it("is exported by @/components/motion", () => {
+  it("mirror the window durations of tokens.css", () => {
+    expect(DUR_WIN).toBe(secondsOf("--dur-win"));
+    expect(DUR_WIN_OUT).toBe(secondsOf("--dur-win-out"));
+  });
+
+  it("are exported by @/components/motion", () => {
     expect(EASE_OUT_FROM_INDEX).toBe(EASE_OUT);
   });
 });

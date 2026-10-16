@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
+import { usePresentValue } from "@/components/motion";
 import { Icon, useDismiss, type IconName } from "@/components/ui";
 import {
   AuthorName,
@@ -15,8 +16,9 @@ import {
   undoHidePost,
   useReportReasons,
 } from "@/features/post";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { photoFactOf, type PhotoFact } from "@/lib/photo-facts";
 import { postHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -78,6 +80,9 @@ export function PostCard({
   const menuRef = useRef<HTMLSpanElement>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   useDismiss(menu !== null, closeMenu, menuRef);
+  // The menu leaves as it was (its view is kept while it closes).
+  const layer = usePresentValue(menu);
+  const shown = layer.value;
   const upvotes = post.counts.upvotes + (upvoted ? 1 : 0) - (post.viewer.upvoted ? 1 : 0);
   const href = postHref(post.id);
   const ago = agoOf(post.created_at, now);
@@ -192,7 +197,9 @@ export function PostCard({
                 </span>
               ) : null}
               <span className="text-[13px] text-muted">
-                {t("in")} <strong className="text-text">#{post.community.name}</strong>
+                {t("in")} <strong className="text-text">
+                  <bdi>#{post.community.name}</bdi>
+                </strong>
               </span>
             </div>
             <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-faint">
@@ -231,9 +238,13 @@ export function PostCard({
               >
                 <Icon name="more" size={18} strokeWidth={3} />
               </button>
-              {menu ? (
-                <span role="menu" className={cn(styles.menu, "top-10")}>
-                  {menu === "menu" ? (
+              {layer.mounted ? (
+                <span
+                  {...layer.props}
+                  role="menu"
+                  className={cn(styles.menu, "top-10 tl-popover tl-origin-top-end")}
+                >
+                  {shown === "menu" ? (
                     <>
                       {mine ? (
                         <>
@@ -289,7 +300,7 @@ export function PostCard({
                         </>
                       ) : null}
                     </>
-                  ) : menu === "report" ? (
+                  ) : shown === "report" ? (
                     <>
                       <span className="block px-2.5 py-1.5 text-[12.5px] text-muted">
                         {t("reader.reportWhy")}
@@ -312,7 +323,7 @@ export function PostCard({
                         </button>
                       ))}
                     </>
-                  ) : menu === "hide" ? (
+                  ) : shown === "hide" ? (
                     HIDE_REASONS.map((reason) =>
                       item("eyeOff", t(`animateur.hide.${reason}`), async () => {
                         setMenu(null);
@@ -385,12 +396,12 @@ export function PostCard({
         ) : null}
 
         {post.title ? (
-          <h3 className="m-0 mt-3.5 font-display text-[17.5px] leading-[1.3] font-bold">
+          <h3 className="m-0 mt-3.5 font-display text-[17.5px] leading-[1.3] font-bold" dir="auto">
             {post.title}
           </h3>
         ) : null}
         {post.body_preview ? (
-          <p className={cn("mt-1.5 mb-0 text-[14.5px] leading-[1.6]", styles.clamp)}>
+          <p className={cn("mt-1.5 mb-0 text-[14.5px] leading-[1.6]", styles.clamp)} dir="auto">
             {post.body_preview}
           </p>
         ) : null}
@@ -411,6 +422,9 @@ export function PostCard({
               </span>
             ) : null}
           </div>
+        ) : null}
+        {post.media.length > 0 && photoFactOf(post.media[0].facts) ? (
+          <PhotoFactLine fact={photoFactOf(post.media[0].facts)!} />
         ) : null}
         {post.price ? (
           <p
@@ -480,5 +494,33 @@ export function PostCard({
         </footer>
       </div>
     </article>
+  );
+}
+
+/** Where else the post's first photo was seen (a fact, never a verdict), under the picture. */
+function PhotoFactLine({ fact }: { fact: PhotoFact }) {
+  const t = useTranslations("home.post");
+  return (
+    <p
+      className="mt-2 mb-0 flex items-center gap-1.5 text-[13px] text-muted"
+      data-testid="photo-fact"
+    >
+      <Icon name="picture" size={14} strokeWidth={2.1} />
+      <span>
+        {t.rich(`photoFact.${fact.kind}`, {
+          store: fact.store,
+          link: (chunks) => (
+            <a
+              href={fact.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-text underline-offset-2 hover:underline"
+            >
+              <bdi>{chunks}</bdi>
+            </a>
+          ),
+        })}
+      </span>
+    </p>
   );
 }

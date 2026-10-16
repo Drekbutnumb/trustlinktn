@@ -3,6 +3,8 @@
  * Tunisian day, and "il y a 2 h" times.
  */
 
+import type { Deadlines } from "./api";
+
 const TUNIS = "Africa/Tunis";
 
 /** The Tunisian calendar day of a moment, as YYYY-MM-DD. */
@@ -143,4 +145,23 @@ export function agoOf(at: string, now: Date): AgoLine {
   if (key === "today") return { key: "hours", values: { n: Math.floor(minutes / 60) } };
   if (key === "yesterday") return { key: "yesterday" };
   return { key: "date", values: { date: new Date(at) } };
+}
+
+/**
+ * The line under an item, in pieces: a dispute's « title »; an order's first item, its number, its
+ * store. Each piece is drawn in its own isolate (a Latin name keeps its order in Arabic, and a long
+ * line is cut at its last piece, never at the start of the product's name).
+ */
+export function subOf(
+  it: Pick<
+    Deadlines["days"][number]["items"][number],
+    "claim_id" | "title" | "order_reference" | "side" | "kind" | "store"
+  >,
+): string[] {
+  if (it.claim_id) return it.title ? [`« ${it.title} »`] : [];
+  return [
+    it.title,
+    it.order_reference ? `#${it.order_reference}` : null,
+    it.side === "buyer" || it.kind === "orders_to_hand_over" ? it.store?.name : null,
+  ].filter((p): p is string => !!p);
 }

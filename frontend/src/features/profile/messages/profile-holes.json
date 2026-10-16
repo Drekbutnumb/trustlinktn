@@ -14,17 +14,17 @@
       "moreFailed": "La suite n'a pas pu être chargée.",
       "retry": "Réessayer",
       "own": {
-        "onlyYou": "vous seule",
+        "onlyYou": "visible par vous seulement",
         "note": {
-          "myPosts": "Vous seule voyez cette liste : toutes vos publications, avec ce qu'un modérateur en a fait.",
-          "myComments": "Vous seule voyez cette liste : tous vos commentaires, avec ce qu'un modérateur en a fait."
+          "myPosts": "Cette liste n'est visible que par vous : toutes vos publications, avec ce qu'un modérateur en a fait.",
+          "myComments": "Cette liste n'est visible que par vous : tous vos commentaires, avec ce qu'un modérateur en a fait."
         },
         "status": {
           "hidden": "masqué",
           "removed": "retiré"
         },
         "statusSub": {
-          "hidden": "Un modérateur l'a masqué : vous seule le voyez encore.",
+          "hidden": "Un modérateur l'a masqué : il n'est plus visible que par vous.",
           "removed": "Un modérateur l'a retiré : il n'est plus public."
         },
         "reason": "Motif du modérateur : {reason}",
@@ -32,12 +32,7 @@
       },
       "side": {
         "lookedMore": "Voir plus",
-        "lookedLoading": "Chargement…",
-        "tour": {
-          "k": "Relancer la visite",
-          "sub": "La visite guidée de l'accueil, encore une fois.",
-          "failed": "La visite n'a pas pu être relancée. Réessayez."
-        }
+        "lookedLoading": "Chargement…"
       },
       "nick": {
         "k": "Pseudo",
@@ -104,12 +99,7 @@
       },
       "side": {
         "lookedMore": "عرض المزيد",
-        "lookedLoading": "جارٍ التحميل…",
-        "tour": {
-          "k": "إعادة الجولة",
-          "sub": "الجولة المرشدة للصفحة الرئيسية، مرة أخرى.",
-          "failed": "تعذّرت إعادة الجولة. حاول مجددًا."
-        }
+        "lookedLoading": "جارٍ التحميل…"
       },
       "nick": {
         "k": "الاسم المستعار",
@@ -176,12 +166,7 @@
       },
       "side": {
         "lookedMore": "See more",
-        "lookedLoading": "Loading…",
-        "tour": {
-          "k": "Replay the tour",
-          "sub": "The home page's guided tour, once more.",
-          "failed": "The tour could not be replayed. Try again."
-        }
+        "lookedLoading": "Loading…"
       },
       "nick": {
         "k": "Nickname",

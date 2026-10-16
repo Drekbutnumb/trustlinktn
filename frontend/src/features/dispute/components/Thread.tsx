@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
+import { usePresence } from "@/components/motion";
 import { Icon, useDismiss, type IconName } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { ANCHORS, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,7 @@ export function Thread(props: ThreadProps) {
   const menuRef = useRef<HTMLElement>(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useDismiss(menuOpen, closeMenu, menuRef);
+  const menu = usePresence(menuOpen);
   const copyUrl = props.menu?.copyUrl ?? null;
   const reportPersonal = props.menu?.onReportPersonal ?? null;
   const copy = () => {
@@ -165,12 +167,12 @@ export function Thread(props: ThreadProps) {
           >
             <Icon name="more" size={18} strokeWidth={3} />
           </button>
-          {menuOpen ? (
+          {menu.mounted ? (
             <div
+              {...menu.props}
               role="menu"
               className={cn(
-                styles.rise,
-                "absolute end-0 top-11 z-20 w-[290px] rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md",
+                "absolute end-0 top-11 z-20 w-[290px] tl-popover tl-origin-top-end rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md",
               )}
             >
               {copyUrl ? (
@@ -663,7 +665,11 @@ function EntryRow(props: {
           ) : null}
         </div>
         {entry.title ? (
-          <h2 className="m-0 mt-1 font-display text-[23px] leading-[1.22] font-bold tracking-[-0.02em]">
+          // the party's words keep their own direction (a French story on the Arabic page, and back)
+          <h2
+            className="m-0 mt-1 font-display text-[23px] leading-[1.22] font-bold tracking-[-0.02em]"
+            dir="auto"
+          >
             <Segments segments={entry.title} />
           </h2>
         ) : null}
@@ -673,6 +679,7 @@ function EntryRow(props: {
             "mb-0 max-w-[760px] whitespace-pre-line text-text-soft",
             entry.kind === "claim" ? "mt-3 text-[15px]/[1.6]" : "mt-0 text-[14.5px]/[1.6]",
           )}
+          dir="auto"
         >
           <Segments segments={entry.text} />
         </p>
@@ -747,7 +754,7 @@ function Storyline({ events }: { events: StoryEvent[] }) {
             <span className="w-[92px] shrink-0 pt-px font-mono text-[11.5px] text-faint">
               {when(event.at)}
             </span>
-            <span className="min-w-0 flex-1 text-[13.5px] leading-[1.5] text-text-soft">
+            <span className="min-w-0 flex-1 text-[13.5px] leading-[1.5] text-text-soft" dir="auto">
               {event.withheld ? (
                 <em className="text-muted">{t("withheld")}</em>
               ) : (
@@ -863,7 +870,17 @@ function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof)
             className="w-[150px] shrink-0 overflow-hidden rounded-tile border border-line bg-paper p-0 text-start text-inherit hover:border-line-hi"
           >
             <div className="relative h-24 bg-panel2">
-              {proof.src ? (
+              {proof.src && proof.file !== "image" ? (
+                // a PDF or a video: a file to open, never a broken picture
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted">
+                  <Icon
+                    name={proof.file === "video" ? "image" : "clipboard"}
+                    size={22}
+                    strokeWidth={1.8}
+                  />
+                  {t(`file.${proof.file}`)}
+                </span>
+              ) : proof.src ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL, not an optimisable image
                 <img src={proof.src} alt="" className="size-full object-cover" />
               ) : (

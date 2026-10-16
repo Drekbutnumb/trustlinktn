@@ -44,7 +44,8 @@ export const inputVariants = cva(
 );
 
 export interface InputProps
-  extends Omit<React.ComponentProps<"input">, "size">,
+  extends
+    Omit<React.ComponentProps<"input">, "size">,
     Pick<VariantProps<typeof inputVariants>, "variant"> {
   /** Error state: `aria-invalid` + red border. */
   invalid?: boolean;

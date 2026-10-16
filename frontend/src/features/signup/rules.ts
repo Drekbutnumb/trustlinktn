@@ -219,7 +219,7 @@ export type StoreNameStatus = "empty" | "short" | "ok";
 
 /**
  * The live hint under the name field: nothing typed yet, under three letters, or fine so far
- * ("Ce nom est libre." until the server says the name looks like a verified store's).
+ * (the server checks at sending whether it looks like a verified store's: no live check exists).
  */
 export function storeNameStatus(name: string): StoreNameStatus {
   const length = Array.from(name.trim()).length;

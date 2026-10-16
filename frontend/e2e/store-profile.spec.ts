@@ -225,7 +225,7 @@ test("a store sees her record inside its confirmed order, watermarked", async ({
   await expect(page.getByTestId("profile-side")).toContainText("Votre commande avec cet acheteur");
 });
 
-test("her own profile: her posts and comments with their status, the nickname, the tour", async ({
+test("her own profile: her posts and comments with their status, the nickname, the guide", async ({
   page,
   request,
 }) => {
@@ -233,14 +233,14 @@ test("her own profile: her posts and comments with their status, the nickname, t
   await signInAs(page, demo.personas.buyer);
   await page.goto("/profile/amira");
   await page.getByTestId("profile-tab-myPosts").click();
-  await expect(page.getByTestId("profile-tabs")).toContainText("Vous seule voyez cette liste");
+  await expect(page.getByTestId("profile-tabs")).toContainText("Cette liste n'est visible que par vous");
   await page.getByTestId("profile-tab-myComments").click();
-  await expect(page.getByTestId("profile-tabs")).toContainText("Vous seule voyez cette liste");
+  await expect(page.getByTestId("profile-tabs")).toContainText("Cette liste n'est visible que par vous");
   // the public's eyes do not see her own lists
   await page.getByTestId("eye-public").click();
   await expect(page.getByTestId("profile-tab-myPosts")).toHaveCount(0);
   await page.getByTestId("eye-me").click();
-  await expect(page.getByTestId("replay-tour")).toContainText("Relancer la visite");
+  await expect(page.getByTestId("profile-guide")).toContainText("Guide de démarrage");
   // the nickname field, with the 30-day rule
   await page.getByTestId("profile-edit").click();
   await expect(page.getByTestId("profile-nick")).toHaveValue("amira");

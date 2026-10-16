@@ -59,9 +59,9 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* a long type ("Mauvaise taille, couleur ou modèle") wraps instead of losing its end */
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 /* the quiet button of the drawing (hm-ghost) */

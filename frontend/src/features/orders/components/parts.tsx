@@ -7,6 +7,19 @@ import { cn } from "@/lib/utils";
 
 import { dayParts, progressOf, STEPS, type OrderLike } from "../rules";
 
+/** One moment of an order, the same way everywhere on its page: "jeu. 15/10" and "19:35" (the
+ * app's time zone, the page's language). */
+export function useStamp() {
+  const format = useFormatter();
+  return (iso: string) => {
+    const d = new Date(iso);
+    return {
+      day: format.dateTime(d, { weekday: "short", day: "2-digit", month: "2-digit" }),
+      time: format.dateTime(d, { hour: "2-digit", minute: "2-digit" }),
+    };
+  };
+}
+
 /** The icon of a step not reached yet (drawing orders-desktop: the parcel, the seal, the truck, home). */
 const STEP_ICONS: IconName[] = ["orders", "verify", "orders", "truck", "home"];
 const KEY = ["pending_confirmation", "confirmed", "shipped", "delivered", "received"];
@@ -99,16 +112,9 @@ function BigRoute({
   const pct = [0, 0, 20, 40, 60, 80][p.done] ?? 0;
   const moving = !p.ended && p.current >= 1 && p.current <= 3;
   const dueDay = dayParts(due);
-  const stamp = (iso: string) => {
-    const d = new Date(iso);
-    return `${format.dateTime(d, { weekday: "short", day: "2-digit", month: "2-digit" })} · ${format.dateTime(d, { hour: "2-digit", minute: "2-digit" })}`;
-  };
+  const stamp = useStamp();
   return (
-    <ol
-      className="relative m-0 flex list-none p-0"
-      aria-label={t("aria")}
-      data-testid="route-line"
-    >
+    <ol className="relative m-0 flex list-none p-0" aria-label={t("aria")} data-testid="route-line">
       <span
         aria-hidden
         className="absolute inset-x-[10%] top-[15px] h-0.5 bg-[repeating-linear-gradient(90deg,var(--line-hi)_0_5px,transparent_5px_10px)]"
@@ -147,12 +153,14 @@ function BigRoute({
           : current
             ? t("now")
             : i === 4 && dueDay
-              ? t("due", { day: format.dateTime(dueDay.date, { weekday: "short", day: "2-digit" }) })
+              ? t("due", {
+                  day: format.dateTime(dueDay.date, { weekday: "short", day: "2-digit" }),
+                })
               : "";
         return (
           <li
             key={s}
-            className="relative flex min-w-0 flex-1 flex-col items-center gap-[7px] text-center"
+            className="relative flex min-w-0 flex-1 flex-col items-center gap-[7px] px-1 text-center"
           >
             <span
               className={cn(
@@ -164,11 +172,7 @@ function BigRoute({
                     : "border border-line-hi bg-bg text-faint",
               )}
             >
-              <Icon
-                name={done ? "check" : STEP_ICONS[i]}
-                size={15}
-                strokeWidth={done ? 3 : 2.1}
-              />
+              <Icon name={done ? "check" : STEP_ICONS[i]} size={15} strokeWidth={done ? 3 : 2.1} />
             </span>
             <span
               className={cn(
@@ -179,8 +183,16 @@ function BigRoute({
             >
               {t(s)}
             </span>
+            {/* the day and the time on two lines: side by side, five steps' dates ran together */}
             <span className="min-h-[14px] font-mono text-[10.5px] leading-[1.3] text-faint">
-              {when}
+              {typeof when === "string" ? (
+                when
+              ) : (
+                <>
+                  <span className="block">{when.day}</span>
+                  <span className="block">{when.time}</span>
+                </>
+              )}
             </span>
           </li>
         );

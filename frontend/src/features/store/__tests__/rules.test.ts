@@ -9,6 +9,7 @@ import {
   layoutOf,
   monthBars,
   moveBlock,
+  offersNumberOnClick,
   outOfTen,
   replyBars,
   replyFill,
@@ -136,5 +137,26 @@ describe("the store page", () => {
       // not listed = not served: no fee, no delay
       { region: "south", govs: [{ code: "tataouine", served: false }], fee: null, days: null },
     ]);
+  });
+});
+
+describe("offersNumberOnClick", () => {
+  it("only a store with a business number offers 'Afficher le numéro', never to its owner", () => {
+    expect(offersNumberOnClick({ business_phone: null, has_business_phone: true }, false)).toBe(
+      true,
+    );
+    // Chic Store without a number: no dead button
+    expect(offersNumberOnClick({ business_phone: null, has_business_phone: false }, false)).toBe(
+      false,
+    );
+    // an older answer without the flag: no button either
+    expect(offersNumberOnClick({ business_phone: null }, false)).toBe(false);
+    // shown without a click already, or the owner's own page
+    expect(
+      offersNumberOnClick({ business_phone: "+216 71 000 000", has_business_phone: true }, false),
+    ).toBe(false);
+    expect(offersNumberOnClick({ business_phone: null, has_business_phone: true }, true)).toBe(
+      false,
+    );
   });
 });

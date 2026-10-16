@@ -155,16 +155,25 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
    * true: the failure is not one, e.g. an e-mail confirmed meanwhile).
    */
   const running = useRef<WindowAction | null>(null);
+  // the action under way, so another one waits for it instead of being lost
+  const current = useRef<Promise<void> | null>(null);
   const run = useCallback(
     async (
       action: WindowAction,
       task: () => Promise<void>,
       onError?: (e: ApiError) => boolean | void,
     ) => {
-      if (running.current) return;
+      // the same action twice (a double click) runs once; another action waits for the one under
+      // way (the six digits typed while "Renvoyer" still answers are confirmed after it, never lost)
+      if (running.current === action) return;
+      while (current.current) await current.current.catch(() => undefined);
       running.current = action;
       setBusy(action);
       setError(null);
+      let done!: () => void;
+      current.current = new Promise<void>((resolve) => {
+        done = resolve;
+      });
       try {
         await task();
       } catch (raw) {
@@ -180,6 +189,8 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
         });
       } finally {
         running.current = null;
+        current.current = null;
+        done();
         setBusy(null);
       }
     },

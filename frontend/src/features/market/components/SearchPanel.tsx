@@ -8,6 +8,7 @@ import { Icon, Kbd } from "@/components/ui";
 import { Link } from "@/i18n";
 import { formatDinars } from "@/lib/money";
 import { storeHref } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import { getSavedSearches, search, type ListQuery, type SavedSearch, type SearchOut } from "../api";
 import styles from "../market.module.css";
@@ -88,7 +89,7 @@ export function SearchPanel({
       id={id}
       role="listbox"
       aria-label={tm("searchAria")}
-      className={styles.drop}
+      className={cn(styles.drop, "tl-popover tl-origin-top")}
       data-testid="search-panel"
     >
       {chips.length ? (

@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { usePrefersReducedMotion } from "@/components/motion";
+import { usePrefersReducedMotion, usePresence } from "@/components/motion";
 import { Button, Icon, Kbd, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -186,7 +186,7 @@ export function DisputesFeed({
   };
 
   return (
-    <section aria-labelledby="feed-title" className="mt-7" data-tour="feed">
+    <section aria-labelledby="feed-title" className="mt-7" data-guide="feed">
       <div className="relative z-[6] flex items-center justify-between gap-3 border-b border-line2 pb-2.5">
         <div className="flex min-w-0 items-baseline gap-2.5">
           <h2
@@ -246,10 +246,11 @@ export function DisputesFeed({
           <p className="mt-6 text-[14px] text-muted">{t("empty")}</p>
         </>
       ) : (
-        <div data-testid="disputes-feed">
+        <div className="tl-loaded" data-testid="disputes-feed">
           {newCount > 0 ? <NewPill n={newCount} onClick={seeNew} /> : null}
           {groups.map((g, gi) => (
-            <div key={g.key}>
+            // "Pour vous" is not in date order: the same day can come back as a later group
+            <div key={`${g.key}:${gi}`}>
               <div className={styles.day}>
                 <span aria-hidden="true" className="size-2 rounded-full border border-line-hi" />
                 <h3 className={cn(styles.k, "m-0 text-[11px] text-text")}>
@@ -352,6 +353,7 @@ function ClaimPicker() {
   >(undefined);
   const store = me?.verified_store ?? false;
   const kinds = CLAIM_KINDS.filter((k) => !k.storeOnly || store);
+  const menu = usePresence(open);
 
   const toggle = () => {
     if (!open && draft === undefined && isSignedIn) {
@@ -364,7 +366,7 @@ function ClaimPicker() {
   };
 
   return (
-    <div className="relative" data-tour="claim">
+    <div className="relative">
       <button
         type="button"
         aria-expanded={open}
@@ -378,11 +380,12 @@ function ClaimPicker() {
         {store ? t("buttonStore") : t("button")}
         <Icon name="chevronDown" size={14} strokeWidth={2.4} className="text-muted" />
       </button>
-      {open ? (
+      {menu.mounted ? (
         <div
+          {...menu.props}
           role="menu"
           aria-label={t("menuAria")}
-          className={cn(styles.menu, "top-[42px] w-[316px]")}
+          className={cn(styles.menu, "top-[42px] w-[316px] tl-popover tl-origin-top-end")}
         >
           <div className={cn(styles.k, "px-2.5 pt-[7px] pb-[5px]")}>{t("about")}</div>
           {kinds.map((k) => (

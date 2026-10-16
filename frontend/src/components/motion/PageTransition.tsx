@@ -5,10 +5,14 @@ import type { ReactNode, ViewTransitionProps } from "react";
 
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import {
+  GLIDE_CLASS,
   morphClass,
   PAGE_TRANSITION_CLASS,
+  STILL_CLASS,
+  TAB_INK_NAME,
   type MorphKind,
   type SharedElementName,
+  type StillPartName,
 } from "./viewTransitions";
 
 /**
@@ -63,6 +67,30 @@ export function SharedElement({ name, kind, children }: SharedElementProps) {
   const reduced = usePrefersReducedMotion();
   return (
     <ViewTransition name={name} share={reduced ? "none" : morphClass(kind)} default="none">
+      {children}
+    </ViewTransition>
+  );
+}
+
+export interface FramePartProps {
+  /** One of `STILL_PARTS` (a part that stays still), or `TAB_INK_NAME` (the active tab's underline). */
+  name: StillPartName | typeof TAB_INK_NAME;
+  /** One element (its first DOM node carries the name during the transition). */
+  children: ReactNode;
+}
+
+/**
+ * A part of the frame drawn by each page (the title row and its controls, the tab rows of "Ma
+ * boutique" and of the moderation): when the old page and the new one both have it, it stays
+ * still while the content under it changes (`.tl-still` in globals.css), and the active tab's
+ * underline glides to the new tab (`.tl-glide`). With no partner on the other page it moves with
+ * its page. Named only during the transition (React), never a layer of its own otherwise.
+ */
+export function FramePart({ name, children }: FramePartProps) {
+  const reduced = usePrefersReducedMotion();
+  const share = reduced ? "none" : name === TAB_INK_NAME ? GLIDE_CLASS : STILL_CLASS;
+  return (
+    <ViewTransition name={name} share={share} default="none">
       {children}
     </ViewTransition>
   );

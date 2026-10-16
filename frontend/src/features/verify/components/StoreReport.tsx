@@ -1,11 +1,11 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Dialog, DialogContent, DialogTitle, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { api, TIERS, unwrap, useMe, type StoreLookup, type Tier } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
@@ -14,6 +14,7 @@ import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import { CLAIM_STATUSES, RECEIPT_CRITERIA } from "../data";
+import { timelineInOrder } from "../timeline";
 import styles from "../verify.module.css";
 import { ListingFrom } from "./ListingLink";
 import { ReceiptWindow } from "./ReceiptWindow";
@@ -71,7 +72,11 @@ export function StoreReport({
   const receiptOpen = receipt === "open" || (receipt === "auto" && receiptOnOpen && isSignedIn);
 
   const brief: string[] = [
-    reviewed > 0 ? t("brief.reports", { n: reviewed, under }) : t("brief.none"),
+    reviewed > 0
+      ? t("brief.reports", { n: reviewed, under })
+      : under > 0
+        ? t("brief.pending", { under, final: side.under_final_review })
+        : t("brief.none"),
     store?.owner_verified
       ? t("brief.owner", { since: store.verified_since ? month(store.verified_since) : "—" })
       : t("brief.notOwner"),
@@ -246,7 +251,7 @@ export function StoreReport({
       {extra.timeline && extra.timeline.length > 0 ? (
         <Block id="rp-chrono" k={t("timelineK")}>
           <ol className="m-0 flex list-none flex-col gap-2 p-0">
-            {extra.timeline.map((e, i) => (
+            {timelineInOrder(extra.timeline).map((e, i) => (
               <li key={i} className="flex items-baseline gap-3 text-[13.5px]">
                 <span className="w-28 shrink-0 font-mono text-[12px] text-muted">
                   {month(e.at)}

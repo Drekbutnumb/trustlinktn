@@ -8,6 +8,7 @@ import type { AccountInfo } from "./AccountButton";
 import { AppTabBar } from "./AppTabBar";
 import { Rail } from "./Rail";
 import type { FrameAudience } from "../data";
+import { useStoreKind } from "./useStoreKind";
 import { TicketProvider } from "../tickets/TicketWindow";
 
 export interface FrameState {
@@ -40,6 +41,7 @@ export function useFrame(): FrameState {
 export function AppFrame({ children }: { children: ReactNode }) {
   const { me, isSignedIn, loading } = useMe();
   const { counters, reload } = useCounters();
+  const storeKind = useStoreKind(me?.id ?? null, me?.verified_store === true);
 
   const state = useMemo<FrameState>(() => {
     // A verified store is a store even when its account predates the sign-up form's account type.
@@ -58,7 +60,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   : !isStore
                     ? "buyer"
                     : me.verified_store
-                      ? "storeVerified"
+                      ? storeKind === "native"
+                        ? "storeVerifiedHere"
+                        : storeKind === "social"
+                          ? "storeVerified"
+                          : "storeAccount"
                       : "storeUnverified",
             staff: me.role === "moderator" || me.role === "admin",
           }
@@ -74,7 +80,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       },
       restoring: loading,
     };
-  }, [me, isSignedIn, loading, counters, reload]);
+  }, [me, isSignedIn, loading, counters, reload, storeKind]);
 
   return (
     <FrameContext.Provider value={state}>

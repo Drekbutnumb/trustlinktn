@@ -1,13 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { setReducedMotion, usePrefersReducedMotion } from "@/components/motion";
 import { setTheme, useTheme } from "@/components/theme";
 import { Button, Icon } from "@/components/ui";
-import { usePathname, useRouter } from "@/i18n";
+import { usePathname, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +82,9 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
   return (
     <div className="divide-y divide-line2" data-testid="account-section">
       <SettingRow k={t("nickname.k")} sub={t("nickname.sub")}>
-        <span className="font-mono text-[13px]">@{str(a.nickname)}</span>
+        <span className="font-mono text-[13px]" dir="ltr">
+          @{str(a.nickname)}
+        </span>
         <button
           type="button"
           aria-expanded={open === "nickname"}
@@ -120,7 +122,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         />
       ) : null}
       <SettingRow k={t("fullName.k")} sub={t("fullName.sub")}>
-        <span className="font-mono text-[13px]">
+        <span className="font-mono text-[13px]" dir="auto">
           {showName ? str(a.full_name) : masked(str(a.full_name))}
         </span>
         <ToolButton pressed={showName} onClick={() => setShowName((x) => !x)}>
@@ -128,7 +130,7 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         </ToolButton>
       </SettingRow>
       <SettingRow k={t("email.k")} sub={t("email.sub")}>
-        <span className="font-mono text-[13px]">
+        <span className="font-mono text-[13px]" dir="ltr">
           {str(a.email) ? maskedEmail(str(a.email)) : "—"}
         </span>
         {a.email && !a.email_verified ? (
@@ -221,7 +223,9 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         />
       ) : null}
       <SettingRow k={t("phone.k")} sub={t("phone.sub")}>
-        <span className="font-mono text-[13px]">{phoneMasked(str(a.phone))}</span>
+        <span className="font-mono text-[13px]" dir="ltr">
+          {phoneMasked(str(a.phone))}
+        </span>
         <Chip tone="green">{t("phone.confirmed")}</Chip>
         <ToolButton
           pressed={open === "phone"}

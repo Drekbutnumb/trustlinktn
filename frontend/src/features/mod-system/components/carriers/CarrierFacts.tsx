@@ -1,7 +1,8 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
+import { useFormatter } from "@/i18n";
 import { asTier } from "@/lib/api";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";

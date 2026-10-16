@@ -1,12 +1,13 @@
 "use client";
 
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { CATEGORY_ICONS } from "@/components/brand";
+import { TabInk, usePresence } from "@/components/motion";
 import { Button, Icon, useDismiss, type IconName } from "@/components/ui";
 import { AppPage, useTicketWindow } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dashboardHref, ROUTES, scanReportHref } from "@/lib/routes";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { follow, storePage, unfollow, type StorePage, showBusinessPhone } from "../api";
 import { LAYOUT_FIRST_NAME, LAYOUT_TABS, type OwnerMode, type Tab } from "../data";
-import { label, layoutOf, shownTab } from "../rules";
+import { label, layoutOf, offersNumberOnClick, shownTab } from "../rules";
 import { DisplayPanel } from "./DisplayPanel";
 import { FactsRecord } from "./FactsRecord";
 import { BioEdit, CoverTools, LogoChange, OwnerModes, PreviewPill } from "./OwnerTools";
@@ -99,6 +100,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menu, closeMenu, menuRef);
+  const menuLayer = usePresence(menu);
   // "/" jumps to the search inside the store, as drawn (not while typing elsewhere)
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -173,7 +175,13 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
       }
       titleExtra={
         <span className="flex flex-wrap items-center gap-3">
-          <span className="font-mono text-[12.5px] text-muted max-[700px]:hidden">
+          {/* the owner's tools need the room: her address stays one click away ("copier le lien") */}
+          <span
+            className={cn(
+              "font-mono text-[12.5px] text-muted max-[700px]:hidden",
+              isOwner && "hidden",
+            )}
+          >
             trustlinktn.tn/<strong className="text-text">{str(p.slug)}</strong>
           </span>
           <button
@@ -218,7 +226,11 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
       <div
         className="flex flex-col gap-5"
         style={
-          { "--st": `var(--tint-${tint}-deep)`, "--st-hi": `var(--tint-${tint})` } as CSSProperties
+          {
+            "--st": `var(--tint-${tint}-deep)`,
+            "--st-hi": `var(--tint-${tint})`,
+            "--st-ink": `var(--tint-${tint}-ink)`,
+          } as CSSProperties
         }
         data-testid="store-page"
       >
@@ -320,7 +332,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 </span>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-[7px] font-mono text-[12px] text-faint">
-                <span>@{str(p.slug)}</span>
+                <span dir="ltr">@{str(p.slug)}</span>
                 {label(obj(shop.governorate).name, locale) ? (
                   <>
                     <span>·</span>
@@ -431,8 +443,11 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 >
                   <Icon name="more" size={16} strokeWidth={2.6} />
                 </button>
-                {menu ? (
-                  <div className="absolute end-0 top-[46px] z-40 w-[250px] rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg">
+                {menuLayer.mounted ? (
+                  <div
+                    {...menuLayer.props}
+                    className="absolute end-0 top-[46px] z-40 w-[250px] tl-popover tl-origin-top-end rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg"
+                  >
                     {accounts[0] ? (
                       <Link href={scanReportHref(str(accounts[0].url))} className={MENU_ROW}>
                         <Icon name="verify" size={15} strokeWidth={2.1} />
@@ -483,17 +498,21 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
               {editing ? (
                 <BioEdit value={str(p.tagline)} onSaved={onChanged} />
               ) : str(p.tagline) || str(p.description) ? (
-                <p className="m-0 max-w-[680px] text-[15px] leading-[1.55] [overflow-wrap:anywhere] text-muted">
+                <p
+                  className="m-0 max-w-[680px] text-[15px] leading-[1.55] [overflow-wrap:anywhere] text-muted"
+                  dir="auto"
+                >
                   {str(p.tagline) || str(p.description)}
                 </p>
               ) : null}
               {((p.hashtags as string[] | undefined) ?? []).length ? (
-                <p className="m-0 mt-2 flex flex-wrap gap-3 font-mono text-[13px] font-semibold text-(--st-hi)">
+                <p className="m-0 mt-2 flex flex-wrap gap-3 font-mono text-[13px] font-semibold text-(--st-ink)">
                   {(p.hashtags as string[]).map((h) => (
                     <Link
                       key={h}
                       href={`${ROUTES.market}?q=${encodeURIComponent(h.startsWith("#") ? h : `#${h}`)}`}
                       className="text-inherit no-underline hover:underline"
+                      dir="ltr"
                     >
                       {h.startsWith("#") ? h : `#${h}`}
                     </Link>
@@ -521,7 +540,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                     {plat(str(a.platform), "name")} ✓
                   </a>
                 ))}
-                {!str(p.business_phone) && !isOwner ? <NumberChip slug={str(p.slug)} /> : null}
+                {offersNumberOnClick(p, isOwner) ? <NumberChip slug={str(p.slug)} /> : null}
               </div>
             </div>
           </div>
@@ -560,7 +579,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
           <div
             role="tablist"
             aria-label={t("tabsAria")}
-            className="flex flex-wrap items-end gap-0.5"
+            className="relative flex flex-wrap items-end gap-0.5"
           >
             {LAYOUT_TABS[layout].map((k) => {
               const n =
@@ -574,8 +593,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                   onClick={() => setTab(k)}
                   className={cn(
                     "relative inline-flex h-[46px] items-center gap-[7px] border-0 bg-transparent px-[13px] font-display text-[15.5px] font-bold hover:text-text",
-                    "after:absolute after:inset-x-2.5 after:-bottom-px after:h-[3px] after:rounded-t-bar",
-                    tab === k ? "text-text after:bg-(--st)" : "text-muted after:bg-transparent",
+                    tab === k ? "text-text" : "text-muted",
                   )}
                   data-testid={`store-tab-${k}`}
                 >
@@ -590,6 +608,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 </button>
               );
             })}
+            <TabInk className="h-[3px] rounded-t-bar bg-(--st)" inset={10} drop={1} />
           </div>
           <span className="flex-1" />
           <label className="mb-[3px] flex h-10 min-w-60 items-center gap-[9px] rounded-tile border border-line bg-input px-3 text-muted focus-within:border-line-hi">

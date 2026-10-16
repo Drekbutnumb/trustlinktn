@@ -5,10 +5,11 @@
  * (renames, report counts). Drawing: a 74 px mono month column ("Mai 2026", "Juil. 2026"),
  * the text in Plex Sans; in "Renommée : old → new" only the handles and the arrow are mono.
  */
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Mono } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { ReportView } from "../../types";

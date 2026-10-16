@@ -51,10 +51,11 @@ test("a store fills a product, it saves itself, a photo is needed, then it is on
   await editor.getByTestId("editor-price").fill("75");
   await expect(editor.getByTestId("editor-completeness")).not.toHaveText(/^0 %/);
 
-  // Without a photo it can't go online.
+  // Without a photo it can't go online: the refusal names what is missing.
   await step("Publication").click();
   await editor.getByTestId("editor-publish").click();
-  await expect(editor.getByRole("alert")).toContainText("pas complète");
+  await expect(editor.getByTestId("editor-incomplete")).toContainText("il manque");
+  await expect(editor.getByTestId("editor-incomplete")).toContainText("photo");
 
   await step("Photos").click();
   await editor
@@ -62,8 +63,17 @@ test("a store fills a product, it saves itself, a photo is needed, then it is on
     .first()
     .setInputFiles({ name: "robe.png", mimeType: "image/png", buffer: PNG_1X1 });
   await expect(editor.getByRole("button", { name: "Retirer cette photo" })).toBeVisible();
+  // complete now: the refusal is gone
+  await expect(editor.getByTestId("editor-incomplete")).toBeHidden();
 
   await step("Publication").click();
   await editor.getByTestId("editor-publish").click();
   await expect(editor.getByTestId("editor-status")).toContainText("En ligne");
+  // said at once, with the way to the product on the Marché
+  const done = editor.getByTestId("editor-published");
+  await expect(done).toContainText("En ligne");
+  await expect(done.getByRole("link", { name: /Voir sur le Marché/ })).toHaveAttribute(
+    "href",
+    /\/products\/[0-9a-f-]{36}$/,
+  );
 });

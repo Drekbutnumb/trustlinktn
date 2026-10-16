@@ -2,12 +2,13 @@
 
 import * as React from "react";
 
+import { TabInk } from "@/components/motion/TabInk";
 import { cn, focusRing } from "@/lib/utils";
 
 /**
  * Tabs — underline style of the console (`Faits / Réponses / Historique`):
- * list with a 1px line2 bottom border, 34px tabs, 13px bold, active = 2px red
- * bottom border + text colour, inactive muted. WAI-ARIA tabs with roving
+ * list with a 1px line2 bottom border, 34px tabs, 13px bold, active = text colour and the
+ * 2px red underline, one bar that glides from tab to tab (`TabInk`), inactive muted. WAI-ARIA tabs with roving
  * tabindex; arrows (RTL-aware), Home and End move focus and activate.
  *
  * Panels carry `tabIndex={0}` on purpose: none of the console panels starts with
@@ -69,7 +70,7 @@ export function Tabs({
   );
 }
 
-export function TabList({ className, onKeyDown, ...props }: React.ComponentProps<"div">) {
+export function TabList({ className, onKeyDown, children, ...props }: React.ComponentProps<"div">) {
   const { setValue } = useTabsContext("TabList");
   const listRef = React.useRef<HTMLDivElement>(null);
 
@@ -102,10 +103,13 @@ export function TabList({ className, onKeyDown, ...props }: React.ComponentProps
       ref={listRef}
       role="tablist"
       data-slot="tab-list"
-      className={cn("flex gap-1 border-b border-line2 text-[13px] font-bold", className)}
+      className={cn("relative flex gap-1 border-b border-line2 text-[13px] font-bold", className)}
       onKeyDown={handleKeyDown}
       {...props}
-    />
+    >
+      {children}
+      <TabInk className="h-0.5 bg-red" />
+    </div>
   );
 }
 
@@ -137,7 +141,7 @@ export function Tab({ value, className, onClick, disabled, ...props }: TabProps)
         // 34px as drawn on desktop; 44px touch targets on phones (< md).
         "max-md:min-h-11",
         "transition-colors duration-200 hover:text-text motion-reduce:transition-none",
-        "data-[state=active]:border-red data-[state=active]:text-text",
+        "data-[state=active]:text-text",
         "disabled:cursor-not-allowed disabled:opacity-50",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red",
         className,

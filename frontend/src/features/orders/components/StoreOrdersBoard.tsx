@@ -3,16 +3,16 @@
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Icon } from "@/components/ui";
+import { Presence } from "@/components/motion";
+import { Button, Icon, Portal, WindowBackdrop } from "@/components/ui";
 import { PackRecorder } from "@/features/proofs";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, useReference } from "@/lib/api";
 import { uploadEvidence } from "@/lib/api/uploads";
 import { formatDinars } from "@/lib/money";
-import { dashboardHref, orderHref, ROUTES } from "@/lib/routes";
+import { dashboardHref, ROUTES, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -27,7 +27,7 @@ import {
   type BoardItem,
 } from "../api";
 import { BOARD_COLUMNS, BOARD_DOT, CHANNELS, CLAIM_STATES, type BoardColumn } from "../data";
-import { boardMove, type BoardMove } from "../rules";
+import { boardMove, reportRowExtras, type BoardMove } from "../rules";
 
 /** The buyer report a verified store gets for a full number (reviewed claims only, logged). */
 type BuyerReport = NonNullable<Awaited<ReturnType<typeof lookupBuyer>>["buyer_report"]>;
@@ -193,6 +193,7 @@ export function StoreOrdersBoard() {
       <div
         className="grid grid-cols-5 items-start gap-2.5 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-1"
         data-testid="board-columns"
+        data-guide="board"
       >
         {BOARD_COLUMNS.map((key) => {
           const col = board?.columns.find((c) => c.key === key);
@@ -278,15 +279,14 @@ export function StoreOrdersBoard() {
       </div>
 
       {/* over the whole window: a parent of the page has a transform, so fixed would stay inside it */}
-      {pack
-        ? createPortal(
-            <PackMode items={toPrepare} onClose={() => setPack(false)} onDone={reload} />,
-            document.body,
-          )
-        : null}
-      {drawer
-        ? createPortal(<NewOrder onClose={closeDrawer} onCreated={reload} />, document.body)
-        : null}
+      <Portal>
+        <Presence when={pack}>
+          {() => <PackMode items={toPrepare} onClose={() => setPack(false)} onDone={reload} />}
+        </Presence>
+        <Presence when={drawer}>
+          {() => <NewOrder onClose={closeDrawer} onCreated={reload} />}
+        </Presence>
+      </Portal>
     </div>
   );
 }
@@ -418,7 +418,7 @@ function Card({
             role="img"
             aria-label={t("card.note")}
             title={t("card.note")}
-            className="text-muted"
+            className="relative z-10 text-muted"
             data-testid="board-note-mark"
           >
             <Icon name="pencil" size={12} />
@@ -429,10 +429,16 @@ function Card({
           aria-label={t("card.pick", { ref: o.reference })}
           checked={picked}
           onChange={(e) => onPick(e.target.checked)}
-          className="size-4"
+          className="relative z-10 size-4"
         />
       </div>
-      <Link href={`${orderHref(o.id)}?as=store`} className="mt-1.5 block text-text no-underline">
+      {/* the whole card opens the order (its ::after covers the card; the controls sit above);
+          not draggable itself, so a drag still moves the card */}
+      <Link
+        href={storeOrderHref(o.id)}
+        draggable={false}
+        className="mt-1.5 block text-text no-underline after:absolute after:inset-0 after:rounded-md after:content-['']"
+      >
         <strong className="block text-[13px] leading-snug">
           {o.lines_summary?.first_name ?? o.reference}
           {(o.lines_summary?.count ?? 1) > 1 ? ` + ${(o.lines_summary?.count ?? 1) - 1}` : ""}
@@ -443,7 +449,7 @@ function Card({
         </span>
       </Link>
       <div className="mt-2 flex items-center gap-2 border-t border-line2 pt-2">
-        <span className="rounded-xs border border-line px-1.5 py-0.5 text-[10.5px] font-bold">
+        <span className="shrink-0 rounded-xs border border-line px-1.5 py-0.5 text-[10.5px] font-bold whitespace-nowrap">
           {book
             ? o.channel
               ? nameOf(o.channel.name, lang)
@@ -473,7 +479,7 @@ function Card({
           disabled={busy}
           onClick={() => onAct(() => storeAction(o.id, move.action))}
           title={moveHint}
-          className={cn(btn(false), "mt-2 w-full")}
+          className={cn(btn(false), "relative z-10 mt-2 w-full")}
           data-testid={
             move.action === "delivered"
               ? "board-hand-over"
@@ -494,7 +500,7 @@ function Card({
               () => undefined,
             )
           }
-          className={cn(btn(false), "mt-2 w-full")}
+          className={cn(btn(false), "relative z-10 mt-2 w-full")}
           data-testid="board-whatsapp"
         >
           {t("card.whatsappAgain")}
@@ -517,7 +523,7 @@ function Done({ items }: { items: BoardItem[] }) {
         const said = w?.buyer != null || w?.store != null;
         return (
           <li key={o.id} className="border-b border-line2 pb-2 text-[12px] last:border-b-0">
-            <Link href={`${orderHref(o.id)}?as=store`} className="text-text no-underline">
+            <Link href={storeOrderHref(o.id)} className="text-text no-underline">
               <strong className="block truncate">
                 {o.lines_summary?.first_name ?? o.reference}
               </strong>
@@ -584,7 +590,7 @@ function PackMode({
       role="dialog"
       aria-modal="true"
       aria-label={t("pack.aria")}
-      className="fixed inset-0 z-70 overflow-y-auto bg-bg"
+      className="fixed inset-0 z-70 overflow-y-auto bg-bg tl-win"
       data-testid="pack-mode"
     >
       <div className="mx-auto max-w-[880px] px-6 pt-7 pb-16">
@@ -789,7 +795,8 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   const [product, setProduct] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
+  // the order just added: its reference and the WhatsApp message exactly as the server wrote it
+  const [sent, setSent] = useState<{ reference: string; text: string; link: string } | null>(null);
   useEffect(() => {
     const c = new AbortController();
     myProducts(c.signal).then(
@@ -803,20 +810,26 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   }, []);
   const chosen = products.find((p) => p.id === product) ?? null;
   const phoneOk = phone.replace(/\D/g, "").length >= 8;
+  // What the message will hold (the server writes it when the order is added, with its reference
+  // and its link): said as a summary, never as a text that is not the one sent.
   const preview = t("new.preview", {
     product: chosen?.name ?? "…",
     price: chosen?.price ? formatDinars(chosen.price, lang) : "…",
   });
+  const again = () => {
+    setSent(null);
+    setPhone("");
+    setChecked(null);
+    setError(null);
+  };
   return (
-    <div
-      className="fixed inset-0 z-70 flex justify-end bg-bg/70 backdrop-blur-[6px]"
-      data-testid="new-order"
-    >
+    <div className="fixed inset-0 z-70 flex justify-end" data-testid="new-order">
+      <WindowBackdrop className="bg-bg/70 backdrop-blur-[6px]" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={t("new.title")}
-        className="flex h-full w-[min(460px,100vw)] flex-col border-s border-line-hi bg-paper"
+        className="relative flex h-full w-[min(460px,100vw)] flex-col border-s border-line-hi bg-paper tl-drawer-end"
       >
         <div className="flex items-start gap-3 border-b border-line2 px-5 py-4">
           <div className="flex-1">
@@ -834,163 +847,209 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
             <Icon name="close" size={14} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">
-          <p className="m-0 text-[13.5px] leading-normal text-muted">{t("new.lead")}</p>
-          <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
-            {t("new.whereK")}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {CHANNELS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={channel === c}
-                onClick={() => setChannel(c)}
-                className={chip(channel === c, true)}
-              >
-                {t(`new.channel.${c}`)}
-              </button>
-            ))}
-          </div>
-          <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
-            {t("new.phoneK")}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <input
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                setChecked(null);
-              }}
-              inputMode="tel"
-              placeholder="+216 •• ••• •••"
-              aria-label={t("new.phoneAria")}
-              className="h-10 min-w-0 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
-              data-testid="new-order-phone"
-            />
-            <button
-              type="button"
-              disabled={!phoneOk || checked === "busy"}
-              onClick={async () => {
-                setChecked("busy");
-                try {
-                  const out = await lookupBuyer(phone);
-                  setChecked({ report: out.buyer_report ?? null });
-                } catch {
-                  setChecked("failed");
-                }
-              }}
-              className={btn(false)}
-            >
-              {t("new.check")}
-            </button>
-          </div>
-          {checked && checked !== "busy" ? (
-            <div
-              className="mt-2 rounded-md border border-line bg-input px-3 py-2.5 text-[13px] leading-normal"
-              data-testid="new-order-check"
-            >
-              {checked === "failed" ? (
-                <p className="m-0 font-bold">{t("new.checkFailed")}</p>
-              ) : checked.report?.reported ? (
-                <ReportRows report={checked.report} />
-              ) : (
-                <p className="m-0 flex items-center gap-1.5 font-bold">
-                  <Icon name="check" size={13} className="text-green" />
-                  {t("new.checkClean")}
-                </p>
-              )}
-              {checked !== "failed" && checked.report ? (
-                <p className="m-0 mt-1 text-muted">
-                  {t("new.report.orders", {
-                    n: checked.report.orders_delivered_confirmed,
-                    stores: checked.report.stores_delivered,
-                  })}
-                </p>
-              ) : null}
-              <p className="m-0 text-muted">{t("new.checkNote")}</p>
-              {checked !== "failed" && checked.report ? (
-                <p className="m-0 mt-1 font-mono text-[11px] text-faint">
-                  {t("new.report.watermark", { code: checked.report.watermark })}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
-            {t("new.productK")}
-          </p>
-          <div className="mt-2 flex flex-col gap-1.5">
-            {products.slice(0, 8).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={product === p.id}
-                onClick={() => setProduct(p.id)}
-                className={cn(
-                  "flex h-11 items-center gap-2.5 rounded-md border px-3 text-start text-[13px] font-bold",
-                  product === p.id
-                    ? "border-text bg-panel2 text-text"
-                    : "border-line bg-transparent text-text",
-                )}
-              >
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                <span className="font-mono">
-                  {p.price ? `${formatDinars(p.price, lang)} DT` : ""}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 rounded-md border border-line bg-input px-3 py-2.5">
-            <p className="m-0 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
-              {t("new.previewK")}
+        {sent ? (
+          // Added: said at once, at the top, with the WhatsApp link and the message really sent
+          <div className="flex-1 overflow-y-auto px-5 py-4" data-testid="new-order-sent">
+            <p className="m-0 flex items-center gap-2 font-display text-[19px] font-bold">
+              <Icon name="check" size={18} strokeWidth={2.6} className="text-green" />
+              {t("new.sent")}
             </p>
-            <p className="m-0 mt-1.5 text-[13px] leading-normal">{preview}</p>
-          </div>
-          {error ? (
-            <p role="alert" className="m-0 mt-3 text-[13px] text-red-text">
-              {error}
+            <p className="m-0 mt-1.5 text-[13.5px] leading-normal text-muted">
+              {t("new.sentText", { reference: sent.reference })}
             </p>
-          ) : null}
-          {sent ? (
-            <p className="m-0 mt-3 text-[13px] text-green" data-testid="new-order-sent">
-              {t("new.sent")}{" "}
-              <a href={sent} target="_blank" rel="noreferrer" className="font-bold text-text">
+            <Button asChild variant="whatsapp" className="mt-3.5 w-full">
+              <a href={sent.link} target="_blank" rel="noreferrer" data-testid="new-order-whatsapp">
                 {t("new.openWhatsapp")}
               </a>
+            </Button>
+            <div className="mt-4 rounded-md border border-line bg-input px-3 py-2.5">
+              <p className="m-0 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+                {t("new.sentK")}
+              </p>
+              <p
+                className="m-0 mt-1.5 text-[13px] leading-normal [overflow-wrap:anywhere] whitespace-pre-line"
+                data-testid="new-order-message"
+              >
+                {sent.text}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <p className="m-0 text-[13.5px] leading-normal text-muted">{t("new.lead")}</p>
+            <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+              {t("new.whereK")}
             </p>
-          ) : null}
-        </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CHANNELS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={channel === c}
+                  onClick={() => setChannel(c)}
+                  className={chip(channel === c, true)}
+                >
+                  {t(`new.channel.${c}`)}
+                </button>
+              ))}
+            </div>
+            <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+              {t("new.phoneK")}
+            </p>
+            <div className="mt-2 flex gap-2">
+              <input
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setChecked(null);
+                }}
+                inputMode="tel"
+                placeholder="+216 •• ••• •••"
+                aria-label={t("new.phoneAria")}
+                className="h-10 min-w-0 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[14px] text-text"
+                data-testid="new-order-phone"
+              />
+              <button
+                type="button"
+                disabled={!phoneOk || checked === "busy"}
+                onClick={async () => {
+                  setChecked("busy");
+                  try {
+                    const out = await lookupBuyer(phone);
+                    setChecked({ report: out.buyer_report ?? null });
+                  } catch {
+                    setChecked("failed");
+                  }
+                }}
+                className={btn(false)}
+              >
+                {t("new.check")}
+              </button>
+            </div>
+            {checked && checked !== "busy" ? (
+              <div
+                className="mt-2 rounded-md border border-line bg-input px-3 py-2.5 text-[13px] leading-normal"
+                data-testid="new-order-check"
+              >
+                {checked === "failed" ? (
+                  <p className="m-0 font-bold">{t("new.checkFailed")}</p>
+                ) : checked.report?.reported ? (
+                  <ReportRows report={checked.report} />
+                ) : (
+                  <p className="m-0 flex items-center gap-1.5 font-bold">
+                    <Icon name="check" size={13} className="text-green" />
+                    {t("new.checkClean")}
+                  </p>
+                )}
+                {checked !== "failed" && checked.report ? (
+                  <p className="m-0 mt-1 text-muted">
+                    {t("new.report.orders", {
+                      n: checked.report.orders_delivered_confirmed,
+                      stores: checked.report.stores_delivered,
+                    })}
+                  </p>
+                ) : null}
+                <p className="m-0 text-muted">{t("new.checkNote")}</p>
+                {checked !== "failed" && checked.report ? (
+                  <p className="m-0 mt-1 font-mono text-[11px] text-faint">
+                    {t("new.report.watermark", { code: checked.report.watermark })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <p className="m-0 mt-4 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+              {t("new.productK")}
+            </p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {products.slice(0, 8).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={product === p.id}
+                  onClick={() => setProduct(p.id)}
+                  className={cn(
+                    "flex h-11 items-center gap-2.5 rounded-md border px-3 text-start text-[13px] font-bold",
+                    product === p.id
+                      ? "border-text bg-panel2 text-text"
+                      : "border-line bg-transparent text-text",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  <span className="font-mono">
+                    {p.price ? `${formatDinars(p.price, lang)} DT` : ""}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 rounded-md border border-line bg-input px-3 py-2.5">
+              <p className="m-0 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+                {t("new.previewK")}
+              </p>
+              <p className="m-0 mt-1.5 text-[13px] leading-normal">{preview}</p>
+            </div>
+            {error ? (
+              <p role="alert" className="m-0 mt-3 text-[13px] text-red-text">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        )}
         <div className="flex items-center gap-2 border-t border-line2 px-5 py-3">
-          <button
-            type="button"
-            disabled={!phoneOk || !chosen || busy}
-            onClick={async () => {
-              if (!chosen) return;
-              setBusy(true);
-              setError(null);
-              try {
-                const out = await createBookOrder({
-                  buyer_phone: phone,
-                  channel_code: channel,
-                  items: [{ name: chosen.name, qty: 1, unit_price: chosen.price ?? "0" }],
-                });
-                setSent(out.whatsapp_link);
-                window.open(out.whatsapp_link, "_blank", "noopener");
-                onCreated();
-              } catch (e) {
-                const code = e instanceof ApiError ? e.code : "";
-                setError(errors.has(code as never) ? errors(code as never) : t("new.failed"));
-              } finally {
-                setBusy(false);
-              }
-            }}
-            className="h-10 rounded-md border-0 bg-red px-4 text-[13.5px] font-bold text-on-red disabled:opacity-50"
-            data-testid="new-order-send"
-          >
-            {t("new.send")}
-          </button>
-          <span className="flex-1" />
-          {!phoneOk ? <span className="text-[12px] text-faint">{t("new.needPhone")}</span> : null}
+          {sent ? (
+            <>
+              <button
+                type="button"
+                onClick={again}
+                className={btn(false)}
+                data-testid="new-order-again"
+              >
+                {t("new.again")}
+              </button>
+              <span className="flex-1" />
+              <button type="button" onClick={onClose} className={btn(false)}>
+                {t("new.close")}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={!phoneOk || !chosen || busy}
+                onClick={async () => {
+                  if (!chosen) return;
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const out = await createBookOrder({
+                      buyer_phone: phone,
+                      channel_code: channel,
+                      items: [{ name: chosen.name, qty: 1, unit_price: chosen.price ?? "0" }],
+                    });
+                    setSent({
+                      reference: out.order.reference,
+                      text: out.whatsapp_message,
+                      link: out.whatsapp_link,
+                    });
+                    window.open(out.whatsapp_link, "_blank", "noopener");
+                    onCreated();
+                  } catch (e) {
+                    const code = e instanceof ApiError ? e.code : "";
+                    setError(errors.has(code as never) ? errors(code as never) : t("new.failed"));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="h-10 rounded-md border-0 bg-red px-4 text-[13.5px] font-bold text-on-red disabled:opacity-50"
+                data-testid="new-order-send"
+              >
+                {t("new.send")}
+              </button>
+              <span className="flex-1" />
+              {!phoneOk ? (
+                <span className="text-[12px] text-faint">{t("new.needPhone")}</span>
+              ) : null}
+            </>
+          )}
         </div>
       </aside>
     </div>
@@ -1022,27 +1081,32 @@ function ReportRows({ report }: { report: BuyerReport }) {
         aria-label={t("aria")}
         data-testid="new-order-report"
       >
-        {report.items.map((it, i) => (
-          <li
-            key={`${it.month}-${i}`}
-            className="flex flex-wrap items-baseline gap-x-2 border-b border-line2 py-1.5 text-[12.5px] last:border-b-0"
-          >
-            <span className="font-mono text-[11.5px] text-muted">
-              {format.dateTime(new Date(`${it.month}-01T12:00:00`), {
-                month: "short",
-                year: "numeric",
-              })}
-            </span>
-            <strong>{typeName(it.type)}</strong>
-            <span className="text-muted">
-              {stateName(it.status)}
-              {it.outcome ? ` · ${t("outcome", { name: outcomeName(it.outcome) })}` : ""}
-            </span>
-            <span className="ms-auto text-muted">
-              {it.buyer_replied ? t("replied") : t("notReplied")}
-            </span>
-          </li>
-        ))}
+        {report.items.map((it, i) => {
+          const extra = reportRowExtras(it);
+          return (
+            <li
+              key={`${it.month}-${i}`}
+              className="flex flex-wrap items-baseline gap-x-2 border-b border-line2 py-1.5 text-[12.5px] last:border-b-0"
+            >
+              <span className="font-mono text-[11.5px] text-muted">
+                {format.dateTime(new Date(`${it.month}-01T12:00:00`), {
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+              <strong>{typeName(it.type)}</strong>
+              <span className="text-muted">
+                {stateName(it.status)}
+                {extra.outcome ? ` · ${t("outcome", { name: outcomeName(extra.outcome) })}` : ""}
+              </span>
+              {extra.replied !== null ? (
+                <span className="ms-auto text-muted">
+                  {extra.replied ? t("replied") : t("notReplied")}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

@@ -70,7 +70,8 @@
         "alt": "Preuve P{n} : {label}",
         "unavailable": "Aperçu indisponible",
         "maskedBadge": "noms et numéros masqués",
-        "by": "{side, select, buyer {acheteur} other {boutique}} · {date}"
+        "by": "{side, select, buyer {acheteur} other {boutique}} · {date}",
+        "openFile": "Ouvrir le fichier"
       }
     }
   },
@@ -145,7 +146,8 @@
         "alt": "الدليل P{n}: {label}",
         "unavailable": "المعاينة غير متاحة",
         "maskedBadge": "الأسماء والأرقام مُخفاة",
-        "by": "{side, select, buyer {المشتري} other {المتجر}} · {date}"
+        "by": "{side, select, buyer {المشتري} other {المتجر}} · {date}",
+        "openFile": "فتح الملف"
       }
     }
   },
@@ -220,7 +222,8 @@
         "alt": "Proof P{n}: {label}",
         "unavailable": "Preview unavailable",
         "maskedBadge": "names and numbers masked",
-        "by": "{side, select, buyer {buyer} other {store}} · {date}"
+        "by": "{side, select, buyer {buyer} other {store}} · {date}",
+        "openFile": "Open the file"
       }
     }
   }

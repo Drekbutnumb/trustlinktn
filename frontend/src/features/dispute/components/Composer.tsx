@@ -34,6 +34,8 @@ export interface PublicPreview {
 export interface ComposerProps {
   kind: ComposerKind;
   side: Side;
+  /** The writer answers the claim (the reported party), else the reporter replies. */
+  responding: boolean;
   /** The store's initials (a store writes under its mark). */
   initials: string;
   /** The answer comes after the deadline (it reopens the dispute). */
@@ -45,6 +47,15 @@ export interface ComposerProps {
   onDraft: (() => Promise<string>) | null;
   /** "Proposer un accord" (a reply turn only). */
   onPropose: ((outcome: string) => Promise<void>) | null;
+}
+
+/**
+ * The reply box's hint: a store answering a buyer's claim (`seller`), a buyer replying to its answer
+ * (`buyer`), and the other way round when a store filed about a buyer (`buyerAnswer`, `sellerReply`).
+ */
+function replyHint(side: Side, responding: boolean) {
+  if (responding) return side === "seller" ? "seller" : "buyerAnswer";
+  return side === "buyer" ? "buyer" : "sellerReply";
 }
 
 /** The settlement choices the drawing offers, with their outcome codes (lookup `claim_outcomes`). */
@@ -131,9 +142,9 @@ export function Composer(props: ComposerProps) {
       ? t("k.add")
       : props.kind === "proof"
         ? t("k.proof")
-        : props.late && props.side === "seller"
+        : props.late
           ? t("k.late")
-          : props.side === "seller"
+          : props.responding
             ? t("k.answer")
             : t("k.reply");
 
@@ -209,7 +220,7 @@ export function Composer(props: ComposerProps) {
       ? t("cta.add")
       : props.kind === "proof"
         ? t("cta.proof")
-        : props.side === "seller"
+        : props.responding
           ? t("cta.answer")
           : t("cta.reply");
 
@@ -231,7 +242,9 @@ export function Composer(props: ComposerProps) {
         </span>
       </div>
       <section
-        aria-label={t(`aria.${props.kind === "reply" ? props.side : props.kind}`)}
+        aria-label={t(
+          `aria.${props.kind === "reply" ? (props.responding ? "seller" : "buyer") : props.kind}`,
+        )}
         className={cn(
           "mb-1 min-w-0 flex-1 rounded-strip border bg-input transition-colors duration-normal motion-reduce:transition-none",
           dragging ? "border-dashed border-text" : "border-line",
@@ -266,7 +279,9 @@ export function Composer(props: ComposerProps) {
             value={text}
             onChange={(event) => change(event.target.value)}
             onKeyDown={onKey}
-            placeholder={t(`placeholder.${props.kind === "reply" ? props.side : props.kind}`)}
+            placeholder={t(
+              `placeholder.${props.kind === "reply" ? replyHint(props.side, props.responding) : props.kind}`,
+            )}
             aria-label={t("textAria")}
             className="mt-1 block field-sizing-content min-h-[78px] w-full resize-none border-0 bg-transparent p-0 text-[15px] leading-[1.6] text-text outline-none"
           />

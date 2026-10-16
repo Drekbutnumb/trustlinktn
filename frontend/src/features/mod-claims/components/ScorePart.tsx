@@ -1,9 +1,9 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Button, Icon, Mono, Skeleton } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { isTier } from "@/lib/api";
 import { moderationHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";

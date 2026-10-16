@@ -83,8 +83,16 @@ describe("tab pills", () => {
   });
 });
 
-function Probe({ given }: { given?: Parameters<typeof useModCounts>[0] }) {
-  const counts = useModCounts(given);
+function Probe({
+  given,
+  viewer,
+  role,
+}: {
+  given?: Parameters<typeof useModCounts>[0];
+  viewer?: string | null;
+  role?: string | null;
+}) {
+  const counts = useModCounts(given, viewer, role);
   return <output data-testid="counts">{JSON.stringify(counts)}</output>;
 }
 
@@ -116,6 +124,14 @@ describe("the store of tab numbers", () => {
     expect(asked("/api/v1/admin/stats")).toBe(1);
     await loadCounts(Date.now() + 60_000);
     expect(asked("/api/v1/admin/stats")).toBe(1);
+  });
+
+  it("waits for the session, and a moderator never asks for the administrators' numbers", async () => {
+    const { rerender } = render(<Probe viewer={null} />);
+    expect(get).not.toHaveBeenCalled();
+    rerender(<Probe viewer="m1" role="moderator" />);
+    await waitFor(() => expect(asked("/api/v1/moderation/claims")).toBe(1));
+    expect(asked("/api/v1/admin/stats")).toBe(0);
   });
 
   it("a page's newer reading replaces the number", () => {

@@ -1,11 +1,12 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Chip, EmptyState, Icon, Spinner, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import {

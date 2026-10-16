@@ -1,12 +1,12 @@
 "use client";
 
 import { ThumbsUp } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
 import { Icon } from "@/components/ui";
-import { Link } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import type { components } from "@/lib/api";
 import { postHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,11 @@ export function PostRow({ r, extra }: { r: Row; extra?: React.ReactNode }) {
           {(name || "?").slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          {name ? <div className="text-[14px] font-bold">@{name}</div> : null}
+          {name ? (
+            <div className="text-[14px] font-bold">
+              <bdi dir="ltr">@{name}</bdi>
+            </div>
+          ) : null}
           <div className="text-[12px] text-muted">
             {at ? format.relativeTime(new Date(at), now) : ""}
             {str(community.name) ? (
@@ -58,8 +62,16 @@ export function PostRow({ r, extra }: { r: Row; extra?: React.ReactNode }) {
       </div>
       {extra}
       <Link href={href} className="mt-3 block text-text no-underline hover:underline">
-        {str(r.title) ? <strong className="block text-[15px]">{str(r.title)}</strong> : null}
-        {body ? <p className="m-0 mt-1 line-clamp-3 text-[15px] leading-[1.6]">{body}</p> : null}
+        {str(r.title) ? (
+          <strong className="block text-[15px]" dir="auto">
+            {str(r.title)}
+          </strong>
+        ) : null}
+        {body ? (
+          <p className="m-0 mt-1 line-clamp-3 text-[15px] leading-[1.6]" dir="auto">
+            {body}
+          </p>
+        ) : null}
       </Link>
       {shared ? <SharedProduct shared={shared} /> : null}
       <div className="mt-3 flex items-center gap-1.5">

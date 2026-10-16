@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { useLookupWords } from "@/lib/lookups";
 import { formatDinars } from "@/lib/money";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -178,10 +179,12 @@ function Shop() {
 /** "Vos pages et votre numéro": each page proved by its code (or still to prove), the number. */
 function Pages() {
   const t = useTranslations("dashboard.settings.shop");
+  const words = useLookupWords();
   const [pages, setPages] = useState<
     {
       id: string;
       status: string;
+      method?: string | null;
       store: { platform: string; handle: string | null; url: string };
     }[]
   >([]);
@@ -212,26 +215,40 @@ function Pages() {
         {t("pagesK")}
       </p>
       <ul className="m-0 list-none divide-y divide-line2 p-0">
-        {rows.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 py-2.5">
-            <span className="min-w-0 flex-1">
-              <strong className="block text-[13.5px] capitalize">{p.store.platform}</strong>
-              <span className="font-mono text-[11.5px] text-muted">
-                {p.store.handle ?? p.store.url}
-              </span>
-            </span>
-            <span
-              className={cn(
-                "rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
-                p.status === "verified"
-                  ? "border-green text-green"
-                  : "border-warn-text text-warn-text",
-              )}
+        {rows.map((p) => {
+          // a store born here has its page on TrustLinkTN, verified by its e-mail, not by a code
+          const bornHere = p.store.platform === "trustlinktn";
+          return (
+            <li
+              key={p.id}
+              className="flex items-center gap-3 py-2.5"
+              data-platform={p.store.platform}
             >
-              {p.status === "verified" ? t("proved") : t("toProve")}
-            </span>
-          </li>
-        ))}
+              <span className="min-w-0 flex-1">
+                <strong className="block text-[13.5px]">
+                  {bornHere ? t("bornHere") : words.named("platforms", p.store.platform)}
+                </strong>
+                <span className="font-mono text-[11.5px] text-muted">
+                  {p.store.handle ?? p.store.url}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  "rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                  p.status === "verified"
+                    ? "border-green text-green"
+                    : "border-warn-text text-warn-text",
+                )}
+              >
+                {p.status === "verified"
+                  ? bornHere || p.method === "email"
+                    ? t("byEmail")
+                    : t("proved")
+                  : t("toProve")}
+              </span>
+            </li>
+          );
+        })}
         <li className="flex items-center gap-3 py-2.5">
           <span className="min-w-0 flex-1">
             <strong className="block text-[13.5px]">{t("numberK")}</strong>

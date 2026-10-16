@@ -192,43 +192,46 @@ function Orders() {
           <div
             className="rounded-lg border border-dashed border-line p-6 text-center"
             data-testid="orders-empty"
+            data-guide="orders"
           >
             <p className="m-0 font-bold">{t("empty.title")}</p>
             <p className="m-0 mt-1 text-[13.5px] text-muted">{t("empty.text")}</p>
           </div>
         ) : (
-          sections.map(([g, list]) => {
-            if (list.length === 0) return null;
-            return (
-              <section key={g} aria-labelledby={`g-${g}`}>
-                <div className="mb-2 flex items-center gap-3">
-                  <h2
-                    id={`g-${g}`}
-                    className={cn(
-                      "m-0 font-mono text-[11px] tracking-[0.12em] uppercase",
-                      g === "toYou" ? "text-red" : "text-muted",
-                    )}
-                  >
-                    {t(`groups.${g}`, { n: list.length })}
-                  </h2>
-                  <span aria-hidden className="h-px flex-1 bg-line" />
-                  <span className="text-[11.5px] text-muted">{t(`hint.${g}`)}</span>
-                </div>
-                <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                  {list.map((o) => (
-                    <li key={o.id}>
-                      <OrderLabel
-                        o={o}
-                        group={g}
-                        like={like(o)}
-                        onChanged={() => setRound((n) => n + 1)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })
+          <div className="flex flex-col gap-4" data-guide="orders">
+            {sections.map(([g, list]) => {
+              if (list.length === 0) return null;
+              return (
+                <section key={g} aria-labelledby={`g-${g}`}>
+                  <div className="mb-2 flex items-center gap-3">
+                    <h2
+                      id={`g-${g}`}
+                      className={cn(
+                        "m-0 font-mono text-[11px] tracking-[0.12em] uppercase",
+                        g === "toYou" ? "text-red" : "text-muted",
+                      )}
+                    >
+                      {t(`groups.${g}`, { n: list.length })}
+                    </h2>
+                    <span aria-hidden className="h-px flex-1 bg-line" />
+                    <span className="text-[11.5px] text-muted">{t(`hint.${g}`)}</span>
+                  </div>
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {list.map((o) => (
+                      <li key={o.id}>
+                        <OrderLabel
+                          o={o}
+                          group={g}
+                          like={like(o)}
+                          onChanged={() => setRound((n) => n + 1)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         )}
         {list && list.rows.length ? (
           <LoadMore

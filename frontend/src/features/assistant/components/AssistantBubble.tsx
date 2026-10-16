@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef } from "react";
 
+import { Presence } from "@/components/motion";
 import { usePathname } from "@/i18n/navigation";
 import { assistantLanguage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -95,17 +95,17 @@ export function AssistantBubble({ className }: AssistantBubbleProps) {
           className={className}
         />
       ) : null}
-      <AnimatePresence>
-        {open ? (
+      <Presence when={open}>
+        {() => (
           <AssistantPanel
-            key="assistant-panel"
             id={panelId}
+            present={open}
             chat={chat}
             onClose={closePanel}
             onOpenedFrom={rememberOpener}
           />
-        ) : null}
-      </AnimatePresence>
+        )}
+      </Presence>
     </>
   );
 }

@@ -6,6 +6,9 @@ import { defineConfig, devices } from "@playwright/test";
 // docs/frontend-architecture.md "Testing"); then no dev server is started here.
 const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 
+/** The specs that move a persona's guide "Premiers pas" (run last, see `projects`). */
+const GUIDE_SPECS = /guide(-[a-z]+)?\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -26,14 +29,30 @@ export default defineConfig({
     // browser defaults) is the same on every machine.
     colorScheme: "dark",
   },
+  // The guide "Premiers pas" specs move the guide of personas other specs sign in as (a guide left
+  // under way opens over their pages): they run in their own projects, once every other spec is done.
   projects: [
     {
       name: "chromium",
+      testIgnore: GUIDE_SPECS,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
       // Real phone emulation (412x839, touch, mobile UA): the stacked scanner of landing-mobile.
       name: "phone",
+      testIgnore: GUIDE_SPECS,
+      use: { ...devices["Pixel 7"] },
+    },
+    {
+      name: "guide-chromium",
+      testMatch: GUIDE_SPECS,
+      dependencies: ["chromium", "phone"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "guide-phone",
+      testMatch: GUIDE_SPECS,
+      dependencies: ["chromium", "phone"],
       use: { ...devices["Pixel 7"] },
     },
   ],

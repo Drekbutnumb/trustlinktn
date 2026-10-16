@@ -126,7 +126,7 @@ export function CaseView({ id }: { id: string }) {
   return (
     <ThumbsProvider>
       <article
-        className="flex min-w-0 flex-col gap-5"
+        className="flex min-w-0 tl-loaded flex-col gap-5"
         aria-labelledby="case-title"
         data-testid="mod-claim-case"
         data-claim-id={c.claim.id}

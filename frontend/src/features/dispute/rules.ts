@@ -219,9 +219,15 @@ export interface NextPlan {
 }
 
 /** The reader's side on the thread (null: not a party, or a party looking at the public view). */
-export function sideOf(view: Pick<ThreadView, "viewer">, asPublic: boolean): Side | null {
+export function sideOf(
+  view: Pick<ThreadView, "viewer" | "reporterSide">,
+  asPublic: boolean,
+): Side | null {
   if (asPublic) return null;
-  return view.viewer === "reporter" ? "buyer" : view.viewer === "store" ? "seller" : null;
+  // The real sides: a store that filed (about a buyer, or a delivery report) is the seller side.
+  const reporter = view.reporterSide ?? "buyer";
+  const respondent = reporter === "buyer" ? "seller" : "buyer";
+  return view.viewer === "reporter" ? reporter : view.viewer === "store" ? respondent : null;
 }
 
 /** What comes next for the reader (folded card, composer, band): pure, from the thread's model. */

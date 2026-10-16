@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui";
 import { DashboardFrame } from "@/features/shell";
 import { Link } from "@/i18n";
-import { formatDinars } from "@/lib/money";
+import { formatDinars, formatNumber } from "@/lib/money";
 import { dashboardHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ function AnalysisTab() {
   const [compare, setCompare] = useState(false);
   return (
     <DashboardFrame tab="analysis" sub={sub} onSub={setSub}>
-      <div className="flex flex-col gap-3.5" data-testid="analysis-tab">
+      <div className="flex flex-col gap-3.5" data-testid="analysis-tab" data-guide="analysis">
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label={t("periodAria")} className="inline-flex gap-2">
             {PERIODS.map((d) => (
@@ -88,11 +88,7 @@ function AnalysisTab() {
             </>
           )}
         </div>
-        {sub === "reach" ? (
-          <Reach days={days} />
-        ) : (
-          <Answers days={days} compare={compare} />
-        )}
+        {sub === "reach" ? <Reach days={days} /> : <Answers days={days} compare={compare} />}
       </div>
     </DashboardFrame>
   );
@@ -133,13 +129,16 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
     : null;
   const tiles: Record<(typeof QUESTIONS)[number], { big: string; sub: string }> = {
     loss: { big: `${formatDinars(a.losses.fees_lost, locale)} ${t("dt")}`, sub: t("lossBig") },
-    sells: { big: seen ? `${Math.round((sold / seen) * 1000) / 10} %` : "—", sub: t("sellsBig") },
+    sells: {
+      big: seen ? `${formatNumber((sold / seen) * 100, locale)} %` : "—",
+      sub: t("sellsBig"),
+    },
     pictured: {
       big: picAll ? t("outOf", { n: pic.yes, all: picAll }) : "—",
       sub: t("picturedBig"),
     },
     carrier: {
-      big: avgDays != null ? t("daysAvg", { n: avgDays }) : "—",
+      big: avgDays != null ? t("daysAvg", { n: formatNumber(avgDays, locale) }) : "—",
       sub: t("carrierBig"),
     },
   };
@@ -241,7 +240,11 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
             say: t("sellsSay"),
             todo: t("sellsTodo"),
             acts: [
-              { href: `${dashboardHref("market")}?sub=price`, label: t("seePrices"), primary: true },
+              {
+                href: `${dashboardHref("market")}?sub=price`,
+                label: t("seePrices"),
+                primary: true,
+              },
             ],
             groups: [
               {
@@ -255,8 +258,7 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
                       ? t("sellsFew", { orders: s.orders })
                       : t("sellsLine", { views: s.views ?? 0, orders: s.orders }),
                     bar: (rate(s) / bestRate) * 100,
-                    note:
-                      (s.views ?? 0) > 300 && rate(s) < 0.02 ? t("manyViews") : undefined,
+                    note: (s.views ?? 0) > 300 && rate(s) < 0.02 ? t("manyViews") : undefined,
                   })),
               },
               {
@@ -271,14 +273,10 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
           }
         : open === "pictured"
           ? {
-              big: picAll
-                ? t("picturedTitle", { yes: pic.yes, all: picAll })
-                : t("picturedNone"),
+              big: picAll ? t("picturedTitle", { yes: pic.yes, all: picAll }) : t("picturedNone"),
               say: t("picturedNote"),
               todo: t("picturedTodo"),
-              acts: [
-                { href: dashboardHref("products"), label: t("seeProducts"), primary: true },
-              ],
+              acts: [{ href: dashboardHref("products"), label: t("seeProducts"), primary: true }],
               groups: [
                 {
                   label: t("picturedK"),
@@ -320,7 +318,10 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
                   },
                   {
                     k: t("delayK"),
-                    v: c.days_median != null ? t("daysAvg", { n: c.days_median }) : "—",
+                    v:
+                      c.days_median != null
+                        ? t("daysAvg", { n: formatNumber(c.days_median, locale) })
+                        : "—",
                     bar: c.days_median != null ? Math.min(100, (c.days_median / 5) * 100) : 0,
                   },
                 ],
@@ -492,7 +493,10 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
                       <li key={`${r.k}-${i}`}>
                         <div className="grid grid-cols-[150px_minmax(0,1fr)_96px] items-center gap-2.5 py-[7px]">
                           <span className="truncate text-[13px]">{r.k}</span>
-                          <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-line2">
+                          <span
+                            aria-hidden
+                            className="block h-2 overflow-hidden rounded-full bg-line2"
+                          >
                             <span
                               className="block h-full rounded-full bg-(--tint)"
                               style={{ width: `${Math.max(3, Math.min(100, r.bar))}%` }}
@@ -555,7 +559,7 @@ function Reach({ days }: { days: number }) {
                 )}
               >
                 {x.d >= 0 ? "+ " : "− "}
-                {Math.abs(x.d)}
+                {formatNumber(Math.abs(x.d), locale)}
                 {x.pct ? " %" : ""}
               </dd>
             ) : null}

@@ -1,0 +1,122 @@
+/*
+ * The guide's motion (tokens only; globals.css stops every animation and transition under
+ * prefers-reduced-motion, and the tour's own JavaScript glide stops too).
+ *
+ * - `.dim`: the cut-out fades in and out (`fill-opacity`) between pages;
+ * - `.ring`: the 1px red ring around the lit part; `[data-pulse]` sends one soft wave outwards;
+ * - `.card`: the popover arriving (fade and a 6px rise; the outer box carries the position);
+ * - `.swap`: a step's words when the step changes;
+ * - `.loading`: the thin line under "Ouverture de la page…";
+ * - `.row`: the welcome's numbered steps, one after the other.
+ */
+
+.hole {
+  transition: fill-opacity var(--dur) var(--ease-out);
+}
+
+.ring {
+  border: 1px solid var(--guide-ring);
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.ring[data-pulse] {
+  animation: guide-pulse 900ms var(--ease-out) 1;
+}
+
+@keyframes guide-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--guide-ring) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--guide-ring) 0%, transparent);
+  }
+}
+
+.arrow {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.card {
+  animation: guide-card var(--dur) var(--ease-out) both;
+}
+
+@keyframes guide-card {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.swap {
+  animation: guide-swap 220ms var(--ease-out) both;
+}
+
+@keyframes guide-swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.loading {
+  position: relative;
+  overflow: hidden;
+  height: 1px;
+  background: var(--line);
+}
+
+.loading::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, var(--text), transparent);
+  animation: guide-sweep var(--dur-sweep) var(--ease-out) infinite;
+}
+
+@keyframes guide-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+:global([dir="rtl"]) .loading::after {
+  animation-name: guide-sweep-rtl;
+}
+
+@keyframes guide-sweep-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-300%);
+  }
+}
+
+.row {
+  animation: guide-row 360ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 80ms);
+}
+
+@keyframes guide-row {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

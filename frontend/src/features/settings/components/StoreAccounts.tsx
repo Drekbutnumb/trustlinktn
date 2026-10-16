@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
+import { useFormatter } from "@/i18n";
 import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,12 @@ export function StoreAccounts() {
   };
 
   return (
-    <div id="store-accounts" className="px-[26px] py-4" data-testid="store-accounts">
+    <div
+      id="store-accounts"
+      className="px-[26px] py-4"
+      data-testid="store-accounts"
+      data-guide="store-accounts"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className={cn(KICKER, "flex-1 text-text")}>{t("k")}</h3>
         <span className="inline-flex h-6 items-center gap-1.5 rounded-xs border border-line px-2 font-mono text-[10.5px] text-muted">
@@ -156,7 +162,7 @@ export function StoreAccounts() {
                   <strong className="block text-[14px]">{name}</strong>
                   <span className="block truncate text-[12px] text-muted">{a.store.url}</span>
                 </span>
-                <span className={cn(CHIP, refused ? "text-warn-text" : "text-blue")}>
+                <span className={cn(CHIP, refused ? "text-warn-text" : "text-step-blue")}>
                   {t(
                     `attempt.${refused ? "rejected" : a.status === "pending_review" ? "review" : "pending"}`,
                   )}

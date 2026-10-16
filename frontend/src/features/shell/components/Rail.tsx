@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { LogoMark, TunisiaFlag } from "@/components/brand";
+import { STILL_PARTS, stillPart } from "@/components/motion";
 import { Icon } from "@/components/ui";
 import { Link, usePathname } from "@/i18n";
 import type { Counters } from "@/lib/api";
@@ -43,6 +44,7 @@ export function Rail({ audience, counters, account }: RailProps) {
   return (
     <nav
       aria-label={t("menu.label")}
+      style={stillPart(STILL_PARTS.rail)}
       className="sticky top-0 flex h-svh max-h-[960px] min-h-[720px] flex-col gap-0.5 pt-[26px] pb-[22px] max-[640px]:hidden"
     >
       <Link

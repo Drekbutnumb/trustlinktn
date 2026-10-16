@@ -59,6 +59,10 @@
           "unanswered_question": "une question qui attend encore des réponses",
           "verified_store_post": "publiée par une boutique vérifiée",
           "trending": "beaucoup lue sur TrustLinkTN en ce moment"
+        },
+        "photoFact": {
+          "originalOf": "Photo enregistrée comme originale par <link>{store}</link>",
+          "seenEarlier": "Photo vue plus tôt chez <link>{store}</link>"
         }
       },
       "composer": {
@@ -231,6 +235,10 @@
           "unanswered_question": "سؤال ما زال ينتظر إجابات",
           "verified_store_post": "نشره متجر متحقَّق منه",
           "trending": "مقروء كثيرًا على TrustLinkTN الآن"
+        },
+        "photoFact": {
+          "originalOf": "صورة مسجّلة كأصلية لدى <link>{store}</link>",
+          "seenEarlier": "صورة شوهدت سابقًا لدى <link>{store}</link>"
         }
       },
       "composer": {
@@ -403,6 +411,10 @@
           "unanswered_question": "a question still waiting for answers",
           "verified_store_post": "posted by a verified store",
           "trending": "widely read on TrustLinkTN right now"
+        },
+        "photoFact": {
+          "originalOf": "Photo registered as original by <link>{store}</link>",
+          "seenEarlier": "Photo seen earlier at <link>{store}</link>"
         }
       },
       "composer": {

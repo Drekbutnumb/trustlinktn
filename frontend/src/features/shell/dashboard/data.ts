@@ -88,22 +88,24 @@ export const DASH_SUB_HREF: Partial<Record<DashTabId, Record<string, string>>> =
   },
 };
 
-/** "Visite guidée" (drawing dashboard-desktop): one step per tab, in this order. */
-export const TOUR: readonly DashTabId[] = [
-  "today",
-  "orders",
-  "products",
-  "inbox",
-  "analysis",
-  "market",
-  "delivery",
-  "reputation",
-  "settings",
-];
+/** The search's highlighted result after an arrow key: down from nothing is the first, it stops at
+ * both ends; no result, no highlight. */
+export function searchActive(
+  active: number | null,
+  count: number,
+  way: "down" | "up",
+): number | null {
+  if (count === 0) return null;
+  if (active === null) return way === "down" ? 0 : count - 1;
+  return way === "down" ? Math.min(count - 1, active + 1) : Math.max(0, active - 1);
+}
 
-/** The step a `?tour=` value asks for, or null. */
-export function tourStep(raw: string | null | undefined): number | null {
-  if (raw == null || raw === "") return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= 0 && n < TOUR.length ? n : null;
+/** A store's initials for its chip: "Chic Store" → "CS" (two words at most). */
+export function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 }

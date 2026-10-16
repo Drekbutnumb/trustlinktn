@@ -3,7 +3,10 @@
     "orders": {
       "talk": {
         "open": "Ouvrir dans Messages",
-        "noAccount": "Pas de conversation ici : cet acheteur n'a pas de compte sur TrustLinkTN."
+        "bookName": "le client"
+      },
+      "one": {
+        "bookBuyer": "client · hors Marché"
       }
     }
   },
@@ -11,7 +14,10 @@
     "orders": {
       "talk": {
         "open": "فتح في الرسائل",
-        "noAccount": "لا محادثة هنا: ليس لهذا المشتري حساب على TrustLinkTN."
+        "bookName": "الزبون"
+      },
+      "one": {
+        "bookBuyer": "زبون · خارج السوق"
       }
     }
   },
@@ -19,7 +25,10 @@
     "orders": {
       "talk": {
         "open": "Open in Messages",
-        "noAccount": "No conversation here: this buyer has no TrustLinkTN account."
+        "bookName": "the customer"
+      },
+      "one": {
+        "bookBuyer": "customer · off-Marché"
       }
     }
   }

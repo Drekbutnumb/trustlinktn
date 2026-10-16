@@ -43,7 +43,8 @@ export function useLevelName(): (tier?: string | null) => string {
   return (tier) => (isTier(tier) ? tiers(`${tier}.label`) : "");
 }
 
-/** "Propriétaire vérifié" or "Vérifiée sur TrustLinkTN": only verified stores sell here. */
+/** "Vérifiée" (its page elsewhere carries its code) or "Vérifiée sur TrustLinkTN" (born here): the
+ * same two tags as the directory; only verified stores sell here. */
 export function VerifiedTick({
   kind,
   size = 13,

@@ -18,7 +18,7 @@
         "storeOrder": "vu pour la commande {ref}"
       },
       "eyeNote": {
-        "public": "Voici votre profil comme tout le monde le voit : pas de commandes, pas de colis, pas de litiges.",
+        "public": "Voici votre profil comme tout le monde le voit : jamais le détail de vos commandes, ni vos colis, ni vos litiges.",
         "store": "Voici ce qu'une boutique voit pendant une commande confirmée des deux côtés, et seulement pendant ce temps."
       },
       "backToMe": "Revenir à mon profil",
@@ -99,7 +99,7 @@
         "none": "Aucun",
         "reportsAgainst": "contre ce compte : {n}",
         "reportsSub": "seuls ceux qu'un modérateur a revus comptent",
-        "noteMe": "Vous seule, et une boutique pendant une commande confirmée des deux côtés, voyez cette fiche. Jamais le public.",
+        "noteMe": "Cette fiche n'est visible que par vous, et par une boutique pendant une commande confirmée des deux côtés. Jamais par le public.",
         "noteBorrowed": "Une boutique voit exactement ceci, et rien de plus. Chaque consultation est enregistrée.",
         "noteStore": "Vue pour cette commande seulement. Cette consultation est enregistrée, et l'acheteur la voit.",
         "why": "D'où viennent ces chiffres ?",
@@ -200,7 +200,7 @@
         "storeOrder": "معروض للطلب {ref}"
       },
       "eyeNote": {
-        "public": "هكذا يرى الجميع ملفك: لا طلبات، لا طرود، لا نزاعات.",
+        "public": "هكذا يرى الجميع ملفك: أبدًا تفاصيل طلباتك، ولا طرودك، ولا نزاعاتك.",
         "store": "هذا ما يراه متجر أثناء طلب مؤكَّد من الجهتين، وفقط خلال تلك المدة."
       },
       "backToMe": "العودة إلى ملفي",
@@ -274,14 +274,14 @@
         "finishedUnit": "جرت جيدًا",
         "finishedSub": "{n, plural, =0 {لا طرد مُرجع} one {# طرد مُرجع أو غير مستلم} other {# طرود مُرجعة أو غير مستلمة}}",
         "saidReceived": "قال «استلمت» بعد",
-        "hours": "~{n} س",
+        "hours": "{n} س تقريبًا",
         "days": "{n, plural, one {~# يوم} other {~# أيام}}",
         "saidReceivedSub": "بعد «سُلّم»، في المتوسط",
         "reports": "البلاغات",
         "none": "لا شيء",
         "reportsAgainst": "ضد هذا الحساب: {n}",
         "reportsSub": "تُحتسب فقط التي راجعها مشرف",
-        "noteMe": "أنت وحدك، ومتجر أثناء طلب مؤكَّد من الجهتين، تريان هذه البطاقة. أبدًا العموم.",
+        "noteMe": "هذه البطاقة لا يراها إلا أنت، ومتجر أثناء طلب مؤكَّد من الجهتين. أبدًا العموم.",
         "noteBorrowed": "يرى المتجر هذا بالضبط، ولا شيء أكثر. كل اطّلاع يُسجَّل.",
         "noteStore": "معروضة لهذا الطلب فقط. هذا الاطّلاع مُسجَّل، ويراه المشتري.",
         "why": "من أين تأتي هذه الأرقام؟",
@@ -382,7 +382,7 @@
         "storeOrder": "seen for order {ref}"
       },
       "eyeNote": {
-        "public": "This is your profile as everyone sees it: no orders, no parcels, no disputes.",
+        "public": "This is your profile as everyone sees it: never the detail of your orders, nor your parcels, nor your disputes.",
         "store": "This is what a store sees during an order confirmed on both sides, and only during that time."
       },
       "backToMe": "Back to my profile",

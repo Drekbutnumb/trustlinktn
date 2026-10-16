@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, Mono } from "@/components/ui";
 import {
   ORDER_MESSAGE_FIELD_ID,
   OrderMessageBox,
@@ -21,12 +21,13 @@ import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
 import {
   dashboardHref,
-  orderHref,
   productHref,
   profileHref,
   ROUTES,
   storeHref,
+  storeOrderHref,
 } from "@/lib/routes";
+import { parseTunisianPhone } from "@/lib/scan";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,7 @@ import {
   type ClaimAbout,
 } from "../rules";
 import { Kicker, MyReceipt, OrderNote, StoreReceipt, useLeftWords, useNow } from "./extras";
-import { DayStub, RouteLine } from "./parts";
+import { DayStub, RouteLine, useStamp } from "./parts";
 
 type Order = MyOrder | StoreOrder;
 
@@ -91,6 +92,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const t = useTranslations("orders");
   const errors = useTranslations("errors.codes");
   const locale = useLocale();
+  const stamp = useStamp();
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -122,7 +124,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         (e: unknown) => {
           if (signal?.aborted) return;
           if (!store && isStore && e instanceof ApiError && e.code === ApiErrorCode.notFound)
-            router.replace(`${orderHref(id)}?as=store`);
+            router.replace(storeOrderHref(id));
           else setFailed(e instanceof ApiError ? e.code : "error");
         },
       ),
@@ -175,6 +177,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     nextAction: o.next_action ?? null,
   };
   const sentence = sentenceOf(like);
+  // An order the store typed in its order book names nobody to the store (the number it typed is
+  // not tied to an account here): "client · hors Marché", like the board, never a bare "@".
+  const buyerName = o.buyer?.nickname ? `@${o.buyer.nickname}` : t("one.bookBuyer");
   const times: Record<string, string | null> = {};
   for (const s of o.steps ?? []) times[s.status] = s.at;
   if (o.buyer_answer === "received") times.received = o.last_event?.at ?? null;
@@ -284,7 +289,9 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               @{o.buyer.nickname}
             </Link>
           ) : (
-            <strong className="mt-2.5 block text-[14px]">@—</strong>
+            <strong className="mt-2.5 block text-[14px]" data-testid="buyer-book">
+              {buyerName}
+            </strong>
           )}
           {o.buyer_record ? (
             <dl className="m-0 mt-1 text-[13px]">
@@ -316,9 +323,16 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             <div key={f} className="mt-[9px] flex items-center gap-2.5 text-[13px]">
               <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
               {shown[f] ? (
-                <span className="font-mono text-[12.5px]" data-testid={`contact-${f}`}>
-                  {shown[f]}
-                </span>
+                f === "phone" ? (
+                  // "+216 23 510 102", grouped like the masked form, left to right on /ar
+                  <Mono className="text-[12.5px]" data-testid="contact-phone">
+                    {parseTunisianPhone(shown.phone ?? "")?.display ?? shown.phone}
+                  </Mono>
+                ) : (
+                  <span className="font-mono text-[12.5px]" data-testid="contact-address">
+                    {shown.address}
+                  </span>
+                )
               ) : (
                 <button
                   type="button"
@@ -408,12 +422,14 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             </p>
             {(o.contact_views ?? []).length > 0 ? (
               <ul className="m-0 mt-1.5 list-none p-0 text-[12px] text-faint">
-                {(o.contact_views ?? []).map((v, i) => (
-                  <li key={i}>
-                    {t(`one.viewed.${v.field as "phone"}`)} ·{" "}
-                    {new Date(v.at).toLocaleString(locale)}
-                  </li>
-                ))}
+                {(o.contact_views ?? []).map((v, i) => {
+                  const at = stamp(v.at);
+                  return (
+                    <li key={i}>
+                      {t(`one.viewed.${v.field as "phone"}`)} · {at.day} · {at.time}
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
           </section>
@@ -522,7 +538,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                       @{o.buyer.nickname}
                     </Link>
                   ) : store ? (
-                    "@"
+                    buyerName
                   ) : (
                     o.store?.name
                   )}
@@ -615,7 +631,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <div className="flex items-end justify-between gap-3 border-b border-line2 pb-2.5">
             <h2 className="m-0 font-display text-[19px] font-bold tracking-[-0.01em]">
               {t("talk.title", {
-                name: store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? ""),
+                name: store
+                  ? o.buyer?.nickname
+                    ? `@${o.buyer.nickname}`
+                    : t("talk.bookName")
+                  : (o.store?.name ?? ""),
               })}
             </h2>
             <span className="text-[12px] text-faint">{t("talk.kept")}</span>
@@ -623,10 +643,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <OrderTalk
             orderId={o.id}
             store={store}
-            them={store ? `@${o.buyer?.nickname ?? "—"}` : (o.store?.name ?? "")}
+            // an order-book buyer has no name here: the messages say "L'autre partie"
+            them={store ? (o.buyer?.nickname ? `@${o.buyer.nickname}` : "") : (o.store?.name ?? "")}
+            // An order-book order has a conversation when its buyer has an account: the server
+            // decides, and the box says so when the number has none (409 buyer_without_account).
             hasMessages={!!o.last_message}
-            // an order typed in the order book for a buyer without an account has no conversation
-            canTalk={!store || !!o.buyer}
           />
         </section>
         <div className="min-[1181px]:hidden">{side}</div>
@@ -1364,14 +1385,12 @@ function OrderTalk({
   them,
   store,
   hasMessages,
-  canTalk,
 }: {
   orderId: string;
   them: string;
   store: boolean;
   /** The order already has a message (else the first one opens the conversation). */
   hasMessages: boolean;
-  canTalk: boolean;
 }) {
   const t = useTranslations("orders.talk");
   const format = useFormatter();
@@ -1467,7 +1486,11 @@ function OrderTalk({
                     </strong>
                     <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
                   </span>
-                  <span className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]">
+                  {/* a message keeps its own direction (French words on the Arabic page) */}
+                  <span
+                    dir="auto"
+                    className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]"
+                  >
                     {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
                   </span>
                   {!it.mine && it.pay_first && !store ? (
@@ -1479,11 +1502,7 @@ function OrderTalk({
           )}
         </ul>
       ) : null}
-      {!canTalk ? (
-        <p className="m-0 mt-3 text-[13px] text-muted" data-testid="order-no-conversation">
-          {t("noAccount")}
-        </p>
-      ) : thread ? (
+      {thread ? (
         <OrderMessageBox
           orderId={orderId}
           side={store ? "store" : "buyer"}

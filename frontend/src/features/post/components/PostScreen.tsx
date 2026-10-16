@@ -1,17 +1,19 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SharedProduct } from "@/components/brand";
+import { usePresentValue } from "@/components/motion";
 import { Button, Icon, useDismiss } from "@/components/ui";
 import { FactLinks } from "@/features/info";
 import { AppPage } from "@/features/shell";
-import { Link, useRouter } from "@/i18n";
+import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
+import { photoFactsOf } from "@/lib/photo-facts";
 import { postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -205,7 +207,9 @@ export function PostScreen({ id }: { id: string }) {
         // rule); on a narrow screen the controls take that place and they follow the title.
         <span className="flex items-center gap-3 min-[1181px]:absolute min-[1181px]:end-0 min-[1181px]:top-[26px] min-[1181px]:h-10">
           <span className="text-[13.5px] text-muted">
-            {t("in")} <strong className="text-text">#{post.community.name}</strong>
+            {t("in")} <strong className="text-text">
+                  <bdi>#{post.community.name}</bdi>
+                </strong>
           </span>
           {signedIn && community ? (
             <button
@@ -270,7 +274,10 @@ export function PostScreen({ id }: { id: string }) {
             ) : (
               <>
                 {post.title ? (
-                  <h2 className="m-0 mt-5 font-display text-[25px] leading-[1.22] font-bold tracking-[-0.02em]">
+                  <h2
+                    className="m-0 mt-5 font-display text-[25px] leading-[1.22] font-bold tracking-[-0.02em]"
+                    dir="auto"
+                  >
                     {post.title}
                   </h2>
                 ) : null}
@@ -282,6 +289,7 @@ export function PostScreen({ id }: { id: string }) {
                         ? "mt-2.5 text-[15.5px] leading-[1.6] text-text-soft"
                         : "mt-5 text-[19px] leading-[1.5] tracking-[-0.005em] text-text",
                     )}
+                    dir="auto"
                   >
                     {post.body}
                   </p>
@@ -302,6 +310,30 @@ export function PostScreen({ id }: { id: string }) {
                 ))}
               </div>
             ) : null}
+            {photoFactsOf(post.media).map((f) => (
+              <p
+                key={`${f.kind}:${f.url}`}
+                className="mt-2 mb-0 flex items-center gap-1.5 text-[13px] text-muted"
+                data-testid="photo-fact"
+              >
+                <Icon name="picture" size={14} strokeWidth={2.1} />
+                <span>
+                  {t.rich(`photoFact.${f.kind}`, {
+                    store: f.store,
+                    link: (chunks) => (
+                      <a
+                        href={f.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-text underline-offset-2 hover:underline"
+                      >
+                        <bdi>{chunks}</bdi>
+                      </a>
+                    ),
+                  })}
+                </span>
+              </p>
+            ))}
             {post.shared_dispute ? <SharedDispute shared={post.shared_dispute} /> : null}
             {pinned.map((c) => (
               <div key={c.id} className="mt-3">
@@ -426,7 +458,9 @@ function PostHead({
     <header>
       <div className="flex items-center gap-2 border-b border-line2 bg-band-head py-2 ps-[22px] pe-3 max-[640px]:ps-3.5">
         <span className={cn(kicker, "text-muted")}>{t("kicker")}</span>
-        <span className={cn(kicker, "text-text")}>· #{post.community.name}</span>
+        <span className={cn(kicker, "text-text")}>
+          · <bdi>#{post.community.name}</bdi>
+        </span>
         <span className="font-mono text-[11.5px] text-faint">· {ago(post.created_at, now)}</span>
         <EditedMark at={post.edited_at} />
         <span className="flex-1" />
@@ -509,6 +543,9 @@ function PostMenu({
     window.setTimeout(() => setNotice(null), 4000);
   };
   useDismiss(open !== null, close, ref);
+  // The menu leaves as it was (its view is kept while it closes).
+  const layer = usePresentValue(open);
+  const shown = layer.value;
   const item =
     "flex min-h-[38px] items-center rounded-sm border-0 bg-transparent px-2.5 text-start text-[13.5px] font-semibold text-text hover:bg-panel2";
   const mine = signedIn && post.viewer.is_author;
@@ -523,12 +560,13 @@ function PostMenu({
       >
         <Icon name="more" size={18} />
       </button>
-      {open ? (
+      {layer.mounted ? (
         <div
+          {...layer.props}
           role="group"
-          className="absolute end-0 top-[38px] z-20 flex w-[236px] flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+          className="absolute end-0 top-[38px] z-20 flex w-[236px] tl-popover tl-origin-top-end flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
         >
-          {open === "delete" ? (
+          {shown === "delete" ? (
             <>
               <p className="m-0 px-2.5 py-1.5 text-[12.5px] leading-[1.45] text-muted">
                 {t("own.deleteWhy")}
@@ -548,7 +586,7 @@ function PostMenu({
                 {t("own.keep")}
               </button>
             </>
-          ) : open === "menu" ? (
+          ) : shown === "menu" ? (
             <>
               {mine && post.status === "visible" ? (
                 <button
@@ -938,7 +976,9 @@ function Aside({
       {community ? (
         <section className="px-1">
           <div className="flex items-center gap-2.5">
-            <h3 className={kicker}>#{community.name}</h3>
+            <h3 className={kicker}>
+              <bdi>#{community.name}</bdi>
+            </h3>
             {rule}
           </div>
           {community.description ? (
@@ -1010,6 +1050,7 @@ function Aside({
                     <span
                       className="line-clamp-2 text-[13px] leading-[1.35] font-semibold"
                       lang={r.language ?? locale}
+                      dir="auto"
                     >
                       {r.title || r.body_preview}
                     </span>

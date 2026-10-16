@@ -233,7 +233,7 @@ export const STATUS_NOTES = [
 export type StatusNoteId = (typeof STATUS_NOTES)[number];
 
 /** Ready reasons to remove a message of a conversation (text in `removeReasons.<id>`). */
-export const REMOVE_REASONS = ["personalInfo", "insult", "labelWords", "spam"] as const;
+export const REMOVE_REASONS = ["payFirst", "personalInfo", "insult", "labelWords", "spam"] as const;
 export type RemoveReasonId = (typeof REMOVE_REASONS)[number];
 
 /* ---------------------------------------------------------------- keyboard */

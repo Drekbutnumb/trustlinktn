@@ -168,7 +168,8 @@ test("the entry points: an order, the claim window, Vérifier, the pack mode", a
   if (await first.count()) {
     await first.click();
     await page.waitForURL(/\/orders\/[0-9a-f-]+/);
-    const block = page.getByTestId("order-proofs");
+    // the right column is drawn twice (wide: the column; narrow: under the order): the one shown
+    const block = page.getByTestId("order-proofs").filter({ visible: true });
     await expect(block).toBeVisible();
     await expect(block.getByTestId("order-keep-proof")).toBeVisible();
     await expect(block.getByTestId("order-film")).toBeVisible();
