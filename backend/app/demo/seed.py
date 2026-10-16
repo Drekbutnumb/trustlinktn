@@ -26,6 +26,7 @@ import re
 import sys
 import uuid
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -35,6 +36,7 @@ from sqlalchemy import select, text, update
 
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
+from app.core.rate_limit import counter_key
 from app.db import SessionLocal, engine
 from app.demo import art
 from app.demo.account import build_account
@@ -74,7 +76,7 @@ from app.services.ai.community_ai import analyze_media
 from app.services.ai.internal import CLAIM_TYPE
 from app.services.appeals import AppealService
 from app.services.browser import PageFetch
-from app.services.claims import ClaimsService
+from app.services.claims import DAILY_CLAIMS_WINDOW, ClaimsService, daily_claims_key
 from app.services.community.comments import CommentService
 from app.services.community.communities import CommunityService
 from app.services.community.discovery import DiscoveryService
@@ -330,6 +332,139 @@ class DemoPost:
     shares: str = ""
     accepted: str = ""  # key of the accepted answer (question posts)
 
+
+@dataclass
+class MoreDispute:
+    """One more public dispute (scene_more_disputes): an invented store, a buyer of the demo,
+    her chat with the store (its handle shows the target in the evidence) and the other files
+    the type asks for. verify: a moderator approves it (Vérifié), else it stays Non vérifié."""
+
+    who: str  # buyer persona without "buyer_"
+    url: str
+    handle: str
+    type_code: str
+    title: str
+    text: str
+    chat: list[tuple[str, str]]
+    files: list[tuple[str, Callable[[], bytes]]]
+    amount: str | None
+    days_ago: int
+    time: str = "21:14"
+    verify: bool = False
+
+
+MORE_DISPUTES = [
+    MoreDispute(
+        "salma",
+        "https://www.instagram.com/zina.beauty.demo/",
+        "zina.beauty.demo",
+        "paid_not_received",
+        "Payé 120 DT par D17, colis jamais envoyé",
+        "Khallast 120 DT bel D17 9bal el envoi kif ma tlabou. 3addew 10 ayyem, ma jani "
+        "chay w ma ya9raw ch el messages. Le reçu D17 et la conversation sont joints.",
+        [
+            ("me", "5allast 120 DT 3al D17, wa9tech yousel el colis?"),
+            ("them", "merci, nab3athouh ghodwa inchallah"),
+            ("me", "3addew 10 ayyem w ma jani chay"),
+        ],
+        [("payment_receipt", lambda: art.receipt_photo("Paiement D17", "120.000 DT", "D17-55120"))],
+        "120.000",
+        15,
+        verify=True,
+    ),
+    MoreDispute(
+        "karim",
+        "https://www.facebook.com/bled.shoes.demo",
+        "bled.shoes.demo",
+        "wrong_variant",
+        "Pointure 44 commandée, reçu du 42",
+        "Commandit sabbat pointure 44, mektouba fel commande. Jani 42. 9oltelhom, 9alouli "
+        "« ab3athhom bel frais mte3ek ». Je demande l'échange sans frais.",
+        [
+            ("me", "Salam, el sabbat noir pointure 44 dispo?"),
+            ("them", "ey dispo 44, 95 DT"),
+            ("me", "jani 42 mouch 44"),
+        ],
+        [("item_photo", lambda: art.product_photo(42, "POINTURE 42"))],
+        "95.000",
+        9,
+    ),
+    MoreDispute(
+        "ines",
+        "https://www.tiktok.com/@lives.fashion.demo",
+        "lives.fashion.demo",
+        "preorder_not_delivered",
+        "Précommande en live, rien après 3 semaines",
+        "Précommande pendant un live TikTok : robe à 65 DT, livraison « sous 10 jours ». "
+        "Trois semaines après, on me répond « bientôt » à chaque message.",
+        [
+            ("them", "précommande ok, livraison sous 10 jours"),
+            ("me", "ça fait 3 semaines, vous avez une date ?"),
+            ("them", "bientôt inchallah"),
+        ],
+        [],
+        "65.000",
+        22,
+        verify=True,
+    ),
+    MoreDispute(
+        "youssef",
+        "https://www.facebook.com/phone.zone.demo",
+        "phone.zone.demo",
+        "different_product",
+        "Écouteurs annoncés « originaux », reçus sans boîte ni numéro de série",
+        "L'annonce disait « originaux, boîte scellée » à 89 DT. Reçus dans un sachet, sans "
+        "boîte ni numéro de série, le son coupe au bout de 20 minutes.",
+        [
+            ("me", "originaux b el boîte?"),
+            ("them", "ey originaux boîte scellée"),
+            ("me", "jewni fi sachet bla boîte"),
+        ],
+        [
+            ("listing_screenshot", lambda: art.product_photo(43, "ORIGINAUX 89 DT", copy=True)),
+            ("item_photo", lambda: art.product_photo(44, "SACHET SANS BOITE")),
+        ],
+        "89.000",
+        12,
+    ),
+    MoreDispute(
+        "amira",
+        "https://www.instagram.com/kids.corner.demo/",
+        "kids.corner.demo",
+        "wrong_variant",
+        "Ensemble enfant 4 ans commandé, reçu en 2 ans",
+        "Ensemble pour ma fille de 4 ans, taille écrite dans la commande. Reçu une taille "
+        "2 ans, la boutique propose un avoir mais pas l'échange.",
+        [
+            ("me", "ensemble rose taille 4 ans svp"),
+            ("them", "ok 48 DT livraison comprise"),
+            ("me", "l'étiquette dit 2 ans"),
+        ],
+        [("item_photo", lambda: art.product_photo(45, "TAILLE 2 ANS"))],
+        "48.000",
+        5,
+    ),
+    MoreDispute(
+        "mehdi",
+        "https://www.instagram.com/deco.ariana.demo/",
+        "deco.ariana.demo",
+        "different_product",
+        "Lampe « en rotin » reçue en plastique",
+        "La photo montrait une lampe en rotin tressé à 75 DT. Celle reçue est en plastique "
+        "imitation, plus petite. Photos de l'annonce et du colis jointes.",
+        [
+            ("me", "el lampe en rotin naturel?"),
+            ("them", "ey rotin 100 %"),
+            ("me", "jatni plastique"),
+        ],
+        [
+            ("listing_screenshot", lambda: art.product_photo(46, "ROTIN 75 DT", copy=True)),
+            ("item_photo", lambda: art.product_photo(47, "PLASTIQUE")),
+        ],
+        "75.000",
+        18,
+    ),
+]
 
 DEMO_POSTS = [
     DemoPost(
@@ -1348,8 +1483,15 @@ class Seeder:
         )
         await self.s.flush()
         self.evidence_of[claim.id] = ev_ids
+        await self.forget_daily_limit(reporter.id)
         self.filed_ago[claim.id] = filed_ago or timedelta(days=days_ago - 1, hours=-5)
         return claim
+
+    async def forget_daily_limit(self, user_id: uuid.UUID) -> None:
+        """A claim the seed files never uses up the account's daily limit
+        (claims_per_user_per_day): on demo day the demo accounts file claims live."""
+        if self.redis is not None:
+            await self.redis.delete(counter_key(daily_claims_key(user_id), DAILY_CLAIMS_WINDOW))
 
     async def review_boxes(self, claim_id: uuid.UUID) -> None:
         """The moderator decides every suggested blur box on the claim's evidence (the
@@ -1538,6 +1680,7 @@ class Seeder:
         "scene_community",
         "scene_store_setup",
         "scene_public_disputes",
+        "scene_more_disputes",
         "scene_market",
         "scene_tickets",
         "scene_store_page",
@@ -2426,6 +2569,62 @@ class Seeder:
         ]
         self.cheat.append(("Step 19: the public disputes feed", "GET /api/v1/public/disputes"))
 
+    async def scene_more_disputes(self) -> None:
+        """19b. More public disputes, the way buyers write them here (Derja, French), against
+        invented stores of every platform and the made-up delivery company: most stay "Non
+        vérifié" (weight 0: no store's level moves), two are verified by a moderator. Each one
+        passes the automatic checks: the store's handle is in the chat screenshot, the files the
+        type asks for are there."""
+        u = self.users
+        made = []
+        for row in MORE_DISPUTES:
+            kinds = [("chat_screenshot", art.chat_screenshot(row.handle, row.chat, row.time))]
+            kinds += [(kind, data()) for kind, data in row.files]
+            claim = await self.claim(
+                u[f"buyer_{row.who}"],
+                {"type": "profile", "value": row.url},
+                type_code=row.type_code,
+                title=row.title,
+                text_=row.text,
+                kinds=kinds,
+                amount=row.amount,
+                days_ago=row.days_ago,
+                # waiting for a moderator: filed in the last day (the watcher counts a claim
+                # that waits more than ai_watch_backlog_hours as a backlog)
+                filed_ago=(
+                    timedelta(days=row.days_ago - 1, hours=2, minutes=17 + len(made))
+                    if row.verify
+                    else timedelta(hours=3 + 5 * len(made), minutes=7)
+                ),
+            )
+            if row.verify:  # a moderator reviewed it: Vérifié
+                await self.approve(claim)
+                outcome = "verified"
+            else:  # the automatic checks publish it: Non vérifié
+                outcome = await fasttrack.analyze_claim(self.s, claim.id, self.crypto, wait=False)
+            made.append((row.title, outcome))
+        delayed = await self.delivery_claim(
+            u["buyer_karim"],
+            {"type": "carrier", "value": DEMO_CARRIER},
+            "delivery_delay",
+            "Colis bloqué 6 jours au dépôt de Sfax",
+            "El suivi y9oul « au dépôt » men 6 ayyem. 3ayatt lel service client marrtin, "
+            "9alouli ghodwa w ma jani chay.",
+            [
+                (
+                    "tracking_screenshot",
+                    art.tracking_screenshot("ColisExpress", "CE-4410", "Au dépôt de Sfax"),
+                ),
+            ],
+            filed_ago=timedelta(hours=26, minutes=13),  # its own moment (no two claims share one)
+        )
+        await fasttrack.analyze_claim(self.s, delayed.id, self.crypto, wait=False)
+        self.report.append(
+            "More public disputes: "
+            + ", ".join(f"{t} ({o})" for t, o in made)
+            + ", ColisExpress delay"
+        )
+
     async def scene_market(self) -> None:
         """20. The Marché (build map section 6): products of open stores (fashion with colours and
         sizes, cosmetics, furniture, a reconditioned phone), comments and one store answer that asks
@@ -2673,6 +2872,7 @@ class Seeder:
         )
         await self.s.flush()
         self.filed_ago[claim.id] = filed_ago
+        await self.forget_daily_limit(reporter.id)
         return claim
 
     # url, owner, name, tagline, type, categories, hashtags, tint, ships from, returns, days open

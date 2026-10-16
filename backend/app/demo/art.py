@@ -4,6 +4,7 @@ import io
 import math
 import random
 from functools import lru_cache
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -173,3 +174,13 @@ def reposted(data: bytes, width: int = 540, quality: int = 72) -> bytes:
     img = Image.open(io.BytesIO(data)).convert("RGB")
     img = img.resize((width, round(width * img.height / img.width)))
     return _jpeg(img, quality=quality)
+
+
+PHOTOS_DIR = Path(__file__).parent / "photos"
+
+
+def real_photo(key: str) -> bytes | None:
+    """A real photo of the demo (app/demo/photos/<key>.jpg: Wikimedia Commons / Flickr pictures
+    under open licences, authors and sources in photos/credits.json), None when there is none."""
+    path = PHOTOS_DIR / f"{key}.jpg"
+    return path.read_bytes() if path.exists() else None

@@ -18,10 +18,15 @@ class RateLimitedError(AppError):
         )
 
 
+def counter_key(key: str, window_seconds: int) -> str:
+    """The Redis key of a `hit` window (deleting it resets the counter)."""
+    return f"rl:{key}:{window_seconds}"
+
+
 async def used(redis: Redis, key: str, window_seconds: int) -> tuple[int, int | None]:
     """How much of a `hit` window is used, without counting anything: the count so far and the
     seconds left before the window resets (None when nothing was counted yet)."""
-    full = f"rl:{key}:{window_seconds}"
+    full = counter_key(key, window_seconds)
     raw = await redis.get(full)
     if raw is None:
         return 0, None
@@ -32,7 +37,7 @@ async def used(redis: Redis, key: str, window_seconds: int) -> tuple[int, int | 
 async def hit(redis: Redis, key: str, limit: int, window_seconds: int) -> None:
     """Fixed-window counter. Raises once `limit` is exceeded within the window; the error
     carries how many seconds are left before the window resets."""
-    full = f"rl:{key}:{window_seconds}"
+    full = counter_key(key, window_seconds)
     # One round trip, atomic: the counter can never be left without an expiry.
     async with redis.pipeline(transaction=True) as pipe:
         pipe.incr(full)

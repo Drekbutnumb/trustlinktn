@@ -23,6 +23,7 @@ from app.demo.seed import (
     ELECTRO,
     MODE,
     MONTRES,
+    MORE_DISPUTES,
     Seeder,
 )
 from app.models.claims import Claim
@@ -154,8 +155,13 @@ async def _queues_card_and_links(api, signup, session, seeded):
     moderator, _ = await signup("20 400 100")
     r = await api.get("/api/v1/moderation/claims", headers=moderator)
     assert r.status_code == 200, r.text
-    # Two Electro claims wait for the live demo; one title uses a label word.
-    assert sorted(bool(c["label_words_found"]) for c in r.json()) == [False, True]
+    # Two Electro claims wait for the live demo (one title uses a label word), with the recent
+    # "Non vérifié" disputes of scene_more_disputes (and its ColisExpress delay) waiting too.
+    waiting = r.json()
+    assert sum(bool(c["label_words_found"]) for c in waiting) == 1
+    assert len(waiting) == 2 + sum(not d.verify for d in MORE_DISPUTES) + 1, [
+        c["title"] for c in waiting
+    ]
     for stage in ("evidence_requested", "disputed"):
         r = await api.get(f"/api/v1/moderation/claims?stage={stage}", headers=moderator)
         assert r.status_code == 200 and len(r.json()) == 1, (stage, r.text)

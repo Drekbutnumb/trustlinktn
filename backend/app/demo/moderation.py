@@ -874,6 +874,7 @@ async def _file(w: World, spec: ModClaim) -> Claim:
     )
     await s.flush()
     seeder.evidence_of[claim.id] = ev_ids
+    await seeder.forget_daily_limit(reporter.id)
     w.filed_ago[claim.id] = spec.filed_ago
     w.claims[spec.key] = claim
     return claim

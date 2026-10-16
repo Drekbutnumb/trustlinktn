@@ -21,10 +21,12 @@ from decimal import Decimal
 
 from sqlalchemy import update
 
+from app.demo import art
 from app.demo.conversations import build_conversations
 from app.demo.market_orders import build_market_orders
 from app.models.catalogue import Product, ProductComment, ProductEvent, ProductVariant
-from app.models.community import Community, Reaction
+from app.models.community import Community, Media, Reaction
+from app.models.identity import Profile
 from app.models.stores import StoreDelivery, StoreDetails
 from app.services.catalogue.alerts import AlertService
 from app.services.catalogue.comments import ProductCommentService
@@ -691,7 +693,25 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
     for kind, when, data in events:
         s.add(ProductEvent(product_id=product.id, kind=kind, data=data, created_at=when))
     await s.flush()
+    await _photo(seeder, product, spec)
     return product
+
+
+async def _photo(seeder, product: Product, spec: DemoProduct) -> None:
+    """The product's real photo (app/demo/photos/<key>.jpg, open licences: credits.json),
+    uploaded and attached the way a store does it, and indexed as that store's photo (each
+    store has its own pictures: a photo shown by two stores is a fact the index records)."""
+    data = art.real_photo(spec.key)
+    if data is None:
+        return
+    s = seeder.s
+    owner = seeder.users[spec.store]
+    media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
+    row = await s.get(Media, await seeder.community_photo(media, owner, data))
+    row.product_id = product.id
+    row.position = 0
+    await media.index_store_photos([row], await s.get(Profile, product.profile_id), owner)
+    await s.flush()
 
 
 SAFA_NAME = "Safa Créations"
