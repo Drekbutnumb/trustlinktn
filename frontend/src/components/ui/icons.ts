@@ -98,7 +98,8 @@ export const ICONS = {
     circles: [{ cx: 12, cy: 12, r: 3 }],
     d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z",
   },
-  bag: "M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0",
+  // a shopping bag: the handles go into the bag (the old outline read as a bin)
+  bag: "M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9zM9 11V7a3 3 0 0 1 6 0v4",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowLeft: "M15 18l-6-6 6-6",
   plus: "M12 5v14M5 12h14",
