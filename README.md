@@ -131,6 +131,21 @@ Then sign in normally with that number. Admin endpoints: `/api/v1/admin/*` (stat
 The quick token expires after 24 h: regenerate it the morning of the demo, or create a
 permanent System User token in Business Settings.
 
+## Real sign-in codes (optional)
+By default (`SMS_PROVIDER=console`) codes reach no phone: read them in `GET /api/v1/dev/inbox` (the
+sign-in page's dev help shows them too). Two ways to send real ones, set in `.env`, then restart the API:
+- **WhatsApp** (`SMS_PROVIDER=whatsapp`): the keys of the section above, plus a template of category
+  **Authentication** named `code` (`WHATSAPP_TEMPLATE_CODE`) in WhatsApp Manager, with the "Copy code"
+  button. Only the up-to-5 test numbers receive messages in test mode.
+- **An Android phone as SMS gateway** (`SMS_PROVIDER=android_gateway`): install an SMS gateway app (for
+  example "SMS Gateway for Android"), turn on its **local server**, note its address, user and password,
+  and put them in `SMS_GATEWAY_URL` (`http://<phone address>:8080/message`), `SMS_GATEWAY_USER`,
+  `SMS_GATEWAY_PASSWORD`. The phone must be on the same network as the PC (the Mobile Hotspot works);
+  each code is a normal SMS from that phone's SIM.
+
+If a real provider cannot deliver, the sign-in answers "SMS unavailable" (503); with the demo tools on,
+the code is in the dev inbox anyway.
+
 ## Try the API
 Open http://127.0.0.1:8000/docs.
 - Sign in: `POST /api/v1/auth/otp/request` → the code is printed in the server log (`[DEV SMS]`) → `POST /api/v1/auth/otp/verify` → use `access_token` with the **Authorize** button.
