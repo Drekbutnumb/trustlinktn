@@ -1,0 +1,20 @@
+{
+  "fr": {
+    "home": {
+      "back": "Retour",
+      "notificationsGuest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
+    }
+  },
+  "ar": {
+    "home": {
+      "back": "رجوع",
+      "notificationsGuest": "سجّل الدخول لترى إشعاراتك: الردود على نزاعاتك، الطلبات، الرسائل."
+    }
+  },
+  "en": {
+    "home": {
+      "back": "Back",
+      "notificationsGuest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+    }
+  }
+}

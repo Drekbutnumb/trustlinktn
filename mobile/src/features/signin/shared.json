@@ -1,0 +1,10 @@
+[
+  "components/sms/phone.ts",
+  "components/sms/errors.ts",
+  "components/sms/time.ts",
+  "components/sms/types.ts",
+  "components/sms/useCodeChallenge.ts",
+  "components/sms/useDemoTarget.ts",
+  "components/forgot/password.ts",
+  "hooks/useSecondsLeft.ts"
+]

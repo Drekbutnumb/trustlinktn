@@ -1,6 +1,6 @@
-import { ComingSoon } from "@/features/shell/ComingSoon";
+import { CommunitiesScreen } from "@/features/communities";
 
-/** Built by its feature (see mobile/CLAUDE.md, phone plan). */
-export default function Tab() {
-  return <ComingSoon />;
+/** Communautés: the website's home `?feed=community` (drawing home-desktop), on the phone. */
+export default function CommunitiesTab() {
+  return <CommunitiesScreen />;
 }

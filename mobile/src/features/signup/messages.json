@@ -1,0 +1,47 @@
+{
+  "fr": {
+    "signup": {
+      "back": "Retour",
+      "next": "Continuer",
+      "paste": "Coller le code",
+      "pasteNone": "Aucun code à 6 chiffres copié.",
+      "openPage": "Ouvrir ma page",
+      "pages": {
+        "type": "Votre type de compte",
+        "identity": "Votre nom et votre pseudo",
+        "email": "Votre e-mail",
+        "password": "Votre mot de passe"
+      }
+    }
+  },
+  "ar": {
+    "signup": {
+      "back": "رجوع",
+      "next": "متابعة",
+      "paste": "لصق الرمز",
+      "pasteNone": "لم يُنسخ أي رمز من 6 أرقام.",
+      "openPage": "فتح صفحتي",
+      "pages": {
+        "type": "نوع حسابك",
+        "identity": "اسمك واسمك المستعار",
+        "email": "بريدك الإلكتروني",
+        "password": "كلمة المرور"
+      }
+    }
+  },
+  "en": {
+    "signup": {
+      "back": "Back",
+      "next": "Continue",
+      "paste": "Paste the code",
+      "pasteNone": "No 6-digit code copied.",
+      "openPage": "Open my page",
+      "pages": {
+        "type": "Your kind of account",
+        "identity": "Your name and nickname",
+        "email": "Your e-mail",
+        "password": "Your password"
+      }
+    }
+  }
+}

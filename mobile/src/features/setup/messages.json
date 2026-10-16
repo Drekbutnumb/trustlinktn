@@ -1,0 +1,47 @@
+{
+  "fr": {
+    "setup": {
+      "back": "Retour",
+      "signInText": "Connectez-vous pour vérifier et préparer votre boutique.",
+      "signIn": "Se connecter",
+      "openPage": "Ouvrir ma page {platform}",
+      "takePhoto": "Prendre une photo",
+      "paste": "Coller",
+      "share": "Partager",
+      "shareMessage": "{name} sur TrustLinkTN : {url}",
+      "pickGovernorate": "Choisir un gouvernorat",
+      "pick": "Choisir",
+      "done": "Terminé"
+    }
+  },
+  "ar": {
+    "setup": {
+      "back": "رجوع",
+      "signInText": "سجّل الدخول للتحقق من متجرك وتجهيزه.",
+      "signIn": "تسجيل الدخول",
+      "openPage": "افتح صفحتي على {platform}",
+      "takePhoto": "التقاط صورة",
+      "paste": "لصق",
+      "share": "مشاركة",
+      "shareMessage": "{name} على TrustLinkTN: {url}",
+      "pickGovernorate": "اختر ولاية",
+      "pick": "اختيار",
+      "done": "تمّ"
+    }
+  },
+  "en": {
+    "setup": {
+      "back": "Back",
+      "signInText": "Sign in to verify your store and get it ready.",
+      "signIn": "Sign in",
+      "openPage": "Open my {platform} page",
+      "takePhoto": "Take a photo",
+      "paste": "Paste",
+      "share": "Share",
+      "shareMessage": "{name} on TrustLinkTN: {url}",
+      "pickGovernorate": "Choose a governorate",
+      "pick": "Choose",
+      "done": "Done"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[
+  "api.ts",
+  "types.ts",
+  "hooks/useNow.ts",
+  "components/steps/data.ts",
+  "components/steps/errors.ts",
+  "components/profile/useEmailResend.ts"
+]

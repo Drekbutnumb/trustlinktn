@@ -1,6 +1,6 @@
-import { ComingSoon } from "@/features/shell/ComingSoon";
+import { ClaimFlow } from "@/features/claim";
 
-/** Built by its feature (see mobile/CLAUDE.md, phone plan). */
-export default function Tab() {
-  return <ComingSoon />;
+/** Réclamer: the claim window as a flow of screens. */
+export default function ClaimTab() {
+  return <ClaimFlow inTab />;
 }

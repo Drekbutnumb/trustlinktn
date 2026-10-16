@@ -1,6 +1,6 @@
-import { ComingSoon } from "@/features/shell/ComingSoon";
+import { VerifyScreen } from "@/features/verify";
 
-/** Built by its feature (see mobile/CLAUDE.md, phone plan). */
-export default function Tab() {
-  return <ComingSoon />;
+/** "Vérifier" (`/check`, `?q=` a store link from home's box or a shared link). */
+export default function CheckTab() {
+  return <VerifyScreen />;
 }

@@ -2,7 +2,16 @@
  * Inputs and pickers of the kit: Input, Segmented (the website's SegmentedSwitch), Switch row,
  * Sheet (a bottom sheet: the phone's form of the website's windows and dialogs), Toast.
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -27,13 +36,14 @@ import { Text } from "./Text";
 /* ---------------------------------------------------------------- Input */
 
 export interface InputProps extends TextInputProps {
+  ref?: Ref<TextInput>;
   label?: string;
   hint?: string;
   error?: string | null;
   mono?: boolean;
 }
 
-export function Input({ label, hint, error, mono, style, multiline, ...rest }: InputProps) {
+export function Input({ ref, label, hint, error, mono, style, multiline, ...rest }: InputProps) {
   const t = useTheme();
   const { rtl } = useAppLocale();
   const [focused, setFocused] = useState(false);
@@ -45,6 +55,7 @@ export function Input({ label, hint, error, mono, style, multiline, ...rest }: I
         </Text>
       ) : null}
       <TextInput
+        ref={ref}
         placeholderTextColor={t.colors.faint}
         selectionColor={t.colors.red}
         multiline={multiline}
@@ -103,7 +114,12 @@ export function Segmented<T extends string>({
 }) {
   const t = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      testID={testID}
+      style={{ flexGrow: 0 }}
+    >
       <View
         style={{
           flexDirection: "row",
@@ -207,9 +223,21 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={open} transparent animationType={t.reducedMotion ? "none" : "slide"} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <Pressable accessibilityLabel="close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} />
+    <Modal
+      visible={open}
+      transparent
+      animationType={t.reducedMotion ? "none" : "slide"}
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <Pressable
+          accessibilityLabel="close"
+          onPress={onClose}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }}
+        />
         <View
           testID={testID}
           style={{
@@ -223,19 +251,37 @@ export function Sheet({ open, onClose, title, children, footer, testID }: SheetP
           }}
         >
           <View style={{ alignItems: "center", paddingTop: 8 }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: t.colors.lineHi }} />
+            <View
+              style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: t.colors.lineHi }}
+            />
           </View>
           {title ? (
-            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingHorizontal: 16,
+                paddingTop: 10,
+                gap: 8,
+              }}
+            >
               <Text face="display" weight={700} size={19} style={{ flex: 1 }}>
                 {title}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="close" onPress={onClose} hitSlop={10}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="close"
+                onPress={onClose}
+                hitSlop={10}
+              >
                 <Icon name="close" size={18} tone="muted" />
               </Pressable>
             </View>
           ) : null}
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={{ padding: 16, gap: 14 }}
+            keyboardShouldPersistTaps="handled"
+          >
             {children}
           </ScrollView>
           {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>{footer}</View> : null}
@@ -257,18 +303,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<{ message: string; kind: ToastKind } | null>(null);
-  const opacity = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const show = useCallback(
     (message: string, kind: ToastKind = "info") => {
       setToast({ message, kind });
       if (timer.current) clearTimeout(timer.current);
-      Animated.timing(opacity, { toValue: 1, duration: t.durations.fast, useNativeDriver: true }).start();
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: t.durations.fast,
+        useNativeDriver: true,
+      }).start();
       timer.current = setTimeout(() => {
-        Animated.timing(opacity, { toValue: 0, duration: t.durations.base, useNativeDriver: true }).start(() =>
-          setToast(null),
-        );
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: t.durations.base,
+          useNativeDriver: true,
+        }).start(() => setToast(null));
       }, 3200);
     },
     [opacity, t.durations.fast, t.durations.base],

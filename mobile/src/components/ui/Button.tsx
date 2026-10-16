@@ -1,5 +1,12 @@
 import * as Haptics from "expo-haptics";
-import { ActivityIndicator, Platform, Pressable, View, type PressableProps, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewStyle,
+} from "react-native";
 
 import { useTheme, type Theme } from "@/theme";
 
@@ -69,7 +76,8 @@ export function Button({
       accessibilityState={{ disabled: !!off, busy: loading }}
       disabled={off}
       onPress={(e) => {
-        if (haptic && Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (haptic && Platform.OS !== "web")
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress?.(e);
       }}
       style={({ pressed }) => [

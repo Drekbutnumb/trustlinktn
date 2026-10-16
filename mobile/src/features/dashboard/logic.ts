@@ -1,0 +1,290 @@
+/**
+ * "Ma boutique" on the phone: the pure rules of its screens (tested in `__tests__/logic.test.ts`).
+ * The website keeps the same rules inside its components (frontend/src/features/dashboard,
+ * orders/components/StoreOrdersBoard.tsx, catalogue/components); here they are plain functions so the
+ * screens stay thin.
+ */
+import { dashboardHref, disputeHref, orderHref } from "@/lib/routes";
+import { formatDinars } from "@/lib/money";
+import type { ThemeColors } from "@/theme";
+
+import type { Product, ProductPatch, ProductRow } from "./catalogue/api";
+import type { BoardItem } from "./orders/api";
+import type { BoardColumn } from "./orders/data";
+import type { DashTabId } from "./shell/dashboard/data";
+import type { Task } from "./web/api";
+
+/* ---------------------------------------------------------------- colours and links */
+
+/** The website's colour of a list item (`"var(--red-text)"`) as a theme token (`redText`). */
+export function tokenOfVar(value: string, fallback: keyof ThemeColors = "muted"): keyof ThemeColors {
+  const m = /^var\(--([a-z0-9-]+)\)$/.exec(value.trim());
+  if (!m) return fallback;
+  return m[1].replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
+}
+
+/** Where a tab of "Ma boutique" lives on the phone: Aujourd'hui is the dashboard's first page. */
+export function tabHref(tab: DashTabId): string {
+  return tab === "today" ? "/dashboard" : dashboardHref(tab);
+}
+
+/** The product window over "Ma boutique › Produits" (`?product=new|<id>`, as on the website). */
+export function productEditorHref(id: string): string {
+  return `${dashboardHref("products")}?product=${encodeURIComponent(id)}`;
+}
+
+/** One order as its store sees it (the order page with `?as=store`). */
+export function storeOrderHref(id: string): string {
+  return `${orderHref(id)}?as=store`;
+}
+
+/** "CS" for "Chic Store" (the store chip's round badge). */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** A name the API sends as a string or as `{fr, ar, en}`. */
+export function nameOf(name: unknown, locale: string): string {
+  if (typeof name === "string") return name;
+  const n = (name ?? {}) as Record<string, string | undefined>;
+  return n[locale] ?? n.fr ?? "";
+}
+
+/** A masked public title (`{text, masks}`) or a plain string. */
+export function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  const o = (value ?? {}) as { text?: unknown };
+  return typeof o.text === "string" ? o.text : "";
+}
+
+/* ---------------------------------------------------------------- Aujourd'hui */
+
+/** The words of a task (its kind's title and line), also used for "La plus pressée". */
+export function taskValues(task: Task, locale: string) {
+  const o = task.order;
+  return {
+    reference: o?.reference ?? task.review?.order_reference ?? "",
+    product: o?.first_product?.name ?? task.product?.name ?? task.question?.product.name ?? "",
+    total: o ? formatDinars(o.total, locale) : "",
+    governorate: nameOf(o?.governorate?.name, locale),
+    case_number: task.claim?.case_number ?? "",
+    title: textOf(task.claim?.title),
+    author: task.question?.author_nickname ?? "",
+    text: task.question?.text ?? task.review?.text ?? "",
+    left: task.product?.stock_left ?? 0,
+    days: task.product?.days_left ?? 0,
+  };
+}
+
+/** Where a task is done (the website's `href` of its row). */
+export function taskHref(task: Task): string {
+  if (task.kind === "dispute_to_answer" && task.claim) return disputeHref(task.claim.id);
+  if (task.kind === "question" && task.question) return productEditorHref(task.question.product.id);
+  if (task.kind === "low_stock" && task.product) return productEditorHref(task.product.id);
+  if (task.kind === "review_to_answer") return `${dashboardHref("reputation")}?sub=reviews`;
+  if (task.order) return orderHref(task.order.id);
+  return dashboardHref("orders");
+}
+
+/** The same calendar day (a deadline today shows its hour only). */
+export function sameDay(a: Date, b: Date): boolean {
+  return a.toDateString() === b.toDateString();
+}
+
+/** The orders-today tile's line: more / less / as many as yesterday at this hour. */
+export function deltaKey(today: number, yesterday: number): { key: "more" | "less" | "same"; n: number } {
+  const d = today - yesterday;
+  return d > 0 ? { key: "more", n: d } : d < 0 ? { key: "less", n: -d } : { key: "same", n: 0 };
+}
+
+/** A bar of "7 derniers jours": its height in px (4 at least, 52 for the busiest day). */
+export function barHeight(orders: number, most: number, max = 52): number {
+  return Math.max(4, Math.round((orders / Math.max(1, most)) * max));
+}
+
+/* ---------------------------------------------------------------- Commandes */
+
+export type CardLine =
+  | { key: "whatsappSent" | "photoKept" | "toHand" | "awaitBuyer"; tone: "warn" | "ok" | "" }
+  | { key: "confirmBy"; at: string; tone: "warn" }
+  | { key: "expected"; day: string; tone: "" }
+  | { key: "tracking"; text: string; tone: "" };
+
+/** The small line under a card of the board, by column (the website's `line`). */
+export function cardLine(o: BoardItem, column: BoardColumn): CardLine | null {
+  const book = o.source !== "market";
+  if (column === "to_confirm")
+    return book
+      ? { key: "whatsappSent", tone: "warn" }
+      : o.confirm_by
+        ? { key: "confirmBy", at: o.confirm_by, tone: "warn" }
+        : null;
+  if (column === "to_prepare") return o.parcel_photo ? { key: "photoKept", tone: "ok" } : { key: "toHand", tone: "" };
+  if (column === "with_carrier")
+    return o.expected_on
+      ? { key: "expected", day: o.expected_on, tone: "" }
+      : o.tracking_number
+        ? { key: "tracking", text: o.tracking_number, tone: "" }
+        : null;
+  if (column === "awaiting_buyer") return { key: "awaitBuyer", tone: "" };
+  return null;
+}
+
+/** "Terminées": how it went, said by both sides, by one, or still to say. */
+export function doneState(w: BoardItem["went_well"]): "both" | "one" | "toSay" | "toSayNow" {
+  if (w?.buyer === true && w?.store === true) return "both";
+  if (w?.buyer != null || w?.store != null) return "one";
+  return w?.auto_on ? "toSay" : "toSayNow";
+}
+
+/** The bulk bar: what the picked cards allow (confirm a Marché order; ship a confirmed one). */
+export function bulkOf(items: BoardItem[], picked: readonly string[]) {
+  const sel = items.filter((o) => picked.includes(o.id));
+  return {
+    sel,
+    canConfirm: sel.filter((o) => o.next_action === "confirm" && o.source === "market"),
+    canShip: sel.filter((o) => o.status === "confirmed"),
+  };
+}
+
+/** The moves a store may make on one order now, from the server's `actions` (its rules). */
+export const STORE_MOVES = [
+  "confirm",
+  "decline",
+  "ship",
+  "delivered",
+  "not_picked_up",
+  "cancel",
+  "returned",
+  "refused",
+  "went_well",
+] as const;
+export type StoreMove = (typeof STORE_MOVES)[number];
+
+export function movesOf(o: { actions?: readonly string[] | null }): StoreMove[] {
+  const known = new Set<string>(STORE_MOVES);
+  return (o.actions ?? []).filter((a): a is StoreMove => known.has(a));
+}
+
+/** "Commande hors Marché": a number long enough to send the WhatsApp confirmation. */
+export function phoneOk(phone: string): boolean {
+  return phone.replace(/\D/g, "").length >= 8;
+}
+
+/** A packing label as text (the website prints it): reference, product, city, cash to collect.
+ * No phone and no address (they are seen inside the order, logged). */
+export function labelText(orders: BoardItem[], cash: (total: string) => string): string {
+  return orders
+    .map((o) =>
+      [o.reference, o.lines_summary?.first_name ?? "", o.city ?? "", cash(o.total)].filter(Boolean).join("\n"),
+    )
+    .join("\n\n");
+}
+
+/* ---------------------------------------------------------------- Stock */
+
+/** A cell of the stock grid ("Beige / M"), or a dash for a product without options. */
+export function cellLabel(options: Record<string, string>): string {
+  return Object.values(options).join(" / ") || "—";
+}
+
+/** The reception to send: the cells with a quantity typed (digits only). */
+export function receptionCells(
+  cells: readonly { options: Record<string, string> }[],
+  typed: Record<number, string>,
+): { options: Record<string, string>; quantity: number }[] {
+  return cells
+    .map((c, i) => ({ options: c.options, quantity: Number(typed[i] ?? 0) }))
+    .filter((c) => Number.isFinite(c.quantity) && c.quantity > 0);
+}
+
+/** Digits only (a quantity, a stock). */
+export function digits(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+/* ---------------------------------------------------------------- Produits */
+
+export type ProductState = "draft" | "review" | "scheduled" | "published" | "paused" | "refused" | "soldOut";
+
+/** A catalogue card's state (an online product without stock reads "Épuisé"). */
+export function stateOf(row: Pick<ProductRow, "status" | "sold_out">): ProductState {
+  if (row.status === "published" && row.sold_out) return "soldOut";
+  const s = row.status as ProductState;
+  return ["draft", "review", "scheduled", "published", "paused", "refused"].includes(s) ? s : "draft";
+}
+
+/** The editor's fields from a product (what the PATCH sends back). */
+export function formOf(p: Product): ProductPatch {
+  return {
+    name: p.name,
+    description: p.description,
+    category_code: p.category_code,
+    type_code: p.type_code,
+    price: p.price,
+    promo_price: p.promo_price,
+    promo_ends_at: p.promo_ends_at,
+    condition_code: p.condition_code,
+    warranty_months: p.warranty_months,
+    warranty_by: p.warranty_by as ProductPatch["warranty_by"],
+    parcel_size_code: p.parcel_size_code,
+    facts: p.facts,
+    hashtags: p.hashtags,
+    excluded_governorates: p.excluded_governorates,
+    preparation_code: p.preparation_code,
+    free_delivery: p.free_delivery,
+    exchange: p.exchange,
+    own_delivery: p.own_delivery,
+    shop_pickup: p.shop_pickup,
+  };
+}
+
+export function unique(values: (string | undefined)[]): string[] {
+  return [...new Set(values.filter((v): v is string => !!v))];
+}
+
+/** A hashtag typed in the editor, or null when it cannot be added (empty, a double, the list full). */
+export function tagFrom(input: string, list: readonly string[], max: number): string | null {
+  const v = input.trim().replace(/^#+/, "");
+  if (!v || list.length >= max || list.includes(v)) return null;
+  return v;
+}
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAY_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/;
+
+/** The promotion's last day ("2026-10-31") as the website sends it (that day, 23:59 UTC). */
+export function promoEndsOf(day: string): string | null {
+  const m = DAY.exec(day.trim());
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+  return `${m[1]}-${m[2]}-${m[3]}T23:59:00Z`;
+}
+
+/** A scheduled release typed as "2026-10-20 14:30" (the phone's local time) as an ISO instant. */
+export function releaseIso(text: string): string | null {
+  const m = DAY_TIME.exec(text.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = [+m[1], +m[2] - 1, +m[3], +m[4], +m[5]];
+  if (h > 23 || mi > 59) return null;
+  const date = new Date(y, mo, d, h, mi);
+  if (date.getMonth() !== mo || date.getDate() !== d) return null;
+  return date.toISOString();
+}
+
+/** A number typed in a price field ("89,5" on a French keyboard) as the API takes it. */
+export function priceText(value: string): string | null {
+  const v = value.replace(",", ".").replace(/[^\d.]/g, "");
+  return v === "" ? null : v;
+}
+
+/** The photo slots of the editor: the photos first, then the empty slots (5 in all). */
+export function photoSlots<T>(photos: readonly T[], slots = 5): (T | null)[] {
+  return Array.from({ length: slots }, (_, i) => photos[i] ?? null);
+}

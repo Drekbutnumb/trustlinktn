@@ -1,9 +1,13 @@
+import { router } from "expo-router";
 import { type ReactNode } from "react";
-import { RefreshControl, ScrollView, View, type ViewStyle } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { useTheme } from "@/theme";
 
+import { useAppLocale } from "@/lib/i18n";
+
+import { Icon } from "./Icon";
 import { Title } from "./Text";
 
 export interface ScreenProps {
@@ -21,6 +25,10 @@ export interface ScreenProps {
   contentStyle?: ViewStyle;
   /** Fixed at the bottom (a decision bar, a "Commander" button). */
   footer?: ReactNode;
+  /** A back arrow before the title (screens pushed above the tabs); a function to go somewhere else. */
+  back?: boolean | (() => void);
+  /** Its accessible name (e.g. the website's "Retour"). */
+  backLabel?: string;
   testID?: string;
 }
 
@@ -35,17 +43,47 @@ export function Screen({
   edges = ["top"],
   contentStyle,
   footer,
+  back,
+  backLabel = "back",
   testID,
 }: ScreenProps) {
   const t = useTheme();
-  const head = title ? (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 6 }}>
-      <Title size={26} style={{ flex: 1 }} accessibilityRole="header">
-        {title}
-      </Title>
-      {titleEnd}
-    </View>
-  ) : null;
+  const { rtl } = useAppLocale();
+  const goBack = () => {
+    if (typeof back === "function") back();
+    else if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/home");
+  };
+  const head =
+    title || back ? (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 6 }}>
+        {back ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={backLabel}
+            onPress={goBack}
+            hitSlop={8}
+            testID="screen-back"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: t.radii.md,
+              borderWidth: 1,
+              borderColor: t.colors.line,
+              alignItems: "center",
+              justifyContent: "center",
+              transform: rtl ? [{ scaleX: -1 }] : undefined,
+            }}
+          >
+            <Icon name="arrowLeft" size={18} />
+          </Pressable>
+        ) : null}
+        <Title size={26} style={{ flex: 1 }} accessibilityRole="header">
+          {title ?? ""}
+        </Title>
+        {titleEnd}
+      </View>
+    ) : null;
   const pad: ViewStyle = { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 14 };
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.colors.bg }} testID={testID}>

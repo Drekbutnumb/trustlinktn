@@ -1,0 +1,5 @@
+[
+  "../store/api.ts",
+  "../store/data.ts",
+  "../store/rules.ts"
+]

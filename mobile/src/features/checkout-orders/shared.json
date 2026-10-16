@@ -1,0 +1,8 @@
+[
+  "../checkout/api.ts",
+  "../checkout/data.ts",
+  "../checkout/rules.ts",
+  "../orders/api.ts",
+  "../orders/data.ts",
+  "../orders/rules.ts"
+]

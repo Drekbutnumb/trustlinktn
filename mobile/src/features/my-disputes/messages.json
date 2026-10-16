@@ -1,0 +1,23 @@
+{
+  "fr": {
+    "myDisputes": {
+      "unfollow": "Ne plus suivre",
+      "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez.",
+      "emptyFilter": "Aucun litige pour ce choix."
+    }
+  },
+  "ar": {
+    "myDisputes": {
+      "unfollow": "إلغاء المتابعة",
+      "unfollowFailed": "تعذّر إيقاف المتابعة الآن. أعد المحاولة.",
+      "emptyFilter": "لا توجد نزاعات لهذا الاختيار."
+    }
+  },
+  "en": {
+    "myDisputes": {
+      "unfollow": "Unfollow",
+      "unfollowFailed": "Could not stop following right now. Try again.",
+      "emptyFilter": "No disputes for this choice."
+    }
+  }
+}

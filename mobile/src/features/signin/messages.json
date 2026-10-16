@@ -1,0 +1,17 @@
+{
+  "fr": {
+    "signin": {
+      "language": "Langue"
+    }
+  },
+  "ar": {
+    "signin": {
+      "language": "اللغة"
+    }
+  },
+  "en": {
+    "signin": {
+      "language": "Language"
+    }
+  }
+}

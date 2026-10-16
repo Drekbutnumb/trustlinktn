@@ -1,0 +1,26 @@
+{
+  "fr": {
+    "assistant": {
+      "topicsAll": "Toutes les questions ({n})",
+      "copied": "Réponse copiée",
+      "copyHint": "Appui long pour copier la réponse",
+      "onWebsite": "S'ouvre sur le site TrustLinkTN"
+    }
+  },
+  "ar": {
+    "assistant": {
+      "topicsAll": "كل الأسئلة ({n})",
+      "copied": "تمّ نسخ الجواب",
+      "copyHint": "اضغط مطوّلًا لنسخ الجواب",
+      "onWebsite": "يُفتح على موقع TrustLinkTN"
+    }
+  },
+  "en": {
+    "assistant": {
+      "topicsAll": "All questions ({n})",
+      "copied": "Answer copied",
+      "copyHint": "Long press to copy the answer",
+      "onWebsite": "Opens on the TrustLinkTN website"
+    }
+  }
+}

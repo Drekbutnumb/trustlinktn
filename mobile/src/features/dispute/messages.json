@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "dispute": {
+      "tapToOpen": "toucher pour ouvrir",
+      "camera": "Prendre une photo",
+      "uploading": "Envoi des preuves…",
+      "published": "Publié. Les entrées ne se modifient pas : on ajoute.",
+      "proposalSent": "Proposition d'accord envoyée."
+    }
+  },
+  "ar": {
+    "dispute": {
+      "tapToOpen": "المس للفتح",
+      "camera": "التقاط صورة",
+      "uploading": "جارٍ إرسال الإثباتات…",
+      "published": "تم النشر. لا تُعدَّل المداخلات: نضيف فقط.",
+      "proposalSent": "تم إرسال اقتراح الاتفاق."
+    }
+  },
+  "en": {
+    "dispute": {
+      "tapToOpen": "tap to open",
+      "camera": "Take a photo",
+      "uploading": "Sending the proofs…",
+      "published": "Published. Entries are never edited: you add.",
+      "proposalSent": "Settlement proposal sent."
+    }
+  }
+}

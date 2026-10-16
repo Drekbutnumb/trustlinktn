@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "communities": {
+      "composerTitle": "Nouvelle publication",
+      "choosePhoto": "Choisir une photo",
+      "takePhoto": "Prendre une photo",
+      "removePhoto": "Retirer la photo",
+      "posted": "C'est publié."
+    }
+  },
+  "ar": {
+    "communities": {
+      "composerTitle": "منشور جديد",
+      "choosePhoto": "اختيار صورة",
+      "takePhoto": "التقاط صورة",
+      "removePhoto": "إزالة الصورة",
+      "posted": "تم النشر."
+    }
+  },
+  "en": {
+    "communities": {
+      "composerTitle": "New post",
+      "choosePhoto": "Choose a photo",
+      "takePhoto": "Take a photo",
+      "removePhoto": "Remove the photo",
+      "posted": "It's posted."
+    }
+  }
+}

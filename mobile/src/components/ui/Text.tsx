@@ -38,7 +38,9 @@ export function Text({
         {
           fontFamily: fontFamily(caps ? "mono" : face, weight, rtl),
           fontSize: caps ? Math.min(size, 11) : size,
-          lineHeight: lineHeight ?? Math.round((caps ? Math.min(size, 11) : size) * (face === "display" ? 1.2 : 1.45)),
+          lineHeight:
+            lineHeight ??
+            Math.round((caps ? Math.min(size, 11) : size) * (face === "display" ? 1.2 : 1.45)),
           color: theme.colors[tone],
           textAlign: align ?? "auto",
           writingDirection: rtl ? "rtl" : "ltr",

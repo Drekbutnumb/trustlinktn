@@ -1,0 +1,16 @@
+[
+  "api.ts",
+  "data.ts",
+  "rules.ts",
+  "../shell/tickets/api.ts",
+  "../shell/tickets/data.ts",
+  "../shell/tickets/rules.ts",
+  "../setup/api.ts",
+  "../setup/data.ts",
+  "../setup/types.ts",
+  "../setup/prefill.ts",
+  "../setup/hooks/useStoreSetup.ts",
+  "../setup/components/steps/data.ts",
+  "../setup/components/steps/rules.ts",
+  "../setup/components/steps/types.ts"
+]

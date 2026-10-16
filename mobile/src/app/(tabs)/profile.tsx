@@ -1,4 +1,5 @@
 import { router, type Href } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -15,7 +16,9 @@ import {
   Text,
   useToast,
 } from "@/components/ui";
+import { AssistantRow } from "@/features/assistant";
 import { DemoPersonas } from "@/features/demo";
+import { TicketSheet } from "@/features/settings";
 import { menuFor, useAudience } from "@/features/shell";
 import { logout, useCounters, useMe } from "@/lib/api";
 import { DEMO_TOOLS } from "@/lib/config";
@@ -38,6 +41,7 @@ export default function ProfileTab() {
   const theme = useTheme();
   const { setMode, setReducedMotion } = useThemeControls();
   const toast = useToast();
+  const [ticketOpen, setTicketOpen] = useState(false);
 
   const kind = !me
     ? null
@@ -95,13 +99,27 @@ export default function ProfileTab() {
                 testID={`menu-${item.id}`}
                 icon={item.icon}
                 title={item.id === "settings" ? tAccount("settings") : tMenu(item.id)}
-                end={item.badge && counters ? <Badge count={counters[item.badge] ?? 0} hot={item.badge !== "saved_unseen"} /> : null}
+                end={
+                  item.badge && counters ? (
+                    <Badge count={counters[item.badge] ?? 0} hot={item.badge !== "saved_unseen"} />
+                  ) : null
+                }
                 onPress={() => router.push(item.href as Href)}
               />
             </View>
           ))}
+          <Divider inset={44} />
+          {/* the website's account menu: "Contacter un modérateur" opens the ticket window */}
+          <ListRow
+            testID="menu-contact-moderator"
+            icon="flag"
+            title={tAccount("moderator")}
+            onPress={() => setTicketOpen(true)}
+          />
+          <AssistantRow />
         </Card>
       ) : null}
+      <TicketSheet open={ticketOpen} onClose={() => setTicketOpen(false)} />
 
       <View style={{ gap: 8 }}>
         <Label>{tApp("preferences")}</Label>
@@ -121,7 +139,11 @@ export default function ProfileTab() {
               value={theme.mode === "dark"}
               onChange={(on) => setMode(on ? "dark" : "light")}
             />
-            <SwitchRow label={tApp("reducedMotion")} value={theme.reducedMotion} onChange={setReducedMotion} />
+            <SwitchRow
+              label={tApp("reducedMotion")}
+              value={theme.reducedMotion}
+              onChange={setReducedMotion}
+            />
           </View>
         </Card>
       </View>

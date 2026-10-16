@@ -1,0 +1,35 @@
+{
+  "fr": {
+    "market": {
+      "back": "Retour",
+      "share": "Partager",
+      "loadFailed": "Le Marché n'a pas pu s'afficher. Réessayez.",
+      "photoFrom": {
+        "camera": "Prendre une photo",
+        "library": "Choisir une photo"
+      }
+    }
+  },
+  "ar": {
+    "market": {
+      "back": "رجوع",
+      "share": "مشاركة",
+      "loadFailed": "تعذّر عرض السوق. أعد المحاولة.",
+      "photoFrom": {
+        "camera": "التقاط صورة",
+        "library": "اختيار صورة"
+      }
+    }
+  },
+  "en": {
+    "market": {
+      "back": "Back",
+      "share": "Share",
+      "loadFailed": "The Market couldn't be shown. Try again.",
+      "photoFrom": {
+        "camera": "Take a photo",
+        "library": "Choose a photo"
+      }
+    }
+  }
+}

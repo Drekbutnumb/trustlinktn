@@ -6354,12 +6354,13 @@ export interface paths {
         /**
          * My notification choices
          * @description Signed-in. The groups of events of my audience (a verified store has the store's groups,
-         *     anyone else the buyer's), each with its three channels (`app` = the bell, `whatsapp`, `email`)
-         *     and the channels that cannot be switched off (`locked`: a dispute is always shown in the app);
-         *     which channels exist for me (`email`: only with a confirmed address; a choice is kept until
-         *     then); and my quiet hours (hours of the day in Tunisian time, `null` = none): inside them
-         *     WhatsApp and e-mail wait until they end, the bell does not (a new sign-in alert is a security
-         *     alert: it is sent at once).
+         *     anyone else the buyer's), each with its channels (`app` = the bell, `whatsapp`, `email`,
+         *     `push` = the phone app) and the channels that cannot be switched off (`locked`: a dispute is
+         *     always shown in the app); which channels exist for me (`email`: only with a confirmed address;
+         *     `push`: only with a phone of the app signed in and registered, `POST /me/push-devices`; a
+         *     choice is kept until then); and my quiet hours (hours of the day in Tunisian time, `null` =
+         *     none): inside them WhatsApp, e-mail and push wait until they end, the bell does not (a new
+         *     sign-in alert is a security alert: it is sent at once).
          */
         get: operations["getNotificationSettings"];
         /**
@@ -6480,6 +6481,57 @@ export interface paths {
         put: operations["putDeliveryNote"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register this phone for push notifications
+         * @description Signed-in user (a suspended account too: disputes and appeals still reach her). Registers
+         *     the Expo push token of the phone making the request, for this sign-in. Idempotent: sending the
+         *     same token again answers `200` with `created: false` (it refreshes `last_seen_at`); a new
+         *     registration answers `201`. A token another sign-in had (the phone signed in to another
+         *     account) moves here; a new token of this sign-in replaces its previous one.
+         *
+         *     Errors: `422 invalid_push_token` (not `ExponentPushToken[...]` / `ExpoPushToken[...]`),
+         *     `422 invalid_input`.
+         */
+        post: operations["registerPushDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-devices/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * This phone stops getting push notifications
+         * @description Signed-in user (a suspended account too). The phone stops getting pushes (its row is kept,
+         *     stopped). Saying it again is fine. No body.
+         *
+         *     Errors: `404 push_device_not_found` (no phone of hers with that token or id),
+         *     `422 invalid_push_token`.
+         */
+        delete: operations["unregisterPushDevice"];
         options?: never;
         head?: never;
         patch?: never;
@@ -20764,13 +20816,13 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "app" | "whatsapp" | "email";
+            code: "app" | "whatsapp" | "email" | "push";
             /** Available */
             available: boolean;
         };
         /**
          * NotificationGroupOut
-         * @description One line of the mixing desk: a group of events and its three channels.
+         * @description One line of the mixing desk: a group of events and its channels.
          */
         NotificationGroupOut: {
             /**
@@ -20785,10 +20837,15 @@ export interface components {
             /** Email */
             email: boolean;
             /**
+             * Push
+             * @description the phone app's notifications (on by default)
+             */
+            push: boolean;
+            /**
              * Locked
              * @description channels that cannot be switched off (a dispute is always shown in the app)
              */
-            locked: ("app" | "whatsapp" | "email")[];
+            locked: ("app" | "whatsapp" | "email" | "push")[];
         };
         /** NotificationOut */
         NotificationOut: {
@@ -23648,6 +23705,53 @@ export interface components {
             date: string;
             /** Posts */
             posts: number;
+        };
+        /** PushDeviceIn */
+        PushDeviceIn: {
+            /**
+             * Token
+             * @description the Expo push token of this phone (getExpoPushTokenAsync)
+             * @example ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+             */
+            token: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+        };
+        /**
+         * PushDeviceOut
+         * @description This phone, registered for push notifications for the sign-in that made the request (the
+         *     token is not sent back).
+         */
+        PushDeviceOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description send it back to `DELETE /me/push-devices/{id}`
+             */
+            id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "android" | "ios";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Created
+             * @description true: registered now; false: it already was (refreshed)
+             */
+            created: boolean;
         };
         /** QueueItemOut */
         QueueItemOut: {
@@ -41844,6 +41948,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeliveryNoteOut"];
                 };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDeviceOut"];
+                };
+            };
+            /** @description registered now (`created: true`) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDeviceOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unregisterPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the Expo push token (URL-encoded) or the id the registration returned */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error: see `error.code` */
             "4XX": {

@@ -1,0 +1,32 @@
+{
+  "fr": {
+    "messages": {
+      "camera": "Prendre une photo",
+      "library": "Choisir dans la galerie",
+      "actions": "Que faire de ce message ?",
+      "copy": "Copier le texte",
+      "copied": "Texte copié.",
+      "call": "Appeler ce numéro"
+    }
+  },
+  "ar": {
+    "messages": {
+      "camera": "التقاط صورة",
+      "library": "الاختيار من المعرض",
+      "actions": "ماذا تفعل بهذه الرسالة؟",
+      "copy": "نسخ النص",
+      "copied": "تم نسخ النص.",
+      "call": "الاتصال بهذا الرقم"
+    }
+  },
+  "en": {
+    "messages": {
+      "camera": "Take a photo",
+      "library": "Choose from the gallery",
+      "actions": "What to do with this message?",
+      "copy": "Copy the text",
+      "copied": "Text copied.",
+      "call": "Call this number"
+    }
+  }
+}

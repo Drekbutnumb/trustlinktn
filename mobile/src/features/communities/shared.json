@@ -1,0 +1,8 @@
+[
+  "../home/api.ts",
+  "../home/data.ts",
+  "../home/rules.ts",
+  "../home/types.ts",
+  "../post/api.ts",
+  "../post/rules.ts"
+]

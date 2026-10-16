@@ -1,0 +1,53 @@
+{
+  "fr": {
+    "saved": {
+      "back": "Retour",
+      "more": "Plus d'actions",
+      "open": "Ouvrir",
+      "share": "Partager",
+      "unavailable": "N'est plus affiché",
+      "priceAlert": "Me prévenir si le prix baisse",
+      "addNote": "Ajouter une note",
+      "editNote": "Modifier la note",
+      "removed": "Retiré de vos enregistrés",
+      "goneRemoved": "{n, plural, =0 {Rien à retirer : un produit épuisé peut revenir en stock.} one {# produit retiré} other {# produits retirés}}",
+      "signInText": "Connectez-vous pour voir ce que vous avez enregistré.",
+      "signIn": "Se connecter",
+      "clearSearch": "Effacer la recherche"
+    }
+  },
+  "ar": {
+    "saved": {
+      "back": "رجوع",
+      "more": "إجراءات أخرى",
+      "open": "فتح",
+      "share": "مشاركة",
+      "unavailable": "لم يعد معروضًا",
+      "priceAlert": "أعلمني إذا انخفض السعر",
+      "addNote": "إضافة ملاحظة",
+      "editNote": "تعديل الملاحظة",
+      "removed": "أُزيل من محفوظاتك",
+      "goneRemoved": "{n, plural, =0 {لا شيء للإزالة: المنتج النافد قد يعود إلى المخزون.} one {أُزيل منتج واحد} two {أُزيل منتجان} other {أُزيل # منتجات}}",
+      "signInText": "سجّل الدخول لترى ما حفظته.",
+      "signIn": "تسجيل الدخول",
+      "clearSearch": "مسح البحث"
+    }
+  },
+  "en": {
+    "saved": {
+      "back": "Back",
+      "more": "More actions",
+      "open": "Open",
+      "share": "Share",
+      "unavailable": "No longer shown",
+      "priceAlert": "Tell me if the price drops",
+      "addNote": "Add a note",
+      "editNote": "Edit the note",
+      "removed": "Removed from your saved things",
+      "goneRemoved": "{n, plural, =0 {Nothing to remove: a sold-out product can come back in stock.} one {# product removed} other {# products removed}}",
+      "signInText": "Sign in to see what you saved.",
+      "signIn": "Sign in",
+      "clearSearch": "Clear the search"
+    }
+  }
+}

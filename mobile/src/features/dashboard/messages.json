@@ -1,0 +1,56 @@
+{
+  "fr": {
+    "dashboard": {
+      "back": "Retour",
+      "signIn": "Se connecter",
+      "more": "Plus d'actions",
+      "camera": "Prendre une photo",
+      "gallery": "Choisir dans la galerie",
+      "uploading": "Envoi de la photo…",
+      "pause": "Mettre en pause",
+      "resume": "Remettre en ligne",
+      "datePh": "AAAA-MM-JJ",
+      "dateTimePh": "AAAA-MM-JJ HH:MM",
+      "badDate": "Écrivez la date comme ceci : {example}",
+      "notPickedUp": "Non retirée en boutique",
+      "selected": "Sélectionnée",
+      "tourOn": "Étape de la visite"
+    }
+  },
+  "ar": {
+    "dashboard": {
+      "back": "رجوع",
+      "signIn": "تسجيل الدخول",
+      "more": "إجراءات أخرى",
+      "camera": "التقاط صورة",
+      "gallery": "الاختيار من المعرض",
+      "uploading": "جارٍ إرسال الصورة…",
+      "pause": "إيقاف مؤقت",
+      "resume": "إعادة النشر",
+      "datePh": "سنة-شهر-يوم",
+      "dateTimePh": "سنة-شهر-يوم ساعة:دقيقة",
+      "badDate": "اكتب التاريخ هكذا: {example}",
+      "notPickedUp": "لم يُستلم من المتجر",
+      "selected": "محدّدة",
+      "tourOn": "خطوة من الجولة"
+    }
+  },
+  "en": {
+    "dashboard": {
+      "back": "Back",
+      "signIn": "Sign in",
+      "more": "More actions",
+      "camera": "Take a photo",
+      "gallery": "Choose from the gallery",
+      "uploading": "Sending the photo…",
+      "pause": "Pause",
+      "resume": "Put back online",
+      "datePh": "YYYY-MM-DD",
+      "dateTimePh": "YYYY-MM-DD HH:MM",
+      "badDate": "Write the date like this: {example}",
+      "notPickedUp": "Not picked up at the shop",
+      "selected": "Selected",
+      "tourOn": "Tour step"
+    }
+  }
+}

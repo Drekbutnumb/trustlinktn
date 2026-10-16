@@ -1,0 +1,32 @@
+{
+  "fr": {
+    "verify": {
+      "clear": "Effacer",
+      "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
+      "shared": {
+        "opening": "Ouverture du rapport partagé…",
+        "gone": "Ce lien de partage ne mène plus à un rapport : la boutique n'a plus rien de public."
+      }
+    }
+  },
+  "ar": {
+    "verify": {
+      "clear": "مسح",
+      "clipboardEmpty": "لا شيء للصق: الحافظة فارغة.",
+      "shared": {
+        "opening": "جارٍ فتح التقرير المشارَك…",
+        "gone": "رابط المشاركة هذا لم يعد يؤدي إلى تقرير: لم يعد لدى المتجر أي شيء علني."
+      }
+    }
+  },
+  "en": {
+    "verify": {
+      "clear": "Clear",
+      "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
+      "shared": {
+        "opening": "Opening the shared report…",
+        "gone": "This share link no longer leads to a report: the store has nothing public any more."
+      }
+    }
+  }
+}

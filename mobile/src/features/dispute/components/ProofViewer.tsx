@@ -1,0 +1,243 @@
+/**
+ * The proof viewer (website `ProofViewer`, drawing "the proof viewer"), as a sheet: one proof
+ * large, the previous / next ones, "Comparer avec" another proof under it, and for a party the
+ * switch between the original and the public (masked) copy.
+ */
+import { Image } from "expo-image";
+import { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+
+import { Icon, Segmented, Sheet, Text } from "@/components/ui";
+import { useAppLocale, useFormatter, useTranslations } from "@/lib/i18n";
+import { useTheme } from "@/theme";
+
+import { withAlpha } from "../logic";
+import type { Proof, Side } from "../web/types";
+import { K } from "./bits";
+
+export interface ViewerProof {
+  proof: Proof;
+  side: Side;
+  at: string;
+}
+
+export function ProofViewer({
+  proofs,
+  index,
+  onIndex,
+  onClose,
+  party,
+  asPublic,
+  onAsPublic,
+  srcOf,
+}: {
+  proofs: ViewerProof[];
+  /** The open proof (position in `proofs`), null when closed. */
+  index: number | null;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+  party: boolean;
+  asPublic: boolean;
+  onAsPublic: (asPublic: boolean) => void;
+  srcOf: (src: string | null) => string | null;
+}) {
+  const t = useTranslations("dispute.viewer");
+  const theme = useTheme();
+  const [compare, setCompare] = useState<number | null>(null);
+  const open = index !== null && proofs[index] !== undefined;
+  const current = open ? proofs[index] : null;
+  const other = compare !== null && compare !== index ? (proofs[compare] ?? null) : null;
+
+  const go = (step: number) => {
+    if (index === null || proofs.length === 0) return;
+    setCompare(null);
+    onIndex((index + step + proofs.length) % proofs.length);
+  };
+  const close = () => {
+    setCompare(null);
+    onClose();
+  };
+
+  return (
+    <Sheet open={open} onClose={close} title={current ? t("k", { n: current.proof.number }) : undefined} testID="dispute-viewer">
+      {current ? (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text size={13.5} tone="textSoft" numberOfLines={1} style={{ flex: 1 }}>
+              {current.proof.kindLabel}
+            </Text>
+            {proofs.length > 1 ? (
+              <>
+                <NavButton label={t("prev")} icon="arrowLeft" onPress={() => go(-1)} />
+                <NavButton label={t("next")} icon="chevronRight" onPress={() => go(1)} />
+              </>
+            ) : null}
+          </View>
+          {party ? (
+            <View accessibilityLabel={t("version")}>
+              <Segmented
+                testID="viewer-version"
+                options={[
+                  { id: "original", label: t("original") },
+                  { id: "public", label: t("public") },
+                ]}
+                value={asPublic ? "public" : "original"}
+                onChange={(id) => onAsPublic(id === "public")}
+              />
+            </View>
+          ) : null}
+          <Pane item={current} srcOf={srcOf} />
+          {other ? <Pane item={other} srcOf={srcOf} /> : null}
+          {proofs.length > 1 ? (
+            <View style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors.line2 }}>
+              <K>{t("compare")}</K>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {proofs.map((p, i) =>
+                  i === index ? null : (
+                    <Pressable
+                      key={p.proof.number}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: i === compare }}
+                      accessibilityLabel={`P${p.proof.number} · ${p.proof.kindLabel}`}
+                      onPress={() => setCompare(compare === i ? null : i)}
+                      style={{
+                        minWidth: 44,
+                        height: 36,
+                        paddingHorizontal: 10,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: theme.radii.xs,
+                        borderWidth: 1,
+                        borderColor: i === compare ? theme.colors.lineHi : theme.colors.line,
+                        backgroundColor: i === compare ? theme.colors.panel2 : "transparent",
+                      }}
+                    >
+                      <Text face="mono" size={12} weight={700} tone={i === compare ? "text" : "muted"}>
+                        P{p.proof.number}
+                      </Text>
+                    </Pressable>
+                  ),
+                )}
+              </ScrollView>
+            </View>
+          ) : null}
+          <Text size={12} tone="faint">
+            {party && !asPublic ? t("noteOriginal") : t("notePublic")}
+          </Text>
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
+
+function NavButton({ label, icon, onPress }: { label: string; icon: "arrowLeft" | "chevronRight"; onPress: () => void }) {
+  const theme = useTheme();
+  const { rtl } = useAppLocale();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: theme.colors.line,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: pressed ? theme.colors.panel2 : "transparent",
+      })}
+    >
+      <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}>
+        <Icon name={icon} size={16} tone="muted" strokeWidth={2.6} />
+      </View>
+    </Pressable>
+  );
+}
+
+function Pane({ item, srcOf }: { item: ViewerProof; srcOf: (src: string | null) => string | null }) {
+  const t = useTranslations("dispute");
+  const format = useFormatter();
+  const theme = useTheme();
+  const c = theme.colors;
+  const { proof } = item;
+  const src = srcOf(proof.src);
+  return (
+    <View style={{ gap: 8 }}>
+      <View
+        style={{
+          height: 340,
+          borderRadius: theme.radii.strip,
+          backgroundColor: c.panel2,
+          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {src ? (
+          <Image
+            source={{ uri: src }}
+            style={{ width: "100%", height: "100%" }}
+            contentFit="contain"
+            accessibilityLabel={t("viewer.alt", { n: proof.number, label: proof.kindLabel })}
+          />
+        ) : (
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <Icon name="eyeOff" size={28} tone="muted" strokeWidth={1.8} />
+            <Text size={13} tone="muted">
+              {proof.awaitingMask ? t("proofs.awaitingMask") : t("viewer.unavailable")}
+            </Text>
+          </View>
+        )}
+        <View
+          style={{
+            position: "absolute",
+            start: 10,
+            top: 10,
+            height: 22,
+            paddingHorizontal: 8,
+            justifyContent: "center",
+            borderRadius: theme.radii.xs,
+            backgroundColor: withAlpha(c.screen, 0.75),
+          }}
+        >
+          <Text face="mono" size={12} weight={600} tone="screenText">
+            P{proof.number}
+          </Text>
+        </View>
+        {proof.masked && src ? (
+          <View
+            style={{
+              position: "absolute",
+              end: 10,
+              bottom: 10,
+              height: 22,
+              paddingHorizontal: 8,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+              borderRadius: theme.radii.xs,
+              backgroundColor: withAlpha(c.screen, 0.75),
+            }}
+          >
+            <Icon name="eyeOff" size={12} tone="screenText" strokeWidth={2.6} />
+            <Text size={11.5} weight={700} tone="screenText">
+              {t("viewer.maskedBadge")}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <Text size={12.5} tone="muted">
+        <Text size={12.5} weight={700}>
+          {proof.kindLabel}
+        </Text>
+        {" · "}
+        {t("viewer.by", {
+          side: item.side,
+          date: format.dateTime(new Date(item.at), { day: "2-digit", month: "2-digit" }),
+        })}
+      </Text>
+    </View>
+  );
+}

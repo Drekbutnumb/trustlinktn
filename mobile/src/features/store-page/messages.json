@@ -1,0 +1,44 @@
+{
+  "fr": {
+    "storePage": {
+      "layouts": {
+        "k": "La mise en page",
+        "vitrine": "Vitrine",
+        "journal": "Journal",
+        "catalogue": "Catalogue"
+      },
+      "shareTitle": "{name} sur TrustLinkTN",
+      "notifyOn": "Vous serez prévenu de ses nouveaux produits.",
+      "notifyOff": "Vous ne serez plus prévenu de ses nouveaux produits.",
+      "search": "Chercher dans la boutique"
+    }
+  },
+  "ar": {
+    "storePage": {
+      "layouts": {
+        "k": "تنسيق الصفحة",
+        "vitrine": "الواجهة",
+        "journal": "اليوميات",
+        "catalogue": "الكتالوج"
+      },
+      "shareTitle": "{name} على TrustLinkTN",
+      "notifyOn": "سنُعلمك بمنتجاته الجديدة.",
+      "notifyOff": "لن نُعلمك بعد الآن بمنتجاته الجديدة.",
+      "search": "البحث في المتجر"
+    }
+  },
+  "en": {
+    "storePage": {
+      "layouts": {
+        "k": "Page layout",
+        "vitrine": "Showcase",
+        "journal": "Journal",
+        "catalogue": "Catalogue"
+      },
+      "shareTitle": "{name} on TrustLinkTN",
+      "notifyOn": "You will hear about its new products.",
+      "notifyOff": "You will no longer hear about its new products.",
+      "search": "Search the store"
+    }
+  }
+}

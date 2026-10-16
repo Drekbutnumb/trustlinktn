@@ -1,0 +1,14 @@
+[
+  "api.ts",
+  "types.ts",
+  "data.ts",
+  "prefill.ts",
+  "hooks/useStoreSetup.ts",
+  "components/steps/rules.ts",
+  "components/steps/data.ts",
+  "components/steps/types.ts",
+  "components/window/api.ts",
+  "components/window/data.ts",
+  "components/window/view.ts",
+  "components/window/useNow.ts"
+]

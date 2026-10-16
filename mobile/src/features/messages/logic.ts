@@ -1,0 +1,152 @@
+/**
+ * The phone's own pure rules for Messages (tested in `__tests__/logic.test.ts`). The website's rules
+ * (the rail, the days, the hints, the ready replies) come from `./web/rules` (synced); here only what
+ * the website keeps inside its components: the row's time, the other side's tint, the composer's
+ * guards, the stream as list rows, the report's rules.
+ */
+import type { ThemeColors } from "@/theme";
+
+import type { StreamItem } from "./web/api";
+import { MIN_REPORT_TEXT } from "./data";
+import { hasPhone, looksPayFirst, withDays } from "./web/rules";
+
+/** The six store tints (tokens `tint<Name>` / `tint<Name>Deep`), as on the website. */
+export const TINTS = ["Sable", "Terracotta", "Olive", "Ocean", "Prune", "Ardoise"] as const;
+export type Tint = (typeof TINTS)[number];
+
+/** The website's `tintOf`: the same seed keeps the same colour everywhere. */
+export function tintOf(seed: string): Tint {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return TINTS[h % TINTS.length]!;
+}
+
+/** The tint's two colour tokens (base, deep). */
+export function tintTokens(seed: string): { base: keyof ThemeColors; deep: keyof ThemeColors } {
+  const tint = tintOf(seed);
+  return { base: `tint${tint}` as keyof ThemeColors, deep: `tint${tint}Deep` as keyof ThemeColors };
+}
+
+/** What seeds the other side's tint (website `partySeed`). */
+export function partySeed(
+  other: { profile_id?: string | null; slug?: string | null; name?: string | null },
+  fallback: string,
+): string {
+  return other.profile_id ?? other.slug ?? other.name ?? fallback;
+}
+
+/** The kind's colour token: an order in blue, a question in amber (website `kindColor`). */
+export function kindTone(kind: string): keyof ThemeColors {
+  return kind === "order" ? "stepBlue" : "stepAmber";
+}
+
+/** The Tunisian day of a moment (YYYY-MM-DD). */
+function tunisDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(d);
+}
+
+/**
+ * When the last message came, as the website's list says it: the time today, "hier", a weekday this
+ * week, else the date.
+ */
+export type WhenLabel =
+  | { kind: "time"; at: Date }
+  | { kind: "yesterday" }
+  | { kind: "weekday"; at: Date }
+  | { kind: "date"; at: Date };
+
+export function whenOf(iso: string, now: number): WhenLabel {
+  const at = new Date(iso);
+  if (tunisDay(at) === tunisDay(new Date(now))) return { kind: "time", at };
+  if (tunisDay(at) === tunisDay(new Date(now - 86_400_000))) return { kind: "yesterday" };
+  if (now - at.getTime() < 6 * 86_400_000) return { kind: "weekday", at };
+  return { kind: "date", at };
+}
+
+/** The composer's hints under the box (website Composer `guards`): a hint, the server decides. */
+export interface Guard {
+  key: "guardLabel" | "guardNumberStore" | "guardNumberBuyer" | "guardPayFirst";
+  tone: "redText" | "warnText";
+}
+
+export function guardsOf(draft: string, store: boolean, labels: boolean): Guard[] {
+  const out: Guard[] = [];
+  if (labels) out.push({ key: "guardLabel", tone: "redText" });
+  if (hasPhone(draft)) out.push({ key: store ? "guardNumberStore" : "guardNumberBuyer", tone: "warnText" });
+  if (store && looksPayFirst(draft)) out.push({ key: "guardPayFirst", tone: "warnText" });
+  return out;
+}
+
+/** "Envoyer" works with words or a photo, never with a label word, never twice at once. */
+export function canSendDraft(draft: string, hasPhoto: boolean, labels: boolean, sending: boolean): boolean {
+  return (draft.trim().length > 0 || hasPhoto) && !labels && !sending;
+}
+
+/** The conversation as list rows: a day chip before each Tunisian day, then events and messages. */
+export type StreamRow =
+  | { key: string; kind: "day"; at: string }
+  | { key: string; kind: "event"; item: Extract<StreamItem, { type: "event" }> }
+  | { key: string; kind: "message"; item: Extract<StreamItem, { type: "message" }> };
+
+export function streamRows(items: StreamItem[]): StreamRow[] {
+  return withDays(items).map((x, i) => {
+    if (x.kind === "day") return { key: `d-${x.day}`, kind: "day", at: x.at };
+    const item = x.item;
+    if (item.type === "event") return { key: `e-${item.at}-${item.status}-${i}`, kind: "event", item };
+    return { key: `m-${item.id}`, kind: "message", item };
+  });
+}
+
+/** Older messages first, the newest last, no message twice (a poll and an older page may overlap). */
+export function mergeStream(older: StreamItem[], latest: StreamItem[]): StreamItem[] {
+  const seen = new Set<string>();
+  const out: StreamItem[] = [];
+  for (const item of [...older, ...latest]) {
+    const key = item.type === "message" ? `m-${item.id}` : `e-${item.status}-${item.at}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+/** The report of a message (the website's ticket window, subject "message"): when "Envoyer" works. */
+export function reportReady(r: {
+  reason: string | null;
+  text: string;
+  textBad: boolean;
+  proofRequired: boolean;
+  proofs: number;
+}): boolean {
+  return (
+    !!r.reason &&
+    r.text.trim().length >= MIN_REPORT_TEXT &&
+    !r.textBad &&
+    (!r.proofRequired || r.proofs > 0)
+  );
+}
+
+/** Which hint the report shows under its box (the website's `hints.*`). */
+export function reportHint(r: {
+  reason: string | null;
+  text: string;
+  textBad: boolean;
+  proofRequired: boolean;
+  proofs: number;
+}): "s3" | "short" | "bad" | "proof" | "ok4" {
+  if (!r.reason) return "s3";
+  if (r.text.trim().length < MIN_REPORT_TEXT) return "short";
+  if (r.textBad) return "bad";
+  if (r.proofRequired && r.proofs === 0) return "proof";
+  return "ok4";
+}
+
+/** The text box grows with its words, between one line and six (website: 44 to 132 px). */
+export function composerHeight(contentHeight: number): number {
+  return Math.max(44, Math.min(132, Math.ceil(contentHeight) + 20));
+}
+
+/** How many lines a draft takes in a box of `perLine` characters (the browser preview sizes its box with it). */
+export function linesOf(text: string, perLine: number): number {
+  return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+}

@@ -1,0 +1,50 @@
+{
+  "fr": {
+    "dashboardB": {
+      "failed": "Cette partie n'a pas pu s'afficher. Réessayez.",
+      "actionFailed": "Ça n'a pas marché. Réessayez.",
+      "paidDone": "Noté : le transporteur vous a payé.",
+      "backDone": "Noté : le colis est revenu.",
+      "sent": "Réponse envoyée.",
+      "share": "Partager",
+      "copy": "Copier le lien",
+      "copied": "Lien copié.",
+      "monthHint": "Touchez un mois pour voir ses chiffres.",
+      "searchTag": "Chercher #{tag} sur le Marché",
+      "webOnly": "s'ouvre sur le site",
+      "openThread": "Ouvrir le fil"
+    }
+  },
+  "ar": {
+    "dashboardB": {
+      "failed": "تعذّر عرض هذا الجزء. أعد المحاولة.",
+      "actionFailed": "لم ينجح ذلك. أعد المحاولة.",
+      "paidDone": "تم التسجيل: دفع لك الناقل.",
+      "backDone": "تم التسجيل: عاد الطرد.",
+      "sent": "تم إرسال الرد.",
+      "share": "مشاركة",
+      "copy": "نسخ الرابط",
+      "copied": "تم نسخ الرابط.",
+      "monthHint": "المس شهرًا لترى أرقامه.",
+      "searchTag": "ابحث عن #{tag} في السوق",
+      "webOnly": "يُفتح على الموقع",
+      "openThread": "فتح المحادثة"
+    }
+  },
+  "en": {
+    "dashboardB": {
+      "failed": "This part could not be shown. Try again.",
+      "actionFailed": "That did not work. Try again.",
+      "paidDone": "Noted: the carrier paid you.",
+      "backDone": "Noted: the parcel came back.",
+      "sent": "Answer sent.",
+      "share": "Share",
+      "copy": "Copy the link",
+      "copied": "Link copied.",
+      "monthHint": "Tap a month to see its figures.",
+      "searchTag": "Search #{tag} on the Marché",
+      "webOnly": "opens on the website",
+      "openThread": "Open the thread"
+    }
+  }
+}

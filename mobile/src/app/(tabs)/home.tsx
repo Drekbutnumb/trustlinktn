@@ -1,6 +1,6 @@
-import { ComingSoon } from "@/features/shell/ComingSoon";
+import { HomeScreen } from "@/features/home";
 
-/** Built by its feature (see mobile/CLAUDE.md, phone plan). */
-export default function Tab() {
-  return <ComingSoon />;
+/** Accueil: the public disputes, what is due, the hub (src/features/home). */
+export default function HomeTab() {
+  return <HomeScreen />;
 }

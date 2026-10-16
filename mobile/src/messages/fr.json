@@ -1,8 +1,161 @@
 {
+  "assistant": {
+    "topicsAll": "Toutes les questions ({n})",
+    "copied": "Réponse copiée",
+    "copyHint": "Appui long pour copier la réponse",
+    "onWebsite": "S'ouvre sur le site TrustLinkTN"
+  },
+  "checkoutOrders": {
+    "sub": "Quatre étapes courtes. Le bon de commande, en bas, se remplit tout seul. Vous ne payez rien ici.",
+    "copied": "Copié",
+    "copy": "Copier",
+    "call": "Appeler",
+    "contactUntil": "Accès ouvert jusqu'au {date}.",
+    "camera": "Prendre une photo",
+    "library": "Choisir une photo",
+    "removePhoto": "Retirer cette photo"
+  },
+  "claim": {
+    "step": "Étape {n} sur {of}",
+    "reviewTitle": "Avant d'envoyer",
+    "next": "Continuer",
+    "back": "Retour",
+    "camera": "Appareil photo",
+    "gallery": "Galerie",
+    "uploading": "Envoi… {p} %",
+    "remove": "Retirer",
+    "paste": "Coller",
+    "pickDate": "Choisir la date",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "openDispute": "Ouvrir ce litige",
+    "privateK": "SIGNALEMENT PRIVÉ",
+    "privateText": "Pas de version publique",
+    "maskHint": "Les zones en pointillé sont proposées automatiquement. L'autre partie et les modérateurs gardent l'original ; le public ne voit que la version masquée.",
+    "proofOpen": "Ouvrir la preuve {n}",
+    "sent": "Réclamation envoyée"
+  },
+  "communities": {
+    "composerTitle": "Nouvelle publication",
+    "choosePhoto": "Choisir une photo",
+    "takePhoto": "Prendre une photo",
+    "removePhoto": "Retirer la photo",
+    "posted": "C'est publié."
+  },
+  "dashboard": {
+    "back": "Retour",
+    "signIn": "Se connecter",
+    "more": "Plus d'actions",
+    "camera": "Prendre une photo",
+    "gallery": "Choisir dans la galerie",
+    "uploading": "Envoi de la photo…",
+    "pause": "Mettre en pause",
+    "resume": "Remettre en ligne",
+    "datePh": "AAAA-MM-JJ",
+    "dateTimePh": "AAAA-MM-JJ HH:MM",
+    "badDate": "Écrivez la date comme ceci : {example}",
+    "notPickedUp": "Non retirée en boutique",
+    "selected": "Sélectionnée",
+    "tourOn": "Étape de la visite"
+  },
+  "dashboardB": {
+    "failed": "Cette partie n'a pas pu s'afficher. Réessayez.",
+    "actionFailed": "Ça n'a pas marché. Réessayez.",
+    "paidDone": "Noté : le transporteur vous a payé.",
+    "backDone": "Noté : le colis est revenu.",
+    "sent": "Réponse envoyée.",
+    "share": "Partager",
+    "copy": "Copier le lien",
+    "copied": "Lien copié.",
+    "monthHint": "Touchez un mois pour voir ses chiffres.",
+    "searchTag": "Chercher #{tag} sur le Marché",
+    "webOnly": "s'ouvre sur le site",
+    "openThread": "Ouvrir le fil"
+  },
   "demo": {
     "title": "Comptes de démo",
     "hint": "En local seulement : se connecter en un geste avec un compte du seed.",
     "signedInAs": "Connecté en tant que {name}"
+  },
+  "dispute": {
+    "tapToOpen": "toucher pour ouvrir",
+    "camera": "Prendre une photo",
+    "uploading": "Envoi des preuves…",
+    "published": "Publié. Les entrées ne se modifient pas : on ajoute.",
+    "proposalSent": "Proposition d'accord envoyée."
+  },
+  "home": {
+    "back": "Retour",
+    "notificationsGuest": "Connectez-vous pour voir vos notifications : réponses à vos litiges, commandes, messages."
+  },
+  "market": {
+    "back": "Retour",
+    "share": "Partager",
+    "loadFailed": "Le Marché n'a pas pu s'afficher. Réessayez.",
+    "photoFrom": {
+      "camera": "Prendre une photo",
+      "library": "Choisir une photo"
+    }
+  },
+  "messages": {
+    "camera": "Prendre une photo",
+    "library": "Choisir dans la galerie",
+    "actions": "Que faire de ce message ?",
+    "copy": "Copier le texte",
+    "copied": "Texte copié.",
+    "call": "Appeler ce numéro"
+  },
+  "myDisputes": {
+    "unfollow": "Ne plus suivre",
+    "unfollowFailed": "Impossible d'arrêter le suivi pour l'instant. Réessayez.",
+    "emptyFilter": "Aucun litige pour ce choix."
+  },
+  "saved": {
+    "back": "Retour",
+    "more": "Plus d'actions",
+    "open": "Ouvrir",
+    "share": "Partager",
+    "unavailable": "N'est plus affiché",
+    "priceAlert": "Me prévenir si le prix baisse",
+    "addNote": "Ajouter une note",
+    "editNote": "Modifier la note",
+    "removed": "Retiré de vos enregistrés",
+    "goneRemoved": "{n, plural, =0 {Rien à retirer : un produit épuisé peut revenir en stock.} one {# produit retiré} other {# produits retirés}}",
+    "signInText": "Connectez-vous pour voir ce que vous avez enregistré.",
+    "signIn": "Se connecter",
+    "clearSearch": "Effacer la recherche"
+  },
+  "settings": {
+    "back": "Retour",
+    "signInTitle": "Vos paramètres",
+    "signInText": "Connectez-vous pour régler votre compte, vos notifications et vos adresses.",
+    "signIn": "Se connecter",
+    "prefs": {
+      "k": "Langue, apparence, animations",
+      "sub": "Elles se règlent pour ce téléphone, dans Profil.",
+      "go": "Ouvrir Profil"
+    },
+    "accountLanguage": {
+      "k": "Langue du compte",
+      "sub": "Celle des e-mails et des SMS que nous vous envoyons : {lang}.",
+      "use": "Passer en {lang}",
+      "same": "comme l'appli"
+    }
+  },
+  "setup": {
+    "back": "Retour",
+    "signInText": "Connectez-vous pour vérifier et préparer votre boutique.",
+    "signIn": "Se connecter",
+    "openPage": "Ouvrir ma page {platform}",
+    "takePhoto": "Prendre une photo",
+    "paste": "Coller",
+    "share": "Partager",
+    "shareMessage": "{name} sur TrustLinkTN : {url}",
+    "pickGovernorate": "Choisir un gouvernorat",
+    "pick": "Choisir",
+    "done": "Terminé"
   },
   "profileTab": {
     "guestTitle": "Votre compte",
@@ -19,5 +172,41 @@
   "soon": {
     "title": "Bientôt dans l'application",
     "text": "Cet écran arrive : en attendant, il est sur le site."
+  },
+  "signin": {
+    "language": "Langue"
+  },
+  "signup": {
+    "back": "Retour",
+    "next": "Continuer",
+    "paste": "Coller le code",
+    "pasteNone": "Aucun code à 6 chiffres copié.",
+    "openPage": "Ouvrir ma page",
+    "pages": {
+      "type": "Votre type de compte",
+      "identity": "Votre nom et votre pseudo",
+      "email": "Votre e-mail",
+      "password": "Votre mot de passe"
+    }
+  },
+  "storePage": {
+    "layouts": {
+      "k": "La mise en page",
+      "vitrine": "Vitrine",
+      "journal": "Journal",
+      "catalogue": "Catalogue"
+    },
+    "shareTitle": "{name} sur TrustLinkTN",
+    "notifyOn": "Vous serez prévenu de ses nouveaux produits.",
+    "notifyOff": "Vous ne serez plus prévenu de ses nouveaux produits.",
+    "search": "Chercher dans la boutique"
+  },
+  "verify": {
+    "clear": "Effacer",
+    "clipboardEmpty": "Rien à coller : le presse-papiers est vide.",
+    "shared": {
+      "opening": "Ouverture du rapport partagé…",
+      "gone": "Ce lien de partage ne mène plus à un rapport : la boutique n'a plus rien de public."
+    }
   }
 }

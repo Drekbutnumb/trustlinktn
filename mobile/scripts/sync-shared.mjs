@@ -37,7 +37,15 @@ const FILES = [
   "src/lib/api/uploads.ts",
   "src/lib/auth/session.ts",
   "src/lib/auth/store.ts",
+  "src/lib/demo.ts",
   "src/lib/governorates.ts",
+  {
+    // the website's words for lookup codes; use-intl has the same hooks as next-intl
+    file: "src/lib/lookups.ts",
+    replace: [['from "next-intl";', 'from "@/lib/i18n";']],
+  },
+  "src/lib/scan/detect.ts",
+  "src/lib/scan/index.ts",
   "src/lib/ids.ts",
   "src/lib/masked-text.ts",
   "src/lib/money.ts",

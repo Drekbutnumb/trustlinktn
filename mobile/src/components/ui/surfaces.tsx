@@ -2,8 +2,15 @@
  * Surfaces of the website's kit, on the phone: Card (panel, line border, top highlight), Chip,
  * Badge, Divider, Avatar, Skeleton, EmptyState, ListRow.
  */
-import { useEffect, useRef, type ReactNode } from "react";
-import { Animated, Pressable, View, type PressableProps, type ViewProps, type ViewStyle } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Animated,
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewProps,
+  type ViewStyle,
+} from "react-native";
 
 import { useTheme, type ThemeColors } from "@/theme";
 
@@ -35,7 +42,15 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
     <>
       <View
         pointerEvents="none"
-        style={{ position: "absolute", top: 0, start: 14, end: 14, height: 1, backgroundColor: t.colors.hi, opacity: 0.6 }}
+        style={{
+          position: "absolute",
+          top: 0,
+          start: 14,
+          end: 14,
+          height: 1,
+          backgroundColor: t.colors.hi,
+          opacity: 0.6,
+        }}
       />
       {children}
     </>
@@ -45,7 +60,11 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [base, pressed ? { borderColor: t.colors.lineHi } : null, style as ViewStyle]}
+        style={({ pressed }) => [
+          base,
+          pressed ? { borderColor: t.colors.lineHi } : null,
+          style as ViewStyle,
+        ]}
         {...(rest as PressableProps)}
       >
         {body}
@@ -171,15 +190,27 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 /* ---------------------------------------------------------------- Skeleton */
 
 /** A placeholder while loading; it pulses unless the reader asked for less motion. */
-export function Skeleton({ height = 16, width = "100%", radius }: { height?: number; width?: ViewStyle["width"]; radius?: number }) {
+export function Skeleton({
+  height = 16,
+  width = "100%",
+  radius,
+}: {
+  height?: number;
+  width?: ViewStyle["width"];
+  radius?: number;
+}) {
   const t = useTheme();
-  const pulse = useRef(new Animated.Value(0.55)).current;
+  const [pulse] = useState(() => new Animated.Value(0.55));
   useEffect(() => {
     if (t.reducedMotion) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: t.durations.slow, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.55, duration: t.durations.slow, useNativeDriver: true }),
+        Animated.timing(pulse, {
+          toValue: 0.55,
+          duration: t.durations.slow,
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
@@ -187,7 +218,13 @@ export function Skeleton({ height = 16, width = "100%", radius }: { height?: num
   }, [pulse, t.reducedMotion, t.durations.slow]);
   return (
     <Animated.View
-      style={{ height, width, borderRadius: radius ?? t.radii.sm, backgroundColor: t.colors.panel2, opacity: pulse }}
+      style={{
+        height,
+        width,
+        borderRadius: radius ?? t.radii.sm,
+        backgroundColor: t.colors.panel2,
+        opacity: pulse,
+      }}
     />
   );
 }
@@ -248,7 +285,15 @@ export interface ListRowProps {
 }
 
 /** A tappable row of a list (an account menu item, a dispute, an order). */
-export function ListRow({ title, subtitle, icon, end, onPress, chevron = !!onPress, testID }: ListRowProps) {
+export function ListRow({
+  title,
+  subtitle,
+  icon,
+  end,
+  onPress,
+  chevron = !!onPress,
+  testID,
+}: ListRowProps) {
   const t = useTheme();
   return (
     <Pressable

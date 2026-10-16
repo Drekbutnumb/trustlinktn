@@ -1,0 +1,59 @@
+{
+  "fr": {
+    "settings": {
+      "back": "Retour",
+      "signInTitle": "Vos paramètres",
+      "signInText": "Connectez-vous pour régler votre compte, vos notifications et vos adresses.",
+      "signIn": "Se connecter",
+      "prefs": {
+        "k": "Langue, apparence, animations",
+        "sub": "Elles se règlent pour ce téléphone, dans Profil.",
+        "go": "Ouvrir Profil"
+      },
+      "accountLanguage": {
+        "k": "Langue du compte",
+        "sub": "Celle des e-mails et des SMS que nous vous envoyons : {lang}.",
+        "use": "Passer en {lang}",
+        "same": "comme l'appli"
+      }
+    }
+  },
+  "ar": {
+    "settings": {
+      "back": "رجوع",
+      "signInTitle": "إعداداتك",
+      "signInText": "سجّل الدخول لضبط حسابك وإشعاراتك وعناوينك.",
+      "signIn": "تسجيل الدخول",
+      "prefs": {
+        "k": "اللغة والمظهر والحركة",
+        "sub": "تُضبط لهذا الهاتف، في الملف الشخصي.",
+        "go": "فتح الملف الشخصي"
+      },
+      "accountLanguage": {
+        "k": "لغة الحساب",
+        "sub": "لغة الرسائل الإلكترونية والرسائل القصيرة التي نرسلها إليك: {lang}.",
+        "use": "التحويل إلى {lang}",
+        "same": "مثل التطبيق"
+      }
+    }
+  },
+  "en": {
+    "settings": {
+      "back": "Back",
+      "signInTitle": "Your settings",
+      "signInText": "Sign in to set up your account, your notifications and your addresses.",
+      "signIn": "Sign in",
+      "prefs": {
+        "k": "Language, look, animations",
+        "sub": "They are set for this phone, in Profile.",
+        "go": "Open Profile"
+      },
+      "accountLanguage": {
+        "k": "Account language",
+        "sub": "The one of the e-mails and text messages we send you: {lang}.",
+        "use": "Switch to {lang}",
+        "same": "same as the app"
+      }
+    }
+  }
+}

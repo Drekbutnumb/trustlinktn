@@ -2,6 +2,14 @@
  * The app's foundation: the API client's token flow, the frame's rules, the shared tokens and the
  * fonts. (The website's own logic synced here is tested in frontend/.)
  */
+import { createApiClient, unwrap } from "@/lib/api/client";
+import { saveRefreshToken, storedRefreshToken } from "@/lib/api/refresh";
+import { createAuthStore } from "@/lib/auth/session";
+import { audienceOf, menuFor, tabsFor } from "@/features/shell/data";
+import { dark, light } from "@/shared/tokens";
+import { fontFamily } from "@/theme/fonts";
+
+// jest hoists this above the imports
 jest.mock("@/lib/storage", () => {
   const store = new Map<string, string>();
   return {
@@ -18,13 +26,6 @@ jest.mock("@/lib/storage", () => {
     __store: store,
   };
 });
-
-import { createApiClient, unwrap } from "@/lib/api/client";
-import { saveRefreshToken, storedRefreshToken } from "@/lib/api/refresh";
-import { createAuthStore } from "@/lib/auth/session";
-import { audienceOf, menuFor, tabsFor } from "@/features/shell/data";
-import { dark, light } from "@/shared/tokens";
-import { fontFamily } from "@/theme/fonts";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -52,7 +53,8 @@ describe("API client", () => {
     const client = createApiClient({
       baseUrl: "http://api",
       store,
-      fetch: async () => json(200, { access_token: "a", refresh_token: "r-from-login", user_id: "u", role: "user" }),
+      fetch: async () =>
+        json(200, { access_token: "a", refresh_token: "r-from-login", user_id: "u", role: "user" }),
     });
     await unwrap(client.POST("/api/v1/dev/login-as", { body: { key: "chic_owner" } }));
     expect(storedRefreshToken()).toBe("r-from-login");
@@ -71,7 +73,12 @@ describe("API client", () => {
         calls.push(`${url} ${r.headers.get("Authorization") ?? ""}`);
         if (url === "/api/v1/auth/refresh") {
           expect(await r.json()).toEqual({ refresh_token: "r-1" });
-          return json(200, { access_token: "new", refresh_token: "r-2", user_id: "u", role: "user" });
+          return json(200, {
+            access_token: "new",
+            refresh_token: "r-2",
+            user_id: "u",
+            role: "user",
+          });
         }
         return r.headers.get("Authorization") === "Bearer new"
           ? json(200, { ok: true })
@@ -108,12 +115,24 @@ describe("API client", () => {
 
 describe("the frame", () => {
   it("shows the website's phone bar, three places for a guest", () => {
-    expect(tabsFor("buyer").map((t) => t.id)).toEqual(["home", "check", "claim", "communities", "profile"]);
+    expect(tabsFor("buyer").map((t) => t.id)).toEqual([
+      "home",
+      "check",
+      "claim",
+      "communities",
+      "profile",
+    ]);
     expect(tabsFor("guest").map((t) => t.id)).toEqual(["home", "check", "communities"]);
   });
 
   it("puts the rest of the website's menu in Profil: orders for a buyer, Ma boutique for a store", () => {
-    expect(menuFor("buyer", false).map((m) => m.id)).toEqual(["disputes", "orders", "messages", "saved", "settings"]);
+    expect(menuFor("buyer", false).map((m) => m.id)).toEqual([
+      "disputes",
+      "orders",
+      "messages",
+      "saved",
+      "settings",
+    ]);
     expect(menuFor("store", true).map((m) => m.id)).toEqual([
       "disputes",
       "dashboard",

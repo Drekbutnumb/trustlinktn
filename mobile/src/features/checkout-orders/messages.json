@@ -1,0 +1,38 @@
+{
+  "fr": {
+    "checkoutOrders": {
+      "sub": "Quatre étapes courtes. Le bon de commande, en bas, se remplit tout seul. Vous ne payez rien ici.",
+      "copied": "Copié",
+      "copy": "Copier",
+      "call": "Appeler",
+      "contactUntil": "Accès ouvert jusqu'au {date}.",
+      "camera": "Prendre une photo",
+      "library": "Choisir une photo",
+      "removePhoto": "Retirer cette photo"
+    }
+  },
+  "ar": {
+    "checkoutOrders": {
+      "sub": "أربع خطوات قصيرة. وصل الطلب، في الأسفل، يُملأ وحده. لا تدفع شيئًا هنا.",
+      "copied": "تم النسخ",
+      "copy": "نسخ",
+      "call": "اتصال",
+      "contactUntil": "الوصول مفتوح حتى {date}.",
+      "camera": "التقاط صورة",
+      "library": "اختيار صورة",
+      "removePhoto": "إزالة هذه الصورة"
+    }
+  },
+  "en": {
+    "checkoutOrders": {
+      "sub": "Four short steps. The order slip, below, fills itself. You pay nothing here.",
+      "copied": "Copied",
+      "copy": "Copy",
+      "call": "Call",
+      "contactUntil": "Access open until {date}.",
+      "camera": "Take a photo",
+      "library": "Choose a photo",
+      "removePhoto": "Remove this photo"
+    }
+  }
+}

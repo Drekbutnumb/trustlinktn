@@ -1,8 +1,161 @@
 {
+  "assistant": {
+    "topicsAll": "All questions ({n})",
+    "copied": "Answer copied",
+    "copyHint": "Long press to copy the answer",
+    "onWebsite": "Opens on the TrustLinkTN website"
+  },
+  "checkoutOrders": {
+    "sub": "Four short steps. The order slip, below, fills itself. You pay nothing here.",
+    "copied": "Copied",
+    "copy": "Copy",
+    "call": "Call",
+    "contactUntil": "Access open until {date}.",
+    "camera": "Take a photo",
+    "library": "Choose a photo",
+    "removePhoto": "Remove this photo"
+  },
+  "claim": {
+    "step": "Step {n} of {of}",
+    "reviewTitle": "Before sending",
+    "next": "Continue",
+    "back": "Back",
+    "camera": "Camera",
+    "gallery": "Gallery",
+    "uploading": "Sending… {p} %",
+    "remove": "Remove",
+    "paste": "Paste",
+    "pickDate": "Pick the date",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "openDispute": "Open this dispute",
+    "privateK": "PRIVATE REPORT",
+    "privateText": "No public version",
+    "maskHint": "The dotted areas are proposed automatically. The other side and the moderators keep the original; the public only sees the masked version.",
+    "proofOpen": "Open proof {n}",
+    "sent": "Claim sent"
+  },
+  "communities": {
+    "composerTitle": "New post",
+    "choosePhoto": "Choose a photo",
+    "takePhoto": "Take a photo",
+    "removePhoto": "Remove the photo",
+    "posted": "It's posted."
+  },
+  "dashboard": {
+    "back": "Back",
+    "signIn": "Sign in",
+    "more": "More actions",
+    "camera": "Take a photo",
+    "gallery": "Choose from the gallery",
+    "uploading": "Sending the photo…",
+    "pause": "Pause",
+    "resume": "Put back online",
+    "datePh": "YYYY-MM-DD",
+    "dateTimePh": "YYYY-MM-DD HH:MM",
+    "badDate": "Write the date like this: {example}",
+    "notPickedUp": "Not picked up at the shop",
+    "selected": "Selected",
+    "tourOn": "Tour step"
+  },
+  "dashboardB": {
+    "failed": "This part could not be shown. Try again.",
+    "actionFailed": "That did not work. Try again.",
+    "paidDone": "Noted: the carrier paid you.",
+    "backDone": "Noted: the parcel came back.",
+    "sent": "Answer sent.",
+    "share": "Share",
+    "copy": "Copy the link",
+    "copied": "Link copied.",
+    "monthHint": "Tap a month to see its figures.",
+    "searchTag": "Search #{tag} on the Marché",
+    "webOnly": "opens on the website",
+    "openThread": "Open the thread"
+  },
   "demo": {
     "title": "Demo accounts",
     "hint": "Local only: sign in with one tap as an account of the seed.",
     "signedInAs": "Signed in as {name}"
+  },
+  "dispute": {
+    "tapToOpen": "tap to open",
+    "camera": "Take a photo",
+    "uploading": "Sending the proofs…",
+    "published": "Published. Entries are never edited: you add.",
+    "proposalSent": "Settlement proposal sent."
+  },
+  "home": {
+    "back": "Back",
+    "notificationsGuest": "Sign in to see your notifications: answers to your disputes, orders, messages."
+  },
+  "market": {
+    "back": "Back",
+    "share": "Share",
+    "loadFailed": "The Market couldn't be shown. Try again.",
+    "photoFrom": {
+      "camera": "Take a photo",
+      "library": "Choose a photo"
+    }
+  },
+  "messages": {
+    "camera": "Take a photo",
+    "library": "Choose from the gallery",
+    "actions": "What to do with this message?",
+    "copy": "Copy the text",
+    "copied": "Text copied.",
+    "call": "Call this number"
+  },
+  "myDisputes": {
+    "unfollow": "Unfollow",
+    "unfollowFailed": "Could not stop following right now. Try again.",
+    "emptyFilter": "No disputes for this choice."
+  },
+  "saved": {
+    "back": "Back",
+    "more": "More actions",
+    "open": "Open",
+    "share": "Share",
+    "unavailable": "No longer shown",
+    "priceAlert": "Tell me if the price drops",
+    "addNote": "Add a note",
+    "editNote": "Edit the note",
+    "removed": "Removed from your saved things",
+    "goneRemoved": "{n, plural, =0 {Nothing to remove: a sold-out product can come back in stock.} one {# product removed} other {# products removed}}",
+    "signInText": "Sign in to see what you saved.",
+    "signIn": "Sign in",
+    "clearSearch": "Clear the search"
+  },
+  "settings": {
+    "back": "Back",
+    "signInTitle": "Your settings",
+    "signInText": "Sign in to set up your account, your notifications and your addresses.",
+    "signIn": "Sign in",
+    "prefs": {
+      "k": "Language, look, animations",
+      "sub": "They are set for this phone, in Profile.",
+      "go": "Open Profile"
+    },
+    "accountLanguage": {
+      "k": "Account language",
+      "sub": "The one of the e-mails and text messages we send you: {lang}.",
+      "use": "Switch to {lang}",
+      "same": "same as the app"
+    }
+  },
+  "setup": {
+    "back": "Back",
+    "signInText": "Sign in to verify your store and get it ready.",
+    "signIn": "Sign in",
+    "openPage": "Open my {platform} page",
+    "takePhoto": "Take a photo",
+    "paste": "Paste",
+    "share": "Share",
+    "shareMessage": "{name} on TrustLinkTN: {url}",
+    "pickGovernorate": "Choose a governorate",
+    "pick": "Choose",
+    "done": "Done"
   },
   "profileTab": {
     "guestTitle": "Your account",
@@ -19,5 +172,41 @@
   "soon": {
     "title": "Coming to the app",
     "text": "This screen is on its way: meanwhile it is on the website."
+  },
+  "signin": {
+    "language": "Language"
+  },
+  "signup": {
+    "back": "Back",
+    "next": "Continue",
+    "paste": "Paste the code",
+    "pasteNone": "No 6-digit code copied.",
+    "openPage": "Open my page",
+    "pages": {
+      "type": "Your kind of account",
+      "identity": "Your name and nickname",
+      "email": "Your e-mail",
+      "password": "Your password"
+    }
+  },
+  "storePage": {
+    "layouts": {
+      "k": "Page layout",
+      "vitrine": "Showcase",
+      "journal": "Journal",
+      "catalogue": "Catalogue"
+    },
+    "shareTitle": "{name} on TrustLinkTN",
+    "notifyOn": "You will hear about its new products.",
+    "notifyOff": "You will no longer hear about its new products.",
+    "search": "Search the store"
+  },
+  "verify": {
+    "clear": "Clear",
+    "clipboardEmpty": "Nothing to paste: the clipboard is empty.",
+    "shared": {
+      "opening": "Opening the shared report…",
+      "gone": "This share link no longer leads to a report: the store has nothing public any more."
+    }
   }
 }
