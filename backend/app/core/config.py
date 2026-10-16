@@ -51,7 +51,10 @@ class Settings(BaseSettings):
 
     # Web app origins allowed to call the API from a browser (comma-separated).
     # PUBLIC_BASE_URL is always allowed too (e.g. the laptop's LAN IP for phones).
-    cors_origins: str = "http://127.0.0.1:3000,http://localhost:3000"
+    # the website, and the phone app's browser preview (mobile/, Expo on :8081); a phone needs none
+    cors_origins: str = (
+        "http://127.0.0.1:3000,http://localhost:3000,http://localhost:8081,http://127.0.0.1:8081"
+    )
 
     # Demo tools (/api/v1/dev: persona switcher, message inbox, deadline shortcut).
     # Only ever active when APP_ENV=dev.
@@ -74,6 +77,9 @@ class Settings(BaseSettings):
     # Neutral notifications (ACC-4): one text variable, approved in fr / ar / en.
     whatsapp_template_notice: str = "notification"
     whatsapp_template_lang: str = "fr"
+    # Push notifications of the phone app (Expo Push API). Optional: only needed when the Expo
+    # project turns on "enhanced push security"; empty = requests go without a token.
+    expo_access_token: SecretStr = SecretStr("")
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
     # Email (confirmation links). "console": dev only (server log + demo inbox);

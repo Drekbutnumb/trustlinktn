@@ -244,6 +244,20 @@ Each has the choice taken for now, so nothing waits. Answer any time; one line i
   setting? (It would also block them in community posts.) **Answered 2026-10-08: no, keep as is.** Migration 0046 removes the build note "(step 6)" from
   the English description of identifier type `image_hash`.
 
+## Phone app (mobile/, started 2026-10-16; choices taken, change any of them)
+- Expo SDK 57 (React Native 0.86), not 58: SDK 58 came out the day before and pnpm's 1-day safety rule refused it
+  (the user chose 57). Upgrade to 58 later with `npx expo install expo@^58 --fix`.
+- Android first; an iPhone can open the app through Expo Go for showing.
+- Same repo, `mobile/`; everything shared with the website is copied by `pnpm sync` (words, tokens, icons, pure
+  helpers) and checked for drift; the website is never changed for the app.
+- The bottom bar is the website's phone drawing (Accueil, Vérifier, Réclamer, Communautés, Profil); the rest of the
+  website's menu lives in the Profil tab with its counters; moderator pages stay on the website.
+- The language follows the phone (Arabic / English) unless the reader picks one; French otherwise. Arabic lays out
+  right to left without a restart.
+- Push notifications, receiving shares from other apps and blocking screenshots on private screens need a
+  development build of the app (approved: EAS cloud build or local Android tools) and one more Expo package each
+  (`expo-notifications`, a share-intent plugin, `expo-screen-capture`): to ask before adding them.
+
 ## Words
 13. Words written during the build that are not in the drawings are listed in `docs/decisions.md`
    ("Words written during the build, not in the drawings") for sections 1, 2 and 3: please read them once.
